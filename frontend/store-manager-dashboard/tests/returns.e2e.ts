@@ -1,21 +1,21 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { signInStaff } from './support/staffSignIn';
 
 // CustomerActivitySeeder creates this customer's delivered order as sequence 0001.
 // Other E2E fixtures also create delivered carts, so anchor the flow to this order.
 const ORDER_NUMBER = /ORD-\d{8}-0001/;
 const DELIVERED = 'تم التسليم';
 
-async function signIn(app, screen, account, navigationLabel = 'القائمة الرئيسية') {
-  if (navigationLabel === 'التنقل الرئيسي') {
-    await app.open('/');
-    await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
-  } else await app.open('/staff/login');
+/** Signs the customer in through the storefront's «الدخول» button. */
+async function signInCustomer(app, screen, account) {
+  await app.open('/');
+  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
   const main = screen.getByRole('main');
   await main.getByLabel('البريد الإلكتروني').fill(account.username);
   await main.getByLabel('كلمة المرور').fill(account.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('navigation', navigationLabel)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('navigation', 'التنقل الرئيسي')).toBeVisible({ timeout: 15_000 });
 }
 
 async function signOut(app, screen, main, customer = false) {
@@ -47,7 +47,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
-  await signIn(app, screen, customer, 'التنقل الرئيسي');
+  await signInCustomer(app, screen, customer);
   await main.getByRole('button', /^طلباتي\s*[٠-٩]+$/).tap();
   const deliveredOrder = main.getByRole('listitem').filter({ hasText: ORDER_NUMBER });
   await expect(deliveredOrder).toHaveCount(1, { timeout: 10_000 });
@@ -67,7 +67,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expectRtlViewport(browser, 1440);
 
   await signOut(app, screen, main, true);
-  await signIn(app, screen, branchManager);
+  await signInStaff({ app, browser, screen }, branchManager);
   const branchNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await branchNavigation.getByRole('button', 'بيع حضوري').tap();
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
@@ -132,7 +132,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expectRtlViewport(browser, 1440);
 
   await signOut(app, screen, main);
-  await signIn(app, screen, onlineManager);
+  await signInStaff({ app, browser, screen }, onlineManager);
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await onlineNavigation.getByRole('button', 'طلبات الزبائن').tap();
   await screen.getByRole('tab', 'المرتجعات').tap();

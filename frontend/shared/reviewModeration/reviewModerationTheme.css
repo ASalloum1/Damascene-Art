@@ -1,0 +1,124 @@
+/*
+ * Theme for the review screens with moderation (#96). The dark palette repeats the
+ * values approved in #86 (shared/approvedRestockTheme.css) without its navy dialog
+ * chrome, so the review dialogs keep the existing modal style. Scoped to the review
+ * page root and to dialogs opened with variant="review-moderation".
+ */
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) {
+  --color-focus-ring: #85601E;
+  --rm-on-danger: #FFFFFF;
+  --rm-danger-solid: #B03427;
+  --rm-success-text: #1D6A42;
+  --rm-danger-text: #A52F24;
+  --rm-warning-text: #9A5208;
+  --rm-info-text: #1B5E8A;
+  --rm-neutral-text: #5C5A55;
+  --rm-surface-sunk: var(--color-cream);
+  --rm-line: var(--color-cream-dark);
+  --rm-selected: var(--color-gold-alpha-12);
+}
+
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) :is(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) ::selection {
+  background: var(--color-gold-alpha-35);
+  color: var(--color-text-primary);
+}
+
+/* Kit badges: darker text for AA contrast on their tints. */
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-success']:not(button) { color: var(--rm-success-text); }
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-danger']:not(button) { color: var(--rm-danger-text); }
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-warning']:not(button) { color: var(--rm-warning-text); }
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-info']:not(button) { color: var(--rm-info-text); }
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) [class*='variant-default']:not(button) { color: var(--rm-neutral-text); }
+
+body[data-auth-theme='dark'] :is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) {
+  color-scheme: dark;
+  --color-cream: #121628;
+  --color-cream-dark: #1A2038;
+  --color-cream-mid: #232A46;
+  --color-cream-deep: #30395C;
+  --color-white: #181E34;
+  --color-bg-primary: #121628;
+  --color-text-primary: #F3EDE2;
+  --color-text-secondary: #B8B2A6;
+  --color-navy: #F3EDE2;
+  --color-navy-light: #1F2645;
+  --color-gold: #D4B062;
+  --color-gold-light: #E8D5A3;
+  --color-gold-dark: #E2BE74;
+  --color-gold-bg: rgba(212, 176, 98, 0.16);
+  --color-green-bg: rgba(39, 174, 96, 0.22);
+  --color-red-bg: rgba(192, 57, 43, 0.24);
+  --color-orange-bg: rgba(230, 126, 34, 0.22);
+  --color-blue-bg: rgba(41, 128, 185, 0.24);
+  --color-focus-ring: #E8D5A3;
+  --rm-success-text: #7BE3A5;
+  --rm-danger-text: #FF8A7A;
+  --rm-warning-text: #FFC078;
+  --rm-info-text: #7CC4FA;
+  --rm-neutral-text: #C2C8DC;
+  --rm-surface-sunk: #141A2F;
+  --rm-line: #2A3254;
+  --rm-field: #14192D;
+  --rm-selected: rgba(212, 176, 98, 0.14);
+  color: var(--color-text-primary);
+}
+
+body[data-auth-theme='dark'] :is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) :is(input, select, textarea) {
+  background: var(--rm-field);
+  color: var(--color-text-primary);
+  border-color: var(--color-cream-deep);
+}
+
+@media (prefers-color-scheme: dark) {
+  body[data-auth-theme='system'] :is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) {
+    color-scheme: dark;
+    --color-cream: #121628;
+    --color-cream-dark: #1A2038;
+    --color-cream-mid: #232A46;
+    --color-cream-deep: #30395C;
+    --color-white: #181E34;
+    --color-bg-primary: #121628;
+    --color-text-primary: #F3EDE2;
+    --color-text-secondary: #B8B2A6;
+    --color-navy: #F3EDE2;
+    --color-navy-light: #1F2645;
+    --color-gold: #D4B062;
+    --color-gold-light: #E8D5A3;
+    --color-gold-dark: #E2BE74;
+    --color-gold-bg: rgba(212, 176, 98, 0.16);
+    --color-green-bg: rgba(39, 174, 96, 0.22);
+    --color-red-bg: rgba(192, 57, 43, 0.24);
+    --color-orange-bg: rgba(230, 126, 34, 0.22);
+    --color-blue-bg: rgba(41, 128, 185, 0.24);
+    --color-focus-ring: #E8D5A3;
+    --rm-success-text: #7BE3A5;
+    --rm-danger-text: #FF8A7A;
+    --rm-warning-text: #FFC078;
+    --rm-info-text: #7CC4FA;
+    --rm-neutral-text: #C2C8DC;
+    --rm-surface-sunk: #141A2F;
+    --rm-line: #2A3254;
+    --rm-field: #14192D;
+    --rm-selected: rgba(212, 176, 98, 0.14);
+    color: var(--color-text-primary);
+  }
+
+  body[data-auth-theme='system'] :is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) :is(input, select, textarea) {
+    background: var(--rm-field);
+    color: var(--color-text-primary);
+    border-color: var(--color-cream-deep);
+  }
+}
+
+/* Typed text follows its own direction (an English message on the Arabic page, and
+   the other way round), so punctuation stays at the end of the sentence. */
+:is([data-review-moderation], [role='dialog'][data-variant='review-moderation']) :is(input[type='text'], input:not([type]), input[type='search'], textarea) {
+  direction: inherit;
+  unicode-bidi: plaintext;
+  text-align: start;
+}

@@ -1,5 +1,10 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
+import { signInStaff, staffXsrfToken } from './support/staffSignIn';
+
+// The theme the scene steps choose, by the names the scene service gives it.
+const THEME = sceneTheme('old_damascus_wall');
 
 function deferred() {
   let resolve!: () => void;
@@ -137,13 +142,13 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
     if (sceneRequestCount === 2) staleSuccessHandled.resolve();
   });
 
-  await screen.getByRole('button', 'اختيار النمط: دمشق القديمة').tap();
+  await screen.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).tap();
   await screen.getByRole('button', 'توليد المشهد وإرفاقه بالطلب').tap();
   await waitForDeferred(staleErrorStarted, 'branch scene request');
   await screen.getByLabel('طلب المنتج').selectOption({ value: String(secondRequest.data.request.id) });
   releaseStaleError.resolve();
   await waitForDeferred(staleErrorHandled, 'branch stale-error response release');
-  const requestTheme = screen.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  const requestTheme = screen.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await requestTheme.tap();
   await expect(requestTheme).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('alert')).toHaveCount(0);
@@ -303,7 +308,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   };
   // A chosen product replaces the search with its card; "Change product" clears it and brings the search back.
   const changeProduct = () => main.getByRole('button', 'تغيير المنتج').tap();
-  const chooseTheme = () => main.getByRole('button', 'اختيار النمط: دمشق القديمة').tap();
+  const chooseTheme = () => main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).tap();
   await chooseProduct('Mosaic Mirror');
   const productSearch = main.getByLabel('ابحث عن منتج');
   await expect(productSearch).toHaveCount(0);
@@ -336,7 +341,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await changeProduct();
   await productSearch.fill('Wooden Box');
   await expect(keyboardOption).toBeVisible();
-  await main.getByRole('button', 'اختيار النمط: دمشق القديمة').focus();
+  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).focus();
   await expect(main.getByRole('listbox')).toHaveCount(0);
   await chooseProduct('Mosaic Mirror');
   // Choosing a product resets the source to its primary photo, so the upload comes after the last choice.
@@ -351,7 +356,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   releaseDirectError.resolve();
   await waitForDeferred(directErrorHandled, 'manager direct stale-error response release');
   await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  const directTheme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  const directTheme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await directTheme.tap();
   await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('alert')).toHaveCount(0);
@@ -404,17 +409,6 @@ const PENDING_SAVE = {
   json: { ok: false, publication_pending: true, error_code: 'scene.publication_pending', message: 'اعتُمد المشهد، لكن تعذّر نشره في معرض المنتج الآن. أعد محاولة النشر بعد قليل.' },
 };
 
-/** Signs this context in through the English staff login form (the password stays a runner secret). */
-async function signInStaff(app, browser, screen, user: { username: string; password: unknown }) {
-  await browser.clearCookies();
-  await app.open('/staff/login');
-  const form = screen.getByRole('main');
-  await form.getByLabel('Email address').fill(user.username);
-  await form.getByLabel('Password').fill(user.password);
-  await form.getByRole('button', 'Sign in').tap();
-  await expect(screen.getByRole('navigation').first().getByRole('button', 'Marketing Scene')).toBeVisible({ timeout: 15_000 });
-}
-
 async function noHorizontalScroll(browser) {
   return browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 }
@@ -429,11 +423,12 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
     localStorage.setItem('damascene.auth.staff.language.v1', 'en');
     localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
   });
-  await signInStaff(app, browser, screen, manager);
+  await browser.clearCookies();
+  await signInStaff({ app, browser, screen }, manager);
 
   // Path B: a branch request with a photo, created through the branch API.
   const productName = `E2E EN Scene Lamp ${Date.now()}`;
-  const requestId = await browser.evaluate(async (name: string) => {
+  const requestId = await browser.evaluate(async ([name, token]: [string, string]) => {
     const canvas = document.createElement('canvas');
     canvas.width = 64;
     canvas.height = 48;
@@ -442,18 +437,17 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
     context.fillStyle = '#c8a45a';
     context.fillRect(0, 0, 64, 48);
     const photo = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No PNG.'))), 'image/png'));
-    const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
     const body = new FormData();
     body.append('type', 'addition');
     body.append('name', name);
     body.append('details', 'Damascene brass lamp');
     body.append('price', '150');
     body.append('quantity', '1');
-    body.append('image', photo, 'lamp.png');
+    body.append('images[]', photo, 'lamp.png');
     const response = await fetch('/api/store-manager/product-requests', { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } });
     if (response.status !== 201) throw new Error(`Request creation answered ${response.status}`);
     return (await response.json()).data.request.id as number;
-  }, productName);
+  }, [productName, await staffXsrfToken(browser)]);
 
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
   const navigation = screen.getByRole('navigation').first();
@@ -462,7 +456,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Product request').selectOption({ value: String(requestId) });
   await expect(main.getByText('The scene is generated from the request\'s proposed primary photo.')).toBeVisible();
-  await main.getByRole('button', 'Choose theme: Old Damascus').tap();
+  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
   const [branchScene] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests/*/scene'),
     main.getByRole('button', 'Generate Scene and Attach to Request').tap(),
@@ -479,7 +473,8 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
 
   // Path A for the online manager: the picker names the category and a pending publication retries the same draft.
   await browser.setViewport({ width: 1280, height: 800 });
-  await signInStaff(app, browser, screen, onlineManager);
+  await browser.clearCookies();
+  await signInStaff({ app, browser, screen }, onlineManager);
   const gallery = () => browser.evaluate(async () => {
     const products = (await (await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } })).json()).data.products;
     const box = products.find((item: { name: string }) => item.name === 'Wooden Box');
@@ -495,7 +490,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   await expect(option).toContainText(`Handmade Decor · #${before.id}`);
   await option.tap();
   await main.getByRole('button', 'Photo upload area').setInputFiles('tests/fixtures/product-request.png');
-  await main.getByRole('button', 'Choose theme: Old Damascus').tap();
+  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
   await main.getByRole('button', 'Generate Scene').tap();
   await expect(main.getByRole('img', 'Generated marketing scene')).toBeVisible({ timeout: 15_000 });
 

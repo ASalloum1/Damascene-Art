@@ -19,5 +19,6 @@ test('a signed-in customer opens a product from the shop', { session: 'customer'
   await agent.act('Open the product details for {product}', { params: { product: PRODUCT.name } });
 
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(PRODUCT.price)).toBeVisible();
+  // «منتجات مشابهة» below may list a piece whose old price is also 95 $; the product's own price comes first.
+  await expect(main.getByText(PRODUCT.price).first()).toBeVisible();
 });

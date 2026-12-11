@@ -1,10 +1,13 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
 
 // #97 §3 / #119: on «توليد المشهد التسويقي» the chosen product's primary photo is the scene source by
 // default, a quick picker (ported from the approved «مشهد تسويقي» section, #98 prototype @ e13c4f18)
 // selects any other photo, and an upload remains the fallback for a product without photos.
 const UPLOAD = 'tests/fixtures/product-request.png';
+// The theme the scene steps choose, by the names the scene service gives it.
+const THEME = sceneTheme('old_damascus_wall');
 const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/zX8AAAAASUVORK5CYII=';
 const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
@@ -65,7 +68,7 @@ test('the scene page preselects the primary photo and generates from another pic
   await expect(thumb(primary)).toHaveAttribute('aria-pressed', 'true');
   await expect(thumb(other)).toHaveAttribute('aria-pressed', 'false');
   await expect(main.getByText('سيُنشأ المشهد من الصورة الأساسية تلقائياً (أو اختر صورة أخرى أعلاه).')).toBeVisible();
-  const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await theme.tap();
   await expect(main.getByRole('button', 'توليد المشهد')).toBeEnabled();
 
@@ -120,7 +123,7 @@ test('the scene page falls back to an uploaded photo for a product without photo
   await main.getByRole('option', /Wooden Box/).tap();
   await expect(main.getByText('This product has no photos. Upload one to generate the scene.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('group', 'Choose source photo for marketing scene')).toHaveCount(0);
-  await main.getByRole('button', 'Choose theme: Old Damascus').tap();
+  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
   await expect(main.getByRole('button', 'Generate Scene')).toBeDisabled();
 
   await main.getByRole('button', 'Photo upload area').setInputFiles(UPLOAD);
@@ -160,7 +163,7 @@ test('an unreadable source photo shows the source error and sends nothing to sce
   await choose(main, 'Copper Tray');
   const picker = main.getByRole('group', 'اختيار صورة المصدر للمشهد التسويقي');
   await expect(picker.getByRole('button', /^صورة 1/)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-  await main.getByRole('button', 'اختيار النمط: دمشق القديمة').tap();
+  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).tap();
   const readsBeforeGenerate = photoReads;
   await main.getByRole('button', 'توليد المشهد').tap();
 

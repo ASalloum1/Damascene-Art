@@ -328,6 +328,22 @@ export function rejectedUploadName(errors, files = []) {
   return files[Number(field.slice('images.'.length))]?.name ?? '';
 }
 
+// A 422 field from the live gallery routes (ProductImageGalleryController/Service) and the copy it gets.
+const SAVE_ERROR_CODES = { images: 'limit', image: 'last-image', order: 'gallery-changed', replacement_image_id: 'replacement' };
+
+/**
+ * Staff copy for a failed save on the live gallery routes (`error` as the app's API client throws it:
+ * `{ status, body: { errors } }`). The server's English text is never shown: the 422 field picks the
+ * gallery's own message, and anything else gets its fallback.
+ */
+export function gallerySaveErrorMessage(error, files = [], lang = 'ar') {
+  const errors = error?.status === 422 ? error.body?.errors : null;
+  const rejectedName = rejectedUploadName(errors, files);
+  if (rejectedName !== null) return galleryErrorMessage({ code: 'server-rejected', fileName: rejectedName }, lang);
+  const field = Object.keys(SAVE_ERROR_CODES).find((key) => errors?.[key]);
+  return galleryErrorMessage({ code: field ? SAVE_ERROR_CODES[field] : 'save-failed' }, lang);
+}
+
 export function galleryErrorMessage(error, lang = 'ar', maxImages = MAX_GALLERY_IMAGES) {
   const en = lang === 'en';
   const name = error?.fileName || (en ? 'Image' : 'صورة');
@@ -356,6 +372,16 @@ export function galleryErrorMessage(error, lang = 'ar', maxImages = MAX_GALLERY_
       return en
         ? 'Saved product photos stay in the request. Use Keep Photo to cancel the removal.'
         : 'تبقى صور الصنف المحفوظة ضمن الطلب. استخدم «إبقاء الصورة» لإلغاء الحذف.';
+    case 'gallery-changed':
+      return en
+        ? 'The gallery changed in another window. Check the photos shown now and try again.'
+        : 'تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.';
+    case 'replacement':
+      return en
+        ? 'Choose another photo in this gallery to become the primary.'
+        : 'اختر صورة أخرى من هذا المعرض لتصبح الأساسية.';
+    case 'save-failed':
+      return en ? 'Could not save the gallery. Try again.' : 'تعذّر حفظ المعرض. حاول مجدداً.';
     default:
       return en ? 'The gallery could not be updated. Try again.' : 'تعذّر تحديث المعرض. حاول مجدداً.';
   }

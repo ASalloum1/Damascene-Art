@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\OnlineManagers;
 
+use App\Http\Controllers\Concerns\ManagesCoupons;
+use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
@@ -18,6 +20,8 @@ use Illuminate\Http\Request;
 
 class PortalController extends Controller
 {
+    use ManagesCoupons;
+    use ManagesReviews;
     use ValidatesApiRequests;
 
     public function __construct(
@@ -46,61 +50,6 @@ class PortalController extends Controller
             'Daily stock log retrieved successfully.',
             'Unable to retrieve daily stock log right now.',
         );
-    }
-
-    public function coupons(): JsonResponse
-    {
-        return $this->respond(fn (): array => [
-            'coupons' => $this->backofficeService->coupons(),
-        ], 'Coupons retrieved successfully.', 'Unable to retrieve coupons right now.');
-    }
-
-    public function storeCoupon(Request $request): JsonResponse
-    {
-        return $this->respond(function () use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'max:255'],
-                'code' => ['required', 'string', 'max:255', 'unique:coupons,code'],
-                'type' => ['required', 'in:fixed,percentage'],
-                'value' => ['required', 'numeric', 'min:0'],
-                'audience' => ['required', 'in:public,vip'],
-                'customer_ids' => ['nullable', 'array'],
-                'customer_ids.*' => ['integer', 'exists:customers,id'],
-                'is_active' => ['nullable', 'boolean'],
-            ]);
-
-            return [
-                'coupon' => $this->backofficeService->createCoupon(null, $data, $request->user()),
-            ];
-        }, 'Coupon created successfully.', 'Unable to create coupon right now.', 201);
-    }
-
-    public function updateCoupon(Request $request, string $audience, int $coupon): JsonResponse
-    {
-        return $this->respond(function () use ($request, $audience, $coupon): array {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['sometimes', 'string', 'max:255'],
-                'code' => ['sometimes', 'string', 'max:255'],
-                'type' => ['sometimes', 'in:fixed,percentage'],
-                'value' => ['sometimes', 'numeric', 'min:0'],
-                'customer_ids' => ['sometimes', 'array'],
-                'customer_ids.*' => ['integer', 'exists:customers,id'],
-                'is_active' => ['sometimes', 'boolean'],
-            ]);
-
-            return [
-                'coupon' => $this->backofficeService->updateCoupon($audience, $coupon, $data),
-            ];
-        }, 'Coupon updated successfully.', 'Unable to update coupon right now.');
-    }
-
-    public function destroyCoupon(string $audience, int $coupon): JsonResponse
-    {
-        return $this->respond(function () use ($audience, $coupon): array {
-            $this->backofficeService->deleteCoupon($audience, $coupon);
-
-            return [];
-        }, 'Coupon deleted successfully.', 'Unable to delete coupon right now.');
     }
 
     public function messages(Request $request): JsonResponse
@@ -300,15 +249,12 @@ class PortalController extends Controller
                 'gallery' => ['nullable', 'string'],
                 'images' => ['sometimes', 'array', 'max:5'],
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
-                'image' => ['sometimes', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+                'image' => ['prohibited'],
                 'approve_scene' => ['sometimes', 'boolean'],
             ]);
 
             $images = $request->file('images', []);
             $images = is_array($images) ? $images : [];
-            if ($request->file('image')) {
-                $images[] = $request->file('image');
-            }
 
             return [
                 'request' => $this->productRequestService->withoutWarehouseStock([
@@ -316,38 +262,6 @@ class PortalController extends Controller
                 ])[0],
             ];
         }, 'Product request reviewed successfully.', 'Unable to review product request right now.');
-    }
-
-    public function reviews(Request $request): JsonResponse
-    {
-        return $this->respond(fn (): array => [
-            'reviews' => $this->backofficeService->reviews($request->query()),
-        ], 'Reviews retrieved successfully.', 'Unable to retrieve reviews right now.');
-    }
-
-    public function updateReviewStatus(Request $request, string $source, int $review): JsonResponse
-    {
-        return $this->respond(function () use ($request, $source, $review): array {
-            $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
-            ]);
-
-            return [
-                'review' => $this->backofficeService->updateReviewStatus($source, $review, $data),
-            ];
-        }, 'Review updated successfully.', 'Unable to update review right now.');
-    }
-
-    public function replyToReview(Request $request, string $source, int $review): JsonResponse
-    {
-        return $this->respond(function () use ($request, $source, $review): array {
-            $data = $this->validateApiRequest($request, [
-                'subject' => ['required', 'string', 'max:255'],
-                'message' => ['required', 'string', 'min:10', 'max:10000'],
-            ]);
-
-            return $this->backofficeService->replyToReview($source, $review, $data);
-        }, 'Review reply sent successfully.', 'Unable to send review reply right now.');
     }
 
     public function directAddProductRequest(Request $request): JsonResponse
@@ -366,7 +280,7 @@ class PortalController extends Controller
             // ADR 0006: online responses never carry warehouse stock snapshots.
             return [
                 'request' => $this->productRequestService->withoutWarehouseStock([
-                    $this->productRequestService->directAdd($request->user(), $store, $data, $request->file('image'), $data['images'] ?? []),
+                    $this->productRequestService->directAdd($request->user(), $store, $data, $data['images'] ?? []),
                 ])[0],
             ];
         }, 'Stock added successfully.', 'Unable to add stock right now.', 201);

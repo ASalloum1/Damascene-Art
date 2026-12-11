@@ -1,10 +1,11 @@
 // Live product gallery for the «تعديل البطاقة» windows (Admin, online manager): the approved
 // #98 card grid wired to the saved `product_images` routes. Each edit shows immediately and is
-// replaced by the gallery the server returns; a failed save restores the saved gallery.
+// replaced by the gallery the server returns; a failed save restores the saved gallery, then
+// reloads it from the server.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { galleryErrorMessage, imagesFromProductGallery, rejectedUploadName } from './productGallery.mjs';
+import { gallerySaveErrorMessage, imagesFromProductGallery } from './productGallery.mjs';
 import styles from './ProductGalleryEditor.module.css';
 
 function galleryRows(result) {
@@ -83,14 +84,14 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
         message: saveError?.message,
       });
       setImages(savedRef.current);
-      // A file the server refuses gets the gallery's own copy, not Laravel's English rule text.
-      const rejectedName = saveError?.status === 422 ? rejectedUploadName(saveError.body?.errors, files) : null;
-      if (rejectedName !== null) {
-        setError(galleryErrorMessage({ code: 'server-rejected', fileName: rejectedName }, englishRef.current ? 'en' : 'ar'));
-      } else {
-        setError(saveError?.status === 422 && saveError?.message
-          ? saveError.message
-          : (englishRef.current ? 'Could not save the gallery. Try again.' : 'تعذّر حفظ المعرض. حاول مجدداً.'));
+      // The gallery's own copy in the staff language, never the server's English text.
+      setError(gallerySaveErrorMessage(saveError, files, englishRef.current ? 'en' : 'ar'));
+      // The gallery may have changed elsewhere (another window, a published request): show what is saved now.
+      try {
+        const rows = galleryRows(await api.list(productId));
+        if (rows) applySaved(rows);
+      } catch (reloadError) {
+        console.error(`ProductGalleryEditor.${operation}: gallery reload failed`, { productId, status: reloadError?.status });
       }
     } finally {
       setSaving(false);

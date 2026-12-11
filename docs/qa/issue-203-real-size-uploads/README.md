@@ -34,6 +34,8 @@ runs used `NODE_OPTIONS=--network-family-autoselection-attempt-timeout=3000`
 
 ## Not covered or deviating
 
+#230 closed most of these gaps; see [its evidence](../issue-230-upload-gaps/README.md).
+
 - The brief's criterion "replay with `--strict-cache` gives zero model calls"
   cannot hold for `agent.assert`: the e2e skill says judgment steps always
   call the model. CI excludes the `live-model` tag instead.

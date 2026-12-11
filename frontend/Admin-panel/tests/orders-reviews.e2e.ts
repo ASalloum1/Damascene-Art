@@ -1,5 +1,9 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
+
+// The theme the scene steps choose, by the names the scene service gives it.
+const THEME = sceneTheme('old_damascus_wall');
 
 function deferred() {
   let resolve!: () => void;
@@ -20,8 +24,8 @@ function waitForDeferred(signal: ReturnType<typeof deferred>, label: string) {
 }
 
 // Seeded by backend/database/seeders: Omar Khaled's order starts "pending"
-// (shown as جديد) and holds two Damascus Lanterns; every review starts
-// "pending" (shown as بانتظار).
+// (shown as جديد) and holds two Damascus Lanterns; the catalog's sample
+// reviews start "pending" (shown as بانتظار القرار).
 const SEED = {
   orderCustomer: 'Omar Khaled',
   reviewText: 'Beautiful craftsmanship and premium finish.',
@@ -83,23 +87,24 @@ test('an admin changes an order status, reviews content, and keeps scene results
   // (AdminLayout.jsx), so match the button by its text instead.
   await nav.getByRole('button').filter({ hasText: 'التقييمات والمراجعات' }).tap();
   await expect(main.getByRole('heading', 'إدارة التقييمات', { level: 1 })).toBeVisible();
-  const reviewCard = main.getByRole('article').filter({ hasText: SEED.reviewText });
-  await expect(reviewCard).toBeVisible({ timeout: 10_000 });
-  await expect(reviewCard.getByText('بانتظار', { exact: true })).toBeVisible();
+  const reviewRow = main.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: SEED.reviewText });
+  await expect(reviewRow).toBeVisible({ timeout: 10_000 });
+  await reviewRow.tap();
+  const reviewPanel = main.getByRole('article');
+  await expect(reviewPanel).toContainText(SEED.reviewText);
+  await expect(reviewPanel.getByText('بانتظار القرار', { exact: true })).toBeVisible();
 
-  // Publish, then hide: POST /api/admin/reviews/{source}/{review}/status.
-  await reviewCard.getByRole('button', 'نشر').tap();
-  await expect(reviewCard.getByText('منشور', { exact: true })).toBeVisible({ timeout: 10_000 });
-  await reviewCard.getByRole('button', 'إخفاء').tap();
-  await expect(reviewCard.getByText('مخفي', { exact: true })).toBeVisible({ timeout: 10_000 });
+  // Publish, then hide for a reason: POST /api/admin/reviews/{source}/{review}/status.
+  await reviewPanel.getByRole('button', 'نشر').tap();
+  await expect(reviewPanel.getByText('منشور', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await reviewPanel.getByRole('button', 'إخفاء').tap();
+  await reviewPanel.getByRole('radio', 'تقييم مزيف').tap();
+  await reviewPanel.getByRole('button', 'إخفاء التقييم').tap();
+  await expect(reviewPanel.getByText('مخفي: تقييم مزيف', { exact: true })).toBeVisible({ timeout: 10_000 });
 
   const generationStarted = deferred();
   const releaseGeneration = deferred();
   const generationHandled = deferred();
-  await browser.route('**/api/staff/scene/themes', (route) => route.fulfill({
-    status: 200,
-    json: { themes: [{ id: 'old_damascus_wall', name_en: 'Old Damascus', name_ar: 'دمشق القديمة' }] },
-  }));
   await browser.route('**/api/staff/scene/marketing', async (route) => {
     generationStarted.resolve();
     await releaseGeneration.promise;
@@ -146,12 +151,12 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await changeProduct();
   await productSearch.fill('Wooden Box');
   await expect(keyboardOption).toBeVisible();
-  await main.getByRole('button', 'اختيار النمط: دمشق القديمة').focus();
+  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).focus();
   await expect(main.getByRole('listbox')).toHaveCount(0);
   await chooseProduct('Mosaic Mirror');
   // Choosing a product resets the source to its primary photo, so the upload comes after the last choice.
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
-  const theme = main.getByRole('button', 'اختيار النمط: دمشق القديمة');
+  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
   await expect(theme).toBeVisible();
   await theme.tap();
   await expect(theme).toHaveAttribute('aria-pressed', 'true');

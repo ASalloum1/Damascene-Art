@@ -115,68 +115,6 @@
   cursor: pointer;
 }
 
-.forgotLink {
-  color: var(--color-gold);
-  cursor: pointer;
-  background: none;
-  border: none;
-  font-size: var(--font-size-xs);
-  font-family: var(--font-arabic);
-  border-radius: var(--radius-sm);
-  padding: var(--space-1) var(--space-2);
-  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2));
-  transition: color var(--transition-fast), background-color var(--transition-fast);
-}
-
-.forgotLink:hover {
-  color: var(--color-gold-dark);
-}
-
-.forgotLink:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
-}
-
-.divider {
-  margin-block: var(--space-5);
-  font-size: var(--font-size-xs);
-  color: var(--color-stone);
-  text-align: center;
-}
-
-.socialRow {
-  display: flex;
-  gap: var(--space-3);
-  margin-block-end: var(--space-2);
-}
-
-.socialBtn {
-  flex: 1;
-  padding: var(--space-3);
-  border: 1px solid var(--color-cream-mid);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
-  cursor: pointer;
-  font-size: var(--font-size-sm);
-  font-family: var(--font-arabic);
-  text-align: center;
-  color: var(--color-navy-light);
-  transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.socialBtn:hover {
-  background: var(--color-cream);
-}
-
-.socialBtn:focus-visible {
-  outline: none;
-  border-color: var(--color-gold);
-  box-shadow: var(--glow-gold);
-}
-
 .registerLink {
   margin-block-start: var(--space-5);
   font-size: var(--font-size-sm);

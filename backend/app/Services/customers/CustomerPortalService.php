@@ -16,12 +16,19 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
+use App\Support\ReviewVisibility;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerPortalService
 {
+    /** FR-021: how many similar products a product page suggests. */
+    public const SIMILAR_LIMIT = 4;
+
+    /** FR-021: a product from another category is similar within this share of the price. */
+    public const SIMILAR_PRICE_BAND = 0.2;
+
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly OnlineInventoryService $onlineInventoryService,
@@ -30,6 +37,8 @@ class CustomerPortalService
         private readonly OrderStockAllocator $orderStockAllocator,
         private readonly ShippingQuoteService $shippingQuoteService,
         private readonly OrderRefundPriceAllocator $orderRefundPriceAllocator,
+        private readonly ProductShapeRanking $productShapeRanking,
+        private readonly OrderTotals $orderTotals,
     ) {}
 
     /**
@@ -126,7 +135,7 @@ class CustomerPortalService
             $shipping?->country,
             $shipping?->city,
         );
-        $wrappingCost = $this->wrappingCost(ApiPresenter::normalizeWrappingType($shipping?->wrapping_type));
+        $wrappingCost = $this->orderTotals->wrappingCost(ApiPresenter::normalizeWrappingType($shipping?->wrapping_type));
         $itemsCount = (int) $productCarts->sum('count');
 
         return [
@@ -175,7 +184,7 @@ class CustomerPortalService
         $shippingType = ApiPresenter::normalizeShippingType((string) $data['shipping_type']);
         $wrappingType = ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard'));
         $shippingCost = $this->shippingQuoteService->fee($shippingType, $address->country, $address->city);
-        $wrappingCost = $this->wrappingCost($wrappingType);
+        $wrappingCost = $this->orderTotals->wrappingCost($wrappingType);
 
         return [
             'destination' => [
@@ -241,6 +250,61 @@ class CustomerPortalService
 
         return $products
             ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Similar products for a product page (FR-021): the products whose photos
+     * look most like this one's, closest first, once the queue has ranked them
+     * (ADR 0032). The rest come from the same category first, then others
+     * priced within 20% of this one, each group ordered by the closest price.
+     * Hidden and out-of-stock products are left out.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function similarProducts(int $productId): array
+    {
+        $product = Product::query()
+            ->customerVisible()
+            ->where('online_hidden', false)
+            ->find($productId);
+
+        if (! $product) {
+            throw new HttpException(404, 'Product not found.');
+        }
+
+        $price = $this->catalogPrice($product);
+        $low = $price * (1 - self::SIMILAR_PRICE_BAND);
+        $high = $price * (1 + self::SIMILAR_PRICE_BAND);
+        $shapeRanks = array_flip($this->productShapeRanking->rankedIds($product) ?? []);
+
+        $candidates = Product::query()
+            ->customerVisible()
+            ->where('online_hidden', false)
+            ->whereKeyNot($product->id)
+            ->where(function ($query) use ($product, $low, $high, $shapeRanks): void {
+                $query
+                    ->whereIn('id', array_keys($shapeRanks))
+                    ->orWhere('category_id', $product->category_id)
+                    // Connection::bindValues binds floats as PDO::PARAM_STR, and in SQLite a COALESCE() result has no
+                    // affinity to turn that text back into a number before comparing (sqlite.org/datatype3.html, 4.2).
+                    ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
+            })
+            ->with(['category.store', 'productImages'])
+            ->get();
+        $availability = $this->onlineInventoryService->customerAvailability($candidates);
+
+        return $candidates
+            ->filter(fn (Product $candidate): bool => ($availability[$candidate->id] ?? 0) > 0)
+            ->sortBy([
+                fn (Product $a, Product $b): int => ($shapeRanks[$a->id] ?? PHP_INT_MAX) <=> ($shapeRanks[$b->id] ?? PHP_INT_MAX),
+                fn (Product $a, Product $b): int => ($b->category_id === $product->category_id) <=> ($a->category_id === $product->category_id),
+                fn (Product $a, Product $b): int => abs($this->catalogPrice($a) - $price) <=> abs($this->catalogPrice($b) - $price),
+                fn (Product $a, Product $b): int => $a->id <=> $b->id,
+            ])
+            ->take(self::SIMILAR_LIMIT)
+            ->map(fn (Product $candidate): array => $this->mapCatalogProduct($candidate, $availability[$candidate->id]))
             ->values()
             ->all();
     }
@@ -425,7 +489,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user'])
+            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user', 'storeReview'])
             ->latest('placed_at')
             ->latest('id');
     }
@@ -451,6 +515,11 @@ class CustomerPortalService
         ];
     }
 
+    private function catalogPrice(Product $product): float
+    {
+        return (float) ($product->new_price ?? $product->old_price ?? 0);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -466,7 +535,7 @@ class CustomerPortalService
                 ->map(fn ($image) => ProductImagePath::url($image->image_path))
                 ->values()
                 ->all(),
-            'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
+            'price' => $this->catalogPrice($product),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
             'amount' => $amount ?? (int) $product->amount,
@@ -491,15 +560,7 @@ class CustomerPortalService
      */
     private function mapOrder(Cart $cart): array
     {
-        $merchandiseTotal = (float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0);
-        $subtotal = (float) ($cart->total_price_before_coupon ?? 0);
-        $discount = max(0, $subtotal - $merchandiseTotal);
-        $shippingCost = $cart->shipping?->shipping_fee !== null
-            ? (float) $cart->shipping->shipping_fee
-            : $this->shippingQuoteService->defaultFee(
-                ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type),
-            );
-        $wrappingCost = $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
+        $totals = $this->orderTotals->forCart($cart);
         $stores = $cart->productCarts
             ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
             ->filter()
@@ -520,11 +581,7 @@ class CustomerPortalService
             'secondary_phone' => $cart->secondary_phone,
             'items_count' => (int) $cart->productCarts->sum('count'),
             'products_count' => $cart->productCarts->count(),
-            'subtotal' => $subtotal,
-            'discount' => $discount,
-            'shipping_cost' => $shippingCost,
-            'wrapping_cost' => $wrappingCost,
-            'total_price' => $merchandiseTotal + $shippingCost + $wrappingCost,
+            ...$totals,
             'total_price_before_coupon' => $cart->total_price_before_coupon,
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
@@ -533,6 +590,10 @@ class CustomerPortalService
                 'name' => $store->name,
             ])->values()->all(),
             'shipping' => ApiPresenter::mapShipping($cart->shipping),
+            'store_review' => $cart->storeReview ? [
+                'rating' => (int) $cart->storeReview->rate,
+                'status' => ReviewVisibility::customerStatus($cart->storeReview),
+            ] : null,
             'product_carts' => $cart->productCarts
                 ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
                 ->values()
@@ -632,14 +693,5 @@ class CustomerPortalService
                 ],
             ]);
         }
-    }
-
-    private function wrappingCost(string $wrappingType): float
-    {
-        return match ($wrappingType) {
-            'wooden_box' => 20.0,
-            'gift' => 30.0,
-            default => 0.0,
-        };
     }
 }

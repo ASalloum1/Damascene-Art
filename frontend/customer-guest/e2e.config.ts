@@ -41,6 +41,12 @@ export default {
     // password is public seed data; E2E_USER_CUSTOMER_PASSWORD overrides it.
     customer: { username: 'customer1@example.com', password: 'password123' },
     stockCheckout: { username: 'checkout-stock@example.com', password: 'password123' },
+    // A second seeded customer for support uploads: customer1's support inbox must start empty.
+    supportUploads: { username: 'customer2@example.com', password: 'password123' },
+    reviewEdit: { username: 'review-edit@example.com', password: 'password123' },
+    // backend/database/seeders/E2ECustomerReviewSeeder.php
+    reviewStates: { username: 'review-states@example.com', password: 'password123' },
+    storeFeedback: { username: 'store-feedback@example.com', password: 'password123' },
     admin: { username: 'admin@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;

@@ -73,6 +73,12 @@ function CookieAuthProvider({ children }) {
     const response = await staffSession.logout();
     if (response.ok || response.status === 401) window.location.replace('/staff/login');
   }, []);
+  // A saved profile replaces the loaded one, so the header shows the new name at once.
+  const replaceProfile = useCallback((profile) => {
+    setProfileState((state) => (state.identityKey === identityKey && state.user && profile
+      ? { ...state, user: toUser(profile) }
+      : state));
+  }, [identityKey]);
   const user = useMemo(() => {
     if (profileState.identityKey !== identityKey || !profileState.user) return null;
     return {
@@ -80,7 +86,7 @@ function CookieAuthProvider({ children }) {
       broadcastChannelKey: identity.user?.broadcast_channel_key ?? null,
     };
   }, [profileState.identityKey, profileState.user, identityKey, identity.user?.broadcast_channel_key]);
-  const value = useMemo(() => ({ user, token: '', isLoading: !user, error: profileState.error, storeId: user?.storeId ?? null, storeName: user?.storeName ?? '', logout }), [user, profileState.error, logout]);
+  const value = useMemo(() => ({ user, token: '', isLoading: !user, error: profileState.error, storeId: user?.storeId ?? null, storeName: user?.storeName ?? '', logout, replaceProfile }), [user, profileState.error, logout, replaceProfile]);
   if (identity.status === 'checking') {
     return (
       <div className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>

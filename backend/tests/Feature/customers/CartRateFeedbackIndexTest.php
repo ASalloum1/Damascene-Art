@@ -12,7 +12,7 @@ class CartRateFeedbackIndexTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_customer_can_retrieve_all_cart_rates_and_feedbacks(): void
+    public function test_customer_retrieves_only_their_own_cart_rates_and_feedbacks(): void
     {
         $customerUser = User::create([
             'first_name' => 'Customer',
@@ -87,13 +87,9 @@ class CartRateFeedbackIndexTest extends TestCase
             ->assertJsonFragment([
                 'customer_name' => 'Customer User',
             ])
-            ->assertJsonFragment([
-                'customer_name' => 'Other Customer',
-            ])
-            ->assertJsonFragment([
-                'feedback' => 'Should not be visible.',
-            ])
-            ->assertJsonCount(3, 'data.carts')
+            ->assertJsonMissing(['customer_name' => 'Other Customer'])
+            ->assertJsonMissing(['feedback' => 'Should not be visible.'])
+            ->assertJsonCount(2, 'data.carts')
             ->assertJsonStructure([
                 'message',
                 'data' => [

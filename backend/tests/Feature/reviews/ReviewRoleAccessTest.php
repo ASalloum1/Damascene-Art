@@ -77,9 +77,16 @@ class ReviewRoleAccessTest extends TestCase
 
         $this->postJson('/api/online-manager/reviews/customer/'.$review->id.'/status', [
             'status' => 'rejected',
+            'reason' => 'off_topic',
         ])->assertOk()->assertJsonPath('data.review.status', 'rejected');
 
         Mail::fake();
+        // The body's minimum is the email_reply_min the review list sends (10 characters).
+        $this->postJson('/api/online-manager/reviews/customer/'.$review->id.'/reply', [
+            'subject' => 'شكراً لملاحظتك',
+            'message' => 'شكراً لك.',
+        ])->assertUnprocessable()->assertJsonValidationErrors('message');
+        Mail::assertNothingSent();
         $this->postJson('/api/online-manager/reviews/customer/'.$review->id.'/reply', [
             'subject' => 'شكراً لملاحظتك',
             'message' => 'نقدّر مشاركتك ونعمل على تحسين تجربتك.',
@@ -99,6 +106,7 @@ class ReviewRoleAccessTest extends TestCase
         Mail::assertSent(ReviewReplyMail::class, 2);
         $this->postJson('/api/online-manager/reviews/unknown/'.$productReview->id.'/status', [
             'status' => 'rejected',
+            'reason' => 'abuse',
         ])->assertNotFound();
         $this->assertSame('published', $productReview->fresh()->status);
 
@@ -108,6 +116,7 @@ class ReviewRoleAccessTest extends TestCase
         ])->assertOk()->assertJsonPath('data.review.status', 'published');
         $this->postJson('/api/admin/reviews/product/'.$productReview->id.'/status', [
             'status' => 'rejected',
+            'reason' => 'abuse',
         ])->assertOk()->assertJsonPath('data.review.status', 'rejected');
     }
 

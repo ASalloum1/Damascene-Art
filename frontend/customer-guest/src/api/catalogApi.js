@@ -2,7 +2,11 @@
 //   GET /api/customers/categories                      -> data.categories: Category[]
 //   GET /api/customers/categories/{category}/products  -> data.category, data.products
 //   GET /api/customers/search?q=&category_id=&store_id= -> data.query, data.products
-// Products from the last two come from CustomerPortalService::mapCatalogProduct.
+//   GET /api/customers/products/{product}/similar      -> data.products
+//   GET /api/customers/products/{product}/reviews      -> data.summary, data.reviews
+//   GET /api/customers/store-feedback/highlights       -> data.reviews
+// Products from search and similar come from CustomerPortalService::mapCatalogProduct;
+// reviews from CustomerReviewService, which returns visible reviews only (ADR 0031).
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { readJson } from '../utils/customerApi.js';
 
@@ -29,7 +33,9 @@ function toNumber(value) {
 
 /** Maps one catalog product to the shape ProductCard reads, plus the fields filters and sort need. */
 export function mapCatalogProduct(product) {
-  const price = toNumber(product.price) ?? toNumber(product.new_price) ?? 0;
+  // The server's rule (CustomerPortalService::catalogPrice, the cart): the new price,
+  // else the old one. The product details, category and wishlist rows send no `price`.
+  const price = toNumber(product.price) ?? toNumber(product.new_price) ?? toNumber(product.old_price) ?? 0;
   const oldPrice = toNumber(product.old_price);
   return {
     id: product.id,
@@ -87,6 +93,60 @@ export async function searchProducts(baseUrl, { q, categoryId, storeId } = {}, s
     'searchProducts',
   );
   return (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct);
+}
+
+/**
+ * Up to four in-stock products like this one (FR-021): same category first,
+ * then the closest price within 20%. A hidden or unknown product throws with status 404.
+ */
+export async function fetchSimilarProducts(baseUrl, productId, signal) {
+  const data = await getJson(
+    `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/similar`,
+    signal,
+    'fetchSimilarProducts',
+  );
+  return (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct);
+}
+
+// Keeps the API's field names, which the review components read.
+function mapPublicReview(review) {
+  return {
+    author: review.author ?? null,
+    rating: Number(review.rating) || 0,
+    text: review.text ?? '',
+    submitted_at: review.submitted_at ?? null,
+    reply: review.reply ?? null,
+  };
+}
+
+/**
+ * A product's visible reviews, newest first, and their summary. The summary's
+ * average is the one the product header shows. `rating` (1 to 5) lists only the
+ * reviews with that many stars; the summary still counts every review.
+ * A hidden or unknown product throws with status 404.
+ */
+export async function fetchProductReviews(baseUrl, productId, signal, { rating } = {}) {
+  const query = rating ? `?rating=${encodeURIComponent(rating)}` : '';
+  const data = await getJson(
+    `${baseUrl}/api/customers/products/${encodeURIComponent(productId)}/reviews${query}`,
+    signal,
+    'fetchProductReviews',
+  );
+  const summary = data.summary ?? {};
+  return {
+    summary: {
+      average: toNumber(summary.average),
+      count: Number(summary.count) || 0,
+      distribution: summary.distribution ?? {},
+    },
+    reviews: (Array.isArray(data.reviews) ? data.reviews : []).map(mapPublicReview),
+  };
+}
+
+/** The newest published store ratings that have text, for the home page's testimonials. */
+export async function fetchStoreHighlights(baseUrl, signal) {
+  const data = await getJson(`${baseUrl}/api/customers/store-feedback/highlights`, signal, 'fetchStoreHighlights');
+  return (Array.isArray(data.reviews) ? data.reviews : []).map(mapPublicReview);
 }
 
 /** Formats a count with Arabic-Indic digits, as the rest of the site's Arabic copy does. */

@@ -11,6 +11,7 @@ import {
   gallerySceneDraftId,
   draftGallerySubmission,
   galleryErrorMessage,
+  gallerySaveErrorMessage,
   imagesFromProductGallery,
   moveImage,
   rejectedUploadName,
@@ -78,6 +79,44 @@ test('a 422 upload names the first file a per-file rule rejected', () => {
     'رفض الخادم الصورة "broken.png": الصيغ المسموحة هي JPEG وPNG وWebP بحجم لا يتجاوز 5 MB.',
   );
   assert.match(galleryErrorMessage({ code: 'server-rejected', fileName: '' }, 'en'), /^The server rejected "Image": only JPEG, PNG, and WebP images up to 5 MB/);
+});
+
+test('a failed live gallery save is explained in the staff language, never in the server text', () => {
+  const rejected = (errors, message = 'The given data was invalid.') => ({ status: 422, message, body: { message, errors } });
+  const lastImage = rejected({ image: ['A product must keep at least one image.'] }, 'A product must keep at least one image.');
+  assert.equal(
+    gallerySaveErrorMessage(lastImage, [], 'ar'),
+    'لا يمكن حذف الصورة الوحيدة المتبقية: يجب أن يحتفظ كل منتج بصورة واحدة على الأقل.',
+  );
+  assert.equal(
+    gallerySaveErrorMessage(lastImage, [], 'en'),
+    'Cannot delete the last remaining photo: every product must keep at least 1 photo.',
+  );
+  assert.equal(
+    gallerySaveErrorMessage(rejected({ 'images.1': ['The images.1 field must be an image.'] }), [file('ok.png'), file('broken.png')], 'ar'),
+    'رفض الخادم الصورة "broken.png": الصيغ المسموحة هي JPEG وPNG وWebP بحجم لا يتجاوز 5 MB.',
+  );
+  assert.equal(
+    gallerySaveErrorMessage(rejected({ images: ['A product can have no more than five images.'] }), [file('sixth.png')], 'ar'),
+    'تم الوصول للحد الأقصى (5 صور لكل منتج). احذف صورة لإضافة أخرى.',
+  );
+  assert.equal(
+    gallerySaveErrorMessage(rejected({ order: ['Reorder must include every product image exactly once.'] }), [], 'ar'),
+    'تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.',
+  );
+  assert.equal(
+    gallerySaveErrorMessage(rejected({ order: ['Reorder must include every product image exactly once.'] }), [], 'en'),
+    'The gallery changed in another window. Check the photos shown now and try again.',
+  );
+  assert.equal(
+    gallerySaveErrorMessage(rejected({ replacement_image_id: ['Choose another image in this gallery.'] }), [], 'en'),
+    'Choose another photo in this gallery to become the primary.',
+  );
+  // Any other failure, a 422 the gallery does not name included, gets the gallery's own fallback.
+  for (const error of [rejected({ source: ['A scene needs a product request or marketing draft.'] }), { status: 404, message: 'Product image not found.' }, { status: 503 }, undefined]) {
+    assert.equal(gallerySaveErrorMessage(error, [], 'ar'), 'تعذّر حفظ المعرض. حاول مجدداً.');
+    assert.equal(gallerySaveErrorMessage(error, [], 'en'), 'Could not save the gallery. Try again.');
+  }
 });
 
 test('setting the primary keeps every photo in place', () => {

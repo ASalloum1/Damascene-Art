@@ -101,6 +101,24 @@ class StoreSpecialOrderTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
+    public function test_reference_image_must_be_an_uploaded_file_not_a_url(): void
+    {
+        [$user] = $this->createCustomer();
+
+        $this->signInPortal($user);
+
+        $this->postJson('/api/customers/special-orders', [
+            'category' => 'Handmade Decor',
+            'budget' => 250,
+            'description' => 'Custom handcrafted mirror frame',
+            'photo' => 'https://example.com/reference.jpg',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['photo']);
+
+        $this->assertDatabaseCount('special_orders', 0);
+    }
+
     public function test_reference_image_accepts_files_up_to_ten_megabytes(): void
     {
         Storage::fake('public');

@@ -41,7 +41,7 @@ class ProductRequestWorkflowTest extends TestCase
             'details' => 'Yellow brass, 18 cm, jasmine engraving',
             'price' => 240,
             'quantity' => 3,
-            'image' => UploadedFile::fake()->createWithContent('incense-holder.png', base64_decode(self::PNG_BASE64)),
+            'images' => [UploadedFile::fake()->createWithContent('incense-holder.png', base64_decode(self::PNG_BASE64))],
         ], ['Accept' => 'application/json']);
 
         $response->assertCreated()
@@ -318,7 +318,7 @@ class ProductRequestWorkflowTest extends TestCase
             'details' => 'Brass, 18 cm',
             'price' => 240,
             'quantity' => 3,
-            'image' => UploadedFile::fake()->createWithContent('duplicate.png', base64_decode(self::PNG_BASE64)),
+            'images' => [UploadedFile::fake()->createWithContent('duplicate.png', base64_decode(self::PNG_BASE64))],
         ], ['Accept' => 'application/json'])
             ->assertCreated()
             ->json('data.request');
@@ -392,7 +392,7 @@ class ProductRequestWorkflowTest extends TestCase
             'price' => 200,
             'quantity' => 4,
             'qr_enabled' => true,
-            'image' => UploadedFile::fake()->createWithContent('lantern.png', base64_decode(self::PNG_BASE64)),
+            'images' => [UploadedFile::fake()->createWithContent('lantern.png', base64_decode(self::PNG_BASE64))],
         ], ['Accept' => 'application/json'])->assertCreated()
             ->assertJsonPath('data.request.proposal.qr_enabled', true)
             ->json('data.request');
@@ -442,7 +442,7 @@ class ProductRequestWorkflowTest extends TestCase
             'price' => 200,
             'quantity' => 2,
             'qr_enabled' => false,
-            'image' => UploadedFile::fake()->createWithContent('lamp.png', base64_decode(self::PNG_BASE64)),
+            'images' => [UploadedFile::fake()->createWithContent('lamp.png', base64_decode(self::PNG_BASE64))],
         ], ['Accept' => 'application/json'])->assertCreated()
             ->assertJsonPath('data.request.proposal.qr_enabled', false)
             ->json('data.request');
@@ -663,7 +663,7 @@ class ProductRequestWorkflowTest extends TestCase
             'details' => 'No supplier details',
             'price' => 90,
             'quantity' => 2,
-            'image' => UploadedFile::fake()->createWithContent('tray.png', base64_decode(self::PNG_BASE64)),
+            'images' => [UploadedFile::fake()->createWithContent('tray.png', base64_decode(self::PNG_BASE64))],
         ], ['Accept' => 'application/json'])->assertCreated()->json('data.request');
 
         $this->signInPortal($admin);
@@ -730,7 +730,7 @@ class ProductRequestWorkflowTest extends TestCase
             'price' => 120,
             'quantity' => 2,
             'qr_enabled' => $qr,
-            'image' => UploadedFile::fake()->createWithContent('card.png', base64_decode(self::PNG_BASE64)),
+            'images' => [UploadedFile::fake()->createWithContent('card.png', base64_decode(self::PNG_BASE64))],
         ], ['Accept' => 'application/json'])->assertCreated();
 
         $add('Direct No QR', '0');
@@ -810,8 +810,6 @@ class ProductRequestWorkflowTest extends TestCase
         $post(['images' => [UploadedFile::fake()->create('anim.gif', 5, 'image/gif')]])->assertUnprocessable();
         $post(['images' => [$png('large.png')->size(5121)]])->assertUnprocessable();
         $post(['images' => [$png('a.png'), $png('b.png')], 'primary_index' => 2])->assertUnprocessable()->assertJsonValidationErrors('primary_index');
-        $post(['images' => [$png('a.png')], 'image' => $png('legacy.png')])->assertUnprocessable();
-        $post(['image' => $png('legacy-large.png')->size(5121)])->assertUnprocessable()->assertJsonValidationErrors('image');
         $post([])->assertUnprocessable();
         $this->assertDatabaseCount('products', 0);
         $this->assertDatabaseCount('product_images', 0);
@@ -824,6 +822,42 @@ class ProductRequestWorkflowTest extends TestCase
             'images' => [$png('a.png')],
         ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('images');
         $this->assertDatabaseCount('product_images', 0);
+    }
+
+    /** #230: product photos come only as `images[]`; the old single `image` field is refused, never dropped. */
+    public function test_every_product_request_route_refuses_the_old_single_image_field(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        [$branchManager] = $this->createStoreManagerWithStore('branch@example.com', 'Branch');
+        $admin = $this->createAdmin('stores@example.com');
+        $onlineManager = $this->createOnlineManager();
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+        $card = ['name' => 'Single photo card', 'details' => 'Brass, 18 cm', 'price' => 120, 'quantity' => 2];
+        $json = ['Accept' => 'application/json'];
+
+        $this->signInPortal($branchManager);
+        $this->post('/api/store-manager/product-requests', ['type' => 'addition', 'image' => $png('branch.png')] + $card, $json)
+            ->assertUnprocessable()->assertJsonValidationErrors('image');
+        $request = $this->post('/api/store-manager/product-requests', ['type' => 'addition', 'images' => [$png('branch.png')]] + $card, $json)
+            ->assertCreated()->json('data.request');
+
+        $this->signInPortal($admin);
+        $this->post('/api/admin/product-requests/direct-add', ['store_id' => $warehouse->id, 'image' => $png('admin.png')] + $card, $json)
+            ->assertUnprocessable()->assertJsonValidationErrors('image');
+        $this->post('/api/admin/product-requests/'.$request['id'].'/review', ['decision' => 'approve', 'image' => $png('admin-review.png')], $json)
+            ->assertUnprocessable()->assertJsonValidationErrors('image');
+
+        $this->signInPortal($onlineManager);
+        $this->post('/api/online-manager/product-requests/direct-add', ['image' => $png('online.png')] + $card, $json)
+            ->assertUnprocessable()->assertJsonValidationErrors('image');
+        $this->post('/api/online-manager/product-requests/'.$request['id'].'/review', ['decision' => 'approve', 'image' => $png('online-review.png')], $json)
+            ->assertUnprocessable()->assertJsonValidationErrors('image');
+
+        $this->assertDatabaseCount('product_requests', 1);
+        $this->assertSame('pending', ProductRequest::query()->findOrFail($request['id'])->status);
+        $this->assertDatabaseCount('products', 0);
     }
 
     public function test_branch_product_table_uses_shared_cards_and_only_its_own_location_balance(): void

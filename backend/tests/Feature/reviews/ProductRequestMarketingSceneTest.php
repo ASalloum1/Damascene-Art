@@ -451,7 +451,7 @@ class ProductRequestMarketingSceneTest extends TestCase
             'details' => 'Brass and olive wood',
             'price' => 120,
             'quantity' => 2,
-            'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
+            'images' => [UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64))],
         ], ['Accept' => 'application/json'])->assertCreated();
 
         return ProductRequest::query()->findOrFail($response->json('data.request.id'));

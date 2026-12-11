@@ -21,41 +21,11 @@ class CustomerVisualSearchService
      */
     public function search(UploadedFile $file, int $page, int $perPage): array
     {
-        $serviceUrl = rtrim((string) config('services.visual_search.url'), '/');
-        if ($serviceUrl === '') {
-            Log::warning('CustomerVisualSearchService has no visual-search service URL configured.');
-
-            throw new VisualSearchUnavailableException('The visual-search service URL is not configured.');
-        }
-
-        try {
-            $response = Http::connectTimeout(3)
-                ->withHeaders(['X-API-Key' => (string) config('services.visual_search.api_key', '')])
-                ->timeout(max(1, (int) config('services.visual_search.timeout', 30)))
-                ->attach(
-                    'file',
-                    $file->getContent(),
-                    'visual-search-query.'.$file->extension(),
-                    ['Content-Type' => $file->getMimeType()],
-                )
-                ->post($serviceUrl.'/api/v1/search', ['all_matches' => 'true']);
-        } catch (Throwable $exception) {
-            Log::warning('CustomerVisualSearchService could not reach visual-search.', [
-                'exception' => $exception::class,
-            ]);
-
-            throw new VisualSearchUnavailableException('The visual-search service could not be reached.', 0, $exception);
-        }
-
-        if (! $response->successful() || ! is_array($response->json('results'))) {
-            Log::warning('CustomerVisualSearchService received an unsuccessful or invalid response.', [
-                'status' => $response->status(),
-            ]);
-
-            throw new VisualSearchUnavailableException('The visual-search service answered without a usable result.');
-        }
-
-        $results = $this->groupHits($response->json('results'));
+        $results = $this->matches(
+            $file->getContent(),
+            'visual-search-query.'.$file->extension(),
+            (string) $file->getMimeType(),
+        );
         $total = count($results);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $offset = ($page - 1) * $perPage;
@@ -77,6 +47,49 @@ class CustomerVisualSearchService
                 'total_results' => $total,
             ],
         ];
+    }
+
+    /**
+     * Visible products whose gallery images look like this image, one entry per
+     * product at its best-matching image, most similar first. The service has
+     * already left out hits below its similarity threshold.
+     *
+     * @return array<int, array<string, mixed>>
+     *
+     * @throws VisualSearchUnavailableException
+     */
+    public function matches(string $bytes, string $filename, string $mime): array
+    {
+        $serviceUrl = rtrim((string) config('services.visual_search.url'), '/');
+        if ($serviceUrl === '') {
+            Log::warning('CustomerVisualSearchService has no visual-search service URL configured.');
+
+            throw new VisualSearchUnavailableException('The visual-search service URL is not configured.');
+        }
+
+        try {
+            $response = Http::connectTimeout(3)
+                ->withHeaders(['X-API-Key' => (string) config('services.visual_search.api_key', '')])
+                ->timeout(max(1, (int) config('services.visual_search.timeout', 30)))
+                ->attach('file', $bytes, $filename, ['Content-Type' => $mime])
+                ->post($serviceUrl.'/api/v1/search', ['all_matches' => 'true']);
+        } catch (Throwable $exception) {
+            Log::warning('CustomerVisualSearchService could not reach visual-search.', [
+                'exception' => $exception::class,
+            ]);
+
+            throw new VisualSearchUnavailableException('The visual-search service could not be reached.', 0, $exception);
+        }
+
+        if (! $response->successful() || ! is_array($response->json('results'))) {
+            Log::warning('CustomerVisualSearchService received an unsuccessful or invalid response.', [
+                'status' => $response->status(),
+            ]);
+
+            throw new VisualSearchUnavailableException('The visual-search service answered without a usable result.');
+        }
+
+        return $this->groupHits($response->json('results'));
     }
 
     /** @param array<int, mixed> $hits @return array<int, array<string, mixed>> */

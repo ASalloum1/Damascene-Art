@@ -1,14 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
-
-async function signIn(app, screen, account) {
-  await app.open('/staff/login');
-  const main = screen.getByRole('main');
-  await main.getByLabel('البريد الإلكتروني').fill(account.username);
-  await main.getByLabel('كلمة المرور').fill(account.password);
-  await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
-}
+import { signInStaff } from './support/staffSignIn';
 
 async function signOut(app, screen, main) {
   await screen.getByRole('button', 'قائمة الحساب').tap();
@@ -22,7 +14,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
 
-  await signIn(app, screen, onlineManager);
+  await signInStaff({ app, browser, screen }, onlineManager);
   const apiRoute = /\/api\//;
   const failures = {
     onlineSettlementLoad: true,
@@ -92,7 +84,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await screenshotFullPage(app, browser, 'branch-settlements-desktop');
 
   await signOut(app, screen, main);
-  await signIn(app, screen, branchManager);
+  await signInStaff({ app, browser, screen }, branchManager);
   navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
   const branchSettlementLoadResponse = browser.waitForResponse(/\/api\/store-manager\/settlements(?:\?|$)/);
@@ -163,7 +155,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await expect(branchNotifDialog).toHaveCount(0);
 
   await signOut(app, screen, main);
-  await signIn(app, screen, onlineManager);
+  await signInStaff({ app, browser, screen }, onlineManager);
   const onlineNotifButton = screen.getByRole('button', /^الإشعارات/);
   const failedOnlineNotifResponse = browser.waitForResponse(/\/api\/online-manager\/notifications(?:\?|$)/);
   await onlineNotifButton.tap();

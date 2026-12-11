@@ -178,13 +178,18 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/orders/{order}` | Admin order details page. |
 | `POST` | `/admin/orders/{order}/status` | Admin order processing workflow buttons. |
 | `GET` | `/admin/coupons` | Admin coupons list page. |
+| `GET` | `/admin/coupons/customers` | Active customers to choose the one owner of a VIP coupon. |
 | `POST` | `/admin/coupons` | Admin create coupon flow for public or VIP customers. |
 | `PUT` | `/admin/coupons/{audience}/{coupon}` | Admin coupon edit form. |
 | `DELETE` | `/admin/coupons/{audience}/{coupon}` | Admin coupon delete action. |
 | `GET` | `/admin/messages` | Admin inbox for contact-us messages and special orders. |
 | `POST` | `/admin/messages/{kind}/{message}/status` | Admin reply/close workflow for support messages and special-order requests. |
-| `GET` | `/admin/reviews` | Admin review moderation page. |
-| `POST` | `/admin/reviews/{source}/{review}/status` | Admin publish/reject workflow for product or customer reviews. |
+| `GET` | `/admin/reviews` | Admin review moderation page, with the status customers see and the 72-hour deadline. |
+| `POST` | `/admin/reviews/{source}/{review}/status` | Publish, or hide for a listed reason, a product review or store rating. |
+| `POST` | `/admin/reviews/{source}/{review}/reply` | Private email reply to the customer who wrote the review. |
+| `POST` | `/admin/reviews/{source}/{review}/public-reply` | The store's public reply shown under the review. |
+| `DELETE` | `/admin/reviews/{source}/{review}/public-reply` | Remove the store's public reply. |
+| `GET` | `/admin/reviews/{source}/{review}/events` | Decision log: who hid, published or replied, when and why. |
 | `GET` | `/admin/notifications` | Admin bell dropdown or notifications page. |
 | `POST` | `/admin/notifications/{notification}/read` | Admin mark-one-notification-as-read action. |
 | `POST` | `/admin/notifications/read-all` | Admin mark-all-notifications-as-read action. |
@@ -202,6 +207,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/products/by-category` | Legacy category-specific listings and home sections that still post category ids. |
 | `GET` | `/customers/search` | Search page, header search modal, or autocomplete results. |
 | `GET` | `/customers/categories/{category}/products` | Dedicated category page with SEO-friendly category route. |
+| `GET` | `/customers/products/{product}/similar` | Product page «منتجات مشابهة»: up to four in-stock products (FR-021), those whose photos look most like this one first once the queue has ranked them, then the same category and the closest price within 20% ([ADR 0032](../decisions/0032-similar-products-by-photo-shape.md)). |
+| `GET` | `/customers/products/{product}/reviews` | Product page reviews and the summary the header shows. |
+| `GET` | `/customers/store-feedback/highlights` | Home page testimonials from published store ratings. |
 
 ### Customer Protected
 
@@ -219,13 +227,19 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/orders/{cart}/tracking` | Customer order tracking page and status timeline. |
 | `POST` | `/customers/checkout` | Checkout page submit action that converts the in-progress cart into an order. |
 | `GET` | `/customers/carts/in-progres` | Cart page initial load. |
-| `GET` | `/customers/carts/rate-feedbacks` | Account review history or “rate previous orders” pages. |
+| `GET` | `/customers/carts/rate-feedbacks` | The signed-in customer's own order ratings (legacy columns on the order). |
+| `GET` | `/customers/reviews/mine` | «تقييماتي»: the customer's product reviews and store ratings with their status. |
+| `GET` | `/customers/products/{product}/reviews/mine` | Product page form: whether the customer may review and their current review. |
+| `POST` | `/customers/products/{product}/reviews` | Send or edit the customer's review of a product they received. |
+| `GET` | `/customers/store-feedback/pending` | The newest received order still waiting for a store rating. |
+| `POST` | `/customers/store-feedback` | Rate the store once for a received order. |
 | `POST` | `/customers/carts/apply-coupon` | Coupon field on the cart page or checkout step. |
 | `GET` | `/customers/addresses` | Address book page and checkout saved-address selector. |
 | `POST` | `/customers/addresses` | Add-address modal or address book form. |
 | `POST` | `/customers/addresses/delete` | Delete-address action in account or checkout. |
-| `GET` | `/customers/wish-lists` | Wishlist page load. |
-| `POST` | `/customers/wish-lists` | Heart/favorite button on product cards and product details page. |
+| `GET` | `/customers/wish-lists` | Wishlist page load, and once per signed-in customer for the saved state of every product card heart and the product page button. |
+| `POST` | `/customers/wish-lists` | Heart on product cards and the product page button, when the product is not saved. |
+| `DELETE` | `/customers/wish-lists/{wishList}` | Remove button on the wishlist page, and the heart or product page button of a saved product. |
 | `POST` | `/customers/product-carts` | Add-to-cart button on product cards and product details page. |
 | `POST` | `/customers/product-carts/delete` | Remove-line-item action on the cart page. |
 | `POST` | `/customers/product-carts/plus-one` | Cart page quantity increment control. |
@@ -276,8 +290,6 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
-| `GET` | `/store-manager/reviews` | Store manager product-review moderation page. |
-| `POST` | `/store-manager/reviews/{source}/{review}/status` | Store manager publish/reject action for store product reviews. |
 | `GET` | `/store-manager/messages` | Store manager inbox for store-specific contact messages and special orders. |
 | `POST` | `/store-manager/messages/{kind}/{message}/status` | Store manager reply/close workflow for store-specific messages. |
 | `GET` | `/store-manager/notifications` | Store manager notification bell or notification center. |
@@ -293,6 +305,8 @@ Each endpoint below includes the intended integration comment for the website or
 | --- | --- | --- |
 | `GET` | `/online-manager/dashboard` | Online receipt and ready-to-ship tasks, online sales/refunds, current treasury, and total branch receivables. |
 | `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
+| `GET`, `POST`, `PUT`, `DELETE` | `/online-manager/coupons…` | The same coupon routes and rules as the admin's; see [Admin coupon management](#admin-coupon-management). |
+| `GET`, `POST`, `DELETE` | `/online-manager/reviews…` | The same review moderation routes as the admin's; see [Admin reviews](#admin-reviews). |
 | `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales and actual refunds, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
@@ -1181,9 +1195,6 @@ Success `200` when orders exist:
         "id": 3,
         "order_number": "ORD-20260414-0003",
         "status": "processing",
-        "status_label": "قيد التجهيز",
-        "payment_method": "credit_card",
-        "payment_method_label": "بطاقة ائتمان",
         "coupon_name": "COAST5",
         "feedback": "Order in progress.",
         "rate": 4,
@@ -1191,25 +1202,18 @@ Success `200` when orders exist:
         "secondary_phone": "0999333333",
         "items_count": 1,
         "products_count": 1,
-        "subtotal": 94.99,
-        "discount": 5,
-        "shipping_cost": 35,
-        "wrapping_cost": 0,
         "total_price": 124.99,
         "total_price_before_coupon": "94.99",
         "total_price_after_coupon": "89.99",
         "shipping": {
           "id": 3,
-          "recipient_name": "Ahmad Ali",
-          "recipient_phone": "0999333333",
           "country": "Syria",
           "street": "Port Avenue",
           "city": "Tartus",
           "zip_code": "30031",
           "shipping_type": "standard",
-          "shipping_type_label": "شحن عادي",
-          "wrapping_type": "standard",
-          "wrapping_type_label": "تغليف عادي"
+          "created_at": "2026-04-14T20:44:39.000000Z",
+          "updated_at": "2026-04-14T20:44:39.000000Z"
         },
         "product_carts": [
           {
@@ -1218,6 +1222,8 @@ Success `200` when orders exist:
             "product_id": 5,
             "count": 1,
             "sum_price": "89.99",
+            "created_at": "2026-04-14T20:44:39.000000Z",
+            "updated_at": "2026-04-14T20:44:39.000000Z",
             "product": {
               "id": 5,
               "name": "Ceramic Vase",
@@ -1253,10 +1259,12 @@ Notes:
 - Orders are returned newest first
 - The response is scoped to the logged-in customer only
 - `order_number` uses the stored order number when available, otherwise it falls back to `ORD-YYYYMMDD-XXXX`
+- `total_price` is what the customer pays, as «طلباتي» shows it: the merchandise after the coupon, plus shipping and gift wrapping, rounded to the cent. `total_price_before_coupon` and `total_price_after_coupon` are the merchandise only
+- `status` and `shipping.shipping_type` are the stored values, without labels
 
 ### GET `/customers/carts/rate-feedbacks`
 
-List cart rate and feedback history.
+List the signed-in customer's own order ratings, read from the order's legacy `rate` and `feedback` columns. Store ratings sent through `POST /customers/store-feedback` are in `GET /customers/reviews/mine`.
 
 Auth: customer cookie session
 
@@ -1460,13 +1468,19 @@ Success `200`:
         "products_id": 1,
         "product": {
           "id": 1,
-          "name": "Handmade Table"
+          "name": "Handmade Table",
+          "category": {
+            "id": 2,
+            "name": "Traditional Gifts"
+          }
         }
       }
     ]
   }
 }
 ```
+
+Each `product` carries its `category`, which the wishlist page shows by name.
 
 ### POST `/customers/wish-lists`
 
@@ -1517,6 +1531,28 @@ Success `200` when already exists:
       "products_id": 1
     }
   }
+}
+```
+
+### DELETE `/customers/wish-lists/{wishList}`
+
+Remove one of the signed-in customer's wishlist rows. `{wishList}` is the row `id` from `GET /customers/wish-lists`, not the product id.
+
+Auth: customer cookie session
+
+Success `200`:
+
+```json
+{
+  "message": "Product removed from wishlist successfully."
+}
+```
+
+`404` when no row with that id belongs to this customer (already removed, or another customer's):
+
+```json
+{
+  "message": "Wishlist item not found for your account."
 }
 ```
 
@@ -1754,7 +1790,7 @@ Create a custom special order.
 
 Auth: customer cookie session
 
-Body:
+Body (`multipart/form-data` when it carries `photo`, JSON otherwise):
 
 ```json
 {
@@ -1762,7 +1798,6 @@ Body:
   "variants": "Walnut wood, dark finish",
   "pudget": 500,
   "description": "Custom dining table for 6 people",
-  "photo": "https://example.com/reference.jpg",
   "store_id": 1
 }
 ```
@@ -1774,7 +1809,7 @@ Also accepted:
 Important:
 
 - The stored field name in code is `pudget`, so that exact key will appear in saved data and validation output
-- `photo` may be a plain string URL/path or an uploaded file when the frontend switches to `multipart/form-data`; an uploaded photo is JPG, PNG or WEBP and at most 10 MB, otherwise `422`
+- `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB (the rule is in `StoreSpecialOrderRequest`). Any other file, or a string such as a URL, gets `422`. The response's `photo` is the stored file's path on the public disk (`special-orders/...`), or `null` without a photo
 - `store_id` is optional and lets the request target a specific store
 
 Success `201`:
@@ -1791,7 +1826,7 @@ Success `201`:
       "variants": "Walnut wood, dark finish",
       "pudget": 500,
       "description": "Custom dining table for 6 people",
-      "photo": "https://example.com/reference.jpg",
+      "photo": "special-orders/1JkQzX8vT2.jpg",
       "status": "new",
       "is_read": false,
       "reply": null
@@ -2186,12 +2221,15 @@ Success `200`:
         "shipping": {
           "shipping_type": "express",
           "wrapping_type": "gift"
-        }
+        },
+        "store_review": { "rating": 4, "status": "pending" }
       }
     ]
   }
 }
 ```
+
+`store_review` is the customer's store rating for that order, or `null`. Its `status` is `published`, `pending` or `hidden`, as in [Customer reviews](#customer-reviews).
 
 ### GET `/customers/orders/{cart}`
 
@@ -2355,6 +2393,79 @@ Possible errors:
 - `404` no in-progress cart found
 - `422` your cart is empty
 - `409` the quote needs review or the supplied review token is stale
+
+### Customer reviews
+
+The moderation rules are in [ADR 0031](../decisions/0031-review-moderation-policy.md):
+- a review is public once staff publish it, or 7 days after it was sent unless staff hid it;
+- only a customer who received an order (delivered or returned) may review its products or rate the store.
+
+Public payloads carry no emails or ids. `author` is the first name and the last initial, such as `Rama A.`, or `null`. Dates are ISO 8601.
+
+#### GET `/customers/products/{product}/reviews`
+
+Public. Returns the visible reviews of a visible product, newest first (at most 50), and a summary of all of them. A review with no customer behind it is never listed. `404` for a hidden or unknown product. The summary's `average` is `null` when there are no reviews.
+
+The optional query `rating` (`1` to `5`) lists only the reviews with that many stars, again at most 50; the summary still covers every review. Any other value returns `422`.
+
+```json
+{
+  "data": {
+    "summary": { "average": 4.5, "count": 2, "distribution": { "5": 1, "4": 1, "3": 0, "2": 0, "1": 0 } },
+    "reviews": [
+      {
+        "author": "Rama A.",
+        "rating": 5,
+        "text": "Lovely engraving.",
+        "submitted_at": "2026-12-08T10:00:00+00:00",
+        "reply": { "text": "Thank you, Rama.", "replied_at": "2026-12-09T10:00:00+00:00" }
+      }
+    ]
+  }
+}
+```
+
+#### GET `/customers/products/{product}/reviews/mine`
+
+Returns `{ "eligible": bool, "review": … | null, "rules": … }`. `review` has `rating`, `text`, `status` (`published`, `pending` or `hidden`), `hidden_reason` (set only when hidden), `submitted_at` and `reply`. `reply` is the store's public reply, `{ "text", "replied_at" }`, or `null`; it is always `null` while the review is hidden, because a reply written before the review was hidden stays with staff (ADR 0031).
+
+`rules` is `{ "product_text_max": 2000, "store_text_max": 500, "decision_hours": 72, "auto_publish_days": 7 }`: the text limits the forms apply and the periods a waiting review's note names. `GET /customers/store-feedback/pending` and `GET /customers/reviews/mine` return the same `rules`; the validation below reads the same values.
+
+#### POST `/customers/products/{product}/reviews`
+
+Body: `{ "rating": 1-5, "text": "optional, at most 2000 characters" }`. Limited to 20 requests a minute.
+
+- `201` with `data.review` for a first review, `200` when it edits the customer's one review. Either way the review returns to `pending` and its 7-day clock restarts.
+- `403` when the customer never received an order containing the product.
+- `422` with `errors.rating` or `errors.text`.
+
+#### GET `/customers/store-feedback/pending`
+
+Returns `{ "order": { "id", "order_number", "delivered_at" } | null, "rules": … }`: the newest received order without a store rating, delivered in the last 30 days. Orders keep no delivery time, so `delivered_at` is the order's last update.
+
+#### POST `/customers/store-feedback`
+
+Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 characters" }`. Returns `201` with `data.review`. An order that is not the customer's, not received, or already rated returns `422` with `errors.order_id`.
+
+#### GET `/customers/reviews/mine`
+
+```json
+{
+  "data": {
+    "product_reviews": [
+      { "product": { "id": 3, "name": "Mosaic Mirror", "image": "…" }, "rating": 5, "text": "…", "status": "hidden", "hidden_reason": "spam", "submitted_at": "…", "reply": null }
+    ],
+    "store_reviews": [
+      { "order": { "id": 12, "order_number": "DA-20261201-0001" }, "rating": 4, "text": "…", "status": "pending", "hidden_reason": null, "submitted_at": "…", "reply": null }
+    ],
+    "rules": { "product_text_max": 2000, "store_text_max": 500, "decision_hours": 72, "auto_publish_days": 7 }
+  }
+}
+```
+
+#### GET `/customers/store-feedback/highlights`
+
+Public. The newest six visible store ratings that have text, each tied to a received order: `{ "reviews": [ { "author", "rating", "text", "submitted_at" } ] }`.
 
 ## Admin Portal APIs
 
@@ -2763,14 +2874,14 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
 | `scene_draft_id` | optional UUID of the actor's own pending product-less draft from `POST /staff/scene/marketing`. Cannot be combined with `product_id`. The scene counts toward the five-image limit (`422` on `images` when uploads plus the scene exceed five) |
 | `scene_index` | optional 0-based position of the scene in the gallery; defaults to last |
-| `image` | legacy single image (max 5 MB, like `images[]`), treated as a one-image gallery. Cannot be combined with `images`. |
+| `image` | refused with `422`: send the photo in `images[]` |
 | `qr_enabled` | optional boolean |
 
-A new card needs `images[]` or `image`. With `scene_draft_id` the direct addition is the scene's approval (ADR 0011): the draft is bound to the new card and approved in the card's transaction, then copied to public storage after commit, placed at `scene_index`, and made primary only when `primary_index` names it. If that publication fails, the card keeps its uploaded primary, the response's `request.scene_publication_pending` is `true`, and `POST /staff/scene/marketing/{draft}/save` retries it at the arranged `scene_index`, clamped to the gallery at that time, without making it primary. A used, foreign or expired draft returns `422` on `scene_draft_id`. The response's `request.proposal.image` and `request.resolved_product.image` point at the chosen primary. The Online Manager response hides warehouse stock (`impact` and `preview_quantity` are `null` for warehouse requests, ADR 0006).
+A new card needs `images[]`. With `scene_draft_id` the direct addition is the scene's approval (ADR 0011): the draft is bound to the new card and approved in the card's transaction, then copied to public storage after commit, placed at `scene_index`, and made primary only when `primary_index` names it. If that publication fails, the card keeps its uploaded primary, the response's `request.scene_publication_pending` is `true`, and `POST /staff/scene/marketing/{draft}/save` retries it at the arranged `scene_index`, clamped to the gallery at that time, without making it primary. A used, foreign or expired draft returns `422` on `scene_draft_id`. The response's `request.proposal.image` and `request.resolved_product.image` point at the chosen primary. The Online Manager response hides warehouse stock (`impact` and `preview_quantity` are `null` for warehouse requests, ADR 0006).
 
 #### Proposed galleries in product requests
 
-Branch submissions (`POST /store-manager/product-requests`) and reviews (`POST /{role}/product-requests/{productRequest}/review`) take an optional `gallery` field: a JSON string `{ "base_fingerprint": "…", "revision": 0, "entries": [...] }` plus `images[]` uploads. Each entry is one of `{ "product_image_id": id }`, `{ "draft_image_id": "uuid" }` or `{ "new_image_index": n }`, with `is_primary` and `removed` booleans. A branch submission may also send `scene_draft_id`, the manager's own pending product-less scene draft: it becomes the request's pending `marketing_scene` (its `draft_image_id` is the draft UUID), so a `{ "draft_image_id": "<that uuid>" }` entry places the scene in the proposed gallery, which the reviewer then approves or edits with the rest of the gallery. The draft is consumed (`status: attached`); reusing it, or sending another user's draft, returns `422` on `scene_draft_id`. Entries keep the submitted order, and exactly one active entry is primary. The request's `proposal.gallery.entries` return in that order with `sort_order`, `status` (`added`, `deleted` or `null`) and `image_url`; `proposal.image` is the active primary's URL.
+Branch submissions (`POST /store-manager/product-requests`) and reviews (`POST /{role}/product-requests/{productRequest}/review`) take an optional `gallery` field: a JSON string `{ "base_fingerprint": "…", "revision": 0, "entries": [...] }` plus `images[]` uploads. They refuse the old single `image` field with `422`, like the direct addition. Each entry is one of `{ "product_image_id": id }`, `{ "draft_image_id": "uuid" }` or `{ "new_image_index": n }`, with `is_primary` and `removed` booleans. A branch submission may also send `scene_draft_id`, the manager's own pending product-less scene draft: it becomes the request's pending `marketing_scene` (its `draft_image_id` is the draft UUID), so a `{ "draft_image_id": "<that uuid>" }` entry places the scene in the proposed gallery, which the reviewer then approves or edits with the rest of the gallery. The draft is consumed (`status: attached`); reusing it, or sending another user's draft, returns `422` on `scene_draft_id`. Entries keep the submitted order, and exactly one active entry is primary. The request's `proposal.gallery.entries` return in that order with `sort_order`, `status` (`added`, `deleted` or `null`) and `image_url`; `proposal.image` is the active primary's URL.
 
 On review, `approve_scene: true` approves a pending marketing scene. With `decision: approve` and no `gallery` manifest, the scene joins the proposed gallery as a non-primary entry before publication. With `decision: link`, it is appended to the linked card's gallery without changing that card's primary (ADR 0008); the call fails with `422` if that gallery is full. `POST /{role}/product-requests/{productRequest}/gallery/scene` adds the generated scene to the proposed gallery before review.
 
@@ -2835,12 +2946,14 @@ Routes:
 - `PUT /admin/coupons/{audience}/{coupon}`
 - `DELETE /admin/coupons/{audience}/{coupon}`
 
-Integration note: use on the admin coupons page for public campaigns and VIP customer-targeted offers.
+Integration note: use on the admin coupons page for public campaigns and VIP customer-targeted offers. The online manager has the same routes under `/online-manager/coupons` with the same rights; branch managers have none.
 
 Notes:
 
-- `audience` path parameter must be `public` or `vip`
-- VIP coupons use `customer_ids[0]` as the customer that owns the coupon
+- `audience` path parameter must be `public` or `vip`. It comes from the path and cannot change on edit.
+- A VIP coupon belongs to exactly one customer: `customer_ids` must hold one id. `GET /admin/coupons/customers` lists the active customers as `{ id, name, email }`, sorted by name.
+- `code` is 3 to 20 Latin letters, digits, `_` or `-`, and unique across public and VIP coupons, ignoring case. A code outside that pattern or already taken returns `422` with `errors.code`.
+- `value` must be greater than 0, and at most 100 for a `percentage` coupon. `PUT` accepts any subset of the fields; switching to `percentage` checks the stored value too.
 
 Create body for `POST /admin/coupons`:
 
@@ -2943,8 +3056,11 @@ Routes:
 
 - `GET /admin/reviews`
 - `POST /admin/reviews/{source}/{review}/status`
+- `POST /admin/reviews/{source}/{review}/reply` (private email to the customer: `{ "subject", "message" }`)
+- `POST /admin/reviews/{source}/{review}/public-reply` and `DELETE` on the same path
+- `GET /admin/reviews/{source}/{review}/events`
 
-Integration note: use on the admin moderation page for both product reviews and general customer feedback.
+Integration note: use on the admin moderation page for both product reviews and store ratings. The online manager has the same routes under `/online-manager/reviews`; branch managers have none. The rules are in [ADR 0031](../decisions/0031-review-moderation-policy.md).
 
 Query params for `GET /admin/reviews`:
 
@@ -2954,15 +3070,24 @@ Query params for `GET /admin/reviews`:
 
 Path notes:
 
-- `source` is `product` or `customer`
+- `source` is `product` or `customer` (a store rating, whose `product` is `null`)
 
 Update body for `POST /admin/reviews/{source}/{review}/status`:
 
 ```json
 {
-  "status": "published"
+  "status": "rejected",
+  "reason": "personal_data"
 }
 ```
+
+`status` is `published`, `pending` or `rejected` (a stored spelling such as `approved` also works); any other value returns `422` on `status`. `reason` is one of `abuse`, `personal_data`, `off_topic`, `spam` or `fake`. Hiding (`rejected`) without one returns `422` on `reason`; other statuses ignore it. Hiding never changes the customer's text.
+
+Public reply body: `{ "text": "at most 1000 characters" }`. Both reply routes return the updated review. A hidden review takes no new or changed public reply (`422`); its earlier reply can still be removed.
+
+`GET …/events` returns `{ "events": [ { "action", "reason", "actor", "at" } ] }`, oldest first. `action` is `hidden`, `published`, `returned_to_review`, `auto_published`, `reply_added`, `reply_updated`, `reply_removed` or `customer_edit`. `auto_published` marks the moment the 7-day rule made a pending review public; its `actor` is `system`. A `customer_edit` row's `actor` is `customer`; the other rows name the staff member.
+
+To talk to the customer about a review, staff start a support conversation with `POST /staff/support-conversations`, sending `linked_type` `product_review` or `store_rating` and the review's id as `linked_id`. The review must belong to that customer (`403` otherwise). Customers cannot link their own conversations to a review.
 
 Success shape:
 
@@ -2980,12 +3105,34 @@ Success shape:
         "rating": 5,
         "text": "Excellent quality",
         "status": "pending",
-        "status_label": "بانتظار"
+        "status_label": "بانتظار",
+        "submitted_at": "2026-12-06T10:00:00+00:00",
+        "auto_published": false,
+        "decision_due_at": "2026-12-09T10:00:00+00:00",
+        "auto_publish_at": "2026-12-13T10:00:00+00:00",
+        "overdue": true,
+        "moderation": null,
+        "public_reply": null,
+        "customer_user_id": 41,
+        "edited_at": null,
+        "support_conversation": null
       }
-    ]
+    ],
+    "rules": { "public_reply_max": 1000, "email_reply_min": 10, "conversation_subject_max": 255, "conversation_body_max": 5000, "auto_publish_days": 7 }
   }
 }
 ```
+
+- `rules` holds the public reply's maximum length, the email reply's minimum length, the support conversation's subject and first-message limits, and the days after which a waiting review publishes itself. The moderation board and the email reply form read them from here; the same values drive the validation of `public-reply`, `reply` and the support conversation routes.
+- `customer` is the customer's name, or `null` when the review has no customer account. `product` is the product's name, or `null` for a store rating or a deleted product. Each screen names a missing one in its own language.
+- `status` is the one customers see: a pending review sent 7 or more days ago shows as `published`, with `auto_published: true`. The `status` filter uses it too.
+- `overdue` is true for a pending review past `decision_due_at`, 72 hours after `submitted_at`.
+- `auto_publish_at` is when a pending review publishes itself, 7 days after `submitted_at`. It is `null` for a decided review and for one that never publishes itself because no received order stands behind it (a product review with no customer, a store rating with no order).
+- `moderation` is the last staff decision, `{ "action", "reason", "by", "at" }`, or `null`.
+- `public_reply` is `{ "text", "by", "at" }`, or `null`.
+- `customer_user_id` is the customer's account, for starting a support conversation; `null` when the review has no customer behind it.
+- `edited_at` is when the customer last edited the review, or `null`.
+- `support_conversation` is `{ "id", "status", "last_message_at" }` for the newest conversation staff opened about this review, or `null`.
 
 ### Admin notifications
 
@@ -3422,51 +3569,7 @@ Success shape:
 
 ### Store manager reviews
 
-Routes:
-
-- `GET /store-manager/reviews`
-- `POST /store-manager/reviews/{source}/{review}/status`
-
-Integration note: use on the store product-review moderation page.
-
-Notes:
-
-- `source` should normally be `product` for the store manager frontend
-
-Query params for `GET /store-manager/reviews`:
-
-- `search` optional text search
-- `status` optional review status filter
-- `rating` optional exact rating filter
-
-Update body:
-
-```json
-{
-  "status": "published"
-}
-```
-
-Success shape:
-
-```json
-{
-  "message": "Reviews retrieved successfully.",
-  "data": {
-    "reviews": [
-      {
-        "id": 8,
-        "source": "product",
-        "customer": "Rama Ali",
-        "product": "Mosaic Mirror",
-        "store": "Main Store",
-        "rating": 5,
-        "status": "pending"
-      }
-    ]
-  }
-}
-```
+Branch managers have no review routes: `/store-manager/reviews…` returns `404`. The admin and the online manager moderate reviews; see [Admin reviews](#admin-reviews).
 
 ### Store manager messages
 
