@@ -204,6 +204,21 @@ test('an order opened from a direct link shows its real status in the status lis
 // #243: the orders table has no selection boxes (there is no bulk action), and its sort icons sort.
 test('the orders table sorts by amount and date and shows no selection boxes', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
+  // The seeded orders are all placed today, so the list answer places them on shuffled days instead.
+  const dayOffsets = [3, 0, 5, 1, 4, 2];
+  await browser.route(/\/api\/admin\/orders(\?|$)/, async (route) => {
+    if (route.request.method !== 'GET') {
+      await route.continue();
+      return;
+    }
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    payload.data.orders = payload.data.orders.map((order: any, index: number) => {
+      const placed = new Date(Date.UTC(2026, 10, 10 + dayOffsets[index % dayOffsets.length], 12)).toISOString();
+      return { ...order, date: placed, created_at: placed };
+    });
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
   await app.open('/orders?tab=all-orders');
   await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('row').filter({ hasText: 'ORD-' }).first()).toBeVisible({ timeout: 10_000 });
@@ -238,5 +253,10 @@ test('the orders table sorts by amount and date and shows no selection boxes', {
   await dateHeader.tap();
   await expect(dateHeader).toHaveAttribute('aria-sort', 'ascending');
   const days = day(await column('تاريخ الطلب'));
+  expect(new Set(days).size, 'the page spans more than one order day').toBeGreaterThan(1);
   expect(days).toEqual([...days].sort());
+  await dateHeader.tap();
+  await expect(dateHeader).toHaveAttribute('aria-sort', 'descending');
+  const latestFirst = day(await column('تاريخ الطلب'));
+  expect(latestFirst).toEqual([...latestFirst].sort().reverse());
 });
