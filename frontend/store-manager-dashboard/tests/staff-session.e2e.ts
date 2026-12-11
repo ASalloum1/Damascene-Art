@@ -239,3 +239,42 @@ test('online manager product image API reuses one staff upload bootstrap across 
     releaseBootstrap();
   }
 });
+
+// #243: a refused sign-out says so; the session and the live connection stay until one succeeds.
+test('#243 a failed sign-out says so and keeps the branch session and its live updates', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/');
+  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 15_000 });
+  // The header's live notifications ride one Reverb socket (pusher-js keeps every client in Pusher.instances).
+  const socketState = () => browser.evaluate(() => {
+    const live = (window as typeof window & { __liveSocket?: { connection: { state: string } } }).__liveSocket;
+    return live?.connection.state ?? 'none';
+  });
+  await expect.poll(() => browser.evaluate(() => {
+    const clients = (window as typeof window & { Pusher?: { instances: Array<{ connection: { state: string } }> } }).Pusher?.instances ?? [];
+    const live = clients.at(-1);
+    if (live?.connection.state === 'connected') Object.assign(window, { __liveSocket: live });
+    return live?.connection.state ?? 'none';
+  }), { timeout: 15_000 }).toBe('connected');
+
+  // The sign-out answers 500 only once the account menu has been closed.
+  let signOutRequests = 0;
+  let releaseSignOut = () => {};
+  const signOutHeld = new Promise<void>((resolve) => { releaseSignOut = resolve; });
+  await browser.route('**/api/staff/logout', async (route) => {
+    signOutRequests += 1;
+    await signOutHeld;
+    await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+  });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await browser.keyboard.press('Escape');
+  await expect(screen.getByRole('menu', 'قائمة الحساب')).toHaveCount(0);
+  releaseSignOut();
+
+  // The failure reopens the menu to say so.
+  await expect(screen.getByRole('menu', 'قائمة الحساب').getByRole('alert')).toContainText('تعذّر تسجيل الخروج، أعد المحاولة.');
+  expect(signOutRequests).toBe(1);
+  expect(await socketState()).toBe('connected');
+  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible();
+  expect(await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status)).toBe(200);
+});

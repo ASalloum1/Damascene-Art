@@ -12,6 +12,7 @@ import {
   buildRouteUrl,
   formatDocumentTitle,
   normalizeBasePath,
+  notificationLocation,
   parsePositiveIntParam,
   pushRoute,
   replaceRoute,
@@ -194,22 +195,23 @@ function AdminShell() {
     replaceQuery({ tab: tabId });
   }, [replaceQuery]);
 
+  // Opens the page a notification names; `false` when no page matches, so the header says so (#243).
   const handleSelectNotification = useCallback((notification) => {
-    if (!notification?.link) return;
-    try {
-      const parsed = new URL(notification.link, window.location.origin);
-      let pathname = parsed.pathname;
-      if (basePath === '/' && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
-        pathname = pathname.slice('/admin'.length) || '/';
-      }
-      const resolved = resolveAdminLocation(pathname, parsed.search, basePath);
-      if (resolved.status === 'ok') {
-        pushRoute(resolved.canonicalUrl);
-        setLocationTick((tick) => tick + 1);
-      }
-    } catch {
-      // Ignore malformed notification link.
+    if (!notification?.link) return true;
+    const location = notificationLocation(notification.link, {
+      origin: window.location.origin,
+      basePath,
+      portalPrefix: '/admin',
+      role: 'admin',
+    });
+    const resolved = location ? resolveAdminLocation(location.pathname, location.search, basePath) : null;
+    if (resolved?.status !== 'ok') {
+      console.error('AdminShell.handleSelectNotification: the link names no page', { notificationId: notification.id });
+      return false;
     }
+    pushRoute(resolved.canonicalUrl);
+    setLocationTick((tick) => tick + 1);
+    return true;
   }, [basePath]);
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;

@@ -31,9 +31,18 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
   const [publicationPending, setPublicationPending] = useState(false);
   const loadsRef = useRef(0);
   const themeIdRef = useRef(null);
+  // #243: the gallery photo the added scene became, found on the first reload after the save.
+  const [sceneImageId, setSceneImageId] = useState(null);
+  const scenesBeforeSaveRef = useRef(null);
 
   const handleGalleryChange = useCallback((next) => {
     setImages(next);
+    const before = scenesBeforeSaveRef.current;
+    const saved = before && next.find((image) => image.source === 'marketing_scene' && !before.has(image.productImageId));
+    if (saved) {
+      scenesBeforeSaveRef.current = null;
+      setSceneImageId(saved.productImageId);
+    }
     // The first call is the initial load; every later one follows a saved edit or reload.
     loadsRef.current += 1;
     if (loadsRef.current > 1) onGalleryChanged?.();
@@ -53,6 +62,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
       const generated = await sceneApi.generateMarketingScene({ imageFile, themeId, productId });
       setScene({ id: generated.id, url: generated.image_url });
       setSceneAdded(false);
+      setSceneImageId(null);
       setPublicationPending(false);
     } catch (error) {
       console.error('LiveCardGallery.generate: scene generation failed', { productId, status: error?.status, errorCode: error?.errorCode });
@@ -62,17 +72,23 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
     }
   }
 
+  // Deleting the scene's photo from the gallery clears the scene: the approved draft is published
+  // once, so it cannot be added again; a new generation starts over.
+  const sceneRemoved = sceneImageId != null && !images.some((image) => image.productImageId === sceneImageId);
+
   async function addSceneToGallery() {
     if (!scene.id || sceneAdded) return;
     // Shown as added (and disabled) while the save runs; a failed save restores the button.
     setSceneAdded(true);
     setSceneError('');
+    scenesBeforeSaveRef.current = new Set(images.filter((image) => image.source === 'marketing_scene').map((image) => image.productImageId));
     try {
       await sceneApi.saveMarketingScene(scene.id);
       setPublicationPending(false);
       setReloadKey((key) => key + 1);
     } catch (error) {
       setSceneAdded(false);
+      scenesBeforeSaveRef.current = null;
       console.error('LiveCardGallery.addSceneToGallery: scene save failed', { productId, sceneId: scene.id, status: error?.status });
       const pending = isPublicationPending(error);
       setPublicationPending(pending);
@@ -100,12 +116,12 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
         images={images}
         sourceImageId={sourceImageId}
         onSourceImageIdChange={setSourceImageId}
-        sceneImage={scene.url}
+        sceneImage={sceneRemoved ? EMPTY_SCENE.url : scene.url}
         generating={generating}
         error={sceneError}
         onGenerate={generate}
         onAddSceneToGallery={addSceneToGallery}
-        sceneAdded={sceneAdded}
+        sceneAdded={sceneAdded && !sceneRemoved}
         addLabel={publicationPending ? (english ? 'Retry scene publishing' : 'إكمال نشر المشهد') : ''}
         english={english}
       />

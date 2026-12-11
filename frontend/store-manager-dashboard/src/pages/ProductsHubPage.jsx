@@ -23,7 +23,7 @@ const ONLINE_TABS = [
   { id: 'my-requests', ar: 'طلباتي', en: 'My Requests' },
 ];
 
-export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onTabChange }) {
+export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
   const { user, storeName } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -48,7 +48,10 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
   const runProductAction = (action, id) => {
     setRefillProductId(null);
     setProductAction({ action, id });
-    onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
+    const tab = action === 'transfer' ? 'transfers' : 'catalog';
+    // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
+    if (onFilterChange) onFilterChange({ tab, product: undefined, productId: undefined });
+    else onTabChange?.(tab);
   };
 
   const subtitle = isOnlineManager
@@ -65,7 +68,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         {activeTab === 'catalog' ? (
           <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
-          <InventoryPage onNavigate={onNavigate} onProductAction={runProductAction} navigationOptions={navigationOptions} initialProductId={refillProductId} />
+          <InventoryPage onNavigate={onNavigate} onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (

@@ -14,7 +14,7 @@ const TABS = [
   { id: 'requests', ar: 'مراجعة الطلبات', en: 'Review Requests' },
 ];
 
-export default function AdminProductsHub({ onNavigate, navigationOptions = {}, onTabChange }) {
+export default function AdminProductsHub({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
@@ -26,7 +26,10 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
   const [productAction, setProductAction] = useState(null);
   const runProductAction = (action, id) => {
     setProductAction({ action, id });
-    onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
+    const tab = action === 'transfer' ? 'transfers' : 'catalog';
+    // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
+    if (onFilterChange) onFilterChange({ tab, product: undefined, productId: undefined });
+    else onTabChange?.(tab);
   };
   const selectTab = (tabId) => {
     setProductAction(null);
@@ -44,7 +47,7 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
     <ProductsHubChrome english={english} subtitle={subtitle} tabs={TABS} activeTab={activeTab} onSelect={selectTab}>
       <Suspense fallback={fallback}>
         {activeTab === 'warehouse' ? (
-          <WarehouseInventory onProductAction={runProductAction} />
+          <WarehouseInventory onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
         ) : activeTab === 'transfers' ? (
           <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={actionFor('transfer')?.id ?? null} />
         ) : activeTab === 'requests' ? (

@@ -199,9 +199,25 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[second, false], [first, true], [third, false]]);
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).toContainText('الصورة الأساسية');
 
-  // Deleting the primary promotes the first remaining photo by order.
+  // #243: deleting a saved photo asks first; «إلغاء» keeps it and sends nothing.
   await expect(gallery.getByRole('button', 'حذف الصورة 2')).toBeEnabled();
   await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  const confirmDelete = gallery.getByRole('group', 'تأكيد حذف الصورة 2');
+  await expect(confirmDelete).toContainText('حذف هذه الصورة من المعرض نهائياً؟');
+  await confirmDelete.getByRole('button', 'إلغاء').tap();
+  await expect(confirmDelete).toHaveCount(0);
+  await expect(gallery.getByRole('article')).toHaveCount(3);
+  expect((await readGallery(browser, productId)).images).toHaveLength(3);
+  // Escape closes the confirmation, not the window around the gallery (the next steps use it).
+  await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  await expect(confirmDelete).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(confirmDelete).toHaveCount(0);
+  await expect(edit).toBeVisible();
+
+  // Deleting the primary promotes the first remaining photo by order.
+  await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  await confirmDelete.getByRole('button', 'حذف').tap();
   await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
   await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[second, true], [third, false]]);
   const promoted = await readGallery(browser, productId);
@@ -277,9 +293,10 @@ test('the edit window says in Arabic that the last photo stays when another wind
   ).status, [productId, second!.id, await staffXsrfToken(browser)]);
   expect(otherWindow).toBe(200);
 
+  await gallery.getByRole('button', 'حذف الصورة 1').tap();
   const [deletion] = await Promise.all([
     browser.waitForResponse(`**/api/admin/products/${productId}/images/*`),
-    gallery.getByRole('button', 'حذف الصورة 1').tap(),
+    gallery.getByRole('group', 'تأكيد حذف الصورة 1').getByRole('button', 'حذف').tap(),
   ]);
   expect(deletion.status).toBe(422);
   expect((await deletion.json()).errors.image).toEqual(['A product must keep at least one image.']);
@@ -440,6 +457,36 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   expect(persisted.images[1].source).toBe('marketing_scene');
   expect(persisted.images[1].is_primary).toBe(false);
   expect(persisted.mirror).toBe(product.gallery[0].image_url);
+});
+
+// #243: once its photo is deleted from the gallery, the scene no longer says «مضافة إلى المعرض».
+// The approved draft cannot be published twice, so the section clears it for a new generation.
+test('#243 a scene photo deleted from the gallery stops showing as added', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `E2E Scene Removed ${Date.now()}`;
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'scene-removed');
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE]);
+  const gallery = await openEditWindow({ screen, main }, productName);
+  await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
+  const scene = screen.getByRole('dialog', `تعديل البطاقة: ${productName}`).getByRole('region', 'مشهد تسويقي');
+
+  await scene.getByRole('button', 'توليد المشهد').tap();
+  await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toBeVisible({ timeout: 15_000 });
+  await scene.getByRole('button', 'إضافة إلى المعرض').tap();
+  await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toBeDisabled({ timeout: 10_000 });
+  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+  await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).toContainText('مشهد تسويقي');
+
+  await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  await gallery.getByRole('group', 'تأكيد حذف الصورة 2').getByRole('button', 'حذف').tap();
+  await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
+  expect((await readGallery(browser, productId)).images.map((image) => image.source)).toEqual(['uploaded']);
+  await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toHaveCount(0);
+  await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toHaveCount(0);
+  await expect(scene.getByRole('button', 'توليد المشهد')).toBeEnabled();
 });
 
 const PENDING_SAVE = {
