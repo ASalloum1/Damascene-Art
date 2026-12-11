@@ -48,8 +48,8 @@ were on the owner's Linux laptop on 2026-12-11. Each E2E run had its own fresh
 
 ## Design self-check against design A
 
-**Comparison not done yet:** this is the implementer's own concept-level check.
-A separate reviewer is running the independent comparison.
+This is the implementer's own concept-level check. The separate reviewer's
+comparison is recorded under "Independent design comparison" below.
 
 - **Scenario:** prototype worktree at `d6b7cbe9` with `?variant=a` and its
   stand-in reviews, against this branch's E2E fixture (seeded analysis rows). Both
@@ -104,5 +104,48 @@ A separate reviewer is running the independent comparison.
 
 ## Blind spots
 
-- The independent design comparison (above).
 - A real model: #235.
+- The independent comparison's own gaps, listed below.
+
+## Independent design comparison
+
+- **Who and when:** a separate reviewer agent, not the implementer, compared
+  implementation `717decf6` with prototype `d6b7cbe9` at `?variant=a` on
+  2026-12-11. It covered Arabic and English, light and dark, desktop and a
+  390 px phone.
+- **Verdict:** no concept-level gaps.
+  - `/admin/reviews` (Admin) and `/store/reviews` (online manager) match design
+    A, with the intended deviations below.
+  - The physical store manager gets no reviews link, the 403 page, and 403 from
+    `/api/online-manager/reviews`.
+- **Rule 6 is confirmed:** after scrolling, the phone review panel covers the
+  full 390×844 screen for both roles, where the prototype's Admin panel opened
+  off-screen.
+
+### Intended deviations, each seen on screen
+
+- Independent status and emotion filters.
+- Stored results, the toggle and the picker stay visible during the
+  service-down notice.
+- «بانتظار التحليل», and «تقييم بلا نص» / "Rating without text" (the prototype
+  said «بلا نص يُحلَّل»).
+- No stand-in data or switcher.
+- Digits 0–9 in Arabic, a reversible departure from #96.
+
+### Small differences
+
+- The hourglass in the phone pending card wraps onto its own line; left for the
+  planned polish pass.
+- The fixture's product reviews show «عميل غير محدد».
+
+### Not verified
+
+- The loading and empty states against the prototype.
+- The 17-emotion list.
+- A real model.
+- The service-available screenshots: captured but not viewed.
+- The phone full-page captures: cut below the first screen.
+
+### Screenshots
+
+Kept outside the repository, in `/tmp/claude-1000/rev122/`.
