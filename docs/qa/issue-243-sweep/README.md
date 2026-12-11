@@ -59,3 +59,15 @@ seen before the fix, the fix commit and the passing run.
 | M6 | Fulfillment conversations update when a reply arrives | staff-messages |
 | M7 | CI lints `frontend/shared`; `useConnectionStatus` is not conditional | staff-messages |
 | M8 | Uncalled `productImagesApi.patch` in both dashboards is deleted or wired | staff-messages |
+
+## Changes made while merging the lanes
+
+| Change | Test | Red before the change | Commit |
+| --- | --- | --- | --- |
+| Field patterns take `*` for an index anywhere (`items.*.unit_ordinal`), asked for by the customer lane | `frontend/shared/apiErrorMessages.test.mjs` «a * stands for one numeric segment…» | the 422 got the generic field copy instead of the caller's | `b26fca79` |
+| `byStatus['5xx']` names every server error at once, asked for by the staff-messages lane; messaging requests use it | same file, «byStatus 5xx names every server error…» | a 502 got the generic server copy | `35559d7b`, `a91742cc` |
+| The store-manager treasury report heading dropped the raw timezone id, the same defect B6 fixes on the Admin report | `frontend/store-manager-dashboard/tests/financial-reports.e2e.ts:4` | `expect.toHaveCount failed`: «Asia/Damascus» shown once (run `243-parent-tz-red`) | `36a23872`, green run `243-parent-tz-green` 3/3 |
+
+Merge conflicts: `StockTransfers.jsx` (both state lines kept) and
+`StaffHeaderControls.jsx` (both lanes moved the route-change close into render;
+the staff-shared version, which also clears its notice, was kept).
