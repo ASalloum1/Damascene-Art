@@ -3,7 +3,7 @@
 // orders, the personal details (read first, edited in place) and the password.
 import { useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, Heart, KeyRound, LogOut, Mail, MapPin, Package, Pencil, Phone, Star, Truck, UserRound,
+  ChevronLeft, ChevronRight, Heart, KeyRound, LogOut, Mail, MapPin, Package, Pencil, Phone, Star, UserRound,
 } from 'lucide-react';
 import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
@@ -184,11 +184,10 @@ export default function AccountB({ onNavigate, onLogout }) {
                         <button
                           type="button"
                           className={styles.track}
-                          onClick={() => onNavigate?.('tracking', { orderId: order.id })}
-                          aria-label={`${t.trackOrder} ${order.order_number ?? order.id}`}
+                          onClick={() => onNavigate?.('my-orders', { orderId: order.id })}
+                          aria-label={`${t.viewOrder} ${order.order_number ?? order.id}`}
                         >
-                          <Truck size={16} aria-hidden="true" />
-                          {t.track}
+                          {t.viewOrder}
                         </button>
                       </li>
                     );
