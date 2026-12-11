@@ -1,6 +1,7 @@
-// Labels for a wholesale request's («طلب جملة») fields, ported from the approved prototype
-// (#244, 59788eac). SEAM(#259): the wholesale form and its server fields come with #259;
-// the board already shows them when a request carries them.
+// A wholesale request's («طلب جملة») organization types and extras with their labels,
+// ported from the approved prototype (#244, 59788eac). The storefront form offers them
+// and the board shows them; the server accepts the same values
+// (SpecialOrder::ORGANIZATION_TYPES and CUSTOMIZATIONS).
 
 export const ORGANIZATION_TYPES = [
   { value: 'hotel', ar: 'فندق', en: 'Hotel' },

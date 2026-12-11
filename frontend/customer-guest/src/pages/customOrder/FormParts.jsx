@@ -1,4 +1,4 @@
-// Building blocks of the custom-order form (spec #245), ported from the approved
+// Building blocks of the custom-order and wholesale-request form (spec #245), ported from the approved
 // prototype (#244, 59788eac): the themed surface, send states and form controls.
 
 import { useRef } from 'react';
@@ -131,5 +131,53 @@ export function QuantityStepper({ t, value, onChange, min = 0, label, invalid, d
         <Plus size={14} aria-hidden="true" />
       </button>
     </span>
+  );
+}
+
+/** Segmented radios: the wholesale budget's basis. */
+export function ChoiceGroup({ legend, name, options, value, onChange, disabled }) {
+  return (
+    <fieldset className={styles.fieldset}>
+      <legend className={styles.legend}>{legend}</legend>
+      <div className={styles.segments}>
+        {options.map((option) => (
+          <label key={option.value} className={styles.segment}>
+            <input
+              type="radio"
+              className={styles.srOnly}
+              name={name}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+              disabled={disabled}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Checkbox chips for the wholesale extras. */
+export function CheckboxGroup({ legend, options, values, onChange, disabled }) {
+  const toggle = (value) => onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
+  return (
+    <fieldset className={styles.fieldset}>
+      <legend className={styles.legend}>{legend}</legend>
+      <div className={styles.checks}>
+        {options.map((option) => (
+          <label key={option.value} className={styles.check}>
+            <input
+              type="checkbox"
+              checked={values.includes(option.value)}
+              onChange={() => toggle(option.value)}
+              disabled={disabled}
+            />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

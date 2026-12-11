@@ -210,29 +210,6 @@
   transform: scale(1);
 }
 
-/* SEAM(#259): the wholesale card waits for the wholesale request. */
-.choice:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.choice:disabled:hover {
-  border-color: var(--wp-tile-border);
-}
-
-.choice:disabled .choiceGo {
-  display: none;
-}
-
-.choiceSoon {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-cream-mid);
-  color: var(--color-navy-light);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-}
-
 /* ── Wholesale step 2: item lines ─────────────────────────────────────── */
 .linesBlock {
   display: flex;

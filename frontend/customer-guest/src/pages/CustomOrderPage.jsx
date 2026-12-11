@@ -1,8 +1,8 @@
-// The custom order («طلب مخصص», spec #245), ported from the approved prototype, variant C
-// (#244, 59788eac): a short stepper that starts with the request type (a card moves
-// straight on), then the product lines (a catalog product or «أخرى», each with a
-// quantity), the budget and photo, and a review that sends the order.
-// SEAM(#259): the wholesale card stays disabled until the wholesale request exists.
+// The custom order («طلب مخصص») and the wholesale request («طلب جملة», #259), spec #245,
+// ported from the approved prototype, variant C (#244, 59788eac): a short stepper that
+// starts with the request type (a card moves straight on). Both types then fill the same
+// product lines (a catalog product or «أخرى», each with a quantity). Custom order: budget
+// and photo, then review. Wholesale request: organization and delivery, then review.
 //
 // The scene editor hands a generated scene over through sessionStorage: the form opens on
 // the product step with the scene's prompt on line 1, and the scene attached as the photo.
@@ -17,10 +17,12 @@ import { Badge } from '../components/Badge.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { customizationLabel, organizationTypeLabel } from '../../../shared/specialRequests/wholesaleFields.js';
 import { requestCopyFor } from './customOrder/requestCopy.js';
 import {
   checkRequestStep,
   emptyCustomRequest,
+  emptyWholesaleRequest,
   focusFirstInvalid,
   newRequestLine,
   toRequestBody,
@@ -29,6 +31,7 @@ import {
 } from './customOrder/requestLines.js';
 import { FormAlert, FormSurface, PhotoPicker, SendFailed } from './customOrder/FormParts.jsx';
 import { RequestLinesEditor, ReviewLines } from './customOrder/RequestLines.jsx';
+import { WholesaleField } from './customOrder/WholesaleFields.jsx';
 import styles from './customOrder/customOrder.module.css';
 import own from './customOrder/CustomOrderSteps.module.css';
 
@@ -67,9 +70,14 @@ const deriveSceneFilename = (url) => {
 };
 
 // Step 1 is the type, step 4 the review: only steps 2 and 3 have fields to check.
-const STEP_CHECKS = [[], ['lines'], ['budget', 'photo'], []];
+const STEP_CHECKS = {
+  custom: [[], ['lines'], ['budget', 'photo'], []],
+  wholesale: [[], ['lines'], ['orgName', 'orgType', 'phone', 'city', 'date', 'optionalBudget', 'photo'], []],
+};
 
-const stepLabels = (t) => [t.stepType, t.stepCustomProduct, t.stepCustomBudget, t.stepReview];
+const stepLabels = (t, type) => (type === 'wholesale'
+  ? [t.stepType, t.stepWholesaleItems, t.stepWholesaleDetails, t.stepReview]
+  : [t.stepType, t.stepCustomProduct, t.stepCustomBudget, t.stepReview]);
 
 
 function StepIndicator({ t, labels, step }) {
@@ -96,13 +104,12 @@ function StepIndicator({ t, labels, step }) {
  * The two types as buttons: a press moves on, so no «التالي» here. Buttons rather than
  * radios, because arrow keys would change (and so submit) a radio group, and pressing
  * the already-chosen radio after «السابق» would fire nothing.
- * SEAM(#259): the wholesale card is disabled until the wholesale request exists.
  */
 function TypeChoices({ t, value, onChoose, goIcon }) {
   const GoIcon = goIcon;
   const choices = [
-    { value: 'custom', icon: Gem, title: t.choiceCustomTitle, body: t.choiceCustomBody, available: true },
-    { value: 'wholesale', icon: Building2, title: t.choiceWholesaleTitle, body: t.choiceWholesaleBody, available: false },
+    { value: 'custom', icon: Gem, title: t.choiceCustomTitle, body: t.choiceCustomBody },
+    { value: 'wholesale', icon: Building2, title: t.choiceWholesaleTitle, body: t.choiceWholesaleBody },
   ];
   return (
     <div
@@ -110,15 +117,15 @@ function TypeChoices({ t, value, onChoose, goIcon }) {
       role="group"
       aria-label={t.typeQuestion}
       onKeyDown={(event) => {
-        // Arrow keys move between the cards that can be chosen.
+        // Arrow keys move between the two cards.
         if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
         event.preventDefault();
-        const cards = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
+        const cards = [...event.currentTarget.querySelectorAll('button')];
         const other = cards.find((card) => card !== document.activeElement);
         other?.focus();
       }}
     >
-      {choices.map(({ value: choice, icon, title, body, available }) => {
+      {choices.map(({ value: choice, icon, title, body }) => {
         const Icon = icon;
         return (
           <button
@@ -126,13 +133,11 @@ function TypeChoices({ t, value, onChoose, goIcon }) {
             type="button"
             className={own.choice}
             aria-pressed={value === choice}
-            disabled={!available}
             onClick={() => onChoose(choice)}
           >
             <span className={own.choiceIcon}><Icon size={26} aria-hidden="true" /></span>
             <strong className={own.choiceTitle}>{title}</strong>
             <span className={own.choiceBody}>{body}</span>
-            {available ? null : <span className={own.choiceSoon}>{t.choiceSoon}</span>}
             <span className={own.choiceCheck} aria-hidden="true"><Check size={14} /></span>
             <span className={own.choiceGo} aria-hidden="true"><GoIcon size={18} /></span>
           </button>
@@ -168,6 +173,7 @@ function ReviewRow({ label, value }) {
 /** After sending: the number, the «بانتظار الموافقة» status and the way to «طلباتي». */
 function RequestSent({ t, request, onReset, onNavigate }) {
   const headingRef = useRef(null);
+  const wholesale = request.type === 'wholesale';
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
@@ -176,11 +182,13 @@ function RequestSent({ t, request, onReset, onNavigate }) {
       <span className={styles.sentIcon}>
         <CheckCircle size={32} aria-hidden="true" />
       </span>
-      <h3 ref={headingRef} tabIndex={-1} className={styles.sentTitle}>{t.sentCustomTitle}</h3>
+      <h3 ref={headingRef} tabIndex={-1} className={styles.sentTitle}>
+        {wholesale ? t.sentWholesaleTitle : t.sentCustomTitle}
+      </h3>
       <dl className={own.sentFacts}>
         <div>
           <dt>{t.requestNumber}</dt>
-          <dd>{`${t.customType} #${request.id}`}</dd>
+          <dd>{`${wholesale ? t.wholesaleType : t.customType} #${request.id}`}</dd>
         </div>
         <div>
           <dt>{t.sentStatusLabel}</dt>
@@ -208,10 +216,12 @@ export function CustomOrderPage({ onNavigate }) {
   const [handoff] = useState(takeSceneHandoff);
   const [type, setType] = useState(handoff ? 'custom' : '');
   const [step, setStep] = useState(handoff ? 1 : 0);
-  const form = useRequestForm(() => {
+  // One form per type, so switching back keeps what each type had (the scene handoff is a custom order).
+  const custom = useRequestForm(() => {
     const initial = emptyCustomRequest();
     return handoff?.prompt ? { ...initial, lines: [newRequestLine({ description: handoff.prompt })] } : initial;
   });
+  const wholesale = useRequestForm(emptyWholesaleRequest);
   const [fromScene, setFromScene] = useState(false);
   const [send, setSend] = useState({ status: 'idle', sent: null, error: null });
   const formRef = useRef(null);
@@ -219,7 +229,7 @@ export function CustomOrderPage({ onNavigate }) {
   // The send button takes the next button's place: a double click's second press
   // (click count 2) must not send. Enter submits with a click count of 0.
   const clickCount = useRef(0);
-  const { setField } = form;
+  const { setField } = custom;
 
   // Attach the scene's image as the reference photo.
   useEffect(() => {
@@ -244,11 +254,14 @@ export function CustomOrderPage({ onNavigate }) {
   }, [handoff, setField]);
 
   const sending = send.status === 'sending';
-  const labels = stepLabels(t);
+  const isWholesale = type === 'wholesale';
+  const form = isWholesale ? wholesale : custom;
+  const labels = stepLabels(t, type);
   const lastStep = labels.length - 1;
   const BackIcon = english ? ArrowLeft : ArrowRight;
   const NextIcon = english ? ArrowRight : ArrowLeft;
   const values = form.values;
+  const fieldProps = { t, english, values, errors: form.errors, onField: form.setField, disabled: sending };
 
   const goTo = (next) => {
     setStep(next);
@@ -267,11 +280,12 @@ export function CustomOrderPage({ onNavigate }) {
       const response = await customerFetch(`${baseUrl}${endpoints.specialOrders}`, {
         method: 'POST',
         headers: { Accept: 'application/json', 'ngrok-skip-browser-warning': 'true' },
-        body: toRequestBody(values),
+        body: toRequestBody(values, type),
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
-        console.error('CustomOrderPage.sendRequest: the server refused the custom order', {
+        console.error('CustomOrderPage.sendRequest: the server refused the request', {
+          type,
           status: response.status,
           fields: Object.keys(payload?.errors ?? {}),
         });
@@ -285,7 +299,7 @@ export function CustomOrderPage({ onNavigate }) {
       setSend({ status: 'sent', sent: payload.data.special_order, error: null });
       setFromScene(false);
     } catch (error) {
-      console.error('CustomOrderPage.sendRequest: the custom order could not be sent', { message: error?.message });
+      console.error('CustomOrderPage.sendRequest: the request could not be sent', { type, message: error?.message });
       setSend({ status: 'error', sent: null, error: null });
     }
   };
@@ -294,7 +308,7 @@ export function CustomOrderPage({ onNavigate }) {
     event.preventDefault();
     if (step === 0 || sending) return;
     if (step < lastStep) {
-      const errors = checkRequestStep(values, STEP_CHECKS[step], t);
+      const errors = checkRequestStep(values, STEP_CHECKS[type][step], t, type);
       form.setErrors(errors);
       if (errors.form) focusFirstInvalid(formRef.current);
       else goTo(step + 1);
@@ -306,8 +320,10 @@ export function CustomOrderPage({ onNavigate }) {
   };
 
   const startOver = () => {
-    form.setValues(emptyCustomRequest());
-    form.setErrors({});
+    custom.setValues(emptyCustomRequest());
+    wholesale.setValues(emptyWholesaleRequest());
+    custom.setErrors({});
+    wholesale.setErrors({});
     setFromScene(false);
     setType('');
     setStep(0);
@@ -320,7 +336,10 @@ export function CustomOrderPage({ onNavigate }) {
   return (
     <FormSurface english={english} theme={preferences.theme}>
       <div className={styles.narrow}>
-        <SectionHeader title={t.customTitle} subtitle={t.customSubtitle} />
+        <SectionHeader
+          title={isWholesale ? t.wholesaleTitle : t.customTitle}
+          subtitle={isWholesale ? t.wholesaleSubtitle : t.customSubtitle}
+        />
         <div className={styles.card}>
           {send.status === 'sent' ? (
             <RequestSent t={t} request={send.sent} onReset={startOver} onNavigate={onNavigate} />
@@ -347,7 +366,9 @@ export function CustomOrderPage({ onNavigate }) {
 
               {step === 1 ? (
                 <RequestLinesEditor
+                  key={type}
                   t={t}
+                  type={type}
                   lines={values.lines}
                   errors={form.errors}
                   disabled={sending}
@@ -357,7 +378,26 @@ export function CustomOrderPage({ onNavigate }) {
                 />
               ) : null}
 
-              {step === 2 ? (
+              {step === 2 && isWholesale ? (
+                <>
+                  <div className={styles.twoCol}>
+                    <WholesaleField name="orgName" {...fieldProps} />
+                    <WholesaleField name="orgType" {...fieldProps} />
+                  </div>
+                  <div className={styles.twoCol}>
+                    <WholesaleField name="phone" {...fieldProps} />
+                    <WholesaleField name="city" {...fieldProps} />
+                  </div>
+                  <div className={styles.twoCol}>
+                    <WholesaleField name="date" {...fieldProps} />
+                    <WholesaleField name="budget" {...fieldProps} />
+                  </div>
+                  <WholesaleField name="customizations" {...fieldProps} />
+                  <WholesaleField name="photo" {...fieldProps} />
+                </>
+              ) : null}
+
+              {step === 2 && !isWholesale ? (
                 <>
                   <InputField
                     name="budget"
@@ -391,10 +431,33 @@ export function CustomOrderPage({ onNavigate }) {
                     <ReviewLines t={t} lines={values.lines} />
                   </ReviewSection>
                   <ReviewSection title={labels[2]} t={t} editLabel={t.editStep(labels[2])} onEdit={() => goTo(2)}>
-                    <dl className={own.reviewList}>
-                      <ReviewRow label={t.budget} value={`${values.budget.trim()} $`} />
-                      <ReviewRow label={t.photoLabel} value={values.photo ? values.photo.name : notProvided} />
-                    </dl>
+                    {isWholesale ? (
+                      <dl className={own.reviewList}>
+                        <ReviewRow label={t.orgName} value={values.orgName} />
+                        <ReviewRow label={t.orgType} value={organizationTypeLabel(values.orgType, english)} />
+                        <ReviewRow label={t.phone} value={<bdi dir="ltr">{values.phone}</bdi>} />
+                        <ReviewRow label={t.deliveryCity} value={values.city} />
+                        <ReviewRow label={t.deliveryDate} value={values.date ? <bdi dir="ltr">{values.date}</bdi> : notProvided} />
+                        <ReviewRow
+                          label={t.wholesaleBudget}
+                          value={values.budget.trim()
+                            ? `${values.budget.trim()} $ ${values.basis === 'unit' ? t.basisSuffixUnit : t.basisSuffixTotal}`
+                            : notProvided}
+                        />
+                        <ReviewRow
+                          label={t.customizations}
+                          value={values.customizations.length
+                            ? values.customizations.map((value) => customizationLabel(value, english)).join(english ? ', ' : '، ')
+                            : t.none}
+                        />
+                        <ReviewRow label={t.photoLabel} value={values.photo ? values.photo.name : notProvided} />
+                      </dl>
+                    ) : (
+                      <dl className={own.reviewList}>
+                        <ReviewRow label={t.budget} value={`${values.budget.trim()} $`} />
+                        <ReviewRow label={t.photoLabel} value={values.photo ? values.photo.name : notProvided} />
+                      </dl>
+                    )}
                   </ReviewSection>
                 </div>
               ) : null}
@@ -425,7 +488,7 @@ export function CustomOrderPage({ onNavigate }) {
                       </Button>
                     ) : (
                       <Button variant="primary" type="submit" loading={sending}>
-                        {sending ? t.sending : t.sendCustom}
+                        {sending ? t.sending : isWholesale ? t.sendWholesale : t.sendCustom}
                       </Button>
                     )}
                   </div>

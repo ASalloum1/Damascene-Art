@@ -1,10 +1,11 @@
-// The custom order's product lines and quantities (spec #245), ported from the approved
-// prototype (#244, 59788eac; owner's screenshot 2): a product button that opens the
-// product list instead of a <select>, and the lines as the review step lists them.
-// SEAM(#259): the wholesale request reuses these lines with its own note and minimum.
+// The product lines and quantities of both request types (spec #245), ported from the
+// approved prototype (#244, 59788eac; owner's screenshot 2): a product button that opens
+// the product list instead of a <select>, and the lines as the review step lists them.
+// A wholesale request («طلب جملة», #259) labels the line's text «ملاحظة على هذا السطر»,
+// asks for 2 of each product and says so in a note above the lines.
 
 import { useId, useRef, useState } from 'react';
-import { ChevronDown, PenLine, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Info, PenLine, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../components/Button.jsx';
 import { InputField } from '../../components/InputField.jsx';
 import { QuantityStepper } from './FormParts.jsx';
@@ -64,13 +65,14 @@ function ProductButton({ t, line, labelId, error, disabled, onOpen }) {
   );
 }
 
-function LineEditor({ t, line, index, canRemove, errors, disabled, onChange, onRemove, onOpenPicker }) {
+function LineEditor({ t, type, line, index, canRemove, errors, disabled, onChange, onRemove, onOpenPicker }) {
   const labelId = useId();
   const quantityId = useId();
   const productError = errors[`${line.key}.product`];
   const quantityError = errors[`${line.key}.quantity`];
   const descriptionError = errors[`${line.key}.description`];
   const other = line.choice === 'other';
+  const custom = type === 'custom';
 
   return (
     <li className={own.line} data-line={line.key}>
@@ -99,7 +101,7 @@ function LineEditor({ t, line, index, canRemove, errors, disabled, onChange, onR
           <QuantityStepper
             id={quantityId}
             t={t}
-            min={minPerProduct()}
+            min={minPerProduct(type)}
             value={line.quantity}
             onChange={(quantity) => onChange({ quantity }, 'quantity')}
             invalid={Boolean(quantityError)}
@@ -110,9 +112,9 @@ function LineEditor({ t, line, index, canRemove, errors, disabled, onChange, onR
       </div>
       <InputField
         name={`${line.key}-description`}
-        label={t.lineDescribeCustom}
-        placeholder={other ? t.lineDescribeOtherPlaceholder : t.lineDescribeCustomPlaceholder}
-        textarea
+        label={custom ? t.lineDescribeCustom : t.lineNoteWholesale}
+        placeholder={other ? t.lineDescribeOtherPlaceholder : custom ? t.lineDescribeCustomPlaceholder : t.lineNoteWholesalePlaceholder}
+        textarea={custom || other}
         rows={3}
         required={other}
         value={line.description}
@@ -129,7 +131,7 @@ function LineEditor({ t, line, index, canRemove, errors, disabled, onChange, onR
  * of a double click on a card (click count 2) does not open the product list.
  * @param catalog from useCatalogProducts: `{ status, products, load }`
  */
-export function RequestLinesEditor({ t, lines, errors, disabled, setLines, clearErrors, catalog }) {
+export function RequestLinesEditor({ t, type, lines, errors, disabled, setLines, clearErrors, catalog }) {
   const [pickingKey, setPickingKey] = useState(null);
   const listRef = useRef(null);
   const total = lines.reduce((sum, line) => sum + (Number(line.quantity) || 0), 0);
@@ -149,7 +151,7 @@ export function RequestLinesEditor({ t, lines, errors, disabled, setLines, clear
     setLines((current) => current.filter((line) => line.key !== key));
     clearErrors([`${key}.product`, `${key}.quantity`, `${key}.description`]);
   };
-  const addLine = () => setLines((current) => (current.length >= MAX_LINES ? current : [...current, newRequestLine()]));
+  const addLine = () => setLines((current) => (current.length >= MAX_LINES ? current : [...current, newRequestLine({}, type)]));
 
   const pick = (choice) => {
     const key = pickingKey;
@@ -166,11 +168,18 @@ export function RequestLinesEditor({ t, lines, errors, disabled, setLines, clear
 
   return (
     <div className={own.block}>
+      {type === 'wholesale' ? (
+        <p className={own.note} role="note">
+          <Info size={16} aria-hidden="true" />
+          <span>{t.wholesaleMinNote(minPerProduct('wholesale'))}</span>
+        </p>
+      ) : null}
       <ol ref={listRef} className={own.lines}>
         {lines.map((line, index) => (
           <LineEditor
             key={line.key}
             t={t}
+            type={type}
             line={line}
             index={index + 1}
             canRemove={lines.length > 1}
