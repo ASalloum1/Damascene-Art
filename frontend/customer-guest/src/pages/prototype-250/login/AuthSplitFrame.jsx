@@ -1,7 +1,6 @@
 // Variant B frame of the #250 sign-in and register screens: a navy brand panel with
 // a Damascene inlay lattice beside the open form; on a phone the panel is a short band.
 import { Gem, Heart, MapPin, Package } from 'lucide-react';
-import { AuthPreferenceControls } from '../../../../../shared/AuthPreferences.jsx';
 import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY } from './authCopy.js';
 import { InlayPattern } from './InlayPattern.jsx';
@@ -37,9 +36,6 @@ export function AuthSplitFrame({ line, children }) {
         </aside>
         <div className={styles.formSide}>
           <div className={styles.formColumn}>
-            <div className={styles.preferences}>
-              <AuthPreferenceControls />
-            </div>
             {children}
           </div>
         </div>
