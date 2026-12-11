@@ -1,9 +1,11 @@
 """Join #160 capture pairs side by side (reference left, app right) into comparison/*.jpg.
 
 Usage: python3 -I compose.py <run-output-dir> [<run-output-dir> ...]
-Finds `<pair>--ref.png` and `<pair>--app.png` anywhere under the given folders.
+Finds `<pair>--ref.png` and `<pair>--app.png` anywhere under the given folders; the runner's
+`NNN-` sequence prefix is dropped.
 """
 import pathlib
+import re
 import sys
 
 from PIL import Image, ImageDraw
@@ -13,7 +15,7 @@ OUT.mkdir(exist_ok=True)
 shots = {}
 for root in sys.argv[1:]:
     for path in pathlib.Path(root).rglob('*--*.png'):
-        pair, side = path.stem.rsplit('--', 1)
+        pair, side = re.sub(r'^\d+-', '', path.stem).rsplit('--', 1)
         shots.setdefault(pair, {})[side] = path
 
 made = 0
