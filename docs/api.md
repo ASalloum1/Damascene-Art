@@ -248,6 +248,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/product-carts/plus-one` | Cart page quantity increment control. |
 | `POST` | `/customers/product-carts/minus-one` | Cart page quantity decrement control. |
 | `POST` | `/customers/contact-us` | Logged-in customer contact page. |
+| `GET` | `/customers/special-orders` | «طلباتي»: the block of custom orders and wholesale requests. |
+| `GET` | `/customers/special-orders/{specialOrder}` | «طلباتي»: one request's details (`/orders/requests/{id}`). |
 | `POST` | `/customers/special-orders` | The stepped custom-order form («طلب مخصص»). |
 
 ### Physical Store Manager
@@ -1853,6 +1855,20 @@ The shape (`SpecialOrderPresenter`):
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
 - `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
 - A request sent with the single-field form before #258 has no lines: it reads as one «أخرى» line (its description, or its category) with quantity 1, and `legacy` keeps `{ category, variants }`
+
+### GET `/customers/special-orders`
+
+The signed-in customer's own custom orders and wholesale requests, newest first («طلباتي», #261).
+
+Auth: customer cookie session. A guest gets `401`.
+
+Success `200`: `{ "message": "Special orders retrieved successfully.", "data": { "special_orders": [ ... ] } }`, each in the shape of `POST /customers/special-orders`.
+
+The page shows `customer_status`: `pending` reads «بانتظار الموافقة» / "Awaiting approval"; then `processing` «قيد التجهيز», `shipped` «تم الشحن», `completed` «تم التسليم», `cancelled` «ملغي», `rejected` «مرفوض», `closed` «مغلق». `agreed_price` is set once the request is accepted.
+
+### GET `/customers/special-orders/{specialOrder}`
+
+One of the customer's own requests, in the same shape under `data.special_order`. Another customer's request, or an id that does not exist, gets `404` (`Special order not found for your account.`); a guest gets `401`.
 
 ## Portal APIs
 
