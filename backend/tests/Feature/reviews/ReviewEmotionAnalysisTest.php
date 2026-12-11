@@ -7,6 +7,7 @@ use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductCart;
+use App\Models\RateFeedback;
 use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreManager;
@@ -164,6 +165,42 @@ class ReviewEmotionAnalysisTest extends TestCase
 
         $fresh = $review->fresh();
         $this->assertSame(['pending', null], [$fresh->analysis_status, $fresh->analysis_emotions]);
+    }
+
+    public function test_the_command_queues_every_text_review_still_pending_once_a_model_is_wired(): void
+    {
+        [$product, $user, $customer] = $this->receivedProduct();
+        $order = $this->receivedOrder($customer);
+        $this->signInPortal($user);
+        // Saved while no model answers: both stay pending.
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 2, 'text' => 'Faint engraving.'])->assertCreated();
+        $this->postJson('/api/customers/store-feedback', ['order_id' => $order->id, 'rating' => 5])->assertCreated();
+        $storeRating = RateFeedback::query()->forceCreate(['customer_id' => $customer->id, 'rate' => 3, 'feedback' => 'Slow reply.', 'status' => 'pending']);
+
+        $analyser = new FakeReviewEmotionAnalyser(['sadness' => 0.7]);
+        $this->app->instance(ReviewEmotionAnalyser::class, $analyser);
+        $this->artisan('reviews:analyse-pending')
+            ->expectsOutputToContain('Queued 2 reviews for emotion analysis.')
+            ->assertExitCode(0);
+
+        $this->assertEqualsCanonicalizing(['Faint engraving.', 'Slow reply.'], $analyser->texts);
+        $this->assertSame('analysed', $storeRating->fresh()->analysis_status);
+        $this->assertSame(['analysed'], RateFeedbackProduct::query()->pluck('analysis_status')->all());
+
+        // Nothing is left to queue, and analysed reviews are not sent again.
+        $this->artisan('reviews:analyse-pending')->expectsOutputToContain('Queued 0 reviews')->assertExitCode(0);
+        $this->assertCount(2, $analyser->texts);
+    }
+
+    public function test_the_command_says_when_no_model_answers_yet(): void
+    {
+        [, , $customer] = $this->receivedProduct();
+        RateFeedback::query()->forceCreate(['customer_id' => $customer->id, 'rate' => 3, 'feedback' => 'Slow reply.', 'status' => 'pending']);
+
+        $this->artisan('reviews:analyse-pending')
+            ->expectsOutputToContain('No review emotion model answers yet')
+            ->assertExitCode(0);
+        $this->assertSame('pending', RateFeedback::query()->sole()->analysis_status);
     }
 
     public function test_the_follow_up_emotions_are_server_configuration(): void
