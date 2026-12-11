@@ -1,0 +1,109 @@
+/* PROTOTYPE ONLY (#265, adapted from #250/#251). Deliberately unlike the dashboards so it never reads as part of a design. */
+.bar {
+  position: fixed;
+  inset-block-end: 16px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 8px;
+  border-radius: 9999px;
+  background: #0b0d18;
+  color: #f4f4f5;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  font: 500 13px/1.2 system-ui, sans-serif;
+}
+
+.tag {
+  padding: 4px 8px;
+  border-radius: 9999px;
+  background: #e11d48;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 24ch;
+  color: #c7c7d1;
+}
+
+.icon,
+.text,
+.select {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.select {
+  background: #23263a;
+  padding-inline: 10px;
+}
+
+.icon:hover,
+.text:hover {
+  background: #23263a;
+}
+
+.icon:focus-visible,
+.text:focus-visible,
+.select:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: 1px;
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background: #3a3d52;
+}
+
+.role {
+  padding: 4px 8px;
+  border-radius: 9999px;
+  background: #23263a;
+  color: #c7c7d1;
+  font-size: 11px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+a.role:hover {
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .bar {
+    inset-block-end: 10px;
+    gap: 2px;
+  }
+
+  .name,
+  .role {
+    display: none;
+  }
+}

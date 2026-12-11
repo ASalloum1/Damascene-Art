@@ -1,16 +1,38 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useStoreManager } from '../context/StoreManagerContext.jsx';
+import { useToast } from '../components/ui/toastContext.js';
+// PROTOTYPE ONLY (#265): variant switching for «المبيعات» and «المستحقّات».
+import { PrototypeSwitcher } from '../../../shared/prototype265/PrototypeSwitcher.jsx';
+import { usePrototypeVariant } from '../../../shared/prototype265/prototypeParams.js';
+import { RECEIVABLES_VARIANTS, SALES_VARIANTS, VARIANT_KEYS } from '../../../shared/prototype265/variants.js';
 import styles from './HubTabs.module.css';
 
 const FinancialReportsPage = lazy(() => import('./FinancialReportsPage.jsx'));
 const BranchSettlementsPage = lazy(() => import('./BranchSettlementsPage.jsx'));
+const SalesB = lazy(() => import('../../../shared/prototype265/SalesB.jsx'));
+const SalesC = lazy(() => import('../../../shared/prototype265/SalesC.jsx'));
+const ReceivablesB = lazy(() => import('../../../shared/prototype265/ReceivablesB.jsx'));
+const ReceivablesC = lazy(() => import('../../../shared/prototype265/ReceivablesC.jsx'));
+const PROTOTYPE_VIEWS = { sales: { B: SalesB, C: SalesC }, settlements: { B: ReceivablesB, C: ReceivablesC } };
 
 export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
   const { user } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const isOnlineManager = user?.role === 'online-manager';
+  const { request } = useStoreManager();
+  const { showToast } = useToast();
+  // PROTOTYPE ONLY (#265): one variant key per tab; A is the current page, untouched.
+  const salesVariant = usePrototypeVariant('reports-sales', VARIANT_KEYS);
+  const receivablesVariant = usePrototypeVariant('reports-receivables', VARIANT_KEYS);
+  const prototypeApi = useMemo(() => ({
+    report: ({ from, to, signal }) => request('financialReport', { from, to }, signal),
+    settlements: (signal) => request('settlements', signal),
+    send: (body) => request('sendSettlement', body),
+    receive: (settlementId, body) => request('receiveSettlement', settlementId, body),
+  }), [request]);
 
   const tabs = [
     { id: 'sales', ar: 'المبيعات', en: 'Sales' },
@@ -40,6 +62,11 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
   const activeTab = incomingSection === 'settlements' ? 'settlements' : incomingCountId && navigationOptions.tab !== 'settlements'
     ? 'treasury'
     : (tabs.some((item) => item.id === navigationOptions.tab) ? navigationOptions.tab : 'sales');
+
+  // PROTOTYPE ONLY (#265): the in-scope tabs; the duplicate `section=settlements` view stays A.
+  const prototypeTab = incomingSection === 'settlements' ? null : (activeTab === 'sales' || activeTab === 'settlements' ? activeTab : null);
+  const prototypeVariant = prototypeTab === 'sales' ? salesVariant : receivablesVariant;
+  const PrototypeView = prototypeTab ? PROTOTYPE_VIEWS[prototypeTab][prototypeVariant] ?? null : null;
 
   function handleOuterTabChange(tabId) {
     if (onFilterChange) {
@@ -78,7 +105,19 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
       </div>
 
       <Suspense fallback={fallback}>
-        {activeTab === 'settlements' && incomingSection !== 'settlements' ? (
+        {PrototypeView ? (
+            <PrototypeView
+              role={isOnlineManager ? 'online' : 'branch'}
+              english={english}
+              api={prototypeApi}
+              filters={mergedFilters}
+              onFilterChange={onFilterChange}
+              notify={showToast}
+              userName={user?.fullName}
+              focusSettlementId={navigationOptions.settlementId}
+              onOpenReceivables={() => handleOuterTabChange('settlements')}
+            />
+        ) : activeTab === 'settlements' && incomingSection !== 'settlements' ? (
           <BranchSettlementsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
           <FinancialReportsPage
@@ -94,6 +133,14 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
           />
         )}
       </Suspense>
+      {prototypeTab ? (
+        <PrototypeSwitcher
+          screen={prototypeTab === 'sales' ? 'reports-sales' : 'reports-receivables'}
+          variants={prototypeTab === 'sales' ? SALES_VARIANTS : RECEIVABLES_VARIANTS}
+          current={prototypeTab === 'sales' ? salesVariant : receivablesVariant}
+          role={isOnlineManager ? 'online' : 'branch'}
+        />
+      ) : null}
     </div>
   );
 }

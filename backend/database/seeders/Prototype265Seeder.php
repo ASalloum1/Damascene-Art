@@ -129,7 +129,7 @@ class Prototype265Seeder extends Seeder
                 ],
             );
             TreasuryMovement::query()->updateOrCreate(
-                ['source_type' => 'customer_return_visit', 'source_id' => $visit->id, 'movement_type' => 'customer_return_refund'],
+                ['source_type' => 'customer_return', 'source_id' => $visit->id, 'movement_type' => 'customer_return_refund'],
                 ['store_id' => $branch->id, 'signed_amount' => '-'.number_format($amount, 2, '.', ''), 'recorded_by_user_id' => $manager->id, 'posted_at' => $confirmedAt],
             );
         }
