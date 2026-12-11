@@ -27,6 +27,8 @@ export default {
             PORT: '{port}',
             E2E_DATABASE_PATH: process.env.E2E_DATABASE_PATH || '',
             E2E_TREASURY_CROSS_PANEL: process.env.E2E_TREASURY_CROSS_PANEL || '',
+            // PROTOTYPE ONLY (#265): the capture run sets it for the report variants' data.
+            PROTOTYPE_265_SEED: process.env.PROTOTYPE_265_SEED || '',
           },
           startupTimeout: 120_000,
           log: '.e2e/logs/app.log',

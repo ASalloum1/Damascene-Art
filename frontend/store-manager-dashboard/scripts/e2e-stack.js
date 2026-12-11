@@ -348,6 +348,17 @@ function resetDatabase(env) {
   });
   if (productGalleryFixtures.error) fail('resetDatabase', `could not seed product gallery E2E fixtures: ${productGalleryFixtures.error.message}`);
   if (productGalleryFixtures.status !== 0) fail('resetDatabase', `product gallery E2E seeder exited with code ${productGalleryFixtures.status}`);
+
+  // PROTOTYPE ONLY (#265): sales, refunds and settlement payments for the report variants.
+  if (process.env.PROTOTYPE_265_SEED === '1') {
+    const prototypeFixture = spawnSync('php', ['artisan', 'db:seed', '--class=Prototype265Seeder', '--force', '--no-interaction'], {
+      cwd: backendDir,
+      env,
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
+    if (prototypeFixture.error) fail('resetDatabase', `could not seed the #265 prototype data: ${prototypeFixture.error.message}`);
+    if (prototypeFixture.status !== 0) fail('resetDatabase', `#265 prototype seeder exited with code ${prototypeFixture.status}`);
+  }
 }
 
 
