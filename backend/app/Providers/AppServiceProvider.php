@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Auth\PortalSessionManager;
 use App\Http\Controllers\ChatbotController;
+use App\Services\reviews\ReviewEmotionAnalyser;
+use App\Services\reviews\UnavailableReviewEmotionAnalyser;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -19,6 +21,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(PortalSessionManager::class);
+        // No tuned review emotion model yet (#235 wires one); reviews stay pending analysis (ADR 0033).
+        $this->app->bind(ReviewEmotionAnalyser::class, UnavailableReviewEmotionAnalyser::class);
     }
 
     /**

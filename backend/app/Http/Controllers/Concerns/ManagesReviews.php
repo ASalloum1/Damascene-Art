@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Services\backoffice\BackofficeService;
 use App\Support\ApiPresenter;
+use App\Support\ReviewAnalysis;
 use App\Support\ReviewRules;
 use App\Support\ReviewVisibility;
 use Closure;
@@ -25,6 +26,8 @@ trait ManagesReviews
         return $this->respond(fn (): array => [
             'reviews' => $this->backofficeService->reviews($request->query()),
             'rules' => ReviewRules::forStaff(),
+            // The emotion catalogue and whether the analyser answers now (ADR 0033).
+            'analysis' => ReviewAnalysis::catalogue(),
         ], 'Reviews retrieved successfully.', 'Unable to retrieve reviews right now.');
     }
 
