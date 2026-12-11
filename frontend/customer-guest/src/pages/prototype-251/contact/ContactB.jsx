@@ -92,7 +92,8 @@ function NewMessageB({ support, english, onBack }) {
         )}
         {fieldErrors.image ? <p className={styles.fieldError} role="alert">{fieldErrors.image}</p> : null}
       </div>
-      {error ? <p className={styles.formError} role="alert">{error}</p> : null}
+      {/* A failed list shows its own error beside the list. */}
+      {error && !support.listFailed ? <p className={styles.formError} role="alert">{error}</p> : null}
       <div className={styles.formFooter}>
         <Button variant="primary" type="submit" loading={isSubmitting}>
           {t(isSubmitting ? CONTACT_COPY.sending : CONTACT_COPY.submit, english)}

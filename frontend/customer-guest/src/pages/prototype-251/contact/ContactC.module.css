@@ -577,8 +577,10 @@
     padding-inline: var(--space-4);
   }
 
+  /* The storefront's chatbot button floats over the bottom end corner on the phone:
+     keep the send button clear of it. */
   .dock {
-    padding-inline: var(--space-3);
+    padding-inline: var(--space-3) 84px;
   }
 
   .details {

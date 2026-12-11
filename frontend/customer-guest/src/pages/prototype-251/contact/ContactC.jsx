@@ -83,7 +83,8 @@ function NewConversationC({ support, english }) {
       </div>
 
       <div className={styles.dock}>
-        {error ? <p className={styles.dockError} role="alert">{error}</p> : null}
+        {/* A failed list shows its own error in the rail. */}
+        {error && !support.listFailed ? <p className={styles.dockError} role="alert">{error}</p> : null}
         {fieldErrors.image ? <p className={styles.dockError} role="alert">{fieldErrors.image}</p> : null}
         {newImageFile ? <PhotoChip file={newImageFile} english={english} onRemove={() => pickNewImage(null)} /> : null}
         <div className={styles.dockRow} data-invalid={fieldErrors.message ? 'true' : 'false'}>
