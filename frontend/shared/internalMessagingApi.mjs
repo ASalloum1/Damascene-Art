@@ -5,8 +5,6 @@ import { staffSession } from './browserStaffSession.mjs';
 // never the server's `message`, which stays on `serverMessage` for logs. Each call names what
 // failed; a status or field it knows better gets its own line, the rest use the shared copy.
 
-const SERVER_STATUSES = [500, 502, 503, 504];
-
 const IMAGE_REJECTED = {
   ar: 'الصورة غير مقبولة: الصيغ المسموحة هي JPEG وPNG وWebP بحجم لا يتجاوز 5 MB.',
   en: 'The image was not accepted: use JPEG, PNG, or WebP up to 5 MB.',
@@ -25,7 +23,7 @@ function englishPage() {
 function errorOptions({ failed, byStatus = {}, byField = {} }) {
   const pick = (copy) => (englishPage() ? copy.en : copy.ar);
   const action = pick(failed);
-  const statuses = Object.fromEntries(SERVER_STATUSES.map((status) => [status, action]));
+  const statuses = { '5xx': action };
   for (const [status, copy] of Object.entries(byStatus)) statuses[status] = pick(copy);
   const fields = Object.fromEntries(Object.entries(byField).map(([field, copy]) => [field, pick(copy)]));
   return { byStatus: statuses, byField: fields, fallback: action };
