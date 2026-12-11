@@ -1,6 +1,6 @@
 // Transfers tab ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983) over the real
 // transfer API. Notifications, movement history, found-stock reports and the balance table stay as working extras.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, CircleAlert, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
 import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -27,7 +27,7 @@ function ProductPhoto({ product }) {
   return src && !failed ? <img src={src} alt="" onError={() => setFailed(true)} /> : <Package size={24} aria-hidden="true" />;
 }
 
-export default function StockTransfersPage({ navigationOptions = {} }) {
+export default function StockTransfersPage({ navigationOptions = {}, transferProductId = null }) {
   const { user } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -68,6 +68,15 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const selectedDestination = destinations.find((location) => String(location.id) === String(draft.destinationId));
   const isOnlineManager = user?.role === 'online-manager';
 
+  // «نقل بضاعة» from a product's details (#86): open the window once, with that product chosen.
+  const openedForProduct = useRef(null);
+  useEffect(() => {
+    if (transferProductId == null || !data || openedForProduct.current === transferProductId) return;
+    openedForProduct.current = transferProductId;
+    // A product this place holds no stock row for cannot be sent from here: leave the window closed rather than swap in another product.
+    if (products.some((product) => product.id === transferProductId)) openCreate(transferProductId);
+  });
+
   function closeCreate() {
     if (busyAction === 'create') return;
     setCreateOpen(false);
@@ -75,9 +84,10 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
     setActionError('');
   }
 
-  function openCreate() {
+  function openCreate(productId) {
+    const chosen = products.find((product) => product.id === productId) || products[0];
     setDraft({
-      productId: String(products[0]?.id || ''),
+      productId: String(chosen?.id || ''),
       destinationId: String(destinations[0]?.id || ''),
       quantity: '1',
     });
@@ -202,7 +212,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
             ? tx('تظهر التحويلات التي تمس مخزون الأونلاين، مع اسم الوجهة من دون كشف رصيدها.', 'Transfers that touch online stock show the destination name without exposing its stock.')
             : tx('الوارد والصادر بيعرضوا اسم الوجهة من دون كشف رصيدها.', 'Incoming and outgoing rows show destination name without exposing its stock.')}</p>
         </div>
-        <button className={t.openTransfer} type="button" onClick={openCreate} disabled={!products.length || !destinations.length}>
+        <button className={t.openTransfer} type="button" onClick={() => openCreate()} disabled={!products.length || !destinations.length}>
           <Plus size={17} aria-hidden="true" />
           {tx('نقل بضاعة', 'Transfer Stock')}
         </button>

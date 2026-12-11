@@ -32,3 +32,16 @@ test('a stores manager adds a batch from the warehouse tab and reads its QR code
   // A missing chip fails too: the check cannot pass without one.
   expect(chip === 'missing' || isDark(chip)).toBe(false);
 });
+
+// B162-09 (#86 at 24c50983): «نقل بضاعة» from a product's details opens the window with that product chosen.
+test('a stores manager opens the transfer window for a product from its warehouse details', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/products?tab=warehouse');
+  const main = screen.getByRole('main');
+  await main.getByLabel('بحث في أرصدة الأصناف').fill('Fulfillment Test Bowl');
+  await main.getByRole('button', /^Fulfillment Test Bowl/).tap();
+  await screen.getByRole('dialog').getByRole('button', 'نقل بضاعة').tap();
+
+  const dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Fulfillment Test Bowl', { timeout: 15_000 });
+});

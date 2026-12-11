@@ -1,6 +1,6 @@
 // Stores manager's transfers tab, ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983,
 // "stores" role) over the real transfer API. Notifications, history, found/lost resolution and the balance table stay.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, CircleAlert, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
 import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
@@ -24,7 +24,7 @@ function actionKey() {
   return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-export default function StockTransfersPage({ navigationOptions = {} }) {
+export default function StockTransfersPage({ navigationOptions = {}, transferProductId = null }) {
   const { showToast } = useToast();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -82,14 +82,27 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const matchingProducts = products.filter((product) => `${product.name} ${product.id} QR-${productCode(product.id)}`.toLocaleLowerCase().includes(productSearch.trim().toLocaleLowerCase()));
   const productBalances = balances.filter((balance) => balance.product_id === selectedProduct?.id);
 
+  // «نقل بضاعة» from a product's details (#86): open the window once, with that product chosen.
+  const openedForProduct = useRef(null);
+  useEffect(() => {
+    if (transferProductId == null || !data || openedForProduct.current === transferProductId) return;
+    openedForProduct.current = transferProductId;
+    // A product with no stock row anywhere cannot be transferred: leave the window closed rather than swap in another product.
+    if (products.some((product) => product.id === transferProductId)) openCreate(transferProductId);
+  });
+
   function refresh() {
     setRevision((value) => value + 1);
   }
 
-  function openCreate() {
-    const firstAvailableBalance = balances.find((balance) => balance.available_quantity > 0);
+  function openCreate(productId) {
+    const chosen = products.find((product) => product.id === productId);
+    // A chosen product starts from the place that holds most of it; otherwise the first place with stock.
+    const firstAvailableBalance = chosen
+      ? balances.filter((balance) => balance.product_id === chosen.id).sort((left, right) => right.available_quantity - left.available_quantity)[0]
+      : balances.find((balance) => balance.available_quantity > 0);
     const firstSource = locations.find((location) => location.id === firstAvailableBalance?.store_id) || locations[0];
-    const firstProduct = products.find((product) => product.id === firstAvailableBalance?.product_id) || products[0];
+    const firstProduct = chosen || products.find((product) => product.id === firstAvailableBalance?.product_id) || products[0];
     const firstDestination = locations.find((location) => location.id !== firstSource?.id);
     setDraft({
       sourceId: String(firstSource?.id || ''),
@@ -189,7 +202,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
           <h3>{tx('التحويلات', 'Transfers')}</h3>
           <p>{tx('الوارد والصادر بيعرضوا اسم الوجهة من دون كشف رصيدها.', 'Incoming and outgoing rows show destination name without exposing its stock.')}</p>
         </div>
-        <button className={t.openTransfer} type="button" onClick={openCreate} disabled={!locations.length || !products.length}>
+        <button className={t.openTransfer} type="button" onClick={() => openCreate()} disabled={!locations.length || !products.length}>
           <Plus size={17} aria-hidden="true" />
           {tx('نقل بضاعة', 'Transfer Stock')}
         </button>
