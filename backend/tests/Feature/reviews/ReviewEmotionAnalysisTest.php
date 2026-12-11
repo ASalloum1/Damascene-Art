@@ -2,15 +2,20 @@
 
 namespace Tests\Feature\reviews;
 
+use App\Jobs\AnalyseReviewEmotions;
 use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductCart;
+use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Fakes\FakeReviewEmotionAnalyser;
 use Tests\TestCase;
@@ -59,6 +64,134 @@ class ReviewEmotionAnalysisTest extends TestCase
             'model' => ['id' => 'fake-emotion-model', 'version' => '2026.12-test'],
             'analysed_at' => now()->toIso8601String(),
         ], $review['analysis']);
+    }
+
+    public function test_with_no_model_wired_a_review_saves_through_the_queue_and_stays_pending_quietly(): void
+    {
+        // Production's binding: no tuned model yet (#235). This is the normal case, so nothing may fail or shout.
+        config(['queue.default' => 'database']);
+        Log::spy();
+        [$product, $user, $customer] = $this->receivedProduct();
+        $order = $this->receivedOrder($customer);
+
+        $this->signInPortal($user);
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 2, 'text' => 'The engraving is faint.'])->assertCreated();
+        $this->postJson('/api/customers/store-feedback', ['order_id' => $order->id, 'rating' => 4, 'text' => 'Careful packing.'])->assertCreated();
+        $this->assertSame(2, DB::table('jobs')->count(), 'Each text review waits on the queue for its analysis.');
+
+        $this->artisan('queue:work', ['--stop-when-empty' => true])->assertExitCode(0);
+
+        $this->assertSame(0, DB::table('jobs')->count());
+        $this->assertSame(0, DB::table('failed_jobs')->count());
+        Log::shouldNotHaveReceived('warning');
+        Log::shouldNotHaveReceived('error');
+
+        $this->signInPortal($this->createAdmin('central@example.com'));
+        $response = $this->getJson('/api/admin/reviews')->assertOk()->assertJsonPath('data.analysis.service', 'unavailable');
+        $mine = collect($response->json('data.reviews'))->where('customer_user_id', $user->id);
+        $this->assertSame([['status' => 'pending'], ['status' => 'pending']], $mine->pluck('analysis')->values()->all());
+        // The moderation status is untouched by the analysis (owner's rule 3).
+        $this->assertSame(['pending', 'pending'], $mine->pluck('status')->values()->all());
+    }
+
+    public function test_a_failing_analyser_never_fails_the_save_and_the_review_stays_pending(): void
+    {
+        Log::spy();
+        $this->app->instance(ReviewEmotionAnalyser::class, new FakeReviewEmotionAnalyser(fn () => throw new RuntimeException('model crashed')));
+        [$product, $user] = $this->receivedProduct();
+
+        $this->signInPortal($user);
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 3, 'text' => 'Fine.'])
+            ->assertCreated()
+            ->assertJsonPath('data.review.text', 'Fine.');
+
+        $this->assertSame('pending', RateFeedbackProduct::query()->sole()->analysis_status);
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    public function test_stars_without_text_are_never_sent_to_the_analyser_and_read_as_no_text(): void
+    {
+        $analyser = new FakeReviewEmotionAnalyser(['joy' => 0.9]);
+        $this->app->instance(ReviewEmotionAnalyser::class, $analyser);
+        [$product, $user, $customer] = $this->receivedProduct();
+        $order = $this->receivedOrder($customer);
+
+        $this->signInPortal($user);
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 1, 'text' => '   '])->assertCreated();
+        $this->postJson('/api/customers/store-feedback', ['order_id' => $order->id, 'rating' => 5])->assertCreated();
+
+        $this->assertSame([], $analyser->texts, 'No emotion is inferred from stars (owner\'s rule 4).');
+        $this->signInPortal($this->createOnlineManager());
+        $analyses = collect($this->getJson('/api/online-manager/reviews')->json('data.reviews'))->pluck('analysis')->all();
+        $this->assertSame([['status' => 'no_text'], ['status' => 'no_text']], $analyses);
+    }
+
+    public function test_a_customer_edit_to_the_text_queues_a_new_analysis_and_a_stars_only_edit_keeps_the_result(): void
+    {
+        $analyser = new FakeReviewEmotionAnalyser(fn (string $text): array => str_contains($text, 'cracked') ? ['sadness' => 0.8] : ['joy' => 0.95]);
+        $this->app->instance(ReviewEmotionAnalyser::class, $analyser);
+        [$product, $user] = $this->receivedProduct();
+
+        $this->signInPortal($user);
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 5, 'text' => 'Lovely tray.'])->assertCreated();
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 2, 'text' => 'It cracked within a week.'])->assertOk();
+        $this->assertSame(['sadness' => 0.8], RateFeedbackProduct::query()->sole()->analysis_emotions);
+
+        // The analysis reads the text alone, so new stars on the same text keep it.
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 1, 'text' => 'It cracked within a week.'])->assertOk();
+        $this->assertSame(['Lovely tray.', 'It cracked within a week.'], $analyser->texts);
+        $this->assertSame('analysed', RateFeedbackProduct::query()->sole()->analysis_status);
+
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 1])->assertOk();
+        $review = RateFeedbackProduct::query()->sole();
+        $this->assertSame(['no_text', null], [$review->analysis_status, $review->analysis_emotions]);
+    }
+
+    public function test_a_result_for_a_text_the_customer_changed_meanwhile_is_dropped(): void
+    {
+        [$product, , $customer] = $this->receivedProduct();
+        $review = RateFeedbackProduct::query()->forceCreate([
+            'product_id' => $product->id, 'customer_id' => $customer->id, 'rate' => 4, 'feedback' => 'First words.', 'status' => 'pending',
+        ]);
+        // The customer edits while the model is still reading the old text.
+        $analyser = new FakeReviewEmotionAnalyser(function () use ($review): array {
+            RateFeedbackProduct::query()->whereKey($review->id)->update(['feedback' => 'Second words.']);
+
+            return ['anger' => 0.7];
+        });
+
+        (new AnalyseReviewEmotions($review))->handle($analyser);
+
+        $fresh = $review->fresh();
+        $this->assertSame(['pending', null], [$fresh->analysis_status, $fresh->analysis_emotions]);
+    }
+
+    public function test_the_follow_up_emotions_are_server_configuration(): void
+    {
+        config(['review_analysis.follow_up' => ['anger', 'fear']]);
+        $this->signInPortal($this->createAdmin());
+
+        $emotions = collect($this->getJson('/api/admin/reviews')->assertOk()->json('data.analysis.emotions'));
+
+        $this->assertSame(['anger', 'fear'], $emotions->where('follow_up', true)->pluck('key')->values()->all());
+    }
+
+    public function test_a_decision_answer_keeps_the_review_analysis_so_the_screen_does_not_lose_it(): void
+    {
+        $this->app->instance(ReviewEmotionAnalyser::class, new FakeReviewEmotionAnalyser(['anger' => 0.66]));
+        [$product, $user] = $this->receivedProduct();
+        $this->signInPortal($user);
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 1, 'text' => 'Rude courier.'])->assertCreated();
+        $review = RateFeedbackProduct::query()->sole();
+
+        $this->signInPortal($this->createOnlineManager());
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/status", ['status' => 'published'])
+            ->assertOk()
+            ->assertJsonPath('data.review.analysis.status', 'analysed')
+            ->assertJsonPath('data.review.analysis.emotions.0.key', 'anger');
+        $this->postJson("/api/online-manager/reviews/product/{$review->id}/public-reply", ['text' => 'Sorry, we are on it.'])
+            ->assertOk()
+            ->assertJsonPath('data.review.analysis.status', 'analysed');
     }
 
     /**
