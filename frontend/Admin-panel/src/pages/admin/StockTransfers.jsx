@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, CircleAlert, Clock3, Packag
 import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import Button from '../../components/ui/Button.jsx';
+import { productCode } from '../../../../shared/productCode.mjs';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { describeApiError, fetchStockTransfers, createStockTransfer, performStockTransferAction } from '../../api/adminApi.js';
@@ -78,7 +79,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const selectedProduct = products.find((product) => String(product.id) === String(draft.productId)) || products[0];
   const sourceBalance = balances.find((balance) => balance.store_id === sourceLocation?.id && balance.product_id === selectedProduct?.id);
   const available = Number(sourceBalance?.available_quantity || 0);
-  const matchingProducts = products.filter((product) => `${product.name} ${product.id}`.toLocaleLowerCase().includes(productSearch.trim().toLocaleLowerCase()));
+  const matchingProducts = products.filter((product) => `${product.name} ${product.id} QR-${productCode(product.id)}`.toLocaleLowerCase().includes(productSearch.trim().toLocaleLowerCase()));
   const productBalances = balances.filter((balance) => balance.product_id === selectedProduct?.id);
 
   function refresh() {
@@ -270,14 +271,14 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
             <label htmlFor="transfer-product-search">{tx('ابحث عن الصنف بالاسم أو الرقم', 'Search product by name or SKU')}</label>
             <div className={t.productSearch}>
               <Search size={18} aria-hidden="true" />
-              <input id="transfer-product-search" type="search" placeholder={tx('مثال: صندوق موزاييك أو رقم الصنف', 'e.g. Mosaic Box or product number')} value={productSearch} onChange={(event) => setProductSearch(event.target.value)} autoComplete="off" />
+              <input id="transfer-product-search" type="search" placeholder={tx('مثال: صندوق موزاييك أو DA-518', 'e.g. Mosaic Box or DA-518')} value={productSearch} onChange={(event) => setProductSearch(event.target.value)} autoComplete="off" />
             </div>
             {productSearch.trim() ? (
               <div className={t.productResults} role="listbox" aria-label={tx('نتائج البحث عن الأصناف', 'Product search results')}>
                 {matchingProducts.map((product) => (
                   <button key={product.id} type="button" role="option" aria-selected={selectedProduct?.id === product.id} onClick={() => { updateDraft('productId', String(product.id)); setProductSearch(''); }}>
                     <ProductPhoto product={product} />
-                    <span><strong>{product.name}</strong><small>{product.id}</small></span>
+                    <span><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></span>
                     {selectedProduct?.id === product.id ? <Check size={17} aria-hidden="true" /> : null}
                   </button>
                 ))}
@@ -287,7 +288,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
             {selectedProduct ? (
               <div className={t.selectedProduct}>
                 <ProductPhoto key={selectedProduct.id} product={selectedProduct} />
-                <span><strong>{selectedProduct.name}</strong><small>{selectedProduct.id}</small></span>
+                <span><strong>{selectedProduct.name}</strong><small dir="ltr">{productCode(selectedProduct.id)}</small></span>
                 <Check size={17} aria-hidden="true" />
               </div>
             ) : null}

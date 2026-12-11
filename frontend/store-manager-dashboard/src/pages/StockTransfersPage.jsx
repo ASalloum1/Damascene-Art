@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
+import { productCode } from '../../../shared/productCode.mjs';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import styles from './StockTransfersPage.module.css';
@@ -59,7 +60,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const productBalances = useMemo(() => new Map(balances.map((balance) => [balance.product_id, balance])), [balances]);
   const destinations = locations.filter((location) => location.id !== currentLocation?.id);
   const matchingProducts = products.filter((product) => (
-    `${product.name} ${product.id}`.toLocaleLowerCase().includes(productSearch.trim().toLocaleLowerCase())
+    `${product.name} ${product.id} QR-${productCode(product.id)}`.toLocaleLowerCase().includes(productSearch.trim().toLocaleLowerCase())
   ));
   const selectedProduct = products.find((product) => String(product.id) === String(draft.productId)) || products[0];
   const selectedBalance = selectedProduct ? productBalances.get(selectedProduct.id) : null;
@@ -318,14 +319,14 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
             <label htmlFor="transfer-product-search">{tx('ابحث عن الصنف بالاسم أو الرقم', 'Search product by name or SKU')}</label>
             <div className={t.productSearch}>
               <Search size={18} aria-hidden="true" />
-              <input id="transfer-product-search" type="search" placeholder={tx('مثال: صندوق موزاييك أو رقم الصنف', 'e.g. Mosaic Box or product number')} value={productSearch} onChange={(event) => setProductSearch(event.target.value)} autoComplete="off" />
+              <input id="transfer-product-search" type="search" placeholder={tx('مثال: صندوق موزاييك أو DA-518', 'e.g. Mosaic Box or DA-518')} value={productSearch} onChange={(event) => setProductSearch(event.target.value)} autoComplete="off" />
             </div>
             {productSearch.trim() ? (
               <div className={t.productResults} role="listbox" aria-label={tx('نتائج البحث عن الأصناف', 'Product search results')}>
                 {matchingProducts.map((product) => (
                   <button key={product.id} type="button" role="option" aria-selected={selectedProduct?.id === product.id} onClick={() => { updateDraft('productId', String(product.id)); setProductSearch(''); }}>
                     <ProductPhoto product={product} />
-                    <span><strong>{product.name}</strong><small>{product.id}</small></span>
+                    <span><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></span>
                     {selectedProduct?.id === product.id ? <Check size={17} aria-hidden="true" /> : null}
                   </button>
                 ))}
@@ -335,7 +336,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
             {selectedProduct ? (
               <div className={t.selectedProduct}>
                 <ProductPhoto key={selectedProduct.id} product={selectedProduct} />
-                <span><strong>{selectedProduct.name}</strong><small>{selectedProduct.id}</small></span>
+                <span><strong>{selectedProduct.name}</strong><small dir="ltr">{productCode(selectedProduct.id)}</small></span>
                 <Check size={17} aria-hidden="true" />
               </div>
             ) : null}

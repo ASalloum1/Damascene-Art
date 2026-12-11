@@ -21,8 +21,11 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Stock Transfer Test Tray');
+  // #162: the list shows the DA- product code, as the approved window does.
+  await expect(dialog.getByRole('option', /Stock Transfer Test Tray/)).toContainText(/DA-\d{3}/);
   await app.screenshot('stock-transfers-product-picker');
   await dialog.getByRole('option', /Stock Transfer Test Tray/).tap();
+  await expect(dialog).toContainText(/DA-\d{3}/);
   await dialog.getByLabel('إلى موقع').selectOption({ label: 'المتجر الإلكتروني' });
   await dialog.getByLabel('الكمية').fill('2');
   await expect(dialog.getByText(/المتاح من Damascene Art Downtown/)).toBeVisible();

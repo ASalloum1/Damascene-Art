@@ -16,8 +16,11 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   // The approved window (#130): product search with photos, from/to, quantity and every location's balance.
-  await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Mosaic Mirror');
+  // #162: the list shows and searches the DA- product code, as the approved window does.
+  await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('DA-001');
+  await expect(dialog.getByRole('option', /Mosaic Mirror/)).toContainText('DA-001');
   await dialog.getByRole('option', /Mosaic Mirror/).tap();
+  await expect(dialog).toContainText('DA-001');
   await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
   await dialog.getByLabel('إلى موقع').selectOption({ label: 'Damascene Art Downtown' });
   await dialog.getByLabel('الكمية').fill('1');
