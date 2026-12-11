@@ -1,18 +1,24 @@
-// «عناويني», variant B (#250 prototype): label tiles with a side editor. Each address
-// is a postal-label tile; the first tile adds one. Adding or editing opens an editor
-// panel beside the tiles on desktop and under the heading on a phone, never a modal.
+// «عناويني», variant B (#250 prototype, round 2): postal-label cards that open in place.
+// A closed card has no buttons: clicking it turns that same card into its edit form with
+// save, cancel and delete. Delete asks first inside the card; a confirmed delete breaks
+// the card apart (disintegrate.js) before it leaves the list. The add card opens the same
+// way. Saving an edit is a marked stand-in until #253 adds the update route.
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { MapPin, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { Button } from '../../../components/Button.jsx';
-import ConfirmModal from '../../../components/ConfirmModal.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
+import { useToast } from '../../../components/toastContext.js';
 import { usePrototypeState } from '../../../prototype/prototypeParams.js';
 import { useAccountLanguage } from '../format.js';
 import { ADDRESSES_COPY } from './addressesCopy.js';
 import { AddressFields } from './AddressFields.jsx';
+import { disintegrate } from './disintegrate.js';
 import { EMPTY_ADDRESS, useAddresses, validateAddress } from './useAddresses.js';
 import '../accountSurface.css';
 import styles from './AddressesB.module.css';
+
+const NEW = 'new';
 
 function toForm(address) {
   return {
@@ -28,39 +34,54 @@ export default function AddressesB() {
   const t = ADDRESSES_COPY[lang];
   const forced = usePrototypeState();
   const data = useAddresses();
+  const { showToast } = useToast();
   const load = forced === 'loading' ? 'loading' : forced === 'error' ? 'error' : data.load;
   const items = forced === 'empty' ? [] : data.items;
 
-  // null, { mode: 'add' } or { mode: 'edit', id }
-  const [editor, setEditor] = useState(null);
+  // The open card: null, NEW, or an address id.
+  const [open, setOpen] = useState(null);
   const [form, setForm] = useState(EMPTY_ADDRESS);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null);
-  const [pendingDelete, setPendingDelete] = useState(null);
+  const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const editorRef = useRef(null);
-  const editorKey = editor ? `${editor.mode}:${editor.id ?? ''}` : '';
+  const [leaving, setLeaving] = useState(null);
+
+  const openCardRef = useRef(null);
+  const dustRef = useRef(null);
+  const togglesRef = useRef(new Map());
+  const addTileRef = useRef(null);
+  const keepRef = useRef(null);
+  const deleteRef = useRef(null);
+  const returnFocusRef = useRef(null);
 
   useEffect(() => {
-    if (editorKey) editorRef.current?.querySelector('input')?.focus();
-  }, [editorKey]);
+    if (open !== null) openCardRef.current?.querySelector('input')?.focus();
+    else if (returnFocusRef.current !== null) {
+      const target = returnFocusRef.current === NEW ? addTileRef.current : togglesRef.current.get(returnFocusRef.current);
+      (target ?? addTileRef.current)?.focus();
+      returnFocusRef.current = null;
+    }
+  }, [open]);
 
-  const openAdd = () => {
-    setEditor({ mode: 'add' });
-    setForm(EMPTY_ADDRESS);
+  useEffect(() => {
+    if (confirming) keepRef.current?.focus();
+  }, [confirming]);
+
+  const openCard = (key, address) => {
+    if (leaving !== null) return;
+    setOpen(key);
+    setForm(key === NEW ? EMPTY_ADDRESS : toForm(address));
     setErrors({});
     setMessage(null);
+    setConfirming(false);
   };
-  const openEdit = (address) => {
-    setEditor({ mode: 'edit', id: address.id });
-    setForm(toForm(address));
+  const closeCard = (focusKey = open) => {
+    returnFocusRef.current = focusKey;
+    setOpen(null);
     setErrors({});
-    setMessage(null);
-  };
-  const closeEditor = () => {
-    setEditor(null);
-    setErrors({});
+    setConfirming(false);
   };
   const setField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -72,41 +93,111 @@ export default function AddressesB() {
     const found = validateAddress(form);
     setErrors(found);
     if (Object.keys(found).length > 0) {
-      setMessage({ type: 'error', text: t.checkFields, where: 'editor' });
+      setMessage({ type: 'error', text: t.checkFields, where: 'card' });
       return;
     }
-    if (editor.mode === 'edit') {
-      data.editLocally(editor.id, Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])));
-      setEditor(null);
+    if (open !== NEW) {
+      // PROTOTYPE ONLY: no update route yet (#253), so the change stays in this tab.
+      data.editLocally(open, Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])));
+      closeCard();
       return;
     }
     setSaving(true);
     const result = await data.add(form);
     setSaving(false);
     if (result.ok) {
-      setEditor(null);
-      setMessage({ type: 'success', text: t.added, where: 'list' });
+      closeCard();
+      showToast({ message: t.added, type: 'success' });
     } else {
-      setMessage({ type: 'error', text: t[result.code], where: 'editor' });
+      setMessage({ type: 'error', text: t[result.code], where: 'card' });
     }
+  };
+
+  const cancelDelete = () => {
+    setConfirming(false);
+    requestAnimationFrame(() => deleteRef.current?.focus());
   };
 
   const confirmDelete = async () => {
-    if (!pendingDelete) return;
+    const id = open;
     setDeleting(true);
-    const result = await data.remove(pendingDelete.id);
-    setDeleting(false);
-    if (result.ok) {
-      if (editor?.id === pendingDelete.id) setEditor(null);
-      setPendingDelete(null);
-      setMessage(null);
-    } else {
-      setPendingDelete(null);
-      setMessage({ type: 'error', text: t[result.code], where: 'list' });
+    const result = await data.remove(id);
+    // Render the settled card before it is copied into fragments.
+    flushSync(() => setDeleting(false));
+    if (!result.ok) {
+      setConfirming(false);
+      setMessage({ type: 'error', text: t[result.code], where: 'card' });
+      return;
     }
+    setLeaving(id);
+    await disintegrate(openCardRef.current, dustRef.current, { rtl: dir === 'rtl' });
+    data.forget(id);
+    setLeaving(null);
+    closeCard(NEW);
+    showToast({ message: t.deleted, type: 'success' });
   };
 
-  const editorOpen = Boolean(editor) && load === 'ready';
+  const onCardKeyDown = (event) => {
+    if (event.key !== 'Escape' || saving || deleting || leaving !== null) return;
+    event.preventDefault();
+    if (confirming) cancelDelete();
+    else closeCard();
+  };
+
+  const renderOpenCard = (address) => {
+    const isNew = address === null;
+    const headingId = `addresses-b-open-${isNew ? NEW : address.id}`;
+    return (
+      <section
+        ref={openCardRef}
+        className={styles.cardOpen}
+        aria-labelledby={headingId}
+        onKeyDown={onCardKeyDown}
+        aria-busy={leaving !== null || undefined}
+      >
+        <div className={styles.openHead}>
+          <span className={styles.pin} aria-hidden="true">{isNew ? <Plus size={16} /> : <MapPin size={16} />}</span>
+          <h2 id={headingId} className={styles.openTitle}>
+            {isNew ? t.newAddress : t.editAddressOf(address.city)}
+          </h2>
+          <button type="button" className={styles.iconButton} onClick={() => closeCard()} aria-label={t.close} disabled={saving || deleting}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        {isNew ? null : <p className={styles.prototypeNote}>{t.prototypeEdit}</p>}
+        <form onSubmit={submit} noValidate className={styles.openForm}>
+          <div className={styles.fields}>
+            <AddressFields values={form} errors={errors} onChange={setField} disabled={saving || confirming} t={t} idPrefix="addresses-b" />
+          </div>
+          {message?.where === 'card' ? <p className={styles.error} role="alert">{message.text}</p> : null}
+          {confirming ? (
+            <div className={styles.confirm} role="group" aria-labelledby="addresses-b-confirm">
+              <p id="addresses-b-confirm" className={styles.confirmText}>{t.confirmMessage(address.city)}</p>
+              <div className={styles.confirmActions}>
+                <Button variant="danger" icon={<Trash2 size={15} />} loading={deleting} onClick={confirmDelete}>
+                  {t.confirmDelete}
+                </Button>
+                <Button ref={keepRef} variant="ghost" onClick={cancelDelete} disabled={deleting}>{t.keep}</Button>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.openActions}>
+              <Button type="submit" variant="primary" loading={saving}>
+                {isNew ? t.save : t.saveEdit}
+              </Button>
+              <Button variant="ghost" onClick={() => closeCard()} disabled={saving}>{t.cancel}</Button>
+              {isNew ? null : (
+                <button ref={deleteRef} type="button" className={styles.deleteButton} onClick={() => setConfirming(true)} disabled={saving}>
+                  <Trash2 size={15} aria-hidden="true" />
+                  {t.delete}
+                </button>
+              )}
+            </div>
+          )}
+        </form>
+      </section>
+    );
+  };
 
   return (
     <div className={`account-surface ${styles.surface}`} lang={lang} dir={dir} data-auth-theme={theme}>
@@ -119,125 +210,81 @@ export default function AddressesB() {
           </p>
         </header>
 
-        {message?.where === 'list' ? (
-          <p className={message.type === 'error' ? styles.error : styles.success} role={message.type === 'error' ? 'alert' : 'status'}>
-            {message.text}
-          </p>
-        ) : null}
-
-        <div className={editorOpen ? styles.layoutOpen : styles.layout}>
-          {editorOpen ? (
-            <section ref={editorRef} className={styles.editor} aria-labelledby="addresses-b-editor">
-              <div className={styles.editorHead}>
-                <h2 id="addresses-b-editor" className={styles.editorTitle}>
-                  {editor.mode === 'edit' ? t.editAddress : t.newAddress}
-                </h2>
-                <button type="button" className={styles.iconButton} onClick={closeEditor} aria-label={t.close}>
-                  <X size={18} aria-hidden="true" />
-                </button>
-              </div>
-              {editor.mode === 'edit' ? <p className={styles.prototypeNote}>{t.prototypeEdit}</p> : null}
-              <form onSubmit={submit} noValidate className={styles.editorForm}>
-                <AddressFields values={form} errors={errors} onChange={setField} disabled={saving} t={t} idPrefix="addresses-b" />
-                {message?.where === 'editor' ? <p className={styles.error} role="alert">{message.text}</p> : null}
-                <div className={styles.editorActions}>
-                  <Button type="submit" variant="primary" loading={saving}>
-                    {editor.mode === 'edit' ? t.saveEdit : t.save}
-                  </Button>
-                  <Button variant="ghost" onClick={closeEditor} disabled={saving}>{t.cancel}</Button>
-                </div>
-              </form>
-            </section>
-          ) : null}
-
-          <div className={styles.tilesArea}>
-            {load === 'loading' ? (
-              <div className={styles.tiles} role="status" aria-label={t.loading}>
-                <Skeleton variant="card" count={3} className={styles.tileSkeleton} />
-              </div>
-            ) : load === 'error' ? (
-              <div className={styles.loadError} role="alert">
-                <p>{t.loadError}</p>
-                <Button variant="outline" size="sm" className={styles.outlineButton} icon={<RotateCcw size={14} />} onClick={data.reload}>
-                  {t.retry}
-                </Button>
-              </div>
-            ) : (
-              <>
-                {items.length === 0 ? (
-                  <div className={styles.empty}>
-                    <p className={styles.emptyTitle}>{t.emptyTitle}</p>
-                    <p className={styles.muted}>{t.emptyText}</p>
-                  </div>
-                ) : null}
-                <ul className={styles.tiles}>
-                  <li>
-                    <button
-                      type="button"
-                      className={editor?.mode === 'add' ? `${styles.addTile} ${styles.addTileActive}` : styles.addTile}
-                      onClick={openAdd}
-                      aria-expanded={editor?.mode === 'add'}
-                    >
-                      <span className={styles.addIcon} aria-hidden="true"><Plus size={22} /></span>
-                      <span className={styles.addLabel}>{t.add}</span>
-                      <span className={styles.muted}>{t.addHint}</span>
-                    </button>
-                  </li>
-                  {items.map((address) => {
-                    const edited = data.editedIds.has(address.id);
-                    const active = editor?.mode === 'edit' && editor.id === address.id;
-                    return (
-                      <li key={address.id}>
-                        <article className={active ? `${styles.tile} ${styles.tileActive}` : styles.tile} aria-labelledby={`addresses-b-${address.id}`}>
-                          <div className={styles.tileTop}>
-                            <span className={styles.pin} aria-hidden="true"><MapPin size={16} /></span>
-                            {edited ? <span className={styles.editedTag}>{t.editedLocally}</span> : null}
-                          </div>
-                          <h2 id={`addresses-b-${address.id}`} className={styles.city}>{address.city}</h2>
-                          <p className={styles.street}>{address.street}</p>
-                          <p className={styles.line}>
-                            <span>{address.country}</span>
-                            <span className={styles.zip}>
-                              <span className={styles.zipLabel}>{t.zip}</span>
-                              <bdi dir="ltr" className="tabular">{address.zip_code}</bdi>
-                            </span>
-                          </p>
-                          <div className={styles.tileActions}>
-                            <button type="button" className={styles.tileAction} onClick={() => openEdit(address)} aria-label={t.editLabel(address.city)}>
-                              <Pencil size={15} aria-hidden="true" />
-                              {t.edit}
-                            </button>
-                            <button
-                              type="button"
-                              className={`${styles.tileAction} ${styles.tileDelete}`}
-                              onClick={() => setPendingDelete(address)}
-                              aria-label={t.deleteLabel(address.city)}
-                            >
-                              <Trash2 size={15} aria-hidden="true" />
-                              {t.delete}
-                            </button>
-                          </div>
-                        </article>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
+        {load === 'loading' ? (
+          <div className={styles.tiles} role="status" aria-label={t.loading}>
+            <Skeleton variant="card" count={3} className={styles.tileSkeleton} />
           </div>
-        </div>
+        ) : load === 'error' ? (
+          <div className={styles.loadError} role="alert">
+            <p>{t.loadError}</p>
+            <Button variant="outline" size="sm" className={styles.outlineButton} icon={<RotateCcw size={14} />} onClick={data.reload}>
+              {t.retry}
+            </Button>
+          </div>
+        ) : (
+          <>
+            {items.length === 0 ? (
+              <div className={styles.empty}>
+                <p className={styles.emptyTitle}>{t.emptyTitle}</p>
+                <p className={styles.muted}>{t.emptyText}</p>
+              </div>
+            ) : null}
+            <ul className={styles.tiles}>
+              {open === NEW ? (
+                <li className={styles.wide}>{renderOpenCard(null)}</li>
+              ) : (
+                <li>
+                  <button ref={addTileRef} type="button" className={styles.addTile} onClick={() => openCard(NEW)}>
+                    <span className={styles.addIcon} aria-hidden="true"><Plus size={22} /></span>
+                    <span className={styles.addLabel}>{t.add}</span>
+                    <span className={styles.muted}>{t.addHint}</span>
+                  </button>
+                </li>
+              )}
+              {items.map((address) => {
+                if (open === address.id) {
+                  return <li key={address.id} className={styles.wide}>{renderOpenCard(address)}</li>;
+                }
+                const edited = data.editedIds.has(address.id);
+                return (
+                  <li key={address.id}>
+                    <article className={styles.tile} aria-labelledby={`addresses-b-${address.id}`}>
+                      <div className={styles.tileTop}>
+                        <span className={styles.pin} aria-hidden="true"><MapPin size={16} /></span>
+                        {edited ? <span className={styles.editedTag}>{t.editedLocally}</span> : null}
+                        <Pencil size={15} className={styles.editHint} aria-hidden="true" />
+                      </div>
+                      <h2 id={`addresses-b-${address.id}`} className={styles.city}>
+                        <button
+                          type="button"
+                          ref={(node) => {
+                            if (node) togglesRef.current.set(address.id, node);
+                            else togglesRef.current.delete(address.id);
+                          }}
+                          className={styles.tileToggle}
+                          onClick={() => openCard(address.id, address)}
+                          aria-label={t.editLabel(address.city)}
+                        >
+                          {address.city}
+                        </button>
+                      </h2>
+                      <p className={styles.street}>{address.street}</p>
+                      <p className={styles.line}>
+                        <span>{address.country}</span>
+                        <span className={styles.zip}>
+                          <span className={styles.zipLabel}>{t.zip}</span>
+                          <bdi dir="ltr" className="tabular">{address.zip_code}</bdi>
+                        </span>
+                      </p>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
       </div>
-
-      <ConfirmModal
-        isOpen={pendingDelete !== null}
-        onClose={() => { if (!deleting) setPendingDelete(null); }}
-        onConfirm={confirmDelete}
-        title={t.confirmTitle}
-        message={pendingDelete ? t.confirmMessage(pendingDelete.city) : ''}
-        confirmLabel={t.delete}
-        cancelLabel={t.cancel}
-        loading={deleting}
-      />
+      <div ref={dustRef} className={styles.dust} aria-hidden="true" />
     </div>
   );
 }

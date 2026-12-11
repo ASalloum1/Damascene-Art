@@ -1,4 +1,5 @@
 .surface {
+  position: relative;
   padding-block: var(--space-10) var(--space-16);
 }
 
@@ -36,28 +37,6 @@
   font-weight: var(--font-weight-bold);
 }
 
-.layout,
-.layoutOpen {
-  display: grid;
-  gap: var(--space-6);
-  align-items: start;
-}
-
-.layoutOpen {
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
-}
-
-/* The editor follows the tiles in reading order on wide screens, leads on phones. */
-.layoutOpen .editor {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.layoutOpen .tilesArea {
-  grid-column: 1;
-  grid-row: 1;
-}
-
 .tiles {
   list-style: none;
   display: grid;
@@ -67,6 +46,11 @@
 
 .tiles > li {
   display: grid;
+}
+
+/* An open card takes the whole row, in its place in the list. */
+.tiles > .wide {
+  grid-column: 1 / -1;
 }
 
 .tileSkeleton {
@@ -83,19 +67,60 @@
   background: var(--color-white);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+  position: relative;
   outline: 2px solid transparent;
   outline-offset: -2px;
-  transition: outline-color var(--transition-fast), box-shadow var(--transition-fast);
+  cursor: pointer;
+  transition: outline-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
 }
 
-.tileActive {
+.tile:hover {
+  box-shadow: var(--shadow-md);
+  outline-color: var(--color-gold-alpha-35);
+}
+
+.tile:has(.tileToggle:focus-visible) {
   outline-color: var(--color-gold);
+}
+
+/* The city is the card's button; its overlay makes the whole card clickable. */
+.tileToggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tileToggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.tileToggle:focus-visible {
+  outline: none;
+}
+
+.editHint {
+  margin-inline-start: auto;
+  color: var(--color-stone-mid);
+  opacity: 0.55;
+  transition: opacity var(--transition-fast), color var(--transition-fast);
+}
+
+.tile:hover .editHint,
+.tile:has(.tileToggle:focus-visible) .editHint {
+  opacity: 1;
+  color: var(--color-gold-dark);
 }
 
 .tileTop {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
   margin-block-end: var(--space-2);
 }
@@ -157,40 +182,6 @@
   letter-spacing: normal;
 }
 
-.tileActions {
-  display: flex;
-  gap: var(--space-2);
-  margin-block-start: var(--space-3);
-}
-
-.tileAction {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 36px;
-  padding-inline: var(--space-2);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-navy);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-}
-
-.tileAction:hover {
-  background: var(--color-gold-alpha-10);
-}
-
-.tileDelete {
-  color: var(--color-error);
-}
-
-.tileDelete:hover {
-  background: var(--color-error-bg);
-}
-
 /* ── Add tile ── */
 .addTile {
   display: grid;
@@ -209,8 +200,7 @@
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.addTile:hover,
-.addTileActive {
+.addTile:hover {
   border-color: var(--color-gold);
   background: var(--color-gold-alpha-08);
 }
@@ -229,26 +219,34 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* ── Editor ── */
-.editor {
-  position: sticky;
-  inset-block-start: calc(var(--navbar-height) + var(--space-4));
+/* ── Open card: the same card as its form ── */
+.cardOpen {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-4);
   padding: var(--space-6);
   background: var(--color-white);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
+  animation: card-open 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.editorHead {
+@keyframes card-open {
+  from {
+    opacity: 0.4;
+    transform: scale(0.985);
+  }
+}
+
+.openHead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3);
 }
 
-.editorTitle {
+.openTitle {
+  flex: 1;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
@@ -280,15 +278,75 @@
   font-weight: var(--font-weight-bold);
 }
 
-.editorForm {
+.openForm {
   display: grid;
   gap: var(--space-4);
 }
 
-.editorActions {
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.openActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block-start: var(--space-2);
+}
+
+/* Delete sits apart from save and cancel, at the reading end. */
+.deleteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-error);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.deleteButton:hover:not(:disabled) {
+  background: var(--color-error-bg);
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+}
+
+.confirmText {
+  color: var(--color-navy);
+  font-weight: var(--font-weight-bold);
+}
+
+.confirmActions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+}
+
+/* The delete effect draws its fragments here (disintegrate.js). */
+.dust {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
 }
 
 /* ── States ── */
@@ -324,43 +382,13 @@
   color: var(--color-gold-dark);
 }
 
-.error,
-.success {
+.error {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
-}
-
-.page > .error,
-.page > .success {
-  margin-block-end: var(--space-4);
-}
-
-.error {
   background: var(--color-error-bg);
   color: var(--color-error);
-}
-
-.success {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-@media (max-width: 860px) {
-  .layoutOpen {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .layoutOpen .editor,
-  .layoutOpen .tilesArea {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
-  .editor {
-    position: static;
-  }
 }
 
 @media (max-width: 640px) {
@@ -392,14 +420,23 @@
     grid-row: span 2;
   }
 
-  .editor {
+  .cardOpen {
     padding: var(--space-5);
+  }
+
+  .deleteButton {
+    margin-inline-start: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tile,
-  .addTile {
+  .addTile,
+  .editHint {
     transition: none;
+  }
+
+  .cardOpen {
+    animation: none;
   }
 }

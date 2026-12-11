@@ -300,7 +300,7 @@ function AddressesPageA() {
 // PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
 const AddressesPageVariants = createVariantPage('addresses', [
   { key: 'A', name: { ar: 'القائمة الحالية', en: 'Current list' }, Component: AddressesPageA },
-  { key: 'B', name: { ar: 'بطاقات وتحرير جانبي', en: 'Label tiles, side editor' }, Component: lazy(() => import('./prototype-250/addresses/AddressesB.jsx')) },
+  { key: 'B', name: { ar: 'بطاقات تنفتح للتعديل', en: 'Cards that open to edit' }, Component: lazy(() => import('./prototype-250/addresses/AddressesB.jsx')) },
 ], { states: true });
 
 export function AddressesPage(props) {

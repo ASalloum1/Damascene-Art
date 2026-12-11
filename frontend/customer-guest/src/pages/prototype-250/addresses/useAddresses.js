@@ -15,7 +15,8 @@ export function validateAddress(form) {
 /**
  * The customer's addresses. `load`: 'loading' | 'ready' | 'error'. `add` and `remove`
  * resolve { ok: true } or { ok: false, code: 'addFailed' | 'deleteFailed', message }.
- * `editLocally` changes a row in this tab only: there is no update route yet.
+ * `remove` leaves the row in place so the page can animate it out, then calls `forget`.
+ * `editLocally` changes a row in this tab only: there is no update route yet (#253).
  */
 export function useAddresses() {
   const { baseUrl, buildRequestInit } = useApi();
@@ -83,12 +84,15 @@ export function useAddresses() {
       }));
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
-      setItems((prev) => prev.filter((address) => address.id !== addressId));
       return { ok: true };
     } catch (err) {
       console.error('useAddresses.remove: address deletion failed', { addressId, message: err?.message });
       return { ok: false, code: 'deleteFailed' };
     }
+  };
+
+  const forget = (addressId) => {
+    setItems((prev) => prev.filter((address) => address.id !== addressId));
   };
 
   /** PROTOTYPE ONLY: no update route exists, so the change lives in this tab until reload. */
@@ -97,5 +101,5 @@ export function useAddresses() {
     setEditedIds((prev) => new Set(prev).add(addressId));
   };
 
-  return { items, load, reload, add, remove, editLocally, editedIds };
+  return { items, load, reload, add, remove, forget, editLocally, editedIds };
 }
