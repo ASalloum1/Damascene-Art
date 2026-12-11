@@ -21,6 +21,7 @@ import { describeApiError, directAddProductRequest, fetchProductRequestLocations
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import QrCodePreview from '../../components/products/QrCodePreview.jsx';
 import styles from './ProductRequestsManagement.module.css';
+import own from './DirectAddStock.module.css';
 
 const INITIAL = { store_id: '', name: '', details: '', price: '', quantity: '' };
 
@@ -152,7 +153,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
               ? <span className={intake.qrOptionToggle} aria-pressed={Boolean(product.qr_code)}>{product.qr_code ? (english ? 'Enabled' : 'مفعّل') : (english ? 'Not enabled' : 'غير مفعّل')}</span>
               : <button type="button" className={intake.qrOptionToggle} aria-pressed={qrEnabled} onClick={() => setQrEnabled((enabled) => !enabled)}>{qrEnabled ? (english ? 'Enabled' : 'مفعّل') : (english ? 'Enable QR' : 'تفعيل QR')}</button>}
           </div>
-          {showQr ? <div className={intake.qrOptionPreview}><QrCodePreview value={code} size={68} className={intake.qrPreviewImage} label={english ? 'QR label example' : 'مثال رمز QR للملصق'} /><bdi className={intake.qrCodeBadgeLarge}>{code}</bdi></div> : null}
+          {showQr ? <div className={intake.qrOptionPreview}><QrCodePreview value={code} size={68} className={intake.qrPreviewImage} label={english ? 'QR label example' : 'مثال رمز QR للملصق'} /><bdi className={`${intake.qrCodeBadgeLarge} ${own.qrCodeChip}`}>{code}</bdi></div> : null}
         </section>
         {errorMessage ? <p className={`${styles.error} ${styles.wideField}`} role="alert">{errorMessage}</p> : null}
       </form>
