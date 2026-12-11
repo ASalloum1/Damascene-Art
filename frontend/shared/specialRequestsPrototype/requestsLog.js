@@ -1,7 +1,7 @@
 // PROTOTYPE ONLY (#244, round 2). Periods for the admin's log («السجلّ»): weeks that start
 // on Saturday (the Syrian week, CLDR firstDay for ar-SY) and calendar months, both in
 // Damascus time (UTC+3 all year since 2022). The log lists the custom and wholesale
-// requests decided in a period, accepted and rejected, with the amounts collected.
+// requests decided in a period (accepted, rejected or closed), with the amounts collected.
 //
 // A request belongs to the period of its decision; its collected amount is everything
 // recorded for it so far, and the period total is the sum of its rows. (Counting the
@@ -97,6 +97,7 @@ export function periodLog(requests, period) {
     .sort((a, b) => Date.parse(b.decision.at) - Date.parse(a.decision.at));
   let accepted = 0;
   let rejected = 0;
+  let closed = 0;
   let agreed = 0;
   let collected = 0;
   for (const request of rows) {
@@ -104,11 +105,13 @@ export function periodLog(requests, period) {
       accepted += 1;
       agreed += request.decision.price;
       collected += collectedAmount(request);
+    } else if (request.decision.kind === 'closed') {
+      closed += 1;
     } else {
       rejected += 1;
     }
   }
-  return { period, rows, accepted, rejected, agreed, collected };
+  return { period, rows, accepted, rejected, closed, agreed, collected };
 }
 
 /** Local calendar day of an instant, for grouping a period's rows by day. */

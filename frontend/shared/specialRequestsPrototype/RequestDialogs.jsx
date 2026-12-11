@@ -1,10 +1,12 @@
-// PROTOTYPE ONLY (#244, round 2). The three dialogs on a request: accept (the price
-// agreed with the customer is required), reject (an optional reason), and record an
-// amount actually collected. A native modal <dialog>, like the review dialogs in the
+// PROTOTYPE ONLY (#244, round 2). The dialogs on a request: accept (the price agreed
+// with the customer is required), end it without accepting, and record an amount actually
+// collected. Ending offers both ways a request ends before acceptance (owner, 8ج):
+// «مرفوض» (the store declines it) and «مغلق» (the inquiry ended, or the customer chose
+// not to go on), each with an optional note. A native modal <dialog>, like the review dialogs in the
 // staff apps; it stays open with the error when the save fails.
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { AlertTriangle, Ban, CheckCircle2, Wallet, X } from 'lucide-react';
+import { AlertTriangle, Archive, Ban, CheckCircle2, Wallet, X } from 'lucide-react';
 import { collectedAmount, formatMoney, requestReference } from './requestsModel.js';
 import { budgetText } from './RequestParts.jsx';
 import p from './RequestParts.module.css';
@@ -32,6 +34,23 @@ const COPY = {
     field: ['سبب الرفض (اختياري)', 'Reason (optional)'],
     submit: ['رفض الطلب', 'Reject'],
     tone: 'danger',
+    choice: ['رفض', 'Reject'],
+    choiceHint: ['المتجر لن ينفّذ هذا الطلب.', 'The store will not make this request.'],
+    hint: ['يُحفظ السبب في السجلّ مع الطلب.', 'The reason is kept with the request in the log.'],
+  },
+  close: {
+    icon: Archive,
+    title: ['إغلاق الطلب', 'Close the request'],
+    lead: [
+      'يخرج الطلب من اللوحة إلى السجلّ، ويراه الزبون «مغلق» في «طلباتي».',
+      'The request leaves the board for the log, and the customer sees it as Closed in My orders.',
+    ],
+    field: ['ملاحظة (اختيارية)', 'Note (optional)'],
+    submit: ['إغلاق الطلب', 'Close'],
+    tone: 'neutral',
+    choice: ['إغلاق', 'Close'],
+    choiceHint: ['انتهى الاستفسار، أو قرّر الزبون عدم المتابعة.', 'The inquiry ended, or the customer chose not to go on.'],
+    hint: ['تُحفظ الملاحظة في السجلّ مع الطلب.', 'The note is kept with the request in the log.'],
   },
   payment: {
     icon: Wallet,
@@ -52,7 +71,8 @@ const parseAmount = (value) => {
 };
 
 /**
- * @param kind 'accept' | 'reject' | 'payment', or null when closed
+ * @param kind 'accept' | 'reject' | 'close' | 'payment', or null when the dialog is shut.
+ *   'reject' and 'close' open the same dialog with that ending chosen.
  * @param actions from useRequestActions
  */
 export default function RequestDialog({ kind, request, english, actions, onClose }) {
@@ -78,7 +98,11 @@ export default function RequestDialog({ kind, request, english, actions, onClose
   );
 }
 
-function DialogBody({ kind, request, english, actions, onClose }) {
+const ENDINGS = ['reject', 'close'];
+
+function DialogBody({ kind: openedAs, request, english, actions, onClose }) {
+  const [kind, setKind] = useState(openedAs);
+  const ending = ENDINGS.includes(kind);
   const copy = COPY[kind];
   const t = ([ar, en]) => (english ? en : ar);
   const id = useId();
@@ -92,8 +116,8 @@ function DialogBody({ kind, request, english, actions, onClose }) {
   async function submit(event) {
     event.preventDefault();
     let saved;
-    if (kind === 'reject') {
-      saved = await actions.reject(request, value.trim());
+    if (ending) {
+      saved = await (kind === 'close' ? actions.close : actions.reject)(request, value.trim());
     } else {
       const amount = parseAmount(value);
       if (!value.trim() || !(amount > 0)) {
@@ -124,7 +148,7 @@ function DialogBody({ kind, request, english, actions, onClose }) {
         `المتفق عليه ${formatMoney(request.decision.price, false)}، والمتبقي ${formatMoney(left, false)}.`,
         `Agreed ${formatMoney(request.decision.price, true)}, ${formatMoney(left, true)} left to collect.`,
       ])
-      : t(['يُحفظ السبب في السجلّ مع الطلب.', 'The reason is kept with the request in the log.']);
+      : t(copy.hint);
 
   return (
     <form className={s.body} onSubmit={submit} noValidate aria-labelledby={`${id}-title`}>
@@ -139,11 +163,30 @@ function DialogBody({ kind, request, english, actions, onClose }) {
         </button>
       </header>
 
+      {ending ? (
+        <fieldset className={s.endings}>
+          <legend>{english ? 'How did the request end?' : 'كيف انتهى الطلب؟'}</legend>
+          {ENDINGS.map((option) => {
+            const OptionIcon = COPY[option].icon;
+            return (
+              <label key={option} className={s.ending} data-tone={COPY[option].tone}>
+                <input type="radio" name={`${id}-ending`} value={option} checked={kind === option} onChange={() => setKind(option)} />
+                <OptionIcon size={16} aria-hidden="true" />
+                <span>
+                  <strong>{t(COPY[option].choice)}</strong>
+                  <span>{t(COPY[option].choiceHint)}</span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+      ) : null}
+
       <p className={s.lead}>{t(copy.lead)}</p>
 
       <label className={s.field} htmlFor={`${id}-value`}>
         <span>{t(copy.field)}</span>
-        {kind === 'reject' ? (
+        {ending ? (
           <textarea id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} />
         ) : (
           <input

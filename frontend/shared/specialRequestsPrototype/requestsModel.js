@@ -8,7 +8,9 @@
 //   ones بانتظار التسعير and بانتظار موافقة الزبون على السعر.
 // - The admin then accepts (entering the price agreed with the customer) or rejects. An
 //   accepted request follows the online-order path: قيد التجهيز، تم الشحن، تم التسليم.
-// - Round 1's «مغلق» is folded into «مرفوض»: every request now ends accepted or rejected.
+// - A request that is not accepted ends one of two ways (owner, decision 8ج): «مرفوض» when
+//   the store declines it, «مغلق» when the inquiry ended or the customer chose not to go on.
+//   Both leave the board for the log, so the board keeps its six columns.
 // - The customer sees «بانتظار الموافقة» until the decision.
 // - Each request records the amounts actually collected; the log sums them per period.
 
@@ -35,6 +37,7 @@ export const STATUS_META = {
   shipped: { ar: 'تم الشحن', en: 'Shipped' },
   completed: { ar: 'تم التسليم', en: 'Delivered' },
   rejected: { ar: 'مرفوض', en: 'Rejected' },
+  closed: { ar: 'مغلق', en: 'Closed' },
   execution: { ar: 'قيد التنفيذ', en: 'Being executed' },
 };
 
@@ -242,6 +245,15 @@ function currentRequests() {
       date: '2026-11-02T10:10:00+03:00',
     }),
     custom({
+      id: 36,
+      customer: { name: 'هبة الصباغ', email: 'hiba.sabbagh@example.com', phone: '+963 933 402 718' },
+      items: [{ product_id: 2, quantity: 1, description: 'علبة مطعّمة بالصدف للمجوهرات، بقفل نحاسي صغير.' }],
+      budget: 90,
+      status: 'closed',
+      decision: { kind: 'closed', at: '2026-12-08T15:30:00+03:00', reason: 'قررت الزبونة عدم المتابعة بعد معرفة مدة التنفيذ.' },
+      date: '2026-12-05T10:15:00+03:00',
+    }),
+    custom({
       id: 35,
       customer: { name: 'كريم يوسف', email: 'karim.youssef@example.com', phone: '+963 988 115 620' },
       items: [{ product_id: 5, quantity: 1, description: 'مزهرية زجاج منفوخ بفوهة واسعة، أخضر زيتوني، ارتفاع 30 سم.' }],
@@ -265,12 +277,15 @@ const ORGANIZATIONS = [
   ['متجر بيت التراث', 'retailer'], ['جمعية أصدقاء دمشق', 'public'], ['مطعم ليالي الشرق', 'restaurant'], ['فندق بيت الوالي', 'hotel'],
 ];
 const CITIES = ['دمشق', 'حلب', 'حمص', 'اللاذقية', 'بيروت', 'عمّان'];
-const REJECT_REASONS = [
-  'الكمية المطلوبة أكبر من قدرة الورشة في الموعد المطلوب.',
-  'لم يوافق الزبون على السعر المعروض.',
-  'المواد المطلوبة غير متوفرة حالياً.',
-  'لم يردّ الزبون على عرض السعر.',
-  'التصميم المطلوب خارج ما تصنعه الورشة.',
+// How a request that was not accepted ended: declined by the store («مرفوض») or ended by
+// the customer or the inquiry («مغلق»).
+const ENDINGS = [
+  ['rejected', 'الكمية المطلوبة أكبر من قدرة الورشة في الموعد المطلوب.'],
+  ['closed', 'لم يوافق الزبون على السعر المعروض.'],
+  ['rejected', 'المواد المطلوبة غير متوفرة حالياً.'],
+  ['closed', 'لم يردّ الزبون على عرض السعر.'],
+  ['rejected', 'التصميم المطلوب خارج ما تصنعه الورشة.'],
+  ['closed', 'كان الزبون يستفسر فقط، ولم يطلب المتابعة.'],
 ];
 const CUSTOM_WISHES = [
   'بنقش اسم العائلة',
@@ -281,7 +296,7 @@ const CUSTOM_WISHES = [
 ];
 
 // Ids the board's requests already use; the two kinds have separate tables, so they repeat across kinds only.
-const CURRENT_IDS = { wholesale: [7, 9, 10, 11, 12], special_order: [35, 38, 39, 40, 41] };
+const CURRENT_IDS = { wholesale: [7, 9, 10, 11, 12], special_order: [35, 36, 38, 39, 40, 41] };
 
 const DAY = 24 * 60 * 60 * 1000;
 const EMPTY_WEEK = { from: Date.parse('2026-09-12T00:00:00+03:00'), to: Date.parse('2026-09-19T00:00:00+03:00') };
@@ -374,9 +389,10 @@ function historyRequests() {
         payments,
       });
     } else {
+      const [kind, reason] = pickFrom(ENDINGS);
       Object.assign(fields, {
-        status: 'rejected',
-        decision: { kind: 'rejected', at: isoAt(decidedAt), reason: pickFrom(REJECT_REASONS) },
+        status: kind,
+        decision: { kind, at: isoAt(decidedAt), reason },
       });
     }
 

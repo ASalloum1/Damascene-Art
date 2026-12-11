@@ -1,10 +1,10 @@
-// PROTOTYPE log variant 3 (#244, round 2): «دفتر الفترات». Every week or month up to now
+// PROTOTYPE log variant 3 (#244, approved in #257): «دفتر الفترات». Every week or month up to now
 // is listed down the side with its total collected and its counts, so the admin sees all
 // periods at once and opens any of them; the chosen period reads as a ledger, grouped by
 // day, each decision with its amount. Phones turn the period list into a strip.
 
 import { useMemo } from 'react';
-import { Ban, CheckCircle2 } from 'lucide-react';
+import { Archive, Ban, CheckCircle2 } from 'lucide-react';
 import {
   EmptyPeriod, LogFigures, LogFrame, RequestLink, UnitSwitch, nowLabel, who, whatLine,
 } from './LogParts.jsx';
@@ -55,8 +55,8 @@ function PeriodLedger({ log }) {
                   {entry.rows.length === 0
                     ? t('لا قرارات', 'No decisions')
                     : t(
-                      `${formatNumber(entry.accepted, false)} مقبول · ${formatNumber(entry.rejected, false)} مرفوض`,
-                      `${entry.accepted} accepted · ${entry.rejected} rejected`,
+                      `${formatNumber(entry.accepted, false)} مقبول · ${formatNumber(entry.rejected, false)} مرفوض · ${formatNumber(entry.closed, false)} مغلق`,
+                      `${entry.accepted} accepted · ${entry.rejected} rejected · ${entry.closed} closed`,
                     )}
                 </span>
               </button>
@@ -78,8 +78,9 @@ function PeriodLedger({ log }) {
             <h3 className={s.dayTitle}>{dayLabel(key, english)}</h3>
             <ul className={s.entries}>
               {requests.map((request) => {
-                const accepted = request.decision.kind === 'accepted';
-                const Icon = accepted ? CheckCircle2 : Ban;
+                const { kind } = request.decision;
+                const accepted = kind === 'accepted';
+                const Icon = accepted ? CheckCircle2 : kind === 'closed' ? Archive : Ban;
                 return (
                   <li key={request.key} className={s.entry} data-kind={request.decision.kind}>
                     <span className={s.entryIcon} aria-hidden="true"><Icon size={16} /></span>
@@ -99,7 +100,7 @@ function PeriodLedger({ log }) {
                         </p>
                       ) : (
                         <p className={s.entryNote}>
-                          {t('رُفض', 'Rejected')}
+                          {kind === 'closed' ? t('أُغلق', 'Closed') : t('رُفض', 'Rejected')}
                           {request.decision.reason ? <>{t(': ', ': ')}<bdi>{request.decision.reason}</bdi></> : null}
                         </p>
                       )}

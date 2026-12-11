@@ -96,7 +96,7 @@ export function UnitSwitch({ period, english }) {
   );
 }
 
-/** The period's figures: collected (the headline), accepted, rejected, agreed. */
+/** The period's figures: collected (the headline), accepted, rejected, closed, agreed. */
 export function LogFigures({ log, english, layout = 'tiles' }) {
   const t = (ar, en) => (english ? en : ar);
   return (
@@ -114,6 +114,10 @@ export function LogFigures({ log, english, layout = 'tiles' }) {
         <dd data-tone="danger">{formatNumber(log.rejected, english)}</dd>
       </div>
       <div>
+        <dt>{t('مغلقة', 'Closed')}</dt>
+        <dd>{formatNumber(log.closed, english)}</dd>
+      </div>
+      <div>
         <dt>{t('المتفق عليه للمقبولة', 'Agreed for accepted')}</dt>
         <dd>{formatMoney(log.agreed, english)}</dd>
       </div>
@@ -127,11 +131,11 @@ export function EmptyPeriod({ period, periods, english }) {
   return (
     <div className={s.emptyPeriod}>
       <History size={26} aria-hidden="true" />
-      <h3>{english ? 'No requests were decided in this period' : 'لم يُقبل أو يُرفض أي طلب في هذه الفترة'}</h3>
+      <h3>{english ? 'No requests were decided in this period' : 'لم يُقبل أو يُرفض أو يُغلق أي طلب في هذه الفترة'}</h3>
       <p>
         {english
-          ? 'Requests appear here once accepted or rejected, in the period of the decision.'
-          : 'يظهر الطلب هنا حين يُقبل أو يُرفض، في فترة القرار.'}
+          ? 'Requests appear here once accepted, rejected or closed, in the period of the decision.'
+          : 'يظهر الطلب هنا حين يُقبل أو يُرفض أو يُغلق، في فترة القرار.'}
       </p>
       {!atFirst ? (
         <button type="button" className={s.textBtn} onClick={() => setLogPeriod(shiftPeriod(period, -1).key)}>

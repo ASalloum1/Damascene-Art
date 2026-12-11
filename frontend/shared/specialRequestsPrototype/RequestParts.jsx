@@ -456,6 +456,13 @@ export function useRequestActions({ store, notify, english }) {
     pick(english, 'رُفض الطلب، وانتقل إلى السجلّ.', 'Rejected; the request moved to the log.'),
   ), [run, store, english]);
 
+  const close = useCallback((request, reason) => run(
+    'decision',
+    request,
+    () => store.close(request.key, reason),
+    pick(english, 'أُغلق الطلب، وانتقل إلى السجلّ.', 'Closed; the request moved to the log.'),
+  ), [run, store, english]);
+
   const advance = useCallback((request, next) => run(
     'status',
     request,
@@ -508,7 +515,7 @@ export function useRequestActions({ store, notify, english }) {
   ), [openConversation, startConversation]);
 
   return {
-    busyKey, errorKey, changeStatus, accept, reject, advance, recordPayment, openConversation, startConversation, messages,
+    busyKey, errorKey, changeStatus, accept, reject, close, advance, recordPayment, openConversation, startConversation, messages,
   };
 }
 

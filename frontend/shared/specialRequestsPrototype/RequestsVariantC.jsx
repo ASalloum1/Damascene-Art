@@ -3,13 +3,16 @@
 // moves to its next stage with one button and carries the request's actions: the site
 // messages with the customer, accept (with the agreed price) and reject; an accepted
 // card steps through the online-order statuses and records the amounts collected.
-// Delivered and rejected requests leave the board for the log («السجلّ»).
+// Delivered, rejected and closed requests leave the board for the log («السجلّ»), so the
+// board keeps its six columns. «رفض» on a card opens the dialog that ends a request,
+// with «رفض» (the store declines it) or «إغلاق» (the inquiry ended, or the customer chose
+// not to go on); the request's page has a button for each.
 // Opening a card replaces the board with the request's own page. Phones show one
 // column at a time.
 
 import { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, Circle, Mail, MessagesSquare, Wallet,
+  Archive, ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, Circle, Mail, MessagesSquare, Wallet,
 } from 'lucide-react';
 import {
   ContactBlock, CustomerSees, DeliveryFlag, ListState, MoneySummary, NoMatches, ReplyNote, RequestFacts, RequestItems,
@@ -304,7 +307,12 @@ function DecisionPanel({ request, english, onDialog }) {
   if (!decision) {
     body = (
       <>
-        <p className={s.panelLead}>{t('بعد الاتفاق مع الزبون على السعر اقبل الطلب، أو ارفضه.', 'Once you agree a price with the customer, accept the request; or reject it.')}</p>
+        <p className={s.panelLead}>
+          {t(
+            'بعد الاتفاق مع الزبون على السعر اقبل الطلب. ارفضه إن كان المتجر لن ينفّذه، وأغلقه إن انتهى الاستفسار أو لم يتابع الزبون.',
+            'Once you agree a price with the customer, accept the request. Reject it if the store will not make it; close it if the inquiry ended or the customer did not go on.',
+          )}
+        </p>
         <div className={s.decisionButtons}>
           <button type="button" className={p.btn} data-tone="primary" onClick={() => onDialog('accept', request)}>
             <Check size={15} aria-hidden="true" />
@@ -313,6 +321,10 @@ function DecisionPanel({ request, english, onDialog }) {
           <button type="button" className={p.btn} data-tone="danger-soft" onClick={() => onDialog('reject', request)}>
             <Ban size={15} aria-hidden="true" />
             {t('رفض الطلب', 'Reject')}
+          </button>
+          <button type="button" className={p.btn} onClick={() => onDialog('close', request)}>
+            <Archive size={15} aria-hidden="true" />
+            {t('إغلاق الطلب', 'Close')}
           </button>
         </div>
       </>
@@ -328,12 +340,21 @@ function DecisionPanel({ request, english, onDialog }) {
       </p>
     );
   } else {
+    const closed = decision.kind === 'closed';
+    const EndIcon = closed ? Archive : Ban;
     body = (
-      <div className={s.decisionDone} data-kind="rejected">
-        <Ban size={16} aria-hidden="true" />
+      <div className={s.decisionDone} data-kind={decision.kind}>
+        <EndIcon size={16} aria-hidden="true" />
         <span>
-          {t(`رُفض في ${formatDate(decision.at, false, true)}.`, `Rejected on ${formatDate(decision.at, true, true)}.`)}
-          {decision.reason ? <span className={s.decisionReason}>{t('السبب: ', 'Reason: ')}<bdi>{decision.reason}</bdi></span> : null}
+          {closed
+            ? t(`أُغلق في ${formatDate(decision.at, false, true)}.`, `Closed on ${formatDate(decision.at, true, true)}.`)
+            : t(`رُفض في ${formatDate(decision.at, false, true)}.`, `Rejected on ${formatDate(decision.at, true, true)}.`)}
+          {decision.reason ? (
+            <span className={s.decisionReason}>
+              {closed ? t('ملاحظة: ', 'Note: ') : t('السبب: ', 'Reason: ')}
+              <bdi>{decision.reason}</bdi>
+            </span>
+          ) : null}
         </span>
       </div>
     );
@@ -403,8 +424,8 @@ export function RequestPage({ request, english, actions, onDialog, forcePhotoErr
         <aside className={s.aside}>
           <section className={s.panel} aria-labelledby="c-stage">
             <h3 id="c-stage" className={s.panelTitle}>{t('المرحلة', 'Stage')}</h3>
-            {request.status === 'rejected' ? (
-              <p className={s.pageRef}><StatusPill status="rejected" english={english} /></p>
+            {request.status === 'rejected' || request.status === 'closed' ? (
+              <p className={s.pageRef}><StatusPill status={request.status} english={english} /></p>
             ) : (
               <StageTrack request={request} english={english} />
             )}

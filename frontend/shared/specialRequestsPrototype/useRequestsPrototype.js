@@ -161,6 +161,13 @@ export function useRequestsStore({ failSaves = false } = {}) {
     decision: { kind: 'rejected', at: stamp(), reason: reason || null },
   }), [save]);
 
+  /** Ended before acceptance by the customer or the inquiry, not declined by the store. */
+  const close = useCallback((key, reason) => save(key, {
+    status: 'closed',
+    unread: false,
+    decision: { kind: 'closed', at: stamp(), reason: reason || null },
+  }), [save]);
+
   /** The next step on the online-order path (قيد التجهيز، تم الشحن، تم التسليم). */
   const advance = useCallback((key) => save(key, (request) => ({
     status: nextExecutionStatus(request.status) ?? request.status,
@@ -179,7 +186,7 @@ export function useRequestsStore({ failSaves = false } = {}) {
     return id;
   }, []);
 
-  return { list, markRead, markUnread, setStatus, accept, reject, advance, recordPayment, startConversation };
+  return { list, markRead, markUnread, setStatus, accept, reject, close, advance, recordPayment, startConversation };
 }
 
 /** Badge count for the sidebar item: new or unread requests. */

@@ -157,6 +157,7 @@
 .statusPill[data-status='shipped'] { background: var(--rq-info-bg); color: var(--rq-info-text); }
 .statusPill[data-status='completed'] { background: var(--rq-success-bg); color: var(--rq-success-text); }
 .statusPill[data-status='rejected'] { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
+.statusPill[data-status='closed'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
 
 .customerSees {
   display: inline-flex;
@@ -534,6 +535,9 @@
 
 .btn[data-tone='danger-soft'] { border-color: transparent; background: var(--rq-danger-bg); color: var(--rq-danger-text); }
 .btn[data-tone='danger-soft']:hover:not(:disabled) { border-color: var(--rq-danger-text); background: var(--rq-danger-bg); }
+
+.btn[data-tone='neutral'] { border-color: var(--rq-navy); background: var(--rq-navy); color: var(--rq-on-navy); }
+.btn[data-tone='neutral']:hover:not(:disabled) { filter: brightness(1.15); }
 
 .btn[data-tone='success'] { border-color: transparent; background: var(--rq-success-bg); color: var(--rq-success-text); }
 .btn[data-tone='success']:hover:not(:disabled) { border-color: var(--rq-success-text); background: var(--rq-success-bg); }

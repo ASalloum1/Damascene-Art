@@ -104,10 +104,12 @@
 
 .entry[data-kind='accepted'] { border-inline-start-color: var(--rq-success-text); }
 .entry[data-kind='rejected'] { border-inline-start-color: var(--rq-danger-text); }
+.entry[data-kind='closed'] { border-inline-start-color: var(--rq-neutral-text); }
 
 .entryIcon { display: grid; place-items: center; inline-size: 28px; block-size: 28px; border-radius: 50%; }
 .entry[data-kind='accepted'] .entryIcon { background: var(--rq-success-bg); color: var(--rq-success-text); }
 .entry[data-kind='rejected'] .entryIcon { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
+.entry[data-kind='closed'] .entryIcon { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
 
 .entryMain { display: grid; gap: 2px; min-inline-size: 0; }
 .entryTop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
