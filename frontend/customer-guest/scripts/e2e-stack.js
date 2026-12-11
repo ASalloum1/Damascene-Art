@@ -257,6 +257,15 @@ function resetDatabase(env) {
   });
   if (productGalleryFixtures.error) fail('resetDatabase', `could not seed product gallery E2E fixtures: ${productGalleryFixtures.error.message}`);
   if (productGalleryFixtures.status !== 0) fail('resetDatabase', `product gallery E2E seeder exited with code ${productGalleryFixtures.status}`);
+
+  // #261: custom orders at each stage the customer sees in «طلباتي».
+  const specialOrderStates = spawnSync('php', ['artisan', 'db:seed', '--class=E2ESpecialOrderStatesSeeder', '--force', '--no-interaction'], {
+    cwd: backendDir,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  if (specialOrderStates.error) fail('resetDatabase', `could not seed special order states: ${specialOrderStates.error.message}`);
+  if (specialOrderStates.status !== 0) fail('resetDatabase', `special order states E2E seeder exited with code ${specialOrderStates.status}`);
 }
 
 // Delivers the seeded gallery outbox to the visual-search stand-in through the
