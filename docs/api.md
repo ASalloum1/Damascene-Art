@@ -3085,12 +3085,18 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
 {
   "unread": true,
   "reply": null,
-  "customer": { "id": 4, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
+  "support_conversation": { "id": 31, "status": "open", "unread": 1, "last_message_at": "2026-12-11T10:00:00.000000Z" },
+  "customer": { "id": 4, "user_id": 7, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
   "decision": null
 }
 ```
 
+- `support_conversation` is the site conversation about the request (#262): the newest open one linked to it, else the newest, with the admin's unread count; `null` when there is none. A customer can link several conversations to one request from the support page
+- `customer.user_id` is the account to message: `customer_user_id` in `POST /staff/support-conversations`
+
 - `decision` is `null` until the request is accepted or rejected, then `{ "kind": "accepted" | "rejected", "at", "price", "reason", "by" }`. A legacy `closed` row reads as rejected with no date
+
+To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`).
 
 Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request and for `read`.
 
