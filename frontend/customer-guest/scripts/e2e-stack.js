@@ -242,6 +242,17 @@ function resetDatabase(env) {
   if (reviewEditFixture.error) fail('resetDatabase', `could not seed review edit fixture: ${reviewEditFixture.error.message}`);
   if (reviewEditFixture.status !== 0) fail('resetDatabase', `review edit E2E seeder exited with code ${reviewEditFixture.status}`);
 
+  // PROTOTYPE ONLY (#252): customer1's saved scene generations for «توليداتي السابقة».
+  if (process.env.PROTOTYPE_252_SEED === '1') {
+    const prototypeFixture = spawnSync('php', ['artisan', 'db:seed', '--class=Prototype252Seeder', '--force', '--no-interaction'], {
+      cwd: backendDir,
+      env,
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
+    if (prototypeFixture.error) fail('resetDatabase', `could not seed the #252 prototype data: ${prototypeFixture.error.message}`);
+    if (prototypeFixture.status !== 0) fail('resetDatabase', `#252 prototype seeder exited with code ${prototypeFixture.status}`);
+  }
+
   const customerReviewFixture = spawnSync('php', ['artisan', 'db:seed', '--class=E2ECustomerReviewSeeder', '--force', '--no-interaction'], {
     cwd: backendDir,
     env,

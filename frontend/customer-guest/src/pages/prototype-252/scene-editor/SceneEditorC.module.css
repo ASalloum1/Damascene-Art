@@ -1,0 +1,321 @@
+/* PROTOTYPE ONLY (#252): scene editor C «لوحة العمل». */
+.page {
+  padding-block: var(--space-8) var(--space-16);
+}
+
+.container {
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+}
+
+.head {
+  display: grid;
+  justify-items: start;
+  margin-block-end: var(--space-6);
+}
+
+.head > button {
+  margin-block-end: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-md);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.stageColumn {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* ── Canvas ──────────────────────────────────────────────────── */
+.canvas {
+  position: relative;
+  display: grid;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(90% 70% at 50% 40%, var(--color-gold-alpha-08), transparent 70%),
+    var(--color-navy-deep);
+  color: var(--color-ivory);
+}
+
+.canvasImage {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: filter var(--transition-slow), opacity var(--transition-slow);
+}
+
+.canvasDim {
+  opacity: 0.55;
+  filter: blur(2px) saturate(0.7);
+}
+
+.canvasEmpty {
+  grid-area: 1 / 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8);
+  text-align: center;
+}
+
+.canvasEmpty svg {
+  margin-block-end: var(--space-2);
+  color: var(--color-gold-light);
+}
+
+.canvasEmpty strong {
+  font-size: var(--font-size-xl);
+}
+
+.canvasEmpty span {
+  max-width: 36ch;
+  color: color-mix(in srgb, var(--color-ivory) 75%, transparent);
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+}
+
+.toggle {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-start: var(--space-4);
+  display: flex;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: rgba(15, 20, 40, 0.6);
+}
+
+.toggle button {
+  min-height: 34px;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ivory);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.toggle button[aria-pressed='true'] {
+  background: var(--color-ivory);
+  color: var(--color-ink, #1a1f3a);
+}
+
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+.working {
+  position: absolute;
+  inset-inline: var(--space-6);
+  inset-block-end: var(--space-6);
+  display: grid;
+  gap: var(--space-1);
+  overflow: hidden;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  box-shadow: var(--shadow-lg);
+}
+
+.working strong {
+  font-size: var(--font-size-md);
+}
+
+.working > span:not(.workingBar) {
+  color: var(--color-stone-mid);
+}
+
+.workingBar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  height: 3px;
+  overflow: hidden;
+}
+
+.workingBar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 40%;
+  background: var(--color-gold);
+  animation: sweep 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.workingIcon {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  color: var(--color-gold-dark);
+}
+
+.canvasError {
+  position: absolute;
+  inset-inline: var(--space-6);
+  inset-block-end: var(--space-6);
+}
+
+.canvasActions {
+  position: absolute;
+  inset-inline: var(--space-4);
+  inset-block-end: var(--space-4);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.roundButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-ivory);
+  color: var(--color-ink, #1a1f3a);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+/* ── Composer under the canvas ───────────────────────────────── */
+.composer {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.composerFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.generate {
+  margin-inline-start: auto;
+}
+
+/* ── Rail ────────────────────────────────────────────────────── */
+.rail {
+  position: sticky;
+  inset-block-start: calc(var(--navbar-height) + var(--space-4));
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.railSection {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.railTitle {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.historyEmpty {
+  margin: var(--space-2) 0 0;
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+}
+
+@media (max-width: 1023px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .rail {
+    position: static;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding-block-start: var(--space-4);
+  }
+
+  .container {
+    padding-inline: var(--space-4);
+  }
+
+  .title {
+    font-size: var(--font-size-2xl);
+  }
+
+  .canvas {
+    aspect-ratio: 1;
+    border-radius: var(--radius-lg);
+  }
+
+  .working,
+  .canvasError {
+    inset-inline: var(--space-3);
+    inset-block-end: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .canvasError {
+    padding: 0;
+  }
+
+  .canvasActions {
+    inset-inline: var(--space-3);
+    inset-block-end: var(--space-3);
+  }
+
+  .canvasActions > button:first-child {
+    flex: 1;
+  }
+
+  .composer {
+    padding: var(--space-3);
+  }
+
+  .generate {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workingBar::after {
+    animation-duration: 3s;
+  }
+}

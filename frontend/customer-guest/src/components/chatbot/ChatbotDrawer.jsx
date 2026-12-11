@@ -29,7 +29,9 @@
  * NOTE: This is the ONE component allowed to import useChatbot — owned by BUILD-C.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { PrototypeSwitcher } from '../../prototype/PrototypeSwitcher.jsx';
+import { usePrototypeVariant } from '../../prototype/prototypeParams.js';
 import { useChatbot } from '../../hooks/useChatbot.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { getChatbotCopy } from './chatbotCopy.js';
@@ -81,7 +83,8 @@ function getFocusable(root) {
   );
 }
 
-export function ChatbotDrawer({ open, onClose, onNavigate }) {
+// Variant A: the current drawer, unchanged (#252 prototype).
+function ChatbotDrawerA({ open, onClose, onNavigate }) {
   // Capture onNavigate so future per-message deep-links can call it without
   // changing the public contract. Currently the chatbot doesn't emit nav events.
   void onNavigate;
@@ -290,6 +293,33 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
           copy={copy}
         />
       </section>
+    </>
+  );
+}
+
+// PROTOTYPE ONLY (#252): ?variant=A|B|C picks the assistant's design. A page with its own
+// variants (visual search, scene editor) keeps ?variant= and its switcher; there the
+// assistant shows the design last chosen in this tab. Remove with the prototype.
+const CHATBOT_VARIANTS = [
+  { key: 'A', name: { ar: 'البطاقة العائمة الحالية', en: 'Current floating card' }, Component: ChatbotDrawerA },
+  { key: 'B', name: { ar: 'لوحة جانبية', en: 'Docked side panel' }, Component: lazy(() => import('../../pages/prototype-252/chatbot/ChatbotB.jsx')) },
+  { key: 'C', name: { ar: 'مساحة المحادثة', en: 'Conversation workspace' }, Component: lazy(() => import('../../pages/prototype-252/chatbot/ChatbotC.jsx')) },
+];
+const CHATBOT_KEYS = CHATBOT_VARIANTS.map((variant) => variant.key);
+const CHATBOT_SWITCHER_VARIANTS = CHATBOT_VARIANTS.map(({ key, name }) => ({ key, name }));
+const CHATBOT_STATES = ['loading', 'slow', 'error', 'unavailable', 'limit'];
+
+export function ChatbotDrawer({ pageOwnsVariant = false, ...props }) {
+  const current = usePrototypeVariant('chatbot', CHATBOT_KEYS, { readUrl: !pageOwnsVariant });
+  const { Component } = CHATBOT_VARIANTS.find((variant) => variant.key === current) ?? CHATBOT_VARIANTS[0];
+  return (
+    <>
+      <Suspense fallback={null}>
+        <Component {...props} forcedStateAllowed={!pageOwnsVariant} />
+      </Suspense>
+      {props.open && !pageOwnsVariant ? (
+        <PrototypeSwitcher screen="chatbot" variants={CHATBOT_SWITCHER_VARIANTS} current={current} states={CHATBOT_STATES} placement="top-on-phone" />
+      ) : null}
     </>
   );
 }

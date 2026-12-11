@@ -234,7 +234,7 @@ export function SourceImagePicker({
                   role="option"
                   aria-selected={isSelected}
                   className={`${styles.catalogCard} ${isSelected ? styles.catalogCardActive : ''}`}
-                  onClick={() => onCatalogProductSelect?.(p.id)}
+                  onClick={() => onCatalogProductSelect?.(p.id, p)}
                   disabled={disabled}
                 >
                   {p.image ? (

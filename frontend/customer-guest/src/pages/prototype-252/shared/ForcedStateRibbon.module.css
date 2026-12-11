@@ -1,0 +1,10 @@
+/* PROTOTYPE ONLY (#252). Deliberately unlike the storefront, like the switcher. */
+.ribbon {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #e11d48;
+  color: #fff;
+  font: 700 12px/1.4 system-ui, sans-serif;
+}

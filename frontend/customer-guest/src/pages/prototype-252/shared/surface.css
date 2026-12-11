@@ -1,0 +1,104 @@
+/* PROTOTYPE ONLY (#252): the smart-service variants B and C. Copied from #251 (itself from #250)'s
+   accountSurface.css (itself from components/reviews/reviewsTheme.css): the storefront
+   host is light-only today, so this surface carries its own dark remap on
+   [data-auth-theme]. Right-hand sides use the :root aliases (--color-ink*, --color-ivory*). */
+
+:root {
+  /* Text-safe tints of the semantic colours on the dark surface. */
+  --smart-error-on-dark: color-mix(in srgb, var(--color-error), var(--color-white) 45%);
+  --smart-success-on-dark: color-mix(in srgb, var(--color-success), var(--color-white) 35%);
+  --smart-warning-on-dark: color-mix(in srgb, var(--color-warning), var(--color-white) 25%);
+  /* Text-safe tints on the light surfaces: the base gold, stone and status
+     colours fall below WCAG AA (4.5:1) as small text on white and cream. */
+  --smart-gold-text: color-mix(in srgb, var(--color-gold-dark), var(--color-navy) 30%);
+  --smart-success-text: color-mix(in srgb, var(--color-success), var(--color-navy) 45%);
+  --smart-warning-text: color-mix(in srgb, var(--color-warning), var(--color-navy) 45%);
+  --smart-error-text: color-mix(in srgb, var(--color-error), var(--color-navy) 20%);
+}
+
+/* Light (and the light-only host slots): text-coloured tokens take their safe tints.
+   The dark rules below set these tokens again, so they win there. */
+.smart-surface {
+  --color-gold-dark: var(--smart-gold-text);
+  --color-stone: var(--color-stone-mid);
+  --color-success: var(--smart-success-text);
+  --color-warning: var(--smart-warning-text);
+  --color-error: var(--smart-error-text);
+  color: var(--color-navy);
+}
+
+/* The shared outline Button draws its label in base gold (2.35:1 on white). */
+.smart-surface .smart-outline {
+  color: var(--color-gold-dark);
+}
+
+.smart-surface ::selection {
+  background: var(--color-gold-alpha-35);
+}
+
+.smart-surface[data-auth-theme='dark'] {
+  color-scheme: dark;
+  --color-white: var(--color-ink-soft);
+  --color-cream: var(--color-navy-deep);
+  --color-cream-dark: var(--color-navy-deep);
+  --color-cream-mid: var(--color-navy-mid);
+  --color-cream-deep: var(--color-navy-mid);
+  --color-navy: var(--color-ivory);
+  --color-navy-light: var(--color-ivory-mid);
+  --color-stone-dark: var(--color-ivory-mid);
+  --color-stone-mid: var(--color-ivory-dark);
+  --color-stone: var(--color-ivory-deep);
+  --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+  --color-gold-dark: var(--color-gold-light);
+  --color-error: var(--smart-error-on-dark);
+  --color-success: var(--smart-success-on-dark);
+  --color-warning: var(--smart-warning-on-dark);
+  --color-text-on-gold: var(--color-navy-deep);
+  --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.4);
+  color: var(--color-navy);
+}
+
+@media (prefers-color-scheme: dark) {
+  .smart-surface[data-auth-theme='system'] {
+    color-scheme: dark;
+    --color-white: var(--color-ink-soft);
+    --color-cream: var(--color-navy-deep);
+    --color-cream-dark: var(--color-navy-deep);
+    --color-cream-mid: var(--color-navy-mid);
+    --color-cream-deep: var(--color-navy-mid);
+    --color-navy: var(--color-ivory);
+    --color-navy-light: var(--color-ivory-mid);
+    --color-stone-dark: var(--color-ivory-mid);
+    --color-stone-mid: var(--color-ivory-dark);
+    --color-stone: var(--color-ivory-deep);
+    --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+    --color-gold-dark: var(--color-gold-light);
+    --color-error: var(--smart-error-on-dark);
+    --color-success: var(--smart-success-on-dark);
+    --color-warning: var(--smart-warning-on-dark);
+    --color-text-on-gold: var(--color-navy-deep);
+    --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.4);
+    color: var(--color-navy);
+  }
+}
+
+/* The surface fills the page between the navbar and the footer, so dark reaches the edges. */
+.smart-surface {
+  background: var(--color-cream);
+  min-height: 70vh;
+}
+
+.smart-surface :focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.smart-surface .tabular {
+  font-variant-numeric: tabular-nums;
+}

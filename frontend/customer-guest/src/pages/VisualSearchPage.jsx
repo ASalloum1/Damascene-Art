@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -7,11 +7,13 @@ import { getVisualSearchCopy } from '../components/visualSearch/visualSearchCopy
 import ImageDropZone from '../components/visualSearch/ImageDropZone.jsx';
 import QueryImagePreview from '../components/visualSearch/QueryImagePreview.jsx';
 import ResultsGrid from '../components/visualSearch/ResultsGrid.jsx';
+import { createVariantPage } from '../prototype/createVariantPage.jsx';
 import styles from './VisualSearchPage.module.css';
 
 const TOAST_DURATION_MS = 2500;
 
-export default function VisualSearchPage({ onNavigate }) {
+// Variant A: the current page, unchanged (#252 prototype).
+function VisualSearchPageA({ onNavigate }) {
   const { setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
   const copy = getVisualSearchCopy(preferences.language);
@@ -192,4 +194,16 @@ export default function VisualSearchPage({ onNavigate }) {
       ) : null}
     </div>
   );
+}
+
+// PROTOTYPE ONLY (#252): ?variant=A|B|C picks the design; the switcher shows in development.
+const VISUAL_SEARCH_STATES = ['loading', 'slow', 'empty', 'unavailable', 'limit', 'error'];
+const VisualSearchVariants = createVariantPage('visual-search', [
+  { key: 'A', name: { ar: 'العمودان الحاليان', en: 'Current two columns' }, Component: VisualSearchPageA },
+  { key: 'B', name: { ar: 'شريط العدسة', en: 'Lens bar' }, Component: lazy(() => import('./prototype-252/visual-search/VisualSearchB.jsx')) },
+  { key: 'C', name: { ar: 'المقارنة', en: 'Side by side' }, Component: lazy(() => import('./prototype-252/visual-search/VisualSearchC.jsx')) },
+], { states: VISUAL_SEARCH_STATES });
+
+export default function VisualSearchPage(props) {
+  return <VisualSearchVariants {...props} />;
 }
