@@ -155,7 +155,8 @@ function WorkspaceSupportInboxSubscriber({
 
 // Reports the Echo connection status to the workspace. It is mounted only while the app passes the
 // hook (Echo configured), so the hook is never called conditionally (#243). A layout effect reports
-// before paint, so the status pill does not flash "disconnected" on an open connection.
+// before paint (React docs, useLayoutEffect: https://react.dev/reference/react/useLayoutEffect), so
+// the status pill does not flash "disconnected" on an open connection.
 function ConnectionStatusReporter({ useConnectionStatus, onChange }) {
   const status = useConnectionStatus();
 

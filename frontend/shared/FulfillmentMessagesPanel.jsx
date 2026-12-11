@@ -19,7 +19,8 @@ function formatLatinTime(isoString, english) {
 
 // Reloads the threads when a fulfillment task message arrives (#243). The event carries ids only:
 // the reload goes through the API, which returns only the tasks this staff member may open. It also
-// reloads on every (re)subscription, so a message sent while the socket was away is not missed.
+// reloads on every (re)subscription, so a message sent while the socket was away is not missed:
+// pusher-js resubscribes every channel on each `connected` (src/core/pusher.ts, `subscribeAll`).
 function FulfillmentMessagesSubscriber({ broadcastChannelKey, useEcho, onChange }) {
   const callbackRef = useRef(onChange);
 

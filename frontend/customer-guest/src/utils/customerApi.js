@@ -85,7 +85,9 @@ export async function readCustomerResponse(response, copy = {}) {
 /**
  * What to show for an error a customer request threw: the copy of a failed
  * response, the connection copy when the request never reached the server
- * (fetch rejects with a TypeError), and the page's fallback otherwise.
+ * (fetch rejects with a TypeError on a network error: Fetch standard, "fetch()
+ * method" steps, https://fetch.spec.whatwg.org/#fetch-method), and the page's
+ * fallback otherwise.
  */
 export function customerErrorMessage(error, copy = {}) {
   if (error && typeof error === 'object' && 'serverMessage' in error) return error.message;

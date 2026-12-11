@@ -28,7 +28,9 @@ export default function StaffHeaderControls({
   const rootRef = useRef(null);
 
   // Close popovers automatically whenever the page/route changes (including popstate). Adjusted
-  // during render rather than in an effect, so the old panel never paints on the new page.
+  // during render rather than in an effect, so the old panel never paints on the new page (React
+  // docs, useState "Storing information from previous renders": React re-renders right away,
+  // before the children render; https://react.dev/reference/react/useState).
   const [shownNavigationKey, setShownNavigationKey] = useState(navigationKey);
   if (navigationKey !== shownNavigationKey) {
     setShownNavigationKey(navigationKey);
