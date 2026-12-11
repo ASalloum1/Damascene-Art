@@ -10,8 +10,11 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { mapCatalogProduct } from '../api/catalogApi.js';
 import { replaceWishlist, setWishlisted, useWishlistState, wishlistChanges } from '../hooks/useWishlist.js';
 import styles from './WishlistPage.module.css';
+import { lazy } from 'react';
+import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
-export function WishlistPage({ onNavigate }) {
+// Variant A: the current page, unchanged (#250 prototype).
+function WishlistPageA({ onNavigate }) {
   const { baseUrl, session } = useApi();
   const customerId = session.user?.id ?? null;
   const wishlist = useWishlistState();
@@ -154,6 +157,17 @@ export function WishlistPage({ onNavigate }) {
       )}
     </div>
   );
+}
+
+// PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
+const WishlistPageVariants = createVariantPage('wishlist', [
+  { key: 'A', name: { ar: 'الشبكة الحالية', en: 'Current grid' }, Component: WishlistPageA },
+  { key: 'B', name: { ar: 'قائمة صفوف', en: 'Row list' }, Component: lazy(() => import('./prototype-250/wishlist/WishlistB.jsx')) },
+  { key: 'C', name: { ar: 'معرض', en: 'Gallery' }, Component: lazy(() => import('./prototype-250/wishlist/WishlistC.jsx')) },
+], { states: true });
+
+export function WishlistPage(props) {
+  return <WishlistPageVariants {...props} />;
 }
 
 export default WishlistPage;

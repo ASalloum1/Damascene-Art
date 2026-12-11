@@ -257,6 +257,17 @@ function resetDatabase(env) {
   });
   if (productGalleryFixtures.error) fail('resetDatabase', `could not seed product gallery E2E fixtures: ${productGalleryFixtures.error.message}`);
   if (productGalleryFixtures.status !== 0) fail('resetDatabase', `product gallery E2E seeder exited with code ${productGalleryFixtures.status}`);
+
+  // PROTOTYPE ONLY (#250): richer account data for customer1, only when asked for.
+  if (process.env.PROTOTYPE_250_SEED === '1') {
+    const prototypeFixture = spawnSync('php', ['artisan', 'db:seed', '--class=Prototype250Seeder', '--force', '--no-interaction'], {
+      cwd: backendDir,
+      env,
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
+    if (prototypeFixture.error) fail('resetDatabase', `could not seed the #250 prototype data: ${prototypeFixture.error.message}`);
+    if (prototypeFixture.status !== 0) fail('resetDatabase', `#250 prototype seeder exited with code ${prototypeFixture.status}`);
+  }
 }
 
 // Delivers the seeded gallery outbox to the visual-search stand-in through the

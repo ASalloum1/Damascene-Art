@@ -9,10 +9,13 @@ import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
 import styles from './AddressesPage.module.css';
+import { lazy } from 'react';
+import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
 const emptyForm = { country: '', street: '', city: '', zip_code: '' };
 
-export function AddressesPage() {
+// Variant A: the current page, unchanged (#250 prototype).
+function AddressesPageA() {
   const { baseUrl, buildRequestInit } = useApi();
   const [addresses, setAddresses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -292,6 +295,17 @@ export function AddressesPage() {
       />
     </div>
   );
+}
+
+// PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
+const AddressesPageVariants = createVariantPage('addresses', [
+  { key: 'A', name: { ar: 'القائمة الحالية', en: 'Current list' }, Component: AddressesPageA },
+  { key: 'B', name: { ar: 'بطاقات وتحرير جانبي', en: 'Label tiles, side editor' }, Component: lazy(() => import('./prototype-250/addresses/AddressesB.jsx')) },
+  { key: 'C', name: { ar: 'قائمة مضغوطة', en: 'Compact list' }, Component: lazy(() => import('./prototype-250/addresses/AddressesC.jsx')) },
+], { states: true });
+
+export function AddressesPage(props) {
+  return <AddressesPageVariants {...props} />;
 }
 
 export default AddressesPage;

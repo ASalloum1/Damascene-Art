@@ -9,6 +9,8 @@ import { Button } from '../components/Button.jsx';
 import { fieldErrorsFrom, readJson } from '../utils/customerApi.js';
 import { fetchMyReviews } from '../api/reviewsApi.js';
 import styles from './AccountPage.module.css';
+import { lazy } from 'react';
+import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
 const AR_LOCALE = 'ar-EG';
 
@@ -116,7 +118,8 @@ function FormStatus({ status }) {
   );
 }
 
-export function AccountPage({ onNavigate, onLogout }) {
+// Variant A: the current page, unchanged (#250 prototype).
+function AccountPageA({ onNavigate, onLogout }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [countsSettled, setCountsSettled] = useState(false);
@@ -558,6 +561,17 @@ export function AccountPage({ onNavigate, onLogout }) {
       </div>
     </div>
   );
+}
+
+// PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
+const AccountPageVariants = createVariantPage('account', [
+  { key: 'A', name: { ar: 'البطاقات الحالية', en: 'Current cards' }, Component: AccountPageA },
+  { key: 'B', name: { ar: 'ملف وعمود جانبي', en: 'Profile with side column' }, Component: lazy(() => import('./prototype-250/account/AccountB.jsx')) },
+  { key: 'C', name: { ar: 'تبويبات', en: 'Tabs' }, Component: lazy(() => import('./prototype-250/account/AccountC.jsx')) },
+], { states: true });
+
+export function AccountPage(props) {
+  return <AccountPageVariants {...props} />;
 }
 
 export default AccountPage;

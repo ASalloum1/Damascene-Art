@@ -8,8 +8,11 @@ import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './RegisterPage.module.css';
 import authStyles from './LoginPage.module.css';
+import { lazy } from 'react';
+import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
-export function RegisterPage({ onNavigate }) {
+// Variant A: the current page, unchanged (#250 prototype).
+function RegisterPageA({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -162,6 +165,17 @@ export function RegisterPage({ onNavigate }) {
       </div>
     </div>
   );
+}
+
+// PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
+const RegisterPageVariants = createVariantPage('register', [
+  { key: 'A', name: { ar: 'البطاقة الحالية', en: 'Current card' }, Component: RegisterPageA },
+  { key: 'B', name: { ar: 'لوحة مقسومة بمجموعات', en: 'Split panel, grouped' }, Component: lazy(() => import('./prototype-250/register/RegisterB.jsx')) },
+  { key: 'C', name: { ar: 'خطوتان بتبويبين', en: 'Two steps with tabs' }, Component: lazy(() => import('./prototype-250/register/RegisterC.jsx')) },
+]);
+
+export function RegisterPage(props) {
+  return <RegisterPageVariants {...props} />;
 }
 
 export default RegisterPage;

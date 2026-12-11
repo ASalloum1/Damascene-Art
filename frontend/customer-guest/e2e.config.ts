@@ -29,6 +29,8 @@ export default {
             PORT: '{port}',
             E2E_DATABASE_PATH: process.env.E2E_DATABASE_PATH || '',
             E2E_BUILT_DIR: process.env.E2E_BUILT_DIR || '',
+            // PROTOTYPE ONLY (#250): the capture run sets it for richer account data.
+            PROTOTYPE_250_SEED: process.env.PROTOTYPE_250_SEED || '',
           },
           startupTimeout: 120_000,
           log: '.e2e/logs/app.log',

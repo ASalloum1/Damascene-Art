@@ -9,6 +9,8 @@ import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { StoreFeedbackRowSlot } from '../components/reviews/StoreRating.jsx';
 import styles from './MyOrdersPage.module.css';
+import { lazy } from 'react';
+import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
 const AR_LOCALE = 'ar-EG';
 
@@ -334,7 +336,8 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   );
 }
 
-export function MyOrdersPage({ onNavigate, params }) {
+// Variant A: the current page, unchanged (#250 prototype).
+function MyOrdersPageA({ onNavigate, params }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [orders, setOrders] = useState([]);
   const selectedOrderId = params?.orderId ? Number(params.orderId) : null;
@@ -447,6 +450,17 @@ export function MyOrdersPage({ onNavigate, params }) {
       </div>
     </div>
   );
+}
+
+// PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
+const MyOrdersPageVariants = createVariantPage('orders', [
+  { key: 'A', name: { ar: 'القائمة الحالية', en: 'Current list' }, Component: MyOrdersPageA },
+  { key: 'B', name: { ar: 'جدول وتفاصيل بعمودين', en: 'Table, two-column detail' }, Component: lazy(() => import('./prototype-250/orders/OrdersB.jsx')) },
+  { key: 'C', name: { ar: 'مجموعات وخط زمني', en: 'Groups and timeline' }, Component: lazy(() => import('./prototype-250/orders/OrdersC.jsx')) },
+], { states: true });
+
+export function MyOrdersPage(props) {
+  return <MyOrdersPageVariants {...props} />;
 }
 
 export default MyOrdersPage;
