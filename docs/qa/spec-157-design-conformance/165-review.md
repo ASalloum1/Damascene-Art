@@ -19,9 +19,9 @@ Cell codes are those of the register's view matrix (`AL-D` = Arabic, light, desk
 | Row | Role | Cells and states seen | Verdict |
 | --- | --- | --- | --- |
 | B165-01 | branch | Home in all 8 cells; first task expanded in all 8; header and header hover, filter, movements, inline action and stale count status in `AL-D` | **matches** |
-| B165-02 | online | Home in all 8 cells; task expanded in all 8; filter, movements and inline action in `AL-D`; «تفصيل مستحقات الفروع على الأونلاين» table and «تسديد مستحقات الفروع» popup in 4 desktop cells | **matches**. The «Action» column sits behind the table's horizontal scroll in English desktop (#179) |
-| B165-03 | admin | Home in all 8 cells; task expanded in all 8; site audit (online and branch) in 4 desktop cells; filter and movements in `AL-D` | **matches**, except the header «سحب نقد من متجر» dialog: **open**, see [Owner question](#owner-question) |
-| B165-04 | all three | Statement, cash count, dues payment and site audit popups in 4 desktop cells, both sides; phone cells: see [Phone popups](#phone-popups). Focus, Escape, `×` and outside click in `AL-D` for all 6 popups, both sides | **matches** in the cells seen |
+| B165-02 | online | Home in all 8 cells; task expanded in all 8; filter, movements and inline action in `AL-D`; «تفصيل مستحقات الفروع على الأونلاين» table and the statement and «تسديد مستحقات الفروع» popups in all 8 cells | **matches**. The «Action» column sits behind the table's horizontal scroll in English desktop (#179) |
+| B165-03 | admin | Home in all 8 cells; task expanded in all 8; site audit (online and branch) in all 8 cells; filter and movements in `AL-D` | **matches**, except the header «سحب نقد من متجر» dialog: **open**, see [Owner question](#owner-question) |
+| B165-04 | all three | Statement, cash count, dues payment and site audit popups in all 8 cells, both sides (phone: see [Phone popups](#phone-popups)). Focus, Escape, `×` and outside click in `AL-D` for all 6 popups, both sides | **matches** |
 | B165-05 | all three | In `AL-D`: an inline task action with an in-page refresh, for branch («تأكيد الاستلام») and online («عدّ وتأكيد الاستلام»): the task leaves the list, a notice appears and the day column and chip counts update without a reload. Admin: «فتح كشف الخزينة» opens the statement popup and Escape returns to the home (open and return only; the admin's in-page act and refresh was not run). Count status: on a fresh load after a save and after a later movement, see [Checks](#checks-behind-the-verdict) | **matches** for what was run; the in-page status refresh straight after a count save is unverified |
 | B165-06 | all three | Empty in `AL-D`, both sides; error and loading in `AL-D`, app only (the reference has none). The app's empty state was produced in the capture browser by clearing the tasks in the dashboard response (the implementer's script); the stack itself was not emptied | **matches** (empty); error and loading have no reference |
 | B165-07 | all three | Home and expanded task in 4 phone cells per role; no horizontal page overflow in any of the 8 cells, either side | **matches** |
@@ -35,7 +35,7 @@ Cell codes are those of the register's view matrix (`AL-D` = Arabic, light, desk
   - Tasks expand inline with their actions on both sides: `<role>-<cell>-task.jpg`.
   - **Task order.** The groups and the chip order match on both sides. Within a group, the seeded tasks of one fixture day do not show whether the order follows the reference (urgent first, then time), so within-group order is unverified.
 - **Ordered outline.** Headings and table headers were read from both pages' DOM in `AL-D` and `ED-D`. They are the same list on both sides, the admin comparison table's seven columns and the online dues table's six columns included. The data is in [`extra-checks.json`](165/review/extra-checks.json).
-- **Statements** (desktop, 4 cells).
+- **Statements** (all 8 cells).
   - The branch statement has three sections and a «صافي مبيعات الفرع» badge.
   - The online statement has three sections, with one line per branch payment in section 2 («BS-0001», «BS-0002», oldest first; home day column, `online-AL-D-taskaction.jpg`), and its dues table is kept separate.
   - **Ledger rows instead of sales rows (owner-clarified).** The online statement's section 1 shows «المقبوضات النقدية المسجّلة للأونلاين اليوم» where `R-HOME` shows «مبيعات الأونلاين اليوم (N طلباً)». The branch statement adds «مقبوضات نقدية أخرى مسجّلة للفرع» and, when non-zero, «مدفوعات نقدية أخرى مسجّلة» rows. This is the owner's clarification of the #87 equation on 2026-12-02 in [ADR 0013](../../../decisions/0013-daily-financial-reports-and-cash-counts.md): section 1 is opening cash plus recorded cash inflows minus recorded outflows, and online sales show separately as sales (the home's «صافي مبيعات الأونلاين المباشر»). Not a gap. It is also why the home's visible online rows (887.49, 0, 0) do not add up to the section-1 total of 1,000: the seed recorded no cash for the 887.49 of sales.
@@ -66,7 +66,13 @@ Cell codes are those of the register's view matrix (`AL-D` = Arabic, light, desk
 
 ### Phone popups
 
-**Unverified.** The phone cells of the 7 popup states (branch statement and cash count; online statement and dues payment; admin audit, withdraw and branch audit) have no usable pairs. The first run's phone popups were cut at the popup's inner scroll, so they are not committed. The run with unclipped popups failed before capturing, on a page-load timeout in its preparation. A popup-only rerun was queued behind the shared E2E lock but had not run when this report was committed.
+**Matches** in all 4 phone cells for the 7 popup states (28 pairs, `<role>-<cell>-<state>.jpg` with `-P-`): branch statement and cash count; online statement and dues payment; admin audit, branch audit and withdraw.
+
+- The popups fill the phone width, scroll inside, and keep the same sections in the same order as on desktop.
+- The conditional «حركات الإدارة على الخزينة اليوم» appears on both sides where the admin moved cash.
+- The admin withdraw dialog shows the same open item as on desktop ([Owner question](#owner-question)).
+
+The pairs come from a popup-only run with unclipped popups: 1 passed, all 7 preparation steps ok, an 8.5-minute hold. An earlier unclipped attempt failed on a page-load timeout in its cross-check before capturing anything. On the phone, the reference's stale count pill in the admin branch audit runs past the popup's edge; the app's wraps inside.
 
 Phone overflow (none) and digits were checked on the phone homes only.
 
@@ -81,7 +87,7 @@ Phone overflow (none) and digits were checked on the phone homes only.
    Runs:
    - Desktop cells: one run, all 6 preparation steps ok, 52 pairs plus 3 empty pairs and the error and loading shots.
    - Phone home and task: an earlier run, all steps ok.
-   - Phone popups: a run limited to the popup states.
+   - Phone popups: a run limited to the popup states (`CAPTURE_STATES`), all steps ok, 28 pairs.
 3. **Supplementary checks.** A second scratch test prepares its own day:
    - The admin deposits 3,000 $.
    - The online manager pays Downtown 60 $ and then 40 $.
@@ -138,7 +144,6 @@ PR #192 listed "header withdraw preselection" as deferred to #179. That is a PR 
 
 ## Unverified cells
 
-- **Phone popups:** see [Phone popups](#phone-popups).
 - **Single-cell checks.** Header hover, filters, movements order, popup behaviour (focus, Escape, `×`, outside click) and the inline task round trip were run in `AL-D` only. The other 7 cells show the same components statically.
 - **Empty state:** `AL-D` only, each role. The other 7 cells are unverified.
 - **Error and loading:** app only, `AL-D`. The reference has no such state, so there is nothing to compare.
