@@ -35,9 +35,11 @@
 }
 
 .person {
+  /* The name sits beside the avatar; email and phone follow under the name. */
   display: grid;
-  gap: var(--space-4);
-  justify-items: start;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-4);
 }
 
 .monogram {
@@ -408,11 +410,6 @@
 
   .identity {
     padding: var(--space-5);
-  }
-
-  .person {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
   }
 
   .monogram {
