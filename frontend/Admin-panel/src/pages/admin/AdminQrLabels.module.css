@@ -59,3 +59,8 @@
   .qrModalFooterActions { flex: 0 0 auto; grid-area: actions; justify-self: start; }
 }
 .printFrame { position: fixed; width: 1px; height: 1px; border: 0; opacity: 0; }
+
+/* Dark (#86 §5): the shared chip's navy text turns near-black in the approved dark theme; the reference keeps gold. */
+:global(body[data-auth-theme='dark']) .qrCodeChip {
+  color: var(--color-gold);
+}
