@@ -66,7 +66,7 @@ async function catalogPairs(ctx, role: 'stores', prefix: string) {
     await openPrototype(ctx, `${IMG}/?prototype=product-management&section=products`, lang, theme, role);
     await shot(ctx, `${name}-table--ref`);
     // Single-product label window from the first row's menu.
-    await screen.getByRole('main').getByRole('button', T(lang, 'خيارات', 'Options')).first().tap();
+    await screen.getByRole('main').getByRole('button', T(lang, 'خيارات', 'Actions')).first().tap();
     await screen.getByRole('menuitem', T(lang, 'طباعة ملصقات QR', 'Print QR Labels')).tap();
     await expect(screen.getByRole('dialog')).toBeVisible();
     await shot(ctx, `${name}-single--ref`);

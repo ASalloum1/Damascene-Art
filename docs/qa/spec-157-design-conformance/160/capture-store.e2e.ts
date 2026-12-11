@@ -67,7 +67,7 @@ async function catalogPairs(ctx, role: 'branch' | 'online', prefix: string) {
     await openPrototype(ctx, `${IMG}/?prototype=product-management&section=products`, lang, theme, role);
     await shot(ctx, `${name}-table--ref`);
     // Single-product label window from the first row's menu.
-    await screen.getByRole('main').getByRole('button', T(lang, 'خيارات', 'Options')).first().tap();
+    await screen.getByRole('main').getByRole('button', T(lang, 'خيارات', 'Actions')).first().tap();
     await screen.getByRole('menuitem', T(lang, 'طباعة ملصقات QR', 'Print QR Labels')).tap();
     await expect(screen.getByRole('dialog')).toBeVisible();
     await shot(ctx, `${name}-single--ref`);
@@ -140,7 +140,7 @@ test('capture #160 POS, pairing and phone scanner pairs', { session: 'store-mana
     const name = `pos-${lang}-${theme}`;
     await browser.setViewport({ width: 1440, height: 900 });
     await openPrototype(ctx, `${PH}/?prototype=qr-phone-pairing`, lang, theme);
-    await expect(screen.getByRole('heading', T(lang, 'البيع الحضوري', 'In-Store Sale')).first()).toBeVisible({ timeout: 20_000 });
+    await expect(screen.getByRole('heading', T(lang, 'البيع الحضوري', /^In-Store Sale/)).first()).toBeVisible({ timeout: 20_000 });
     await shot(ctx, `${name}-laptop--ref`);
     await screen.getByRole('button', T(lang, 'ربط الهاتف كقارئ', 'Pair Phone Scanner')).tap();
     await expect(screen.getByRole('dialog')).toBeVisible();
