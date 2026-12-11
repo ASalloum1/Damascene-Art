@@ -7,8 +7,8 @@
 // board keeps its six columns. «رفض» on a card opens the dialog that ends a request,
 // with «رفض» (the store declines it) or «إغلاق» (the inquiry ended, or the customer chose
 // not to go on); the request's page has a button for each.
-// Opening a card replaces the board with the request's own page. Phones show one
-// column at a time.
+// Opening a card replaces the board with the request's own page. Where the six columns
+// do not fit, they stay in one row that scrolls sideways (BoardScroller.jsx, #245 8د).
 
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -19,10 +19,11 @@ import {
   RequestPhoto, StatusPicker, StatusPill, TypeTag, UnreadDot, budgetText, listStatus, scopeClass, useRequestActions, whatLine,
 } from './RequestParts.jsx';
 import RequestDialog from './RequestDialogs.jsx';
+import BoardScroller from './BoardScroller.jsx';
 import {
   BOARD_COLUMNS, EXECUTION_STATUSES, STATUSES, collectedAmount, columnOf, countRequests, filterRequests, formatAge,
   formatDate, formatMoney, formatNumber, isExecuting, isOpen, nextExecutionStatus, onBoard, requestReference,
-  shortStatusLabel, statusLabel,
+  statusLabel,
 } from './requestsModel.js';
 import { totalQuantity } from './wholesaleFields.js';
 import { openRequestParam, setRequestsState, useRequestsStore } from './useRequestsPrototype.js';
@@ -47,7 +48,6 @@ export default function RequestsVariantC({ prototype, english, notify }) {
   const actions = useRequestActions({ store, notify, english });
   const [type, setType] = useState('all');
   const [search, setSearch] = useState('');
-  const [phoneColumn, setPhoneColumn] = useState('new');
   const [dialog, setDialog] = useState(null);
   const selectedKey = prototype.requestKey;
   const { markRead } = store;
@@ -121,43 +121,32 @@ export default function RequestsVariantC({ prototype, english, notify }) {
       ) : visible.length === 0 ? (
         <div className={s.statePanel}><NoMatches english={english} onClear={() => { setType('all'); setSearch(''); }} /></div>
       ) : (
-        <>
-          <div className={s.phoneColumns} role="tablist" aria-label={t('المرحلة', 'Stage')}>
-            {columns.map(({ column, items }) => (
-              <button key={column} type="button" role="tab" aria-selected={phoneColumn === column} data-status={column} onClick={() => setPhoneColumn(column)}>
-                {shortStatusLabel(column, english)}
+        <BoardScroller columns={columns} english={english} rowClassName={s.board}>
+          {columns.map(({ column, items }) => (
+            <section
+              key={column}
+              className={s.column}
+              data-status={column}
+              aria-label={statusLabel(column, english)}
+            >
+              <h3 className={s.columnHead}>
+                <span className={s.columnDot} aria-hidden="true" />
+                <span className={s.columnName}>{statusLabel(column, english)}</span>
                 <span className={s.count}>{formatNumber(items.length, english)}</span>
-              </button>
-            ))}
-          </div>
-          <div className={s.board}>
-            {columns.map(({ column, items }) => (
-              <section
-                key={column}
-                className={s.column}
-                data-status={column}
-                data-phone-visible={phoneColumn === column ? '' : undefined}
-                aria-label={statusLabel(column, english)}
-              >
-                <h3 className={s.columnHead}>
-                  <span className={s.columnDot} aria-hidden="true" />
-                  <span className={s.columnName}>{statusLabel(column, english)}</span>
-                  <span className={s.count}>{formatNumber(items.length, english)}</span>
-                </h3>
-                {column === 'execution' ? (
-                  <p className={s.columnNote}>{t('بعد القبول: قيد التجهيز، ثم تم الشحن، ثم تم التسليم.', 'After acceptance: Preparing, Shipped, then Delivered.')}</p>
-                ) : null}
-                <div className={s.cards}>
-                  {items.length === 0 ? (
-                    <p className={s.columnEmpty}>{t('لا طلبات في هذه المرحلة.', 'No requests at this stage.')}</p>
-                  ) : items.map((request) => (
-                    <RequestCard key={request.key} request={request} english={english} actions={actions} onDialog={openDialog} />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        </>
+              </h3>
+              {column === 'execution' ? (
+                <p className={s.columnNote}>{t('بعد القبول: قيد التجهيز، ثم تم الشحن، ثم تم التسليم.', 'After acceptance: Preparing, Shipped, then Delivered.')}</p>
+              ) : null}
+              <div className={s.cards}>
+                {items.length === 0 ? (
+                  <p className={s.columnEmpty}>{t('لا طلبات في هذه المرحلة.', 'No requests at this stage.')}</p>
+                ) : items.map((request) => (
+                  <RequestCard key={request.key} request={request} english={english} actions={actions} onDialog={openDialog} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </BoardScroller>
       )}
       {dialogs}
     </div>

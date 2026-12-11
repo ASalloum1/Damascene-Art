@@ -1,0 +1,146 @@
+/* PROTOTYPE ONLY (#245, decision 8د): the stage strip and edge fades of the sideways board. */
+
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+
+/* Stage strip */
+.nav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'before strip after'
+    'summary summary summary';
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px;
+  border: 1px solid var(--rq-border);
+  border-radius: 14px;
+  background: var(--rq-surface);
+}
+
+.nav > .step:first-child { grid-area: before; }
+.nav > .step:nth-of-type(2) { grid-area: after; }
+
+.step {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border: 1px solid var(--rq-border);
+  border-radius: 10px;
+  background: var(--rq-surface);
+  color: var(--rq-text);
+  cursor: pointer;
+}
+
+.step:hover:not(:disabled) { border-color: var(--rq-gold); background: var(--rq-gold-soft); }
+.step:disabled { opacity: 0.35; cursor: default; }
+.step:focus-visible, .chip:focus-visible { outline: 2px solid var(--rq-focus); outline-offset: 2px; }
+
+.strip {
+  grid-area: strip;
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 2px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar { display: none; }
+.strip > li { flex: 1 0 auto; }
+
+.chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--rq-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover { background: var(--rq-subtle); color: var(--rq-text); }
+
+/* The stages in view: the part of the board on screen right now. */
+.chip[data-in-view] { border-color: var(--rq-border); background: var(--rq-subtle); color: var(--rq-heading); }
+
+.chip[data-in-view]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: -1px;
+  block-size: 3px;
+  border-radius: 3px;
+  background: var(--rq-gold);
+}
+
+.chipDot { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--rq-border); }
+.chip[data-stage='new'] .chipDot { background: var(--rq-info-text); }
+.chip[data-stage='in_progress'] .chipDot { background: var(--rq-warning-text); }
+.chip[data-stage='replied'] .chipDot { background: var(--rq-success-text); }
+.chip[data-stage='awaiting_quote'] .chipDot { background: var(--rq-special-text); }
+.chip[data-stage='awaiting_customer'] .chipDot { background: var(--rq-neutral-text); }
+.chip[data-stage='execution'] .chipDot { background: var(--rq-gold); }
+
+.chipCount {
+  min-inline-size: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--rq-sunk);
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary {
+  grid-area: summary;
+  margin: 0;
+  color: var(--rq-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* The row and its edge fades */
+.frame { position: relative; min-inline-size: 0; }
+
+.fadeBefore,
+.fadeAfter {
+  position: absolute;
+  inset-block: 0 14px;
+  inline-size: 56px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.fadeBefore { inset-inline-start: 0; background: linear-gradient(to right, var(--rq-page), transparent); }
+.fadeAfter { inset-inline-end: 0; background: linear-gradient(to left, var(--rq-page), transparent); }
+.fadeBefore:dir(rtl) { background: linear-gradient(to left, var(--rq-page), transparent); }
+.fadeAfter:dir(rtl) { background: linear-gradient(to right, var(--rq-page), transparent); }
+
+.frame[data-more-before] .fadeBefore,
+.frame[data-more-after] .fadeAfter { opacity: 1; }
+
+@container (max-width: 600px) {
+  .nav { padding: 6px; }
+  .step { inline-size: 36px; block-size: 36px; }
+  .strip > li { flex: none; }
+  .fadeBefore, .fadeAfter { inline-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fadeBefore, .fadeAfter { transition: none; }
+}
