@@ -174,10 +174,10 @@ export default function AddressesB() {
             <div className={styles.confirm} role="group" aria-labelledby="addresses-b-confirm">
               <p id="addresses-b-confirm" className={styles.confirmText}>{t.confirmMessage(address.city)}</p>
               <div className={styles.confirmActions}>
-                <Button variant="danger" icon={<Trash2 size={15} />} loading={deleting} onClick={confirmDelete}>
+                <Button variant="danger" className={styles.confirmDelete} icon={<Trash2 size={15} />} loading={deleting} onClick={confirmDelete}>
                   {t.confirmDelete}
                 </Button>
-                <Button ref={keepRef} variant="ghost" onClick={cancelDelete} disabled={deleting}>{t.keep}</Button>
+                <Button ref={keepRef} variant="outline" className="account-outline" onClick={cancelDelete} disabled={deleting}>{t.keep}</Button>
               </div>
             </div>
           ) : (
