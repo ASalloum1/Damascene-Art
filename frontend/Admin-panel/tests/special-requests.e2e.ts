@@ -124,9 +124,9 @@ test('the board is in the admin navigation and closed to a branch manager', { se
   expect(status).toBe(403);
 });
 
-// Nothing closes or rejects a request before #260, so the API's answers for two custom
-// orders seeded before #258 are rewritten here to one of each end, as the backend
-// presents them (AdminSpecialRequestsTest covers the stored values).
+// The API's answers for two custom orders seeded before #258 are rewritten here to one of
+// each end, as the backend presents them, so the seeded rows stay open for other tests
+// (AdminSpecialRequestsTest covers the stored values; special-request-stages.e2e.ts ends real ones).
 const ENDS = {
   'Custom engraved tray': {
     status: 'closed',
@@ -169,11 +169,11 @@ test('«مغلق» and «مرفوض» are separate ends, off the board, in Arabi
   expect(ids.closed).toBeTruthy();
   expect(ids.rejected).toBeTruthy();
 
-  // An open request offers the three ends as #260's seams: قبول، رفض، إغلاق, disabled for now.
+  // An open request offers the three ends: قبول، رفض، إغلاق (special-request-stages.e2e.ts uses them).
   await main.getByRole('region', 'جديد').getByRole('button', /Custom handcrafted mirror frame/).tap();
   let decision = main.getByRole('region', 'القرار');
   for (const name of ['قبول الطلب', 'رفض الطلب', 'إغلاق الطلب']) {
-    await expect(decision.getByRole('button', name)).toBeDisabled({ timeout: 15_000 });
+    await expect(decision.getByRole('button', name)).toBeEnabled({ timeout: 15_000 });
   }
 
   // «مغلق»: ended before acceptance, in neutral grey, with its date and note; no stage track.

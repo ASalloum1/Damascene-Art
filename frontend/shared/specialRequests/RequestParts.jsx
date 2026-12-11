@@ -3,9 +3,9 @@
 // photo, contact block, status picker, money summary, the list states, and the actions
 // with their busy and error state.
 //
-// Seams: an action whose handler is missing renders disabled.
-// SEAM(#260) stage changes, accept, reject, execution steps and collected amounts.
-// SEAM(#262) the site messages with the customer.
+// An action whose handler is missing renders disabled. #260 supplies the stage changes,
+// accept, reject, close, the execution steps and cancel.
+// SEAM(#263) collected amounts. SEAM(#262) the site messages with the customer.
 
 import { useCallback, useState } from 'react';
 import {
@@ -15,7 +15,7 @@ import {
 import ImageLightbox from '../ImageLightbox.jsx';
 import {
   STATUSES, TYPE_META, collectedAmount, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney,
-  formatNumber, isOpen, productName, shortStatusLabel, statusLabel, totalQuantity,
+  formatNumber, isOpen, productName, saveErrorText, shortStatusLabel, statusLabel, totalQuantity,
 } from './requestsModel.js';
 import { customizationLabel, organizationTypeLabel } from './wholesaleFields.js';
 import s from './RequestParts.module.css';
@@ -291,7 +291,6 @@ export function StatusPicker({ request, english, actions, label = true }) {
   if (!isOpen(request)) return null;
   const pending = actions.busyKey === `status:${request.key}`;
   const error = actions.errorKey === request.key;
-  // SEAM(#260): stage changes.
   const disabled = pending || !actions.changeStatus;
   return (
     <div className={s.statusPicker}>
@@ -316,7 +315,7 @@ export function StatusPicker({ request, english, actions, label = true }) {
       {error ? (
         <p className={s.inlineError} role="alert">
           <AlertTriangle size={14} aria-hidden="true" />
-          {pick(english, 'لم تُحفظ الحالة. تحقق من الاتصال ثم أعد المحاولة.', 'The status was not saved. Check the connection and try again.')}
+          {actions.errorText}
         </p>
       ) : null}
     </div>
@@ -411,38 +410,41 @@ export function MoneySummary({ request, english, compact = false }) {
 
 /**
  * Every action on a request, with its busy and error state: `busyKey` is
- * `<kind>:<request key>` while saving, `errorKey` the request whose last save failed.
+ * `<kind>:<request key>` while saving, `errorKey` the request whose last save failed and
+ * `errorText` the board's own text for that failure (`saveErrorText`, never the server's).
  * The save actions resolve to true on success, so a dialog knows when to close.
  * `handlers` holds the saves the server supports; an action without one is left out,
- * and its button renders disabled.
- * SEAM(#260): `setStatus(request, status)`, `accept(request, price)`, `reject(request, reason)`,
- * `close(request, note)`, `advance(request, next)`, `recordPayment(request, amount)`.
- * SEAM(#262): `openConversation(request)`, `startConversation(request)`.
+ * and its button renders disabled: `setStatus(request, status)`, `accept(request, price)`,
+ * `reject(request, reason)`, `close(request, note)`, `advance(request, next)`,
+ * `cancel(request, reason)` (#260). SEAM(#263): `recordPayment(request, amount)`, and the
+ * collected amount on `advance` to «تم التسليم». SEAM(#262): `openConversation(request)`,
+ * `startConversation(request)`.
  * `notify` is the host app's toast.
  */
 export function useRequestActions({ handlers = {}, notify, english }) {
   const [busyKey, setBusyKey] = useState(null);
-  const [errorKey, setErrorKey] = useState(null);
+  const [failure, setFailure] = useState(null);
 
   const run = useCallback(async (kind, request, save, success) => {
     setBusyKey(`${kind}:${request.key}`);
-    setErrorKey(null);
+    setFailure(null);
     try {
       await save();
       notify?.({ type: 'success', message: success });
       return true;
     } catch (error) {
-      console.error('useRequestActions.run: save failed', { kind, requestId: request.id, status: error?.status });
-      setErrorKey(request.key);
-      notify?.({ type: 'error', message: pick(english, 'لم يُحفظ التغيير. تحقق من الاتصال ثم أعد المحاولة.', 'The change was not saved. Check the connection and try again.') });
+      console.error('useRequestActions.run: save failed', { kind, requestId: request.id, status: error?.status, code: error?.body?.code });
+      const text = saveErrorText(error, english);
+      setFailure({ key: request.key, text });
+      notify?.({ type: 'error', message: text });
       return false;
     } finally {
       setBusyKey(null);
     }
   }, [notify, english]);
 
-  const { setStatus, accept, reject, close, advance, recordPayment, openConversation, startConversation } = handlers;
-  const actions = { busyKey, errorKey };
+  const { setStatus, accept, reject, close, advance, cancel, recordPayment, openConversation, startConversation } = handlers;
+  const actions = { busyKey, errorKey: failure?.key ?? null, errorText: failure?.text ?? null };
 
   if (setStatus) {
     actions.changeStatus = (request, status) => run(
@@ -484,6 +486,14 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       next === 'completed'
         ? pick(english, 'سُلّم الطلب، وانتقل إلى السجلّ.', 'Delivered; the request moved to the log.')
         : pick(english, `أصبحت حالة الطلب: ${statusLabel(next, false)}`, `Status changed to ${statusLabel(next, true)}`),
+    );
+  }
+  if (cancel) {
+    actions.cancel = (request, reason) => run(
+      'decision',
+      request,
+      () => cancel(request, reason),
+      pick(english, 'أُلغي الطلب، وانتقل إلى السجلّ.', 'Cancelled; the request moved to the log.'),
     );
   }
   if (recordPayment) {

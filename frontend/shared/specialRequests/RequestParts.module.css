@@ -157,6 +157,7 @@
 .statusPill[data-status='completed'] { background: var(--rq-success-bg); color: var(--rq-success-text); }
 .statusPill[data-status='rejected'] { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
 .statusPill[data-status='closed'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
+.statusPill[data-status='cancelled'] { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
 
 .customerSees {
   display: inline-flex;

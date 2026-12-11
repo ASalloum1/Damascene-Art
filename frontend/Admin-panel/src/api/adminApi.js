@@ -60,6 +60,7 @@ export const ENDPOINTS = {
   notificationsReadAll: '/api/admin/notifications/read-all',
   specialRequests: '/api/admin/special-requests',
   specialRequestRead: (requestId) => `/api/admin/special-requests/${requestId}/read`,
+  specialRequestMove: (requestId, move) => `/api/admin/special-requests/${requestId}/${move}`,
   products: '/api/admin/products',
   productRequests: '/api/admin/product-requests',
   productRequestLocations: '/api/admin/product-requests/locations',
@@ -507,6 +508,42 @@ export function fetchSpecialRequests(options) {
 /** PATCH /api/admin/special-requests/{id}/read { read } → { request } */
 export function setSpecialRequestRead(requestId, read) {
   return request(ENDPOINTS.specialRequestRead(requestId), { method: 'PATCH', body: { read } });
+}
+
+// #260: stage moves. Each answers { request }; a move the stage does not allow throws
+// ApiError 409 with `body.code` (request_decided, request_not_in_execution, stage_skipped).
+
+/** PATCH …/status { status }: a follow-up stage before the decision. */
+export function setSpecialRequestStatus(requestId, status) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'status'), { method: 'PATCH', body: { status } });
+}
+
+/** POST …/accept { price }: the price agreed with the customer, in USD, above 0. */
+export function acceptSpecialRequest(requestId, price) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'accept'), { method: 'POST', body: { price } });
+}
+
+/** POST …/reject { reason? }: the store declined the order. */
+export function rejectSpecialRequest(requestId, reason) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'reject'), { method: 'POST', body: { reason: reason || null } });
+}
+
+/** POST …/close { note? }: the inquiry ended, or the customer chose not to go on. */
+export function closeSpecialRequest(requestId, note) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'close'), { method: 'POST', body: { note: note || null } });
+}
+
+/**
+ * POST …/advance { status }: the next execution step, 'shipped' or 'completed'.
+ * SEAM(#263): `details` carries the collected amount on the step to 'completed'.
+ */
+export function advanceSpecialRequest(requestId, status, details = {}) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'advance'), { method: 'POST', body: { ...details, status } });
+}
+
+/** POST …/cancel { reason? }: stops an accepted request before delivery. */
+export function cancelSpecialRequest(requestId, reason) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'cancel'), { method: 'POST', body: { reason: reason || null } });
 }
 
 /** GET /api/admin/notifications → { notifications } */

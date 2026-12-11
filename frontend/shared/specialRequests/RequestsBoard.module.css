@@ -389,6 +389,7 @@
 .decisionDone[data-kind='accepted'] { background: var(--rq-success-bg); color: var(--rq-success-text); }
 .decisionDone[data-kind='rejected'] { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
 .decisionDone[data-kind='closed'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
+.decisionDone[data-kind='cancelled'] { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
 .decisionReason { display: block; color: var(--rq-text); font-weight: 500; }
 
 .track {
