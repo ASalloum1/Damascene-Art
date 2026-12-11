@@ -192,6 +192,21 @@ class AdminOnlyOrderConversationTest extends TestCase
         ])->assertUnprocessable();
     }
 
+    public function test_the_customer_s_order_picker_tells_a_wholesale_request_from_a_custom_order(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer('picker-262@example.com');
+        $custom = $this->createOrder($customer);
+        $wholesale = $this->createOrder($customer, SpecialOrder::TYPE_WHOLESALE);
+
+        $this->signInPortal($customerUser);
+        $picker = collect($this->getJson('/api/customers/support-conversations/linkables')
+            ->assertOk()
+            ->json('data.special_orders'))->keyBy('id');
+
+        $this->assertSame('custom', $picker[$custom->id]['order_type']);
+        $this->assertSame('wholesale', $picker[$wholesale->id]['order_type']);
+    }
+
     public function test_online_manager_hears_nothing_about_an_order_conversation_but_still_hears_the_others(): void
     {
         Event::fake([SupportMessageSent::class, SupportConversationUpdated::class]);

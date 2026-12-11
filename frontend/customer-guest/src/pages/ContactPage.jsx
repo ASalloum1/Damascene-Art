@@ -685,10 +685,10 @@ export function ContactPage({ onNavigate }) {
                       </optgroup>
                     ) : null}
                     {linkables.special_orders.length > 0 ? (
-                      <optgroup label={english ? 'My Custom Orders' : 'الطلبات المخصصة'}>
+                      <optgroup label={english ? 'My Custom and Wholesale Orders' : 'الطلبات المخصصة وطلبات الجملة'}>
                         {linkables.special_orders.map((s) => (
                           <option key={`special_order:${s.id}`} value={`special_order:${s.id}`}>
-                            {english ? `Custom order ${s.reference}` : `طلب مخصص ${s.reference}`}
+                            {linkedLabel(s, english)}
                           </option>
                         ))}
                       </optgroup>

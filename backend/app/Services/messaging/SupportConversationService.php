@@ -160,6 +160,8 @@ class SupportConversationService
             ->map(fn (SpecialOrder $order): array => [
                 'type' => 'special_order',
                 'id' => $order->id,
+                // A custom order and a wholesale request share the table; the picker names each by its type.
+                'order_type' => $order->type ?: SpecialOrder::TYPE_CUSTOM,
                 'reference' => '#'.$order->id,
                 'status' => (string) ($order->status ?: 'new'),
                 'created_at' => $order->created_at?->toISOString(),
