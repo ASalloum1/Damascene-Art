@@ -1,6 +1,6 @@
 // PROTOTYPE ONLY (#244). The admin's «الطلبات المخصصة وطلبات الجملة» page: the board
-// (variant C, approved) under «الطلبات الواردة», and the log under «السجلّ» (variants
-// 1, 2 and 3 for the owner to choose from). The header repeats the navy header approved
+// (variant C, approved) under «الطلبات الواردة», and the log under «السجلّ» (variant 3,
+// approved in #257). The header repeats the navy header approved
 // in #86 (shared ProductsHubChrome); the body is the variant's own layout.
 
 import { lazy, Suspense } from 'react';
@@ -10,15 +10,13 @@ import { ListState, PrototypeNote, scopeClass } from './RequestParts.jsx';
 import StaffRequestsBar from './StaffRequestsBar.jsx';
 import { goToPrototypeHref } from './prototypeUrl.js';
 import {
-  BOARD_VARIANT, LOG_VARIANT_KEYS, isLogVariant, staffVariantHref, useStaffRequestsPrototype,
+  BOARD_VARIANT, LOG_VARIANT, isLogVariant, staffVariantHref, useStaffRequestsPrototype,
 } from './useRequestsPrototype.js';
 import '../approvedRestockTheme.css';
 import s from './SpecialRequestsPage.module.css';
 
 const VARIANTS = {
   C: lazy(() => import('./RequestsVariantC.jsx')),
-  1: lazy(() => import('./RequestsLog1.jsx')),
-  2: lazy(() => import('./RequestsLog2.jsx')),
   3: lazy(() => import('./RequestsLog3.jsx')),
 };
 
@@ -37,7 +35,7 @@ export default function SpecialRequestsPage({ ui, notify }) {
   const base = import.meta.env.BASE_URL;
   const tabs = [
     { key: 'board', icon: Inbox, label: english ? 'Incoming requests' : 'الطلبات الواردة', variant: BOARD_VARIANT, current: !onLog },
-    { key: 'log', icon: History, label: english ? 'Log' : 'السجلّ', variant: onLog ? prototype.variant : LOG_VARIANT_KEYS[0], current: onLog },
+    { key: 'log', icon: History, label: english ? 'Log' : 'السجلّ', variant: LOG_VARIANT, current: onLog },
   ];
 
   return (

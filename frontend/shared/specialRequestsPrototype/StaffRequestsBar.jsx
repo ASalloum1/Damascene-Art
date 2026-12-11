@@ -1,5 +1,5 @@
 // PROTOTYPE ONLY (#244). The switcher bar on the admin's requests page: the approved
-// board (C) and the log variants 1, 2 and 3, the forced data state, «فتح من إشعار»
+// board (C) and log (3), the forced data state, «فتح من إشعار»
 // (opens a request the way a notification link would), and «إنهاء النموذج» (back to
 // the app as it is today).
 

@@ -1,7 +1,7 @@
 // PROTOTYPE ONLY (#244). The storefront's variant switcher, the forced send state
 // (`?wholesale-state=`), language and theme, and an example-filling button.
 // Round 2 (11 Dec): the owner approved variant C, so the bar lists only C's two views:
-// the stepped form and «طلباتي» after sending. Round-1 A and B stay on disk, unlisted.
+// the stepped form and «طلباتي» after sending. Round-1 A and B were deleted.
 
 import { useMemo } from 'react';
 import { WandSparkles } from 'lucide-react';

@@ -85,20 +85,6 @@ export function whatLine(request, english) {
   return request.items.map((item) => isolate(lineName(item, english))).join(english ? ', ' : '، ');
 }
 
-/** One-line summary (round 1's list rows; the unreferenced variant A still uses it). */
-export function requestSummary(request, english) {
-  if (request.type_key !== 'wholesale') return whatLine(request, english);
-  const quantity = formatNumber(totalQuantity(request.items), english);
-  const lines = request.items.length;
-  const arabicLines = lines === 1 ? 'بند واحد' : lines === 2 ? 'بندان' : `${lines} بنود`;
-  const organization = isolate(request.organization.name);
-  return pick(
-    english,
-    `${organization} · الكمية ${quantity} · ${arabicLines}`,
-    `${organization} · ${quantity} items · ${lines} line${lines === 1 ? '' : 's'}`,
-  );
-}
-
 /** The headline amount: the custom budget, or the wholesale budget with its basis. */
 export function budgetText(request, english) {
   if (request.type_key === 'wholesale') {
@@ -214,9 +200,6 @@ export function RequestItems({ request, english }) {
     </div>
   );
 }
-
-/** Round 1's name, still used by the unreferenced variants A and B. */
-export const WholesaleItems = RequestItems;
 
 /** Reference photo with a zoom button; a broken or missing photo says so. */
 export function RequestPhoto({ request, english, forceError = false, size = 'md' }) {

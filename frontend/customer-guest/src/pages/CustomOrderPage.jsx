@@ -11,7 +11,7 @@ import { readVariant, useLocationSearch } from '../../../shared/specialRequestsP
 import styles from './CustomOrderPage.module.css';
 
 // PROTOTYPE ONLY (#244): `?variant=C` swaps in the approved request prototype in a
-// dev build. Without the param (or with round 1's A or B) the page below renders as before.
+// dev build. Without the param (or with any other value) the page below renders as before.
 const PROTOTYPE_VARIANTS = ['C'];
 const CustomOrderPrototype = import.meta.env.DEV
   ? lazy(() => import('./wholesalePrototype/CustomOrderPrototype.jsx'))

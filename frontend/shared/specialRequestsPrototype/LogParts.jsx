@@ -1,21 +1,19 @@
-// PROTOTYPE ONLY (#244, round 2). What the three log variants share: the frame (data
-// states, the request page opened from the log, the accept/reject/payment dialog), the
-// week-or-month choice with the period stepper and jump list, the period's figures, and
-// a row's labels. Each variant lays out the period in its own way.
+// PROTOTYPE ONLY (#244, round 2). The log's shared pieces (variant 3, approved in #257):
+// the frame (data states, the request page opened from the log, the accept/reject/payment
+// dialog), the week-or-month choice, the period's figures, and a row's labels.
 
 import { useEffect, useMemo, useState } from 'react';
-import { Ban, CheckCircle2, ChevronLeft, ChevronRight, History } from 'lucide-react';
+import { History } from 'lucide-react';
 import { ListState, TypeTag, listStatus, scopeClass, useRequestActions, whatLine } from './RequestParts.jsx';
 import RequestDialog from './RequestDialogs.jsx';
 import { RequestPage } from './RequestsVariantC.jsx';
 import { formatMoney, formatNumber, statusLabel } from './requestsModel.js';
 import {
-  currentPeriod, isCurrent, parsePeriodKey, periodLabel, periodLog, periodsUpToNow, shiftPeriod, switchUnit,
+  parsePeriodKey, periodLog, periodsUpToNow, shiftPeriod, switchUnit,
 } from './requestsLog.js';
 import { openRequestParam, setLogPeriod, setRequestsState, useRequestsStore } from './useRequestsPrototype.js';
 import s from './LogParts.module.css';
 
-export const logStyles = s;
 
 /**
  * The log frame. `children` renders the chosen period: `(log) => node`, where `log` has
@@ -98,50 +96,6 @@ export function UnitSwitch({ period, english }) {
   );
 }
 
-/** Earlier and later period, with the period's name between; no stepping before the first period or past now. */
-export function PeriodStepper({ period, periods, english }) {
-  const earliest = periods.at(-1);
-  const atFirst = period.key === earliest.key;
-  const atNow = isCurrent(period);
-  // Earlier is on the right in Arabic, on the left in English.
-  const EarlierIcon = english ? ChevronLeft : ChevronRight;
-  const LaterIcon = english ? ChevronRight : ChevronLeft;
-  return (
-    <div className={s.stepper}>
-      <button type="button" className={s.stepBtn} disabled={atFirst} onClick={() => setLogPeriod(shiftPeriod(period, -1).key)} aria-label={english ? 'Earlier period' : 'الفترة السابقة'}>
-        <EarlierIcon size={18} aria-hidden="true" />
-      </button>
-      <h2 className={s.periodName} aria-live="polite">{periodLabel(period, english)}</h2>
-      <button type="button" className={s.stepBtn} disabled={atNow} onClick={() => setLogPeriod(shiftPeriod(period, 1).key)} aria-label={english ? 'Later period' : 'الفترة التالية'}>
-        <LaterIcon size={18} aria-hidden="true" />
-      </button>
-      {!atNow ? (
-        <button type="button" className={s.nowBtn} onClick={() => setLogPeriod(currentPeriod(period.unit).key)}>
-          {english ? (period.unit === 'week' ? 'This week' : 'This month') : (period.unit === 'week' ? 'هذا الأسبوع' : 'هذا الشهر')}
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-/** Any earlier period at once, from a list. */
-export function PeriodJump({ period, periods, english }) {
-  return (
-    <label className={s.jump}>
-      <History size={15} aria-hidden="true" />
-      <span className={s.srOnly}>{english ? 'Go to a period' : 'الانتقال إلى فترة'}</span>
-      <select value={period.key} onChange={(event) => setLogPeriod(event.target.value)}>
-        {periods.map((option) => (
-          <option key={option.key} value={option.key}>
-            {periodLabel(option, english)}
-            {isCurrent(option) ? (english ? ' (current)' : ' (الحالية)') : ''}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
 /** The period's figures: collected (the headline), accepted, rejected, agreed. */
 export function LogFigures({ log, english, layout = 'tiles' }) {
   const t = (ar, en) => (english ? en : ar);
@@ -185,17 +139,6 @@ export function EmptyPeriod({ period, periods, english }) {
         </button>
       ) : null}
     </div>
-  );
-}
-
-export function DecisionTag({ request, english }) {
-  const accepted = request.decision.kind === 'accepted';
-  const Icon = accepted ? CheckCircle2 : Ban;
-  return (
-    <span className={s.decisionTag} data-kind={request.decision.kind}>
-      <Icon size={13} aria-hidden="true" />
-      {accepted ? (english ? 'Accepted' : 'مقبول') : (english ? 'Rejected' : 'مرفوض')}
-    </span>
   );
 }
 

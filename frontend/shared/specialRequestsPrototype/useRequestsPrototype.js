@@ -5,21 +5,18 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { buildStandInRequests, nextExecutionStatus, stamp } from './requestsModel.js';
 import { appHref, readVariant, setPrototypeParams, useLocationSearch } from './prototypeUrl.js';
 
-// Round 2 (owner, 11 Dec 2026): the board (C) was approved and stays as the inbox; the
-// log page («السجلّ») has three variants for the owner to choose from. One switcher
-// lists all four, and the page shows the board or the log by the variant.
+// The owner approved the board (C, 11 Dec 2026) and the log's period ledger (3, #257);
+// the other variants were deleted. The page shows the board or the log by the variant.
 export const BOARD_VARIANT = 'C';
-export const LOG_VARIANT_KEYS = ['1', '2', '3'];
-export const STAFF_VARIANT_KEYS = [BOARD_VARIANT, ...LOG_VARIANT_KEYS];
+export const LOG_VARIANT = '3';
+export const STAFF_VARIANT_KEYS = [BOARD_VARIANT, LOG_VARIANT];
 
 export const STAFF_VARIANT_NAMES = {
   C: { ar: 'لوحة الطلبات (معتمدة)', en: 'Request board (approved)' },
-  1: { ar: 'السجلّ 1: جدول الفترة', en: 'Log 1: period table' },
-  2: { ar: 'السجلّ 2: مخطط الفترات', en: 'Log 2: period chart' },
-  3: { ar: 'السجلّ 3: دفتر الفترات', en: 'Log 3: period ledger' },
+  3: { ar: 'السجلّ (معتمد)', en: 'Log (approved)' },
 };
 
-export const isLogVariant = (key) => LOG_VARIANT_KEYS.includes(key);
+export const isLogVariant = (key) => key === LOG_VARIANT;
 
 /** Every variant lives on the admin's requests page (Vite base `/admin/`). */
 export function staffVariantHref(base, key, extra = {}) {
@@ -68,7 +65,7 @@ export function exitPrototype() {
 }
 
 /**
- * @returns {null | { variant: 'C'|'1'|'2'|'3', state: string, requestKey: string | null, logPeriod: string | null, fromUrl: boolean }}
+ * @returns {null | { variant: 'C'|'3', state: string, requestKey: string | null, logPeriod: string | null, fromUrl: boolean }}
  */
 export function useStaffRequestsPrototype() {
   const search = useLocationSearch();
