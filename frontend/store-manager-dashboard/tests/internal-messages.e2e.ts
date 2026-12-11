@@ -195,6 +195,38 @@ test('two managers exchange text and image in real time via Reverb, persist afte
   expect(overflow).toBe(true);
 });
 
+// #243: a failed request shows the panel's Arabic copy, never the server's English text.
+test('the internal and fulfillment panels explain a failed load in Arabic, never in the server text', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const failures = { internal: true, fulfillment: true };
+  const serverText = { internal: 'Unable to retrieve internal conversations right now.', fulfillment: 'Unable to retrieve fulfillment messages right now.' };
+  const listRoute = /\/api\/staff\/(internal-conversations|fulfillment-messages)(\?|$)/;
+  await browser.route(listRoute, async (route) => {
+    const { pathname } = new URL(route.request.url);
+    const kind = pathname.endsWith('/fulfillment-messages') ? 'fulfillment' : 'internal';
+    if (route.request.method === 'GET' && failures[kind]) {
+      await route.fulfill({ status: 503, json: { message: serverText[kind] } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/store/messages');
+  const banner = screen.getByRole('alert').filter({ hasText: 'إعادة المحاولة' });
+  await expect(banner).toContainText('تعذّر تحميل المحادثات.', { timeout: 15_000 });
+  await expect(screen.getByText(serverText.internal)).toHaveCount(0);
+  failures.internal = false;
+  await banner.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(banner).toHaveCount(0);
+
+  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز.', { timeout: 10_000 });
+  await expect(screen.getByText(serverText.fulfillment)).toHaveCount(0);
+  failures.fulfillment = false;
+  await banner.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(banner).toHaveCount(0);
+  await browser.unroute(listRoute);
+});
+
 test('revoked and logged-out authenticated WebSockets receive zero future private deliveries', async ({ app, browser, screen }) => {
   const manager = credentials.user('manager');
   const online = credentials.user('online');

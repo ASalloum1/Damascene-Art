@@ -290,6 +290,36 @@ test('the edit window says in Arabic that the last photo stays when another wind
   expect((await readGallery(browser, productId)).images).toHaveLength(1);
 });
 
+// #243: the reorder route's per-entry rules answer on `order.<index>`, which gets the gallery's own copy too.
+test('the edit window explains a refused reorder entry in Arabic, never in the server text', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `E2E Reorder Entry ${Date.now()}`;
+  await browser.setViewport({ width: 1280, height: 900 });
+  await setPreferences(app, browser, 'ar', 'light', 'reorder-entry');
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE, FIXTURE]);
+  const gallery = await openEditWindow({ screen, main }, productName);
+  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+
+  const serverText = 'The order.0 field must be an integer.';
+  const reorderRoute = `**/api/admin/products/${productId}/images/reorder`;
+  await browser.route(reorderRoute, (route) => route.fulfill({
+    status: 422,
+    json: { message: serverText, errors: { 'order.0': [serverText] } },
+  }));
+  const [reorder] = await Promise.all([
+    browser.waitForResponse(reorderRoute),
+    gallery.getByRole('button', 'تقديم الصورة 2').tap(),
+  ]);
+  expect(reorder.status).toBe(422);
+  await expect(gallery.getByRole('alert')).toContainText('تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.');
+  await expect(gallery.getByRole('alert')).not.toContainText(serverText);
+  await browser.unroute(reorderRoute);
+  // The window reloads the saved gallery, which kept its order.
+  await expect(gallery.getByRole('article')).toHaveCount(2);
+});
+
 test('the gallery windows work in English dark at 390×844', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const productName = `E2E Gallery EN ${Date.now()}`;

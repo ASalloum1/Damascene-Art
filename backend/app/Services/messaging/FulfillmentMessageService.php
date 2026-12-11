@@ -2,13 +2,16 @@
 
 namespace App\Services\messaging;
 
+use App\Events\FulfillmentMessageSent;
 use App\Models\OrderFulfillmentMessage;
 use App\Models\OrderItemAllocation;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 class FulfillmentMessageService
 {
@@ -68,6 +71,8 @@ class FulfillmentMessageService
             'body' => $body,
         ]);
 
+        $this->announce((int) $allocation->id, (int) $message->id);
+
         $allocation->load([
             'store',
             'productCart.product',
@@ -81,6 +86,25 @@ class FulfillmentMessageService
             'message' => $this->presentMessage($message),
             'thread' => $this->presentThread($allocation, $actor, $warehouseId ? (int) $warehouseId : null),
         ];
+    }
+
+    /**
+     * Tells the task's staff that a message arrived. A broadcast failure never undoes the saved
+     * message: the thread still shows it on the next load.
+     */
+    public function announce(int $allocationId, int $messageId): void
+    {
+        try {
+            broadcast(new FulfillmentMessageSent($allocationId, $messageId));
+        } catch (Throwable $exception) {
+            Log::error('FulfillmentMessageService.announce: failed to broadcast fulfillment message event', [
+                'allocation_id' => $allocationId,
+                'message_id' => $messageId,
+                'exception_class' => $exception::class,
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+        }
     }
 
     private function scopedAllocationsQuery(User $actor): Builder

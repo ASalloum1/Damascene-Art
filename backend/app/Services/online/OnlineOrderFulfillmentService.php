@@ -13,6 +13,7 @@ use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\customers\OrderStockAllocator;
 use App\Services\customers\ShippingQuoteService;
+use App\Services\messaging\FulfillmentMessageService;
 use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class OnlineOrderFulfillmentService
     public function __construct(
         private readonly OrderStockAllocator $stockAllocator,
         private readonly ShippingQuoteService $shippingQuoteService,
+        private readonly FulfillmentMessageService $fulfillmentMessages,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -321,6 +323,7 @@ class OnlineOrderFulfillmentService
             'actor_name' => $name,
             'body' => trim($body),
         ]);
+        $this->fulfillmentMessages->announce((int) $allocation->id, (int) $message->id);
 
         return $this->mapMessage($message);
     }

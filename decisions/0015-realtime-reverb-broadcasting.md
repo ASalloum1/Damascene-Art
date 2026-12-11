@@ -19,6 +19,7 @@ Per #91, channel authorization must verify membership on reconnect and prevent f
    - `support-conversations.{conversationId}.{channelKey}`
    - `support-inbox.{channelKey}`
    - `customer-support-inbox.{channelKey}`
+   - `fulfillment-messages.{channelKey}` (added for #243: fulfillment task messages, see `docs/api.md`)
    Login and `/me` return `broadcast_channel_key` in memory only (never the raw session ID or `session_version`). Channel authorization binds the requested key to the current request's portal session grant via `hash_equals` plus resource authorization. At broadcast execution time, `BroadcastChannelGrantService` resolves only active, non-expired portal grants (`auth_version = users.session_version`, active status, valid actor profile, and unexpired `expires_at`/`absolute_expires_at`), failing closed on error.
 4. **Concurrency boundary.** Grant-scoped channel resolution durably excludes any logged-out or revoked session from all subsequent broadcasts and re-authorizations. An event whose channels were already resolved and submitted to Reverb concurrently before revocation committed cannot be recalled mid-flight.
 

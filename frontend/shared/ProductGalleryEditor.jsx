@@ -3,6 +3,7 @@
 // replaced by the gallery the server returns; a failed save restores the saved gallery, then
 // reloads it from the server.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { serverMessageOf } from './apiErrorMessages.mjs';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
 import { gallerySaveErrorMessage, imagesFromProductGallery } from './productGallery.mjs';
@@ -59,7 +60,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
         console.error('ProductGalleryEditor.load: gallery load failed', {
           productId,
           status: loadError?.status,
-          message: loadError?.message,
+          serverMessage: serverMessageOf(loadError),
         });
         setError(englishRef.current ? 'Could not load the product gallery.' : 'تعذّر تحميل معرض المنتج.');
       })
@@ -81,7 +82,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
       console.error(`ProductGalleryEditor.${operation}: gallery save failed`, {
         productId,
         status: saveError?.status,
-        message: saveError?.message,
+        serverMessage: serverMessageOf(saveError),
       });
       setImages(savedRef.current);
       // The gallery's own copy in the staff language, never the server's English text.

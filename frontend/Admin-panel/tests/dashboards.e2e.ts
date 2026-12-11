@@ -151,3 +151,24 @@ test('open admin workbench automatically reflects external financial movement wi
   externalMovementPosted = true;
   await expect(sitesTable).toContainText('تغيّر الرصيد (+25 $)', { timeout: 12_000 });
 });
+
+// #243: a failed workbench action shows Arabic copy chosen by its status, never the server's English text.
+test('a failed workbench action on the Admin home explains itself in Arabic, never in the server text', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const serverText = 'Unable to record the settlement receipt right now.';
+  const receiptRoute = /\/api\/admin\/branch-settlements\/\d+\/receipts$/;
+  await browser.route(receiptRoute, (route) => route.fulfill({ status: 503, json: { message: serverText } }));
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const task = main.getByTestId('dashboard-task-settlements_with_shortfalls').filter({ hasText: 'BS-0002' });
+  await task.getByRole('button', /BS-0002/).tap();
+  const [receipt] = await Promise.all([
+    browser.waitForResponse(receiptRoute),
+    task.getByRole('button', /^تأكيد وصولها لاحقاً/).tap(),
+  ]);
+  expect(receipt.status).toBe(503);
+  await expect(main.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(main.getByText(serverText)).toHaveCount(0);
+  await browser.unroute(receiptRoute);
+});

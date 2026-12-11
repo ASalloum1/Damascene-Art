@@ -254,3 +254,25 @@ test('open online workbench automatically updates balance and stale count status
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });
+
+// #243: a failed workbench action shows Arabic copy chosen by its status, never the server's English text.
+test('a failed cash count on the branch home explains itself in Arabic, never in the server text', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const serverText = 'Unable to record the cash count right now.';
+  const countRoute = /\/api\/store-manager\/treasury\/counts$/;
+  await browser.route(countRoute, (route) => route.fulfill({ status: 503, json: { message: serverText } }));
+
+  await app.open('/store/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await main.getByTestId('open-treasury-popup').tap();
+  const popup = screen.getByTestId('centered-popup-dialog');
+  await popup.getByRole('spinbutton').fill('0');
+  const [count] = await Promise.all([
+    browser.waitForResponse(countRoute),
+    popup.getByRole('button', 'حفظ العدّ الفعلي').tap(),
+  ]);
+  expect(count.status).toBe(503);
+  await expect(main.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(screen.getByText(serverText)).toHaveCount(0);
+  await browser.unroute(countRoute);
+});

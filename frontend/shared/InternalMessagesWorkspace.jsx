@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import {
   fetchInternalContacts,
@@ -153,6 +153,21 @@ function WorkspaceSupportInboxSubscriber({
   return null;
 }
 
+// Reports the Echo connection status to the workspace. It is mounted only while the app passes the
+// hook (Echo configured), so the hook is never called conditionally (#243). A layout effect reports
+// before paint, so the status pill does not flash "disconnected" on an open connection.
+function ConnectionStatusReporter({ useConnectionStatus, onChange }) {
+  const status = useConnectionStatus();
+
+  useLayoutEffect(() => {
+    onChange(status);
+  }, [status, onChange]);
+
+  useLayoutEffect(() => () => onChange('disconnected'), [onChange]);
+
+  return null;
+}
+
 export default function InternalMessagesWorkspace({
   currentUserId,
   currentUserRole,
@@ -214,7 +229,8 @@ export default function InternalMessagesWorkspace({
   const messagesEndRef = useRef(null);
   const lightboxTriggerRef = useRef(null);
   const lightboxCloseBtnRef = useRef(null);
-  const connectionStatus = useConnectionStatus ? useConnectionStatus() : 'disconnected';
+  // null until the reporter's first status: the catch-up below only follows a later reconnect.
+  const [connectionStatus, setConnectionStatus] = useState(null);
 
   const handleSelectTab = useCallback((nextTab) => {
     const normalized = nextTab === 'support' && showSupportTab ? 'support' : 'internal';
@@ -632,6 +648,10 @@ export default function InternalMessagesWorkspace({
       data-im-theme={preferences.theme}
       aria-label={english ? 'Messages' : 'الرسائل'}
     >
+      {useConnectionStatus ? (
+        <ConnectionStatusReporter useConnectionStatus={useConnectionStatus} onChange={setConnectionStatus} />
+      ) : null}
+
       {selectedId && useEcho && broadcastChannelKey ? (
         <ActiveConversationSubscriber
           conversationId={selectedId}
@@ -752,6 +772,8 @@ export default function InternalMessagesWorkspace({
           {internalSection === 'fulfillment' ? (
             <FulfillmentMessagesPanel
               currentUserId={currentUserId}
+              broadcastChannelKey={broadcastChannelKey}
+              useEcho={useEcho}
               english={english}
               icons={icons}
               onNavigate={onNavigate}
