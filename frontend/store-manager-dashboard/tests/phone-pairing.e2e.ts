@@ -32,11 +32,11 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await screen.getByRole('dialog').getByRole('button', 'Close').last().tap();
   await expect(main.getByRole('button', '1 phone connected')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', '1 phone connected').tap();
-  await expect(screen.getByRole('dialog', 'Manage paired phones').getByText('Counter phone')).toBeVisible();
-  await expect(screen.getByRole('dialog', 'Manage paired phones').getByText('Connected · Ready')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'Paired Employee Phones').getByText('Counter phone')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'Paired Employee Phones').getByText('Connected · Ready')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => document.querySelector('[role="dialog"]')?.getAnimations().every((animation) => animation.playState === 'finished'))).toBe(true);
   await app.screenshot('manage-desktop-en-dark');
-  await screen.getByRole('dialog', 'Manage paired phones').getByRole('button', 'Close').last().tap();
+  await screen.getByRole('dialog', 'Paired Employee Phones').getByRole('button', 'Close').last().tap();
   const requestId = crypto.randomUUID();
   const scanResponse = await fetch(new URL('/api/pos/phone/scans', app.baseUrl), {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
@@ -93,6 +93,9 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'Pause camera').tap();
   await expect(screen.getByRole('button', 'Resume scanning')).toBeVisible();
+  // R-PH: a paused camera shows the released-camera panel in place of the viewfinder.
+  await expect(screen.getByText('Camera paused to save battery')).toBeVisible();
+  await expect(screen.getByLabel('Live camera view')).toBeHidden();
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
     localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
@@ -116,8 +119,8 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
   await app.screenshot('phone-en-light');
   await screen.getByRole('button', 'End pairing').tap();
-  await screen.getByRole('button', 'Confirm').tap();
-  await expect(screen.getByText('Scan a pairing QR from the laptop to begin.')).toBeVisible();
+  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
 });
 
 test('phone opens the issued QR and redeems it without a staff login', { session: 'store-manager', requires: ['browser'] }, async ({ app, screen, browser }) => {
@@ -142,8 +145,8 @@ test('phone opens the issued QR and redeems it without a staff login', { session
   await expect(screen.getByRole('heading', 'Employee phone')).toBeVisible();
   await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
   await screen.getByRole('button', 'End pairing').tap();
-  await screen.getByRole('button', 'Confirm').tap();
-  await expect(screen.getByText('Scan a pairing QR from the laptop to begin.')).toBeVisible();
+  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
 });
 
 test('displayed pairing QR images decode across varied payloads', { session: 'store-manager', requires: ['browser'] }, async ({ app, browser }) => {

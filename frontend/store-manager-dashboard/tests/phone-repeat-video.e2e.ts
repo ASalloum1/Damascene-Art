@@ -75,7 +75,7 @@ test('real video decoding rearms after absence and switches codes while pending'
   await new Promise((resolve) => setTimeout(resolve, 1800)); expect(requests.length).toBe(5);
   await browser.evaluate(() => { document.documentElement.dataset.feed = 'a'; });
   await expect.poll(() => requests.length, { timeout: 10000 }).toBe(6);
-  await expect(screen.getByText('The available stock limit has been reached.')).toBeVisible({ timeout: 10000 });
+  await expect(screen.getByRole('status').getByText('Branch stock limit reached')).toBeVisible({ timeout: 10000 });
   await app.screenshot('stock-limit-proposal');
   await new Promise((resolve) => setTimeout(resolve, 1800)); expect(requests.length).toBe(6);
   expect(await browser.evaluate(() => Number(document.documentElement.dataset.pulses || 0))).toBe(0);
