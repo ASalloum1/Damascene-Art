@@ -1809,7 +1809,7 @@ photo=<file>
 Rules:
 
 - `type` is `custom`. `wholesale` arrives with #259 and gets `422` until then
-- `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required
+- `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required. On a line with a catalog product the description is optional
 - `product_id` must be a product customers can see online; `quantity` is a whole number from 1 to 99999; `description` is at most 2000 characters
 - `budget` is a number above zero
 - `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`
