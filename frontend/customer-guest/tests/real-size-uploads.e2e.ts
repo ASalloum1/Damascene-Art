@@ -1,7 +1,10 @@
-import { test } from '@e2e-dev/web';
+import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
-import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import { chooseCustomOrder, fillOtherLineAndContinue, next } from './support/customOrderForm.ts';
+
+// Real-size photos are up to 10 MB each; remove them when each test ends.
+afterEach(removeRealSizePhotos);
 
 // #203, #230: customer photos at the largest size the server rule accepts,
 // through the real backend: max:10240 for the custom-order photo and the scene

@@ -1,7 +1,10 @@
-import { test } from '@e2e-dev/web';
+import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
-import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import { chooseCustomOrder, describeLine, next, pickProduct, requestLine, stepHeading } from './support/customOrderForm.ts';
+
+// Real-size photos are up to 10 MB each; remove them when each test ends.
+afterEach(removeRealSizePhotos);
 
 // #258: the stepped custom-order form (prototype #244 design C at 59788eac), through
 // the real backend. The photo is the largest StoreSpecialOrderRequest accepts (max:10240).
