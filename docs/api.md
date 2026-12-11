@@ -3785,7 +3785,7 @@ Return the signed-in online manager's profile and Online-store assignment.
 
 Return products with source availability and manager-editable visibility choices.
 
-Success `200` contains `sources` for global source status and `products` with a per-product `sources` array:
+Success `200` contains `sources` for global source status and `products` with a per-product `sources` array. `images` lists the product's gallery URLs, primary first, as in the other staff product lists:
 
 ```json
 {
@@ -3803,6 +3803,10 @@ Success `200` contains `sources` for global source status and `products` with a 
       {
         "id": 11,
         "name": "Copper Tray",
+        "images": [
+          "http://localhost/storage/product-images/11/front.png",
+          "http://localhost/storage/product-images/11/side.png"
+        ],
         "qr_code": "QR-DA-011",
         "online_visible": true,
         "own_stock": 0,

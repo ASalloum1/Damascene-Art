@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\onlineManagers;
 
+use App\Models\ProductImage;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
@@ -47,6 +48,24 @@ class OnlineProductVisibilityTest extends TestCase
         $this->signInPortal($onlineManager);
         $this->putJson('/api/online-manager/products/'.$hidden->id.'/online-visibility', ['visible' => true])->assertOk();
         $this->assertContains($hidden->id, collect($this->getJson('/api/customers/products')->json('data.products'))->pluck('id'));
+    }
+
+    /** #160: the catalog shows each card's photo count, so the online manager's list carries the gallery like the other roles'. */
+    public function test_online_manager_product_list_carries_the_gallery_in_primary_first_order(): void
+    {
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($branch, 'Gallery Tray');
+        foreach ([['front.png', false, 0], ['side.png', true, 1], ['back.png', false, 2]] as [$path, $primary, $order]) {
+            ProductImage::query()->create(['product_id' => $product->id, 'image_path' => 'product-images/'.$product->id.'/'.$path, 'source' => 'uploaded', 'is_primary' => $primary, 'sort_order' => $order]);
+        }
+
+        $this->signInPortal($onlineManager);
+        $images = collect($this->getJson('/api/online-manager/products')->assertOk()->json('data.products'))->firstWhere('id', $product->id)['images'] ?? null;
+
+        $this->assertIsArray($images);
+        $this->assertCount(3, $images);
+        $this->assertStringEndsWith('side.png', $images[0]);
     }
 
     private function createOnlineManager(): User
