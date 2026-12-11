@@ -66,7 +66,7 @@ Cell codes are those of the register's view matrix (`AL-D` = Arabic, light, desk
 
 ### Phone popups
 
-**Matches** in all 4 phone cells for the 7 popup states (28 pairs, `<role>-<cell>-<state>.jpg` with `-P-`): branch statement and cash count; online statement and dues payment; admin audit, branch audit and withdraw.
+**Matches** in all 4 phone cells for 6 of the 7 popup states; the seventh, the admin withdraw dialog, stays open (see below). 28 pairs (`<role>-<cell>-<state>.jpg` with `-P-`): branch statement and cash count; online statement and dues payment; admin audit, branch audit and withdraw.
 
 - The popups fill the phone width, scroll inside, and keep the same sections in the same order as on desktop.
 - The conditional «حركات الإدارة على الخزينة اليوم» appears on both sides where the admin moved cash.
@@ -109,10 +109,9 @@ Phone overflow (none) and digits were checked on the phone homes only.
 - **Comparison-table subtitle copy** differs from the reference's («المتاجر والأفرع الأربعة فقط …»). The app's sentence is accurate for three sites (`admin-AL-D-home.jpg`).
 - **Admin home withdraw dialog** (#164's component):
   - It has a plain header, without the reference's navy band and subtitle.
-  - It opens with «اختر متجراً» and no form.
   - After it closes, focus does not return to «سحب نقد من متجر» (`admin-<cell>-withdraw.jpg`).
 
-  See the owner question for whether the empty form is only polish.
+  That it opens on «اختر متجراً» with no form is not in this list: it is the [Owner question](#owner-question).
 - **Admin loading.** The hero reads «جميع المتاجر (0)» with the withdraw button enabled before data arrives (`admin-AL-D-loading-app-only.jpg`).
 
 ## Notes for #243 (functional, not design)
@@ -132,7 +131,7 @@ Phone overflow (none) and digits were checked on the phone homes only.
 - **#159:**
   - The reference's sidebar «الرئيسية» carries the open-task count badge; the app's does not.
   - The business-day pill and the language and theme buttons sit in a row inside the home rather than in the top bar. This review does not judge it (open owner question).
-- **#164:** The withdraw dialog items above (header band, empty first form, focus return).
+- **#164:** The withdraw dialog items above (header band, focus return) and the owner question on its preselection.
 
 ## Owner question
 
