@@ -82,7 +82,8 @@ export const totalQuantity = (items) => items.reduce((sum, item) => sum + (Numbe
 
 /**
  * The admin API's request (`GET /api/admin/special-requests`) in the board's shape.
- * `payments` and `support_conversation` stay empty until #260 and #262 add them.
+ * `payments` stays empty until #260 adds it. `support_conversation` is the request's
+ * site conversation, `{ id, status, unread, last_message_at }` or null (#262).
  */
 export function fromApi(request) {
   return {

@@ -73,7 +73,10 @@ function linkedLabel(record, english) {
   if (!record) return null;
   // A store rating has no reference the customer would recognise.
   if (record.type === 'store_rating') return english ? 'Your rating of our service' : 'تقييمك لخدمة المتجر';
-  const labels = LINKED_LABELS[record.type] ?? LINKED_LABELS.special_order;
+  // A custom order and a wholesale request share `special_order`; `order_type` tells them apart.
+  const labels = record.type === 'special_order' && record.order_type === 'wholesale'
+    ? ['طلب جملة', 'Wholesale request']
+    : LINKED_LABELS[record.type] ?? LINKED_LABELS.special_order;
   return `${labels[english ? 1 : 0]} ${record.reference}`;
 }
 

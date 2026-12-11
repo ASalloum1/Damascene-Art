@@ -82,6 +82,8 @@ export default function SupportInboxPanel({
   english,
   initialConversationId = null,
   navNonce = 0,
+  startFor = null,
+  onStartForDone,
   useEcho,
   onUnreadChange,
   onOpenLightbox,
@@ -107,6 +109,9 @@ export default function SupportInboxPanel({
   const [proactiveCustomerId, setProactiveCustomerId] = useState('');
   const [proactiveSubject, setProactiveSubject] = useState('');
   const [proactiveBody, setProactiveBody] = useState('');
+  // A conversation about one record, e.g. a custom order from the admin's board (#262):
+  // `{ customerUserId, linkedType, linkedId, orderType }`. The server names it.
+  const [proactiveLink, setProactiveLink] = useState(null);
   const [startingProactive, setStartingProactive] = useState(false);
   const [startError, setStartError] = useState(null);
   const startPhotoInputRef = useRef(null);
@@ -190,6 +195,21 @@ export default function SupportInboxPanel({
     }
   }, [initialConversationId, navNonce]);
 
+  // Opening Messages to start a conversation about a record opens the start form for it.
+  const startForCustomer = startFor?.customerUserId ?? null;
+  const startForType = startFor?.linkedType ?? null;
+  const startForId = startFor?.linkedId ?? null;
+  const startForOrderType = startFor?.orderType ?? null;
+  useEffect(() => {
+    if (!startForCustomer || !startForType || !startForId) return;
+    setProactiveLink({ linkedType: startForType, linkedId: startForId, orderType: startForOrderType });
+    setProactiveCustomerId(String(startForCustomer));
+    setProactiveSubject('');
+    void openProactive();
+    // openProactive reads the customer list once; the effect runs per navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startForCustomer, startForType, startForId, startForOrderType, navNonce]);
+
   useEffect(() => {
     if (!selectedId) {
       setMessages([]);
@@ -256,20 +276,28 @@ export default function SupportInboxPanel({
     setProactiveOpen(false);
     setStartError(null);
     startPhoto.clear();
+    if (proactiveLink) {
+      setProactiveLink(null);
+      setProactiveCustomerId('');
+      onStartForDone?.(null);
+    }
   }
 
   async function handleStartProactive(event) {
     event.preventDefault();
     // Text or a photo starts the conversation (owner decision, 2026-12-10).
-    if (!proactiveCustomerId || !proactiveSubject.trim() || (!proactiveBody.trim() && !startPhoto.file) || startingProactive) return;
+    const link = proactiveLink;
+    if (!proactiveCustomerId || (!link && !proactiveSubject.trim()) || (!proactiveBody.trim() && !startPhoto.file) || startingProactive) return;
     setStartingProactive(true);
     setStartError(null);
     try {
       const data = await startSupportConversation({
         customerUserId: Number(proactiveCustomerId),
-        subject: proactiveSubject,
+        subject: link ? '' : proactiveSubject,
         body: proactiveBody,
         image: startPhoto.file,
+        linkedType: link?.linkedType ?? null,
+        linkedId: link?.linkedId ?? null,
       });
       if (data.conversation) {
         setConversations((prev) => [data.conversation, ...prev.filter((c) => c.id !== data.conversation.id)]);
@@ -279,9 +307,17 @@ export default function SupportInboxPanel({
       setProactiveCustomerId('');
       setProactiveSubject('');
       setProactiveBody('');
+      setProactiveLink(null);
       startPhoto.clear();
+      if (link) onStartForDone?.(data.conversation?.id ?? null);
     } catch (err) {
-      setStartError(err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.'));
+      if (link) {
+        // The server's message is not shown: it is English and written for developers.
+        console.error('SupportInboxPanel.handleStartProactive: starting a linked conversation failed', { linkedType: link.linkedType, linkedId: link.linkedId, status: err?.status });
+        setStartError(english ? 'The conversation was not started. Check the connection and try again.' : 'لم تبدأ المحادثة. تحقق من الاتصال ثم أعد المحاولة.');
+      } else {
+        setStartError(err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.'));
+      }
     } finally {
       setStartingProactive(false);
     }
@@ -409,7 +445,7 @@ export default function SupportInboxPanel({
     body, setBody, imageFile, imagePreviewUrl, setImageFile, clearReplyImage, openReplyPicker, sending, handleSend,
     proactiveOpen, openProactive, handleCancelProactive, customers,
     proactiveCustomerId, setProactiveCustomerId, proactiveSubject, setProactiveSubject,
-    proactiveBody, setProactiveBody, startPhoto, startingProactive, startError, handleStartProactive,
+    proactiveBody, setProactiveBody, startPhoto, startingProactive, startError, handleStartProactive, proactiveLink,
   });
 
   return (
@@ -519,6 +555,7 @@ function buildInbox(p) {
       setCustomerId: p.setProactiveCustomerId,
       subject: p.proactiveSubject,
       setSubject: p.setProactiveSubject,
+      link: p.proactiveLink,
       body: p.proactiveBody,
       setBody: p.setProactiveBody,
       photo: p.startPhoto,
