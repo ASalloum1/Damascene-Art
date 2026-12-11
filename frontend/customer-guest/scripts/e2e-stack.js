@@ -250,6 +250,17 @@ function resetDatabase(env) {
   if (customerReviewFixture.error) fail('resetDatabase', `could not seed customer review fixture: ${customerReviewFixture.error.message}`);
   if (customerReviewFixture.status !== 0) fail('resetDatabase', `customer review E2E seeder exited with code ${customerReviewFixture.status}`);
 
+  // PROTOTYPE ONLY (#251): store ratings and support conversations for the contact and reviews variants.
+  if (process.env.PROTOTYPE_251_SEED === '1') {
+    const prototypeFixture = spawnSync('php', ['artisan', 'db:seed', '--class=Prototype251Seeder', '--force', '--no-interaction'], {
+      cwd: backendDir,
+      env,
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
+    if (prototypeFixture.error) fail('resetDatabase', `could not seed the #251 prototype data: ${prototypeFixture.error.message}`);
+    if (prototypeFixture.status !== 0) fail('resetDatabase', `#251 prototype seeder exited with code ${prototypeFixture.status}`);
+  }
+
   const productGalleryFixtures = spawnSync('php', ['artisan', 'db:seed', '--class=E2EProductGallerySeeder', '--force', '--no-interaction'], {
     cwd: backendDir,
     env,

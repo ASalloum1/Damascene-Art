@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -33,6 +33,7 @@ import {
   submitContactUsSupport,
 } from '../api/customerSupportApi.js';
 import { ensureCustomerEcho } from '../utils/customerEcho.js';
+import { createVariantPage } from '../prototype/createVariantPage.jsx';
 import styles from './ContactPage.module.css';
 
 function formatLatinTime(isoString, english) {
@@ -77,7 +78,7 @@ function linkedLabel(record, english) {
   return `${labels[english ? 1 : 0]} ${record.reference}`;
 }
 
-function CustomerSupportSubscriber({ conversationId, broadcastChannelKey, onMessage, onResubscribed }) {
+export function CustomerSupportSubscriber({ conversationId, broadcastChannelKey, onMessage, onResubscribed }) {
   const ref = useRef(onMessage);
   const resubscribedRef = useRef(onResubscribed);
   const hasSubscribedOnceRef = useRef(false);
@@ -124,7 +125,7 @@ function CustomerSupportSubscriber({ conversationId, broadcastChannelKey, onMess
   return null;
 }
 
-function CustomerSupportInboxSubscriber({ broadcastChannelKey, onInboxUpdate, onResubscribed }) {
+export function CustomerSupportInboxSubscriber({ broadcastChannelKey, onInboxUpdate, onResubscribed }) {
   const ref = useRef(onInboxUpdate);
   const resubscribedRef = useRef(onResubscribed);
   const hasSubscribedOnceRef = useRef(false);
@@ -169,7 +170,7 @@ function CustomerSupportInboxSubscriber({ broadcastChannelKey, onInboxUpdate, on
   return null;
 }
 
-function CustomerConnectionBadge({ english, onReconnected }) {
+export function CustomerConnectionBadge({ english, onReconnected }) {
   const status = useConnectionStatus();
   const prevStatusRef = useRef(status);
   const onReconnectedRef = useRef(onReconnected);
@@ -199,7 +200,9 @@ function CustomerConnectionBadge({ english, onReconnected }) {
   );
 }
 
-export function ContactPage({ onNavigate }) {
+// Variant A: the current page, unchanged (#251 prototype). The realtime subscribers above
+// are exported for variants B and C.
+function ContactPageA({ onNavigate }) {
   const { session } = useApi();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -1032,6 +1035,17 @@ function ContactInfoColumn({ english }) {
       </div>
     </div>
   );
+}
+
+// PROTOTYPE ONLY (#251): ?variant=A|B|C picks the design; the switcher shows in development.
+const ContactPageVariants = createVariantPage('contact', [
+  { key: 'A', name: { ar: 'التبويبان الحاليان', en: 'Current tabs' }, Component: ContactPageA },
+  { key: 'B', name: { ar: 'مكتب الدعم', en: 'Support desk' }, Component: lazy(() => import('./prototype-251/contact/ContactB.jsx')) },
+  { key: 'C', name: { ar: 'مساحة المحادثة', en: 'Chat workspace' }, Component: lazy(() => import('./prototype-251/contact/ContactC.jsx')) },
+], { states: true });
+
+export function ContactPage(props) {
+  return <ContactPageVariants {...props} />;
 }
 
 export default ContactPage;

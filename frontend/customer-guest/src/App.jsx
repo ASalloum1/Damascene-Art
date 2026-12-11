@@ -139,6 +139,11 @@ function AppContent() {
     setChatbotOpen((v) => !v);
   }, []);
   const handleCloseChatbot = useCallback(() => setChatbotOpen(false), []);
+  // PROTOTYPE ONLY (#251): «تواصل معنا» B and C offer visitors the assistant.
+  const handleOpenChatbot = useCallback(() => {
+    setChatbotInitialized(true);
+    setChatbotOpen(true);
+  }, []);
   const isLoggedIn = Boolean(session.user);
   const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -450,6 +455,7 @@ function AppContent() {
                     onTitleChange={setEntityTitle}
                     onLogout={handleLogout}
                     onCartChange={refreshCartCount}
+                    onOpenChatbot={handleOpenChatbot}
                     params={pageParams}
                     routeQuery={routeQuery}
                   />
@@ -472,6 +478,7 @@ function AppContent() {
                 onTitleChange={setEntityTitle}
                 onLogout={handleLogout}
                 onCartChange={refreshCartCount}
+                onOpenChatbot={handleOpenChatbot}
                 params={pageParams}
                 routeQuery={routeQuery}
               />

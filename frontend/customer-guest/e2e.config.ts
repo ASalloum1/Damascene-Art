@@ -28,6 +28,8 @@ export default {
           env: {
             PORT: '{port}',
             E2E_DATABASE_PATH: process.env.E2E_DATABASE_PATH || '',
+            // PROTOTYPE ONLY (#251): the capture run sets it for the contact and reviews data.
+            PROTOTYPE_251_SEED: process.env.PROTOTYPE_251_SEED || '',
             E2E_BUILT_DIR: process.env.E2E_BUILT_DIR || '',
           },
           startupTimeout: 120_000,
