@@ -9,8 +9,9 @@ Every E2E run below:
 - ran with `--strict-cache --retries 0` and a fresh `E2E_DATABASE_PATH`;
 - waited for the shared E2E lock.
 
-The Admin runs also passed `--exclude-tag live-model`. The full Admin run's
-report records `modelTokens: 0`. Run folders are under each app's
+The Admin runs also passed `--exclude-tag live-model`. Every report checked
+records `modelTokens: 0`: the full Admin run (243-ss-15) and every run from
+243-ss-16 to -40. Run folders are under each app's
 `.e2e/runs/243-ss-<n>/`. Test line numbers are at the branch head.
 
 ## Runs
@@ -29,6 +30,12 @@ report records `modelTokens: 0`. Run folders are under each app's
 | 243-ss-14 | store-manager | the same break | 1 failed (N1), 1 passed |
 | 243-ss-15 | Admin | green and dependent flows: the whole suite | 78 passed (27 files) |
 | 243-ss-16 to -31 | store-manager | green and dependent flows, one seeded stack per file (see the list after this table) | every file passed |
+| 243-ss-32 | Admin | deliberate break: closing the details keeps `product=` | 1 failed (N1), 1 passed |
+| 243-ss-33 | store-manager | deliberate break: the details host no longer closes before an action | 1 failed (N1, refill step), 1 passed |
+| 243-ss-34 | store-manager | deliberate break: closing the details keeps `product=` | 1 failed (N1), 1 passed |
+| 243-ss-35, -36 | store-manager | dependent: `internal-messages`, split as `scripts/e2e-isolated.js` splits it (the revocation test alone in -36) | 1 passed, 1 passed |
+| 243-ss-37, -38 | store-manager | dependent: `returns`, `daily-log-returns` | 1 passed each |
+| 243-ss-40 | store-manager | dependent: the opt-in `treasury-cross-panel` (`E2E_TREASURY_CROSS_PANEL=true`), which opens a treasury notification | 1 passed |
 
 The store files and their results:
 
@@ -42,7 +49,21 @@ The store files and their results:
   `support-and-fulfillment` 1.
 
 The first dependent runs (243-ss-8 to -10) died in a network outage: the stack
-did not open within 2 minutes. They were replaced by 243-ss-15 to -31.
+did not open within 2 minutes. They were replaced by 243-ss-15 to -31. Run
+243-ss-39 started `treasury-cross-panel` without its opt-in variable and ran no
+test; 243-ss-40 replaced it.
+
+Other checks at the branch head:
+
+- `php artisan test`: 692 passed. `composer lint`: pass.
+- `npm run lint` in `Admin-panel` and `store-manager-dashboard`: 0 errors. There
+  are 3 warnings, all in files this lane did not touch (`Admin-panel` `Toast.jsx`
+  and both `MarketingScenePage.jsx`).
+- The changed `frontend/shared` files linted with the Admin config: clean.
+- `node --test tests/staff-navigation.test.mjs`: 9 passed. Across all of
+  `frontend/tests/*.test.mjs`, 36 passed and 1 failed:
+  `e2e-reverb-lifecycle.test.mjs` cannot load `frontend/node_modules/e2e`,
+  which is not installed in this worktree. This lane did not touch that test.
 
 ## Items
 
@@ -61,10 +82,15 @@ did not open within 2 minutes. They were replaced by 243-ss-15 to -31.
   - Both apps: a dead link showed no alert.
   - Second round (243-ss-11/-12): «نقل بضاعة» from a linked product left
     `?tab=transfers&product=10` (Admin `:183`) and `&product=11` (store `:238`).
+  - Closing the details, with its `onFilterChange` call removed, left
+    `?tab=warehouse&product=10` (243-ss-32, Admin `:169`) and
+    `?tab=inventory&product=11` (243-ss-34, store `:212`).
+  - The refill window, with the details host no longer closing before an
+    action, left `?tab=inventory&product=11` (243-ss-33, store `:229`).
   - 243-ss-13/-14 (break: a `product=` link does not open the details): the
     product dialog had `no node`, Admin `:165`, store `:209`.
 - **Fix commits:** `08ef4254`, `565bdd00`, `99deb6d9`.
-- **Green:** Laravel `php artisan test tests/Feature/System` 93 passed;
+- **Green:** `php artisan test` 692 passed;
   `node --test tests/staff-navigation.test.mjs` 9 passed; 243-ss-15, -16.
 - **What changed:**
   - The server now writes the routed form: `/admin/orders?tab=all-orders&order=`,
@@ -80,8 +106,9 @@ did not open within 2 minutes. They were replaced by 243-ss-15 to -31.
   - The details host closes before each action. The tab change used to rebuild
     the query from the same stale address and brought `product=` back; the hubs
     now drop it with the tab.
-  - The refill path already dropped it (243-ss-12 passed that step before any
-    fix). It stays in the test as a guard.
+  - The refill path already dropped it, because the host closes the details
+    first: 243-ss-12 passed that step before any fix. It was seen red by
+    removing that close (243-ss-33).
   - A link no page matches keeps the panel open with «تعذّر فتح هذا الإشعار:
     صفحته غير متاحة.».
   - The stored allocated-order link `/store/order-fulfillment-tasks` already
@@ -216,8 +243,12 @@ The tests were extended first. Run 243-ss-11/-12 showed each new step red:
 - the other steps on the shipped code.
 
 Then came the fixes `99deb6d9` and `290e1114` and the test commit `41ca73b1`.
-The linked-details opening had never been seen red because an earlier step
-failed first, so 243-ss-13/-14 broke it on purpose.
+Three N1 steps had never been seen red, because an earlier step failed first
+or the behaviour already worked:
+
+- the linked details opening (broken on purpose in 243-ss-13/-14);
+- closing the details (243-ss-32, -34);
+- the refill window (243-ss-33).
 
 ## Messages
 
@@ -235,7 +266,8 @@ The reasons:
 - For the reads, `apiErrorMessage`'s status copy (for example «حدث خطأ في
   الخادم، أعد المحاولة بعد قليل.» for a 500) would not say what failed.
 
-No server `message` is shown anywhere.
+No server `message` is shown anywhere. This departs from the brief's wording
+("use `apiErrorMessage`"), so it is listed as owner question 6.
 
 ## Owner questions
 
@@ -251,6 +283,9 @@ No server `message` is shown anywhere.
    published draft is saved only once.
 5. `frontend/tests/*.test.mjs` (including `staff-navigation.test.mjs`) runs in
    no CI job.
+6. The four header and toast messages are action-specific literals rather than
+   `apiErrorMessage` copy (see "Messages"). Keep them, or switch to the generic
+   status copy?
 
 ## Not verified
 
