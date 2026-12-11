@@ -65,7 +65,7 @@ function dedupeMessages(list) {
 const LINKED_LABELS = {
   order: ['طلب', 'Order'],
   return_request: ['طلب إرجاع', 'Return'],
-  special_order: ['طلب خاص', 'Special order'],
+  special_order: ['طلب مخصص', 'Custom order'],
   product_review: ['تقييمك للمنتج', 'Your review of'],
 };
 
@@ -682,10 +682,10 @@ export function ContactPage({ onNavigate }) {
                       </optgroup>
                     ) : null}
                     {linkables.special_orders.length > 0 ? (
-                      <optgroup label={english ? 'My Special Orders' : 'الطلبات الخاصة'}>
+                      <optgroup label={english ? 'My Custom Orders' : 'الطلبات المخصصة'}>
                         {linkables.special_orders.map((s) => (
                           <option key={`special_order:${s.id}`} value={`special_order:${s.id}`}>
-                            {english ? `Special order ${s.reference}` : `طلب خاص ${s.reference}`}
+                            {english ? `Custom order ${s.reference}` : `طلب مخصص ${s.reference}`}
                           </option>
                         ))}
                       </optgroup>

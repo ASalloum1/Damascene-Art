@@ -31,7 +31,7 @@ const AR = {
   resultEmpty: 'اختر صورة، اكتب وصفًا، ثم اضغط "توليد المشهد"',
   resultAlt: 'المشهد المُولَّد',
   download: 'تنزيل',
-  useForOrder: 'استخدم للطلب الخاص',
+  useForOrder: 'استخدم للطلب المخصص',
   historyRegion: 'سجل التوليدات',
   historyTitle: 'توليداتي السابقة',
   restore: 'استعادة هذه النتيجة',
