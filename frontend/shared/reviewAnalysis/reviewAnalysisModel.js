@@ -1,13 +1,15 @@
-// Review analysis (#238, decision #94 §3) for the admin and online-manager review screens:
-// how a review's stored analysis reads, which reviews need follow-up, and the emotion
-// filter. Nothing here names an emotion: the list comes from the server.
+// Review analysis (#122, decision #94 §3, ADR 0033) for the Admin's and the online
+// manager's review screens: how a review's stored analysis reads, which reviews need
+// follow-up, and the emotion filter. Nothing here names an emotion: the list comes from
+// the server.
 //
-// The data the screens expect (stand-in until #122 adds it to the review list response):
+// The review list response carries (docs/api.md, Admin reviews):
 //   list:   analysis: { service: 'available' | 'unavailable', emotions: [{ key, follow_up }] }
 //   review: analysis: { status: 'analysed', emotions: [{ key, probability }], model: { id, version }, analysed_at }
-//                   | { status: 'pending' }      (saved as pending_analysis; the analyser has not answered yet)
+//                   | { status: 'pending' }      (saved; the analyser has not answered yet)
 //                   | { status: 'no_text' }      (stars only, nothing to analyse)
 // `emotions` on a review holds the active emotions only, as stored; none means neutral.
+// While the service is down, stored results stay visible (owner's rule 3 on #122).
 
 import { localDigits } from '../reviewModeration/reviewModerationModel.js';
 import { NEUTRAL } from './emotionMap.js';
@@ -30,10 +32,9 @@ const COPY = {
     pendingHint: 'حُفظ التقييم ولم يصل تحليله بعد، فلا نتيجة له الآن.',
     pendingAll: (n) => `${n} بانتظار التحليل`,
     unavailable: 'التحليل غير متاح',
-    unavailableNotice: 'خدمة التحليل متوقفة الآن. التقييمات معروضة وتُدار كالمعتاد، وتُحلَّل حين تعود الخدمة.',
-    unavailableHint: 'خدمة التحليل متوقفة، فلا نتيجة تُعرض لهذا التقييم الآن.',
-    noText: 'بلا نص يُحلَّل',
-    noTextHint: 'نجوم بلا نص، فلا شيء يُحلَّل.',
+    unavailableNotice: 'خدمة التحليل متوقفة الآن. التقييمات معروضة وتُدار كالمعتاد، والنتائج المحفوظة باقية، والتقييمات الجديدة تُحلَّل حين تعود الخدمة.',
+    noText: 'تقييم بلا نص',
+    noTextHint: 'نجوم بلا نص، فلا شيء يُحلَّل، ولا يُستنتج شعور من النجوم.',
     neutral: 'محايد',
     neutralHint: 'لم يتجاوز أي شعور عتبته في هذا التقييم.',
     model: 'النموذج',
@@ -61,10 +62,9 @@ const COPY = {
     pendingHint: 'The review is saved and its analysis has not arrived yet, so there is no result.',
     pendingAll: (n) => `${n} awaiting analysis`,
     unavailable: 'Analysis unavailable',
-    unavailableNotice: 'The analysis service is down. Reviews stay readable and can be moderated as usual; they are analysed once it is back.',
-    unavailableHint: 'The analysis service is down, so no result shows for this review now.',
-    noText: 'No text to analyse',
-    noTextHint: 'Stars without text, so there is nothing to analyse.',
+    unavailableNotice: 'The analysis service is down. Reviews stay readable and can be moderated as usual, stored results stay, and new reviews are analysed once it is back.',
+    noText: 'Rating without text',
+    noTextHint: 'Stars without text, so there is nothing to analyse, and no emotion is read from the stars.',
     neutral: 'Neutral',
     neutralHint: 'No emotion passed its threshold in this review.',
     model: 'Model',
@@ -96,13 +96,14 @@ export function followUpKeys(catalog) {
 
 /**
  * How one review's analysis reads on screen:
- * `{ state: 'analysed' | 'pending' | 'unavailable' | 'no_text', emotions, neutral, followUp, model, analysedAt }`.
- * While the service is down nothing is shown as a result, stored or not.
+ * `{ state: 'analysed' | 'pending' | 'no_text', emotions, neutral, followUp, model, analysedAt }`.
+ * The service being down changes none of it: a stored result stays a result.
  */
 export function analysisView(review, catalog, followUp = followUpKeys(catalog)) {
-  if (catalog?.service === 'unavailable') return { state: 'unavailable', emotions: [], neutral: false, followUp: false };
   const analysis = review.analysis;
-  if (analysis?.status === 'no_text') return { state: 'no_text', emotions: [], neutral: false, followUp: false };
+  if (analysis?.status === 'no_text' || !String(review.text ?? '').trim()) {
+    return { state: 'no_text', emotions: [], neutral: false, followUp: false };
+  }
   if (analysis?.status !== 'analysed') return { state: 'pending', emotions: [], neutral: false, followUp: false };
   const emotions = (analysis.emotions ?? []).toSorted((a, b) => b.probability - a.probability);
   return {
@@ -117,7 +118,8 @@ export function analysisView(review, catalog, followUp = followUpKeys(catalog)) 
 
 /** The filter's options, in order: follow-up, the server's emotions, neutral, awaiting analysis. */
 export function emotionFilterKeys(catalog) {
-  return [FOLLOW_UP, ...catalogKeys(catalog), NEUTRAL, PENDING];
+  const emotions = catalogKeys(catalog).filter((key) => key !== NEUTRAL && key !== FOLLOW_UP && key !== PENDING);
+  return [FOLLOW_UP, ...emotions, NEUTRAL, PENDING];
 }
 
 export function matchesEmotionFilter(view, key) {
@@ -141,7 +143,7 @@ export function emotionCounts(views, catalog) {
   return { ...counts, analysed, total: views.length };
 }
 
-/** «٩١%» / «91%». */
-export function percent(probability, english) {
-  return localDigits(`${Math.round(probability * 100)}%`, english);
+/** «91%», in both languages. */
+export function percent(probability) {
+  return localDigits(`${Math.round(probability * 100)}%`);
 }

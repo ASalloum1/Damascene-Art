@@ -1,33 +1,42 @@
-// Layout A «داخل قائمة المراجعة» (#238): the analysis lives inside the approved #96 board,
-// where #96 left room for it. A strip above the board keeps product reviews and store
-// ratings apart and holds the follow-up switch and the emotion filter; each queue row
-// carries its emotions; the panel shows the analysis card before the decision.
+// Design A «داخل قائمة المراجعة», approved on #238 (d6b7cbe9) and finished in #122: the
+// analysis lives inside the #96 board, where #96 left room for it. A strip above the
+// board keeps product reviews and store ratings apart and holds the follow-up switch
+// and the emotion filter; each queue row carries its emotions; the panel shows the
+// analysis card before the decision.
 //
-// Filter rule: the emotion counts follow the queue's status filter, and the status
-// counts follow the emotion filter, so each count is what a click shows.
+// Filter rule (owner's rule 2 on #122): the review status and the emotion are
+// independent. A status alone shows every review in it, analysed or not; a status and
+// an emotion show only the reviews matching both. The emotion counts follow the queue's
+// status filter, and the status counts follow the emotion filter, so each count is
+// what a click shows. While the analysis service is down, stored results stay and the
+// filter keeps working on them (owner's rule 3).
 
 import { useMemo, useState } from 'react';
 import { ChevronDown, Flag, HeartPulse, Package, Store } from 'lucide-react';
-import ReviewModerationBoard from '../../reviewModeration/ReviewModerationBoard.jsx';
-import { localDigits, matchesQueueFilter } from '../../reviewModeration/reviewModerationModel.js';
-import { emotionLook, NEUTRAL } from '../emotionMap.js';
+import ReviewModerationBoard from '../reviewModeration/ReviewModerationBoard.jsx';
+import { localDigits, matchesQueueFilter } from '../reviewModeration/reviewModerationModel.js';
+import { emotionLook, NEUTRAL } from './emotionMap.js';
 import {
   analysisCopy, emotionCounts, emotionFilterKeys, FOLLOW_UP, matchesEmotionFilter, PENDING, REVIEW_SOURCES,
-} from '../reviewAnalysisModel.js';
+} from './reviewAnalysisModel.js';
 import {
   AnalysisDetails, AnalysisServiceNotice, AnalysisSignal, EmotionBadge, FollowUpMark,
-} from '../ReviewAnalysisParts.jsx';
-import { useReviewAnalysis } from '../useReviewAnalysis.js';
-import boardStyles from '../../reviewModeration/ReviewModerationBoard.module.css';
+} from './ReviewAnalysisParts.jsx';
+import { useReviewAnalysis } from './useReviewAnalysis.js';
+import boardStyles from '../reviewModeration/ReviewModerationBoard.module.css';
 import styles from './InlineAnalysis.module.css';
 
 const SOURCE_ICON = { product: Package, customer: Store };
 
-export default function InlineAnalysis({ status, reviews, catalog, english, ui, board }) {
-  const { renderSummary, ...boardProps } = board;
+/**
+ * The review screen with emotion analysis. `reviews` are the page's reviews after its own
+ * filters; `catalog` is the list response's `analysis`; `renderSummary(reviews)` draws the
+ * page figures for the kind shown; the rest goes to ReviewModerationBoard.
+ */
+export default function InlineAnalysis({ status, reviews, catalog, english, ui, renderSummary, ...boardProps }) {
   const copy = analysisCopy(english);
   const analysis = useReviewAnalysis(reviews, catalog);
-  const { viewOf, unavailable } = analysis;
+  const { viewOf } = analysis;
   const [source, setSource] = useState('product');
   const [emotion, setEmotion] = useState('');
   const [queueFilter, setQueueFilter] = useState('decide');
@@ -43,14 +52,13 @@ export default function InlineAnalysis({ status, reviews, catalog, english, ui, 
     [ofSource, queueFilter, viewOf, catalog],
   );
   const shown = useMemo(
-    () => (unavailable || !emotion ? ofSource : ofSource.filter((review) => matchesEmotionFilter(viewOf(review), emotion))),
-    [ofSource, emotion, viewOf, unavailable],
+    () => (emotion ? ofSource.filter((review) => matchesEmotionFilter(viewOf(review), emotion)) : ofSource),
+    [ofSource, emotion, viewOf],
   );
 
   const slots = {
     row: (review) => {
       const view = analysis.viewOf(review);
-      if (view.state === 'unavailable') return null;
       return (
         <span className={styles.rowSignals}>
           {view.followUp ? <FollowUpMark english={english} compact /> : null}
@@ -77,13 +85,13 @@ export default function InlineAnalysis({ status, reviews, catalog, english, ui, 
               <button key={key} type="button" className={styles.source} aria-pressed={source === key} onClick={() => setSource(key)}>
                 <Icon size={15} aria-hidden="true" />
                 {copy.source[key]}
-                {ready ? <span className={styles.sourceCount}>{localDigits(sourceCounts[key], english)}</span> : null}
+                {ready ? <span className={styles.sourceCount}>{localDigits(sourceCounts[key])}</span> : null}
               </button>
             );
           })}
         </div>
 
-        {ready && !analysis.unavailable ? (
+        {ready ? (
           <div className={styles.emotionTools}>
             <button
               type="button"
@@ -93,7 +101,7 @@ export default function InlineAnalysis({ status, reviews, catalog, english, ui, 
             >
               <Flag size={14} strokeWidth={2.4} aria-hidden="true" />
               {copy.followUp}
-              <span className={styles.toggleCount}>{localDigits(counts[FOLLOW_UP], english)}</span>
+              <span className={styles.toggleCount}>{localDigits(counts[FOLLOW_UP])}</span>
             </button>
             <label className={styles.select}>
               <HeartPulse size={15} aria-hidden="true" className={styles.selectIcon} />
@@ -102,7 +110,7 @@ export default function InlineAnalysis({ status, reviews, catalog, english, ui, 
                 <option value="">{copy.allEmotions}</option>
                 {emotionFilterKeys(catalog).filter((key) => key !== FOLLOW_UP).map((key) => (
                   <option key={key} value={key}>
-                    {key === PENDING ? copy.pending : emotionLook(key, english).label} ({localDigits(counts[key], english)})
+                    {key === PENDING ? copy.pending : emotionLook(key, english).label} ({localDigits(counts[key])})
                   </option>
                 ))}
               </select>

@@ -1,4 +1,5 @@
-// Each review's analysis view, computed once per list (#238).
+// Each review's analysis view, computed once per list (#122). A list without the
+// catalogue, or one whose service is not available, reads as the analysis being down.
 
 import { useCallback, useMemo } from 'react';
 import { reviewKey } from '../reviewModeration/reviewModerationModel.js';
@@ -14,5 +15,5 @@ export function useReviewAnalysis(reviews, catalog) {
     (review) => views.get(reviewKey(review)) ?? analysisView(review, catalog, followUp),
     [views, catalog, followUp],
   );
-  return { followUp, viewOf, unavailable: catalog?.service === 'unavailable' };
+  return { followUp, viewOf, unavailable: catalog?.service !== 'available' };
 }

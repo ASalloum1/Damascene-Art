@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -6,38 +6,30 @@ import InputField from '../components/ui/InputField.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useToast } from '../components/ui/toastContext.js';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { toArabicNum } from '../utils/formatters.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
-import ReviewModerationBoard from '../../../shared/reviewModeration/ReviewModerationBoard.jsx';
 import ReviewEmailReplyModal from '../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
 import { ReviewSummaryStrip } from '../../../shared/reviewModeration/ReviewModerationParts.jsx';
 import ReviewsPageHeader from '../../../shared/reviewModeration/ReviewsPageHeader.jsx';
+import InlineAnalysis from '../../../shared/reviewAnalysis/InlineAnalysis.jsx';
 import '../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsPage.module.css';
 
 const MODERATION_UI = { Button, Badge, Modal, TextArea, EmptyState, InputField };
 
-// #238 prototype: `?variant=` shows the review analysis layouts on stand-in data, on the
-// dev server only. #122 replaces this with the chosen layout and removes the stand-in.
-const ReviewAnalysisPrototype = import.meta.env.DEV
-  ? lazy(() => import('../prototype/reviewAnalysisStandIn.jsx'))
-  : null;
-
-export function ReviewsPage({ onNavigate, navigationOptions, onFilterChange }) {
+export function ReviewsPage({ onNavigate }) {
   const { showToast } = useToast();
   const { request } = useStoreManager();
-  const { user } = useAuth();
   const reviewsResource = useStoreResource('reviews');
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
-  const localNum = (value) => (english ? String(value) : toArabicNum(value));
   const serverReviews = reviewsResource.data?.reviews;
   const rules = reviewsResource.data?.rules;
+  // Only the online manager reaches this page (STORE_ROUTES), and only staff lists carry the analysis (#94).
+  const analysisCatalog = reviewsResource.data?.analysis ?? null;
 
   // Saved changes replace their review until the next server load brings the list back.
   const [local, setLocal] = useState({ base: null, updates: {} });
@@ -64,7 +56,6 @@ export function ReviewsPage({ onNavigate, navigationOptions, onFilterChange }) {
     onNavigate?.('messages', { tab: 'support', conversationId: review.support_conversation.id });
   }, [onNavigate]);
 
-  const summary = useMemo(() => reviewSummary(reviews), [reviews]);
   // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
   const attention = useMemo(() => reviews.filter((review) => matchesQueueFilter(review, 'decide')).length, [reviews]);
   // A list without its rules (the reply limits, the auto-publish days) cannot be moderated.
@@ -77,11 +68,11 @@ export function ReviewsPage({ onNavigate, navigationOptions, onFilterChange }) {
     (review, body) => request('replyToReview', review.source, review.id, body),
     [request],
   );
-  // Only the online manager sees review analysis (#94); the route already keeps the
-  // physical store manager out of this page.
-  const prototypeQuery = ReviewAnalysisPrototype && user?.role === 'online-manager' && navigationOptions?.variant
-    ? navigationOptions
-    : null;
+  // Each kind of review gets its own figures (design A); the star distribution is the Admin's only.
+  const renderSummary = useCallback(
+    (list) => <ReviewSummaryStrip summary={reviewSummary(list)} english={english} showDistribution={false} />,
+    [english],
+  );
 
   const replySubjectFor = (review) => (english
     ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
@@ -95,45 +86,25 @@ export function ReviewsPage({ onNavigate, navigationOptions, onFilterChange }) {
         title={t('التقييمات والمراجعات', 'Reviews & Ratings')}
         subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
-          ? t(`${localNum(attention)} تنتظر قراراً`, `${localNum(attention)} need a decision`)
+          ? t(`${attention} تنتظر قراراً`, `${attention} need a decision`)
           : ''}
       />
 
-      {prototypeQuery ? (
-        <Suspense fallback={null}>
-          <ReviewAnalysisPrototype
-            query={prototypeQuery}
-            onQueryChange={onFilterChange}
-            status={listStatus}
-            onRetry={reviewsResource.refresh}
-            reviews={reviews}
-            showDistribution={false}
-            rules={rules}
-            api={api}
-            ui={MODERATION_UI}
-            english={english}
-            notify={showToast}
-            onUpdated={onUpdated}
-            onEmailReply={setReplyTarget}
-            onOpenConversation={onOpenConversation}
-          />
-        </Suspense>
-      ) : (
-        <ReviewModerationBoard
-          status={listStatus}
-          onRetry={reviewsResource.refresh}
-          reviews={reviews}
-          rules={rules}
-          api={api}
-          ui={MODERATION_UI}
-          english={english}
-          notify={showToast}
-          onUpdated={onUpdated}
-          onEmailReply={setReplyTarget}
-          onOpenConversation={onOpenConversation}
-          summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution={false} />}
-        />
-      )}
+      <InlineAnalysis
+        status={listStatus}
+        onRetry={reviewsResource.refresh}
+        reviews={reviews}
+        catalog={analysisCatalog}
+        rules={rules}
+        api={api}
+        ui={MODERATION_UI}
+        english={english}
+        notify={showToast}
+        onUpdated={onUpdated}
+        onEmailReply={setReplyTarget}
+        onOpenConversation={onOpenConversation}
+        renderSummary={renderSummary}
+      />
 
       <ReviewEmailReplyModal
         review={replyTarget}

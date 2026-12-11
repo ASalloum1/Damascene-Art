@@ -1,15 +1,14 @@
 /* Review analysis parts (#238). Colours come from the review screens' theme
    (reviewModerationTheme.css), so light and dark both hold. An emotion's tone sets
-   --ra-ink (text, icon, bar) and --ra-tint (background) on the parts that carry it;
-   a layout adds `tone` to its own toned elements. */
+   --ra-ink (text, icon, bar) and --ra-tint (background) on the parts that carry it. */
 
-:is(.emotion, .probabilityRow, .tone)[data-tone='danger'] { --ra-ink: var(--rm-danger-text); --ra-tint: var(--color-red-bg); }
-:is(.emotion, .probabilityRow, .tone)[data-tone='warning'] { --ra-ink: var(--rm-warning-text); --ra-tint: var(--color-orange-bg); }
-:is(.emotion, .probabilityRow, .tone)[data-tone='info'] { --ra-ink: var(--rm-info-text); --ra-tint: var(--color-blue-bg); }
-:is(.emotion, .probabilityRow, .tone)[data-tone='success'] { --ra-ink: var(--rm-success-text); --ra-tint: var(--color-green-bg); }
-:is(.emotion, .probabilityRow, .tone)[data-tone='purple'] { --ra-ink: color-mix(in oklab, var(--color-purple) 50%, var(--color-text-primary)); --ra-tint: var(--color-purple-bg); }
-:is(.emotion, .probabilityRow, .tone)[data-tone='gold'] { --ra-ink: color-mix(in oklab, var(--color-gold-dark) 70%, var(--color-text-primary)); --ra-tint: var(--color-gold-bg); }
-:is(.emotion, .probabilityRow, .tone)[data-tone='neutral'] { --ra-ink: var(--rm-neutral-text); --ra-tint: var(--rm-surface-sunk); }
+:is(.emotion, .probabilityRow)[data-tone='danger'] { --ra-ink: var(--rm-danger-text); --ra-tint: var(--color-red-bg); }
+:is(.emotion, .probabilityRow)[data-tone='warning'] { --ra-ink: var(--rm-warning-text); --ra-tint: var(--color-orange-bg); }
+:is(.emotion, .probabilityRow)[data-tone='info'] { --ra-ink: var(--rm-info-text); --ra-tint: var(--color-blue-bg); }
+:is(.emotion, .probabilityRow)[data-tone='success'] { --ra-ink: var(--rm-success-text); --ra-tint: var(--color-green-bg); }
+:is(.emotion, .probabilityRow)[data-tone='purple'] { --ra-ink: color-mix(in oklab, var(--color-purple) 50%, var(--color-text-primary)); --ra-tint: var(--color-purple-bg); }
+:is(.emotion, .probabilityRow)[data-tone='gold'] { --ra-ink: color-mix(in oklab, var(--color-gold-dark) 70%, var(--color-text-primary)); --ra-tint: var(--color-gold-bg); }
+:is(.emotion, .probabilityRow)[data-tone='neutral'] { --ra-ink: var(--rm-neutral-text); --ra-tint: var(--rm-surface-sunk); }
 
 .emotion {
   display: inline-flex;

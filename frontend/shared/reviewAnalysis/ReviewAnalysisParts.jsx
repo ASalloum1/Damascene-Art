@@ -1,4 +1,4 @@
-// Parts of the review analysis (#238) shared by its layouts: the emotion badge, a review's
+// Parts of the review analysis (#238's design A, #122): the emotion badge, a review's
 // signal in a queue row, the per-emotion probabilities, the analysis details for every
 // state, and the service notice. Every emotion's look comes from emotionMap.js.
 
@@ -16,7 +16,7 @@ export function EmotionBadge({ emotion, probability, english, followUp = false, 
     <span className={styles.emotion} data-tone={look.tone} data-size={size} data-follow-up={followUp ? 'true' : undefined} data-unknown={look.known ? undefined : 'true'}>
       <Icon size={size === 'md' ? 14 : 12} strokeWidth={2.2} aria-hidden="true" />
       <span dir="auto">{look.label}</span>
-      {probability === undefined ? null : <span className={styles.emotionPct}>{percent(probability, english)}</span>}
+      {probability === undefined ? null : <span className={styles.emotionPct}>{percent(probability)}</span>}
     </span>
   );
 }
@@ -32,7 +32,7 @@ export function FollowUpMark({ english, compact = false }) {
   );
 }
 
-/** A quiet chip for a review with no result: awaiting analysis, or stars without text. */
+/** A quiet chip for a review with no result: awaiting analysis, or a rating without text. */
 export function AnalysisStateChip({ state, english }) {
   const copy = analysisCopy(english);
   if (state === 'pending') {
@@ -41,19 +41,12 @@ export function AnalysisStateChip({ state, english }) {
   if (state === 'no_text') {
     return <span className={styles.stateChip} title={copy.noTextHint}><CircleSlash size={12} aria-hidden="true" />{copy.noText}</span>;
   }
-  if (state === 'unavailable') {
-    return <span className={styles.stateChip} title={copy.unavailableHint}><CloudOff size={12} aria-hidden="true" />{copy.unavailable}</span>;
-  }
   return null;
 }
 
-/**
- * A review's analysis at a glance: its strongest emotions (`max`, then «+n»), neutral,
- * or the state chip. `showUnavailable` is off where the page notice already says it.
- */
-export function AnalysisSignal({ view, english, followUpKeys, max = 2, withPercent = false, showUnavailable = false }) {
+/** A review's analysis at a glance: its strongest emotions (`max`, then «+n»), neutral, or the state chip. */
+export function AnalysisSignal({ view, english, followUpKeys, max = 2, withPercent = false }) {
   const copy = analysisCopy(english);
-  if (view.state === 'unavailable' && !showUnavailable) return null;
   if (view.state !== 'analysed') return <AnalysisStateChip state={view.state} english={english} />;
   if (view.neutral) return <EmotionBadge emotion={NEUTRAL} english={english} />;
   const shown = view.emotions.slice(0, max);
@@ -69,7 +62,7 @@ export function AnalysisSignal({ view, english, followUpKeys, max = 2, withPerce
           english={english}
         />
       ))}
-      {rest > 0 ? <span className={styles.more}>{localDigits(copy.more(rest), english)}</span> : null}
+      {rest > 0 ? <span className={styles.more}>{localDigits(copy.more(rest))}</span> : null}
     </>
   );
 }
@@ -98,7 +91,7 @@ export function ProbabilityList({ view, english, followUpKeys }) {
             <dd className={styles.probabilityBar} aria-hidden="true">
               <span style={{ inlineSize: `${Math.round(emotion.probability * 100)}%` }} />
             </dd>
-            <dd className={styles.probabilityValue}>{percent(emotion.probability, english)}</dd>
+            <dd className={styles.probabilityValue}>{percent(emotion.probability)}</dd>
           </div>
         );
       })}
@@ -129,7 +122,6 @@ export function AnalysisDetails({ view, english, followUpKeys }) {
   const copy = analysisCopy(english);
   if (view.state === 'pending') return <p className={styles.hint}><Hourglass size={14} aria-hidden="true" />{copy.pendingHint}</p>;
   if (view.state === 'no_text') return <p className={styles.hint}><CircleSlash size={14} aria-hidden="true" />{copy.noTextHint}</p>;
-  if (view.state === 'unavailable') return <p className={styles.hint}><CloudOff size={14} aria-hidden="true" />{copy.unavailableHint}</p>;
   return (
     <>
       {view.followUp ? <FollowUpMark english={english} /> : null}

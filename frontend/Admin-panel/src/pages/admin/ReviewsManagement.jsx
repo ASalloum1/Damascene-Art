@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -16,14 +16,13 @@ import {
   saveReviewPublicReply,
   updateReviewStatus,
 } from '../../api/adminApi.js';
-import { toArabicNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../../shared/reviewModeration/reviewModerationApi.js';
-import ReviewModerationBoard from '../../../../shared/reviewModeration/ReviewModerationBoard.jsx';
 import ReviewEmailReplyModal from '../../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
 import { ReviewSummaryStrip } from '../../../../shared/reviewModeration/ReviewModerationParts.jsx';
 import ReviewsPageHeader from '../../../../shared/reviewModeration/ReviewsPageHeader.jsx';
+import InlineAnalysis from '../../../../shared/reviewAnalysis/InlineAnalysis.jsx';
 import '../../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsManagement.module.css';
 
@@ -38,24 +37,18 @@ const MODERATION_API = createReviewModerationApi({
 
 const sendEmailReply = (review, body) => replyToReview(review.source, review.id, body);
 
-// #238 prototype: `?variant=` shows the review analysis layouts on stand-in data, on the
-// dev server only. #122 replaces this with the chosen layout and removes the stand-in.
-const ReviewAnalysisPrototype = import.meta.env.DEV
-  ? lazy(() => import('../../prototype/reviewAnalysisStandIn.jsx'))
-  : null;
-
 const RATING_VALUES = ['5', '4', '3', '2', '1'];
-const ARABIC_RATING_LABELS = { 5: '٥ نجوم', 4: '٤ نجوم', 3: '٣ نجوم', 2: '٢ نجوم', 1: '١ نجمة' };
+const ARABIC_RATING_LABELS = { 5: '5 نجوم', 4: '4 نجوم', 3: '3 نجوم', 2: '2 نجوم', 1: '1 نجمة' };
 
-export default function ReviewsManagementPage({ onNavigate, navigationOptions, onFilterChange }) {
+export default function ReviewsManagementPage({ onNavigate }) {
   const { showToast } = useToast();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
-  const localNum = (value) => (english ? String(value) : toArabicNum(value));
 
   const [reviews, setReviews]     = useState([]);
   const [rules, setRules]         = useState(null);
+  const [analysisCatalog, setAnalysisCatalog] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -73,6 +66,7 @@ export default function ReviewsManagementPage({ onNavigate, navigationOptions, o
         if (!data?.rules) throw new Error('The review list came back without its rules.');
         setReviews(data.reviews || []);
         setRules(data.rules);
+        setAnalysisCatalog(data.analysis ?? null);
         setLoadError(null);
       })
       .catch((error) => {
@@ -122,7 +116,6 @@ export default function ReviewsManagementPage({ onNavigate, navigationOptions, o
   }, [search, storeFilter, ratingFilter]);
   const filtered = useMemo(() => reviews.filter(matchesFilters), [reviews, matchesFilters]);
 
-  const summary = useMemo(() => reviewSummary(reviews), [reviews]);
   // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
   const attention = useMemo(() => reviews.filter((review) => matchesQueueFilter(review, 'decide')).length, [reviews]);
 
@@ -155,7 +148,11 @@ export default function ReviewsManagementPage({ onNavigate, navigationOptions, o
       />
     </>
   );
-  const prototypeQuery = ReviewAnalysisPrototype && navigationOptions?.variant ? navigationOptions : null;
+  // Each kind of review gets its own figures (design A).
+  const renderSummary = useCallback(
+    (list) => <ReviewSummaryStrip summary={reviewSummary(list)} english={english} showDistribution />,
+    [english],
+  );
 
   const replySubjectFor = (review) => (english
     ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
@@ -167,48 +164,26 @@ export default function ReviewsManagementPage({ onNavigate, navigationOptions, o
         title={t('إدارة التقييمات', 'Review management')}
         subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
-          ? t(`${localNum(attention)} تنتظر قراراً`, `${localNum(attention)} need a decision`)
+          ? t(`${attention} تنتظر قراراً`, `${attention} need a decision`)
           : ''}
       />
 
-      {prototypeQuery ? (
-        <Suspense fallback={null}>
-          <ReviewAnalysisPrototype
-            query={prototypeQuery}
-            onQueryChange={onFilterChange}
-            status={listStatus}
-            onRetry={reload}
-            reviews={reviews}
-            hostFilter={matchesFilters}
-            showDistribution
-            rules={rules}
-            api={MODERATION_API}
-            ui={MODERATION_UI}
-            english={english}
-            notify={showToast}
-            onUpdated={onUpdated}
-            onEmailReply={setReplyReview}
-            onOpenConversation={onOpenConversation}
-            filters={filters}
-          />
-        </Suspense>
-      ) : (
-        <ReviewModerationBoard
-          status={listStatus}
-          onRetry={reload}
-          reviews={filtered}
-          rules={rules}
-          api={MODERATION_API}
-          ui={MODERATION_UI}
-          english={english}
-          notify={showToast}
-          onUpdated={onUpdated}
-          onEmailReply={setReplyReview}
-          onOpenConversation={onOpenConversation}
-          summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution />}
-          filters={filters}
-        />
-      )}
+      <InlineAnalysis
+        status={listStatus}
+        onRetry={reload}
+        reviews={filtered}
+        catalog={analysisCatalog}
+        rules={rules}
+        api={MODERATION_API}
+        ui={MODERATION_UI}
+        english={english}
+        notify={showToast}
+        onUpdated={onUpdated}
+        onEmailReply={setReplyReview}
+        onOpenConversation={onOpenConversation}
+        renderSummary={renderSummary}
+        filters={filters}
+      />
 
       <ReviewEmailReplyModal
         review={replyReview}
