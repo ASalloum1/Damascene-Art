@@ -1,0 +1,80 @@
+.progress {
+  --dot: 14px;
+  --line: 2px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.large {
+  --dot: 28px;
+  --line: 3px;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+/* The line to the previous step, drawn from this step's dot towards the start side. */
+.step + .step::before {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--dot) / 2 - var(--line) / 2);
+  inset-inline-end: calc(50% + var(--dot) / 2 + 4px);
+  inline-size: calc(100% - var(--dot) - 8px);
+  block-size: var(--line);
+  border-radius: var(--radius-full);
+  background: var(--color-cream-deep);
+}
+
+.step[data-state='done']::before,
+.step[data-state='current']::before {
+  background: var(--color-gold);
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  inline-size: var(--dot);
+  block-size: var(--dot);
+  border: var(--line) solid var(--color-cream-deep);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  color: var(--color-navy-deep);
+}
+
+.step[data-state='done'] .dot {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+}
+
+.step[data-state='current'] .dot {
+  border-color: var(--color-gold);
+  background: var(--color-gold-alpha-25);
+  box-shadow: 0 0 0 4px var(--color-gold-alpha-12);
+}
+
+.label {
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  color: var(--color-stone);
+}
+
+.large .label {
+  font-size: var(--font-size-sm);
+}
+
+.step[aria-current='step'] .label {
+  color: var(--color-navy);
+  font-weight: var(--font-weight-bold);
+}
+
+.step[data-state='done'] .label {
+  color: var(--color-navy-light);
+}

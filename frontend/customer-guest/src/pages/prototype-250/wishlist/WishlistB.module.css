@@ -1,0 +1,233 @@
+.page {
+  max-width: 1040px;
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-6) var(--space-16);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-block-end: var(--space-8);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: var(--space-2) 0 0;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+.alert {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.panel {
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.loading {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) minmax(120px, auto) auto;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  transition: opacity var(--transition-base);
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--color-cream-mid);
+}
+
+.row[data-removing] {
+  opacity: 0.5;
+}
+
+.thumbButton {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+
+.thumb {
+  display: block;
+  inline-size: 104px;
+  block-size: 104px;
+  border-radius: var(--radius-md);
+  background: var(--color-cream-dark);
+  object-fit: cover;
+}
+
+.info {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.nameLink {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-navy);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nameLink:hover {
+  color: var(--color-gold-dark);
+}
+
+.category {
+  margin: 0;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+.stock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  color: var(--color-success);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.stock[data-in-stock='false'] {
+  color: var(--color-stone);
+}
+
+.stockDot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.price {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.oldPrice {
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-stone-mid);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.remove:hover:not(:disabled) {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.remove:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Phone: photo and text side by side, price and actions on their own lines. */
+@media (max-width: 720px) {
+  .page {
+    padding: var(--space-8) var(--space-4) var(--space-12);
+  }
+
+  .row {
+    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-areas:
+      'thumb info'
+      'thumb price'
+      'actions actions';
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .thumbButton { grid-area: thumb; align-self: start; }
+  .thumb { inline-size: 84px; block-size: 84px; }
+  .info { grid-area: info; }
+  .price { grid-area: price; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; }
+  .actions { grid-area: actions; justify-content: space-between; }
+  .actions > :first-child { flex: 1; }
+}
+
+/* The shared EmptyState draws its icon in cream, which disappears on white and on dark. */
+.empty svg {
+  color: var(--color-gold);
+}
