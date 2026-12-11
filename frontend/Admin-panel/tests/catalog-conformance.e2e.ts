@@ -144,6 +144,15 @@ test('the English label windows mirror the reference layout and the dark catalog
   })).toEqual(['Decrease label count', 'Increase label count', 'A4']);
   expect(isDarkChip(await codeChipColour(browser))).toBe(false);
   await batch.getByRole('button', 'Close').tap();
+
+  // The English details window names every stock location in English (Central Warehouse, Online Store).
+  await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
+  await row.getByRole('button', /^Mosaic Mirror/).tap();
+  const details = screen.getByRole('dialog', 'Mosaic Mirror');
+  await expect(details).toContainText('Stock by Store');
+  await expect(details).toContainText('Online Store');
+  expect(await browser.evaluate(() => /[\u0600-\u06FF]/.test(document.querySelector('[role="dialog"]')?.textContent ?? ''))).toBe(false);
+  await browser.keyboard.press('Escape');
 });
 
 test('a multi-photo product shows its photo count in the table and the grid', { session: 'admin' }, async ({ app, browser, screen }) => {
