@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import type { App, Screen } from 'e2e';
+import { next, pickProduct, requestLine, stepHeading } from './support/customOrderForm.ts';
 
 // «توليداتي السابقة» (#231): the scene editor shows the customer's last 3 saved generations,
 // read from the backend. Generations run through the real backend route and the e2e stack's
@@ -157,7 +158,7 @@ test('a previous generation chosen after a reload continues to a custom order an
     marks.push({ path: new URL(route.request.url).pathname, status: response.status, body });
     await route.fulfill({ status: response.status, json: body });
   });
-  await main.getByRole('button', 'استخدم للطلب الخاص').tap();
+  await main.getByRole('button', 'استخدم للطلب المخصص').tap();
   await expect.poll(() => marks.length).toBe(1);
   expect(marks[0]).toEqual({
     path: `/api/customers/scene/customer-edit/${older.id}/used-in-order`,
@@ -166,8 +167,12 @@ test('a previous generation chosen after a reload continues to a custom order an
   });
 
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
+  // #258: the stepped form opens on its product step. Line 1's description is the chosen
+  // generation's own prompt, not the editor's empty field; its photo waits on the next step.
+  await expect(stepHeading(main, 'المنتج')).toBeVisible({ timeout: 10_000 });
+  await expect(requestLine(main, 1).getByLabel('صِف ما تحتاجه')).toHaveValue(older.prompt);
+  await pickProduct(screen, main, 1, 'أخرى');
+  await next(main, 'الميزانية والصورة');
   await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('button', `تم اختيار: ${older.path.split('/').pop()}`)).toBeVisible();
-  // The description is the chosen generation's own prompt, not the editor's empty field.
-  await expect(main.getByLabel('وصف القطعة المطلوبة')).toHaveValue(older.prompt);
+  await expect(main.getByText(`تم اختيار: ${older.path.split('/').pop()}`)).toBeVisible();
 });
