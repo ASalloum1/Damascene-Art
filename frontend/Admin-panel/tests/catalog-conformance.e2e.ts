@@ -39,6 +39,17 @@ const isDark = (colour: string) => {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.35;
 };
 
+/** The text colour of the open dialog's first QR code chip (`QR-…`). */
+function codeChipColour(browser) {
+  return browser.evaluate(() => {
+    const chip = [...document.querySelectorAll('[role="dialog"] bdi')].find((node) => node.textContent?.startsWith('QR-'));
+    return chip ? getComputedStyle(chip).color : 'missing';
+  });
+}
+
+/** A missing chip counts as dark, so the check cannot pass without one. */
+const isDarkChip = (colour: string) => colour === 'missing' || isDark(colour);
+
 test('an admin prints one product\'s QR labels from the row menu and from the details window', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'single-qr');
   await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
@@ -100,6 +111,8 @@ test('the English label windows mirror the reference layout and the dark catalog
     return quantity.getBoundingClientRect().left < format.getBoundingClientRect().left
       && print.getBoundingClientRect().left < download.getBoundingClientRect().left ? 'reference' : 'mirrored';
   })).toBe('reference');
+  // Dark (#86 §5): the QR code chip keeps light gold text on the dark window, as in the reference.
+  expect(isDarkChip(await codeChipColour(browser))).toBe(false);
   await single.getByRole('button', 'Close').tap();
 
   await main.getByLabel('Search name or QR...').fill('');
@@ -129,6 +142,7 @@ test('the English label windows mirror the reference layout and the dark catalog
       .map((button) => button.textContent?.trim());
     return [buttons[0]?.getAttribute('aria-label'), buttons.at(-1)?.getAttribute('aria-label'), pills[0]];
   })).toEqual(['Decrease label count', 'Increase label count', 'A4']);
+  expect(isDarkChip(await codeChipColour(browser))).toBe(false);
   await batch.getByRole('button', 'Close').tap();
 });
 

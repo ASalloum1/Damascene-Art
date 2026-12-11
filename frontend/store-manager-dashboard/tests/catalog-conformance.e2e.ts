@@ -43,6 +43,19 @@ const isDark = (colour: string) => {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.35;
 };
 
+/** The open dialog's header: the reference puts the title at the start and the close button at the end. */
+function headerLayout(browser) {
+  return browser.evaluate(() => {
+    const title = document.querySelector('[role="dialog"] h2');
+    const close = title?.parentElement?.querySelector('button');
+    if (!title || !close) return 'missing';
+    const start = document.querySelector('[role="dialog"]')?.getAttribute('dir') === 'rtl'
+      ? title.getBoundingClientRect().right > close.getBoundingClientRect().right
+      : title.getBoundingClientRect().left < close.getBoundingClientRect().left;
+    return start ? 'reference' : 'mirrored';
+  });
+}
+
 test('the branch\'s English label windows mirror the reference layout and the dark table header stays dark', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = await openCatalog({ app, browser, screen }, 'en', 'dark');
 
@@ -68,6 +81,7 @@ test('the branch\'s English label windows mirror the reference layout and the da
     return quantity.getBoundingClientRect().left < format.getBoundingClientRect().left
       && print.getBoundingClientRect().left < download.getBoundingClientRect().left ? 'reference' : 'mirrored';
   })).toBe('reference');
+  expect(await headerLayout(browser)).toBe('reference');
   await single.getByRole('button', 'Close').tap();
 
   await main.getByRole('button', 'Select QR label for Mosaic Mirror').tap();
@@ -97,6 +111,7 @@ test('the branch\'s English label windows mirror the reference layout and the da
       .map((button) => button.textContent?.trim());
     return [buttons[0]?.getAttribute('aria-label'), buttons.at(-1)?.getAttribute('aria-label'), pills[0]];
   })).toEqual(['Decrease label count', 'Increase label count', 'A4']);
+  expect(await headerLayout(browser)).toBe('reference');
   await batch.getByRole('button', 'Close').tap();
 });
 
