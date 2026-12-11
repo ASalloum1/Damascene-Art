@@ -111,10 +111,10 @@ async function shoot(page: Page, file: string, popup: boolean) {
     await page.setViewportSize({ width: vp.width, height });
     await page.waitForTimeout(250);
     more = await page.evaluate((onlyDialog) => {
-      const scope = onlyDialog ? document.querySelector('[role="dialog"]') : document.body;
-      if (!scope) return 0;
+      // Every scroll container counts: the first [role="dialog"] in the DOM is not always the popup.
+      void onlyDialog;
       let most = document.documentElement.scrollHeight - window.innerHeight;
-      for (const el of [scope, ...scope.querySelectorAll('*')] as HTMLElement[]) {
+      for (const el of [document.body, ...document.body.querySelectorAll('*')] as HTMLElement[]) {
         if (!/(auto|scroll)/.test(getComputedStyle(el).overflowY)) continue;
         most = Math.max(most, el.scrollHeight - el.clientHeight);
       }
@@ -156,14 +156,23 @@ function refUrl(role: Role, cell: ReturnType<typeof cellSpec>, empty: boolean) {
 // admin deposit, store funding and a full withdrawal; online pays a branch; branch counts cash
 // with a difference. Each step is logged to prepare.log; a failed step leaves the rest running.
 const prepLog: string[] = [];
+let stepPage: Page | null = null;
 async function step(name: string, fn: () => Promise<void>) {
-  try { await fn(); prepLog.push(`ok   ${name}`); } catch (error) { prepLog.push(`FAIL ${name}: ${String(error).split('\n')[0]}`); }
+  try {
+    await fn();
+    prepLog.push(`ok   ${name}`);
+  } catch (error) {
+    // Keep Playwright's call log (what the click waited for) and the screen at the failure.
+    prepLog.push(`FAIL ${name}: ${String(error).split('\n').slice(0, 14).join('\n     ')}`);
+    await stepPage?.screenshot({ path: `${OUT}/prepare-fail-${name.replace(/[^a-z0-9]+/gi, '-')}.png` }).catch(() => {});
+  }
 }
 
 async function prepare(chrome: Browser, origin: string, storage: string, role: Role) {
   const ctx = await chrome.newContext({ viewport: { width: 1440, height: 900 }, storageState: JSON.parse(storage) });
   await ctx.addInitScript(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
   const page = await ctx.newPage();
+  stepPage = page;
   await page.goto(`${origin}${ACCOUNTS[role].home}`);
   await page.locator('[data-testid="daily-workbench"]').waitFor({ timeout: 20_000 });
   await settle(page);
@@ -371,6 +380,8 @@ test('capture #165 home pairs', { timeout: 1_800_000 }, async ({ app, browser, s
       for (const role of ['admin', 'online', 'branch'] as Role[]) if (sessions.has(role)) await prepare(chrome, origin, sessions.get(role)!, role);
       if (sessions.has('admin')) await crossCheck(chrome, origin, sessions.get('admin')!);
       writeFileSync(`${OUT}/prepare.log`, prepLog.join('\n') + '\n');
+      // Captures from a half-prepared day are not the state the pairs claim: stop here.
+      expect(prepLog.filter((line) => line.startsWith('FAIL')), 'every preparation step succeeds (see prepare.log)').toEqual([]);
     }
     for (const role of ROLES as Role[]) await captureRole(chrome, origin, sessions.get(role)!, role);
   } finally {
