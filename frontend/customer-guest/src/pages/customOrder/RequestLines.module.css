@@ -279,4 +279,6 @@
 
 @media (max-width: 520px) {
   .lineGrid { grid-template-columns: 1fr; }
+  /* Stacked, the rows have no gap of their own: the quantity field keeps the line's gap. */
+  .field + .field { margin-block-start: var(--space-3); }
 }

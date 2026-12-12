@@ -27,6 +27,7 @@ async function lineBoxes(browser) {
     return {
       product: rect(line.querySelector('[class*="productButton"]')),
       stepper: rect(stepper),
+      quantityLabel: rect(line.querySelector(`label[for="${input.id}"]`)),
       // How far each part's middle is from the quantity box's middle.
       parts: [...stepper.querySelectorAll('button svg'), input].map((el) => Math.round((middle(el) - stepperMiddle) * 100) / 100),
     };
@@ -58,6 +59,8 @@ for (const form of FORMS) {
     const phone = await lineBoxes(browser);
     console.log(`${form.name}, phone:`, JSON.stringify(phone));
     expect(phone.stepper.top).toBeGreaterThan(phone.product.bottom);
+    // Stacked, the quantity field keeps the line's gap (--space-3, 12px) below the product box.
+    expect(phone.quantityLabel.top - phone.product.bottom).toBeGreaterThanOrEqual(11.5);
     expect(phone.stepper.height).toBeLessThanOrEqual(44);
   });
 }
