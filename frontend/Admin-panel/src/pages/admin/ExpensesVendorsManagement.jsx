@@ -261,7 +261,7 @@ export default function ExpensesVendorsManagement() {
 
         {section === 'treasury' && !isLoading ? movements.length ? (
           <div className={styles.treasurySection}>
-            <div className={styles.treasurySummary}><WalletCards size={20} /><div><span>إجمالي الخروج النقدي الظاهر</span><strong>{formatCurrency(movements.reduce((total, movement) => total + Math.abs(Number(movement.signed_amount)), 0))}</strong><small>١ حركة فقط لكل قيد، وتاريخ الدفع محفوظ بعد التصحيح.</small></div></div>
+            <div className={styles.treasurySummary}><WalletCards size={20} /><div><span>إجمالي الخروج النقدي الظاهر</span><strong>{formatCurrency(movements.reduce((total, movement) => total + Math.abs(Number(movement.signed_amount)), 0))}</strong><small>1 حركة فقط لكل قيد، وتاريخ الدفع محفوظ بعد التصحيح.</small></div></div>
             <div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead><tr><th>الحركة</th><th>الفرع</th><th>التاريخ الفعلي</th><th>المبلغ الخارج</th></tr></thead>

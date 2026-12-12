@@ -87,32 +87,32 @@ const MONTH_INDEX = {
 const KPI_DATA = [
   {
     label: 'إيرادات الشهر',
-    value: '١٢٥,٤٣٠ $',
-    trend: '+١٢% عن الشهر السابق',
+    value: '125,430 $',
+    trend: '+12% عن الشهر السابق',
     icon: DollarSign,
     color: 'green',
     trendUp: true,
   },
   {
     label: 'معدل التحويل',
-    value: '٣.٨%',
-    trend: '+٠.٥%',
+    value: '3.8%',
+    trend: '+0.5%',
     icon: TrendingUp,
     color: 'blue',
     trendUp: true,
   },
   {
     label: 'متوسط قيمة الطلب',
-    value: '٢٥٨ $',
-    trend: '-٣%',
+    value: '258 $',
+    trend: '-3%',
     icon: ShoppingBag,
     color: 'gold',
     trendUp: false,
   },
   {
     label: 'رضا العملاء',
-    value: '٤.٧ / ٥',
-    trend: '+٠.٢',
+    value: '4.7 / 5',
+    trend: '+0.2',
     icon: Star,
     color: 'orange',
     trendUp: true,
@@ -126,7 +126,7 @@ const productReportHeaders = [
   { key: 'category',    label: 'التصنيف', render: (val) => <Badge text={val} variant="default" /> },
   { key: 'reviewCount', label: 'المبيعات', render: (val) => toArabicNum(val) },
   { key: 'price',       label: 'الإيرادات', render: (val, row) => formatCurrency(val * row.reviewCount) },
-  { key: 'rating',      label: 'التقييم', render: (val) => `${toArabicNum(val.toFixed(1))} / ٥` },
+  { key: 'rating',      label: 'التقييم', render: (val) => `${toArabicNum(val.toFixed(1))} / 5` },
 ];
 
 // ── Customer report data ─────────────────────────────────────────────

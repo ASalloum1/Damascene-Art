@@ -73,7 +73,7 @@ export function ReportHeader({
  * Renders on every page via `fixed` + the `render` callback for the page
  * counter.
  */
-export function ReportFooter({ note = '© ٢٠٢٦ الفن الدمشقي - جميع الحقوق محفوظة' }) {
+export function ReportFooter({ note = '© 2026 الفن الدمشقي - جميع الحقوق محفوظة' }) {
   return (
     <View style={styles.footer} fixed>
       <Text

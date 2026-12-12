@@ -62,7 +62,7 @@ test('the store and rating filters carry names, and the rating filter leaves out
   // Rama's published store rating has 5 stars; the support rating has 4.
   await main.getByRole('button', /^الكل/).tap();
   await expect(queue.getByRole('button').filter({ hasText: SEED.replyReview })).toBeVisible();
-  await main.getByRole('combobox', 'تصفية حسب التقييم').selectOption('٥ نجوم');
+  await main.getByRole('combobox', 'تصفية حسب التقييم').selectOption('5 نجوم');
   await expect(queue.getByRole('button').filter({ hasText: SEED.hiddenReplyReview })).toBeVisible();
   await expect(queue.getByRole('button').filter({ hasText: SEED.replyReview })).toHaveCount(0);
 });

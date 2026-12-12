@@ -97,7 +97,7 @@ const SERVER_MESSAGES = {
   password: (text) =>
     /confirm/i.test(text)
       ? 'كلمتا المرور غير متطابقتين'
-      : 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل',
+      : 'كلمة المرور يجب أن تكون 8 أحرف على الأقل',
   store_id: 'المتجر المختار غير موجود',
 };
 
@@ -127,7 +127,7 @@ function validateUserForm(form, { withPassword }) {
   if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = 'أدخل بريدًا إلكترونيًا صالحًا';
   if (!form.role) errors.role = 'اختر الدور';
   if (withPassword) {
-    if (form.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل';
+    if (form.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
     if (form.password !== form.passwordConfirmation) {
       errors.passwordConfirmation = 'كلمتا المرور غير متطابقتين';
     }
@@ -357,7 +357,7 @@ export default function UserManagementPage() {
   async function handleResetPassword(event) {
     event?.preventDefault();
     const errors = {};
-    if (resetForm.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل';
+    if (resetForm.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
     if (resetForm.password !== resetForm.passwordConfirmation) {
       errors.passwordConfirmation = 'كلمتا المرور غير متطابقتين';
     }
@@ -631,7 +631,7 @@ export default function UserManagementPage() {
               <InputField
                 label="كلمة المرور"
                 type="password"
-                placeholder="٨ أحرف على الأقل"
+                placeholder="8 أحرف على الأقل"
                 value={form.password}
                 onChange={(e) => updateField('password', e.target.value)}
                 error={formErrors.password}
@@ -765,7 +765,7 @@ export default function UserManagementPage() {
               <InputField
                 label="كلمة المرور الجديدة"
                 type="password"
-                placeholder="٨ أحرف على الأقل"
+                placeholder="8 أحرف على الأقل"
                 value={resetForm.password}
                 onChange={(e) => setResetForm((f) => ({ ...f, password: e.target.value }))}
                 error={resetErrors.password}

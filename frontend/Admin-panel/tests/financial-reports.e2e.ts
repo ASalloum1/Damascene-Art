@@ -84,7 +84,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   await main.getByRole('button', 'عرض #52').tap();
   const detail = main.getByRole('article');
   await expect(detail.getByRole('heading', 'تفاصيل العدّ رقم 52')).toBeVisible();
-  await expect(detail.getByText('١٣٨.٧٥ $', { exact: true })).toBeVisible();
+  await expect(detail.getByText('138.75 $', { exact: true })).toBeVisible();
   await expect(detail).toContainText('Store Manager One');
   await expect(main.getByRole('status')).toBeHidden();
   expect(treasuryRequests.slice(loadedTreasuryRequests.length).map((url) => new URL(url).searchParams.get('date'))).toEqual(['2026-11-18']);

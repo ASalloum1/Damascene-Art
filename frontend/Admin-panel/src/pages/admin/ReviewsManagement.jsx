@@ -39,7 +39,7 @@ const MODERATION_API = createReviewModerationApi({
 const sendEmailReply = (review, body) => replyToReview(review.source, review.id, body);
 
 const RATING_VALUES = ['5', '4', '3', '2', '1'];
-const ARABIC_RATING_LABELS = { 5: '٥ نجوم', 4: '٤ نجوم', 3: '٣ نجوم', 2: '٢ نجوم', 1: '١ نجمة' };
+const ARABIC_RATING_LABELS = { 5: '5 نجوم', 4: '4 نجوم', 3: '3 نجوم', 2: '2 نجوم', 1: '1 نجمة' };
 
 export default function ReviewsManagementPage({ onNavigate }) {
   const { showToast } = useToast();

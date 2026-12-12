@@ -314,7 +314,7 @@ export const styles = StyleSheet.create({
     color: PDF_COLORS.navy,
     fontWeight: 700,
     // textAlign: 'right' keeps the value flush against the visual divide
-    // between label and value. Mixed-content strings (TXN-2026-0001, +١٥,٨٠٠ $)
+    // between label and value. Mixed-content strings (TXN-2026-0001, +15,800 $)
     // get bidi-processed inside this single Text and render in correct
     // visual order.
     textAlign: 'right',
