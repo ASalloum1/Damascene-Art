@@ -8,6 +8,7 @@ import { Badge } from '../components/Badge.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { StoreFeedbackRowSlot } from '../components/reviews/StoreRating.jsx';
+import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './MyOrdersPage.module.css';
 
@@ -77,6 +78,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   const [error, setError] = useState('');
   const [returnSelection, setReturnSelection] = useState({});
   const [returnError, setReturnError] = useState('');
+  const { showToast } = useToast();
   const [returnMessage, setReturnMessage] = useState('');
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
 
@@ -167,7 +169,9 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
       setReturnSelection({});
       setReturnMessage(`تم إرسال طلب الإرجاع. احتفظ بالمرجع ${request.reference_code}.`);
     } catch (requestError) {
-      setReturnError(customerErrorMessage(requestError, RETURN_REQUEST_COPY));
+      // #243 round 2: sending the request is an operation, so its failure is a Toast; the
+      // section's own check («اختر منتجاً…») stays in the form.
+      showToast({ message: customerErrorMessage(requestError, RETURN_REQUEST_COPY), type: 'error' });
     } finally {
       setIsSubmittingReturn(false);
     }

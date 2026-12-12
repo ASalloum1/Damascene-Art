@@ -93,3 +93,14 @@ export function customerErrorMessage(error, copy = {}) {
   if (error && typeof error === 'object' && 'serverMessage' in error) return error.message;
   return apiErrorMessage({ status: error instanceof TypeError ? 0 : undefined }, localizeCopy(copy));
 }
+
+/**
+ * The field a failed customer request was refused for, among `fields`, or '' (#243 round 2).
+ * Pages show a refused field under that field and any other failure as a Toast. The first
+ * field the 422 `errors` names wins, the same one whose copy `apiErrorMessage` picked.
+ */
+export function refusedField(error, fields) {
+  const errors = error?.status === 422 ? error.body?.errors : null;
+  if (!errors || typeof errors !== 'object') return '';
+  return Object.keys(errors).find((field) => fields.includes(field)) ?? '';
+}

@@ -1,16 +1,17 @@
 import { customerFetch } from '../api/customerAuth.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
-import { Trash2, ImageIcon, ShoppingCart, AlertCircle, ArrowRight } from 'lucide-react';
+import { Trash2, ImageIcon, ShoppingCart, ArrowRight } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { EmptyState } from '../components/EmptyState.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
+import { useToast } from '../components/toastContext.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import styles from './CartPage.module.css';
 
 // The cart page has no English copy yet, so its failures stay in Arabic too.
@@ -53,7 +54,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   const [couponMessageVariant, setCouponMessageVariant] = useState('success');
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [isDeletingItem, setIsDeletingItem] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
+  const { showToast } = useToast();
   const cartRequestRef = useRef(null);
 
   const fetchCart = useCallback(async () => {
@@ -99,10 +100,9 @@ export function CartPage({ onNavigate, onCartChange }) {
     return () => cartRequestRef.current?.abort();
   }, [fetchCart]);
 
+  // #243 round 2: a failed operation (quantity, coupon removal, line removal) is a Toast.
   const showError = (msg) => {
-    setQuantityErrorVariant('error');
-    setQuantityError(msg);
-    setTimeout(() => setQuantityError(''), 3000);
+    showToast({ message: msg, type: 'error' });
   };
 
   const showSuccess = (msg, duration = 2000) => {
@@ -225,8 +225,14 @@ export function CartPage({ onNavigate, onCartChange }) {
       await fetchCart();
       setTimeout(() => setCouponMessage(''), 2000);
     } catch (err) {
-      setCouponMessageVariant('error');
-      setCouponMessage(customerErrorMessage(err, CART_COPY.applyCoupon));
+      // An unknown or refused code is about the field, so it stays under it; any other failure is a Toast.
+      const message = customerErrorMessage(err, CART_COPY.applyCoupon);
+      if (err?.status === 404 || refusedField(err, ['code'])) {
+        setCouponMessageVariant('error');
+        setCouponMessage(message);
+      } else {
+        showError(message);
+      }
     } finally {
       setIsApplyingCoupon(false);
     }
@@ -246,29 +252,25 @@ export function CartPage({ onNavigate, onCartChange }) {
       await readCustomerResponse(response, CART_COPY.removeCoupon);
       await fetchCart();
     } catch (err) {
-      setCouponMessageVariant('error');
-      setCouponMessage(customerErrorMessage(err, CART_COPY.removeCoupon));
+      showError(customerErrorMessage(err, CART_COPY.removeCoupon));
     } finally {
       setIsRemovingCoupon(false);
     }
   };
 
   const requestDeleteItem = (cartItemId) => {
-    setDeleteError('');
     setPendingDeleteId(cartItemId);
   };
 
   const cancelDeleteItem = () => {
     if (isDeletingItem) return;
     setPendingDeleteId(null);
-    setDeleteError('');
   };
 
   const confirmDeleteItem = async () => {
     if (pendingDeleteId == null) return;
     const cartItemId = pendingDeleteId;
     setIsDeletingItem(true);
-    setDeleteError('');
     try {
       setQuantityError('');
 
@@ -301,10 +303,10 @@ export function CartPage({ onNavigate, onCartChange }) {
       });
 
       showSuccess('تم حذف المنتج من السلة بنجاح');
-      setPendingDeleteId(null);
     } catch (err) {
-      setDeleteError(customerErrorMessage(err, CART_COPY.remove));
+      showError(customerErrorMessage(err, CART_COPY.remove));
     } finally {
+      setPendingDeleteId(null);
       setIsDeletingItem(false);
     }
   };
@@ -359,13 +361,7 @@ export function CartPage({ onNavigate, onCartChange }) {
     return (
       <div className={styles.page}>
         <SectionHeader title="سلة المشتريات" />
-        <EmptyState
-          icon={AlertCircle}
-          title="تعذّر تحميل السلة"
-          description={error}
-          actionLabel="إعادة المحاولة"
-          onAction={fetchCart}
-        />
+        <LoadErrorCard title="تعذّر تحميل السلة" description={error} onRetry={fetchCart} />
       </div>
     );
   }
@@ -506,7 +502,6 @@ export function CartPage({ onNavigate, onCartChange }) {
         confirmLabel="إزالة"
         cancelLabel="إلغاء"
         loading={isDeletingItem}
-        error={deleteError}
       />
     </div>
   );

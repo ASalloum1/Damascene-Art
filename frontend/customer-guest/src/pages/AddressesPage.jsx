@@ -8,7 +8,9 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
-import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
+import { useToast } from '../components/toastContext.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
 import styles from './AddressesPage.module.css';
 
@@ -34,7 +36,7 @@ export function AddressesPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [deletingId, setDeletingId] = useState(null);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
-  const [deleteError, setDeleteError] = useState('');
+  const { showToast } = useToast();
   const addressesRequestRef = useRef(null);
   const hasLoadedAddressesRef = useRef(false);
 
@@ -124,28 +126,32 @@ export function AddressesPage() {
       }
       setForm(emptyForm);
     } catch (err) {
-      setFormError(customerErrorMessage(err, ADDRESS_SAVE_COPY));
+      // #243 round 2: a refused field is named under it; any other failure is a Toast.
+      const message = customerErrorMessage(err, ADDRESS_SAVE_COPY);
+      const field = refusedField(err, Object.keys(ADDRESS_SAVE_COPY.byField));
+      if (field) {
+        setFieldErrors((prev) => ({ ...prev, [field]: message }));
+      } else {
+        showToast({ message, type: 'error' });
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const requestDelete = (addressId) => {
-    setDeleteError('');
     setPendingDeleteId(addressId);
   };
 
   const cancelDelete = () => {
     if (deletingId !== null) return;
     setPendingDeleteId(null);
-    setDeleteError('');
   };
 
   const confirmDelete = async () => {
     if (pendingDeleteId == null) return;
     const addressId = pendingDeleteId;
     setDeletingId(addressId);
-    setDeleteError('');
     try {
       const response = await customerFetch(
         `${baseUrl}/api/customers/addresses/delete`,
@@ -157,11 +163,11 @@ export function AddressesPage() {
       );
       await readCustomerResponse(response, ADDRESS_DELETE_COPY);
       setAddresses((prev) => prev.filter((a) => a.id !== addressId));
-      setPendingDeleteId(null);
     } catch (err) {
-      // The list stays; the dialog says why until the customer closes it.
-      setDeleteError(customerErrorMessage(err, ADDRESS_DELETE_COPY));
+      // #243 round 2: an operation error, so the dialog closes, the list stays and a Toast says why.
+      showToast({ message: customerErrorMessage(err, ADDRESS_DELETE_COPY), type: 'error' });
     } finally {
+      setPendingDeleteId(null);
       setDeletingId(null);
     }
   };
@@ -180,7 +186,7 @@ export function AddressesPage() {
         {isLoading ? (
           <Skeleton variant="row" count={3} />
         ) : error ? (
-          <p className={styles.errorMsg}>{error}</p>
+          <LoadErrorCard compact title="تعذّر تحميل العناوين" description={error} onRetry={fetchAddresses} />
         ) : addresses.length === 0 ? (
           <EmptyState
             icon={MapPin}
@@ -296,7 +302,6 @@ export function AddressesPage() {
         confirmLabel="حذف"
         cancelLabel="إلغاء"
         loading={deletingId !== null}
-        error={deleteError}
       />
     </div>
   );

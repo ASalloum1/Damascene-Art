@@ -24,6 +24,8 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
+import { useToast } from '../components/toastContext.js';
 import {
   fetchCustomerSupportConversation,
   fetchCustomerSupportConversations,
@@ -33,7 +35,7 @@ import {
   submitContactUsSupport,
 } from '../api/customerSupportApi.js';
 import { ensureCustomerEcho } from '../utils/customerEcho.js';
-import { customerErrorMessage } from '../utils/customerApi.js';
+import { customerErrorMessage, refusedField } from '../utils/customerApi.js';
 import styles from './ContactPage.module.css';
 
 function formatLatinTime(isoString, english) {
@@ -220,9 +222,15 @@ export function ContactPage({ onNavigate }) {
   const [newImageFile, setNewImageFile] = useState(null);
   const [newImagePreview, setNewImagePreview] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // `error` holds only the form's own check; failed requests follow #243 round 2: a load
+  // failure is a card with «إعادة المحاولة», a refused field sits under it, anything else is a Toast.
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
+  const [threadError, setThreadError] = useState('');
+  const [replyError, setReplyError] = useState('');
   const [success, setSuccess] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({ subject: '', message: '' });
+  const [fieldErrors, setFieldErrors] = useState({ subject: '', message: '', image: '' });
+  const { showToast } = useToast();
 
   // Support inbox state
   const [linkables, setLinkables] = useState({ orders: [], return_requests: [], special_orders: [] });
@@ -277,10 +285,10 @@ export function ContactPage({ onNavigate }) {
       const items = data.conversations ?? [];
       setConversations(items);
       setTotalUnread(Number(data.total_unread_count ?? 0));
-      setError('');
+      setListError('');
     } catch (err) {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
-        setError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Unable to load support conversations.' : 'تعذّر تحميل محادثات الدعم.' }));
+        setListError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Unable to load support conversations.' : 'تعذّر تحميل محادثات الدعم.' }));
       }
     } finally {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingList(false);
@@ -294,6 +302,7 @@ export function ContactPage({ onNavigate }) {
     }
     const identityAtStart = identityTokenRef.current;
     setLoadingThread(true);
+    setThreadError('');
     try {
       const data = await fetchCustomerSupportConversation(conversationId, { signal });
       if (signal?.aborted || identityTokenRef.current !== identityAtStart) return;
@@ -317,7 +326,7 @@ export function ContactPage({ onNavigate }) {
       }
     } catch (err) {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) {
-        setError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Unable to load conversation.' : 'تعذّر تحميل المحادثة.' }));
+        setThreadError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Unable to load conversation.' : 'تعذّر تحميل المحادثة.' }));
       }
     } finally {
       if (!signal?.aborted && identityTokenRef.current === identityAtStart) setLoadingThread(false);
@@ -461,6 +470,7 @@ export function ContactPage({ onNavigate }) {
     const nextFieldErrors = {
       subject: subject.trim() ? '' : (english ? 'This field is required.' : 'هذا الحقل مطلوب.'),
       message: message.trim() ? '' : (english ? 'This field is required.' : 'هذا الحقل مطلوب.'),
+      image: '',
     };
     setFieldErrors(nextFieldErrors);
 
@@ -499,7 +509,7 @@ export function ContactPage({ onNavigate }) {
       setLinkedChoice('');
       setNewImageFile(null);
       if (newFileRef.current) newFileRef.current.value = '';
-      setFieldErrors({ subject: '', message: '' });
+      setFieldErrors({ subject: '', message: '', image: '' });
 
       if (data.conversation) {
         setConversations((prev) => [data.conversation, ...prev.filter((c) => c.id !== data.conversation.id)]);
@@ -508,7 +518,13 @@ export function ContactPage({ onNavigate }) {
       }
     } catch (err) {
       console.error('ContactPage.handleSubmitNew: submit failed', { status: err?.status, serverMessage: err?.serverMessage });
-      setError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Failed to send your support request.' : 'فشل إرسال رسالتك. حاول مرة أخرى لاحقاً.' }));
+      const text = customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Failed to send your support request.' : 'فشل إرسال رسالتك. حاول مرة أخرى لاحقاً.' });
+      const field = refusedField(err, ['subject', 'message', 'image']);
+      if (field) {
+        setFieldErrors((prev) => ({ ...prev, [field]: text }));
+      } else {
+        showToast({ message: text, type: 'error', lang: english ? 'en' : 'ar', dismissLabel: english ? 'Close' : undefined });
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -520,7 +536,7 @@ export function ContactPage({ onNavigate }) {
     if (!replyBody.trim() && !replyImage) return;
 
     setSendingReply(true);
-    setError('');
+    setReplyError('');
     try {
       const data = await sendCustomerSupportMessage(selectedId, { body: replyBody, image: replyImage });
       if (data.message) {
@@ -542,7 +558,12 @@ export function ContactPage({ onNavigate }) {
       setReplyImage(null);
       if (replyFileRef.current) replyFileRef.current.value = '';
     } catch (err) {
-      setError(customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.' }));
+      const text = customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.' });
+      if (refusedField(err, ['body', 'image'])) {
+        setReplyError(text);
+      } else {
+        showToast({ message: text, type: 'error', lang: english ? 'en' : 'ar', dismissLabel: english ? 'Close' : undefined });
+      }
     } finally {
       setSendingReply(false);
     }
@@ -722,7 +743,12 @@ export function ContactPage({ onNavigate }) {
                     accept="image/jpeg,image/png,image/webp"
                     className={styles.hiddenFile}
                     aria-label={english ? 'Attach image to support request' : 'إرفاق صورة مع طلب الدعم'}
-                    onChange={(e) => setNewImageFile(e.target.files?.[0] ?? null)}
+                    aria-invalid={Boolean(fieldErrors.image)}
+                    aria-describedby={fieldErrors.image ? 'contact-image-error' : undefined}
+                    onChange={(e) => {
+                      setNewImageFile(e.target.files?.[0] ?? null);
+                      setFieldErrors((prev) => (prev.image ? { ...prev, image: '' } : prev));
+                    }}
                   />
                   <button
                     type="button"
@@ -750,6 +776,9 @@ export function ContactPage({ onNavigate }) {
                     </div>
                   ) : null}
                 </div>
+                {fieldErrors.image ? (
+                  <p id="contact-image-error" className={styles.fieldError} role="alert">{fieldErrors.image}</p>
+                ) : null}
 
                 <Button variant="primary" full type="submit" disabled={isSubmitting}>
                   {isSubmitting
@@ -782,6 +811,14 @@ export function ContactPage({ onNavigate }) {
                     <div className={styles.emptyState} role="status">
                       <p>{english ? 'Loading conversations...' : 'جارٍ تحميل المحادثات...'}</p>
                     </div>
+                  ) : listError ? (
+                    <LoadErrorCard
+                      compact
+                      title={english ? 'Unable to load support conversations' : 'تعذّر تحميل محادثات الدعم'}
+                      description={listError}
+                      retryLabel={english ? 'Try again' : 'إعادة المحاولة'}
+                      onRetry={() => void loadConversations()}
+                    />
                   ) : conversations.length === 0 ? (
                     <div className={styles.emptyState}>
                       <MessageSquare size={28} />
@@ -880,6 +917,14 @@ export function ContactPage({ onNavigate }) {
                         <div className={styles.emptyState} role="status">
                           <p>{english ? 'Loading messages...' : 'جارٍ تحميل الرسائل...'}</p>
                         </div>
+                      ) : threadError ? (
+                        <LoadErrorCard
+                          compact
+                          title={english ? 'Unable to load the conversation' : 'تعذّر تحميل المحادثة'}
+                          description={threadError}
+                          retryLabel={english ? 'Try again' : 'إعادة المحاولة'}
+                          onRetry={() => void loadThread(selectedId)}
+                        />
                       ) : (
                         messages.map((msg) => {
                           const isOwn = msg.sender_role === 'customer';
@@ -943,7 +988,10 @@ export function ContactPage({ onNavigate }) {
                           accept="image/jpeg,image/png,image/webp"
                           className={styles.hiddenFile}
                           aria-label={english ? 'Reply attachment file' : 'ملف صورة الرد'}
-                          onChange={(e) => setReplyImage(e.target.files?.[0] ?? null)}
+                          onChange={(e) => {
+                            setReplyImage(e.target.files?.[0] ?? null);
+                            setReplyError('');
+                          }}
                         />
                         <button
                           type="button"
@@ -957,9 +1005,14 @@ export function ContactPage({ onNavigate }) {
                           className={styles.composerInput}
                           rows={2}
                           value={replyBody}
-                          onChange={(e) => setReplyBody(e.target.value)}
+                          onChange={(e) => {
+                            setReplyBody(e.target.value);
+                            if (replyError) setReplyError('');
+                          }}
                           placeholder={english ? 'Write a reply to Support Team...' : 'اكتب ردّك إلى فريق الدعم...'}
                           aria-label={english ? 'Support reply message' : 'نص الرد على الدعم'}
+                          aria-invalid={Boolean(replyError)}
+                          aria-describedby={replyError ? 'contact-reply-error' : undefined}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' && !e.shiftKey) {
                               e.preventDefault();
@@ -976,6 +1029,9 @@ export function ContactPage({ onNavigate }) {
                           <span>{english ? 'Send' : 'إرسال'}</span>
                         </button>
                       </div>
+                      {replyError ? (
+                        <p id="contact-reply-error" className={styles.fieldError} role="alert">{replyError}</p>
+                      ) : null}
                     </form>
                   </>
                 )}

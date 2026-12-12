@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { toast } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/UserRoleSeeder.php and
 // CustomerActivitySeeder.php: the demo customer is "Rama Ali", with one
@@ -195,8 +196,10 @@ test('a newly created address survives an older in-flight list response', { sess
 });
 
 // #243: the address server answers in English; the page shows Arabic and keeps the list.
-test('a failed address deletion keeps the list and explains the failure in the dialog', { session: 'customer' }, async ({ app, browser, screen }) => {
+// Round 2: a failed delete is an operation error, so the dialog closes and a Toast explains it.
+test('a failed address deletion keeps the list and explains the failure in a Toast', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
+  const gone = 'لم نجد هذا العنوان في حسابك، ربما حُذف من قبل. حدّث الصفحة.';
   await browser.route('**/api/customers/addresses/delete', (route) => route.fulfill({
     status: 404,
     json: { message: 'Address not found for your account.' },
@@ -208,17 +211,15 @@ test('a failed address deletion keeps the list and explains the failure in the d
   const deleteDialog = screen.getByRole('dialog', 'حذف العنوان');
   await deleteDialog.getByRole('button', 'حذف').tap();
 
-  await expect(deleteDialog.getByText('لم نجد هذا العنوان في حسابك، ربما حُذف من قبل. حدّث الصفحة.')).toBeVisible({ timeout: 10_000 });
-  await expect(deleteDialog).not.toContainText('Address not found');
-  await expect(main.getByText('Bab Touma Street')).toBeVisible();
-
-  await deleteDialog.getByRole('button', 'إلغاء').tap();
+  await expect(toast(screen, gone)).toBeVisible({ timeout: 10_000 });
   await expect(deleteDialog).toBeHidden();
+  await expect(main.getByText(gone)).toHaveCount(0);
   await expect(main.getByText('Bab Touma Street')).toBeVisible();
-  await expect(main).not.toContainText('Address not found');
+  await expect(screen.getByText('Address not found')).toHaveCount(0);
 });
 
-test('an address the server refuses shows Arabic copy, never «Validation failed.»', { session: 'customer' }, async ({ app, screen }) => {
+// Round 2: a field the server refuses is named under that field; any other save failure is a Toast.
+test('an address the server refuses shows Arabic copy, never «Validation failed.»', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/addresses');
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
@@ -231,6 +232,38 @@ test('an address the server refuses shows Arabic copy, never «Validation failed
   await main.getByRole('button', 'إضافة العنوان').tap();
 
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByLabel('الرمز البريدي')).toHaveAttribute('aria-invalid', 'true');
+  await expect(main.getByLabel('الشارع')).toHaveAttribute('aria-invalid', 'false');
   await expect(main).not.toContainText('Validation failed');
   await expect(main.getByText('Straight Street')).toHaveCount(0);
+
+  await browser.route('**/api/customers/addresses', (route) => (route.request.method === 'POST'
+    ? route.fulfill({ status: 500, json: { message: 'Unable to store address right now.' } })
+    : route.fallback()));
+  await main.getByLabel('الرمز البريدي').fill('12345');
+  await main.getByRole('button', 'إضافة العنوان').tap();
+  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
+  await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toHaveCount(0);
+  await expect(screen.getByText('Unable to store')).toHaveCount(0);
+});
+
+// Round 2: a list that fails to load says so in a card with «إعادة المحاولة», which loads it again.
+test('an address list that fails to load offers a retry that loads it', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  let failLoads = true;
+  await browser.route('**/api/customers/addresses', (route) => (route.request.method === 'GET' && failLoads
+    ? route.fulfill({ status: 500, json: { message: 'Unable to retrieve addresses right now.' } })
+    : route.fallback()));
+
+  await app.open('/addresses');
+  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل العناوين' });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(main).not.toContainText('Unable to retrieve');
+
+  failLoads = false;
+  await card.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
+  await expect(card).toHaveCount(0);
 });

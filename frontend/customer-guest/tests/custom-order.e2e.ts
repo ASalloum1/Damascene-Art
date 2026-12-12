@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { toast } from './support/toast.ts';
 
 // An 8x8 PNG kept with the tests; POST /api/customers/special-orders stores it
 // on the public disk. Paths resolve from the project root.
@@ -42,6 +43,9 @@ test('a custom order that cannot reach the server says so in Arabic', { session:
   await main.getByLabel('وصف المنتج المطلوب').fill('صندوق مجوهرات صغير مطعّم بالصدف');
   await main.getByRole('button', 'إرسال الطلب').tap();
 
-  await expect(main.getByText('تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
-  await expect(main).not.toContainText('Failed to fetch');
+  // Round 2: sending the order is an operation, so its failure is a Toast.
+  const offline = 'تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.';
+  await expect(toast(screen, offline)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText(offline)).toHaveCount(0);
+  await expect(screen.getByText('Failed to fetch')).toHaveCount(0);
 });

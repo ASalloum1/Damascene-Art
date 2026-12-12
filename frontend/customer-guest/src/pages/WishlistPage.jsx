@@ -7,6 +7,7 @@ import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { mapCatalogProduct } from '../api/catalogApi.js';
 import { replaceWishlist, setWishlisted, useWishlistState, wishlistChanges } from '../hooks/useWishlist.js';
 import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
@@ -102,13 +103,7 @@ export function WishlistPage({ onNavigate }) {
     return (
       <div className={styles.container}>
         <SectionHeader title="قائمة المفضلة" subtitle="المنتجات التي نالت إعجابكم" />
-        <EmptyState
-          icon={Heart}
-          title="تعذّر تحميل قائمة المفضلة"
-          description={error}
-          actionLabel="إعادة المحاولة"
-          onAction={fetchWishlist}
-        />
+        <LoadErrorCard title="تعذّر تحميل قائمة المفضلة" description={error} onRetry={fetchWishlist} />
       </div>
     );
   }

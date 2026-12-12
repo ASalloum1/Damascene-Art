@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { customerErrorMessage, readCustomerResponse } from '../src/utils/customerApi.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../src/utils/customerApi.js';
+import { createApiError } from '../../shared/apiErrorMessages.mjs';
 
 // #243: a failed customer request shows the page's copy, never the server's English.
 
@@ -39,4 +40,14 @@ test('a request that never reached the server says so; any other error gets the 
 
 test('a successful response returns its body', async () => {
   assert.deepEqual(await readCustomerResponse(Response.json({ data: { ok: true } })), { data: { ok: true } });
+});
+
+// #243 round 2: a refused field goes under that field, anything else to a Toast.
+test('refusedField names the first listed field a 422 refused, and nothing otherwise', () => {
+  const refused = createApiError(422, { message: 'Validation failed.', errors: { street: ['x'], zip_code: ['y'] } });
+  assert.equal(refusedField(refused, ['zip_code', 'street']), 'street');
+  assert.equal(refusedField(refused, ['zip_code']), 'zip_code');
+  assert.equal(refusedField(refused, ['city']), '');
+  assert.equal(refusedField(createApiError(500, { errors: { street: ['x'] } }), ['street']), '');
+  assert.equal(refusedField(new TypeError('Failed to fetch'), ['street']), '');
 });

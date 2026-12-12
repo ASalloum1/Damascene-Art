@@ -1,0 +1,55 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-10) var(--space-6);
+  border: 1px solid var(--color-cream-mid);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-xs);
+  text-align: center;
+}
+
+.compact {
+  padding: var(--space-6) var(--space-4);
+  box-shadow: none;
+}
+
+.icon {
+  color: var(--color-error);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.description {
+  margin: 0;
+  max-width: 360px;
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  color: var(--color-stone-mid);
+}
+
+/* Dark surface: shared/AuthPreferences.css paints .auth-theme-card and its title. */
+:global(.auth-theme-surface[data-auth-theme="dark"]) .card {
+  border-color: var(--color-navy-light);
+}
+
+:global(.auth-theme-surface[data-auth-theme="dark"]) .description {
+  color: var(--color-stone-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(.auth-theme-surface[data-auth-theme="system"]) .card {
+    border-color: var(--color-navy-light);
+  }
+
+  :global(.auth-theme-surface[data-auth-theme="system"]) .description {
+    color: var(--color-stone-light);
+  }
+}

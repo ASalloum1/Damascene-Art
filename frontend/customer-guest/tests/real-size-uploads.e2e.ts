@@ -60,6 +60,8 @@ test('a customer sends a custom order with a reference photo at the size limit',
 test('a custom order explains a reference photo the server rejects', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = await sendRejectedCustomOrder({ app, browser, screen });
   await expect(main.getByRole('alert')).toHaveText(PHOTO_ERROR);
+  // #243 round 2: a field error, so it sits under the photo control.
+  await expect(main.getByLabel('صورة مرجعية')).toHaveAttribute('aria-invalid', 'true');
   await expect(main.getByText(/^تم إنشاء طلبك بنجاح!/)).toHaveCount(0);
 });
 

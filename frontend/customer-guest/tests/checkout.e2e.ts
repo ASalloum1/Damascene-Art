@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { priceChangeTest } from './support/price-change-fixture.ts';
+import { toast } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/CatalogSeeder.php (new_price 42) and
 // CustomerActivitySeeder.php (the demo customer's only address).
@@ -191,5 +192,17 @@ test('the checkout address form shows Arabic copy when the server refuses the ad
   await main.getByRole('button', 'حفظ العنوان').tap();
 
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByLabel('الرمز البريدي')).toHaveAttribute('aria-invalid', 'true');
   await expect(main).not.toContainText('Validation failed');
+
+  // Round 2: a save failure that names no field is an operation error, a Toast.
+  await browser.route('**/api/customers/addresses', (route) => (route.request.method === 'POST'
+    ? route.fulfill({ status: 500, json: { message: 'Unable to store address right now.' } })
+    : route.fallback()));
+  await main.getByLabel('الرمز البريدي').fill('12345');
+  await main.getByRole('button', 'حفظ العنوان').tap();
+  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
+  await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toHaveCount(0);
+  await expect(screen.getByText('Unable to store')).toHaveCount(0);
 });
