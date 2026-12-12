@@ -341,3 +341,32 @@ test('the English treasury page names the online store by kind', { session: 'adm
     await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
   }
 });
+
+// #243 13b: the English management ledger names the online store of a funding by kind.
+test('the English management ledger names the online store by kind', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const online = { id: 42, name: 'المتجر الإلكتروني', kind: 'online', cash_type: 'cod' };
+  await browser.route(/\/api\/admin\/treasury\/management(\?|$)/, (route) => route.fulfill({ status: 200, json: { message: 'Management treasury', data: {
+    management: { id: 1, name: 'Management treasury', balance: '90.00' },
+    sites: [{ store: online, balance: '60.00' }],
+    withdrawals: [],
+    movements: [{
+      id: 1, reference: 'SF-00000001', type: 'site_cash_funding', amount: '10.00', signed_amount: '-10.00', direction: 'outgoing',
+      balance_after: '90.00', store: online, destination_store: online, note: null, recorded_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00',
+    }],
+    spending_summary: { by_category: { salaries: '0.00', owner_draw: '0.00', general_admin: '0.00', other: '0.00' }, total: '0.00' },
+  } } }));
+  await app.open('/treasury-management');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  try {
+    await browser.reload();
+    await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await main.getByRole('tab', 'Management treasury ledger').tap();
+    const row = main.getByTestId('ledger-row-SF-00000001');
+    await expect(row).toBeVisible();
+    await expect.soft(row).toContainText('Online Store');
+    await expect.soft(row).not.toContainText('المتجر الإلكتروني');
+  } finally {
+    await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
+  }
+});
