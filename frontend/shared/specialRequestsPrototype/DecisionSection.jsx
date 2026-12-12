@@ -451,6 +451,8 @@ function DecisionTimeline({ request, english, actions, onDialog }) {
           <p className={d.nodeNote}>{t('المقبوض:', 'Received:')} <strong>{formatMoney(collectedAmount(request), english)}</strong></p>
         ) : current ? (
           <ExecutionActions request={request} english={english} actions={actions} onDialog={onDialog} cancelStyle="link" />
+        ) : step === 'completed' ? (
+          <p className={d.nodeNote}>{t('المقبوض: يُسجَّل عند التسليم', 'Received: recorded at delivery')}</p>
         ) : null,
       });
     });
