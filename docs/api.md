@@ -91,6 +91,12 @@ Staff pages follow fulfillment task messages on the grant-scoped private channel
 
 Every new message on a task, whichever route saved it (`/staff/fulfillment-messages/{allocation}/messages`, the branch or warehouse task card, or the online order page), sends `fulfillment.message.sent` to the sessions of every Admin, the Online store manager, and the manager of the task's branch. The payload carries ids only, `{ "allocation_id": 12, "message_id": 40 }`; the page reloads `GET /staff/fulfillment-messages` for the text, so each viewer still sees only the tasks the API allows. A failed broadcast is logged and never undoes the saved message.
 
+## Realtime: fulfillment status
+
+The branch task cards, the Admin warehouse view and the online order page follow fulfillment status changes on the grant-scoped private channel `fulfillment-status.{channelKey}` (#243, owner decision 16.19). Authorization is the same as for `fulfillment-messages.{channelKey}`: an Admin, the Online store manager, or a branch manager with an assigned store, each with its own session's key (`403` otherwise).
+
+A hand-off or shortage report on a task, a receipt or replacement on the online order page, and cancelling or shipping the order each send `fulfillment.status.changed` after the change commits, to the sessions of every Admin, the Online store manager, and the managers of the branches with a task on the order. The payload carries the order id only, `{ "order_id": 42 }`; each page reloads its own list through the API, which applies its permissions, and also reloads whenever its channel subscription is (re)established. A failed broadcast is logged and never undoes the change.
+
 ## Quick Postman Flow
 
 1. Register a customer with `POST {{base_url}}/customers/register`.

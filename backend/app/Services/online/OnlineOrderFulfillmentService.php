@@ -2,6 +2,7 @@
 
 namespace App\Services\online;
 
+use App\Events\FulfillmentStatusChanged;
 use App\Models\Cart;
 use App\Models\OnlineWarehouseAllowance;
 use App\Models\OrderFulfillmentMessage;
@@ -18,8 +19,10 @@ use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 class OnlineOrderFulfillmentService
 {
@@ -67,8 +70,10 @@ class OnlineOrderFulfillmentService
     /** @return array<string, mixed> */
     public function handoff(Store $source, int $allocationId, User $actor): array
     {
-        return DB::transaction(function () use ($source, $allocationId, $actor): array {
+        $changedOrderId = 0;
+        $result = DB::transaction(function () use ($source, $allocationId, $actor, &$changedOrderId): array {
             [$cart, $allocation] = $this->lockSourceAllocation($source, $allocationId);
+            $changedOrderId = (int) $cart->id;
             $status = $allocation->fulfillment_status;
 
             if ($status === 'in_transit') {
@@ -87,13 +92,19 @@ class OnlineOrderFulfillmentService
 
             return $this->mapTask($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore());
         }, attempts: 3);
+
+        $this->announceStatus($changedOrderId);
+
+        return $result;
     }
 
     /** @return array<string, mixed> */
     public function reportShortage(Store $source, int $allocationId, User $actor, ?string $note): array
     {
-        return DB::transaction(function () use ($source, $allocationId, $actor, $note): array {
+        $changedOrderId = 0;
+        $result = DB::transaction(function () use ($source, $allocationId, $actor, $note, &$changedOrderId): array {
             [$cart, $allocation] = $this->lockSourceAllocation($source, $allocationId);
+            $changedOrderId = (int) $cart->id;
             if ($allocation->fulfillment_status === 'shortage') {
                 return $this->mapTask($allocation, $this->onlineStore());
             }
@@ -118,12 +129,16 @@ class OnlineOrderFulfillmentService
 
             return $this->mapTask($allocation->fresh(['store', 'productCart.product', 'productCart.cart', 'messages']), $this->onlineStore());
         }, attempts: 3);
+
+        $this->announceStatus($changedOrderId);
+
+        return $result;
     }
 
     /** @return array<string, mixed> */
     public function receive(int $orderId, int $allocationId, User $actor): array
     {
-        return DB::transaction(function () use ($orderId, $allocationId, $actor): array {
+        $result = DB::transaction(function () use ($orderId, $allocationId, $actor): array {
             $cart = $this->findOnlineOrder($orderId, lock: true);
             $allocation = $this->lockOnlineAllocation($cart, $allocationId);
             $status = $allocation->fulfillment_status;
@@ -153,6 +168,10 @@ class OnlineOrderFulfillmentService
 
             return $this->mapAllocation($allocation->fresh(['store', 'messages', 'replacedBy.store']));
         }, attempts: 3);
+
+        $this->announceStatus($orderId);
+
+        return $result;
     }
 
     /** @return array<string, mixed> */
@@ -220,6 +239,7 @@ class OnlineOrderFulfillmentService
 
         // The replacement is a task assigned to its source after checkout (16.15).
         $this->notifications->notifyFulfillmentAssigned($replacement);
+        $this->announceStatus($orderId);
 
         return $result;
     }
@@ -227,7 +247,7 @@ class OnlineOrderFulfillmentService
     /** @return array<string, mixed> */
     public function cancelOrder(int $orderId, User $actor): array
     {
-        return DB::transaction(function () use ($orderId, $actor): array {
+        $result = DB::transaction(function () use ($orderId, $actor): array {
             $cart = $this->findOnlineOrder($orderId, lock: true);
             $status = ApiPresenter::normalizeOrderStatus($cart->status);
             if ($status === 'cancelled') {
@@ -263,12 +283,16 @@ class OnlineOrderFulfillmentService
 
             return $this->mapOrder($this->findOnlineOrder($orderId));
         }, attempts: 3);
+
+        $this->announceStatus($orderId);
+
+        return $result;
     }
 
     /** @return array<string, mixed> */
     public function shipOrder(int $orderId, User $actor): array
     {
-        return DB::transaction(function () use ($orderId, $actor): array {
+        $result = DB::transaction(function () use ($orderId, $actor): array {
             $cart = $this->findOnlineOrder($orderId, lock: true);
             $status = ApiPresenter::normalizeOrderStatus($cart->status);
             if ($status === 'shipped') {
@@ -299,6 +323,28 @@ class OnlineOrderFulfillmentService
 
             return ['order' => $this->mapOrder($this->findOnlineOrder($orderId)), 'parcel_count' => 1];
         }, attempts: 3);
+
+        $this->announceStatus($orderId);
+
+        return $result;
+    }
+
+    /**
+     * Tells the staff following the order that a task on it changed (16.19), after the change
+     * committed. A broadcast failure never undoes the change: the pages show it on their next load.
+     */
+    private function announceStatus(int $orderId): void
+    {
+        try {
+            broadcast(new FulfillmentStatusChanged($orderId));
+        } catch (Throwable $exception) {
+            Log::error('OnlineOrderFulfillmentService.announceStatus: failed to broadcast fulfillment status event', [
+                'order_id' => $orderId,
+                'exception_class' => $exception::class,
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+        }
     }
 
     /** @return array<string, mixed> */

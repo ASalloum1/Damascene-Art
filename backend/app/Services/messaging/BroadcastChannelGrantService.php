@@ -207,33 +207,71 @@ class BroadcastChannelGrantService
             return [];
         }
 
+        return array_map(
+            static fn (string $key): PrivateChannel => new PrivateChannel("fulfillment-messages.{$key}"),
+            $this->activeKeysForUsers($this->fulfillmentStaffIds([(int) $storeId]), 'staff'),
+        );
+    }
+
+    /**
+     * One channel per live staff session that follows a task on the order: every Admin, the
+     * online-store manager, and the managers of the branches with a task on it (16.19).
+     *
+     * @return array<int, PrivateChannel>
+     */
+    public function fulfillmentStatusChannels(int $orderId): array
+    {
+        $storeIds = OrderItemAllocation::query()
+            ->whereHas('productCart', static fn ($line) => $line->where('cart_id', $orderId))
+            ->distinct()
+            ->pluck('store_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+        if ($storeIds === []) {
+            return [];
+        }
+
+        return array_map(
+            static fn (string $key): PrivateChannel => new PrivateChannel("fulfillment-status.{$key}"),
+            $this->activeKeysForUsers($this->fulfillmentStaffIds($storeIds), 'staff'),
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $storeIds
+     * @return array<int, int>
+     */
+    private function fulfillmentStaffIds(array $storeIds): array
+    {
         $users = User::query()
             ->whereRaw('LOWER(TRIM(status)) IN (?, ?, ?, ?)', PortalActorAccess::ACTIVE_STATUSES)
-            ->where(static function ($recipients) use ($storeId): void {
+            ->where(static function ($recipients) use ($storeIds): void {
                 $recipients->whereIn('type', ['admin', 'online-manager'])
                     ->orWhere(static fn ($branch) => $branch
                         ->where('type', 'store-manager')
-                        ->whereHas('storeManager.store', static fn ($store) => $store->whereKey($storeId)));
+                        ->whereHas('storeManager.store', static fn ($store) => $store->whereKey($storeIds)));
             })
             ->with(['admin', 'storeManager.store'])
             ->get();
 
         $ids = [];
         foreach ($users as $user) {
-            if ($this->canReceiveFulfillmentMessages($user, (int) $storeId)) {
+            // A branch manager follows only the tasks of its own branch; Admins and the online manager follow all.
+            $branchId = $user->type === 'store-manager' ? (int) ($user->storeManager?->store?->id ?? 0) : null;
+            if ($branchId !== null && ! in_array($branchId, $storeIds, true)) {
+                continue;
+            }
+            if ($this->canReceiveFulfillmentMessages($user, $branchId)) {
                 $ids[] = (int) $user->id;
             }
         }
 
-        return array_map(
-            static fn (string $key): PrivateChannel => new PrivateChannel("fulfillment-messages.{$key}"),
-            $this->activeKeysForUsers($ids, 'staff'),
-        );
+        return $ids;
     }
 
     /**
-     * Whether a staff member may follow fulfillment task messages at all, or, given a store, the
-     * messages of a task assigned to that store. Mirrors FulfillmentMessageService's access rules.
+     * Whether a staff member may follow fulfillment tasks (their messages and status) at all, or,
+     * given a store, a task assigned to that store. Mirrors FulfillmentMessageService's access rules.
      */
     public function canReceiveFulfillmentMessages(User $user, ?int $storeId = null): bool
     {
