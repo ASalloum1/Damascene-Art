@@ -6,8 +6,10 @@ import { toast } from './support/toast.ts';
 // #243 round 2. The register 422 carries `error_codes` (backend CustomerRegisterRequest):
 // a taken email is a Toast with «تسجيل الدخول» plus a mark under the field that stays;
 // a too long or invalid email is a field error; a 429 or a server failure is a Toast.
-// Every submit here reaches the customer-register limiter (10 a minute, 60 an hour per IP,
-// backend/config/auth.php); this file sends 5 real attempts a run, the 429 is stubbed.
+// Real submits reach the customer-register limiter (backend/config/auth.php), per IP, and
+// every E2E request comes from 127.0.0.1; the default-path stack keeps its cache between
+// runs. So this file sends 4 real attempts a run and stubs the rest: two back-to-back runs
+// stay under the minute limit.
 const TAKEN_TOAST = {
   ar: 'هذا البريد الإلكتروني مسجّل مسبقاً، سجّل الدخول أو استخدم بريداً آخر.',
   en: 'This email is already registered. Sign in or use another email.',
@@ -55,24 +57,19 @@ test('a taken email shows a Toast with sign-in for about 8 seconds and a field m
   await expect(main.getByText('مسجّل مسبقاً', { exact: true })).toHaveCount(0);
   await expect(email).toHaveAttribute('aria-invalid', 'false');
 
-  // English: the same Toast and mark, closed by hand, then its action opens sign-in.
+  // English: the same Toast and mark; its action opens sign-in.
   await main.getByLabel('اللغة').selectOption({ value: 'en' });
   await main.getByLabel('Email address').fill(taken);
   await main.getByRole('button', 'Create account').tap();
   const enToast = toast(screen, TAKEN_TOAST.en);
   await expect(enToast).toBeVisible({ timeout: 10_000 });
+  await expect(enToast.getByRole('button', 'Close')).toBeVisible();
   await expect(main.getByText('Already registered', { exact: true })).toBeVisible();
-  await enToast.getByRole('button', 'Close').tap();
-  await expect(enToast).toBeHidden();
-  await expect(main.getByText('Already registered', { exact: true })).toBeVisible();
-
-  await main.getByRole('button', 'Create account').tap();
-  await expect(enToast).toBeVisible({ timeout: 10_000 });
   await enToast.getByRole('button', 'Sign in').tap();
   await expect(browser).toHaveURL('/login');
 });
 
-test('a too long or invalid email is named under the field, not as already registered', async ({ app, screen }) => {
+test('a too long or invalid email is named under the field, not as already registered', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const tooLong = `${'a'.repeat(250)}@example.com`;
 
@@ -97,6 +94,12 @@ test('a too long or invalid email is named under the field, not as already regis
   await expect(main.getByText('أدخل بريداً إلكترونياً صحيحاً.')).toBeVisible();
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveAttribute('aria-invalid', 'true');
 
+  // English copy for the server's too_long code; stubbed to keep the real attempts at 4.
+  await browser.route('**/api/customers/register', (route) => route.fulfill({ status: 422, json: {
+    message: 'Validation failed.',
+    errors: { email: ['The email field must not be greater than 255 characters.'] },
+    error_codes: { email: 'too_long' },
+  } }));
   await main.getByLabel('اللغة').selectOption({ value: 'en' });
   await main.getByLabel('Email address').fill(tooLong);
   await main.getByRole('button', 'Create account').tap();
@@ -126,6 +129,9 @@ test('too many attempts and server failures are Toasts', async ({ app, browser, 
 
   await main.getByLabel('اللغة').selectOption({ value: 'en' });
   await main.getByRole('button', 'Create account').tap();
-  await expect(toast(screen, 'Too many attempts to create an account. Wait a few minutes and try again.')).toBeVisible({ timeout: 10_000 });
+  const enLimit = toast(screen, 'Too many attempts to create an account. Wait a few minutes and try again.');
+  await expect(enLimit).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByText('Too many registration attempts')).toHaveCount(0);
+  await enLimit.getByRole('button', 'Close').tap();
+  await expect(enLimit).toBeHidden();
 });
