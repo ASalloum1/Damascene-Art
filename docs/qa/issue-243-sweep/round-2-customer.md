@@ -122,6 +122,15 @@ E2E runs ran from `frontend/customer-guest` through
   failed refresh with `db8d22fa` undone: the conversation button is gone.
   (R4 failed on the test itself: `toast()` matches any alert, including the
   field error, so "no Toast" is now "exactly one alert with that text".)
+- **Toast steps paired with a page check.** `toast()` matches any alert, so
+  every Toast step also checks that its text is not inside `<main>`, or that
+  the Toast's own button is there. Two lacked it and got one (`register.e2e.ts`
+  500, `cart.e2e.ts` second line removal). R7 `-red7`, with both pages also
+  writing the message into the page: cart red on the new check; register red
+  earlier, because `toast()` is strict and found 2 alerts. R8 `-red8`, the
+  register 500 in the page only, no Toast: red on the new check (and `toast()`
+  alone passed, which is why the pair is needed). Green: G4 `-green4`,
+  `tests/register.e2e.ts tests/cart.e2e.ts`, 11 passed, `modelTokens: 0`.
 - **Full customer suite 2**, at `2ac963ce` (the working tree of that commit, run before committing the two test changes):
   `npm run test:e2e -- --exclude-tag live-model --retries 0 --output .e2e/runs/243r2-customer-full2`:
   114 passed, 0 failed, 9 min 32 s, `modelTokens: 0`.
@@ -205,6 +214,10 @@ recapture shows the light title.
   every run here had zero model calls, which is a verification gap for that
   test, not a pass.
 - `tests/vite-proxy.test.mjs` did not run (see Other checks).
+- The Toast steps rest on their paired checks: `toast()` alone cannot tell a
+  Toast from an in-page alert, and a `main` check that waits passes once a
+  vanishing message has gone, so the pairs catch a message left in the page
+  (the old displays), not one that disappears on a timer.
 - Dark mode in a real browser with `prefers-color-scheme: dark` and the
   contact page's «system» appearance: only the explicit dark choice was
   captured.
