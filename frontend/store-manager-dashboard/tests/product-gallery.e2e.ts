@@ -279,14 +279,29 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   expect(persisted[0].is_primary).toBe(true);
   await app.screenshot('online-edit-scene-en-dark-1280');
 
-  // #243: once the scene's photo is deleted from the gallery, the scene no longer says «Added to gallery».
+  // #243 (16.16): once the scene's photo is deleted from the gallery, the scene no longer says
+  // «Added to gallery», but it stays stored and viewable and can be added again.
   await card(count).getByRole('button', `Delete photo ${count}`).tap();
   await gallery.getByRole('group', `Confirm deleting photo ${count}`).getByRole('button', 'Delete').tap();
   await expect(gallery.getByRole('article')).toHaveCount(count - 1, { timeout: 10_000 });
   expect((await savedGallery(browser, productId)).map((image) => image.source)).not.toContain('marketing_scene');
   await expect(scene.getByRole('button', 'Added to gallery')).toHaveCount(0);
-  await expect(scene.getByRole('img', 'Proposed marketing scene preview')).toHaveCount(0);
-  await expect(scene.getByRole('button', 'Generate Scene')).toBeEnabled();
+  await expect(scene.getByRole('img', 'Proposed marketing scene preview')).toBeVisible();
+  // The stored scene still answers, fetched past the browser's image cache.
+  const previewStatus = await browser.evaluate(async () => {
+    const image = [...document.querySelectorAll('[role="dialog"] img')].find((node) => node.getAttribute('alt') === 'Proposed marketing scene preview');
+    if (!image?.getAttribute('src')) return 'missing';
+    return (await fetch((image as HTMLImageElement).src, { cache: 'no-store', credentials: 'include' })).status;
+  });
+  expect(previewStatus).toBe(200);
+  const [readded] = await Promise.all([
+    browser.waitForResponse(`**/api/staff/scene/marketing/${draftId}/save`),
+    scene.getByRole('button', 'Add to gallery').tap(),
+  ]);
+  expect(readded.status).toBe(200);
+  await expect(scene.getByRole('button', 'Added to gallery')).toBeDisabled();
+  await expect(gallery.getByRole('article')).toHaveCount(count, { timeout: 10_000 });
+  expect((await savedGallery(browser, productId)).map((image) => image.source)).toContain('marketing_scene');
 
   // The read-only details gallery shows the saved photos, primary first.
   await dialog.getByRole('button', 'Close').tap();
@@ -294,5 +309,5 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   await productRow.getByRole('button', 'Options').tap();
   await productRow.getByRole('menuitem', 'View Product').tap();
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
-  await expect(details.getByLabel('Product photo gallery').getByRole('button')).toHaveCount(count - 1);
+  await expect(details.getByLabel('Product photo gallery').getByRole('button')).toHaveCount(count);
 });

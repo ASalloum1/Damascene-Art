@@ -72,14 +72,16 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
     }
   }
 
-  // Deleting the scene's photo from the gallery clears the scene: the approved draft is published
-  // once, so it cannot be added again; a new generation starts over.
+  // Deleting the scene's photo from the gallery leaves the generated scene stored (16.16): the
+  // section keeps its preview, stops saying it was added, and can add it to the gallery again.
   const sceneRemoved = sceneImageId != null && !images.some((image) => image.productImageId === sceneImageId);
+  const sceneInGallery = sceneAdded && !sceneRemoved;
 
   async function addSceneToGallery() {
-    if (!scene.id || sceneAdded) return;
+    if (!scene.id || sceneInGallery) return;
     // Shown as added (and disabled) while the save runs; a failed save restores the button.
     setSceneAdded(true);
+    setSceneImageId(null);
     setSceneError('');
     scenesBeforeSaveRef.current = new Set(images.filter((image) => image.source === 'marketing_scene').map((image) => image.productImageId));
     try {
@@ -116,12 +118,12 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
         images={images}
         sourceImageId={sourceImageId}
         onSourceImageIdChange={setSourceImageId}
-        sceneImage={sceneRemoved ? EMPTY_SCENE.url : scene.url}
+        sceneImage={scene.url}
         generating={generating}
         error={sceneError}
         onGenerate={generate}
         onAddSceneToGallery={addSceneToGallery}
-        sceneAdded={sceneAdded && !sceneRemoved}
+        sceneAdded={sceneInGallery}
         addLabel={publicationPending ? (english ? 'Retry scene publishing' : 'إكمال نشر المشهد') : ''}
         english={english}
       />
