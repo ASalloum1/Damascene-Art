@@ -60,7 +60,7 @@ function ToastItem({ id, message, type = 'info', sticky = false, action, dismiss
         className={styles.dismissBtn}
         aria-label={dismissLabel || 'إغلاق الإشعار'}
       >
-        <X size={14} strokeWidth={1.8} />
+        <X size={18} strokeWidth={2} aria-hidden="true" />
       </button>
     </div>
   );
@@ -76,14 +76,14 @@ export function ToastProvider({ children }) {
   }, []);
 
   const showToast = useCallback(
-    // #252 round 2 (prototype): placement 'top' keeps a toast clear of a bottom composer;
-    // duration 0 keeps it until dismissed; action adds one button (the assistant's retry);
-    // lang sets the toast's language and direction when it differs from the page (the drawer's English).
-    // Returns the id so the caller can take the toast away with dismissToast.
-    ({ message, type = 'info', duration = 4000, placement = 'bottom', action, dismissLabel, lang }) => {
+    // #252 (prototype): duration 0 keeps a toast until dismissed; action adds one button;
+    // lang sets the toast's language and direction when it differs from the page (the chat's
+    // English). Returns the id so the caller can take the toast away with dismissToast.
+    // Round 4 (owner): one place for every toast, see Toast.module.css .container.
+    ({ message, type = 'info', duration = 4000, action, dismissLabel, lang }) => {
       const id = `toast-${++counterRef.current}`;
       setToasts((prev) => {
-        const updated = [...prev, { id, message, type, placement, action, dismissLabel, lang, sticky: duration <= 0 }];
+        const updated = [...prev, { id, message, type, action, dismissLabel, lang, sticky: duration <= 0 }];
         return updated.slice(-5); // max 5 visible
       });
       if (duration > 0) {
@@ -95,6 +95,15 @@ export function ToastProvider({ children }) {
   );
 
   const contextValue = useMemo(() => ({ showToast, dismissToast: dismiss }), [showToast, dismiss]);
+
+  // PROTOTYPE ONLY (#252): lets the capture scripts show a toast from outside the app.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return undefined;
+    window.__prototypeToast = showToast;
+    return () => {
+      delete window.__prototypeToast;
+    };
+  }, [showToast]);
 
   const renderToast = (t) => (
     <ToastItem
@@ -118,16 +127,9 @@ export function ToastProvider({ children }) {
       {children}
       {container ? (
         createPortal(
-          <>
-            <div className={styles.container} aria-label="الإشعارات">
-              {toasts.filter((t) => t.placement !== 'top').map(renderToast)}
-            </div>
-            {toasts.some((t) => t.placement === 'top') ? (
-              <div className={`${styles.container} ${styles.containerTop}`} aria-label="الإشعارات">
-                {toasts.filter((t) => t.placement === 'top').map(renderToast)}
-              </div>
-            ) : null}
-          </>,
+          <div className={styles.container} aria-label="الإشعارات">
+            {toasts.map(renderToast)}
+          </div>,
           container
         )
       ) : null}

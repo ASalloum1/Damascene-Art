@@ -143,7 +143,6 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
     const id = showToast({
       message: failureMessage,
       type: 'error',
-      placement: 'top',
       duration: 0,
       dismissLabel: copy.dismiss,
       lang: toastLang,
@@ -158,7 +157,6 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
     const id = showToast({
       message: offlineMessage,
       type: 'warning',
-      placement: 'top',
       duration: 0,
       dismissLabel: copy.dismiss,
       lang: toastLang,

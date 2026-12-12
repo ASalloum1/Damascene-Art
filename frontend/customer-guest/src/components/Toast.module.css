@@ -1,7 +1,11 @@
+/* #252 round 4 (owner): on desktop the chat sits bottom-right and toasts bottom-left, the
+   physical sides in both languages, stacking upward; they never reach the header or the open
+   chat. Below 1024 px a toast is near full width, so it sits just under the sticky header,
+   clear of the chat button and the chat's message box at the bottom. */
 .container {
   position: fixed;
-  inset-block-end: var(--space-6);
-  inset-inline-end: var(--space-6);
+  bottom: var(--space-6);
+  left: var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -9,20 +13,19 @@
   pointer-events: none;
 }
 
-.containerTop {
-  inset-block-start: var(--space-6);
-  inset-block-end: auto;
-}
-
-@media (max-width: 767px) {
-  .containerTop {
-    inset-block-start: var(--space-3);
-    inset-inline: var(--space-3);
+@media (max-width: 1023px) {
+  .container {
+    top: calc(var(--navbar-height) + var(--space-3));
+    bottom: auto;
+    left: var(--space-3);
+    right: var(--space-3);
+    align-items: center;
   }
 
-  .containerTop .toast {
+  .container .toast {
+    width: 100%;
+    max-width: 480px;
     min-width: 0;
-    max-width: none;
   }
 }
 
@@ -78,12 +81,22 @@
 /* ── Animation states ── */
 .hidden {
   opacity: 0;
-  transform: translateX(20px);
+  transform: translateX(-20px);
 }
 
 .visible {
   opacity: 1;
   transform: translateX(0);
+}
+
+@media (max-width: 1023px) {
+  .hidden {
+    transform: translateY(-12px);
+  }
+
+  .visible {
+    transform: translateY(0);
+  }
 }
 
 /* ── Type variants ── */
@@ -124,12 +137,18 @@
 
 .dismissBtn {
   flex-shrink: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-inline-end: calc(-1 * var(--space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
   color: var(--color-stone-mid);
-  border-radius: var(--radius-sm);
-  padding: 2px;
+  cursor: pointer;
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
@@ -138,7 +157,13 @@
   background-color: var(--color-cream-dark);
 }
 
-/* ── Optional action (#252 round 2 prototype: the assistant's retry) ── */
+.dismissBtn:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+  color: var(--color-navy);
+}
+
+/* ── Optional action (#252 prototype; the registration sign-in uses it) ── */
 .actionBtn {
   flex-shrink: 0;
   padding-block: 4px;

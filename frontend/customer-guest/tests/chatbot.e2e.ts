@@ -153,6 +153,79 @@ test('a reply slower than 10 seconds shows the slow notice until it arrives', as
   await expect(drawer.getByText(slow)).toHaveCount(0);
 });
 
+// #252 round 4 (owner): on desktop the chat sits bottom-right and toasts bottom-left in both
+// languages; on a phone the toast sits just below the header, clear of the FAB and the input.
+async function boxes(browser) {
+  return browser.evaluate(() => {
+    const rect = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+    };
+    const toast = document.querySelector('[role="alert"]');
+    return {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      header: rect(document.querySelector('header[role="banner"]')),
+      fab: rect(document.getElementById('chatbot-fab')),
+      drawer: rect(document.getElementById('chatbot-drawer')),
+      input: rect(document.querySelector('#chatbot-drawer textarea')),
+      toast: rect(toast),
+      dismiss: rect(toast?.querySelector('button:last-of-type') ?? null),
+    };
+  });
+}
+
+const overlaps = (a, b) => Boolean(a && b) && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+for (const language of ['ar', 'en'] as const) {
+  test(`on desktop in ${language} the chat sits bottom-right and a failure toast bottom-left`, async ({ app, browser, screen }) => {
+    await browser.setViewport({ width: 1440, height: 900 });
+    await usePreferences(browser, { language, theme: 'light' });
+    await app.open('/');
+    const ar = language === 'ar';
+    const drawer = await openChat(screen, ar ? 'المساعد الذكي، Damascene Art' : 'Smart assistant, Damascene Art', ar ? 'نافذة المساعد الذكي' : 'Smart assistant window');
+    await send(drawer, ar ? 'رسالة إلى المساعد الذكي' : 'Message to the smart assistant', '[provider-down] 1');
+    await expect(screen.getByRole('alert').getByText(ar ? 'تعذّر الوصول إلى المساعد. حاول مجدداً.' : 'The assistant could not be reached. Please try again.')).toBeVisible();
+    await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
+
+    const b = await boxes(browser);
+    expect(b.width - b.drawer.right).toBeLessThan(40);
+    expect(b.width - b.fab.right).toBeLessThan(40);
+    expect(b.toast.left).toBeLessThan(40);
+    expect(b.height - b.toast.bottom).toBeLessThan(40);
+    expect(overlaps(b.toast, b.header)).toBe(false);
+    expect(overlaps(b.toast, b.drawer)).toBe(false);
+    expect(b.dismiss.width).toBeGreaterThanOrEqual(32);
+    expect(b.dismiss.height).toBeGreaterThanOrEqual(32);
+  });
+}
+
+test('on a phone the failure toast sits below the header, clear of the chat input and button', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await usePreferences(browser, { language: 'ar', theme: 'dark' });
+  await app.open('/');
+  const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
+  await send(drawer, 'رسالة إلى المساعد الذكي', '[provider-down] 1');
+  await expect(screen.getByRole('alert').getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
+  await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
+
+  const open = await boxes(browser);
+  expect(open.toast.top).toBeGreaterThanOrEqual(68);
+  expect(overlaps(open.toast, open.input)).toBe(false);
+
+  // Closing the chat takes its failure toast away; show another toast through the prototype's
+  // development hook to check the closed layout.
+  await drawer.getByRole('button', 'إغلاق').tap();
+  await expect(screen.getByRole('alert')).toHaveCount(0);
+  await browser.evaluate(() => window.__prototypeToast?.({ message: 'تمت إضافة المنتج إلى السلة', type: 'success' }));
+  await expect(screen.getByRole('alert').getByText('تمت إضافة المنتج إلى السلة')).toBeVisible();
+  await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
+  const closed = await boxes(browser);
+  expect(closed.toast.top).toBeGreaterThanOrEqual(closed.header.bottom);
+  expect(overlaps(closed.toast, closed.fab)).toBe(false);
+});
+
 test('an English conversation stays English on a phone in dark mode, with digits 0-9', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   await usePreferences(browser, { language: 'en', theme: 'dark' });
