@@ -2,6 +2,7 @@
 // existing page has them, and one renderer per proposed wholesale field
 // (frontend/shared/specialRequestsPrototype/wholesaleFields.js).
 
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { InputField } from '../../components/InputField.jsx';
 import {
   CATEGORIES,
@@ -12,6 +13,33 @@ import {
 import { CheckboxGroup, ChoiceGroup, PhotoPicker } from './PrototypeParts.jsx';
 import { EARLIEST_DELIVERY } from './prototypeForm.js';
 import styles from './prototype.module.css';
+
+/**
+ * A note box that starts one line high and grows a line at a time with its text (owner,
+ * 12 Dec 2026), as #252's scene prompt does; the stylesheet caps it at 8 lines, past
+ * which it scrolls. Keyed on the value, so a note restored by «السابق» sizes too.
+ */
+function fitNote(box) {
+  if (!box) return;
+  box.style.height = 'auto';
+  const border = box.offsetHeight - box.clientHeight;
+  box.style.height = `${box.scrollHeight + border}px`;
+  box.style.overflowY = box.scrollHeight > box.clientHeight ? 'auto' : 'hidden';
+}
+
+function GrowingNote(props) {
+  const ref = useRef(null);
+  useLayoutEffect(() => fitNote(ref.current), [props.value]);
+  // A line's height changes when the web font arrives; fit again then.
+  useEffect(() => {
+    document.fonts?.ready.then(() => fitNote(ref.current));
+  }, []);
+  return (
+    <div className={styles.growingNote}>
+      <InputField {...props} ref={ref} textarea rows={1} />
+    </div>
+  );
+}
 
 const localized = (list, english) => list.map((item) => ({ value: item.value, label: english ? item.en : item.ar }));
 
@@ -219,15 +247,13 @@ export function WholesaleField({ name, t, english, values, errors, onField, disa
             disabled={disabled}
           />
           {values.customizations.includes('other') ? (
-            <InputField
+            <GrowingNote
               name="notes"
               value={values.notes}
               onChange={(event) => onField('notes', event.target.value)}
               disabled={disabled}
               error={errors.notes}
               label={t.customizationOtherNote}
-              textarea
-              rows={3}
               placeholder={t.customizationOtherPlaceholder}
               required
             />
