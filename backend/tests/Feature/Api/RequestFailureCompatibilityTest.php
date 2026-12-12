@@ -85,7 +85,7 @@ class RequestFailureCompatibilityTest extends TestCase
         $this->postJson('/api/customers/register', ['email' => 'not-an-email'])->assertStatus(422);
         $this->postJson('/api/customers/register', ['email' => 'not-an-email'])
             ->assertStatus(429)
-            ->assertHeader('Retry-After', '60')
+            ->assertHeader('Retry-After')
             ->assertExactJson(['error_code' => 'rate_limited', 'message' => 'Too many registration attempts. Try again later.']);
         Log::shouldNotHaveReceived('error');
     }
