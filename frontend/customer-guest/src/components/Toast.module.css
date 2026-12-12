@@ -61,6 +61,11 @@
   animation: progressShrink 4s linear forwards;
 }
 
+/* A toast that stays until dismissed has no countdown. */
+.sticky::after {
+  content: none;
+}
+
 @keyframes progressShrink {
   from {
     width: 100%;
@@ -131,4 +136,29 @@
 .dismissBtn:hover {
   color: var(--color-navy);
   background-color: var(--color-cream-dark);
+}
+
+/* ── Optional action (#252 round 2 prototype: the assistant's retry) ── */
+.actionBtn {
+  flex-shrink: 0;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.actionBtn:hover {
+  background-color: var(--color-error-bg);
+}
+
+.actionBtn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }

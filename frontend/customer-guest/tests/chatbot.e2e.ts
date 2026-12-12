@@ -63,40 +63,53 @@ test('an Arabic Markdown reply renders formatted, without raw markers or HTML', 
   expect(ARABIC_INDIC_DIGITS.test(formatting.text)).toBe(false);
 });
 
-test('a failed reply offers a retry that replaces the failed exchange', async ({ app, browser, screen }) => {
+test('a failed reply is a toast whose retry resends the message, which the thread marks not sent', async ({ app, browser, screen }) => {
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/');
   const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
   const message = `[fail-once:${Date.now()}] مرحبا بكم`;
 
   await send(drawer, 'رسالة إلى المساعد الذكي', message);
-  await expect(drawer.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
+  // #252 round 2 (owner): the failure is a toast with the retry, not a bubble in the thread.
+  const toasts = screen.getByRole('alert');
+  await expect(toasts.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
+  await expect(drawer.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toHaveCount(0);
+  await expect(drawer.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  // The failed message stays in the thread, marked not sent.
+  await expect(drawer.getByText(message)).toBeVisible();
+  await expect(drawer.getByText('لم تُرسل')).toBeVisible();
 
-  await drawer.getByRole('button', 'إعادة المحاولة').tap();
+  await toasts.getByRole('button', 'إعادة المحاولة').tap();
 
   await expect(drawer.getByText(`رد عربي 0: ${message}`)).toBeVisible();
   await expect(drawer.getByText(message)).toHaveCount(1);
-  await expect(drawer.getByRole('button', 'إعادة المحاولة')).toBeHidden();
+  await expect(drawer.getByText('لم تُرسل')).toHaveCount(0);
+  await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
 });
 
-test('three failed replies show the service unavailable toast, not a banner in the drawer', async ({ app, browser, screen }) => {
+test('a third failed attempt turns the retry toast into the service unavailable toast, not a banner in the drawer', async ({ app, browser, screen }) => {
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/');
   const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
   await expect(drawer.getByText('متاح لخدمتك على مدار الساعة')).toBeVisible();
 
-  await send(drawer, 'رسالة إلى المساعد الذكي', '[provider-down] هل القطعة متوفرة؟');
-  await expect(drawer.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
+  await send(drawer, 'رسالة إلى المساعد الذكي', '[provider-down] هل المنتج متوفر؟');
+  const toasts = screen.getByRole('alert');
+  await expect(toasts.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
   await expect(screen.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeHidden();
 
-  await drawer.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(drawer.getByRole('button', 'إعادة المحاولة')).toBeVisible();
-  await drawer.getByRole('button', 'إعادة المحاولة').tap();
+  // Each retry goes through the toast; the second failure shows the same retry toast.
+  await toasts.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(toasts.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+  await toasts.getByRole('button', 'إعادة المحاولة').tap();
 
-  // #252 round 2 (owner): a toast outside the drawer replaces the in-drawer banner.
-  await expect(screen.getByRole('alert').getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeVisible();
+  // #252 round 2 (owner): after the third failure the toast becomes «الخدمة غير متاحة»,
+  // which replaces the in-drawer banner and offers no retry.
+  await expect(toasts.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeVisible();
+  await expect(screen.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toHaveCount(0);
+  await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
   await expect(drawer.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toHaveCount(0);
-  await expect(drawer.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+  await expect(drawer.getByText('لم تُرسل')).toBeVisible();
   // The header must not promise round-the-clock service while the service is down.
   await expect(drawer.getByText('متاح لخدمتك على مدار الساعة')).toHaveCount(0);
 });
@@ -117,8 +130,9 @@ test('an English conversation stays English on a phone in dark mode, with digits
   // The earlier turns travel with the message: the stand-in counts them.
   await expect(drawer.getByText('English reply 2: OK')).toBeVisible();
   await send(drawer, 'Message to the smart assistant', '[provider-down] 1');
-  await expect(drawer.getByText('The assistant could not be reached. Please try again.')).toBeVisible();
-  await expect(drawer.getByRole('button', 'Try again')).toBeVisible();
+  await expect(screen.getByRole('alert').getByText('The assistant could not be reached. Please try again.')).toBeVisible();
+  await expect(screen.getByRole('alert').getByRole('button', 'Try again')).toBeVisible();
+  await expect(drawer.getByText('Not sent')).toBeVisible();
 
   const layout = await browser.evaluate(() => {
     const node = document.getElementById('chatbot-drawer');
@@ -182,7 +196,8 @@ test('the chat limit shows a usage-limit message, not offline', async ({ app, br
 
   await send(drawer, 'رسالة إلى المساعد الذكي', 'سؤال بعد بلوغ الحد');
 
-  await expect(drawer.getByText('وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.')).toBeVisible();
-  await expect(drawer.getByText('يبدو أنك غير متصل بالإنترنت. حاول مجدداً.')).toBeHidden();
+  await expect(screen.getByRole('alert').getByText('وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.')).toBeVisible();
+  await expect(drawer.getByText('وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.')).toHaveCount(0);
+  await expect(screen.getByText('يبدو أنك غير متصل بالإنترنت. حاول مجدداً.')).toBeHidden();
   await expect(screen.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeHidden();
 });

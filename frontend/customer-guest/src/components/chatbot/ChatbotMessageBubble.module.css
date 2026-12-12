@@ -11,8 +11,9 @@
 }
 
 .rowUser {
-  /* User bubbles trail toward the speaker side. */
-  justify-content: flex-end;
+  /* User bubbles trail toward the speaker side; a column so the not-sent mark sits under the bubble. */
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 .rowAssistant {
@@ -97,10 +98,21 @@
   margin-inline: auto;
 }
 
-/* When the bubble itself is errored (failed user send), tint accordingly. */
-.errored {
+/* #252 round 2: a user message whose reply failed stays in the thread, marked not sent;
+   the failure itself and its retry are a toast. */
+.notSentBubble {
+  border-style: dashed;
   border-color: var(--color-error);
-  box-shadow: 0 0 0 1px var(--color-error-bg);
+}
+
+.notSent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
 }
 
 .content {
@@ -183,52 +195,6 @@
 @keyframes bubbleCaret {
   0%, 50% { opacity: 1; }
   50.01%, 100% { opacity: 0; }
-}
-
-/* ── Error row (retry button) ─────────────────────────────────── */
-.errorRow {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px dashed var(--color-error);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.errorMsg {
-  color: var(--color-error);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.retryBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 4px 10px;
-  background: var(--color-cream);
-  color: var(--color-error);
-  border: 1px solid var(--color-error);
-  border-radius: var(--radius-full);
-  font-family: var(--font-arabic);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.retryBtn:hover {
-  background: var(--color-error);
-  color: var(--color-cream);
-}
-
-.retryBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-error);
 }
 
 @media (max-width: 767px) {

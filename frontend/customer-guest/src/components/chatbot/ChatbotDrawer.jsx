@@ -122,19 +122,43 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
 
   const isAwaitingResponse = status === 'sending' || status === 'streaming';
 
-  // #252 round 2 (owner): «الخدمة غير متاحة» is a toast instead of a banner inside the drawer.
-  // It fires once when the service goes down (3 failed messages, ADR 0025); the failed
-  // message keeps its own error bubble with retry. ADR 0025 is updated at implementation.
-  const { showToast } = useToast();
+  // #252 round 2 (owner): a failed send is a toast, not a bubble in the thread. The toast
+  // offers «إعادة المحاولة» (retryLast resends that message); after 3 failed attempts
+  // (ADR 0025's service_down) it becomes «الخدمة غير متاحة», also a toast, replacing the
+  // in-drawer banner. The failed message stays in the thread marked not sent
+  // (ChatbotMessageList). ADR 0025's bubble and banner contract changes at implementation.
+  const { showToast, dismissToast } = useToast();
   const serviceDown = status === 'service_down';
-  const serviceDownMessage = copy.banners.service_down;
-  const wasServiceDownRef = useRef(serviceDown);
+  const lastMessage = messages[messages.length - 1];
+  const failure =
+    open && lastMessage?.error && (status === 'error' || serviceDown) ? lastMessage.error.kind : null;
+  const failureKey = failure ? `${lastMessage.id}:${status}` : null;
+  const failureMessage = !failure
+    ? ''
+    : serviceDown
+      ? copy.banners.service_down
+      : copy.errors[failure] || copy.fallbackError;
+  // Retrying cannot fix a message that is too long, and «الخدمة غير متاحة» asks for later.
+  const failureRetry = failure && failure !== 'too_long' && !serviceDown ? copy.retry : null;
+  const toastLang = english ? 'en' : 'ar';
+  const retryLastRef = useRef(retryLast);
   useEffect(() => {
-    if (serviceDown && !wasServiceDownRef.current) {
-      showToast({ message: serviceDownMessage, type: 'error', placement: 'top' });
-    }
-    wasServiceDownRef.current = serviceDown;
-  }, [serviceDown, serviceDownMessage, showToast]);
+    retryLastRef.current = retryLast;
+  }, [retryLast]);
+  useEffect(() => {
+    if (!failureKey) return undefined;
+    const id = showToast({
+      message: failureMessage,
+      type: 'error',
+      placement: 'top',
+      duration: 0,
+      dismissLabel: copy.dismiss,
+      lang: toastLang,
+      action: failureRetry ? { label: failureRetry, onClick: () => retryLastRef.current() } : undefined,
+    });
+    // A new send, a retry, clearing the chat or closing the drawer takes the toast away.
+    return () => dismissToast(id);
+  }, [failureKey, failureMessage, failureRetry, copy.dismiss, toastLang, showToast, dismissToast]);
 
   // ── Esc closes ────────────────────────────────────────────────
   useEffect(() => {
@@ -284,7 +308,6 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
             messages={messages}
             isAwaitingResponse={isAwaitingResponse}
             streamingMessageId={streamingMessageId}
-            onRetry={retryLast}
             copy={copy}
           />
         ) : (

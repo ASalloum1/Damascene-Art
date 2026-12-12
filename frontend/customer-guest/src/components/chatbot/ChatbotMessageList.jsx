@@ -5,8 +5,7 @@
  *   messages: ChatMessage[]
  *   isAwaitingResponse: boolean
  *   streamingMessageId?: string   — id of the assistant placeholder bubble currently streaming
- *   onRetry?: () => void          — optional retry handler attached to the most recent
- *                                    errored message (useChatbot.retryLast)
+ *   (errored messages are skipped; the drawer shows the failure as a toast with retry)
  *
  * Behaviour:
  *   - Auto-scrolls to the bottom whenever the message count changes UNLESS the user
@@ -28,15 +27,22 @@ export function ChatbotMessageList({
   messages = [],
   isAwaitingResponse = false,
   streamingMessageId,
-  onRetry,
   copy,
 }) {
-  // Find the id of the most-recent errored message — only that bubble shows a retry button.
-  const lastErroredId = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      if (messages[i]?.error) return messages[i].id;
-    }
-    return null;
+  // #252 round 2: a failed reply is a toast (ChatbotDrawer), not a bubble. Skip errored
+  // messages and mark the user message each one answered as not sent.
+  const { shown, notSentIds } = useMemo(() => {
+    const visible = [];
+    const marked = new Set();
+    messages.forEach((msg, index) => {
+      if (!msg?.error) {
+        visible.push(msg);
+        return;
+      }
+      const asked = messages[index - 1];
+      if (asked?.role === 'user') marked.add(asked.id);
+    });
+    return { shown: visible, notSentIds: marked };
   }, [messages]);
   const scrollRef = useRef(null);
   const nearBottomRef = useRef(true);
@@ -79,12 +85,12 @@ export function ChatbotMessageList({
       aria-relevant="additions"
     >
       <div className={styles.inner}>
-        {messages.map((msg) => (
+        {shown.map((msg) => (
           <ChatbotMessageBubble
             key={msg.id}
             message={msg}
             isStreaming={streamingMessageId === msg.id}
-            onRetry={msg.id === lastErroredId ? onRetry : undefined}
+            notSent={notSentIds.has(msg.id)}
             copy={copy}
           />
         ))}
