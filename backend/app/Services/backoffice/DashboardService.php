@@ -42,14 +42,14 @@ class DashboardService
         $transferQuery = StockTransfer::query()
             ->where('from_store_id', $branch->id)
             ->where('status', 'awaiting_sender')
-            ->with('toStore:id,name')
+            ->with('toStore:id,name,kind')
             ->latest('id');
         $transferItems = $transferQuery->limit(5)->get();
 
         $incomingTransferQuery = StockTransfer::query()
             ->where('to_store_id', $branch->id)
             ->where('status', 'in_transit')
-            ->with('fromStore:id,name')
+            ->with('fromStore:id,name,kind')
             ->latest('id');
         $incomingTransferItems = $incomingTransferQuery->limit(5)->get();
 
@@ -142,6 +142,7 @@ class DashboardService
 
         foreach ($transferItems as $transfer) {
             $toName = $transfer->toStore?->name ?? '';
+            $toNameEn = $this->englishStoreName($transfer->toStore);
             $workbenchTasks[] = [
                 'id' => 'br-tr-out-'.$transfer->id,
                 'key' => 'outgoing_transfers_awaiting_dispatch',
@@ -170,8 +171,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Transfer Awaiting Dispatch',
                     'title' => $transfer->product_name,
-                    'subtitle' => "Qty: {$transfer->quantity} units · Destination: {$toName} · Awaiting sender confirmation",
-                    'counterparty' => "To {$toName}",
+                    'subtitle' => "Qty: {$transfer->quantity} units · Destination: {$toNameEn} · Awaiting sender confirmation",
+                    'counterparty' => "To {$toNameEn}",
                     'cta' => 'Confirm Dispatch',
                     'destination' => 'Products Management · Transfers',
                 ],
@@ -180,6 +181,7 @@ class DashboardService
 
         foreach ($incomingTransferItems as $transfer) {
             $fromName = $transfer->fromStore?->name ?? '';
+            $fromNameEn = $this->englishStoreName($transfer->fromStore);
             $workbenchTasks[] = [
                 'id' => 'br-tr-in-'.$transfer->id,
                 'key' => 'incoming_transfers_awaiting_receipt',
@@ -208,8 +210,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Incoming Transfer to Count',
                     'title' => $transfer->product_name,
-                    'subtitle' => "Sent: {$transfer->quantity} units from {$fromName} · Awaiting count & receipt",
-                    'counterparty' => "From {$fromName}",
+                    'subtitle' => "Sent: {$transfer->quantity} units from {$fromNameEn} · Awaiting count & receipt",
+                    'counterparty' => "From {$fromNameEn}",
                     'cta' => 'Count & Receive',
                     'destination' => 'Products Management · Transfers',
                 ],
@@ -328,7 +330,7 @@ class DashboardService
             ->whereHas('productCart.cart', fn ($query) => $query
                 ->whereNotNull('status')
                 ->whereNotIn('status', $terminalStatuses))
-            ->with(['store:id,name', 'productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
+            ->with(['store:id,name,kind', 'productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
             ->latest('id');
         $incomingModels = $incomingQuery->limit(5)->get();
         $incomingItems = $incomingModels->map(fn (OrderItemAllocation $allocation): array => [
@@ -360,7 +362,7 @@ class DashboardService
 
         $pendingRequests = ProductRequest::query()
             ->where('status', 'pending')
-            ->with('store:id,name')
+            ->with('store:id,name,kind')
             ->latest('id')
             ->limit(5)
             ->get();
@@ -400,6 +402,7 @@ class DashboardService
         foreach ($incomingModels as $allocation) {
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
             $fromName = $allocation->store?->name ?? '';
+            $fromNameEn = $this->englishStoreName($allocation->store);
             $productName = is_array($allocation->productCart?->product_snapshot)
                 ? ($allocation->productCart->product_snapshot['name'] ?? $orderRef)
                 : $orderRef;
@@ -435,8 +438,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Incoming Items to Count',
                     'title' => $productName,
-                    'subtitle' => "Qty: {$allocation->quantity} unit(s) sent from {$fromName} · Awaiting count & receipt",
-                    'counterparty' => "From {$fromName}",
+                    'subtitle' => "Qty: {$allocation->quantity} unit(s) sent from {$fromNameEn} · Awaiting count & receipt",
+                    'counterparty' => "From {$fromNameEn}",
                     'cta' => 'Count & Confirm',
                     'destination' => 'Customer Orders · Orders',
                 ],
@@ -487,6 +490,7 @@ class DashboardService
         foreach ($pendingRequests as $productRequest) {
             $reqRef = 'REQ-'.$productRequest->id;
             $storeName = $productRequest->store?->name ?? '';
+            $storeNameEn = $this->englishStoreName($productRequest->store);
             $proposalName = is_array($productRequest->proposal) ? ($productRequest->proposal['name'] ?? $reqRef) : $reqRef;
             $workbenchTasks[] = [
                 'id' => 'on-req-'.$productRequest->id,
@@ -513,8 +517,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Product Request Review',
                     'title' => $proposalName,
-                    'subtitle' => "Pending catalog review from {$storeName}",
-                    'counterparty' => $storeName,
+                    'subtitle' => "Pending catalog review from {$storeNameEn}",
+                    'counterparty' => $storeNameEn,
                     'cta' => 'Review Request',
                     'destination' => 'Products Management · Review Requests',
                 ],
@@ -614,7 +618,7 @@ class DashboardService
 
         $transferQuery = StockTransfer::query()
             ->where('status', 'shortage')
-            ->with(['fromStore:id,name', 'toStore:id,name'])
+            ->with(['fromStore:id,name,kind', 'toStore:id,name,kind'])
             ->latest('id');
         $transferItems = $transferQuery->limit(5)->get();
 
@@ -782,7 +786,7 @@ class DashboardService
 
         $pendingRequests = ProductRequest::query()
             ->where('status', 'pending')
-            ->with('store:id,name')
+            ->with('store:id,name,kind')
             ->latest('id')
             ->limit(5)
             ->get();
@@ -805,6 +809,8 @@ class DashboardService
         foreach ($transferItems as $transfer) {
             $fromName = $transfer->fromStore?->name ?? '';
             $toName = $transfer->toStore?->name ?? '';
+            $fromNameEn = $this->englishStoreName($transfer->fromStore);
+            $toNameEn = $this->englishStoreName($transfer->toStore);
             $received = (int) ($transfer->received_quantity ?? 0);
             $short = max(0, $transfer->quantity - $received);
             $workbenchTasks[] = [
@@ -832,8 +838,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Open Transfer Shortage',
                     'title' => "{$short}-unit shortage on {$transfer->product_name}",
-                    'subtitle' => "{$fromName} → {$toName} · Sent {$transfer->quantity}, received {$received}",
-                    'counterparty' => "{$fromName} · {$toName}",
+                    'subtitle' => "{$fromNameEn} → {$toNameEn} · Sent {$transfer->quantity}, received {$received}",
+                    'counterparty' => "{$fromNameEn} · {$toNameEn}",
                     'cta' => 'Review Shortage',
                     'destination' => 'Products Management · Transfers',
                 ],
@@ -889,6 +895,7 @@ class DashboardService
         foreach ($pendingRequests as $productRequest) {
             $reqRef = 'REQ-'.$productRequest->id;
             $storeName = $productRequest->store?->name ?? '';
+            $storeNameEn = $this->englishStoreName($productRequest->store);
             $proposalName = is_array($productRequest->proposal) ? ($productRequest->proposal['name'] ?? $reqRef) : $reqRef;
             $workbenchTasks[] = [
                 'id' => 'ad-req-'.$productRequest->id,
@@ -915,8 +922,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Product / Restock Request',
                     'title' => $proposalName,
-                    'subtitle' => "Open request from {$storeName}",
-                    'counterparty' => $storeName,
+                    'subtitle' => "Open request from {$storeNameEn}",
+                    'counterparty' => $storeNameEn,
                     'cta' => 'Review Request',
                     'destination' => 'Products Management · Review Requests',
                 ],
@@ -1101,6 +1108,19 @@ class DashboardService
     private function money(float|string|int $amount): float
     {
         return round((float) $amount, 2);
+    }
+
+    /**
+     * The name of a store in an English line (#243): a store has one stored name, in Arabic for the two
+     * system locations, so those are named by their kind; a branch keeps its stored name.
+     */
+    private function englishStoreName(?Store $store): string
+    {
+        return match ($store?->kind) {
+            'online' => 'Online Store',
+            'warehouse' => 'Central Warehouse',
+            default => $store?->name ?? '',
+        };
     }
 
     private function formatTime(?string $iso, string $timezone): string
