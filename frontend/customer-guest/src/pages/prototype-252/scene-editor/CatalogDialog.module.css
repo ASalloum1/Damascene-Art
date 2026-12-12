@@ -19,6 +19,11 @@
   border-color: var(--color-gold);
 }
 
+/* The pill shows focus (focus-within), so the field itself draws no second ring. */
+.search input:focus-visible {
+  outline: none;
+}
+
 .search input {
   flex: 1;
   min-width: 0;
