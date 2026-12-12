@@ -92,8 +92,8 @@ function BestMatch({ screen, best }) {
     const src = productImage(best);
     const { product } = best;
     const arrow = english ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />;
-    // #252 round 3 (owner chose C1): one caption row along the photo's bottom edge:
-    // name, price, match with its bar, arrow. On phones the name takes its own line.
+    // #252 (owner chose C1): one caption row along the photo's bottom edge: name, match with
+    // its bar, price, arrow (round 4: the rows' order). On phones the name takes its own line.
     return (
       <button
         type="button"
@@ -106,9 +106,9 @@ function BestMatch({ screen, best }) {
         </span>
         <span className={styles.bestCaption}>
           <span className={styles.bestName}>{product?.name}</span>
+          <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
           <span className={styles.bestPrice}>{extra.price(product?.price)}</span>
           {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
-          <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
           <span className={styles.bestArrow}>{arrow}</span>
         </span>
       </button>

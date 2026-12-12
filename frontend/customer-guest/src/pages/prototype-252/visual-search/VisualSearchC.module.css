@@ -289,8 +289,8 @@
   inset: 0;
 }
 
-/* C1 (#252 round 3): the caption is one row along the photo's bottom edge, inset, in the
-   same rounded light pill: name, price, match with its bar, arrow. */
+/* C1 (#252): the caption is one row along the photo's bottom edge, inset, in the same
+   rounded light pill: name, match with its bar, price, arrow. */
 .bestButton {
   aspect-ratio: 4 / 3;
   grid-template-areas: 'stack';
@@ -399,6 +399,10 @@
   color: var(--color-gold-dark);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
+  /* #252 round 4: Tajawal's tall line box lifted the digits above the bar. Trim the box to
+     the digits (cap height to baseline) so centring puts them level with the bar. */
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
   font-variant-numeric: tabular-nums;
 }
 
@@ -627,7 +631,7 @@
   }
 
   /* About 170 px wide on a 390 phone: one row cannot hold the name, so the name takes its
-     own line above price, match and arrow (round 2's phone caption), and the bar hides. */
+     own line above match, price and arrow (round 2's phone caption), and the bar hides. */
   .bestButton .bestCaption {
     flex-wrap: wrap;
     gap: 2px var(--space-2);
