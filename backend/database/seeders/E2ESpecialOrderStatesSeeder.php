@@ -12,7 +12,7 @@ use RuntimeException;
 
 /**
  * #261: one customer whose custom orders stand at each stage the customer can see in
- * «طلباتي» (tests/my-requests.e2e.ts). The decision columns are the ones #258's schema
+ * «طلباتي» (tests/my-requests.e2e.ts), plus one open wholesale request (#259). The decision columns are the ones #258's schema
  * defines and #260's admin actions write: `status`, `agreed_price`, `decided_at`,
  * `decided_by`, `decision_reason`. Their own customer, so no other test sees the rows.
  * This seeder is invoked only by the customer E2E stack.
@@ -22,6 +22,8 @@ class E2ESpecialOrderStatesSeeder extends Seeder
     public const EMAIL = 'special-requests@example.com';
 
     public const PHOTO_PATH = 'special-orders/e2e-accepted-reference.png';
+
+    public const WHOLESALE_ORGANIZATION = 'فندق الياسمين';
 
     public function run(): void
     {
@@ -36,6 +38,19 @@ class E2ESpecialOrderStatesSeeder extends Seeder
         Storage::disk('public')->put(self::PHOTO_PATH, $bytes);
 
         // Oldest first, so the newest (the accepted one) heads the list.
+        // A wholesale request (#259) shows its organization in the row.
+        $this->request($customer, 5, [
+            'type' => SpecialOrder::TYPE_WHOLESALE,
+            'status' => 'new',
+            'pudget' => 1200,
+            'budget_basis' => 'total',
+            'organization_name' => self::WHOLESALE_ORGANIZATION,
+            'organization_type' => 'hotel',
+            'contact_phone' => '0999777774',
+            'delivery_city' => 'دمشق',
+            'customizations' => ['logo'],
+        ], [['product' => $mirror, 'quantity' => 20, 'description' => 'لغرف الطابق الأول']]);
+
         $this->request($customer, 4, [
             'status' => 'awaiting_quote',
         ], [['product' => null, 'quantity' => 1, 'description' => 'طاولة قهوة مطعّمة بالصدف، 80×50 سم']]);

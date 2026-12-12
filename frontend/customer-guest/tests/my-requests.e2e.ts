@@ -4,9 +4,12 @@ import { chooseCustomOrder, describeLine, next, pickProduct } from './support/cu
 
 // #261: custom orders and wholesale requests in «طلباتي» (prototype #244 design C,
 // `/orders?variant=C` at 59788eac), read from GET /api/customers/special-orders.
-// The accepted, rejected and closed requests are seeded by
+// The accepted, rejected and closed requests and an open wholesale request are seeded by
 // backend/database/seeders/E2ESpecialOrderStatesSeeder.php for their own customer:
 // #260's admin decision actions write the same columns.
+
+// The seeded wholesale request's organization (E2ESpecialOrderStatesSeeder::WHOLESALE_ORGANIZATION).
+const ORGANIZATION = 'فندق الياسمين';
 
 const BLOCK = 'الطلبات المخصصة وطلبات الجملة';
 
@@ -80,7 +83,7 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   await expect(main.getByRole('heading', 'طلباتي')).toBeVisible({ timeout: 10_000 });
 
   const rows = requestsBlock(main).getByRole('listitem');
-  await expect(rows).toHaveCount(4, { timeout: 10_000 });
+  await expect(rows).toHaveCount(5, { timeout: 10_000 });
 
   // The newest, accepted at 380 $ and being prepared.
   const accepted = rows.nth(0);
@@ -92,7 +95,13 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   // «بانتظار التسعير» is a follow-up stage: the customer sees «بانتظار الموافقة».
   await expect(rows.nth(3).getByText('بانتظار الموافقة')).toBeVisible();
   await expect(requestsBlock(main).getByText('بانتظار التسعير')).toHaveCount(0);
-  for (const index of [1, 2, 3]) {
+  // The oldest, a wholesale request: its row names the organization, as the prototype does.
+  const wholesale = rows.nth(4);
+  await expect(wholesale.getByText(/^طلب جملة #\d+$/)).toBeVisible();
+  await expect(wholesale.getByText('بانتظار الموافقة')).toBeVisible();
+  await expect(wholesale.getByText(ORGANIZATION, { exact: true })).toBeVisible();
+  await expect(rows.nth(0).getByText(ORGANIZATION)).toHaveCount(0);
+  for (const index of [1, 2, 3, 4]) {
     await expect(rows.nth(index).getByText(/السعر المتفق عليه/)).toHaveCount(0);
   }
   // Owner rule (11 Dec 2026): every number uses 0-9, dates included; no ٠-٩ anywhere.
@@ -136,11 +145,13 @@ test('the requests block reads in English too', async ({ app, browser, screen })
   await expect(block).toBeVisible({ timeout: 10_000 });
   await expect(block).toHaveAttribute('lang', 'en');
   const rows = block.getByRole('listitem');
-  await expect(rows).toHaveCount(4, { timeout: 10_000 });
+  await expect(rows).toHaveCount(5, { timeout: 10_000 });
   await expect(rows.nth(0).getByText('Preparing')).toBeVisible();
   await expect(rows.nth(0).getByText('Agreed price: 380 $')).toBeVisible();
   await expect(rows.nth(1).getByText('Rejected')).toBeVisible();
   await expect(rows.nth(2).getByText('Closed')).toBeVisible();
   await expect(rows.nth(3).getByText('Awaiting approval')).toBeVisible();
   await expect(rows.nth(0).getByText(/^Custom order #\d+$/)).toBeVisible();
+  await expect(rows.nth(4).getByText(/^Wholesale request #\d+$/)).toBeVisible();
+  await expect(rows.nth(4).getByText(ORGANIZATION, { exact: true })).toBeVisible();
 });

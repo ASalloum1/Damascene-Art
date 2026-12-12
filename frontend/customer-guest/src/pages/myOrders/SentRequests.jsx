@@ -67,7 +67,13 @@ function RequestRow({ request, t, english, onOpen }) {
           <span>{`${t.sentOn} `}<time dateTime={request.created_at}>{formatSentDate(request.created_at, english)}</time></span>
           <span aria-hidden="true">·</span>
           <span>{t.products(request.items?.length ?? 0)}</span>
-          {/* SEAM(#259): a wholesale request adds its organization here, as the prototype does. */}
+          {/* A wholesale request adds its organization (#259), as the prototype does. */}
+          {wholesale && request.organization?.name ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <bdi>{request.organization.name}</bdi>
+            </>
+          ) : null}
         </p>
         {price ? <p className={styles.price}>{t.agreedPriceInline(price)}</p> : null}
       </div>
