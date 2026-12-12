@@ -399,11 +399,33 @@
   color: var(--color-gold-dark);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
-  /* #252 round 4: Tajawal's tall line box lifted the digits above the bar. Trim the box to
-     the digits (cap height to baseline) so centring puts them level with the bar. */
-  line-height: 1;
-  text-box: trim-both cap alphabetic;
+
   font-variant-numeric: tabular-nums;
+}
+
+/* #252 round 5 (owner): every item in a result row on one level: name, match % with its
+   bar, price, arrow, in the caption and the rows. The rows centre each item's box, but
+   Tajawal draws its letters and digits high in its box: its line ascent is 0.643em, descent
+   0.357em and capital height 0.633em, so a capital's middle sits (0.643 - 0.357 - 0.633) / 2
+   = 0.17em above the box's middle. line-height: 1 keeps the font's line gap out of the box
+   (browsers place it differently), and the same 0.17em moves every text item down onto the
+   middle, in every browser. The bar and the arrow are drawn shapes and need nothing. */
+.bestName,
+.bestPrice,
+.meterValue,
+.rowCategory,
+.rowName,
+.rowPrice {
+  position: relative;
+  top: 0.17em;
+  line-height: 1;
+}
+
+/* A clipped name keeps room for Arabic marks above and below its 1em line. */
+.bestName,
+.rowName {
+  padding-block: 0.25em;
+  margin-block: -0.25em;
 }
 
 /* ── The other close products ────────────────────────────────── */
