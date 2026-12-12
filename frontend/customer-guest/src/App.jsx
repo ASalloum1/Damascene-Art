@@ -53,8 +53,6 @@ import { ChatbotFab } from './components/ChatbotFab.jsx';
 const ChatbotDrawer = lazy(() => import('./components/chatbot/ChatbotDrawer.jsx').then(({ ChatbotDrawer }) => ({ default: ChatbotDrawer })));
 // PROTOTYPE ONLY (#252): ?chat=open opens the assistant on load, for the owner's links and the captures.
 const chatOpenFromUrl = () => new URLSearchParams(window.location.search).get('chat') === 'open';
-// PROTOTYPE ONLY (#252): pages with their own design variants keep ?variant= and the switcher.
-const PAGES_WITH_VARIANTS = new Set(['visual', 'scene-editor']);
 import styles from './App.module.css';
 
 const pages = {
@@ -530,7 +528,6 @@ function AppContent() {
             open={chatbotOpen}
             onClose={handleCloseChatbot}
             onNavigate={handleNavigate}
-            pageOwnsVariant={PAGES_WITH_VARIANTS.has(activePage)}
           />
         </Suspense>
       ) : null}

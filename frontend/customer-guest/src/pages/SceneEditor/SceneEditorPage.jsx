@@ -128,11 +128,10 @@ function SceneEditorPageA({ onNavigate, onReplaceUrl, params }) {
   );
 }
 
-// PROTOTYPE ONLY (#252): ?variant=A|B|C picks the design; the switcher shows in development.
+// PROTOTYPE ONLY (#252): ?variant=A|C picks the design; the switcher shows in development.
 const SCENE_EDITOR_STATES = ['loading', 'slow', 'empty', 'unavailable', 'limit', 'error'];
 const SceneEditorVariants = createVariantPage('scene-editor', [
   { key: 'A', name: { ar: 'العمودان الحاليان', en: 'Current two columns' }, Component: SceneEditorPageA },
-  { key: 'B', name: { ar: 'خطوات متتالية', en: 'Guided steps' }, Component: lazy(() => import('../prototype-252/scene-editor/SceneEditorB.jsx')) },
   { key: 'C', name: { ar: 'لوحة العمل', en: 'Canvas workspace' }, Component: lazy(() => import('../prototype-252/scene-editor/SceneEditorC.jsx')) },
 ], { states: SCENE_EDITOR_STATES });
 
