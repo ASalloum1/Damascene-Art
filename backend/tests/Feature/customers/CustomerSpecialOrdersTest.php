@@ -103,6 +103,37 @@ class CustomerSpecialOrdersTest extends TestCase
         }
     }
 
+    /** Owner, 12 Dec 2026 (69): a rejected request shows the admin's reason in «طلباتي», when there is one. */
+    public function test_the_customer_sees_the_rejection_reason_and_no_other_note(): void
+    {
+        [$user, $customer] = $this->createCustomer('reasons@example.com');
+        $withReason = $this->request($customer, ['status' => 'rejected', 'decided_at' => now(), 'decision_reason' => 'We do not blow glass this large yet']);
+        $withoutReason = $this->request($customer, ['status' => 'rejected', 'decided_at' => now()]);
+        $closed = $this->request($customer, ['status' => 'closed', 'decided_at' => now(), 'decision_reason' => 'Internal: the customer stopped answering']);
+        $cancelled = $this->request($customer, [
+            'status' => 'cancelled', 'agreed_price' => 300, 'decided_at' => now()->subDay(),
+            'cancelled_at' => now(), 'cancellation_reason' => 'Internal: supplier issue', 'reply' => 'Internal reply',
+        ]);
+        $this->signInPortal($user);
+
+        $expected = [[$withReason, 'We do not blow glass this large yet'], [$withoutReason, null], [$closed, null], [$cancelled, null]];
+        foreach ($expected as [$order, $reason]) {
+            $response = $this->getJson("/api/customers/special-orders/{$order->id}")
+                ->assertOk()
+                ->assertJsonPath('data.special_order.rejection_reason', $reason);
+            $this->assertArrayHasKey('rejection_reason', $response->json('data.special_order'));
+            foreach (['decision', 'decision_reason', 'cancellation', 'reply'] as $staffOnly) {
+                $response->assertJsonMissingPath("data.special_order.{$staffOnly}");
+            }
+            $this->assertStringNotContainsString('Internal', $response->getContent());
+        }
+
+        $this->getJson('/api/customers/special-orders')
+            ->assertOk()
+            ->assertJsonPath('data.special_orders.3.id', $withReason->id)
+            ->assertJsonPath('data.special_orders.3.rejection_reason', 'We do not blow glass this large yet');
+    }
+
     /** @param array<string, mixed> $attributes */
     private function request(Customer $customer, array $attributes = []): SpecialOrder
     {

@@ -14,10 +14,21 @@ final class SpecialOrderPresenter
 {
     public const RELATIONS = ['customer.user', 'lines.product', 'decidedBy', 'cancelledBy', 'collectedBy'];
 
-    /** @return array<string, mixed> */
+    /**
+     * The customer's view. Of the admin's notes it carries only the reason a request was
+     * rejected (owner, 12 Dec 2026, 69); never the closing note, the cancellation reason
+     * or the reply.
+     *
+     * @return array<string, mixed>
+     */
     public static function forCustomer(SpecialOrder $order): array
     {
-        return self::base($order);
+        $rejected = SpecialOrderStatus::normalize($order->status) === 'rejected';
+
+        return [
+            ...self::base($order),
+            'rejection_reason' => $rejected ? $order->decision_reason : null,
+        ];
     }
 
     /**
