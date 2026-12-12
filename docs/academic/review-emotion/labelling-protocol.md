@@ -18,7 +18,7 @@ Benchmark files live outside the repository in `REVIEW_EMOTION_DATA_DIR` (defaul
 | `slots.<generator>.jsonl` | `quota` | That generator's agent, and scripts. |
 | `prompt.md` | `prompt build` | Both generator agents (identical for both). |
 | `generators.json` | `prompt record` | Scripts; copied into the manifest at the freeze. |
-| `drafts.<generator>.jsonl` | the generator agent | Scripts; the owner sees the text in the edit pass, without the generator's name. |
+| `drafts.<generator>.jsonl` | the generator agent | Scripts; the editor sees the text in the edit pass, without the generator's name. |
 | `items.jsonl` | `drafts merge` | The edit and labelling page (it shows the text only). |
 | `edited.jsonl` | the page, edit mode | The labelling page (text only). |
 | `labels.A.jsonl`, `labels.B.jsonl` | the page, labelling mode | Scripts. Never the other annotator. |
@@ -43,7 +43,7 @@ Schemas follow the #120 protocol note: a **slot** has `id, split, language, sour
 2. **No agent opens test items.** The orchestrator and every agent never open, read or print anything under `benchmark/test/` except a generator's own two input files. Every script prints counts, shares and hashes, never a review text and never an id next to a text.
 3. **Labellers see the text only.** The page refuses any file that carries stars, intended emotions, edge cases, the generator, a product hint or labels, and keeps only the id, language and text of each item (plus split, source, flags and note in edit mode). It never shows the source, the language stratum or the generator.
 4. **Independent annotators.** A and B never see each other's labels and do not discuss items until both files are submitted and their sha256 values are recorded (`sha256sum labels.A.jsonl labels.B.jsonl`). Annotator A labels the whole set; B labels the 60-item sample in a different order.
-5. **Freeze before test.** The guideline and the questions are frozen with the dev set before anyone (the owner, annotator B or any agent) opens a test item. Every command that writes or reads the test split (`quota`, `prompt build`/`record`, `drafts validate`/`merge`, `agreement`, `freeze`) refuses to run until the dev freeze record is in the manifest. It also refuses after a change to either file that the change log does not list by its new sha256.
+5. **Freeze before test.** The guideline and the questions are frozen with the dev set before anyone (the owner, the editor, either annotator or any agent) opens a test item. Every command that writes or reads the test split (`quota`, `prompt build`/`record`, `drafts validate`/`merge`, `agreement`, `freeze`) refuses to run until the dev freeze record is in the manifest. It also refuses after a change to either file that the change log does not list by its new sha256.
 6. **#121 sees dev only.** Jev tuning and the #121 agents get the dev gold file only. Test results come from part A's scoring script, which checks the gold file's sha256 against the manifest and prints aggregate metrics.
 7. **Few-shot sentences stay out.** The real Syrian sentences in the prompt come from a public corpus, live only in the data folder, and are never committed, quoted or placed in dev or test.
 
@@ -100,8 +100,8 @@ Pilot drafts are never part of dev or test.
 1. `quota --split dev`, adding `--syrian-generator <model>` if the pilot chose one writer. If the dev sheet was written before that decision, add `--replace` as well: it rewrites the sheet only while no drafts, items or edited files depend on it.
 2. `prompt build --split dev`, the generator agents, `drafts validate` (run by each agent), then `prompt record` for each generator.
 3. `drafts merge --split dev` writes `items.jsonl`.
-4. **Edit pass.** The owner opens the page in **edit** mode, loads `items.jsonl`, corrects wording so each text reads like a real customer, and flags a draft that is not realistic or whose special case did not come through. A flagged draft must be rewritten in the same pass, or redrafted and merged again; the freeze refuses a flagged draft whose text did not change. Save the export as `dev/edited.jsonl`.
-5. **Labelling.** The owner, as annotator A, opens the page in **labelling** mode, loads `edited.jsonl`, answers the six questions for every item, ticks unclear with a note where the guideline does not settle an item, and saves the export as `dev/labels.A.jsonl`. Autosave in the browser is a convenience; the export is the record, and the page can resume from it.
+4. **Edit pass.** The editor, a person the owner chose, opens the page in **edit** mode, loads `items.jsonl`, corrects wording so each text reads like a real customer, and flags a draft that is not realistic or whose special case did not come through. A flagged draft must be rewritten in the same pass, or redrafted and merged again; the freeze refuses a flagged draft whose text did not change. Save the export as `dev/edited.jsonl`.
+5. **Labelling.** Annotator A, a person the owner chose, opens the page in **labelling** mode, loads `edited.jsonl`, answers the six questions for every item, ticks unclear with a note where the guideline does not settle an item, and saves the export as `dev/labels.A.jsonl`. Autosave in the browser is a convenience; the export is the record, and the page can resume from it.
 6. **Guideline review.** The owner revises the guideline and the questions from what the dev set showed. Regenerate the page's copy with `python -m review_emotion.benchmark.questions --write-js`, and note each version in the change log.
 7. `freeze --split dev` writes `dev/gold.jsonl` and the dev record: hashes of every input, the guideline and questions hashes, and the generator records. **From here the guideline and the questions are frozen.** Commit `manifest.json` and the change log.
 8. Hand `dev/gold.jsonl` to #121 for Jev tuning and threshold calibration.
@@ -109,7 +109,7 @@ Pilot drafts are never part of dev or test.
 ### 4.3 Test
 
 1. `quota --split test` (with the pilot's `--syrian-generator` if any), `prompt build --split test`, the generator agents, `prompt record`, `drafts merge --split test`.
-2. The owner's edit pass on the test items, as on dev, saved as `test/edited.jsonl`.
+2. The edit pass on the test items, by a person the owner chose, as on dev, saved as `test/edited.jsonl`.
 3. Annotator A labels every test item, saved as `test/labels.A.jsonl`.
 4. `agreement sample` picks 60 items, 20 per language, from the **generator's intended labels** (never A's), so every emotion has at least 4 positives and there are at least 3 neutral items in each language, with seed 134. It writes `items.B.jsonl` in a fresh order.
 5. Annotator B labels `items.B.jsonl` with the page and the guideline, without contact with A, and returns `labels.B.jsonl`. Record both files' sha256 before any discussion.
@@ -138,7 +138,7 @@ Per-emotion kappa on emotion data is usually 0.2–0.5 (SemEval-2018 E-c, GoEmot
 ## 7. What `unclear` and edit flags do
 
 - **Unclear** never blocks a freeze. The annotator answers all six questions anyway; gold keeps those answers, and the manifest records how many items A marked unclear. On test, an unclear item in the sample goes through agreement and adjudication like any other.
-- **Edit flags** record why the owner changed a draft. Their counts per generator go into the manifest as a descriptive measure of draft quality. A flag on a draft whose text is unchanged blocks the freeze.
+- **Edit flags** record why the editor changed a draft. Their counts per generator go into the manifest as a descriptive measure of draft quality. A flag on a draft whose text is unchanged blocks the freeze.
 
 ## 8. Changes after the dev freeze
 
@@ -146,7 +146,7 @@ A frozen split never changes: `freeze` refuses to run twice. A guideline or ques
 
 ## 9. Limitations to state in the report
 
-- Two coders, not the three or more Krippendorff recommends; the owner is one of them and knows the research purpose.
+- Two coders, not the three or more Krippendorff recommends. Both are people the owner chose; neither wrote the guideline or the questions. On dev, annotator A also did the edit pass, so A had read and changed each text before labelling it.
 - The agreement sample is chosen by intended labels to cover every emotion, so it holds more multi-label and edge-case items than the full set.
 - The items are language-model drafts edited by people: a human-verified synthetic benchmark, not organic reviews.
 - Syrian few-shot sentences, if used, come from one public corpus and shape the drafts' register.
