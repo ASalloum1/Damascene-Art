@@ -8,7 +8,9 @@ import { chooseWholesaleRequest, pickProduct } from './support/customOrderForm.t
 // their height; on a phone, where the two stack, the quantity box keeps its own height.
 
 const FORMS = [
+  // The form lists the seeded catalog; prototype C its own sample products.
   { name: 'the form', path: '/custom-order', product: 'Mosaic Mirror' },
+  { name: 'prototype form C', path: '/custom-order?variant=C', product: 'مرآة فسيفساء' },
 ];
 
 /** Line 1's product box, quantity box and its parts, as laid out. */
@@ -40,6 +42,9 @@ for (const form of FORMS) {
     const main = screen.getByRole('main');
     await chooseWholesaleRequest(main);
 
+    // Prototype C ignores a press on the step for a moment after it opens (a double click's
+    // second press on the type card); wait that moment out.
+    await new Promise((resolve) => { setTimeout(resolve, 800); });
     const empty = await lineBoxes(browser);
     console.log(`${form.name}, no product:`, JSON.stringify(empty));
     expect(empty.stepper.height).toBeLessThanOrEqual(44);
