@@ -65,14 +65,12 @@ class SpecialRequestStageService
     /**
      * The next execution step. `$status` names the step the admin saw, so a repeated
      * click or a stale tab is refused instead of moving the request twice.
-     * SEAM(#263): the step to «تم التسليم» is where the collected amount is recorded;
-     * pass it in `$details` and store it here, inside the same lock.
-     *
-     * @param  array<string, mixed>  $details
+     * The step to «تم التسليم» records the amount actually collected (`$collected`, USD,
+     * #263), with when and by whom, inside the same lock; the log counts it by that date.
      */
-    public function advance(SpecialOrder $order, string $status, User $admin, array $details = []): SpecialOrder
+    public function advance(SpecialOrder $order, string $status, User $admin, ?float $collected = null): SpecialOrder
     {
-        return $this->locked($order, function (SpecialOrder $order) use ($status): void {
+        return $this->locked($order, function (SpecialOrder $order) use ($status, $admin, $collected): void {
             $next = SpecialOrderStatus::nextExecutionStep($order->status);
             if ($next === null) {
                 throw new SpecialOrderTransitionRefused(SpecialOrderTransitionRefused::NOT_IN_EXECUTION);
@@ -80,7 +78,14 @@ class SpecialRequestStageService
             if ($status !== $next) {
                 throw new SpecialOrderTransitionRefused(SpecialOrderTransitionRefused::STAGE_SKIPPED);
             }
-            $order->forceFill(['status' => $next])->save();
+            if ($next === 'completed' && $collected === null) {
+                throw new \InvalidArgumentException('Delivery needs the collected amount.');
+            }
+            $order->forceFill(['status' => $next] + ($next === 'completed' ? [
+                'collected_amount' => $collected,
+                'collected_at' => now(),
+                'collected_by' => $admin->id,
+            ] : []))->save();
         });
     }
 

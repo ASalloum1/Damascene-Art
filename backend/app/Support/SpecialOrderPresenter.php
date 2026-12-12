@@ -12,12 +12,23 @@ use App\Models\SpecialOrderLine;
  */
 final class SpecialOrderPresenter
 {
-    public const RELATIONS = ['customer.user', 'lines.product', 'decidedBy', 'cancelledBy'];
+    public const RELATIONS = ['customer.user', 'lines.product', 'decidedBy', 'cancelledBy', 'collectedBy'];
 
-    /** @return array<string, mixed> */
+    /**
+     * The customer's view. Of the admin's notes it carries only the reason a request was
+     * rejected (owner, 12 Dec 2026, 69); never the closing note, the cancellation reason
+     * or the reply.
+     *
+     * @return array<string, mixed>
+     */
     public static function forCustomer(SpecialOrder $order): array
     {
-        return self::base($order);
+        $rejected = SpecialOrderStatus::normalize($order->status) === 'rejected';
+
+        return [
+            ...self::base($order),
+            'rejection_reason' => $rejected ? $order->decision_reason : null,
+        ];
     }
 
     /**
@@ -43,6 +54,7 @@ final class SpecialOrderPresenter
             ],
             'decision' => self::decision($order),
             'cancellation' => self::cancellation($order),
+            'collection' => self::collection($order),
         ];
     }
 
@@ -74,7 +86,7 @@ final class SpecialOrderPresenter
     }
 
     /**
-     * A wholesale request's organization, contact and delivery (#259); null on a custom
+     * A wholesale request's organization, contact, delivery, extras and note (#259, 58); null on a custom
      * order. The contact's name is the account's: the form asks only for a phone.
      *
      * @return array<string, mixed>
@@ -82,7 +94,7 @@ final class SpecialOrderPresenter
     private static function wholesale(SpecialOrder $order): array
     {
         if ($order->type !== SpecialOrder::TYPE_WHOLESALE) {
-            return ['organization' => null, 'contact' => null, 'delivery' => null, 'customizations' => []];
+            return ['organization' => null, 'contact' => null, 'delivery' => null, 'customizations' => [], 'notes' => null];
         }
         $user = $order->customer?->user;
 
@@ -95,6 +107,8 @@ final class SpecialOrderPresenter
             // A plain date: the board counts the days to it.
             'delivery' => ['date' => $order->delivery_date?->format('Y-m-d'), 'city' => $order->delivery_city],
             'customizations' => $order->customizations ?? [],
+            // The note of «أخرى» under «ملاحظات على الطلب»; the board shows it as «ملاحظات الزبون».
+            'notes' => $order->notes,
         ];
     }
 
@@ -170,6 +184,24 @@ final class SpecialOrderPresenter
             'at' => $order->cancelled_at?->toISOString(),
             'reason' => $order->cancellation_reason,
             'by' => $order->cancelledBy ? ApiPresenter::fullName($order->cancelledBy->first_name, $order->cancelledBy->last_name) : null,
+        ];
+    }
+
+    /**
+     * The amount actually collected, recorded at «تم التسليم» (#263). Null before delivery.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function collection(SpecialOrder $order): ?array
+    {
+        if ($order->collected_at === null) {
+            return null;
+        }
+
+        return [
+            'amount' => self::amount($order->collected_amount),
+            'at' => $order->collected_at->toISOString(),
+            'by' => $order->collectedBy ? ApiPresenter::fullName($order->collectedBy->first_name, $order->collectedBy->last_name) : null,
         ];
     }
 

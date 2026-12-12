@@ -1828,7 +1828,7 @@ Rules:
 - `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required. On a line with a catalog product the description is optional
 - `product_id` must be a product customers can see online; `quantity` is a whole number up to 99999, from 1 in a custom order and from 2 (`SpecialOrder::WHOLESALE_MIN_PER_PRODUCT`) on every line of a wholesale request; `description` is at most 2000 characters
 - `budget` is a number above zero, required in a custom order and optional in a wholesale request
-- Wholesale only (dropped from a custom order): `organization[name]` (at most 120 characters), `organization[type]` (`hotel`, `restaurant`, `company`, `retailer`, `public`, `other`), `contact[phone]` (digits, spaces, `+`, `(`, `)`, `-`, at least 7 digits, at most 30 characters) and `delivery[city]` (at most 80) are required. `delivery[date]` is optional, `Y-m-d`, after today. `budget_basis` is `total` (the default) or `unit`, kept only with a budget. `customizations[]` holds any of `logo`, `gift_wrap`, `card`
+- Wholesale only (dropped from a custom order): `organization[name]` (at most 120 characters), `organization[type]` (`hotel`, `restaurant`, `company`, `retailer`, `public`, `other`), `contact[phone]` (digits, spaces, `+`, `(`, `)`, `-`, at least 7 digits, at most 30 characters) and `delivery[city]` (at most 80) are required. `delivery[date]` is optional, `Y-m-d`, after today. `budget_basis` is `total` (the default) or `unit`, kept only with a budget. `customizations[]` («ملاحظات على الطلب») holds any of `logo`, `gift_wrap`, `card`, `other`. With `other` («أخرى»), `notes` is required (the customer's note, at most 2000 characters, `422` on `notes` when missing or blank); without it `notes` is dropped. Whether the note stays required is open question 6 on #244
 - `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`
 - The admin gets a `طلب مخصص جديد` notification, or `طلب جملة جديد` with the organization's name in its description, whose link opens the request: `/admin/special-requests?request={id}`
 
@@ -1859,7 +1859,9 @@ Success `201`:
       "contact": null,
       "delivery": null,
       "customizations": [],
+      "notes": null,
       "agreed_price": null,
+      "rejection_reason": null,
       "photo_url": "/storage/special-orders/1JkQzX8vT2.png",
       "legacy": null,
       "created_at": "2026-12-11T09:00:00.000000Z",
@@ -1873,7 +1875,8 @@ The shape (`SpecialOrderPresenter`):
 
 - `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
-- A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` and `customizations`. A custom order has `null` in each, and `[]` in `customizations`
+- A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` , `customizations` and `notes` (the note of `other`, else `null`). A custom order has `null` in each, and `[]` in `customizations`
+- `rejection_reason` (customer shape only): the admin's reason on a `rejected` request, else `null` (owner, 12 Dec 2026). The closing note, the cancellation reason and the reply never reach the customer
 - `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
 - A request sent with the single-field form before #258 has no lines: it reads as one «أخرى» line (its description, or its category) with quantity 1, and `legacy` keeps `{ category, variants }`
 
@@ -3111,16 +3114,17 @@ Success shape:
 Routes (admin only; the online and branch managers get `403`):
 
 - `GET /admin/special-requests`
+- `GET /admin/special-requests/log?period=` (#263, see below)
 - `GET /admin/special-requests/{specialOrder}`
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
 - `PATCH /admin/special-requests/{specialOrder}/status` with `{ "status" }`: a follow-up stage
 - `POST /admin/special-requests/{specialOrder}/accept` with `{ "price" }`
 - `POST /admin/special-requests/{specialOrder}/reject` with `{ "reason"? }`
 - `POST /admin/special-requests/{specialOrder}/close` with `{ "note"? }`
-- `POST /admin/special-requests/{specialOrder}/advance` with `{ "status": "shipped" | "completed" }`
+- `POST /admin/special-requests/{specialOrder}/advance` with `{ "status": "shipped" }` or `{ "status": "completed", "amount" }`
 - `POST /admin/special-requests/{specialOrder}/cancel` with `{ "reason"? }`
 
-Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0035](../decisions/0035-accepted-special-requests-stay-with-the-admin.md)).
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed (it filters in the browser, so delivered, rejected, closed and cancelled requests leave it for the log). A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0035](../decisions/0035-accepted-special-requests-stay-with-the-admin.md)).
 
 Stage moves (#260):
 
@@ -3131,10 +3135,10 @@ Stage moves (#260):
 | any of the five | `reject` | `rejected` (the store declined the order) |
 | any of the five | `close` | `closed` (the inquiry ended, or the customer chose not to go on) |
 | `processing` | `advance` `shipped` | `shipped` |
-| `shipped` | `advance` `completed` | `completed` (the end: nothing moves after delivery, and there are no returns) |
+| `shipped` | `advance` `completed` | `completed` (the end: nothing moves after delivery, and there are no returns); `amount` is required: the USD actually collected, above 0, at most two decimals (`422` on `amount`). The `shipped` step ignores `amount` |
 | `processing`, `shipped` | `cancel` | `cancelled`; the acceptance record stays |
 
-`status`, `accept`, `reject` and `close` also mark the request read (`unread: false`); `advance` and `cancel` leave it. `accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
+`status`, `accept`, `reject` and `close` also mark the request read (`unread: false`); `advance` and `cancel` leave it. `accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. `advance` to `completed` stores the collected amount with its time and admin. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
 
 - `request_decided`: `status`, `accept`, `reject` or `close` on a request no longer in a follow-up stage
 - `request_not_in_execution`: `advance` or `cancel` on a request not at `processing` or `shipped`
@@ -3149,7 +3153,8 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
   "support_conversation": { "id": 31, "status": "open", "unread": 1, "last_message_at": "2026-12-11T10:00:00.000000Z" },
   "customer": { "id": 4, "user_id": 7, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
   "decision": null,
-  "cancellation": null
+  "cancellation": null,
+  "collection": null
 }
 ```
 
@@ -3157,12 +3162,48 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
 - `customer.user_id` is the account to message: `customer_user_id` in `POST /staff/support-conversations`
 - `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`. A cancelled request keeps its `accepted` decision
 - `cancellation` is `null` unless the status is `cancelled`, then `{ "at", "reason", "by" }`
+- `notes` is the customer's note of «أخرى» on a wholesale request, shown under «ملاحظات الزبون»; the admin shape has no `rejection_reason` (it is `decision.reason`)
+- `collection` is `null` until delivery, then `{ "amount", "at", "by" }`: the collected amount in USD, recorded at `completed`. The customer's shape never has it
 
 To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`).
 
 The list has no type filter: the board filters by `type` in the browser, because its type chips count both types (`frontend/shared/specialRequests/requestsModel.js`, `filterRequests` and `countRequests`).
 
 Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request, for `read` and for every stage move.
+
+#### The requests log (#263)
+
+`GET /admin/special-requests/log?period=` answers one week or calendar month in the site's time zone (`config('app.site_timezone')`, `Asia/Damascus`; stored times stay UTC):
+
+- `period` is a month `2026-12` or a week `w2026-12-05`, named by its first day, a Saturday: a week runs Saturday to Friday. Without it, the current month
+- `422` on `period` for a malformed key, a week key that is not a Saturday, or a period after the current one. Any earlier period answers, empty or not
+
+A request shows in every period where something happened to it (owner, 12 Dec 2026), one row per event:
+
+| `event` | In the period of | `amount` |
+| --- | --- | --- |
+| `decided` | the decision (`decision.at`): accepted, rejected or closed | `null` |
+| `collected` | the delivery (`collection.at`) | the collected amount |
+| `cancelled` | the cancellation (`cancellation.at`) | `null` |
+
+A request accepted in November and collected in December has a `decided` row in November and a `collected` row in December, so a period's `totals.collected` is the sum of its rows' amounts. A cancelled request keeps its `decided` row as accepted.
+
+```json
+{
+  "data": {
+    "timezone": "Asia/Damascus",
+    "period": { "unit": "month", "key": "2026-12", "start": "2026-12-01T00:00:00+03:00", "end": "2027-01-01T00:00:00+03:00", "current": true, "previous": "2026-11", "next": null },
+    "totals": { "collected": 630, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 },
+    "rows": [ { "event": "collected", "at": "2026-12-08T09:00:00.000000Z", "amount": 250, "request": { "id": 7, "...": "the admin shape above" } } ],
+    "periods": [ { "unit": "month", "key": "2026-12", "start": "…", "end": "…", "current": true, "rows": 4, "collected": 630, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 } ]
+  }
+}
+```
+
+- `rows`: newest event first; on the same instant, cancelled, then collected, then decided
+- `totals`: `collected` sums the `collected` rows; `accepted`, `rejected` and `closed` count the `decided` rows by kind; `cancelled` counts the `cancelled` rows; `agreed` sums the agreed price of the accepted ones
+- `periods`: the side rail, every period of the same unit from the one holding the earliest event to the current one, newest first, each with its totals; only the current one when nothing happened yet
+- `next` is `null` for the current period. A request without a decision date fits no period. No link to the management treasury yet (#256)
 
 ### Admin reviews
 

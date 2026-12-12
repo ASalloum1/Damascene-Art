@@ -4,13 +4,16 @@ namespace App\Http\Controllers\admins;
 
 use App\Http\Controllers\Controller;
 use App\Models\SpecialOrder;
+use App\Services\admins\SpecialRequestLogService;
 use App\Services\admins\SpecialRequestStageService;
 use App\Services\messaging\SupportConversationService;
 use App\Support\SpecialOrderPresenter;
 use App\Support\SpecialOrderStatus;
+use App\Support\SpecialRequestLogPeriod;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The admin's board of custom orders and wholesale requests (spec #245, #258).
@@ -24,9 +27,13 @@ class SpecialRequestController extends Controller
     /** The longest rejection reason, closing note or cancellation reason (the board's textarea limit). */
     private const NOTE_MAX = 300;
 
+    /** A USD amount: the agreed price or the collected amount. Fits decimal(12,2). */
+    private const MONEY = ['numeric', 'gt:0', 'decimal:0,2', 'max:9999999999.99'];
+
     public function __construct(
         private readonly SpecialRequestStageService $stages,
         private readonly SupportConversationService $conversations,
+        private readonly SpecialRequestLogService $log,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -46,6 +53,25 @@ class SpecialRequestController extends Controller
                 'data' => ['requests' => $requests],
             ]);
         }, 'Unable to retrieve special requests right now.', 'Special requests index failed.');
+    }
+
+    /**
+     * `?period=`: a month (`2026-12`) or a week starting Saturday (`w2026-12-05`), in the
+     * site's time zone; the current month when absent. A malformed key, a week key that is
+     * not a Saturday, or a period after the current one is 422.
+     */
+    public function log(Request $request): JsonResponse
+    {
+        $data = $request->validate(['period' => ['nullable', 'string', 'max:20']]);
+        $period = isset($data['period']) ? SpecialRequestLogPeriod::fromKey($data['period']) : SpecialRequestLogPeriod::current();
+        if ($period === null || $period->isAfterCurrent()) {
+            throw ValidationException::withMessages(['period' => 'Choose a week or month up to the current one.']);
+        }
+
+        return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
+            'message' => 'Special requests log retrieved successfully.',
+            'data' => $this->log->forPeriod($period),
+        ]), 'Unable to retrieve the special requests log right now.', 'Special requests log failed.');
     }
 
     public function show(Request $request, SpecialOrder $specialOrder): JsonResponse
@@ -77,7 +103,7 @@ class SpecialRequestController extends Controller
     /** `{price}`: the price agreed with the customer, in USD, above zero. */
     public function accept(Request $request, SpecialOrder $specialOrder): JsonResponse
     {
-        $data = $request->validate(['price' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:9999999999.99']]);
+        $data = $request->validate(['price' => ['required', ...self::MONEY]]);
 
         return $this->transition($request, fn (): SpecialOrder => $this->stages->accept($specialOrder, (float) $data['price'], $request->user()), 'Special request accept failed.');
     }
@@ -99,15 +125,18 @@ class SpecialRequestController extends Controller
     }
 
     /**
-     * `{status}`: the next execution step, «تم الشحن» or «تم التسليم».
-     * SEAM(#263): the collected amount joins this body for `completed`; validate it here
-     * and pass it as the service's `$details`.
+     * `{status, amount?}`: the next execution step, «تم الشحن» or «تم التسليم».
+     * «تم التسليم» needs `amount`, the USD actually collected (#263); «تم الشحن» drops it.
      */
     public function advance(Request $request, SpecialOrder $specialOrder): JsonResponse
     {
-        $data = $request->validate(['status' => ['required', 'string', Rule::in(['shipped', 'completed'])]]);
+        $data = $request->validate([
+            'status' => ['required', 'string', Rule::in(['shipped', 'completed'])],
+            'amount' => ['exclude_unless:status,completed', 'required', ...self::MONEY],
+        ]);
+        $amount = isset($data['amount']) ? (float) $data['amount'] : null;
 
-        return $this->transition($request, fn (): SpecialOrder => $this->stages->advance($specialOrder, $data['status'], $request->user()), 'Special request execution step failed.');
+        return $this->transition($request, fn (): SpecialOrder => $this->stages->advance($specialOrder, $data['status'], $request->user(), $amount), 'Special request execution step failed.');
     }
 
     /** `{reason?}`: stops an accepted request before delivery. */

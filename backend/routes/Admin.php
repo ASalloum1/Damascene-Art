@@ -109,6 +109,8 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('messages/{kind}/{message}/status', [PortalController::class, 'updateMessageStatus']);
     // Custom orders and wholesale requests (spec #245): the admin's board, admin only.
     Route::get('special-requests', [SpecialRequestController::class, 'index']);
+    // #263: the log by week or month, `?period=2026-12|w2026-12-05` (current month by default).
+    Route::get('special-requests/log', [SpecialRequestController::class, 'log']);
     Route::get('special-requests/{specialOrder}', [SpecialRequestController::class, 'show'])->whereNumber('specialOrder');
     Route::patch('special-requests/{specialOrder}/read', [SpecialRequestController::class, 'markRead'])->whereNumber('specialOrder');
     // #260: stages and the decision; a refused move is 409 with a `code`.

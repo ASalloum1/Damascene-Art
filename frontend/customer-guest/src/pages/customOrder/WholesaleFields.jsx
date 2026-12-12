@@ -40,9 +40,6 @@ export function WholesaleField({ name, t, english, values, errors, onField, disa
           {...common}
           label={t.phone}
           type="tel"
-          dir="ltr"
-          // InputField's CSS sets `direction: inherit`, which outranks the dir attribute.
-          style={{ direction: 'ltr', textAlign: english ? 'left' : 'right' }}
           inputMode="tel"
           autoComplete="tel"
           placeholder={t.phonePlaceholder}

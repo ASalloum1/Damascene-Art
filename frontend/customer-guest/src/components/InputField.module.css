@@ -40,6 +40,12 @@
   outline: none;
 }
 
+/* A phone number: digits left to right, aligned with the form's own side. */
+.ltrValue {
+  direction: ltr;
+  text-align: match-parent;
+}
+
 .field:focus {
   border-color: var(--color-gold);
   box-shadow: var(--glow-gold);

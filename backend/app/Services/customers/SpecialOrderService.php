@@ -24,7 +24,7 @@ class SpecialOrderService
      * A wholesale request also carries `organization{name,type}`, `contact{phone}`,
      * `delivery{city,date?}`, and optionally `budget_basis` and `customizations` (#259).
      *
-     * @param  array{type: string, lines: array<int, array{product_id?: int|null, quantity: int|string, description?: string|null}>, budget?: int|float|string|null, photo?: UploadedFile|null, budget_basis?: string|null, organization?: array{name: string, type: string}, contact?: array{phone: string}, delivery?: array{city: string, date?: string|null}, customizations?: array<int, string>|null}  $data
+     * @param  array{type: string, lines: array<int, array{product_id?: int|null, quantity: int|string, description?: string|null}>, budget?: int|float|string|null, photo?: UploadedFile|null, budget_basis?: string|null, organization?: array{name: string, type: string}, contact?: array{phone: string}, delivery?: array{city: string, date?: string|null}, customizations?: array<int, string>|null, notes?: string|null}  $data
      */
     public function store(Customer $customer, array $data): SpecialOrder
     {
@@ -96,6 +96,8 @@ class SpecialOrderService
             'delivery_date' => $data['delivery']['date'] ?? null,
             'budget_basis' => $hasBudget ? ($data['budget_basis'] ?? 'total') : null,
             'customizations' => array_values($data['customizations'] ?? []),
+            // Present only with «أخرى» (StoreSpecialOrderRequest::otherNoteRules).
+            'notes' => isset($data['notes']) ? trim($data['notes']) : null,
         ];
     }
 

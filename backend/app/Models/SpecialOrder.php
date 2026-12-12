@@ -27,7 +27,8 @@ class SpecialOrder extends Model
     /** The organization types and extras of a wholesale request (frontend/shared/specialRequests/wholesaleFields.js). */
     public const ORGANIZATION_TYPES = ['hotel', 'restaurant', 'company', 'retailer', 'public', 'other'];
 
-    public const CUSTOMIZATIONS = ['logo', 'gift_wrap', 'card'];
+    /** «ملاحظات على الطلب»: `other` («أخرى») comes with the customer's note in `notes` (owner, 58). */
+    public const CUSTOMIZATIONS = ['logo', 'gift_wrap', 'card', 'other'];
 
     public const BUDGET_BASES = ['total', 'unit'];
 
@@ -57,6 +58,10 @@ class SpecialOrder extends Model
         'delivery_date',
         'budget_basis',
         'customizations',
+        'notes',
+        'collected_amount',
+        'collected_at',
+        'collected_by',
     ];
 
     protected $attributes = [
@@ -69,6 +74,7 @@ class SpecialOrder extends Model
         'cancelled_at' => 'datetime',
         'delivery_date' => 'date:Y-m-d',
         'customizations' => 'array',
+        'collected_at' => 'datetime',
     ];
 
     public function customer(): BelongsTo
@@ -94,5 +100,11 @@ class SpecialOrder extends Model
     public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /** The admin who recorded the collected amount at «تم التسليم» (#263). */
+    public function collectedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'collected_by');
     }
 }
