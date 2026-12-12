@@ -11,6 +11,7 @@ import {
   fetchSpecialRequestsLog, quoteSpecialRequest, rejectSpecialRequest, setSpecialRequestRead,
 } from '../../api/adminApi.js';
 import SpecialRequestsPage from '../../../../shared/specialRequests/SpecialRequestsPage.jsx';
+import Round4StaffBar from '../../../../shared/specialRequestsPrototype/Round4StaffBar.jsx';
 
 const API = { list: fetchSpecialRequests, setRead: setSpecialRequestRead, log: fetchSpecialRequestsLog };
 const STAGE_HANDLERS = {
@@ -55,14 +56,17 @@ export default function SpecialRequests({ onNavigate, navigationOptions }) {
   }), [onNavigate]);
 
   return (
-    <SpecialRequestsPage
-      api={API}
-      view={view}
-      periodKey={period}
-      selectedId={selectedId}
-      onNavigate={navigate}
-      notify={showToast}
-      handlers={handlers}
-    />
+    <>
+      <SpecialRequestsPage
+        api={API}
+        view={view}
+        periodKey={period}
+        selectedId={selectedId}
+        onNavigate={navigate}
+        notify={showToast}
+        handlers={handlers}
+      />
+      {import.meta.env.DEV ? <Round4StaffBar list={fetchSpecialRequests} onOpen={(id) => navigate({ view: 'board', request: id })} /> : null}
+    </>
   );
 }
