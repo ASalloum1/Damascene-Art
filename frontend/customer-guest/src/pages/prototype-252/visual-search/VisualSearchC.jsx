@@ -72,7 +72,7 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
   );
 });
 
-function BestMatch({ screen, best, caption }) {
+function BestMatch({ screen, best }) {
   const { copy, extra, english, view, handleProductClick, handleRetry, handleTextSearch, reset } = screen;
   const { status, errorKind, slow } = view;
 
@@ -91,41 +91,26 @@ function BestMatch({ screen, best, caption }) {
   if (best) {
     const src = productImage(best);
     const { product } = best;
-    const below = caption === 'below';
     const arrow = english ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />;
-    const soldOut = product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null;
+    // #252 round 3 (owner chose C1): one caption row along the photo's bottom edge:
+    // name, price, match with its bar, arrow. On phones the name takes its own line.
     return (
       <button
         type="button"
-        className={`${styles.bestButton} ${below ? styles.bestBelow : styles.bestCompact}`}
+        className={styles.bestButton}
         onClick={() => handleProductClick(product, best.rank, best.similarity_score)}
         aria-label={copy.viewProduct(product?.name ?? '')}
       >
         <span className={styles.bestMedia}>
           {src ? <img className={styles.frameImage} src={src} alt={product?.name ?? ''} /> : <span className={styles.framePlaceholder} />}
         </span>
-        {below ? (
-          <span className={styles.bestCaption}>
-            {product?.category?.name ? <span className={styles.rowCategory}>{product.category.name}</span> : null}
-            <span className={styles.bestName}>{product?.name}</span>
-            <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
-            <span className={styles.bestFoot}>
-              <span className={styles.bestPrice}>{extra.price(product?.price)}</span>
-              {soldOut}
-              <span className={styles.bestOpen}>{extra.openProduct}{arrow}</span>
-            </span>
-          </span>
-        ) : (
-          <span className={styles.bestCaption}>
-            <span className={styles.bestName}>{product?.name}</span>
-            <span className={styles.bestFoot}>
-              <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
-              <span className={styles.bestPrice}>{extra.price(product?.price)}</span>
-              {soldOut}
-              <span className={styles.bestArrow}>{arrow}</span>
-            </span>
-          </span>
-        )}
+        <span className={styles.bestCaption}>
+          <span className={styles.bestName}>{product?.name}</span>
+          <span className={styles.bestPrice}>{extra.price(product?.price)}</span>
+          {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
+          <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
+          <span className={styles.bestArrow}>{arrow}</span>
+        </span>
       </button>
     );
   }
@@ -167,7 +152,7 @@ function BestMatch({ screen, best, caption }) {
   );
 }
 
-export default function VisualSearchC({ onNavigate, caption = 'compact' }) {
+export default function VisualSearchC({ onNavigate }) {
   const screen = useVisualSearchScreen({ onNavigate });
   const { english, theme, copy, extra, forcedState, view, toastMessage, search, goToPage, handleBack, handleRemove, handleProductClick } = screen;
   const anotherRef = useRef(null);
@@ -261,7 +246,7 @@ export default function VisualSearchC({ onNavigate, caption = 'compact' }) {
               </figure>
               <section className={styles.frame} aria-label={copy.resultsRegion} aria-live="polite">
                 <h2 className={styles.frameLabel}>{extra.bestMatch}</h2>
-                <BestMatch screen={screen} best={best} caption={caption} />
+                <BestMatch screen={screen} best={best} />
               </section>
             </div>
 

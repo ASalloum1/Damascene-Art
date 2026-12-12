@@ -289,65 +289,53 @@
   inset: 0;
 }
 
-/* C1: the caption stays on the photo, small, in its bottom inline-start corner. */
-.bestCompact {
+/* C1 (#252 round 3): the caption is one row along the photo's bottom edge, inset, in the
+   same rounded light pill: name, price, match with its bar, arrow. */
+.bestButton {
   aspect-ratio: 4 / 3;
   grid-template-areas: 'stack';
 }
 
-.bestCompact > * {
+.bestButton > * {
   grid-area: stack;
 }
 
-.bestCompact .bestCaption {
+.bestButton .bestCaption {
+  display: flex;
+  align-items: center;
   align-self: end;
-  justify-self: start;
-  max-inline-size: calc(100% - 2 * var(--space-3));
+  justify-self: stretch;
+  gap: var(--space-3);
   margin: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  gap: 2px;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-white) 94%, transparent);
   box-shadow: var(--shadow-sm);
 }
 
-.bestCompact .bestName {
+.bestButton .bestName {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   font-size: var(--font-size-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.bestCompact .bestFoot {
-  flex-wrap: nowrap;
-  gap: var(--space-2);
-  margin: 0;
+.bestButton .bestPrice,
+.bestButton .soldOut,
+.bestButton .bestArrow {
+  flex: none;
+  white-space: nowrap;
 }
 
-.bestCompact .meter {
+.bestButton .meter {
+  flex: 0 1 160px;
   min-width: 0;
 }
 
-.bestCompact .meterTrack {
-  inline-size: 64px;
-}
-
-/* C2: the photo stays whole; the caption sits under it. */
-.bestBelow {
-  grid-template-rows: auto auto;
-  overflow: visible;
-  border-radius: 0;
-  background: transparent;
-}
-
-.bestBelow .bestMedia {
-  aspect-ratio: 4 / 3;
-  border-radius: var(--radius-lg);
-  background: var(--color-cream-mid);
-}
-
-.bestBelow .bestCaption {
-  padding: var(--space-3) var(--space-1) 0;
+.bestButton .meterTrack {
+  min-inline-size: 40px;
 }
 
 .bestArrow {
@@ -377,28 +365,10 @@
   font-weight: var(--font-weight-bold);
 }
 
-.bestFoot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-block-start: var(--space-1);
-}
-
 .bestPrice {
   color: var(--color-navy);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
-}
-
-.bestOpen {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-inline-start: auto;
-  color: var(--color-gold-dark);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
 }
 
 .meter {
@@ -651,30 +621,40 @@
   }
 
   .frameBody,
-  .bestCompact,
-  .bestBelow .bestMedia,
+  .bestButton,
   .frameMessage {
     aspect-ratio: 3 / 4;
   }
 
-  .bestCompact .bestCaption {
-    max-inline-size: calc(100% - 2 * var(--space-2));
+  /* About 170 px wide on a 390 phone: one row cannot hold the name, so the name takes its
+     own line above price, match and arrow (round 2's phone caption), and the bar hides. */
+  .bestButton .bestCaption {
+    flex-wrap: wrap;
+    gap: 2px var(--space-2);
     margin: var(--space-2);
     padding: var(--space-1) var(--space-2);
   }
 
-  .bestCompact .meterTrack {
+  .bestButton .bestName {
+    flex-basis: 100%;
+  }
+
+  .bestButton .meter {
+    flex: none;
+  }
+
+  .bestButton .meterTrack {
     display: none;
+  }
+
+  .bestButton .bestArrow {
+    margin-inline-start: auto;
   }
 
   .bestName {
     font-size: var(--font-size-sm);
   }
 
-  .bestOpen,
-  .bestButton .rowCategory {
-    display: none;
-  }
 
   .meter {
     min-width: 0;
