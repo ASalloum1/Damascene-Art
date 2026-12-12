@@ -6,11 +6,14 @@
 // keeps mid-edit edge cases (paste, IME, partial Arabic) correct without
 // extra effects.
 
+import { useLayoutEffect, useRef } from 'react';
 import { isRTL } from '../../../utils/rtl.js';
 import { sceneEditorCopy } from '../sceneEditorCopy.js';
 import styles from '../SceneEditor.module.css';
 
 const MAX_LEN = 1000;
+// autoGrow (#252 round 2): starts at 2 lines and grows with the text up to this height, then scrolls.
+const AUTO_GROW_MAX_PX = 220;
 
 export function PromptInput({
   value,
@@ -18,7 +21,20 @@ export function PromptInput({
   disabled = false,
   id = 'scene-prompt',
   t = sceneEditorCopy(false),
+  autoGrow = false,
 }) {
+  const textareaRef = useRef(null);
+  // Keyed on value, so text set from outside (a restored prompt) resizes too.
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!autoGrow || !el) return;
+    el.style.height = 'auto';
+    const border = el.offsetHeight - el.clientHeight;
+    const wanted = el.scrollHeight + border;
+    el.style.height = `${Math.min(wanted, AUTO_GROW_MAX_PX)}px`;
+    el.style.overflowY = wanted > AUTO_GROW_MAX_PX ? 'auto' : 'hidden';
+  }, [autoGrow, value]);
+
   const dir = isRTL(value) ? 'rtl' : 'ltr';
   const len = value?.length ?? 0;
   const tooShort = len === 0;
@@ -42,12 +58,13 @@ export function PromptInput({
         {t.promptLabel}
       </label>
       <textarea
+        ref={textareaRef}
         id={id}
-        className={styles.promptTextarea}
+        className={autoGrow ? `${styles.promptTextarea} ${styles.promptTextareaAuto}` : styles.promptTextarea}
         value={value}
         onChange={handleChange}
         dir={dir}
-        rows={4}
+        rows={autoGrow ? 2 : 4}
         maxLength={MAX_LEN + 100 /* let the user paste then trim */}
         placeholder={t.promptPlaceholder}
         disabled={disabled}

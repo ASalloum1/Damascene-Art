@@ -1,0 +1,414 @@
+/* PROTOTYPE ONLY (#252 round 2): the scene editor on base A, with C's image box. */
+.page {
+  padding-block: var(--space-8) var(--space-16);
+}
+
+.container {
+  display: grid;
+  gap: var(--space-8);
+  max-width: 960px;
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+}
+
+/* ── Header: start-aligned with the box, no ornament ─────────── */
+.head {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.head > button {
+  margin-inline-start: calc(-1 * var(--space-3));
+}
+
+.title {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-md);
+  line-height: 1.8;
+}
+
+/* ── The image box ───────────────────────────────────────────── */
+.studio {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.box {
+  position: relative;
+  display: grid;
+  aspect-ratio: 4 / 3;
+  max-height: 640px;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(90% 70% at 50% 40%, var(--color-gold-alpha-08), transparent 70%),
+    var(--color-navy-deep);
+  color: var(--color-ivory);
+  outline: 2px dashed transparent;
+  outline-offset: -10px;
+  transition: outline-color var(--transition-fast);
+}
+
+.boxDragging {
+  outline-color: var(--color-gold);
+}
+
+.boxImage {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  transition: filter var(--transition-slow), opacity var(--transition-slow);
+}
+
+.boxDim {
+  opacity: 0.55;
+  filter: blur(2px) saturate(0.7);
+}
+
+.empty {
+  grid-area: 1 / 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8);
+  text-align: center;
+}
+
+.empty svg:first-child {
+  margin-block-end: var(--space-2);
+  color: var(--color-gold-light);
+}
+
+.empty strong {
+  font-size: var(--font-size-xl);
+}
+
+.empty > span {
+  max-width: 40ch;
+  color: color-mix(in srgb, var(--color-ivory) 78%, transparent);
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+}
+
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+}
+
+.empty .hint {
+  color: color-mix(in srgb, var(--color-ivory) 62%, transparent);
+  font-size: var(--font-size-xs);
+}
+
+/* An outline button that reads on the navy box in both themes. */
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 1.5px solid color-mix(in srgb, var(--color-ivory) 55%, transparent);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ivory);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.ghost:hover:not(:disabled) {
+  border-color: var(--color-gold-light);
+  background: color-mix(in srgb, var(--color-ivory) 8%, transparent);
+}
+
+/* Photo tools, «الأصل / النتيجة» and the result actions sit on the box. */
+.tools,
+.toggle {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: rgba(15, 20, 40, 0.66);
+}
+
+.tools {
+  inset-inline-end: var(--space-4);
+}
+
+.toggle {
+  inset-inline-start: var(--space-4);
+}
+
+.tools button,
+.toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ivory);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.tools button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-ivory) 14%, transparent);
+}
+
+.tools .toolIcon {
+  padding: 0;
+  inline-size: 34px;
+  justify-content: center;
+}
+
+.toggle button[aria-pressed='true'] {
+  background: var(--color-ivory);
+  color: var(--color-ink, #1a1f3a);
+}
+
+.actions {
+  position: absolute;
+  inset-inline: var(--space-4);
+  inset-block-end: var(--space-4);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.light {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-ivory);
+  color: var(--color-ink, #1a1f3a);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+.working {
+  position: absolute;
+  inset-inline: var(--space-6);
+  inset-block-end: var(--space-6);
+  display: grid;
+  gap: var(--space-1);
+  overflow: hidden;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  box-shadow: var(--shadow-lg);
+}
+
+.working strong {
+  font-size: var(--font-size-md);
+}
+
+.working > span:not(.workingBar) {
+  color: var(--color-stone-mid);
+}
+
+.workingBar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  height: 3px;
+  overflow: hidden;
+}
+
+.workingBar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 40%;
+  background: var(--color-gold);
+  animation: sweep 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.workingIcon {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  color: var(--color-gold-dark);
+}
+
+.boxError {
+  position: absolute;
+  inset-inline: var(--space-6);
+  inset-block-end: var(--space-6);
+}
+
+/* ── Description and generate, under the box ─────────────────── */
+.composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Line the button up with the textarea, above its counter line. */
+.generate {
+  margin-block-end: calc(var(--font-size-xs) * 1.6 + var(--space-2));
+}
+
+/* ── «توليداتي السابقة» ───────────────────────────────────────── */
+.history {
+  min-width: 0;
+}
+
+.historyEmptyCard {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.historyTitle {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.historyEmpty {
+  margin: 0;
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding-block-start: var(--space-4);
+  }
+
+  .container {
+    gap: var(--space-6);
+    padding-inline: var(--space-4);
+  }
+
+  .title {
+    font-size: var(--font-size-2xl);
+  }
+
+  .box {
+    aspect-ratio: 1;
+    border-radius: var(--radius-lg);
+  }
+
+  .empty {
+    padding: var(--space-5);
+  }
+
+  .emptyActions {
+    flex-direction: column;
+    align-self: stretch;
+    width: 100%;
+  }
+
+  .tools,
+  .toggle {
+    inset-block-start: var(--space-3);
+  }
+
+  .tools {
+    inset-inline-end: var(--space-3);
+  }
+
+  .toggle {
+    inset-inline-start: var(--space-3);
+  }
+
+  /* Icons only for the photo tools on a phone, so they never meet the toggle. */
+  .tools button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tools button {
+    padding: 0;
+    inline-size: 34px;
+    justify-content: center;
+  }
+
+  .working,
+  .boxError {
+    inset-inline: var(--space-3);
+    inset-block-end: var(--space-3);
+  }
+
+  .working {
+    padding: var(--space-3);
+  }
+
+  .actions {
+    inset-inline: var(--space-3);
+    inset-block-end: var(--space-3);
+  }
+
+  .actions > button:first-child {
+    flex: 1;
+  }
+
+  .composer {
+    grid-template-columns: 1fr;
+    padding: var(--space-3);
+  }
+
+  .generate {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workingBar::after {
+    animation-duration: 3s;
+  }
+}

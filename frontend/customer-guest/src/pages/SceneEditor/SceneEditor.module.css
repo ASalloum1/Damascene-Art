@@ -399,6 +399,11 @@
   transition: border-color var(--transition-fast);
 }
 
+.promptTextareaAuto {
+  min-height: 0;
+  resize: none;
+}
+
 .promptTextarea:focus {
   outline: none;
   border-color: var(--color-gold);
