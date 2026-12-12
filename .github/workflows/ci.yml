@@ -361,7 +361,9 @@ jobs:
   e2e-store-manager:
     name: E2E (store-manager-dashboard)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The isolated runner starts a fresh stack per test file (35 files); it
+    # passed 19 minutes in December 2026, so 20 left no room.
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: frontend/store-manager-dashboard
