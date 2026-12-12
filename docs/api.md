@@ -3199,11 +3199,11 @@ A request shows in every period where something happened to it (owner, 12 Dec 20
 
 | `event` | In the period of | `amount` |
 | --- | --- | --- |
-| `decided` | the decision (`decision.at`): accepted, rejected or closed | `null` |
+| `decided` | the decision (`decision.at`): accepted, rejected or closed | the agreed price when accepted; `null` when rejected or closed |
 | `collected` | the delivery (`collection.at`) | the collected amount |
 | `cancelled` | the cancellation (`cancellation.at`) | `null` |
 
-A request accepted in November and collected in December has a `decided` row in November and a `collected` row in December, so a period's `totals.collected` is the sum of its rows' amounts. A cancelled request keeps its `decided` row as accepted.
+A request accepted in November and collected in December has a `decided` row in November and a `collected` row in December, so a period's `totals.collected` is the sum of its `collected` rows' amounts. A cancelled request keeps its `decided` row as accepted.
 
 ```json
 {
