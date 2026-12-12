@@ -394,7 +394,7 @@
   font-size: var(--font-size-base);
   line-height: 1.7;
   color: var(--color-navy);
-  resize: vertical;
+  resize: none;
   min-height: 110px;
   transition: border-color var(--transition-fast);
 }

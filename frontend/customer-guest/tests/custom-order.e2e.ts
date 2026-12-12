@@ -26,6 +26,8 @@ test('a signed-in customer sends a custom order with a catalog line, an «أخر
   await pickProduct(screen, main, 1, 'Mosaic Mirror');
   await expect(requestLine(main, 1).getByRole('button', /Mosaic Mirror/)).toBeVisible();
   await describeLine(main, 1, 'بإطار أعرض وألوان أهدأ');
+  // The owner (13 Dec 2026): the storefront's text boxes have no resize handle.
+  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('li[data-line] textarea')).resize)).toBe('none');
 
   // Line 2: «أخرى», whose description is required.
   await main.getByRole('button', 'أضف سطراً').tap();
