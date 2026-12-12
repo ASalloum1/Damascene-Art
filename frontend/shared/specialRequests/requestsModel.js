@@ -62,6 +62,23 @@ export function routeStep(request) {
   }
 }
 
+/**
+ * What a request's main button does at its status, or null when it has none. The page's band
+ * and the board's card show the same button.
+ */
+export function mainAction(status) {
+  switch (status) {
+    case 'new':
+    case 'in_progress':
+    case 'replied':
+    case 'awaiting_quote': return 'quote';
+    case 'awaiting_customer': return 'accept';
+    case 'processing': return 'ship';
+    case 'shipped': return 'deliver';
+    default: return null;
+  }
+}
+
 export const STATUS_META = {
   new: { ar: 'جديد', en: 'New' },
   in_progress: { ar: 'قيد المعالجة', en: 'In progress' },

@@ -14,7 +14,7 @@ import {
   scopeClass, useSettledPress, whatLine,
 } from './RequestParts.jsx';
 import {
-  ROUTE, collectedAmount, formatDate, formatMoney, isExecuting, isOpen, requestReference, routeStep,
+  ROUTE, collectedAmount, formatDate, formatMoney, isExecuting, isOpen, mainAction, requestReference, routeStep,
 } from './requestsModel.js';
 import p from './RequestParts.module.css';
 import s from './RequestsBoard.module.css';
@@ -208,8 +208,8 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
   const t = (ar, en) => pick(english, ar, en);
   const label = t('حالة الطلب', 'Request status');
   const pending = actions.busyKey === `status:${request.key}`;
-  const settled = useSettledPress(request.status);
-  /** A press on the stage's main button, unless the stage just changed under the pointer. */
+  const settled = useSettledPress(mainAction(request.status));
+  /** A press on the main button, unless it just took another button's place. */
   const press = (run) => () => {
     if (settled()) run();
   };

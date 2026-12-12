@@ -16,7 +16,7 @@ import RequestDialog from './RequestDialogs.jsx';
 import RequestPage from './RequestPage.jsx';
 import {
   LANES, LANE_META, ROUTE, countRequests, filterRequests, formatAge, formatMoney, formatNumber, laneLabel,
-  laneRequests, onBoard, totalQuantity,
+  laneRequests, mainAction, onBoard, totalQuantity,
 } from './requestsModel.js';
 import s from './RequestsBoard.module.css';
 
@@ -263,7 +263,7 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
   const NextIcon = english ? ArrowRight : ArrowLeft;
   const disabled = pending || (step?.to ? !actions.advance : !actions[{ quote: 'quote', accept: 'accept', deliver: 'advance' }[step?.dialog]]);
   // The button changes in place when the stage does: a double click must not run the next one.
-  const settled = useSettledPress(request.status);
+  const settled = useSettledPress(mainAction(request.status));
 
   return (
     <article className={s.card} data-unread={request.unread ? '' : undefined} data-just-moved={justMoved ? '' : undefined}>

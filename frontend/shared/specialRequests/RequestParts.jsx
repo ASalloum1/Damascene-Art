@@ -51,19 +51,20 @@ export function CustomerSees({ request, english }) {
 }
 
 /**
- * Whether a press on a stage's button should count. After the stage changes (`stage`), the
- * button that takes the old one's place ignores presses for a moment, so a double click
- * cannot run two stages (round-4 test, 13 Dec 2026). One-step stages stay one press.
+ * Whether a press on a request's main button should count. When a stage change puts a
+ * different button in its place (`action`, from `mainAction`), the new one ignores presses for
+ * a moment, so a double click cannot run two stages (round-4 test, 13 Dec 2026). A stage
+ * change that keeps the same button (opening a «جديد» request) does not pause it.
  */
-export function useSettledPress(stage, quietMs = 1000) {
+export function useSettledPress(action, quietMs = 1000) {
   const changedAt = useRef(null);
-  // Compared with the stage last seen, not "skip the first run": development runs effects twice.
-  const seen = useRef(stage);
+  // Compared with the button last seen, not "skip the first run": development runs effects twice.
+  const seen = useRef(action);
   useLayoutEffect(() => {
-    if (seen.current === stage) return;
-    seen.current = stage;
+    if (seen.current === action) return;
+    seen.current = action;
     changedAt.current = performance.now();
-  }, [stage]);
+  }, [action]);
   return useCallback(() => changedAt.current === null || performance.now() - changedAt.current >= quietMs, [quietMs]);
 }
 
