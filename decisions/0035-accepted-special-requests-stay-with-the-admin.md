@@ -1,4 +1,4 @@
-# 0033. An accepted custom order or wholesale request stays that request, and the admin takes it to the end without a branch
+# 0035. An accepted custom order or wholesale request stays that request, and the admin takes it to the end without a branch
 
 - **Status:** Accepted
 - **Date:** 2026-12-11

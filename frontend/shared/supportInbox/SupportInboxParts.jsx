@@ -5,7 +5,7 @@
 import { ImagePlus, Lock, MessageSquare, Send, X } from 'lucide-react';
 import StartPhotoField from './StartPhotoField.jsx';
 import { formatPhotoSize } from './useStartPhoto.js';
-import { formatSupportTime } from './supportInboxText.js';
+import { formatSupportTime, linkedRecordLabel } from './supportInboxText.js';
 import s from './SupportInboxParts.module.css';
 
 export function ReplyComposer({ inbox, fileInputRef }) {
@@ -187,7 +187,7 @@ export function StartFields({ inbox }) {
           value={start.customerId}
           onChange={(e) => start.setCustomerId(e.target.value)}
           aria-label={english ? 'Select customer' : 'اختر الزبون'}
-          disabled={start.submitting}
+          disabled={start.submitting || Boolean(start.link)}
           required
         >
           <option value="">{english ? 'Choose registered customer...' : 'اختر زبوناً مسجّلاً...'}</option>
@@ -196,19 +196,31 @@ export function StartFields({ inbox }) {
           ))}
         </select>
       </label>
-      <label className={s.field}>
-        <span className={s.fieldLabel}>{english ? 'Subject' : 'الموضوع'}</span>
-        <input
-          type="text"
-          className="im-search-input"
-          value={start.subject}
-          onChange={(e) => start.setSubject(e.target.value)}
-          placeholder={english ? 'What is this conversation about?' : 'عن ماذا تتحدث مع الزبون؟'}
-          aria-label={english ? 'Support subject' : 'موضوع الدعم'}
-          disabled={start.submitting}
-          required
-        />
-      </label>
+      {start.link ? (
+        // The server names a conversation about a record after it («طلب مخصص #12»).
+        <div className={s.field}>
+          <span className={s.fieldLabel}>{english ? 'About' : 'بخصوص'}</span>
+          <span className="im-pill-row">
+            <span className="im-pill" data-tone="link">
+              {linkedRecordLabel({ type: start.link.linkedType, reference: `#${start.link.linkedId}`, order_type: start.link.orderType }, english)}
+            </span>
+          </span>
+        </div>
+      ) : (
+        <label className={s.field}>
+          <span className={s.fieldLabel}>{english ? 'Subject' : 'الموضوع'}</span>
+          <input
+            type="text"
+            className="im-search-input"
+            value={start.subject}
+            onChange={(e) => start.setSubject(e.target.value)}
+            placeholder={english ? 'What is this conversation about?' : 'عن ماذا تتحدث مع الزبون؟'}
+            aria-label={english ? 'Support subject' : 'موضوع الدعم'}
+            disabled={start.submitting}
+            required
+          />
+        </label>
+      )}
     </>
   );
 }

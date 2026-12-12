@@ -40,6 +40,13 @@ test('parses clean static storefront paths and dynamic detail paths', () => {
     params: { orderId: '19' },
     query: {},
   });
+  // #261: a custom order or wholesale request, whose ids are apart from online orders'.
+  assert.deepEqual(parseStorefrontLocation('/orders/requests/7', ''), {
+    pageId: 'my-orders',
+    params: { requestId: '7' },
+    query: {},
+  });
+  assert.equal(parseStorefrontLocation('/orders/requests/0', '').pageId, 'not-found');
   assert.deepEqual(parseStorefrontLocation('/tracking', ''), {
     pageId: 'tracking',
     params: null,
@@ -140,6 +147,7 @@ test('builds clean URLs with Western digits and omits default query params', () 
   assert.equal(buildStorefrontUrl('category'), '/categories');
   assert.equal(buildStorefrontUrl('my-orders'), '/orders');
   assert.equal(buildStorefrontUrl('my-orders', { orderId: 19 }), '/orders/19');
+  assert.equal(buildStorefrontUrl('my-orders', { requestId: 7 }), '/orders/requests/7');
   assert.equal(buildStorefrontUrl('tracking', { orderId: 19 }), '/tracking/19');
   assert.equal(buildStorefrontUrl('search', { query: 'Copper Tray' }), '/search?q=Copper+Tray');
   assert.equal(buildStorefrontUrl('scene-editor', { tab: 'catalog' }), '/scene-editor?tab=catalog');

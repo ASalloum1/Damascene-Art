@@ -127,11 +127,17 @@ export const totalQuantity = (items) => items.reduce((sum, item) => sum + (Numbe
 
 /**
  * The admin API's request (`GET /api/admin/special-requests`) in the board's shape.
- * `payments` stays empty until #263 adds them; `support_conversation` is #262's.
+ * `payments` stays empty until #263 adds them. `support_conversation` is the request's
+ * site conversation, `{ id, status, unread, last_message_at }` or null (#262).
  */
 export function fromApi(request) {
+  // A wholesale budget carries its basis (for the whole order or per product, #259).
+  const budget = request.type === 'wholesale' && request.budget !== null && request.budget !== undefined
+    ? { amount: request.budget, basis: request.budget_basis ?? 'total' }
+    : request.budget;
   return {
     ...request,
+    budget,
     key: String(request.id),
     items: request.items ?? [],
     photo: request.photo_url ?? null,

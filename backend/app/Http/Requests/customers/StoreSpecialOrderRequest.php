@@ -12,8 +12,11 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
 
 /**
- * A custom order («طلب مخصص») from the stepped form (#258): product lines, a budget
- * and an optional reference photo. The wholesale request («طلب جملة») joins in #259.
+ * A custom order («طلب مخصص», #258) or a wholesale request («طلب جملة», #259) from
+ * the stepped form: product lines and an optional reference photo. A custom order adds
+ * a budget. A wholesale request needs 2 of each product, the organization, a phone and
+ * the delivery city; its budget (with its basis), delivery date and extras are optional.
+ * The wholesale fields are dropped from a custom order.
  */
 class StoreSpecialOrderRequest extends FormRequest
 {
@@ -30,17 +33,48 @@ class StoreSpecialOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', 'string', Rule::in([SpecialOrder::TYPE_CUSTOM])],
+            'type' => ['required', 'string', Rule::in([SpecialOrder::TYPE_CUSTOM, SpecialOrder::TYPE_WHOLESALE])],
             'lines' => ['required', 'array', 'min:1', 'max:'.self::MAX_LINES],
             // Null is «أخرى»; a product must be one customers can see.
             'lines.*.product_id' => ['nullable', 'integer', $this->visibleProduct()],
-            'lines.*.quantity' => ['required', 'integer', 'min:1', 'max:99999'],
+            'lines.*.quantity' => ['required', 'integer', 'min:'.$this->minPerProduct(), 'max:99999'],
             'lines.*.description' => ['nullable', 'string', 'max:2000', 'required_without:lines.*.product_id'],
-            'budget' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'budget' => [$this->isWholesale() ? 'nullable' : 'required', 'numeric', 'gt:0', 'max:99999999'],
+            'budget_basis' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'string', Rule::in(SpecialOrder::BUDGET_BASES)],
+            'organization' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'array'],
+            'organization.name' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'string', 'max:120'],
+            'organization.type' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'string', Rule::in(SpecialOrder::ORGANIZATION_TYPES)],
+            'contact' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'array'],
+            'contact.phone' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'string', 'max:30', 'regex:/^\+?[\d\s()-]+$/', $this->enoughDigits()],
+            'delivery' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'array'],
+            'delivery.city' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'string', 'max:80'],
+            'delivery.date' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'date_format:Y-m-d', 'after:today'],
+            'customizations' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'array'],
+            'customizations.*' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'string', 'distinct', Rule::in(SpecialOrder::CUSTOMIZATIONS)],
             // Reference image, sent as multipart/form-data. 10 MB like the other
             // customer photos; php/uploads.ini lets PHP accept it.
             'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ];
+    }
+
+    private function isWholesale(): bool
+    {
+        return $this->input('type') === SpecialOrder::TYPE_WHOLESALE;
+    }
+
+    private function minPerProduct(): int
+    {
+        return $this->isWholesale() ? SpecialOrder::WHOLESALE_MIN_PER_PRODUCT : 1;
+    }
+
+    /** The form's rule: at least 7 digits in the phone number. */
+    private function enoughDigits(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (strlen((string) preg_replace('/\D/', '', (string) $value)) < 7) {
+                $fail('The phone number is too short.');
+            }
+        };
     }
 
     private function visibleProduct(): Closure

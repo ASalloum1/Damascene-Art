@@ -1,0 +1,234 @@
+/* Custom orders and wholesale requests on «طلباتي» (#261): ported from the approved prototype
+   block (#244 design C, SentRequestsPrototype.module.css at 59788eac). The prototype's dashed
+   outline marked it as a prototype; the block now sits on the page as its own card, like
+   MyOrdersPage's «سجل الطلبات». The details view reuses the same parts. */
+
+.block {
+  /* #8A6424: the gold that reads at 4.5:1 on white (customOrder.module.css does the same). */
+  --sr-accent-text: #8A6424;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block-end: var(--space-5);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-xs);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-cream-mid);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-gold-dark);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.number {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-stone-mid);
+  font-variant-numeric: tabular-nums;
+}
+
+.price {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.action {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--sr-accent-text);
+  border-color: var(--color-gold);
+}
+
+.empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.empty p {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-navy-light);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+/* ── Details ─────────────────────────────────────────────────────────── */
+
+.details {
+  gap: var(--space-4);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.facts dt {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-stone-mid);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--color-navy);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts dd.strong {
+  font-weight: var(--font-weight-bold);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-cream-mid);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+}
+
+.lineHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.lineName {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.lineQuantity {
+  font-size: var(--font-size-sm);
+  color: var(--color-stone-mid);
+  font-variant-numeric: tabular-nums;
+}
+
+.lineDescription {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+  color: var(--color-navy-light);
+  max-inline-size: 70ch;
+}
+
+.photo {
+  margin: 0;
+}
+
+.photo img {
+  display: block;
+  max-inline-size: min(100%, 320px);
+  max-block-size: 240px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-cream-mid);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .item { flex-wrap: wrap; }
+  .action { align-self: stretch; inline-size: 100%; }
+}
+
+@media (max-width: 520px) {
+  .block { padding: var(--space-4); }
+}

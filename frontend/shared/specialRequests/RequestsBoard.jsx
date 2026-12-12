@@ -15,7 +15,8 @@
 // A button whose action has no handler renders disabled (see useRequestActions). #260 wires
 // the stage step, accept, reject, close, the execution steps and «إلغاء الطلب»; the last is not
 // in the prototype (one button in the stage panel of an accepted request, pending the owner's look).
-// SEAM(#263) collected amounts. SEAM(#262) «الرسائل». SEAM(#259) the type filter counts wholesale requests.
+// SEAM(#263) collected amounts. SEAM(#262) «الرسائل». The type chips filter and count custom and
+// wholesale requests (#259).
 
 import { useMemo, useState } from 'react';
 import {

@@ -248,7 +248,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/product-carts/plus-one` | Cart page quantity increment control. |
 | `POST` | `/customers/product-carts/minus-one` | Cart page quantity decrement control. |
 | `POST` | `/customers/contact-us` | Logged-in customer contact page. |
-| `POST` | `/customers/special-orders` | The stepped custom-order form («طلب مخصص»). |
+| `GET` | `/customers/special-orders` | «طلباتي»: the block of custom orders and wholesale requests. |
+| `GET` | `/customers/special-orders/{specialOrder}` | «طلباتي»: one request's details (`/orders/requests/{id}`). |
+| `POST` | `/customers/special-orders` | The stepped form: a custom order («طلب مخصص») or a wholesale request («طلب جملة»). |
 
 ### Physical Store Manager
 
@@ -1789,7 +1791,7 @@ Success `201`:
 
 ### POST `/customers/special-orders`
 
-Send a custom order («طلب مخصص», spec #245): product lines, a budget and an optional photo.
+Send a custom order («طلب مخصص», spec #245): product lines, a budget and an optional photo. Or send a wholesale request («طلب جملة», #259): product lines, the organization and delivery, and an optional budget, extras and photo.
 
 Auth: customer cookie session
 
@@ -1806,14 +1808,29 @@ budget=450
 photo=<file>
 ```
 
+A wholesale request (`type=wholesale`) adds:
+
+```
+organization[name]=Jasmine Hotel
+organization[type]=hotel
+contact[phone]=+963 944 123 456
+delivery[city]=Damascus
+delivery[date]=2027-01-20
+budget=6000
+budget_basis=total
+customizations[]=logo
+customizations[]=gift_wrap
+```
+
 Rules:
 
-- `type` is `custom`. `wholesale` arrives with #259 and gets `422` until then
+- `type` is `custom` or `wholesale`
 - `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required. On a line with a catalog product the description is optional
-- `product_id` must be a product customers can see online; `quantity` is a whole number from 1 to 99999; `description` is at most 2000 characters
-- `budget` is a number above zero
+- `product_id` must be a product customers can see online; `quantity` is a whole number up to 99999, from 1 in a custom order and from 2 (`SpecialOrder::WHOLESALE_MIN_PER_PRODUCT`) on every line of a wholesale request; `description` is at most 2000 characters
+- `budget` is a number above zero, required in a custom order and optional in a wholesale request
+- Wholesale only (dropped from a custom order): `organization[name]` (at most 120 characters), `organization[type]` (`hotel`, `restaurant`, `company`, `retailer`, `public`, `other`), `contact[phone]` (digits, spaces, `+`, `(`, `)`, `-`, at least 7 digits, at most 30 characters) and `delivery[city]` (at most 80) are required. `delivery[date]` is optional, `Y-m-d`, after today. `budget_basis` is `total` (the default) or `unit`, kept only with a budget. `customizations[]` holds any of `logo`, `gift_wrap`, `card`
 - `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`
-- The admin gets a `طلب مخصص جديد` notification whose link opens the request: `/admin/special-requests?request={id}`
+- The admin gets a `طلب مخصص جديد` notification, or `طلب جملة جديد` with the organization's name in its description, whose link opens the request: `/admin/special-requests?request={id}`
 
 Success `201`:
 
@@ -1837,6 +1854,11 @@ Success `201`:
         { "position": 2, "product": null, "product_name": null, "quantity": 1, "description": "A walnut side table inlaid with mother-of-pearl" }
       ],
       "budget": 450,
+      "budget_basis": null,
+      "organization": null,
+      "contact": null,
+      "delivery": null,
+      "customizations": [],
       "agreed_price": null,
       "photo_url": "/storage/special-orders/1JkQzX8vT2.png",
       "legacy": null,
@@ -1851,8 +1873,23 @@ The shape (`SpecialOrderPresenter`):
 
 - `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
+- A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` and `customizations`. A custom order has `null` in each, and `[]` in `customizations`
 - `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
 - A request sent with the single-field form before #258 has no lines: it reads as one «أخرى» line (its description, or its category) with quantity 1, and `legacy` keeps `{ category, variants }`
+
+### GET `/customers/special-orders`
+
+The signed-in customer's own custom orders and wholesale requests, newest first («طلباتي», #261).
+
+Auth: customer cookie session. A guest gets `401`.
+
+Success `200`: `{ "message": "Special orders retrieved successfully.", "data": { "special_orders": [ ... ] } }`, each in the shape of `POST /customers/special-orders`.
+
+The page shows `customer_status`: `pending` reads «بانتظار الموافقة» / "Awaiting approval"; then `processing` «قيد التجهيز», `shipped` «تم الشحن», `completed` «تم التسليم», `cancelled` «ملغي», `rejected` «مرفوض», `closed` «مغلق». `agreed_price` is set once the request is accepted.
+
+### GET `/customers/special-orders/{specialOrder}`
+
+One of the customer's own requests, in the same shape under `data.special_order`. Another customer's request, or an id that does not exist, gets `404` (`Special order not found for your account.`); a guest gets `401`.
 
 ## Portal APIs
 
@@ -3084,7 +3121,7 @@ Routes (admin only; the online and branch managers get `403`):
 - `POST /admin/special-requests/{specialOrder}/advance` with `{ "status": "shipped" }` or `{ "status": "completed", "amount" }`
 - `POST /admin/special-requests/{specialOrder}/cancel` with `{ "reason"? }`
 
-Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed (it filters in the browser, so delivered, rejected, closed and cancelled requests leave it for the log). A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0033](../decisions/0033-accepted-special-requests-stay-with-the-admin.md)).
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed (it filters in the browser, so delivered, rejected, closed and cancelled requests leave it for the log). A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0035](../decisions/0035-accepted-special-requests-stay-with-the-admin.md)).
 
 Stage moves (#260):
 
@@ -3110,16 +3147,23 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
 {
   "unread": true,
   "reply": null,
-  "customer": { "id": 4, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
+  "support_conversation": { "id": 31, "status": "open", "unread": 1, "last_message_at": "2026-12-11T10:00:00.000000Z" },
+  "customer": { "id": 4, "user_id": 7, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
   "decision": null,
   "cancellation": null,
   "collection": null
 }
 ```
 
+- `support_conversation` is the site conversation about the request (#262): the newest open one linked to it, else the newest, with the admin's unread count; `null` when there is none. A customer can link several conversations to one request from the support page
+- `customer.user_id` is the account to message: `customer_user_id` in `POST /staff/support-conversations`
 - `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`. A cancelled request keeps its `accepted` decision
 - `cancellation` is `null` unless the status is `cancelled`, then `{ "at", "reason", "by" }`
 - `collection` is `null` until delivery, then `{ "amount", "at", "by" }`: the collected amount in USD, recorded at `completed`. The customer's shape never has it
+
+To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`).
+
+The list has no type filter: the board filters by `type` in the browser, because its type chips count both types (`frontend/shared/specialRequests/requestsModel.js`, `filterRequests` and `countRequests`).
 
 Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request, for `read` and for every stage move.
 

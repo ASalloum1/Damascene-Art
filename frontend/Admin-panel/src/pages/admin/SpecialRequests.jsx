@@ -1,10 +1,10 @@
 // The admin's custom and wholesale requests (spec #245): the shared board over the admin API.
 // `?request=<id>` opens one request; a notification link carries it.
-// `HANDLERS` saves the stage changes, the decision, the execution steps and cancel (#260).
+// `STAGE_HANDLERS` saves the stage changes, the decision, the execution steps and cancel (#260).
 // SEAM(#263): «تم التسليم» sends the agreed price as the collected amount until the board's
 // amount dialog lands (prefilled with the agreed price, editable); the server requires one.
-// SEAM(#262): the site messages pass `openConversation` / `startConversation`.
-import { useCallback } from 'react';
+// «الرسائل» opens the request's site conversation in Messages, or the start form for one (#262).
+import { useCallback, useMemo } from 'react';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   acceptSpecialRequest, advanceSpecialRequest, cancelSpecialRequest, closeSpecialRequest, fetchSpecialRequests,
@@ -13,7 +13,7 @@ import {
 import SpecialRequestsPage from '../../../../shared/specialRequests/SpecialRequestsPage.jsx';
 
 const API = { list: fetchSpecialRequests, setRead: setSpecialRequestRead };
-const HANDLERS = {
+const STAGE_HANDLERS = {
   setStatus: (request, status) => setSpecialRequestStatus(request.id, status),
   accept: (request, price) => acceptSpecialRequest(request.id, price),
   reject: (request, reason) => rejectSpecialRequest(request.id, reason),
@@ -38,6 +38,16 @@ export default function SpecialRequests({ onNavigate, navigationOptions }) {
   const onOpen = useCallback((id) => {
     onNavigate('special-requests', id ? { request: id } : {});
   }, [onNavigate]);
+  const handlers = useMemo(() => ({
+    ...STAGE_HANDLERS,
+    openConversation: (request) => onNavigate('messages', { tab: 'support', conversationId: request.support_conversation.id }),
+    startConversation: (request) => onNavigate('messages', {
+      tab: 'support',
+      startOrder: request.id,
+      startCustomer: request.customer?.user_id,
+      startOrderType: request.type,
+    }),
+  }), [onNavigate]);
 
   return (
     <SpecialRequestsPage
@@ -45,7 +55,7 @@ export default function SpecialRequests({ onNavigate, navigationOptions }) {
       selectedId={selectedId}
       onOpen={onOpen}
       notify={showToast}
-      handlers={HANDLERS}
+      handlers={handlers}
     />
   );
 }
