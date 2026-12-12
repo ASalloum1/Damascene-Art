@@ -7,7 +7,7 @@ import shutil
 import pytest
 
 from review_emotion import EMOTIONS
-from review_emotion.benchmark import agreement, drafts, files, freeze, prompt, quota
+from review_emotion.benchmark import agreement, drafts, edgecheck, files, freeze, prompt, quota
 from review_emotion.benchmark.files import sha256_file
 
 GENERATORS = ("claude-opus-5-5", "gemini-4-neon")
@@ -48,11 +48,10 @@ def synthetic_text(slot):
 def write_edge_check(folder, slots, present=lambda item_id, case: True):
     """The owner's edge-case sheet and check, as the edgecheck command and the page would write them."""
     edited = {r["id"]: r for r in read_jsonl(folder / "edited.jsonl")}
-    carriers = [s for s in sorted(slots, key=lambda s: s["id"]) if s["edge_cases"]]
-    sheet = [dict({"id": s["id"], "text": edited[s["id"]]["text"], "edge_cases": s["edge_cases"]},
-                  **({"stars": s["stars"]} if "star_text_conflict" in s["edge_cases"] else {})) for s in carriers]
+    sheet = edgecheck.sheet_rows(slots, edited)
     write_jsonl(folder / "edge-check.sheet.jsonl", sheet)
-    checks = [{"id": s["id"], "checks": {c: present(s["id"], c) for c in s["edge_cases"]}, "note": SENTINEL} for s in carriers]
+    checks = [{"id": line["id"], "item_hash": line["item_hash"], "checks": {c: present(line["id"], c) for c in line["edge_cases"]},
+               "note": SENTINEL} for line in sheet]
     write_jsonl(folder / "edge-check.jsonl", checks)
     return checks
 
@@ -165,7 +164,7 @@ def test_a_frozen_split_cannot_be_frozen_again(dev):
         "missing_label", "missing_record", "flag_without_edit", "bad_vector",
         "missing_edge_check", "edge_check_missing_item", "edge_check_extra_item", "edge_check_duplicate",
         "edge_check_missing_case", "edge_check_extra_case", "edge_check_not_boolean", "edge_check_stale_text",
-        "edge_check_sheet_missing", "edge_check_sheet_missing_item",
+        "edge_check_sheet_missing", "edge_check_sheet_missing_item", "edge_check_missing_hash",
     ],
 )
 def test_freeze_refuses_incomplete_inputs(dev, tmp_path, capsys, breakage):
@@ -188,6 +187,9 @@ def test_freeze_refuses_incomplete_inputs(dev, tmp_path, capsys, breakage):
         write_jsonl(folder / "edge-check.jsonl", checks)
     elif breakage == "edge_check_not_boolean":
         checks[0]["checks"] = {case: 1 for case in checks[0]["checks"]}
+        write_jsonl(folder / "edge-check.jsonl", checks)
+    elif breakage == "edge_check_missing_hash":
+        del checks[0]["item_hash"]
         write_jsonl(folder / "edge-check.jsonl", checks)
     elif breakage == "edge_check_sheet_missing":
         (folder / "edge-check.sheet.jsonl").unlink()

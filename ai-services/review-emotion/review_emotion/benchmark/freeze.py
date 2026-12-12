@@ -15,7 +15,8 @@ Refusals: missing or extra items, labels that are not six 0/1 values, a missing 
 record, an edit flag on a draft whose text was not changed, and on test a missing agreement
 report or an undecided adjudication line. When any slot has an intended edge case, also a
 missing edge-case check, one that does not cover exactly those items and each item's intended
-cases with true or false, or a sheet whose text no longer matches ``edited.jsonl``.
+cases with true or false, a result line whose ``item_hash`` is missing or does not match the
+item's current text and cases, or a sheet whose text no longer matches ``edited.jsonl``.
 ``unclear`` ticks do not block; their count is recorded.
 """
 
@@ -33,6 +34,7 @@ from review_emotion.benchmark import EDGE_CASES, GENERATORS, LANGUAGES, SOURCES,
 from review_emotion.benchmark.agreement import read_labels
 from review_emotion.benchmark.edgecheck import RESULT as EDGE_CHECK
 from review_emotion.benchmark.edgecheck import SHEET as EDGE_SHEET
+from review_emotion.benchmark.edgecheck import sheet_rows
 from review_emotion.benchmark.files import (
     BenchmarkError,
     jsonl_text,
@@ -113,6 +115,13 @@ def _edge_checked(folder: Path, slots: dict[str, dict], edited: dict[str, dict])
         raise BenchmarkError(
             f"{EDGE_CHECK} must cover exactly the {len(carriers)} items with an intended edge case: "
             f"{len(set(carriers) - set(rows))} missing, {len(set(rows) - set(carriers))} unknown"
+        )
+    expected = {row["id"]: row["item_hash"] for row in sheet_rows(list(slots.values()), edited)}
+    stale = sum(rows[i].get("item_hash") != expected[i] for i in carriers)
+    if stale:
+        raise BenchmarkError(
+            f"{stale} {EDGE_CHECK} lines lack item_hash or answer an older text or case than the current one; "
+            "rebuild the sheet (edgecheck build --replace) and have the owner recheck those items"
         )
     kept: dict[str, list[str]] = {}
     intended: Counter = Counter()

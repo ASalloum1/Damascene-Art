@@ -6,7 +6,8 @@ Gold takes an item's ``edge_cases`` from its quota slot, not from the text, and 
 the annotators never see the slot. The owner, who is not an annotator, checks each item that
 has an intended edge case: ``build`` writes ``<split>/edge-check.sheet.jsonl`` with the id, the
 edited text and the intended cases (plus the stars when ``star_text_conflict`` is among them),
-and nothing else. The owner opens it in ``labeling/edge-check.html`` and saves the export as
+and ``item_hash``, a sha256 of exactly those fields, and nothing else. The page copies
+``item_hash`` into each result line, so ``freeze`` can refuse a check made on an older text. The owner opens it in ``labeling/edge-check.html`` and saves the export as
 ``<split>/edge-check.jsonl``; ``freeze`` keeps in gold only the cases checked as present.
 
 Order: on dev, after annotator A has labelled every item; on test, after the dev freeze and
@@ -19,6 +20,7 @@ owner's result. It prints counts per edge case, never a text.
 from __future__ import annotations
 
 import argparse
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -30,6 +32,7 @@ from review_emotion.benchmark.files import (
     read_jsonl,
     require_dev_frozen,
     run,
+    sha256_bytes,
     split_dir,
     write_jsonl,
 )
@@ -38,7 +41,14 @@ SHEET = "edge-check.sheet.jsonl"
 RESULT = "edge-check.jsonl"
 
 
+def item_hash(row: dict) -> str:
+    """Binds a check to what the owner saw: the item's id, edited text, intended cases and any stars."""
+    shown = {k: row[k] for k in ("id", "text", "edge_cases", "stars") if k in row}
+    return sha256_bytes(json.dumps(shown, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+
 def sheet_rows(slots: list[dict], edited: dict[str, dict]) -> list[dict]:
+    """One line per item with an intended edge case; ``item_hash`` is copied into the owner's result."""
     rows = []
     for slot in sorted(slots, key=lambda s: s["id"]):
         if not slot["edge_cases"]:
@@ -46,6 +56,7 @@ def sheet_rows(slots: list[dict], edited: dict[str, dict]) -> list[dict]:
         row = {"id": slot["id"], "text": edited[slot["id"]]["text"], "edge_cases": list(slot["edge_cases"])}
         if "star_text_conflict" in slot["edge_cases"]:
             row["stars"] = slot["stars"]
+        row["item_hash"] = item_hash(row)
         rows.append(row)
     return rows
 

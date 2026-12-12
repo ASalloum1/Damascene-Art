@@ -1,6 +1,7 @@
 """The owner's edge-case check: the sheet it builds and the order it may be built in."""
 
 import json
+import re
 
 import pytest
 
@@ -16,7 +17,7 @@ from test_benchmark_freeze import (  # noqa: F401 (isolated is autouse)
     write_jsonl,
 )
 
-SHEET_KEYS = {"id", "text", "edge_cases"}
+SHEET_KEYS = {"id", "text", "edge_cases", "item_hash"}
 
 
 @pytest.fixture
@@ -71,6 +72,8 @@ def test_build_writes_the_edited_text_and_intended_cases_only(dev, capsys):
         assert row["edge_cases"] == slot["edge_cases"]
         if conflict:
             assert row["stars"] == slot["stars"]
+        assert re.fullmatch(r"[0-9a-f]{64}", row["item_hash"])
+    assert len({row["item_hash"] for row in sheet}) == len(sheet)
     # counts per case are printed, never texts
     assert "sarcasm 3" in out and "syrian_negation 2" in out and "code_mixing 3" in out and "star_text_conflict 3" in out
 
@@ -146,3 +149,38 @@ def test_build_refuses_an_edit_pass_that_lacks_an_item(dev, capsys):
     write_jsonl(folder / "edited.jsonl", edited[1:])
     err = refused(["build", "--split", "dev"], capsys)
     assert "edited.jsonl" in err and not SLOT_ID.search(err)
+
+
+def page_export(sheet, present=lambda item_id, case: True):
+    """What the edge-check page exports for a sheet: every binding copied unchanged from its line."""
+    binding = lambda line: {"item_hash": line["item_hash"]} if "item_hash" in line else {}  # noqa: E731
+    return [{"id": line["id"], **binding(line), "checks": {c: present(line["id"], c) for c in line["edge_cases"]}, "note": ""} for line in sheet]
+
+
+def test_freeze_refuses_a_check_made_before_the_text_changed_and_the_sheet_was_rebuilt(dev, capsys):
+    folder, _ = dev
+    edgecheck.main(["build", "--split", "dev"])
+    old_sheet = read_jsonl(folder / "edge-check.sheet.jsonl")
+    write_jsonl(folder / "edge-check.jsonl", page_export(old_sheet))
+    changed = old_sheet[0]["id"]
+    edited = read_jsonl(folder / "edited.jsonl")
+    next(r for r in edited if r["id"] == changed)["text"] += " reworded after the check"
+    write_jsonl(folder / "edited.jsonl", edited)
+    edgecheck.main(["build", "--split", "dev", "--replace"])  # the owner's old result is kept
+
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as exc:
+        freeze.main(["--split", "dev"])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert "1 " in err and "recheck" in err and not SLOT_ID.search(err)
+    assert not (folder / "gold.jsonl").exists()
+
+    # Rechecking only the changed item is enough: the other answers still match their text.
+    new_sheet = {r["id"]: r for r in read_jsonl(folder / "edge-check.sheet.jsonl")}
+    result = read_jsonl(folder / "edge-check.jsonl")
+    for row in result:
+        if row["id"] == changed:
+            row["item_hash"] = new_sheet[changed]["item_hash"]
+    write_jsonl(folder / "edge-check.jsonl", result)
+    freeze.main(["--split", "dev"])
