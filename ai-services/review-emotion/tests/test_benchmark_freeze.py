@@ -165,6 +165,7 @@ def test_a_frozen_split_cannot_be_frozen_again(dev):
         "missing_label", "missing_record", "flag_without_edit", "bad_vector",
         "missing_edge_check", "edge_check_missing_item", "edge_check_extra_item", "edge_check_duplicate",
         "edge_check_missing_case", "edge_check_extra_case", "edge_check_not_boolean", "edge_check_stale_text",
+        "edge_check_sheet_missing", "edge_check_sheet_missing_item",
     ],
 )
 def test_freeze_refuses_incomplete_inputs(dev, tmp_path, capsys, breakage):
@@ -188,6 +189,10 @@ def test_freeze_refuses_incomplete_inputs(dev, tmp_path, capsys, breakage):
     elif breakage == "edge_check_not_boolean":
         checks[0]["checks"] = {case: 1 for case in checks[0]["checks"]}
         write_jsonl(folder / "edge-check.jsonl", checks)
+    elif breakage == "edge_check_sheet_missing":
+        (folder / "edge-check.sheet.jsonl").unlink()
+    elif breakage == "edge_check_sheet_missing_item":
+        write_jsonl(folder / "edge-check.sheet.jsonl", read_jsonl(folder / "edge-check.sheet.jsonl")[1:])
     elif breakage == "edge_check_stale_text":
         edited = read_jsonl(folder / "edited.jsonl")
         target = next(r for r in edited if r["id"] == checks[0]["id"])

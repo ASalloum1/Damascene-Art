@@ -81,7 +81,10 @@ def build(split: str, replace: bool = False) -> None:
         raise BenchmarkError(f"{' and '.join(existing)} already {'exist' if len(existing) > 1 else 'exists'}; pass --replace to rewrite the sheet (the owner's result is kept)")
     slots = read_jsonl(folder / "slots.jsonl")
     _require_order(split, folder, slots)
-    edited = {row["id"]: row for row in read_jsonl(folder / "edited.jsonl")}
+    edited = {row.get("id"): row for row in read_jsonl(folder / "edited.jsonl")}
+    missing = {s["id"] for s in slots} - set(edited)
+    if missing:
+        raise BenchmarkError(f"edited.jsonl lacks {len(missing)} items; finish the edit pass first")
     rows = sheet_rows(slots, edited)
     write_jsonl(folder / SHEET, rows)
     counts = Counter(case for row in rows for case in row["edge_cases"])

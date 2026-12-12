@@ -138,3 +138,11 @@ def test_replace_is_refused_once_the_split_is_frozen(dev, tmp_path, capsys):
     before = (folder / "edge-check.sheet.jsonl").read_bytes()
     assert "frozen" in refused(["build", "--split", "dev", "--replace"], capsys)
     assert (folder / "edge-check.sheet.jsonl").read_bytes() == before
+
+
+def test_build_refuses_an_edit_pass_that_lacks_an_item(dev, capsys):
+    folder, _ = dev
+    edited = read_jsonl(folder / "edited.jsonl")
+    write_jsonl(folder / "edited.jsonl", edited[1:])
+    err = refused(["build", "--split", "dev"], capsys)
+    assert "edited.jsonl" in err and not SLOT_ID.search(err)

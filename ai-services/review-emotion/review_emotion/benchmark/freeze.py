@@ -102,7 +102,7 @@ def _edge_checked(folder: Path, slots: dict[str, dict], edited: dict[str, dict])
         if not (folder / name).exists():
             raise BenchmarkError(f"{name} is missing: build the edge-case sheet (python -m review_emotion.benchmark.edgecheck build) and save the owner's check first")
     sheet = read_jsonl(folder / EDGE_SHEET)
-    if sorted(row.get("id") for row in sheet) != sorted(carriers) or any(row["text"] != edited[row["id"]]["text"] for row in sheet):
+    if sorted(str(row.get("id")) for row in sheet) != sorted(carriers) or any(row.get("text") != edited[row["id"]]["text"] for row in sheet):
         raise BenchmarkError(f"{EDGE_SHEET} does not match edited.jsonl; rebuild it with --replace and have the owner recheck the changed items")
     rows: dict[str, dict] = {}
     for row in read_jsonl(folder / EDGE_CHECK):
