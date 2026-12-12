@@ -69,8 +69,10 @@ const ROUND_2 = {
     ordersAgreedPrice: (amount) => `السعر المتفق عليه: ${amount} $`,
     ordersRejectedReason: 'سبب الرفض:',
     ordersClosedLine: 'تم إغلاق هذا الطلب. يسعدنا تواصلك معنا لأي استفسار.',
+    ordersClosedContact: 'تواصل معنا',
     ordersCancelLine: 'لإلغاء الطلب،',
     ordersContactUs: 'تواصل معنا',
+    ordersCancelEnd: '',
 
     // Step 3 of the wholesale form (owner, 58).
     customizations: 'ملاحظات على الطلب',
@@ -139,8 +141,10 @@ const ROUND_2 = {
     ordersAgreedPrice: (amount) => `Agreed price: $${amount}`,
     ordersRejectedReason: 'Reason:',
     ordersClosedLine: "This request was closed. We're happy to help with any questions.",
+    ordersClosedContact: 'Contact us',
     ordersCancelLine: 'To cancel this request,',
     ordersContactUs: 'contact us',
+    ordersCancelEnd: '.',
 
     customizations: 'Notes on the order',
     customizationOtherNote: 'Your note',

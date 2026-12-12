@@ -62,7 +62,7 @@ export default function SentRequestsPrototype() {
   const [sent] = useState(readSentRequests);
   const requests = [...sent.map((request) => ({ ...request, status: 'pending', lines: request.lines?.length ?? 0 })), ...EXAMPLES];
   const format = dateFormat(english);
-  const contactLink = (
+  const contactLink = (label) => (
     <a
       href={CONTACT_HREF}
       className={styles.contactLink}
@@ -72,7 +72,7 @@ export default function SentRequestsPrototype() {
         goToPrototypeHref(CONTACT_HREF);
       }}
     >
-      {t.ordersContactUs}
+      {label}
     </a>
   );
 
@@ -143,14 +143,15 @@ export default function SentRequestsPrototype() {
                     <p className={styles.note}>
                       {t.ordersClosedLine}
                       {' '}
-                      {contactLink}
+                      {contactLink(t.ordersClosedContact)}
                     </p>
                   ) : null}
                   {CANCEL_BY_MESSAGE.has(request.status) ? (
                     <p className={styles.note}>
                       {t.ordersCancelLine}
                       {' '}
-                      {contactLink}
+                      {contactLink(t.ordersContactUs)}
+                      {t.ordersCancelEnd}
                     </p>
                   ) : null}
                 </div>
