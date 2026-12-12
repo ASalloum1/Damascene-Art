@@ -125,6 +125,7 @@ test('too many attempts and server failures are Toasts', async ({ app, browser, 
 
   await main.getByRole('button', 'إنشاء حساب').tap();
   await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
   await expect(main).not.toContainText('Unable to register');
 
   await main.getByLabel('اللغة').selectOption({ value: 'en' });

@@ -249,6 +249,7 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
     const removeDialog = screen.getByRole('dialog', 'إزالة من السلة');
     await removeDialog.getByRole('button', 'إزالة').tap();
     await expect.soft(toast(screen, gone)).toBeVisible({ timeout: 10_000 });
+    await expect.soft(main.getByText(gone)).toHaveCount(0);
     await expect.soft(removeDialog).toBeHidden();
     await expect.soft(main.getByRole('button', 'حذف المنتج')).toHaveCount(1);
     await expect.soft(screen.getByText('Product cart row not found')).toHaveCount(0);
