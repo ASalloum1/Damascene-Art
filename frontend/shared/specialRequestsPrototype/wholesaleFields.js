@@ -42,6 +42,9 @@ export const CUSTOMIZATIONS = [
   { value: 'logo', ar: 'شعار الجهة على المنتجات', en: 'Organization logo on the products' },
   { value: 'gift_wrap', ar: 'تغليف هدايا', en: 'Gift wrapping' },
   { value: 'card', ar: 'بطاقة إهداء مطبوعة', en: 'Printed gift card' },
+  // Round 3 (owner, 58): «أخرى» opens a text box; its text is the request's `notes`,
+  // which the admin reads under «ملاحظات الزبون».
+  { value: 'other', ar: 'أخرى', en: 'Other' },
 ];
 
 // Same stored values as the custom-order form: the category stays Arabic.

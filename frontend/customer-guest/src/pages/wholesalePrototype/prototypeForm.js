@@ -142,6 +142,10 @@ export function checkFields(values, names, t, { linesMode = 'source' } = {}) {
       case 'details':
         if (!String(values.notes).trim()) errors.notes = t.required;
         break;
+      case 'otherNote':
+        // Round 3 (owner, 58): «أخرى» under «ملاحظات على الطلب» opens a note box.
+        if (values.customizations?.includes('other') && !String(values.notes).trim()) errors.notes = t.customizationOtherRequired;
+        break;
       case 'optionalBudget':
         if (String(values.budget).trim() && !positiveAmount(values.budget)) errors.budget = t.budgetInvalid;
         break;

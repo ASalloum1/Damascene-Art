@@ -207,14 +207,32 @@ export function WholesaleField({ name, t, english, values, errors, onField, disa
         </div>
       );
     case 'customizations':
+      // Round 3 (owner, 58): «ملاحظات على الطلب», whose «أخرى» opens a note box. The note is
+      // the request's `notes`, which the admin reads under «ملاحظات الزبون».
       return (
-        <CheckboxGroup
-          legend={t.customizations}
-          options={localized(CUSTOMIZATIONS, english)}
-          values={values.customizations}
-          onChange={(next) => onField('customizations', next)}
-          disabled={disabled}
-        />
+        <div className={styles.form}>
+          <CheckboxGroup
+            legend={t.customizations}
+            options={localized(CUSTOMIZATIONS, english)}
+            values={values.customizations}
+            onChange={(next) => onField('customizations', next)}
+            disabled={disabled}
+          />
+          {values.customizations.includes('other') ? (
+            <InputField
+              name="notes"
+              value={values.notes}
+              onChange={(event) => onField('notes', event.target.value)}
+              disabled={disabled}
+              error={errors.notes}
+              label={t.customizationOtherNote}
+              textarea
+              rows={3}
+              placeholder={t.customizationOtherPlaceholder}
+              required
+            />
+          ) : null}
+        </div>
       );
     case 'photo':
       return <PhotoPicker t={t} file={values.photo} onChange={(file) => onField('photo', file)} disabled={disabled} error={errors.photo} />;

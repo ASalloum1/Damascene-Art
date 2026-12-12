@@ -38,7 +38,7 @@ import own from './VariantCStepsPrototype.module.css';
 
 const STEP_CHECKS = {
   custom: [[], ['lines'], ['budget', 'photo'], []],
-  wholesale: [[], ['lines'], ['orgName', 'orgType', 'phone', 'city', 'date', 'optionalBudget', 'photo'], []],
+  wholesale: [[], ['lines'], ['orgName', 'orgType', 'phone', 'city', 'date', 'optionalBudget', 'otherNote', 'photo'], []],
 };
 
 const stepLabels = (t, type) => (type === 'wholesale'
@@ -359,6 +359,9 @@ export default function VariantCStepsPrototype({ onNavigate }) {
                           label={t.customizations}
                           value={w.customizations.length ? w.customizations.map((value) => customizationLabel(value, english)).join(english ? ', ' : '، ') : t.none}
                         />
+                        {w.customizations.includes('other') ? (
+                          <ReviewRow label={t.customizationOtherNote} value={<bdi>{w.notes}</bdi>} />
+                        ) : null}
                         <ReviewRow label={t.photoLabel} value={w.photo ? w.photo.name : notProvided} />
                       </dl>
                     </ReviewSection>

@@ -54,6 +54,12 @@ const ROUND_2 = {
 
     variantCForm: 'النموذج المتدرّج',
     variantCOrders: 'طلباتي بعد الإرسال',
+
+    // Step 3 of the wholesale form (owner, 58).
+    customizations: 'ملاحظات على الطلب',
+    customizationOtherNote: 'ملاحظتك',
+    customizationOtherPlaceholder: 'اكتب ما تريد أن يعرفه الفريق عن طلبك',
+    customizationOtherRequired: 'اكتب ملاحظتك، أو ألغِ اختيار «أخرى»',
   },
   en: {
     typeSignedIn: 'The request is sent from your account, so you need to be signed in. After sending, you will find it in My Orders.',
@@ -102,6 +108,11 @@ const ROUND_2 = {
 
     variantCForm: 'Stepped form',
     variantCOrders: 'My orders after sending',
+
+    customizations: 'Notes on the order',
+    customizationOtherNote: 'Your note',
+    customizationOtherPlaceholder: 'Write what you want the team to know about your request',
+    customizationOtherRequired: 'Write your note, or untick Other',
   },
 };
 
