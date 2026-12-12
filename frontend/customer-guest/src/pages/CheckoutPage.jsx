@@ -1,5 +1,5 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
 import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-react';
@@ -10,6 +10,7 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
+import { useToast } from '../components/toastContext.js';
 import styles from './CheckoutPage.module.css';
 
 const StripeCheckout = lazy(() => import('./StripeCheckout.jsx'));
@@ -67,6 +68,7 @@ const PRICE_REVIEW_CHECKBOX_LABEL = 'أوافق على الأسعار المحد
 
 export function CheckoutPage({ onNavigate, onCartChange }) {
   const { baseUrl, buildRequestInit } = useApi();
+  const { showToast } = useToast();
   const [addresses, setAddresses] = useState([]);
   const [selectedValue, setSelectedValue] = useState('');
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
@@ -319,7 +321,14 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       setShowAddForm(false);
       clearCheckoutError('address_id');
     } catch (err) {
-      setFormError(customerErrorMessage(err, ADDRESS_SAVE_COPY));
+      // #243 round 2: a refused field is named under it; any other failure is a Toast.
+      const message = customerErrorMessage(err, ADDRESS_SAVE_COPY);
+      const field = refusedField(err, Object.keys(ADDRESS_SAVE_COPY.byField));
+      if (field) {
+        setFieldErrors((prev) => ({ ...prev, [field]: message }));
+      } else {
+        showToast({ message, type: 'error' });
+      }
     } finally {
       setIsSubmittingAddress(false);
     }

@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { toast } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: the demo
 // customer has one completed order (3 × Mosaic Mirror, express shipping).
@@ -74,8 +75,11 @@ test('a refused return request shows Arabic copy, never the server English', { s
   await returns.getByRole('checkbox').first().check();
   await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
 
-  await expect(returns.getByRole('alert')).toHaveText('لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.', { timeout: 10_000 });
-  await expect(main).not.toContainText('open return request');
+  // Round 2: sending the request is an operation, so its failure is a Toast.
+  const open = 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.';
+  await expect(toast(screen, open)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText(open)).toHaveCount(0);
+  await expect(screen.getByText('open return request')).toHaveCount(0);
 });
 
 test('the return section speaks of products, not pieces', { session: 'customer' }, async ({ app, screen }) => {

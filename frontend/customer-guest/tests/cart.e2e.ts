@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { addProductToCart, customerRequest, emptyCart } from './support/customer-api.ts';
 import { priceChangeTest } from './support/price-change-fixture.ts';
+import { toast } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/CatalogSeeder.php. The seeded customer
 // starts with no in-progress cart, so after one add the cart holds one item.
@@ -224,26 +225,42 @@ test('cart failures show Arabic copy, never the server English', { session: 'cus
     await expect.soft(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toBeVisible({ timeout: 10_000 });
     await expect.soft(main).not.toContainText('Coupon not found');
 
-    // The line disappeared meanwhile (another tab removed it).
+    // Round 2: an unknown code is about the field, so it stays under it; a server failure is a Toast.
+    await browser.route('**/api/customers/carts/apply-coupon', (route) => route.fulfill({ status: 500, json: { message: 'Unable to apply coupon right now.' } }));
+    await main.getByRole('button', 'تطبيق').tap();
+    await expect.soft(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+    await expect.soft(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
+    await expect.soft(main.getByText('كود الخصم غير صالح أو غير متاح لحسابك.')).toHaveCount(0);
+
+    // The line disappeared meanwhile (another tab removed it). Round 2: changing the
+    // quantity and removing the line are operations, so their failures are Toasts and the
+    // remove dialog closes.
+    const gone = 'هذا المنتج لم يعد في سلتك، حدّث الصفحة.';
     const goneLine = { message: 'Product cart row not found for your in progress cart.' };
     await browser.route('**/api/customers/product-carts/plus-one', (route) => route.fulfill({ status: 404, json: goneLine }));
     await browser.route('**/api/customers/product-carts/delete', (route) => route.fulfill({ status: 404, json: goneLine }));
     await main.getByRole('button', 'زيادة الكمية').tap();
-    await expect.soft(main.getByText('هذا المنتج لم يعد في سلتك، حدّث الصفحة.')).toBeVisible();
-    await expect.soft(main).not.toContainText('Product cart row not found');
+    await expect.soft(toast(screen, gone)).toBeVisible({ timeout: 10_000 });
+    await expect.soft(main.getByText(gone)).toHaveCount(0);
+    await expect.soft(screen.getByText('Product cart row not found')).toHaveCount(0);
+    await expect(toast(screen, gone)).toBeHidden({ timeout: 10_000 });
 
     await main.getByRole('button', 'حذف المنتج').tap();
     const removeDialog = screen.getByRole('dialog', 'إزالة من السلة');
     await removeDialog.getByRole('button', 'إزالة').tap();
-    await expect.soft(removeDialog.getByText('هذا المنتج لم يعد في سلتك، حدّث الصفحة.')).toBeVisible();
-    await expect.soft(screen.getByRole('dialog')).not.toContainText('Product cart row not found');
-    await removeDialog.getByRole('button', 'إلغاء').tap();
-    await expect(removeDialog).toBeHidden();
+    await expect.soft(toast(screen, gone)).toBeVisible({ timeout: 10_000 });
+    await expect.soft(main.getByText(gone)).toHaveCount(0);
+    await expect.soft(removeDialog).toBeHidden();
+    await expect.soft(main.getByRole('button', 'حذف المنتج')).toHaveCount(1);
+    await expect.soft(screen.getByText('Product cart row not found')).toHaveCount(0);
 
+    // Round 2: a cart that fails to load says so in a card with «إعادة المحاولة».
     await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 500, json: { message: 'Unable to retrieve cart right now.' } }));
     await app.open('/cart');
-    await expect(main.getByText('تعذّر تحميل السلة')).toBeVisible({ timeout: 10_000 });
-    await expect.soft(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible();
+    const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل السلة' });
+    await expect(card).toBeVisible({ timeout: 10_000 });
+    await expect.soft(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+    await expect.soft(card.getByRole('button', 'إعادة المحاولة')).toBeVisible();
     await expect.soft(main).not.toContainText('Unable to retrieve');
   } finally {
     await browser.unrouteAll();
@@ -273,6 +290,14 @@ test('an applied coupon stays shown and can be removed', { session: 'customer' }
     // It comes from the server's cart, so it is still there when the cart opens again.
     await app.open('/cart');
     await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible({ timeout: 10_000 });
+
+    // Round 2: a failed removal is an operation error, a Toast; the code stays applied.
+    await browser.route('**/api/customers/carts/remove-coupon', (route) => route.fulfill({ status: 500, json: { message: 'Unable to remove coupon right now.' } }));
+    await main.getByRole('button', 'إزالة كود الخصم WELCOME10').tap();
+    await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
+    await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toBeVisible();
+    await browser.unroute('**/api/customers/carts/remove-coupon');
 
     await main.getByRole('button', 'إزالة كود الخصم WELCOME10').tap();
     await expect(main.getByText('كود الخصم المطبّق: WELCOME10')).toHaveCount(0, { timeout: 10_000 });

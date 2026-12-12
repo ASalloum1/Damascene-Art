@@ -6,7 +6,8 @@ import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
+import { useToast } from '../components/toastContext.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './CustomOrderPage.module.css';
 
@@ -133,6 +134,7 @@ export function CustomOrderPage() {
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const { showToast } = useToast();
 
   useEffect(() => {
     let mounted = true;
@@ -206,6 +208,7 @@ export function CustomOrderPage() {
       setPhotoFile(file);
       setFromSceneEditor(false);
       setErrorMessage('');
+      setFieldErrors((prev) => (prev.photo ? { ...prev, photo: '' } : prev));
     }
   };
 
@@ -224,8 +227,7 @@ export function CustomOrderPage() {
       return false;
     }
     if (photoFile && (!PHOTO_TYPES.includes(photoFile.type) || photoFile.size > PHOTO_MAX_BYTES)) {
-      setFieldErrors({});
-      setErrorMessage(t.photoError);
+      setFieldErrors({ photo: t.photoError });
       return false;
     }
     setFieldErrors({});
@@ -287,7 +289,13 @@ export function CustomOrderPage() {
       clearSceneKeys();
 
     } catch (error) {
-      setErrorMessage(customerErrorMessage(error, { lang: english ? 'en' : 'ar', fallback: t.sendFailed }));
+      // #243 round 2: a refused photo is named under it; any other failure is a Toast.
+      const message = customerErrorMessage(error, { lang: english ? 'en' : 'ar', fallback: t.sendFailed });
+      if (refusedField(error, ['photo'])) {
+        setFieldErrors((prev) => ({ ...prev, photo: message }));
+      } else {
+        showToast({ message, type: 'error', lang: english ? 'en' : 'ar', dismissLabel: english ? 'Close' : undefined });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -384,6 +392,7 @@ export function CustomOrderPage() {
             onClick={handleUploadClick}
             role="button"
             tabIndex={0}
+            aria-describedby={fieldErrors.photo ? 'custom-order-photo-error' : undefined}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -401,9 +410,13 @@ export function CustomOrderPage() {
             type="file"
             accept={PHOTO_TYPES.join(',')}
             aria-label={t.photoLabel}
+            aria-invalid={Boolean(fieldErrors.photo)}
             onChange={handleFileUpload}
             style={{ display: 'none' }}
           />
+          {fieldErrors.photo ? (
+            <p id="custom-order-photo-error" className={styles.photoError} role="alert">{fieldErrors.photo}</p>
+          ) : null}
 
           <Button
             variant="primary"

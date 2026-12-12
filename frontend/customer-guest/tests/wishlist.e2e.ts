@@ -368,7 +368,10 @@ test('a wishlist that fails to load shows Arabic copy, never the server text', {
   }));
 
   await app.open('/wishlist');
-  await expect(main.getByText('تعذّر تحميل قائمة المفضلة')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible();
+  // Round 2: the load failure is a card with «إعادة المحاولة».
+  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل قائمة المفضلة' });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(card.getByRole('button', 'إعادة المحاولة')).toBeVisible();
   await expect(main).not.toContainText('Unable to retrieve');
 });

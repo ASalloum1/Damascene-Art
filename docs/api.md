@@ -477,6 +477,33 @@ Success `201`:
 }
 ```
 
+Validation failed `422`: `errors` holds Laravel's English messages and `error_codes` one code per refused field, which the page reads instead of the text (#243):
+
+```json
+{
+  "message": "Validation failed.",
+  "errors": { "email": ["The email has already been taken."] },
+  "error_codes": { "email": "taken" }
+}
+```
+
+| Code | Rule |
+| --- | --- |
+| `required` | missing or empty |
+| `too_long` | over the field's `max` (an email longer than the rule allows gets this code even when it is also malformed) |
+| `too_short` | under the field's `min` (the password) |
+| `invalid` | not a valid email, or not a string |
+| `mismatch` | `password_confirmation` differs |
+| `taken` | the email already has an account |
+
+Rate limit (`customer-register` limiter): per IP, failed attempts included, `CUSTOMER_REGISTER_PER_MINUTE` (default 10) a minute and `CUSTOMER_REGISTER_PER_HOUR` (default 60) an hour (`backend/config/auth.php`). It slows checking which emails have accounts (OWASP Authentication Cheat Sheet). Over either limit, with a `Retry-After` header:
+
+```json
+{ "error_code": "rate_limited", "message": "Too many registration attempts. Try again later." }
+```
+
+Possible errors: `419` missing or stale CSRF token, `422` validation failed, `429` too many attempts, `500` `Unable to register customer right now.`
+
 ## Chatbot
 
 Proxy to the AI chatbot service (`ai-services/damascene-chatbot`, see its `INTEGRATION.md`). Laravel forwards the request to `CHATBOT_URL` with the `X-API-Key` header (only when `CHATBOT_API_KEY` is set) and returns the service's answer.
