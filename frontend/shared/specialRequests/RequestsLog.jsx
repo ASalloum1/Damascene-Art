@@ -36,17 +36,21 @@ const who = (request) => request.organization?.name ?? request.customer.name;
  * @param onMessages `(request)` opens the request's conversation, or starts one
  */
 export default function RequestsLog({ api, periodKey, onPeriod, onOpen, onMessages, english }) {
-  const [state, setState] = useState({ status: 'loading', data: null });
   const [reloadKey, setReloadKey] = useState(0);
+  // The last answer and the load it answers: until the current load answers, the page
+  // is loading and keeps showing the previous period.
+  const loadKey = `${periodKey ?? ''}:${reloadKey}`;
+  const [result, setResult] = useState({ key: null, status: 'loading', data: null });
+  const state = result.key === loadKey ? result : { status: 'loading', data: result.data };
   const t = (ar, en) => pick(english, ar, en);
 
   useEffect(() => {
     const controller = new AbortController();
-    setState((current) => ({ status: 'loading', data: current.data }));
     api.log(periodKey, { signal: controller.signal })
       .then((data) => {
         if (controller.signal.aborted) return;
-        setState({
+        setResult({
+          key: loadKey,
           status: 'ready',
           data: { ...data, rows: (data?.rows ?? []).map((row) => ({ ...row, request: fromApi(row.request) })) },
         });
@@ -54,10 +58,10 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, onMessag
       .catch((error) => {
         if (controller.signal.aborted || error?.name === 'AbortError') return;
         console.error('RequestsLog.load: failed to load the requests log', { period: periodKey, status: error?.status });
-        setState({ status: 'error', data: null });
+        setResult({ key: loadKey, status: 'error', data: null });
       });
     return () => controller.abort();
-  }, [api, periodKey, reloadKey]);
+  }, [api, periodKey, loadKey]);
 
   const { data } = state;
   if (!data) {
