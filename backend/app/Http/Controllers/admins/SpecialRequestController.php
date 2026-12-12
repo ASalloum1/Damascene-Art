@@ -73,7 +73,7 @@ class SpecialRequestController extends Controller
 
         return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
             'message' => 'Special requests log retrieved successfully.',
-            'data' => $this->log->forPeriod($period),
+            'data' => $this->log->forPeriod($period, $request->user()),
         ]), 'Unable to retrieve the special requests log right now.', 'Special requests log failed.');
     }
 

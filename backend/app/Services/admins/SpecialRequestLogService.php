@@ -3,6 +3,8 @@
 namespace App\Services\admins;
 
 use App\Models\SpecialOrder;
+use App\Models\User;
+use App\Services\messaging\SupportConversationService;
 use App\Support\SpecialOrderPresenter;
 use App\Support\SpecialOrderStatus;
 use App\Support\SpecialRequestLogPeriod;
@@ -24,8 +26,15 @@ use Illuminate\Support\Collection;
  */
 class SpecialRequestLogService
 {
-    /** @return array<string, mixed> */
-    public function forPeriod(SpecialRequestLogPeriod $period): array
+    public function __construct(private readonly SupportConversationService $conversations) {}
+
+    /**
+     * Each row's request carries its site conversation (#262), as on the board, so a row can
+     * open it («الرسائل»). `$admin` is who reads the log: the unread counts are theirs.
+     *
+     * @return array<string, mixed>
+     */
+    public function forPeriod(SpecialRequestLogPeriod $period, User $admin): array
     {
         $events = $this->events(SpecialOrder::query()
             ->where(fn ($query) => $query->whereNotNull('decided_at')->orWhereNotNull('collected_at')->orWhereNotNull('cancelled_at'))
@@ -38,6 +47,7 @@ class SpecialRequestLogService
             ->with(SpecialOrderPresenter::RELATIONS)
             ->findMany($inPeriod->pluck('id')->unique()->all())
             ->keyBy('id');
+        $linked = $this->conversations->conversationsLinkedTo($admin, 'special_order', $orders->keys()->all());
 
         return [
             'timezone' => SpecialRequestLogPeriod::timezone(),
@@ -51,7 +61,7 @@ class SpecialRequestLogService
                 'event' => $event['event'],
                 'at' => CarbonImmutable::instance($event['at'])->toISOString(),
                 'amount' => $event['amount'],
-                'request' => SpecialOrderPresenter::forAdmin($orders[$event['id']]),
+                'request' => SpecialOrderPresenter::forAdmin($orders[$event['id']], $linked[$event['id']] ?? null),
             ])->all(),
             'periods' => $this->periods($events, $period->unit),
         ];
