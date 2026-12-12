@@ -103,7 +103,10 @@ Committed here: the six questions ([`benchmark/questions.json`](benchmark/questi
 | Draft checks and merge | `drafts validate --split SPLIT --generator MODEL`, `drafts merge --split SPLIT` |
 | Blind pilot | `pilot blind`, `pilot reveal [--record --syrian-writer both\|MODEL]` |
 | Second labeller and agreement | `agreement sample`, `agreement report`, `agreement adjudication` |
+| Owner's edge-case check (after A's labels on dev, after the adjudication on test) | `edgecheck build --split dev\|test [--replace]`, then `labeling/edge-check.html` |
 | Gold freeze | `freeze --split dev\|test` |
 | Labelling page's copy of the questions | `questions --write-js` |
 
 Editing, labelling and pilot rating happen in [`labeling/index.html`](labeling/index.html), a page opened straight from disk with no server. It loads an items file through a file picker, shows one review text at a time, and refuses any file that carries hidden fields such as stars, intended emotions, edge cases or the generator.
+
+The owner's edge-case check happens in a separate page, [`labeling/edge-check.html`](labeling/edge-check.html), also opened from disk. It loads `edge-check.sheet.jsonl`, shows each item's edited text with its intended edge cases (and the stars only for a star/text conflict), and exports `edge-check.jsonl`. `freeze` keeps in gold only the edge cases checked as present. The page refuses any file that carries intended emotions, the generator or labels.

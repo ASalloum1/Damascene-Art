@@ -3,7 +3,7 @@
 This is the order of operations that builds the evaluation benchmark of spec #134 (plan #94 §5; owner decisions on #120): a pilot, a dev set of 48 reviews and a test set of 300, each drafted by two language models, edited and labelled by people, then frozen. It also states the isolation rules, how the generators are chosen and recorded, and the quotas.
 
 - **Guideline:** [annotation-guideline.md](annotation-guideline.md), with the six questions from [`questions.json`](../../../ai-services/review-emotion/benchmark/questions.json).
-- **Tools:** the `review_emotion.benchmark` package and the offline page [`labeling/index.html`](../../../ai-services/review-emotion/labeling/index.html), both in `ai-services/review-emotion/`.
+- **Tools:** the `review_emotion.benchmark` package, the offline labelling page [`labeling/index.html`](../../../ai-services/review-emotion/labeling/index.html) and the owner's offline edge-case check page [`labeling/edge-check.html`](../../../ai-services/review-emotion/labeling/edge-check.html), all in `ai-services/review-emotion/`.
 - **Records:** [`manifest.json`](../../../ai-services/review-emotion/benchmark/manifest.json) and [`guideline-changelog.md`](../../../ai-services/review-emotion/benchmark/guideline-changelog.md), the only benchmark files that are committed.
 
 The result is described in the report as a *Human-Verified Synthetic Domain Benchmark* (#94 §5): language-model drafts, edited and labelled by people.
@@ -25,25 +25,29 @@ Benchmark files live outside the repository in `REVIEW_EMOTION_DATA_DIR` (defaul
 | `sample.json`, `items.B.jsonl` | `agreement sample` | `items.B.jsonl` goes to annotator B; `sample.json` stays with scripts. |
 | `agreement.json` | `agreement report` | Aggregates only; safe to share. |
 | `adjudication.jsonl` | `agreement adjudication`, then the owner | The owner, after both label files are in. |
+| `edge-check.sheet.jsonl` | `edgecheck build` | The owner only, in the edge-check page, after A's labels (dev) or the adjudication (test). Never the editor or an annotator. |
+| `edge-check.jsonl` | the edge-check page | Scripts; `freeze` reads it. |
 | `gold.jsonl` | `freeze` | Scripts. Dev gold also goes to the #121 agents; test gold goes to the scoring script only. |
 | `pilot/sheet.jsonl`, `pilot/.blind-key.json`, `pilot/ratings.jsonl` | `pilot blind`, the page's pilot mode | The owner sees the sheet only; the key stays hidden until `pilot reveal`. |
 | `prompts/syrian-fewshot.md`, `prompts/syrian-fewshot.source.json` | a separate agent (owner decision 12) | The prompt builder. Never committed, never placed in dev or test. |
 
-Schemas follow the #120 protocol note: a **slot** has `id, split, language, source, stars, intended, edge_cases, generator, product_context`; an **item** has `id, split, language, source, text`; **labels** have `id, annotator, labels, unclear, note, labelled_at`; **gold** has `id, split, language, source, stars, text, labels, edge_cases, generator`. This protocol adds:
+Schemas follow the #120 protocol note: a **slot** has `id, split, language, source, stars, intended, edge_cases, generator, product_context`; an **item** has `id, split, language, source, text`; **labels** have `id, annotator, labels, unclear, note, labelled_at`; **gold** has `id, split, language, source, stars, text, labels, edge_cases, generator`, where `edge_cases` keeps only the intended cases the owner saw come through (section 7). This protocol adds:
 
 - **edited item:** an item plus `flags` (`not_realistic`, `edge_case_missing`) and `note`;
 - **pilot sheet line:** `id` (P01 to P20), `language`, `text`; **rating:** `id`, `rating` (`usable`, `usable_after_edits`, `unusable`), `note`;
 - **sample:** `{"seed", "per_language", "selected_from": "intended labels", "ids"}`;
 - **adjudication line:** `id`, `disagree` (the emotions A and B answered differently), `A`, `B`, `final` (six 0/1, prefilled with A), `decided`, `adjudicator`, `note`;
+- **edge-check sheet line:** `id`, `text` (the edited text), `edge_cases` (the slot's intended cases), and `stars` only when `star_text_conflict` is among them; one line per item with at least one intended case, nothing else;
+- **edge-check line:** `id`, `checks` (each intended case: `true` when it came through in the text, `false` when it did not), `note`;
 - **generator record:** `model_id, executed_model, route, route_version, thinking_level, date, prompt_file, prompt_sha256, composed_prompt_sha256, fewshot_sha256, fewshot_source`.
 
 ## 2. Isolation rules
 
 1. **Generators write to files.** Each generator agent reads only the composed prompt and its own slots, writes its drafts straight to `drafts.<generator>.jsonl`, runs the validator and replies with counts and the sha256 only. It never prints or quotes a text ([generator brief](../../../ai-services/review-emotion/benchmark/prompts/generator-agent-brief.md)).
 2. **No agent opens test items.** The orchestrator and every agent never open, read or print anything under `benchmark/test/` except a generator's own two input files. Every script prints counts, shares and hashes, never a review text and never an id next to a text.
-3. **Labellers see the text only.** The page refuses any file that carries stars, intended emotions, edge cases, the generator, a product hint or labels, and keeps only the id, language and text of each item (plus split, source, flags and note in edit mode). It never shows the source, the language stratum or the generator.
+3. **Labellers see the text only.** The page refuses any file that carries stars, intended emotions, edge cases, the generator, a product hint or labels, and keeps only the id, language and text of each item (plus split, source, flags and note in edit mode). It never shows the source, the language stratum or the generator. The intended edge cases reach only the owner, who is not an annotator, through the separate edge-check page, and only once labelling (dev) or adjudication (test) is done; that page refuses any field beyond the id, text, edge cases and stars.
 4. **Independent annotators.** A and B never see each other's labels and do not discuss items until both files are submitted and their sha256 values are recorded (`sha256sum labels.A.jsonl labels.B.jsonl`). Annotator A labels the whole set; B labels the 60-item sample in a different order.
-5. **Freeze before test.** The guideline and the questions are frozen with the dev set before anyone (the owner, the editor, either annotator or any agent) opens a test item. Every command that writes or reads the test split (`quota`, `prompt build`/`record`, `drafts validate`/`merge`, `agreement`, `freeze`) refuses to run until the dev freeze record is in the manifest. It also refuses after a change to either file that the change log does not list by its new sha256.
+5. **Freeze before test.** The guideline and the questions are frozen with the dev set before anyone (the owner, the editor, either annotator or any agent) opens a test item. Every command that writes or reads the test split (`quota`, `prompt build`/`record`, `drafts validate`/`merge`, `agreement`, `edgecheck`, `freeze`) refuses to run until the dev freeze record is in the manifest. It also refuses after a change to either file that the change log does not list by its new sha256.
 6. **#121 sees dev only.** Jev tuning and the #121 agents get the dev gold file only. Test results come from part A's scoring script, which checks the gold file's sha256 against the manifest and prints aggregate metrics.
 7. **Few-shot sentences stay out.** The real Syrian sentences in the prompt come from a public corpus, live only in the data folder, and are never committed, quoted or placed in dev or test.
 
@@ -102,20 +106,22 @@ Pilot drafts are never part of dev or test.
 3. `drafts merge --split dev` writes `items.jsonl`.
 4. **Edit pass.** The editor, a person the owner chose, opens the page in **edit** mode, loads `items.jsonl`, corrects wording so each text reads like a real customer, and flags a draft that is not realistic or whose special case did not come through. A flagged draft must be rewritten in the same pass, or redrafted and merged again; the freeze refuses a flagged draft whose text did not change. Save the export as `dev/edited.jsonl`.
 5. **Labelling.** Annotator A, a person the owner chose, opens the page in **labelling** mode, loads `edited.jsonl`, answers the six questions for every item, ticks unclear with a note where the guideline does not settle an item, and saves the export as `dev/labels.A.jsonl`. Autosave in the browser is a convenience; the export is the record, and the page can resume from it.
-6. **Guideline review.** The owner revises the guideline and the questions from what the dev set showed. Regenerate the page's copy with `python -m review_emotion.benchmark.questions --write-js`, and note each version in the change log.
-7. `freeze --split dev` writes `dev/gold.jsonl` and the dev record: hashes of every input, the guideline and questions hashes, and the generator records. **From here the guideline and the questions are frozen.** Commit `manifest.json` and the change log.
-8. Hand `dev/gold.jsonl` to #121 for Jev tuning and threshold calibration.
+6. **Edge-case check.** `edgecheck build --split dev` refuses until A has labelled every item, then writes `dev/edge-check.sheet.jsonl` and prints the items per edge case. The owner opens `labeling/edge-check.html`, loads the sheet, and for each intended case on each item answers «ظهرت في النص» or «لم تظهر», with an optional note; the stars appear only for a star/text conflict. Save the export as `dev/edge-check.jsonl`.
+7. **Guideline review.** The owner reviews the guideline and the questions, with annotator A's notes and unclear ticks, and revises them from what the dev set showed. Regenerate the page's copy with `python -m review_emotion.benchmark.questions --write-js`, and note each version in the change log.
+8. `freeze --split dev` writes `dev/gold.jsonl` and the dev record: hashes of every input (the edge-check sheet and result included), the guideline and questions hashes, the generator records and the edge-check counts. **From here the guideline and the questions are frozen.** Commit `manifest.json` and the change log.
+9. Hand `dev/gold.jsonl` to #121 for Jev tuning and threshold calibration.
 
 ### 4.3 Test
 
 1. `quota --split test` (with the pilot's `--syrian-generator` if any), `prompt build --split test`, the generator agents, `prompt record`, `drafts merge --split test`.
-2. The edit pass on the test items, by a person the owner chose, as on dev, saved as `test/edited.jsonl`.
-3. Annotator A labels every test item, saved as `test/labels.A.jsonl`.
+2. The edit pass on the test items, by the dev annotator A, as on dev, saved as `test/edited.jsonl`.
+3. Annotator A, the same person, labels all 300 test items, saved as `test/labels.A.jsonl`.
 4. `agreement sample` picks 60 items, 20 per language, from the **generator's intended labels** (never A's), so every emotion has at least 4 positives and there are at least 3 neutral items in each language, with seed 134. It writes `items.B.jsonl` in a fresh order.
 5. Annotator B labels `items.B.jsonl` with the page and the guideline, without contact with A, and returns `labels.B.jsonl`. Record both files' sha256 before any discussion.
 6. `agreement report` prints and saves the agreement statistics (section 6) on the labels before adjudication.
 7. `agreement adjudication` writes `adjudication.jsonl` with each disagreeing item. The owner finds each item's text by its id, which the page shows above the text (load `test/edited.jsonl`), and for each line sets `final`, `decided: true` and `adjudicator`. Both raw label files are kept.
-8. `freeze --split test` writes `test/gold.jsonl`: annotator A's labels, with the adjudicated labels on the disagreeing sample items. It records the sample, agreement and adjudication hashes and counts. Commit `manifest.json`.
+8. **Edge-case check.** Only after every adjudication line is decided, so knowing an item's intended case cannot sway the adjudication: `edgecheck build --split test` (it refuses before that), then the owner checks `test/edge-check.sheet.jsonl` in `labeling/edge-check.html` as on dev and saves `test/edge-check.jsonl`.
+9. `freeze --split test` writes `test/gold.jsonl`: annotator A's labels, with the adjudicated labels on the disagreeing sample items, and the edge cases the owner confirmed. It records the sample, agreement, adjudication and edge-check hashes and counts. Commit `manifest.json`.
 
 ## 5. Generators: choice and records
 
@@ -139,6 +145,7 @@ Per-emotion kappa on emotion data is usually 0.2–0.5 (SemEval-2018 E-c, GoEmot
 
 - **Unclear** never blocks a freeze. The annotator answers all six questions anyway; gold keeps those answers, and the manifest records how many items A marked unclear. On test, an unclear item in the sample goes through agreement and adjudication like any other.
 - **Edit flags** record why the editor changed a draft. Their counts per generator go into the manifest as a descriptive measure of draft quality. A flag on a draft whose text is unchanged blocks the freeze.
+- **Edge-case checks** decide gold's `edge_cases`: a case the owner marked «لم تظهر» is dropped from that item's edge cases; the item stays in gold with its labels unchanged. The manifest's split record gets `edge_check` (per case: `intended`, `came_through`, `not`) and the sha256 of the sheet and the result. When any item has an intended case, the freeze refuses a missing result, one that does not cover exactly those items and every intended case on each with true or false, and a sheet whose text no longer matches `edited.jsonl` (rebuild it with `edgecheck build --replace` and recheck). `edgecheck build` refuses to overwrite an existing sheet or result without `--replace`, keeps the owner's result when it rewrites the sheet, and refuses once the split is frozen.
 
 ## 8. Changes after the dev freeze
 
@@ -146,7 +153,8 @@ A frozen split never changes: `freeze` refuses to run twice. A guideline or ques
 
 ## 9. Limitations to state in the report
 
-- Two coders, not the three or more Krippendorff recommends. Both are people the owner chose; neither wrote the guideline or the questions. On dev, annotator A also did the edit pass, so A had read and changed each text before labelling it.
+- Two coders, not the three or more Krippendorff recommends. Both are people the owner chose; neither wrote the guideline or the questions. Annotator A also did the edit pass on dev and on test, so A had read and changed each text before labelling it.
+- Edge cases in gold rest on one judge: the owner, who knew the intended case while checking. The check comes after labelling (dev) and after adjudication (test), so it cannot sway the labels, but there is no agreement measure for it. The owner also reviewed the guideline after the dev set, with annotator A's notes.
 - The agreement sample is chosen by intended labels to cover every emotion, so it holds more multi-label and edge-case items than the full set.
 - The items are language-model drafts edited by people: a human-verified synthetic benchmark, not organic reviews.
 - Syrian few-shot sentences, if used, come from one public corpus and shape the drafts' register.
