@@ -21,7 +21,8 @@ The brand digit font ([ADR 0036](0036-brand-fonts.md)) covers only U+0030-0039, 
 
 ## Consequences
 
-- Text that the app does not write still reaches the screen as it arrives: chatbot replies from the language model, and free text that people type (notes, reviews, messages). The chatbot's knowledge base already uses 0-9, and the chat drawer's E2E test checks for none against a stand-in, but nothing normalises a live model reply and the prompt does not ask for 0-9. Adding that line is a prompt change for the chatbot's owner.
+- **The assistant's chat replies show 0-9.** The model may answer with Eastern Arabic or Persian digits, so the storefront's chat formatter (`parseMarkdown` in `frontend/customer-guest/src/components/chatbot/chatbotMarkdown.js`) maps them to 0-9 with `toLatinDigits` (`src/utils/locale.js`) before it parses the Markdown; `tests/chatbot-digits.test.mjs` covers it. The chatbot's prompt is unchanged, and its knowledge base already uses 0-9.
+- Free text that people type (notes, reviews, messages, the customer's own chat messages) still shows as typed.
 - A new Arabic formatter must use the app's constant or formatter. The guard catches literal tags, but not a locale tag built at runtime.
 
 ## Alternatives rejected

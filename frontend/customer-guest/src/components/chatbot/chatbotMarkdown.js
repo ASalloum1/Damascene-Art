@@ -10,6 +10,8 @@
 // [label](https://…) and bare https:// URLs. Unclosed markers (a reply still
 // typing, or a stray "**") are dropped instead of shown raw.
 
+import { toLatinDigits } from '../../utils/locale.js';
+
 const HEADING_RE = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const BULLET_RE = /^\s*[-*•]\s+(.*)$/;
 const ORDERED_RE = /^\s*(\d{1,3})[.)]\s+(.*)$/;
@@ -58,6 +60,8 @@ export function parseInline(text) {
 /**
  * Block nodes: { type: 'heading', level, children } | { type: 'paragraph',
  * lines: Inline[][] } | { type: 'list', ordered, start, items: Inline[][] }.
+ * The model may answer with Eastern Arabic digits; the reply shows 0-9
+ * (ADR 0037), so digits are converted before parsing, list numbers included.
  */
 export function parseMarkdown(text) {
   const blocks = [];
@@ -73,7 +77,7 @@ export function parseMarkdown(text) {
     list = null;
   };
 
-  for (const rawLine of String(text || '').split('\n')) {
+  for (const rawLine of toLatinDigits(String(text || '')).split('\n')) {
     const line = rawLine.replace(/\s+$/, '');
 
     if (line.trim() === '' || RULE_RE.test(line)) {
