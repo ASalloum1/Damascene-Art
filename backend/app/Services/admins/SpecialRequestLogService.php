@@ -11,12 +11,15 @@ use Illuminate\Support\Collection;
 
 /**
  * The admin's log of custom orders and wholesale requests (spec #245, #263): for one week
- * or month, the requests decided (accepted, rejected, closed) and the money collected,
- * with the period's totals and a summary of every period up to now for the side rail.
+ * or month, the requests decided (accepted, rejected, closed) or cancelled after acceptance,
+ * and the money collected, with the period's totals and a summary of every period up to
+ * now for the side rail.
  *
- * Money counts by the date it was collected; accepted, rejected and closed counts by the
- * decision date (owner, 11 Dec 2026). A cancelled request was accepted, so its decision
- * counts as accepted. Requests ended before #258 have no decision date and fit no period.
+ * Money counts by the date it was collected; accepted, rejected and closed by the decision
+ * date; cancelled by the cancellation date (owner, 11 and 12 Dec 2026). A cancelled request
+ * was accepted first, so its decision counts as accepted in the decision's period. A row
+ * without a decision date fits no period: the owner dropped any handling for such rows
+ * (all current requests are test data).
  * Reads `special_orders` alone; no treasury link until #256.
  */
 class SpecialRequestLogService
@@ -25,8 +28,8 @@ class SpecialRequestLogService
     public function forPeriod(SpecialRequestLogPeriod $period): array
     {
         $events = $this->events(SpecialOrder::query()
-            ->where(fn ($query) => $query->whereNotNull('decided_at')->orWhereNotNull('collected_at'))
-            ->get(['id', 'status', 'agreed_price', 'decided_at', 'collected_amount', 'collected_at']));
+            ->where(fn ($query) => $query->whereNotNull('decided_at')->orWhereNotNull('collected_at')->orWhereNotNull('cancelled_at'))
+            ->get(['id', 'status', 'agreed_price', 'decided_at', 'collected_amount', 'collected_at', 'cancelled_at']));
 
         $inPeriod = $events->filter(fn (array $event): bool => $period->contains($event['at']))
             ->sortBy([['at', 'desc'], ['order', 'desc'], ['id', 'desc']])
@@ -60,6 +63,9 @@ class SpecialRequestLogService
      * `decided_at`) and once for its collected money (`collected`, in the period of
      * `collected_at`). A request accepted in November and collected in December appears in
      * both months, and a period's collected total equals the sum of its rows' amounts.
+     * A request cancelled after acceptance also leaves the board for the log (owner, 12 Dec
+     * 2026): `cancelled`, in the period of `cancelled_at`, with no money (nothing is collected
+     * before delivery). Its acceptance still counts as accepted in the decision's period.
      * The rule lives here only.
      *
      * @param  Collection<int, SpecialOrder>  $orders
@@ -77,6 +83,17 @@ class SpecialRequestLogService
                     'order' => 0,
                     'kind' => in_array($status, ['rejected', 'closed'], true) ? $status : 'accepted',
                     'at' => $order->decided_at,
+                    'amount' => null,
+                    'price' => (float) $order->agreed_price,
+                ];
+            }
+            if ($order->cancelled_at !== null) {
+                $events[] = [
+                    'id' => $order->id,
+                    'event' => 'cancelled',
+                    'order' => 2,
+                    'kind' => 'cancelled',
+                    'at' => $order->cancelled_at,
                     'amount' => null,
                     'price' => (float) $order->agreed_price,
                 ];
@@ -99,7 +116,7 @@ class SpecialRequestLogService
 
     /**
      * @param  Collection<int, array<string, mixed>>  $events
-     * @return array{collected: int|float, accepted: int, rejected: int, closed: int, agreed: int|float}
+     * @return array{collected: int|float, accepted: int, rejected: int, closed: int, cancelled: int, agreed: int|float}
      */
     private function totals(Collection $events): array
     {
@@ -111,6 +128,7 @@ class SpecialRequestLogService
             'accepted' => $accepted->count(),
             'rejected' => $decided->where('kind', 'rejected')->count(),
             'closed' => $decided->where('kind', 'closed')->count(),
+            'cancelled' => $events->where('event', 'cancelled')->count(),
             'agreed' => self::money($accepted->sum('price')),
         ];
     }

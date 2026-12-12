@@ -57,6 +57,19 @@ class SpecialRequestLogTest extends TestCase
         return $this->request($status, ['decided_at' => $decidedAt, 'decided_by' => $this->admin->id, 'decision_reason' => $reason]);
     }
 
+    /** Accepted at `$decidedAt`, then cancelled at `$cancelledAt` before delivery. */
+    private function cancelled(string $decidedAt, string $cancelledAt, float $price = 400): SpecialOrder
+    {
+        return $this->request('cancelled', [
+            'agreed_price' => $price,
+            'decided_at' => $decidedAt,
+            'decided_by' => $this->admin->id,
+            'cancelled_at' => $cancelledAt,
+            'cancelled_by' => $this->admin->id,
+            'cancellation_reason' => 'The customer moved abroad',
+        ]);
+    }
+
     private function request(string $status, array $fields = []): SpecialOrder
     {
         $this->customerId ??= $this->createCustomer('log-customer@example.com')[1]->id;
@@ -156,6 +169,28 @@ class SpecialRequestLogTest extends TestCase
             ->assertJsonPath('data.totals.accepted', 1)
             ->assertJsonPath('data.totals.agreed', 400);
         $this->assertSame(["decided:{$fromNovember->id}"], $this->rows($response));
+    }
+
+    /** Owner, 12 Dec 2026 (54ب): a request cancelled after acceptance leaves the board for the log. */
+    public function test_rejected_closed_and_cancelled_requests_count_apart(): void
+    {
+        $this->at('2026-12-20 10:00:00');
+        $rejected = $this->ended('rejected', '2026-12-05 10:00:00', 'Out of stock');
+        $closed = $this->ended('closed', '2026-12-06 10:00:00');
+        $cancelled = $this->cancelled('2026-11-20 10:00:00', '2026-12-07 10:00:00');
+
+        $response = $this->log('2026-12')->assertOk()
+            ->assertJsonPath('data.totals', ['collected' => 0, 'accepted' => 0, 'rejected' => 1, 'closed' => 1, 'cancelled' => 1, 'agreed' => 0])
+            ->assertJsonPath('data.rows.0.amount', null)
+            ->assertJsonPath('data.rows.0.request.cancellation.reason', 'The customer moved abroad')
+            ->assertJsonPath('data.rows.2.request.decision.kind', 'rejected')
+            ->assertJsonPath('data.rows.2.request.decision.reason', 'Out of stock');
+        $this->assertSame(["cancelled:{$cancelled->id}", "decided:{$closed->id}", "decided:{$rejected->id}"], $this->rows($response));
+
+        // The acceptance stays in its own month, counted as accepted.
+        $response = $this->log('2026-11')->assertOk()
+            ->assertJsonPath('data.totals', ['collected' => 0, 'accepted' => 1, 'rejected' => 0, 'closed' => 0, 'cancelled' => 0, 'agreed' => 400]);
+        $this->assertSame(["decided:{$cancelled->id}"], $this->rows($response));
     }
 
     public function test_the_side_rail_lists_every_period_up_to_now_with_its_totals(): void
