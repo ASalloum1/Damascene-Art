@@ -19,8 +19,9 @@ import s from './RequestsLog.module.css';
 const pick = (english, ar, en) => (english ? en : ar);
 
 const EVENT_META = {
-  collected: { icon: HandCoins, word: ['قُبض', 'Received'] },
-  accepted: { icon: CheckCircle2, word: ['قُبل', 'Accepted'] },
+  // Two words apart at a glance (round-4 test, 13 Dec 2026).
+  collected: { icon: HandCoins, word: ['قُبض المبلغ', 'Payment received'] },
+  accepted: { icon: CheckCircle2, word: ['تم القبول', 'Accepted'] },
   rejected: { icon: Ban, word: ['رُفض', 'Rejected'] },
   closed: { icon: Archive, word: ['أُغلق', 'Closed'] },
   cancelled: { icon: Undo2, word: ['أُلغي', 'Cancelled'] },
@@ -123,6 +124,12 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, onMessag
       <section className={s.ledger} aria-label={t('السجلّ', 'Log')}>
         <header className={s.ledgerHead}>
           <h2 className={s.ledgerTitle}>{periodLabel(period, english)}</h2>
+          <p className={s.ledgerIntro}>
+            {t(
+              'يسرد السجلّ كل حدث على الطلبات (القبول، وقبض المبلغ، والانتهاء دون تنفيذ) في الفترة التي حدث فيها، فقد يظهر الطلب نفسه في أكثر من سطر.',
+              'The log lists each event on a request (acceptance, payment received, ending without being made) in the period it happened, so one request can have more than one row.',
+            )}
+          </p>
           <div className={s.figLine}>
             <p className={s.figLead}>
               <span>{t('المقبوض في الفترة', 'Received in the period')}</span>

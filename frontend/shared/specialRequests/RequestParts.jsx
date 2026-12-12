@@ -3,7 +3,7 @@
 // their busy and error state. An action whose handler is missing renders disabled.
 // Round 4 (#244): no stage picker; the follow-up stages move by themselves on the server.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle, Boxes, CalendarClock, ImageOff, Mail, MessageSquareText,
   MessagesSquare, Phone, RefreshCw, Sparkles, ZoomIn,
@@ -11,7 +11,7 @@ import {
 import ImageLightbox from '../ImageLightbox.jsx';
 import {
   TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
-  requestReference, saveErrorText, shortStatusLabel, statusLabel, totalQuantity,
+  requestReference, saveErrorText, statusLabel, totalQuantity,
 } from './requestsModel.js';
 import { customizationLabel, organizationTypeLabel } from './wholesaleFields.js';
 import s from './RequestParts.module.css';
@@ -31,19 +31,40 @@ export function TypeTag({ type, english, compact = false }) {
   );
 }
 
-export function StatusPill({ status, english, short = false }) {
-  return <span className={s.statusPill} data-status={status}>{short ? shortStatusLabel(status, english) : statusLabel(status, english)}</span>;
+export function StatusPill({ status, english }) {
+  return <span className={s.statusPill} data-status={status}>{statusLabel(status, english)}</span>;
 }
 
 /** What the customer's «طلباتي» shows for this request, so the admin knows what they see. */
 export function CustomerSees({ request, english }) {
+  // The customer's label stays «بانتظار الموافقة» before and after the price (owner, 9.2);
+  // staff see that the price reached them.
+  const priced = request.status === 'awaiting_customer' && request.quote;
   return (
     <span className={s.customerSees}>
       {pick(english, 'يراه الزبون في «طلباتي»:', 'The customer sees in My orders:')}
       {' '}
       <strong>{customerStatusLabel(request, english)}</strong>
+      {priced ? pick(english, '، وقد وصله السعر في الرسائل', ', and has the price in Messages') : null}
     </span>
   );
+}
+
+/**
+ * Whether a press on a stage's button should count. After the stage changes (`stage`), the
+ * button that takes the old one's place ignores presses for a moment, so a double click
+ * cannot run two stages (round-4 test, 13 Dec 2026). One-step stages stay one press.
+ */
+export function useSettledPress(stage, quietMs = 1000) {
+  const changedAt = useRef(null);
+  // Compared with the stage last seen, not "skip the first run": development runs effects twice.
+  const seen = useRef(stage);
+  useLayoutEffect(() => {
+    if (seen.current === stage) return;
+    seen.current = stage;
+    changedAt.current = performance.now();
+  }, [stage]);
+  return useCallback(() => changedAt.current === null || performance.now() - changedAt.current >= quietMs, [quietMs]);
 }
 
 export function UnreadDot({ english }) {
@@ -62,7 +83,8 @@ export function DeliveryFlag({ request, english }) {
     ? pick(english, 'فات موعد التسليم', 'Delivery date passed')
     : pick(english, arabic, `Delivery in ${days} day${days === 1 ? '' : 's'}`);
   return (
-    <span className={days <= 7 ? `${s.deliveryFlag} ${s.deliveryUrgent}` : s.deliveryFlag}>
+    // Red once overdue, amber within two days, plain before that (round-4 test, 13 Dec 2026).
+    <span className={s.deliveryFlag} data-tone={days < 0 ? 'overdue' : days <= 2 ? 'soon' : undefined}>
       <CalendarClock size={13} aria-hidden="true" />
       {text}
     </span>
@@ -270,7 +292,7 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
       {conversation ? (
         <button type="button" className={s.btn} data-tone="secondary" disabled={!actions.openConversation} onClick={() => actions.openConversation?.(request)}>
           <MessagesSquare size={15} aria-hidden="true" />
-          {pick(english, `فتح الرسائل مع الزبون (#${conversation.id})`, `Open messages with the customer (#${conversation.id})`)}
+          {pick(english, 'فتح الرسائل مع الزبون', 'Open messages with the customer')}
           {conversation.unread ? <span className={s.countBadge}>{conversation.unread}</span> : null}
         </button>
       ) : (
@@ -408,7 +430,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => reject(request, reason),
-      pick(english, `رُفض ${ref(request, false)}، وانتقل من اللوحة إلى السجلّ.`, `${ref(request, true)} was rejected and moved from the board to the log.`),
+      pick(english, `رُفض ${ref(request, false)} وخرج من اللوحة. يظهر الرفض في السجلّ.`, `${ref(request, true)} was rejected and left the board. The rejection shows in the log.`),
     );
   }
   if (close) {
@@ -416,7 +438,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => close(request, note),
-      pick(english, `أُغلق ${ref(request, false)}، وانتقل من اللوحة إلى السجلّ.`, `${ref(request, true)} was closed and moved from the board to the log.`),
+      pick(english, `أُغلق ${ref(request, false)} وخرج من اللوحة. يظهر الإغلاق في السجلّ.`, `${ref(request, true)} was closed and left the board. The closing shows in the log.`),
     );
   }
   if (advance) {
@@ -427,8 +449,8 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       next === 'completed'
         ? pick(
           english,
-          `سُلّم ${ref(request, false)} وسُجّل المبلغ المقبوض ${formatMoney(amount, false)}. انتقل من اللوحة إلى السجلّ.`,
-          `${ref(request, true)} was delivered and ${formatMoney(amount, true)} received was recorded. It moved from the board to the log.`,
+          `سُلّم ${ref(request, false)} وسُجّل المبلغ المقبوض ${formatMoney(amount, false)}. خرج من اللوحة، ويظهر قبض المبلغ في السجلّ.`,
+          `${ref(request, true)} was delivered and ${formatMoney(amount, true)} received was recorded. It left the board; the payment shows in the log.`,
         )
         : pick(
           english,
@@ -442,7 +464,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => cancel(request, reason),
-      pick(english, `أُلغي ${ref(request, false)}، وانتقل من اللوحة إلى السجلّ.`, `${ref(request, true)} was cancelled and moved from the board to the log.`),
+      pick(english, `أُلغي ${ref(request, false)} وخرج من اللوحة. يظهر الإلغاء في السجلّ.`, `${ref(request, true)} was cancelled and left the board. The cancellation shows in the log.`),
     );
   }
   if (openConversation) actions.openConversation = openConversation;

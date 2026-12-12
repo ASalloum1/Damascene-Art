@@ -36,7 +36,8 @@ const COPY = {
       'The request is accepted at this price and moves to “Being made”, at Preparing.',
     ],
     field: ['السعر المتفق عليه ($)', 'Agreed price ($)'],
-    submit: ['قبول الطلب', 'Accept the request'],
+    // The button repeats what the title says happened (round-4 test, 13 Dec 2026).
+    submit: ['تأكيد: الزبون وافق', 'Confirm: customer approved'],
     tone: 'primary',
     amount: true,
   },
@@ -44,8 +45,8 @@ const COPY = {
     icon: PackageCheck,
     title: ['تسليم الطلب', 'Deliver the request'],
     lead: [
-      'سجّل المبلغ الذي قبضته فعلاً عند التسليم. يخرج الطلب من اللوحة إلى السجلّ، ويدخل المبلغ في مجموع الفترة.',
-      'Record the amount you actually received at delivery. The request leaves the board for the log, and the amount counts in the period’s total.',
+      'سجّل المبلغ الذي قبضته فعلاً عند التسليم. يخرج الطلب من اللوحة، ويظهر قبض المبلغ في السجلّ ويدخل في مجموع الفترة.',
+      'Record the amount you actually received at delivery. The request leaves the board; the payment shows in the log and counts in the period’s total.',
     ],
     field: ['المبلغ المقبوض ($)', 'Amount received ($)'],
     submit: ['تأكيد التسليم', 'Confirm delivery'],
@@ -56,8 +57,8 @@ const COPY = {
     icon: Ban,
     title: ['رفض الطلب', 'Reject the request'],
     lead: [
-      'المتجر لن ينفّذ هذا الطلب. يخرج من اللوحة إلى السجلّ، ويراه الزبون «مرفوض» في «طلباتي».',
-      'The store will not make this request. It leaves the board for the log, and the customer sees Rejected in My orders.',
+      'المتجر لن ينفّذ هذا الطلب. يخرج من اللوحة ويظهر رفضه في السجلّ، ويراه الزبون «مرفوض» في «طلباتي».',
+      'The store will not make this request. It leaves the board, the rejection shows in the log, and the customer sees Rejected in My orders.',
     ],
     field: ['سبب الرفض (اختياري)', 'Reason (optional)'],
     hint: ['يراه الزبون مع الرفض، ويُحفظ في السجلّ.', 'The customer sees it with the rejection; it is kept in the log.'],
@@ -68,8 +69,8 @@ const COPY = {
     icon: Archive,
     title: ['إغلاق الطلب', 'Close the request'],
     lead: [
-      'انتهى الاستفسار، أو قرّر الزبون عدم المتابعة. يخرج الطلب من اللوحة إلى السجلّ، ويراه الزبون «مغلق» في «طلباتي».',
-      'The inquiry ended, or the customer chose not to go on. The request leaves the board for the log, and the customer sees Closed in My orders.',
+      'انتهى الاستفسار، أو قرّر الزبون عدم المتابعة. يخرج الطلب من اللوحة ويظهر إغلاقه في السجلّ، ويراه الزبون «مغلق» في «طلباتي».',
+      'The inquiry ended, or the customer chose not to go on. The request leaves the board, the closing shows in the log, and the customer sees Closed in My orders.',
     ],
     field: ['ملاحظة (اختيارية)', 'Note (optional)'],
     hint: ['للفريق فقط: لا يراها الزبون.', 'For the team only: the customer does not see it.'],
@@ -80,8 +81,8 @@ const COPY = {
     icon: Undo2,
     title: ['إلغاء الطلب', 'Cancel the request'],
     lead: [
-      'يتوقف تنفيذ الطلب ويخرج من اللوحة إلى السجلّ، ويراه الزبون «ملغي» في «طلباتي». يبقى السعر المتفق عليه مسجّلاً معه.',
-      'The work stops and the request leaves the board for the log; the customer sees Cancelled in My orders. The agreed price stays recorded with it.',
+      'يتوقف تنفيذ الطلب ويخرج من اللوحة ويظهر إلغاؤه في السجلّ، ويراه الزبون «ملغي» في «طلباتي». يبقى السعر المتفق عليه مسجّلاً معه.',
+      'The work stops and the request leaves the board, the cancellation shows in the log, and the customer sees Cancelled in My orders. The agreed price stays recorded with it.',
     ],
     field: ['سبب الإلغاء (اختياري)', 'Reason (optional)'],
     hint: ['يُحفظ في السجلّ مع الطلب.', 'It is kept with the request in the log.'],

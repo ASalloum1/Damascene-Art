@@ -110,7 +110,7 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   await card('بانتظار الزبون').getByRole('button', 'الزبون وافق').tap();
   await expect(dialog.getByRole('heading', 'الزبون وافق على السعر')).toBeVisible();
   await expect(dialog.getByLabel(/^السعر المتفق عليه \(\$\)/)).toHaveValue('450');
-  await dialog.getByRole('button', 'قبول الطلب').tap();
+  await dialog.getByRole('button', 'تأكيد: الزبون وافق').tap();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
   await expect(card('قيد التنفيذ')).toContainText('قيد التجهيز', { timeout: 15_000 });
   await expect(card('بانتظار الزبون')).toHaveCount(0);
@@ -142,11 +142,11 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   await notice.getByRole('button', 'فتح السجلّ').tap();
   const log = main.getByRole('region', 'السجلّ');
   const rows = log.getByRole('listitem').filter({ hasText: `#${id}` });
-  await expect(rows.filter({ hasText: 'قُبض' })).toContainText('440 $', { timeout: 15_000 });
-  await expect(rows.filter({ hasText: 'قُبل' })).toContainText('450 $');
+  await expect(rows.filter({ hasText: 'قُبض المبلغ' })).toContainText('440 $', { timeout: 15_000 });
+  await expect(rows.filter({ hasText: 'تم القبول' })).toContainText('450 $');
   // A row opens the request's conversation, and the request itself.
-  await expect(rows.filter({ hasText: 'قُبض' }).getByRole('button', /^الرسائل/)).toBeVisible();
-  await rows.filter({ hasText: 'قُبض' }).getByRole('button', new RegExp(`#${id}`)).tap();
+  await expect(rows.filter({ hasText: 'قُبض المبلغ' }).getByRole('button', /^الرسائل/)).toBeVisible();
+  await rows.filter({ hasText: 'قُبض المبلغ' }).getByRole('button', new RegExp(`#${id}`)).tap();
   await expect(main.getByRole('region', 'حالة الطلب')).toContainText('سُلّم الطلب', { timeout: 15_000 });
   await expect(main.getByRole('region', 'حالة الطلب')).toContainText('440 $');
 });

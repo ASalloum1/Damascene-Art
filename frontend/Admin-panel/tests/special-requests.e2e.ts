@@ -266,7 +266,7 @@ test('the three columns span the board at 1280, 1440, 1920 and a 1614 px content
   expectLanesSpanTheBoard(owner, `viewport ${ownerWidth} (content ${owner.content})`);
 
   await openArabic({ app, browser }, '/special-requests', { width: 390, height: 844 });
-  await expect(main.getByRole('tablist', 'الدور عند مين؟')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tablist', 'لمن الدور الآن؟')).toBeVisible({ timeout: 15_000 });
   const phone = await boardLayout(browser);
   console.log('special-requests board at 390:', JSON.stringify(phone));
   expect(phone.lanes.length).toBe(1);

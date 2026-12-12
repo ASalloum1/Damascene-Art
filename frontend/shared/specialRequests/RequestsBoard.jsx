@@ -11,7 +11,7 @@
 
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, History, MessageSquareText, PackageCheck, Search, Send, ThumbsUp, Truck, X } from 'lucide-react';
-import { ListState, NoMatches, StatusPill, TypeTag, UnreadDot, budgetText, useRequestActions, whatLine } from './RequestParts.jsx';
+import { ListState, NoMatches, StatusPill, TypeTag, UnreadDot, budgetText, useRequestActions, useSettledPress, whatLine } from './RequestParts.jsx';
 import RequestDialog from './RequestDialogs.jsx';
 import RequestPage from './RequestPage.jsx';
 import {
@@ -162,7 +162,7 @@ export default function RequestsBoard({
         <div className={s.statePanel}><NoMatches english={english} onClear={() => { setType('all'); setSearch(''); }} /></div>
       ) : (
         <>
-          <div className={s.phoneLanes} role="tablist" aria-label={t('الدور عند مين؟', 'Whose turn is it?')}>
+          <div className={s.phoneLanes} role="tablist" aria-label={t('لمن الدور الآن؟', 'Whose turn')}>
             {lanes.map(({ lane, items }) => (
               <button key={lane} type="button" role="tab" aria-selected={phoneLane === lane} data-lane={lane} onClick={() => setPhoneLane(lane)}>
                 <span className={s.laneDot} aria-hidden="true" />
@@ -238,8 +238,8 @@ function DepartedNotice({ gone, english, onShowLog, onDismiss }) {
       <p>
         {pick(
           english,
-          `سُلّم ${reference} #${gone.id}، فخرج من اللوحة إلى السجلّ مع المبلغ المقبوض.`,
-          `${reference} #${gone.id} was delivered, so it left the board for the log, with the amount received.`,
+          `سُلّم ${reference} #${gone.id} وخرج من اللوحة. يظهر قبض المبلغ في السجلّ.`,
+          `${reference} #${gone.id} was delivered and left the board. The payment shows in the log.`,
         )}
       </p>
       {onShowLog ? (
@@ -262,6 +262,8 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
   const StepIcon = step?.icon;
   const NextIcon = english ? ArrowRight : ArrowLeft;
   const disabled = pending || (step?.to ? !actions.advance : !actions[{ quote: 'quote', accept: 'accept', deliver: 'advance' }[step?.dialog]]);
+  // The button changes in place when the stage does: a double click must not run the next one.
+  const settled = useSettledPress(request.status);
 
   return (
     <article className={s.card} data-unread={request.unread ? '' : undefined} data-just-moved={justMoved ? '' : undefined}>
@@ -275,7 +277,7 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
         <strong className={s.cardTitle}>{request.organization?.name ?? request.customer.name}</strong>
         <span className={s.cardWhat}>{whatLine(request, english)}</span>
         <span className={s.cardFacts}>
-          <StatusPill status={request.status} english={english} short />
+          <StatusPill status={request.status} english={english} />
           {request.status === 'awaiting_customer' && request.quote ? (
             <span className={s.cardMoney}>{t(`السعر المرسل ${formatMoney(request.quote.price, false)}`, `Price sent ${formatMoney(request.quote.price, true)}`)}</span>
           ) : request.decision?.kind === 'accepted' ? (
@@ -303,7 +305,12 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
             type="button"
             className={s.stepBtn}
             disabled={disabled}
-            onClick={() => (step.to ? onStep(request, step.to) : onDialog(step.dialog, request))}
+            title={request.status === 'processing' ? t('اضغط بعد تجهيز الطلب وشحنه.', 'Press once the order is prepared and sent.') : undefined}
+            onClick={() => {
+              if (!settled()) return;
+              if (step.to) onStep(request, step.to);
+              else onDialog(step.dialog, request);
+            }}
           >
             {pending ? t('جارٍ الحفظ...', 'Saving...') : (
               <>

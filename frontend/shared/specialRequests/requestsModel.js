@@ -44,7 +44,10 @@ export const ROUTE = [
   { lane: 'execution', ar: 'تسليم', en: 'Deliver' },
 ];
 
-/** Where a request stands on ROUTE (an index), or -1 once it ended without delivery. */
+/**
+ * The step a request is at on ROUTE (an index), or -1 once it ended without delivery. Once
+ * shipped, «شحن» is done and «تسليم» is next; once delivered, every step is done.
+ */
 export function routeStep(request) {
   switch (request.status) {
     case 'new': return 0;
@@ -53,7 +56,7 @@ export function routeStep(request) {
     case 'awaiting_quote': return 1;
     case 'awaiting_customer': return 2;
     case 'processing': return 3;
-    case 'shipped': return 4;
+    case 'shipped':
     case 'completed': return 5;
     default: return -1;
   }
@@ -64,11 +67,8 @@ export const STATUS_META = {
   in_progress: { ar: 'قيد المعالجة', en: 'In progress' },
   replied: { ar: 'تم الرد', en: 'Replied' },
   awaiting_quote: { ar: 'بانتظار التسعير', en: 'Awaiting a quote' },
-  awaiting_customer: {
-    ar: 'بانتظار موافقة الزبون على السعر',
-    en: 'Awaiting the customer’s approval of the price',
-    short: { ar: 'بانتظار موافقة الزبون', en: 'Awaiting the customer' },
-  },
+  // One name wherever a status shows (round-4 test, 13 Dec 2026).
+  awaiting_customer: { ar: 'بانتظار موافقة الزبون', en: 'Awaiting the customer’s approval' },
   processing: { ar: 'قيد التجهيز', en: 'Preparing' },
   shipped: { ar: 'تم الشحن', en: 'Shipped' },
   completed: { ar: 'تم التسليم', en: 'Delivered' },
@@ -87,7 +87,6 @@ export const TYPE_META = {
 export const OTHER_PRODUCT = { ar: 'أخرى', en: 'Other' };
 
 export const statusLabel = (status, english) => STATUS_META[status]?.[english ? 'en' : 'ar'] ?? status;
-export const shortStatusLabel = (status, english) => (STATUS_META[status]?.short ?? STATUS_META[status])?.[english ? 'en' : 'ar'] ?? status;
 export const typeLabel = (type, english) => TYPE_META[type]?.[english ? 'en' : 'ar'] ?? type;
 
 export const isOpen = (request) => STATUSES.includes(request.status);

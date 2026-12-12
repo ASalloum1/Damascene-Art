@@ -88,7 +88,7 @@ test('an admin messages a customer about a custom order from its page and sees t
   // Back on the order, its messages button now opens this conversation.
   await app.open(`/special-requests?request=${id}`);
   const contact = main.getByRole('region', 'التواصل مع الزبون');
-  await contact.getByRole('button', new RegExp(`فتح الرسائل مع الزبون \\(#${conversationId}\\)`)).tap();
+  await contact.getByRole('button', 'فتح الرسائل مع الزبون').tap();
   await expect(browser).toHaveURL(new RegExp(`/messages\\?.*conversationId=${conversationId}`), { timeout: 15_000 });
   await expect(main.getByText(reply).first()).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('dialog', 'محادثة دعم جديدة')).toBeHidden();

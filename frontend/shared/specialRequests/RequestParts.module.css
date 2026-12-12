@@ -196,7 +196,12 @@
 }
 
 /* Within a week, or past due. */
-.deliveryUrgent {
+.deliveryFlag:not([data-tone]) {
+  background: var(--rq-neutral-bg);
+  color: var(--rq-neutral-text);
+}
+
+.deliveryFlag[data-tone="overdue"] {
   background: var(--rq-danger-bg);
   color: var(--rq-danger-text);
 }

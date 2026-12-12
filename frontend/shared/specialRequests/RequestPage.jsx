@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import {
   ContactBlock, CustomerSees, DeliveryFlag, ReplyNote, RequestFacts, RequestItems, RequestPhoto, StatusPill, TypeTag,
-  scopeClass, whatLine,
+  scopeClass, useSettledPress, whatLine,
 } from './RequestParts.jsx';
 import {
   ROUTE, collectedAmount, formatDate, formatMoney, isExecuting, isOpen, requestReference, routeStep,
@@ -188,8 +188,8 @@ function InTheLog({ english, onShowLog, ended }) {
       <History size={15} aria-hidden="true" />
       <span>
         {ended
-          ? pick(english, 'الطلب الآن في السجلّ، ضمن «انتهت دون تنفيذ».', 'The request is now in the log, under “Ended without being made”.')
-          : pick(english, 'الطلب الآن في السجلّ، مع المبلغ المقبوض.', 'The request is now in the log, with the amount received.')}
+          ? pick(english, 'يظهر في السجلّ، ضمن «انتهت دون تنفيذ».', 'It shows in the log, under “Ended without being made”.')
+          : pick(english, 'يظهر قبض المبلغ في السجلّ.', 'The payment shows in the log.')}
       </span>
       {onShowLog ? (
         <button type="button" className={d.linkBtn} onClick={onShowLog}>{pick(english, 'فتح السجلّ', 'Open the log')}</button>
@@ -208,6 +208,11 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
   const t = (ar, en) => pick(english, ar, en);
   const label = t('حالة الطلب', 'Request status');
   const pending = actions.busyKey === `status:${request.key}`;
+  const settled = useSettledPress(request.status);
+  /** A press on the stage's main button, unless the stage just changed under the pointer. */
+  const press = (run) => () => {
+    if (settled()) run();
+  };
 
   if (isOpen(request)) {
     const priced = request.status === 'awaiting_customer';
@@ -231,7 +236,7 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
         <div className={d.actions}>
           {priced ? (
             <>
-              <button type="button" className={p.btn} data-tone="primary" disabled={!actions.accept} onClick={() => onDialog('accept', request)}>
+              <button type="button" className={p.btn} data-tone="primary" disabled={!actions.accept} onClick={press(() => onDialog('accept', request))}>
                 <ThumbsUp size={15} aria-hidden="true" />
                 {t('الزبون وافق', 'Customer approved')}
               </button>
@@ -241,7 +246,7 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
               </button>
             </>
           ) : (
-            <button type="button" className={p.btn} data-tone="primary" disabled={!actions.quote} onClick={() => onDialog('quote', request)}>
+            <button type="button" className={p.btn} data-tone="primary" disabled={!actions.quote} onClick={press(() => onDialog('quote', request))}>
               <Send size={15} aria-hidden="true" />
               {t('أرسل السعر للزبون', 'Send the price to the customer')}
             </button>
@@ -258,8 +263,8 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
         </div>
         <p className={d.actionsNote}>
           {t(
-            'ارفضه إن كان المتجر لن ينفّذه، وأغلقه إن انتهى الاستفسار أو لم يتابع الزبون. كلاهما ينقله إلى السجلّ.',
-            'Reject it if the store will not make it; close it if the inquiry ended or the customer did not go on. Either moves it to the log.',
+            'ارفضه إن كان المتجر لن ينفّذه، وأغلقه إن انتهى الاستفسار أو لم يتابع الزبون. كلاهما يُخرجه من اللوحة، ويظهر في السجلّ ضمن «انتهت دون تنفيذ».',
+            'Reject it if the store will not make it; close it if the inquiry ended or the customer did not go on. Either takes it off the board; it shows in the log under “Ended without being made”.',
           )}
         </p>
       </section>
@@ -288,10 +293,14 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
         <MoneyFigures request={request} english={english} />
         {isExecuting(request) && next ? (
           <div className={d.actions}>
-            <button type="button" className={p.btn} data-tone="primary" disabled={pending || !actions.advance} onClick={next.run}>
+            <button type="button" className={p.btn} data-tone="primary" disabled={pending || !actions.advance} onClick={press(next.run)}>
               <NextStepIcon size={15} aria-hidden="true" />
               {pending ? t('جارٍ الحفظ...', 'Saving...') : next.label}
             </button>
+            {request.status === 'processing' ? (
+              // Preparing has no button of its own: «تم الشحن» comes once it is ready and sent.
+              <span className={d.nextHint}>{t('اضغط بعد تجهيز الطلب وشحنه.', 'Press once the order is prepared and sent.')}</span>
+            ) : null}
             <span className={d.actionsGap} aria-hidden="true" />
             <button type="button" className={p.btn} data-tone="danger-soft" disabled={pending || !actions.cancel} onClick={() => onDialog('cancel', request)}>
               <Undo2 size={15} aria-hidden="true" />

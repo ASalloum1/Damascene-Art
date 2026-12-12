@@ -1,0 +1,265 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+import { signInCustomer } from './support/customerApi.ts';
+import { staffXsrfToken } from './support/staffSignIn';
+
+// #245, prototype round 4, after a «new employee» walked the board in a browser (13 Dec 2026):
+// the route ticks «شحن» once shipped, a press on the button that appears after a stage change
+// waits a moment (a double click cannot skip a stage), each status has one name, the buttons
+// and notices say what happens, and the log says it lists events. Each test sends its own
+// request through the customer API, so the rows other suites read stay as they are.
+
+const CUSTOMER_PASSWORD = process.env.E2E_USER_CUSTOMER_PASSWORD || 'password123';
+
+async function openIn(language: 'ar' | 'en', { app, browser }, path = '/special-requests', width = 1440) {
+  await browser.setViewport({ width, height: 900 });
+  await app.open(`/?special-request-round4=${language}-${width}`);
+  await browser.evaluate((chosen: string) => {
+    localStorage.setItem('damascene.auth.staff.language.v1', chosen);
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  }, language);
+  await app.open(path);
+}
+
+const uniqueText = (label: string) => `${label} ${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+
+async function customerApi(baseUrl: string) {
+  return signInCustomer(baseUrl, credentials.user('customer').username, CUSTOMER_PASSWORD);
+}
+
+async function sendCustomOrder(baseUrl: string, description: string) {
+  const api = await customerApi(baseUrl);
+  const body = new FormData();
+  body.set('type', 'custom');
+  body.set('lines[0][quantity]', '1');
+  body.set('lines[0][description]', description);
+  body.set('budget', '300');
+  const response = await api('/api/customers/special-orders', { method: 'POST', body });
+  expect(response.status).toBe(201);
+  return (await response.json()).data.special_order.id as number;
+}
+
+/** A wholesale request for `organization`, to be delivered `days` days from today (Damascus). */
+async function sendWholesaleRequest(baseUrl: string, organization: string, days: number) {
+  const api = await customerApi(baseUrl);
+  const date = new Date(Date.now() + days * 24 * 60 * 60 * 1000 + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const body = new FormData();
+  body.set('type', 'wholesale');
+  body.set('lines[0][quantity]', '30');
+  body.set('lines[0][description]', 'Brass key tags');
+  body.set('organization[name]', organization);
+  body.set('organization[type]', 'hotel');
+  body.set('contact[phone]', '0999000111');
+  body.set('delivery[city]', 'دمشق');
+  body.set('delivery[date]', date);
+  const response = await api('/api/customers/special-orders', { method: 'POST', body });
+  expect(response.status).toBe(201);
+  return (await response.json()).data.special_order.id as number;
+}
+
+async function moveOnServer(browser, id: number, action: string, body: Record<string, unknown> = {}) {
+  const status = await browser.evaluate(async ([requestId, path, payload, token]: [number, string, Record<string, unknown>, string]) => {
+    const response = await fetch(`/api/admin/special-requests/${requestId}/${path}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+      body: JSON.stringify(payload),
+    });
+    return response.status;
+  }, [id, action, body, await staffXsrfToken(browser)]);
+  expect(status).toBe(200);
+}
+
+async function statusOnServer(browser, id: number) {
+  return browser.evaluate(async (requestId: number) => {
+    const response = await fetch(`/api/admin/special-requests/${requestId}`, { headers: { Accept: 'application/json' } });
+    return (await response.json()).data.request.status;
+  }, id);
+}
+
+/** The request page's route: each step's name, and whether it is done or current. */
+async function routeSteps(browser) {
+  return browser.evaluate(() => Array.from(document.querySelectorAll('section[aria-label="حالة الطلب"] ol[aria-label="طريق الطلب"] li')).map((li) => ({
+    name: li.textContent.trim(),
+    done: li.hasAttribute('data-done'),
+    current: li.getAttribute('aria-current') === 'step',
+  })));
+}
+
+const pause = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+test('once shipped, «شحن» is ticked and «تسليم» is current; a second press right after a stage change does nothing', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  const dialog = screen.getByRole('dialog');
+  const band = main.getByRole('region', 'حالة الطلب');
+
+  // On the request page.
+  const pageId = await sendCustomOrder(app.baseUrl, uniqueText('A walnut tray'));
+  await openIn('ar', { app, browser });
+  await moveOnServer(browser, pageId, 'accept', { price: 200 });
+  await app.open(`/special-requests?request=${pageId}`);
+  await expect(band.getByRole('button', 'تم الشحن')).toBeVisible({ timeout: 15_000 });
+  // At «قيد التجهيز» a hint says when to press it: preparing has no button of its own.
+  await expect(band).toContainText('اضغط بعد تجهيز الطلب وشحنه');
+  await band.getByRole('button', 'تم الشحن').tap();
+  // The button that replaces it ignores a press for a moment: a double click stops here.
+  await expect(band.getByRole('button', 'تم التسليم')).toBeVisible({ timeout: 15_000 });
+  await band.getByRole('button', 'تم التسليم').tap();
+  await pause(300);
+  await expect(dialog).toHaveCount(0);
+  expect(await statusOnServer(browser, pageId)).toBe('shipped');
+  expect(await routeSteps(browser)).toEqual([
+    { name: 'جديد', done: true, current: false },
+    { name: 'نتواصل ونسعّر', done: true, current: false },
+    { name: 'موافقة الزبون', done: true, current: false },
+    { name: 'تجهيز', done: true, current: false },
+    { name: 'شحن', done: true, current: false },
+    { name: 'تسليم', done: false, current: true },
+  ]);
+  // A moment later the press goes through.
+  await pause(1000);
+  await band.getByRole('button', 'تم التسليم').tap();
+  await expect(dialog.getByRole('heading', 'تسليم الطلب')).toBeVisible();
+  await dialog.getByRole('button', 'إلغاء').tap();
+
+  // On the board's card, where the button changes in place.
+  const description = uniqueText('A brass lantern');
+  const cardId = await sendCustomOrder(app.baseUrl, description);
+  await moveOnServer(browser, cardId, 'accept', { price: 150 });
+  await app.open('/special-requests');
+  const card = main.getByRole('region', 'قيد التنفيذ').getByRole('article').filter({ hasText: description });
+  await card.getByRole('button', 'تم الشحن').tap({ timeout: 15_000 });
+  await expect(card.getByRole('button', 'تم التسليم')).toBeVisible({ timeout: 15_000 });
+  await card.getByRole('button', 'تم التسليم').tap();
+  await pause(300);
+  await expect(dialog).toHaveCount(0);
+  expect(await statusOnServer(browser, cardId)).toBe('shipped');
+});
+
+test('one name per status, the conversation button without its number, and buttons and notices that say what happens', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  const dialog = screen.getByRole('dialog');
+  const band = main.getByRole('region', 'حالة الطلب');
+  const description = uniqueText('A mosaic side table');
+  const id = await sendCustomOrder(app.baseUrl, description);
+  await openIn('ar', { app, browser });
+  await moveOnServer(browser, id, 'quote', { price: 320 });
+
+  // The board's badge and the request page's badge say the same.
+  await app.open('/special-requests');
+  const card = main.getByRole('region', 'بانتظار الزبون').getByRole('article').filter({ hasText: description });
+  await expect(card).toContainText('بانتظار موافقة الزبون', { timeout: 15_000 });
+  const cardBadge = await browser.evaluate((text: string) => {
+    const article = Array.from(document.querySelectorAll('[data-board] article')).find((el) => el.textContent.includes(text));
+    return article?.querySelector('[data-status]')?.textContent.trim();
+  }, description);
+  await app.open(`/special-requests?request=${id}`);
+  await expect(band).toBeVisible({ timeout: 15_000 });
+  const pageBadge = await browser.evaluate(() => document.querySelector('header [data-status]')?.textContent.trim());
+  expect(cardBadge).toBe('بانتظار موافقة الزبون');
+  expect(pageBadge).toBe(cardBadge);
+
+  // The customer's label stays; the staff line adds that the price reached them.
+  await expect(band).toContainText(/يراه الزبون في «طلباتي»: بانتظار الموافقة\s*، وقد وصله السعر في الرسائل/);
+
+  // The conversation button names no conversation number.
+  const contact = main.getByRole('region', 'التواصل مع الزبون');
+  const messages = contact.getByRole('button', /^فتح الرسائل مع الزبون/);
+  await expect(messages).toBeVisible();
+  await expect(messages).not.toContainText('#');
+
+  // The accept dialog's button repeats what the title says.
+  await band.getByRole('button', 'الزبون وافق').tap();
+  await expect(dialog.getByRole('heading', 'الزبون وافق على السعر')).toBeVisible();
+  await expect(dialog.getByRole('button', 'قبول الطلب')).toHaveCount(0);
+  await dialog.getByRole('button', 'تأكيد: الزبون وافق').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+
+  // Delivered: the notices say it left the board, not that the log holds only finished requests.
+  await moveOnServer(browser, id, 'advance', { status: 'shipped' });
+  await browser.reload();
+  await pause(1100);
+  await band.getByRole('button', 'تم التسليم').tap({ timeout: 15_000 });
+  await dialog.getByRole('button', 'تأكيد التسليم').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  await expect(band).toContainText('سُلّم الطلب', { timeout: 15_000 });
+  const toast = screen.getByRole('alert').filter({ hasText: `#${id}` }).first();
+  await expect(toast).toContainText('خرج من اللوحة');
+  await expect(toast).not.toContainText('إلى السجلّ');
+  await expect(band).not.toContainText('الطلب الآن في السجلّ');
+
+  // The log says what it lists, and its two rows for this request read apart at a glance.
+  await band.getByRole('button', 'فتح السجلّ').tap();
+  const log = main.getByRole('region', 'السجلّ');
+  await expect(log).toContainText('يسرد السجلّ كل حدث', { timeout: 15_000 });
+  const rows = log.getByRole('listitem').filter({ hasText: `#${id}` });
+  await expect(rows.filter({ hasText: 'تم القبول' })).toContainText('320 $');
+  await expect(rows.filter({ hasText: 'قُبض المبلغ' })).toContainText('320 $');
+  // The API carries the agreed price on the acceptance row too.
+  const amounts = await browser.evaluate(async (requestId: number) => {
+    const response = await fetch('/api/admin/special-requests/log', { headers: { Accept: 'application/json' } });
+    return (await response.json()).data.rows.filter((row) => row.request.id === requestId).map((row) => `${row.event}:${row.amount}`);
+  }, id);
+  expect(amounts.sort()).toEqual(['collected:320', 'decided:320']);
+});
+
+test('a reject, close or cancel notice says the request left the board, not that it moved into the log', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  const dialog = screen.getByRole('dialog');
+  const band = main.getByRole('region', 'حالة الطلب');
+  const id = await sendCustomOrder(app.baseUrl, uniqueText('A carved mirror frame'));
+  await openIn('ar', { app, browser }, `/special-requests?request=${id}`);
+  await expect(band).not.toContainText('ينقله إلى السجلّ', { timeout: 15_000 });
+  await band.getByRole('button', 'رفض الطلب').tap({ timeout: 15_000 });
+  await dialog.getByRole('button', 'رفض الطلب').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  await expect(band).toContainText('رُفض الطلب', { timeout: 15_000 });
+  const toast = screen.getByRole('alert').filter({ hasText: `#${id}` }).first();
+  await expect(toast).toContainText('خرج من اللوحة');
+  await expect(toast).not.toContainText('إلى السجلّ');
+  await expect(band).toContainText('انتهت دون تنفيذ');
+  await expect(band).not.toContainText('الطلب الآن في السجلّ');
+});
+
+test('the delivery pill is red only when overdue, amber within two days, and plain otherwise', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const soonId = await sendWholesaleRequest(app.baseUrl, uniqueText('فندق قريب'), 1);
+  const laterId = await sendWholesaleRequest(app.baseUrl, uniqueText('فندق بعيد'), 5);
+  const band = screen.getByRole('main').getByRole('region', 'حالة الطلب');
+  /** The request page header's delivery pill: its tone, or `plain`. */
+  const tone = () => browser.evaluate(() => {
+    const pill = Array.from(document.querySelectorAll('header span')).find((el) => /^التسليم/.test(el.textContent.trim()));
+    return pill ? (pill.getAttribute('data-tone') ?? 'plain') : 'none';
+  });
+  await openIn('ar', { app, browser }, `/special-requests?request=${soonId}`);
+  await expect(band).toBeVisible({ timeout: 15_000 });
+  expect(await tone()).toBe('soon');
+  await app.open(`/special-requests?request=${laterId}`);
+  await expect(band).toBeVisible({ timeout: 15_000 });
+  expect(await tone()).toBe('plain');
+});
+
+test('the phone lanes are named formally, and the sidebar badge says what it counts', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await openIn('ar', { app, browser }, '/special-requests', 390);
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('tablist', 'لمن الدور الآن؟')).toBeVisible({ timeout: 15_000 });
+  await openIn('en', { app, browser }, '/special-requests', 390);
+  await expect(main.getByRole('tablist', 'Whose turn')).toBeVisible({ timeout: 15_000 });
+
+  // The badge counts new or unread requests; its description and tooltip say so.
+  await openIn('ar', { app, browser });
+  await expect(main.getByRole('region', 'بانتظارنا')).toBeVisible({ timeout: 15_000 });
+  const badge = await browser.evaluate(() => {
+    const button = document.querySelector('nav[aria-label="القائمة الرئيسية"] button[aria-label="الطلبات المخصصة والجملة"]');
+    const described = button?.getAttribute('aria-describedby');
+    return {
+      description: described ? document.getElementById(described)?.textContent.trim() : null,
+      title: button?.querySelector('[title]:not(button)')?.getAttribute('title') ?? null,
+    };
+  });
+  expect(badge.description).toMatch(/^جديدة أو غير مقروءة: \d+$/);
+  expect(badge.title).toBe(badge.description);
+});

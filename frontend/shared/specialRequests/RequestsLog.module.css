@@ -79,6 +79,8 @@
 .ledgerHead { display: grid; gap: 8px; padding-block-end: 12px; border-block-end: 1px solid var(--rq-border); }
 .ledgerTitle { margin: 0; color: var(--rq-heading); font-size: 19px; font-weight: 800; }
 
+.ledgerIntro { margin: 4px 0 0; color: var(--rq-muted); font-size: 13px; line-height: 1.6; }
+
 .day { display: grid; gap: 6px; }
 
 .dayTitle {
