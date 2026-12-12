@@ -1,6 +1,7 @@
 """Evaluation benchmark tooling for spec #134 (#120 part B).
 
-Quota sheet, generation prompt, draft checks, pilot blinding, agreement and the gold freeze.
+Quota sheet, generation prompt, draft checks, pilot blinding, agreement, the owner's edge-case
+check and the gold freeze.
 Benchmark files live outside the repository in ``REVIEW_EMOTION_DATA_DIR``; the order of
 operations is in ``docs/academic/review-emotion/labelling-protocol.md``.
 """
