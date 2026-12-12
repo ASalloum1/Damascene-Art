@@ -57,6 +57,7 @@ export default function SpecialRequests({ onNavigate, navigationOptions }) {
 
   return (
     <>
+      {import.meta.env.DEV ? <Round4StaffBar list={fetchSpecialRequests} onOpen={(id) => navigate({ view: 'board', request: id })} /> : null}
       <SpecialRequestsPage
         api={API}
         view={view}
@@ -66,7 +67,6 @@ export default function SpecialRequests({ onNavigate, navigationOptions }) {
         notify={showToast}
         handlers={handlers}
       />
-      {import.meta.env.DEV ? <Round4StaffBar list={fetchSpecialRequests} onOpen={(id) => navigate({ view: 'board', request: id })} /> : null}
     </>
   );
 }

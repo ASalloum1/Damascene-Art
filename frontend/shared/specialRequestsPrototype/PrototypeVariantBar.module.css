@@ -1,8 +1,27 @@
 /* PROTOTYPE ONLY (#244): deliberately unlike the app so it never reads as part of the design. */
-/* Room at the page's foot for the floating bar: its height (46px) and gap (16px), plus air. */
-.barSpacer {
-  block-size: 80px;
+/* Round 4: a pill in the page's flow, above the requests, that opens into the controls. */
+.dock {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-end: 10px;
 }
+
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #0B0B0F;
+  color: #FAFAFA;
+  font: 500 13px/1.2 system-ui, sans-serif;
+}
+
+.panel .tag { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+.panel .tag:focus-visible { outline: 2px solid #F5D90A; outline-offset: 2px; }
+.chevron { transition: transform 150ms ease; }
+.tag[aria-expanded='true'] .chevron { transform: rotate(180deg); }
 
 .bar {
   position: fixed;
@@ -105,6 +124,7 @@
 }
 
 @media (max-width: 720px) {
+  .panel .tag span { display: inline; }
   .bar { gap: 4px; padding: 5px 6px; }
   .label span, .toggle span, .tag span { display: none; }
   .tag { padding: 7px; }
