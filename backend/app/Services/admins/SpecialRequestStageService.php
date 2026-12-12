@@ -27,6 +27,18 @@ use Illuminate\Support\Facades\DB;
  */
 class SpecialRequestStageService
 {
+    /**
+     * The admin opens a request: it is read, and a new one moves to «قيد المعالجة»
+     * (round 4, #245: the stages before the decision move by themselves, never backward).
+     */
+    public function open(SpecialOrder $order): SpecialOrder
+    {
+        return $this->locked($order, function (SpecialOrder $order): void {
+            $isNew = SpecialOrderStatus::normalize($order->status) === 'new';
+            $order->forceFill(['is_read' => true] + ($isNew ? ['status' => 'in_progress'] : []))->save();
+        });
+    }
+
     public function setFollowUpStage(SpecialOrder $order, string $status): SpecialOrder
     {
         return $this->locked($order, function (SpecialOrder $order) use ($status): void {

@@ -3144,6 +3144,10 @@ Stage moves (#260):
 - `request_not_in_execution`: `advance` or `cancel` on a request not at `processing` or `shipped`
 - `stage_skipped`: `advance` to anything but the next step, including a step already made
 
+Stages that move by themselves (#245, prototype round 4): the board has no stage picker, so the follow-up stages follow what the admin and the customer do. Each rule moves a request forward only; `PATCH status` stays for other clients.
+
+- `PATCH read` with `{ "read": true }` (the admin opens the request) moves `new` to `in_progress`. `{ "read": false }` leaves the stage
+
 Each request is the customer shape of `POST /customers/special-orders` plus:
 
 ```json
