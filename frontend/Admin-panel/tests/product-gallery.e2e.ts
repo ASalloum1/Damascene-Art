@@ -459,9 +459,9 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   expect(persisted.mirror).toBe(product.gallery[0].image_url);
 });
 
-// #243: once its photo is deleted from the gallery, the scene no longer says «مضافة إلى المعرض».
-// The approved draft cannot be published twice, so the section clears it for a new generation.
-test('#243 a scene photo deleted from the gallery stops showing as added', { session: 'admin' }, async ({ app, browser, screen }) => {
+// #243 (16.16): once its photo is deleted from the gallery, the scene no longer says «مضافة إلى المعرض»,
+// but the generated scene stays stored and viewable, and can be added to the gallery again.
+test('#243 a scene photo deleted from the gallery stops showing as added and can be added again', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const productName = `E2E Scene Removed ${Date.now()}`;
   await browser.setViewport({ width: 1280, height: 900 });
@@ -485,8 +485,21 @@ test('#243 a scene photo deleted from the gallery stops showing as added', { ses
   await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
   expect((await readGallery(browser, productId)).images.map((image) => image.source)).toEqual(['uploaded']);
   await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toHaveCount(0);
-  await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toHaveCount(0);
-  await expect(scene.getByRole('button', 'توليد المشهد')).toBeEnabled();
+  const preview = scene.getByRole('img', 'معاينة المشهد التسويقي المقترح');
+  await expect(preview).toBeVisible();
+  // The stored scene still answers, fetched past the browser's image cache.
+  const previewStatus = await browser.evaluate(async () => {
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].at(-1);
+    const image = [...(dialog?.querySelectorAll('img') ?? [])].find((node) => node.getAttribute('alt') === 'معاينة المشهد التسويقي المقترح');
+    if (!image?.src) return 'missing';
+    return (await fetch(image.src, { cache: 'no-store', credentials: 'include' })).status;
+  });
+  expect(previewStatus).toBe(200);
+
+  await scene.getByRole('button', 'إضافة إلى المعرض').tap();
+  await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toBeDisabled({ timeout: 10_000 });
+  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+  expect((await readGallery(browser, productId)).images.map((image) => image.source)).toEqual(['uploaded', 'marketing_scene']);
 });
 
 const PENDING_SAVE = {

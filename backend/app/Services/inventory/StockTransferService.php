@@ -5,6 +5,7 @@ namespace App\Services\inventory;
 use App\Models\Product;
 use App\Models\ProductRequest;
 use App\Models\RestockRequestAllocation;
+use App\Models\RestockRequestEvent;
 use App\Models\StockTransfer;
 use App\Models\StockTransferEvent;
 use App\Models\Store;
@@ -12,6 +13,7 @@ use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Support\ApiPresenter;
+use App\Support\RestockProgress;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
@@ -333,7 +335,8 @@ class StockTransferService
     /**
      * Cancels a transfer still awaiting its sender (#243). Nothing is reserved before shipment, so
      * only the plan goes: its quantity stops counting against the sender's planning capacity, and
-     * the closed transfer no longer blocks deleting its product.
+     * the closed transfer no longer blocks deleting its product. A transfer allocated to a restock
+     * line reopens that line for the quantity that will not arrive (16.7).
      */
     public function cancel(User $actor, int $transferId, string $idempotencyKey): array
     {
@@ -349,16 +352,12 @@ class StockTransferService
                 $this->refuse(409, 'transfer.not_cancellable', 'Only a transfer awaiting its sender can be cancelled.');
             }
 
-            // A restock allocation counts toward its request line; cancelling it there is not supported yet.
-            if ($transfer->restockAllocation()->exists()) {
-                $this->refuse(409, 'transfer.restock_allocated', 'A transfer allocated to a restock request cannot be cancelled.');
-            }
-
             $transfer->forceFill([
                 'status' => 'cancelled',
                 'completed_at' => now(),
             ])->save();
             $this->recordEvent($transfer, $actor, 'cancelled', null, null, $idempotencyKey);
+            $this->reopenRestockLine($transfer, $actor);
             $this->notifyCancelled($transfer, $actor);
 
             return $this->mapTransfer($transfer->fresh());
@@ -455,6 +454,59 @@ class StockTransferService
                 'decision' => 'fulfilled',
             ])->save();
         }
+    }
+
+    /**
+     * 16.7: the restock line of a cancelled transfer opens again for the quantity that will not
+     * arrive, so the admin can fill it from another source. A line awaiting purchase keeps that
+     * state; a line that already has what it asked for stays fulfilled. Reopening a closed line
+     * drops its closed remainder: the whole unmet quantity is open again.
+     */
+    private function reopenRestockLine(StockTransfer $transfer, User $actor): void
+    {
+        $allocation = RestockRequestAllocation::query()
+            ->where('stock_transfer_id', $transfer->id)
+            ->first();
+        if (! $allocation) {
+            return;
+        }
+
+        $line = ProductRequest::query()
+            ->whereKey($allocation->product_request_id)
+            ->lockForUpdate()
+            ->first();
+        if (! $line) {
+            return;
+        }
+
+        $allocations = $line->restockAllocations()->with('transfer')->get();
+        $progress = RestockProgress::fromAllocations($allocations);
+        $unmet = $line->quantity === null ? null : (int) $line->quantity - $progress['received'] - $progress['outstanding'];
+        $reopen = match ($line->status) {
+            'pending', 'partially_fulfilled' => true,
+            'fulfilled', 'closed' => $unmet === null || $unmet > 0,
+            default => false,
+        };
+
+        if ($reopen) {
+            $wasClosed = in_array($line->status, ['fulfilled', 'closed'], true);
+            $line->forceFill([
+                'status' => RestockProgress::live($allocations)->isNotEmpty() ? 'partially_fulfilled' : 'pending',
+                'decision' => $wasClosed ? 'reopened' : $line->decision,
+                'restock_close_reason' => $line->status === 'closed' ? null : $line->restock_close_reason,
+                'restock_closed_quantity' => $line->status === 'closed' ? null : $line->restock_closed_quantity,
+            ])->save();
+        }
+
+        // The cancel's own key is the transfer's; one transfer is cancelled once.
+        RestockRequestEvent::query()->create([
+            'product_request_id' => $line->id,
+            'actor_user_id' => $actor->id,
+            'allocation_id' => $allocation->id,
+            'actor_name' => trim($actor->first_name.' '.$actor->last_name),
+            'action' => 'transfer_cancelled',
+            'idempotency_key' => 'transfer-cancelled:'.$transfer->id,
+        ]);
     }
 
     private function lockTransfer(int $transferId): StockTransfer

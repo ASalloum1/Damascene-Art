@@ -159,9 +159,11 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
   const confirm = screen.getByRole('dialog', 'إلغاء التحويل');
   await expect(confirm).toContainText(planned.reference);
   await confirm.getByRole('button', 'إلغاء التحويل').tap();
-  const refusal = main.getByRole('alert').filter({ hasText: 'لم يعد ممكنًا إلغاؤه' });
+  // #243 item 9: an operation error is a Toast, never a line inside the page.
+  const refusal = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'لم يعد ممكنًا إلغاؤه' });
   await expect(refusal).toBeVisible({ timeout: 10_000 });
-  await expect(main).not.toContainText('Only a transfer awaiting');
+  await expect(main).not.toContainText('لم يعد ممكنًا إلغاؤه');
+  await expect(screen.getByRole('region', 'الإشعارات')).not.toContainText('Only a transfer awaiting');
   await browser.unroute(cancelRoute);
 
   await transfer.getByRole('button', 'إلغاء التحويل').tap();
@@ -183,4 +185,80 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
   await transfer.getByText(/^سجل الحركة/).click();
   await expect(transfer).toContainText('ألغى التحويل');
   expect(await deleteProduct(browser, planned.productId)).toBe(200);
+});
+
+// #243 (16.7): the admin cancels a transfer allocated to a restock request; the request line opens
+// again for the quantity that will not arrive, and the product can be deleted again.
+test('an admin cancels a restock transfer and its request line opens again', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const productName = `Restock Cancel Lamp ${Date.now()}`;
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/products?tab=transfers');
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
+  const added = await browser.evaluate(async (name) => {
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const headers = { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf };
+    const { locations } = (await (await fetch('/api/admin/transfers', { credentials: 'include', headers })).json()).data;
+    const warehouse = locations.find((location) => location.system_key === 'central-warehouse');
+    const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+    const form = new FormData();
+    for (const [key, value] of Object.entries({ store_id: warehouse.id, quantity: 5, name, details: 'Restock fixture.', price: 10 })) form.append(key, String(value));
+    form.append('images[]', new Blob([png], { type: 'image/png' }), 'fixture.png');
+    const response = await fetch('/api/admin/product-requests/direct-add', { method: 'POST', credentials: 'include', headers, body: form });
+    if (!response.ok) throw new Error(`direct-add ${response.status}`);
+    return { productId: (await response.json()).data.request.resolved_product.id, warehouseId: warehouse.id };
+  }, productName);
+
+  // Downtown's manager asks the admin for 2.
+  await app.open('/api/staff/me');
+  await signInStaff(browser, credentials.user('manager'));
+  const request = await browser.evaluate(async (productId) => {
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const response = await fetch('/api/store-manager/product-requests', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+      body: JSON.stringify({ type: 'restock', items: [{ product_id: productId, quantity: 2 }] }),
+    });
+    if (response.status !== 201) throw new Error(`restock ${response.status}`);
+    const { request: created } = (await response.json()).data;
+    return { number: created.number, lineId: created.lines[0].id };
+  }, added.productId);
+  await signInStaff(browser, credentials.user('admin'));
+
+  // The admin fulfils the line from the warehouse.
+  const transferReference = await browser.evaluate(async ([lineId, warehouseId]) => {
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const response = await fetch(`/api/admin/product-requests/restock/${lineId}/allocations`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+      body: JSON.stringify({ source_store_id: warehouseId, quantity: 2, idempotency_key: `e2e-restock-${lineId}` }),
+    });
+    if (response.status !== 201) throw new Error(`allocate ${response.status}`);
+    return (await response.json()).data.allocation.transfer.reference;
+  }, [request.lineId, added.warehouseId]);
+  const lineState = () => browser.evaluate(async (lineId) => {
+    const requests = (await (await fetch('/api/admin/product-requests', { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data.requests;
+    const line = requests.flatMap((item) => item.lines ?? []).find((candidate) => candidate.id === lineId);
+    return line ? `${line.status}:${line.remaining_quantity}:${line.transferred_quantity}` : 'missing';
+  }, request.lineId);
+  expect(await lineState()).toBe('partially_fulfilled:0:2');
+
+  await app.open('/products?tab=transfers');
+  const transfer = main.getByRole('article', `التحويل ${transferReference}`);
+  await expect(transfer).toContainText('بانتظار تأكيد المرسل', { timeout: 15_000 });
+  await expect(transfer).toContainText(request.number);
+  await transfer.getByRole('button', 'إلغاء التحويل').tap();
+  const confirm = screen.getByRole('dialog', 'إلغاء التحويل');
+  // The admin is told the request line opens again before confirming.
+  await expect(confirm).toContainText(`طلب التزويد ${request.number}`);
+  await confirm.getByRole('button', 'إلغاء التحويل').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  await expect(transfer).toContainText('أُلغي التحويل', { timeout: 10_000 });
+  await expect(transfer.getByRole('button', 'إلغاء التحويل')).toHaveCount(0);
+
+  expect(await lineState()).toBe('pending:2:0');
+  expect(await deleteProduct(browser, added.productId)).toBe(200);
 });

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\System;
 
+use App\Events\FulfillmentStatusChanged;
 use App\Models\Cart;
 use App\Models\OnlineProductSourcePreference;
 use App\Models\OnlineSourcePreference;
@@ -17,6 +18,7 @@ use App\Models\User;
 use App\Services\customers\OrderStockAllocator;
 use App\Services\shared\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -207,6 +209,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 
     public function test_online_manager_can_replace_a_reported_shortage_from_a_verified_alternative(): void
     {
+        Event::fake([FulfillmentStatusChanged::class]);
         [$sourceManager, , $source] = $this->createStoreManagerWithStore('short-source@example.com', 'Midan');
         [$alternativeManager, , $alternative] = $this->createStoreManagerWithStore('alternative-source@example.com', 'Qanawat');
         $onlineManager = $this->createOnlineManager();
@@ -236,12 +239,21 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->signInPortal($onlineManager)->getJson($orderPath)
             ->assertOk()
             ->assertJsonPath('data.order.items.0.allocations.0.alternatives.0.store_id', $alternative->id);
-        $this->signInPortal($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $alternative->id])
+        $replacementId = $this->signInPortal($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $alternative->id])
             ->assertOk()
             ->assertJsonPath('data.allocation.status', 'reserved')
-            ->assertJsonPath('data.allocation.source.id', $alternative->id);
+            ->assertJsonPath('data.allocation.source.id', $alternative->id)
+            ->json('data.allocation.id');
 
         $this->assertSame('replaced', $allocation->fresh()->fulfillment_status);
+        // 16.19: the shortage report and the replacement each update the open pages live.
+        Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 2);
+        Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $order->id);
+        // 16.15: the later assignment notifies the branch it went to, with a link to its task.
+        $this->assertSame(
+            ['/store/fulfillment-tasks?allocation='.$replacementId],
+            SystemNotification::query()->where('audience', 'store-manager')->where('store_id', $alternative->id)->where('type', 'order')->pluck('link')->all(),
+        );
         $this->assertSame(2, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('quantity'));
     }
 

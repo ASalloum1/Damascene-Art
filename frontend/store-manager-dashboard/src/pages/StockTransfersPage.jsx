@@ -7,6 +7,7 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
@@ -35,6 +36,7 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   const tx = (ar, en) => (english ? en : ar);
   const quantity = (value) => transferQty(value, english);
   const { request } = useStoreManager();
+  const { showToast } = useToast();
   const { data, error, isLoading, refresh } = useStoreResource('transfers');
   const [createOpen, setCreateOpen] = useState(false);
   const [productSearch, setProductSearch] = useState('');
@@ -170,23 +172,26 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
   async function confirmCancel() {
     const transfer = cancelTarget;
     setBusyAction(`${transfer.id}:cancel`);
-    setActionError('');
     try {
       await request('cancelTransfer', transfer.id, actionKey());
       setNotice({ text: tx(`أُلغي التحويل ${transfer.reference}. لم تتحرك أي كمية.`, `Transfer ${transfer.reference} cancelled. No stock moved.`), transferId: transfer.id });
       refresh();
     } catch (requestError) {
       console.error('StockTransfersPage.confirmCancel: request failed', { transferId: transfer.id, status: requestError?.status });
-      setActionError(apiErrorMessage(requestError, {
-        lang: english ? 'en' : 'ar',
-        byCode: {
-          'transfer.not_cancellable': tx('غادر هذا التحويل موقعك أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left your location or was already cancelled, so it can no longer be cancelled. Refresh the page.'),
-        },
-        byStatus: {
-          403: tx('هذا التحويل وجّهه مدير المتاجر، فيلغيه هو وحده.', 'The stores manager directed this transfer, so only they can cancel it.'),
-        },
-        fallback: tx('تعذّر إلغاء التحويل. أعد المحاولة.', 'Could not cancel the transfer. Try again.'),
-      }));
+      // #243: an operation error is a Toast, not a line inside the page.
+      showToast({
+        type: 'error',
+        message: apiErrorMessage(requestError, {
+          lang: english ? 'en' : 'ar',
+          byCode: {
+            'transfer.not_cancellable': tx('غادر هذا التحويل موقعك أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left your location or was already cancelled, so it can no longer be cancelled. Refresh the page.'),
+          },
+          byStatus: {
+            403: tx('هذا التحويل وجّهه مدير المتاجر، فيلغيه هو وحده.', 'The stores manager directed this transfer, so only they can cancel it.'),
+          },
+          fallback: tx('تعذّر إلغاء التحويل. أعد المحاولة.', 'Could not cancel the transfer. Try again.'),
+        }),
+      });
     } finally {
       setCancelTarget(null);
       setBusyAction('');
@@ -247,8 +252,9 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
             const canShip = isSender && transfer.status === 'awaiting_sender';
             const canReceive = isReceiver && ['in_transit', 'shortage'].includes(transfer.status) && transfer.receivable_quantity > 0;
             const canReportFound = isSender && transfer.status === 'shortage' && transfer.outstanding_quantity > 0;
-            // The sender cancels only what its own location planned; an admin-directed transfer stays the admin's call.
-            const canCancel = isSender && transfer.status === 'awaiting_sender' && !transfer.created_by_admin && !transfer.restock_allocated;
+            // The sender cancels only what its own location planned; an admin-directed transfer, which
+            // includes every restock allocation, stays the admin's call (16.8).
+            const canCancel = isSender && transfer.status === 'awaiting_sender' && !transfer.created_by_admin;
             const busy = busyAction.startsWith(`${transfer.id}:`);
             const unreportedShortage = Math.max(0, transfer.outstanding_quantity - Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity));
 
