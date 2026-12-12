@@ -36,6 +36,10 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(main.getByTestId('admin-sites-table').getByRole('columnheader', 'Store / Branch')).toBeVisible();
   await expect(main.getByRole('button', 'Audit a Store')).toBeVisible();
   await expect(workbench).not.toContainText(/Sales Locations|Audit a Location/);
+  // #243 (13b): the stored Arabic name of the online store reads "Online Store" in English; branches keep theirs.
+  const sitesTable = main.getByTestId('admin-sites-table');
+  await expect(sitesTable.getByRole('row').filter({ hasText: 'Online Store' })).toHaveCount(1);
+  await expect(sitesTable).not.toContainText('المتجر الإلكتروني');
   await main.getByTestId('workbench-theme-toggle').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
   await main.getByTestId('workbench-theme-toggle').tap();

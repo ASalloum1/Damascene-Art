@@ -136,6 +136,14 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   // #132 unified the term to "متجر / فرع" on every home.
   await expect(main.getByTestId('daily-workbench')).not.toContainText(/مواقع البيع|موقع بيع/);
 
+  // #243 (13b): in English the home names the online store by its kind, not by its stored Arabic name.
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByTestId('daily-workbench').getByRole('heading', 'Online Store: Home')).toBeVisible();
+  await expect(main.getByTestId('daily-workbench')).not.toContainText('المتجر الإلكتروني');
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
+
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)
     .filter((pathname) => pathname.includes('/src/pages/')));

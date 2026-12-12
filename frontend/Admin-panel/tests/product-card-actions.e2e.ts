@@ -193,3 +193,30 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
   await expect(main.getByRole('button', 'نقل بضاعة', { exact: true })).toBeEnabled({ timeout: 10_000 });
   await expect(transfer).not.toBeVisible();
 });
+
+// #243 (13b): English catalog cells name the two system locations by kind; their stored names are Arabic.
+test('the English catalog names the central warehouse by kind', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const product = `E2E Warehouse Tray ${Date.now()}`;
+  await app.open('/products');
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  // Added straight into the central warehouse.
+  await directAdd({ browser, screen, main }, product, [PHOTO]);
+
+  await app.open('/');
+  await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
+  try {
+    await app.open('/products');
+    const row = main.getByRole('row').filter({ hasText: product });
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect(row).toContainText('Central Warehouse');
+    await expect(row).not.toContainText('المستودع المركزي');
+  } finally {
+    await app.open('/');
+    await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
+    if (await main.getByTestId('daily-workbench').getAttribute('dir') === 'ltr') await main.getByTestId('workbench-lang-toggle').tap();
+    await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
+  }
+});
