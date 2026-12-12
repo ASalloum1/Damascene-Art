@@ -137,12 +137,12 @@ test('an overdue review leads the queue, and the header counts every review awai
 
   const overdueRow = queue.getByRole('button').filter({ hasText: SEED.noAccountReview });
   await expect(queue.getByRole('button').first()).toContainText(SEED.noAccountReview);
-  await expect(overdueRow).toContainText('متأخر ٥ ساعات');
+  await expect(overdueRow).toContainText('متأخر 5 ساعات');
   await main.getByRole('button', /^متأخرة/).tap();
   await expect(queue.getByRole('button')).toHaveCount(2);
 
   const decideText = await main.getByRole('button', /^تحتاج قراراً/).textContent();
-  const decideCount = decideText?.match(/[٠-٩]+/)?.[0];
+  const decideCount = decideText?.match(/[0-9]+/)?.[0];
   expect(decideCount).toBeTruthy();
   await expect(main.getByText(`${decideCount} تنتظر قراراً`, { exact: true })).toBeVisible();
   // «تحتاج قراراً» holds the overdue review and leaves out a published one.
@@ -156,7 +156,7 @@ test('an overdue review leads the queue, and the header counts every review awai
   const contact = panel.getByRole('region', 'تواصل خاص');
   await expect(contact.getByText('هذا التقييم غير مرتبط بحساب زبون، فلا يمكن مراسلته.')).toBeVisible();
   await expect(contact.getByRole('button')).toHaveCount(0);
-  await expect(panel.getByText('متأخر ٥ ساعات')).toBeVisible();
+  await expect(panel.getByText('متأخر 5 ساعات')).toBeVisible();
   await expect(panel.getByText(/يُنشر تلقائياً/)).toHaveCount(0);
 
   await queue.getByRole('button').filter({ hasText: SEED.replyReview }).tap();
@@ -270,7 +270,7 @@ test('the reply limits and the auto-publish period come from the review list', {
   await reply.getByRole('button', 'أضف رداً علنياً').tap();
   await reply.getByLabel('أضف رداً علنياً').fill('نشكرك على كلماتك الطيبة ونسعد بخدمتك دائماً.');
   await expect(reply.getByLabel('أضف رداً علنياً')).toHaveValue('نشكرك على كلماتك الط');
-  await expect(reply.getByText('٢٠ / ٢٠')).toBeVisible();
+  await expect(reply.getByText('20 / 20')).toBeVisible();
 
   // Nothing is sent: a form that kept the old minimum would try, and meet this stand-in.
   await browser.route('**/api/admin/reviews/*/*/reply', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
@@ -278,7 +278,7 @@ test('the reply limits and the auto-publish period come from the review list', {
   const dialog = screen.getByRole('dialog');
   await dialog.getByLabel('نص الرد').fill('شكراً جزيلاً على تقييمك الكريم');
   await dialog.getByRole('button', 'إرسال الرد').tap();
-  await expect(dialog.getByRole('alert').filter({ hasText: 'يجب أن يحتوي الرد على ٤٠ حرفاً على الأقل' })).toBeVisible();
+  await expect(dialog.getByRole('alert').filter({ hasText: 'يجب أن يحتوي الرد على 40 حرفاً على الأقل' })).toBeVisible();
   await dialog.getByRole('button', 'إلغاء').tap();
 
   const contact = panel.getByRole('region', 'تواصل خاص');
