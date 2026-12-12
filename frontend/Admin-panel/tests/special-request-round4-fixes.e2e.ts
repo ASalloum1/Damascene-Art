@@ -230,22 +230,28 @@ test('a reject, close or cancel notice says the request left the board, not that
   await expect(band).not.toContainText('الطلب الآن في السجلّ');
 });
 
-test('the delivery pill is red only when overdue, amber within two days, and plain otherwise', { session: 'admin' }, async ({ app, browser, screen }) => {
+// Overdue (red) needs a date in the past, which neither the form nor the e2e browser's clock
+// can give; the fix pass's captures show it with a moved clock instead.
+test('the delivery pill is amber within two days and plain further out', { session: 'admin' }, async ({ app, browser, screen }) => {
   if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
   const soonId = await sendWholesaleRequest(app.baseUrl, uniqueText('فندق قريب'), 1);
   const laterId = await sendWholesaleRequest(app.baseUrl, uniqueText('فندق بعيد'), 5);
   const band = screen.getByRole('main').getByRole('region', 'حالة الطلب');
-  /** The request page header's delivery pill: its tone, or `plain`. */
-  const tone = () => browser.evaluate(() => {
-    const pill = Array.from(document.querySelectorAll('header span')).find((el) => /^التسليم/.test(el.textContent.trim()));
-    return pill ? (pill.getAttribute('data-tone') ?? 'plain') : 'none';
+  /** The request page header's delivery pill: its tone (or `plain`) and its background. */
+  const pill = () => browser.evaluate(() => {
+    const found = Array.from(document.querySelectorAll('header span')).find((el) => /^التسليم/.test(el.textContent.trim()));
+    return found ? { tone: found.getAttribute('data-tone') ?? 'plain', background: getComputedStyle(found).backgroundColor } : null;
   });
   await openIn('ar', { app, browser }, `/special-requests?request=${soonId}`);
   await expect(band).toBeVisible({ timeout: 15_000 });
-  expect(await tone()).toBe('soon');
+  const soon = await pill();
+  expect(soon?.tone).toBe('soon');
   await app.open(`/special-requests?request=${laterId}`);
   await expect(band).toBeVisible({ timeout: 15_000 });
-  expect(await tone()).toBe('plain');
+  const later = await pill();
+  expect(later?.tone).toBe('plain');
+  // The tone shows: amber and plain are different colours.
+  expect(later?.background).not.toBe(soon?.background);
 });
 
 test('the phone lanes are named formally, and the sidebar badge says what it counts', { session: 'admin' }, async ({ app, browser, screen }) => {

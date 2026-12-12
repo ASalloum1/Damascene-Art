@@ -14,7 +14,7 @@ import {
   scopeClass, useSettledPress, whatLine,
 } from './RequestParts.jsx';
 import {
-  ROUTE, collectedAmount, formatDate, formatMoney, isExecuting, isOpen, mainAction, requestReference, routeStep,
+  ROUTE, collectedAmount, formatDate, formatMoney, isExecuting, isOpen, mainAction, requestReference, routeStep, statusLabel,
 } from './requestsModel.js';
 import p from './RequestParts.module.css';
 import s from './RequestsBoard.module.css';
@@ -219,7 +219,7 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
     return (
       <section className={d.band} data-state={priced ? 'customer' : 'ours'} aria-label={label}>
         <div className={d.bandIntro}>
-          <h3 className={d.bandTitle}>{priced ? t('بانتظار موافقة الزبون', 'Waiting for the customer') : t('الدور عندنا', 'Our turn')}</h3>
+          <h3 className={d.bandTitle}>{priced ? statusLabel(request.status, english) : t('الدور عندنا', 'Our turn')}</h3>
           <p className={d.bandLead}>
             {priced && request.quote
               ? t(
