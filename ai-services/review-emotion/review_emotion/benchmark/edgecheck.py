@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from pathlib import Path
 
 from review_emotion.benchmark import EDGE_CASES
-from review_emotion.benchmark.files import read_jsonl, run, split_dir, write_jsonl
+from review_emotion.benchmark.agreement import read_labels
+from review_emotion.benchmark.files import BenchmarkError, read_jsonl, require_dev_frozen, run, split_dir, write_jsonl
 
 SHEET = "edge-check.sheet.jsonl"
 RESULT = "edge-check.jsonl"
@@ -34,9 +36,32 @@ def sheet_rows(slots: list[dict], edited: dict[str, dict]) -> list[dict]:
     return rows
 
 
+def _require_order(split: str, folder: Path, slots: list[dict]) -> None:
+    """Dev: after annotator A's labels. Test: after the adjudication, so the intended cases cannot sway it."""
+    if split == "dev":
+        labelled = read_labels(folder / "labels.A.jsonl", "A")
+        ids = {s["id"] for s in slots}
+        if set(labelled) != ids:
+            raise BenchmarkError(
+                f"annotator A must label every item before the edge-case check: "
+                f"{len(ids - set(labelled))} missing, {len(set(labelled) - ids)} unknown"
+            )
+        return
+    path = folder / "adjudication.jsonl"
+    if not path.exists():
+        raise BenchmarkError("adjudication.jsonl is missing: finish the agreement report and the owner's adjudication first")
+    rows = read_jsonl(path)
+    undecided = sum(row.get("decided") is not True or not str(row.get("adjudicator", "")).strip() for row in rows)
+    if undecided:
+        raise BenchmarkError(f"{undecided} of {len(rows)} adjudication lines are not decided yet; decide them before the edge-case check")
+
+
 def build(split: str) -> None:
+    if split == "test":
+        require_dev_frozen()
     folder = split_dir(split)
     slots = read_jsonl(folder / "slots.jsonl")
+    _require_order(split, folder, slots)
     edited = {row["id"]: row for row in read_jsonl(folder / "edited.jsonl")}
     rows = sheet_rows(slots, edited)
     write_jsonl(folder / SHEET, rows)

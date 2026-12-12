@@ -4,8 +4,16 @@ import json
 
 import pytest
 
-from review_emotion.benchmark import edgecheck
-from test_benchmark_freeze import AR_SENTINEL, SENTINEL, SLOT_ID, isolated, prepare, read_jsonl  # noqa: F401 (isolated is autouse)
+from review_emotion.benchmark import agreement, edgecheck, freeze
+from test_benchmark_freeze import (  # noqa: F401 (isolated is autouse)
+    AR_SENTINEL,
+    SENTINEL,
+    SLOT_ID,
+    isolated,
+    prepare,
+    read_jsonl,
+    write_jsonl,
+)
 
 SHEET_KEYS = {"id", "text", "edge_cases"}
 
@@ -13,6 +21,31 @@ SHEET_KEYS = {"id", "text", "edge_cases"}
 @pytest.fixture
 def dev(tmp_path):
     return prepare(tmp_path, "dev")
+
+
+def prepare_test(tmp_path):
+    """Freeze dev, then prepare test up to the agreement report, with B disagreeing on two items."""
+    freeze.main(["--split", "dev"])
+    folder, slots = prepare(tmp_path, "test")
+    agreement.main(["sample"])
+    ids = json.loads((folder / "sample.json").read_text())["ids"]
+    intended = {s["id"]: s["intended"] for s in slots}
+    rows = []
+    for n, i in enumerate(ids):
+        labels = dict(intended[i])
+        if n < 2:
+            labels["fear"] = 1 - labels["fear"]
+        rows.append({"id": i, "annotator": "B", "labels": labels, "unclear": False, "note": "", "labelled_at": "2026-12-14T00:00:00Z"})
+    write_jsonl(folder / "labels.B.jsonl", rows)
+    agreement.main(["report", "--resamples", "20"])
+    return folder, slots
+
+
+def decide(folder):
+    rows = read_jsonl(folder / "adjudication.jsonl")
+    for row in rows:
+        row["decided"], row["adjudicator"] = True, "owner"
+    write_jsonl(folder / "adjudication.jsonl", rows)
 
 
 def test_build_writes_the_edited_text_and_intended_cases_only(dev, capsys):
@@ -37,3 +70,45 @@ def test_build_writes_the_edited_text_and_intended_cases_only(dev, capsys):
             assert row["stars"] == slot["stars"]
     # counts per case are printed, never texts
     assert "sarcasm 3" in out and "syrian_negation 2" in out and "code_mixing 3" in out and "star_text_conflict 3" in out
+
+
+def refused(argv, capsys):
+    capsys.readouterr()
+    with pytest.raises(SystemExit) as exc:
+        edgecheck.main(argv)
+    assert exc.value.code == 2
+    return capsys.readouterr().err
+
+
+def test_dev_waits_for_annotator_a_to_label_every_item(dev, capsys):
+    folder, _ = dev
+    labels = read_jsonl(folder / "labels.A.jsonl")
+    write_jsonl(folder / "labels.A.jsonl", labels[:-1])
+    err = refused(["build", "--split", "dev"], capsys)
+    assert "1 missing" in err and not SLOT_ID.search(err)
+    assert not (folder / "edge-check.sheet.jsonl").exists()
+    write_jsonl(folder / "labels.A.jsonl", labels)
+    edgecheck.main(["build", "--split", "dev"])
+
+
+def test_test_waits_for_the_dev_freeze_and_a_decided_adjudication(dev, tmp_path, capsys):
+    assert "dev split is not frozen" in refused(["build", "--split", "test"], capsys)
+    folder, slots = prepare_test(tmp_path)
+    assert "adjudication" in refused(["build", "--split", "test"], capsys)
+    agreement.main(["adjudication"])
+    assert "not decided" in refused(["build", "--split", "test"], capsys)
+    decide(folder)
+    edgecheck.main(["build", "--split", "test"])
+    sheet = read_jsonl(folder / "edge-check.sheet.jsonl")
+    assert {r["id"] for r in sheet} == {s["id"] for s in slots if s["edge_cases"]}
+
+
+def test_test_sheet_waits_for_every_adjudication_line(dev, tmp_path, capsys):
+    folder, _ = prepare_test(tmp_path)
+    agreement.main(["adjudication"])
+    decide(folder)
+    rows = read_jsonl(folder / "adjudication.jsonl")
+    rows[-1]["decided"] = False
+    write_jsonl(folder / "adjudication.jsonl", rows)
+    assert "1 of" in refused(["build", "--split", "test"], capsys)
+    assert not (folder / "edge-check.sheet.jsonl").exists()
