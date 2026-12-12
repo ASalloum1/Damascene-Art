@@ -20,6 +20,10 @@ const ar = {
   limitTitle: 'وصلت إلى حد التوليد',
   errorTitle: 'تعذّر إنشاء المشهد',
   historyEmpty: 'لا توليدات سابقة بعد. ستظهر هنا آخر 3 مشاهد تولّدها.',
+  // Round 6
+  catalogButton: 'اختيار من الكتالوج',
+  replacePhoto: 'تغيير الصورة',
+  resultEmptyIcon: 'اختر صورة واكتب وصف المشهد، ثم اضغط زر التوليد في آخر الحقل.',
 };
 
 const en = {
@@ -41,6 +45,10 @@ const en = {
   limitTitle: 'You reached the generation limit',
   errorTitle: 'The scene could not be created',
   historyEmpty: 'No previous generations yet. Your last 3 scenes will appear here.',
+  // Round 6
+  catalogButton: 'Choose from the catalog',
+  replacePhoto: 'Change the photo',
+  resultEmptyIcon: 'Choose a photo and describe the scene, then press the generate button at the end of the field.',
 };
 
 export function getSceneEditor252Copy(english) {
