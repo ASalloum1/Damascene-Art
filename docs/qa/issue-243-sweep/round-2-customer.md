@@ -10,10 +10,10 @@ with `backend/` or `docs/`.
 
 | Item | Test(s) | Failure seen before the fix | Fix commit | Passing run | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 1. Too long email gets its own message (16.4) | `backend/tests/Feature/Auth/CustomerRegisterTest.php` (`test_a_taken_email_answers_the_taken_code`, `test_an_email_over_the_length_rule_answers_too_long_even_when_also_malformed`, `test_a_malformed_email_answers_invalid_and_other_fields_carry_their_own_codes`); `tests/register.e2e.ts` «a too long or invalid email is named under the field…» | Laravel: «Failed asserting that null is identical to Array» ×3 (no `error_codes`). E2E red run R1: no node for «البريد الإلكتروني أطول من المسموح.» | `ba2ac378` (server), `f008dcfc` (page) | Laravel: 6/6; E2E G1 | The 422 body carries `error_codes` (one code per field: `required`, `too_long`, `too_short`, `invalid`, `mismatch`, `taken`), documented in `docs/api.md`. Precedence is explicit: `too_long` wins over `invalid` (an over-long malformed address gives `Email` and `Max` at once; checked with the validator). The page reads `err.body.error_codes.email`; no English text matching, no 255 in the client. Copy: «البريد الإلكتروني أطول من المسموح.» / "This email is too long."; «أدخل بريداً إلكترونياً صحيحاً.» / "Enter a valid email address." The page's own format check (added by #267) now shows under the field too |
-| 2. Taken email: Toast plus field mark (Q52) | `tests/register.e2e.ts` «a taken email shows a Toast with sign-in for about 8 seconds and a field mark that stays» | R1: no node for the Toast's «تسجيل الدخول» button (the message was an in-page alert) | `a436c924` (Toast port), `f008dcfc` | G1 | Toast: «هذا البريد الإلكتروني مسجّل مسبقاً، سجّل الدخول أو استخدم بريداً آخر.» / "This email is already registered. Sign in or use another email.", 8000 ms, close button («إغلاق الإشعار» / "Close"), action «تسجيل الدخول» / "Sign in" that opens `/login`. The test checks it is still up after 5.5 s (red on the 4 s default) and gone by about 8 s, with the mark still there. Field mark «مسجّل مسبقاً» / "Already registered" (red border, `aria-invalid`), kept as a code so it follows the language switch, cleared when the email changes. Ported from `13cf6bad:frontend/customer-guest/src/components/Toast.jsx` as is: `action` (button that runs and closes), `dismissLabel`, `lang`/`dir`, and the `.actionBtn` styles. Not ported: `placement`, `sticky`, `dismissToast`, the returned id. One addition: the countdown bar takes the toast's duration (`--toast-duration`), since an 8 s toast with the fixed 4 s bar looked finished halfway |
-| 3. Rate limit on `customers/register` | `backend/tests/Feature/Auth/CustomerRegisterThrottleTest.php` (4 tests); `backend/tests/Feature/Api/RequestFailureCompatibilityTest.php` `test_register_rate_limit_keeps_its_public_response`; `tests/register.e2e.ts` «too many attempts and server failures are Toasts» | Laravel, before the limiter: «Failed asserting that null is identical to 10.», «Expected response status code [429] but received 422.» ×3. Compatibility test with the route's throttle removed on purpose: «Expected response status code [429] but received 422.» E2E R1: no Toast | `81959135` (limiter), `f008dcfc` (Toast) | Laravel 5/5; G1 | See "Rate limit numbers" below. The fixture `request-failure-sites.json` has no field for middleware or status, so the 429 got its own compatibility test instead of a fixture row; the register row still passes (each data set sends one request) |
-| 4. Error display rule on the displays #267 added or changed | listed per display below | R1: every changed assertion failed on the old display (traces read) | `6c0446d9` | G1 | `refusedField` (new, `src/utils/customerApi.js`, unit test seen red with the helper broken on purpose: «actual 'zip_code', expected 'street'») tells a refused field from any other failure. `LoadErrorCard` (new) is the polished load-failure card: white card, border and shadow from tokens, error icon, «إعادة المحاولة». On the contact page it takes that page's dark tokens (surface `#252b4a`, light title); only its description colour needed a dark rule there, since the page does not remap `--color-stone-mid`. A load card never hides data already on screen: a failed refresh of the conversation list or of an open conversation shows the card above what is already loaded. `ConfirmModal`'s `error` prop (added in round 1) is gone with its CSS |
+| 1. Too long email gets its own message (16.4) | `backend/tests/Feature/Auth/CustomerRegisterTest.php` (`test_a_taken_email_answers_the_taken_code`, `test_an_email_over_the_length_rule_answers_too_long_even_when_also_malformed`, `test_a_malformed_email_answers_invalid_and_other_fields_carry_their_own_codes`); `tests/register.e2e.ts` «a too long or invalid email is named under the field…» | Laravel: «Failed asserting that null is identical to Array» ×3 (no `error_codes`). E2E red run R1: no node for «البريد الإلكتروني أطول من المسموح.» | `ba2ac378` (server), `f008dcfc` (page), `112cb524` (test sends 4 real requests) | Laravel: 6/6; E2E G1, G2, full suite 2 | The 422 body carries `error_codes` (one code per field: `required`, `too_long`, `too_short`, `invalid`, `mismatch`, `taken`), documented in `docs/api.md`. Precedence is explicit: `too_long` wins over `invalid` (an over-long malformed address gives `Email` and `Max` at once; checked with the validator). The page reads `err.body.error_codes.email`; no English text matching, no 255 in the client. Copy: «البريد الإلكتروني أطول من المسموح.» / "This email is too long."; «أدخل بريداً إلكترونياً صحيحاً.» / "Enter a valid email address." The page's own format check (added by #267) now shows under the field too |
+| 2. Taken email: Toast plus field mark (Q52) | `tests/register.e2e.ts` «a taken email shows a Toast with sign-in for about 8 seconds and a field mark that stays» | R1: no node for the Toast's «تسجيل الدخول» button (the message was an in-page alert) | `a436c924` (Toast port), `f008dcfc` | G1, G2, full suite 2 | Toast: «هذا البريد الإلكتروني مسجّل مسبقاً، سجّل الدخول أو استخدم بريداً آخر.» / "This email is already registered. Sign in or use another email.", 8000 ms, close button («إغلاق الإشعار» / "Close"), action «تسجيل الدخول» / "Sign in" that opens `/login`. The test checks it is still up after 5.5 s (red on the 4 s default) and gone by about 8 s, with the mark still there. Field mark «مسجّل مسبقاً» / "Already registered" (red border, `aria-invalid`), kept as a code so it follows the language switch, cleared when the email changes. Ported from `13cf6bad:frontend/customer-guest/src/components/Toast.jsx` as is: `action` (button that runs and closes), `dismissLabel`, `lang`/`dir`, and the `.actionBtn` styles. Not ported: `placement`, `sticky`, `dismissToast`, the returned id. One addition: the countdown bar takes the toast's duration (`--toast-duration`), since an 8 s toast with the fixed 4 s bar looked finished halfway |
+| 3. Rate limit on `customers/register` | `backend/tests/Feature/Auth/CustomerRegisterThrottleTest.php` (4 tests); `backend/tests/Feature/Api/RequestFailureCompatibilityTest.php` `test_register_rate_limit_keeps_its_public_response`; `tests/register.e2e.ts` «too many attempts and server failures are Toasts» | Laravel, before the limiter: «Failed asserting that null is identical to 10.», «Expected response status code [429] but received 422.» ×3. Compatibility test with the route's throttle removed on purpose: «Expected response status code [429] but received 422.» E2E R1: no Toast | `81959135` (limiter), `f008dcfc` (Toast), `46c3a4f8` (Retry-After checked for presence, not its seconds) | Laravel 5/5, full backend at `dcfa6a2b`; G1, G2, full suite 2; default-path check | See "Rate limit numbers" below. The fixture `request-failure-sites.json` has no field for middleware or status, so the 429 got its own compatibility test instead of a fixture row; the register row still passes (each data set sends one request) |
+| 4. Error display rule on the displays #267 added or changed | listed per display below | R1: every changed assertion failed on the old display (traces read). R3, R5 and R2 for the steps added later (see Runs) | `6c0446d9`, `db8d22fa` (contact cards keep loaded data), `dcfa6a2b` (load card dark tokens) | G1, G2, G3, full suite 2 | `refusedField` (new, `src/utils/customerApi.js`, unit test seen red with the helper broken on purpose: «actual 'zip_code', expected 'street'») tells a refused field from any other failure. `LoadErrorCard` (new) is the polished load-failure card: white card, border and shadow from tokens, error icon, «إعادة المحاولة». On the contact page it takes that page's dark tokens (surface `#252b4a`, light title); only its description colour needed a dark rule there, since the page does not remap `--color-stone-mid`. A load card never hides data already on screen: a failed refresh of the conversation list or of an open conversation shows the card above what is already loaded. `ConfirmModal`'s `error` prop (added in round 1) is gone with its CSS |
 
 ### Item 4: every display classified
 
@@ -34,12 +34,12 @@ with `backend/` or `docs/`.
 | Cart | Coupon apply, any other failure | Operation | note under coupon input | Toast | `tests/cart.e2e.ts:213` |
 | Cart | Coupon removal failure | Operation | note under coupon input | Toast, code stays applied | `tests/cart.e2e.ts:270` |
 | Cart | Line removal failure | Operation | inside the confirm dialog | dialog closes, Toast | `tests/cart.e2e.ts:213` |
-| Contact | Conversation list load failure | Load | shared banner over both tabs | load card in the list | `tests/customer-support.e2e.ts:566` |
-| Contact | Conversation load failure | Load | shared banner | load card in the thread | `tests/customer-support.e2e.ts:610` |
+| Contact | Conversation list load failure | Load | shared banner over both tabs | load card in the list; on a failed refresh, above the conversations already shown | `tests/customer-support.e2e.ts:566`, `:612` |
+| Contact | Conversation load failure | Load | shared banner | load card in the thread; on a failed refresh, above the messages already shown | `tests/customer-support.e2e.ts:612` |
 | Contact | New message refused subject/message/image | Field | shared banner | under that field | `tests/customer-support.e2e.ts:566` |
 | Contact | New message, any other failure | Operation | shared banner | Toast | `tests/customer-support.e2e.ts:566` |
-| Contact | Reply refused body/image | Field | shared banner | under the reply box | not covered by a test |
-| Contact | Reply, any other failure | Operation | shared banner | Toast, the typed reply stays | `tests/customer-support.e2e.ts:610` |
+| Contact | Reply refused body/image | Field | shared banner | under the reply box | `tests/customer-support.e2e.ts:612` |
+| Contact | Reply, any other failure | Operation | shared banner | Toast, the typed reply stays | `tests/customer-support.e2e.ts:612` |
 | Custom order | Photo refused by the server | Field | box over the form | under the photo control | `tests/real-size-uploads.e2e.ts:60` |
 | Custom order | Any other send failure (network, 5xx, 422 on other fields) | Operation | box over the form | Toast | `tests/custom-order.e2e.ts:35` |
 | My orders | Return request send failure | Operation | line in the return form | Toast | `tests/orders.e2e.ts:64` |
@@ -112,6 +112,19 @@ E2E runs ran from `frontend/customer-guest` through
   screenshot test: 12 passed, 0 failed, `modelTokens: 0`.
   G3, `.e2e/runs/243r2-customer-green3`: `tests/account.e2e.ts
   tests/cart.e2e.ts tests/wishlist.e2e.ts` (the other load cards): 23 passed (session setup included), 0 failed, `modelTokens: 0`.
+- **Red runs for the steps added after the full suite**, each with the
+  guarded code broken on purpose and restored afterwards:
+  R2 `.e2e/runs/243r2-customer-red2`, Close on the 429 Toast (now asserted
+  hidden within 1 s, under the Toast's 4 s timer) with the close button's
+  handler emptied: «expect.toBeHidden failed». R3 `-red3`, the reply box
+  field error with the page's `refusedField` branch disabled: no node for
+  «الرد طويل جداً، اختصره ثم أعد المحاولة.» inside `<main>`. R5 `-red5`, the
+  failed refresh with `db8d22fa` undone: the conversation button is gone.
+  (R4 failed on the test itself: `toast()` matches any alert, including the
+  field error, so "no Toast" is now "exactly one alert with that text".)
+- **Full customer suite 2**, at `2ac963ce` (the working tree of that commit, run before committing the two test changes):
+  `npm run test:e2e -- --exclude-tag live-model --retries 0 --output .e2e/runs/243r2-customer-full2`:
+  114 passed, 0 failed, 9 min 32 s, `modelTokens: 0`.
 - **The limit on the kept cache**: `tests/register.e2e.ts` twice back to back
   with no `E2E_DATABASE_PATH` (the default `backend/database/e2e.sqlite` and
   its kept cache), `.e2e/runs/243r2-customer-default-a` and `-b`: 3/3 and
@@ -176,18 +189,18 @@ recapture shows the light title.
 - **Custom order 422 on a field other than the photo** is a Toast «يرجى مراجعة
   الحقول المطلوبة» rather than a mark under that field, for the same reason
   (the page checks them first).
+- **Load card in dark mode outside the contact page.** The cart, wishlist and
+  addresses pages have no dark theme (the shared dark rules need an
+  `.auth-theme-surface` ancestor, which the App layout does not carry), so
+  their load cards are light in every appearance, like the rest of those
+  pages.
 - **Load card** is new layout (white card, icon, title, description, retry),
   built from the existing tokens; no prototype covers it.
 
 ## Not verified
 
-- The reply-box field error on the contact page (a refused reply body or
-  image) has no test; only its Toast path does.
-- A failed refresh of the contact list or thread while data is already on
-  screen (the card above the kept data) has no test; the tests cover a failed
-  first load only.
-- The Close step on the stubbed 429 Toast in `tests/register.e2e.ts:110` was
-  not seen red on its own (the test as a whole was red in R1).
+- The reply box's refused image (as opposed to a refused body) has no test of
+  its own; both go through the same branch.
 - `tests/real-size-uploads.e2e.ts:67` is tagged `live-model` and was not run;
   every run here had zero model calls, which is a verification gap for that
   test, not a pass.
