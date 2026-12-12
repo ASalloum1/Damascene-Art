@@ -18,8 +18,9 @@ const EMPTY_SCENE = { id: null, url: '' };
  * @param sceneApi `{ fetchSceneThemes, generateMarketingScene, saveMarketingScene }` from the app's `sceneMarketingApi.js`
  * @param onGalleryChanged called after the saved gallery changed (an edit or an added scene),
  *   so the catalog can refresh its primary photo when the window closes
+ * @param notify the app's toast (`({ message, type }) => void`), where a failed gallery save shows (ADR 0034)
  */
-export default function LiveCardGallery({ productId, productName, imagesApi, sceneApi, english = false, onGalleryChanged }) {
+export default function LiveCardGallery({ productId, productName, imagesApi, sceneApi, english = false, onGalleryChanged, notify }) {
   const [images, setImages] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
   const [sourceImageId, setSourceImageId] = useState(null);
@@ -113,6 +114,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
         reloadKey={reloadKey}
         title={english ? 'Manage Product Photos' : 'إدارة صور المنتج'}
         productName={productName}
+        notify={notify}
       />
       <MarketingSceneSection
         images={images}
