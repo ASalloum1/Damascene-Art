@@ -51,16 +51,6 @@ class PortalController extends Controller
         );
     }
 
-    public function inventory(Request $request): JsonResponse
-    {
-        return $this->respond($request, fn (Store $store): array => $this->backofficeService->inventory($store), 'Inventory retrieved successfully.', 'Unable to retrieve inventory right now.');
-    }
-
-    public function reports(Request $request): JsonResponse
-    {
-        return $this->respond($request, fn (Store $store): array => $this->backofficeService->reports($store), 'Reports retrieved successfully.', 'Unable to retrieve reports right now.');
-    }
-
     public function products(Request $request): JsonResponse
     {
         return $this->respond($request, fn (Store $store): array => [
@@ -79,24 +69,6 @@ class PortalController extends Controller
                 'products' => $this->pointOfSaleService->searchProducts($store, isset($data['search']) ? trim($data['search']) : null),
             ];
         }, 'POS products retrieved successfully.', 'Unable to retrieve POS products right now.');
-    }
-
-    public function confirmPosSale(Request $request): JsonResponse
-    {
-        return $this->respond($request, function (Store $store) use ($request): array {
-            $data = $this->validateApiRequest($request, [
-                'confirmation_key' => ['required', 'uuid'],
-                'items' => ['required', 'array', 'min:1', 'max:100'],
-                'items.*.product_id' => ['required', 'integer', 'min:1', 'distinct'],
-                'items.*.quantity' => ['required', 'integer', 'min:1'],
-                'items.*.unit_price' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
-                'final_total' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
-            ]);
-
-            return [
-                'sale' => $this->pointOfSaleService->confirmSale($store, $request->user(), $data),
-            ];
-        }, 'POS sale confirmed successfully.', 'Unable to confirm POS sale right now.', 201);
     }
 
     public function createReturnVisit(Request $request): JsonResponse
@@ -171,6 +143,13 @@ class PortalController extends Controller
 
             return ['visit' => $this->customerReturnService->updateDraft($store, $visit, $data)];
         }, 'Return draft updated successfully.', 'Unable to update return draft right now.');
+    }
+
+    public function deleteReturnVisit(Request $request, int $visit): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'visit_id' => $this->customerReturnService->deleteDraft($store, $visit),
+        ], 'Return draft deleted successfully.', 'Unable to delete return draft right now.');
     }
 
     public function settlements(Request $request): JsonResponse

@@ -267,3 +267,10 @@ A stated reduction to the amount owed on a vendor invoice. It changes the outsta
 **Store expense**
 
 Cash a store pays for operating purchases that are not recorded against a vendor invoice.
+
+## Staff roles
+
+**Stores Manager**
+
+The Admin role: the staff member who runs every store, the warehouse and the management treasury. The Arabic interface calls it مدير المتاجر (owner decision on #243).
+_Avoid_: مسؤول النظام, system administrator

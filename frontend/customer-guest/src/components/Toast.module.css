@@ -41,7 +41,7 @@
   height: 2px;
   background-color: currentColor;
   opacity: 0.2;
-  animation: progressShrink 4s linear forwards;
+  animation: progressShrink var(--toast-duration, 4s) linear forwards;
 }
 
 @keyframes progressShrink {
@@ -101,17 +101,33 @@
 }
 
 .dismissBtn {
+  /* Ported from the #252 round 4 prototype (765282dd). The button sets its own border and
+     background: the customer app has no global button reset, so without them the browser's
+     native grey box showed around the X (owner, 2026-12-13). */
+  appearance: none;
   flex-shrink: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-inline-end: calc(-1 * var(--space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
   color: var(--color-stone-mid);
-  border-radius: var(--radius-sm);
-  padding: 2px;
+  cursor: pointer;
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .dismissBtn:hover {
   color: var(--color-navy);
   background-color: var(--color-cream-dark);
+}
+
+.dismissBtn:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+  color: var(--color-navy);
 }

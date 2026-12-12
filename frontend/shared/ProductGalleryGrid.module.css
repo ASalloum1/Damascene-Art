@@ -524,6 +524,61 @@
   cursor: not-allowed;
 }
 
+/* #243: the inline confirmation that replaces a saved photo's actions before it is deleted. */
+.deleteConfirm {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gallery-danger-text);
+  background: var(--color-red-bg);
+}
+
+.deleteConfirmText {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.5;
+  color: var(--gallery-danger-text);
+}
+
+.deleteConfirmActions {
+  display: flex;
+  gap: 6px;
+}
+
+.deleteConfirmBtn,
+.deleteCancelBtn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-cream);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.deleteConfirmBtn {
+  border: 1px solid var(--gallery-danger-text);
+  color: var(--gallery-danger-text);
+}
+
+.deleteCancelBtn {
+  border: 1px solid var(--color-cream-deep);
+  color: var(--gallery-ink);
+}
+
+.deleteConfirmBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* Focus rings */
 .managerRoot :focus-visible {
   outline: 2px solid var(--color-focus-ring);

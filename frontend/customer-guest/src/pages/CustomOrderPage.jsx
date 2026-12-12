@@ -6,6 +6,8 @@ import { SectionHeader } from '../components/SectionHeader.jsx';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import { useToast } from '../components/toastContext.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './CustomOrderPage.module.css';
 
@@ -29,8 +31,8 @@ const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 const COPY = {
   ar: {
     title: 'طلب مخصص',
-    subtitle: 'صمّم قطعتك الفنية الخاصة',
-    intro: 'هل تريد قطعة فنية بمواصفات خاصة؟ أخبرنا بتفاصيل حلمك وسنعمل مع حرفيينا لتحويله إلى حقيقة.',
+    subtitle: 'صمّم منتجك الفني الخاص',
+    intro: 'هل تريد منتجاً فنياً بمواصفات خاصة؟ أخبرنا بتفاصيل حلمك وسنعمل مع حرفيينا لتحويله إلى حقيقة.',
     required: 'مطلوب',
     fillRequired: 'يرجى تعبئة الحقول المطلوبة',
     photoError: 'لم تُقبل الصورة المرجعية: يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 10 ميغابايت',
@@ -47,7 +49,7 @@ const COPY = {
     budgetHint: 'أدخل المبلغ بالدولار الأمريكي',
     variants: 'الألوان والتفاصيل المفضلة',
     variantsPlaceholder: 'مثلاً: أزرق، ذهبي، تصاميم هندسية',
-    description: 'وصف القطعة المطلوبة',
+    description: 'وصف المنتج المطلوب',
     descriptionPlaceholder: 'صف لنا بالتفصيل ما تريده: التصميم، الألوان، الاستخدام...',
     fromScene: 'تم استخدام الصورة من محرر المشاهد',
     chosen: (name) => `تم اختيار: ${name}`,
@@ -132,6 +134,7 @@ export function CustomOrderPage() {
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const { showToast } = useToast();
 
   useEffect(() => {
     let mounted = true;
@@ -205,6 +208,7 @@ export function CustomOrderPage() {
       setPhotoFile(file);
       setFromSceneEditor(false);
       setErrorMessage('');
+      setFieldErrors((prev) => (prev.photo ? { ...prev, photo: '' } : prev));
     }
   };
 
@@ -223,8 +227,7 @@ export function CustomOrderPage() {
       return false;
     }
     if (photoFile && (!PHOTO_TYPES.includes(photoFile.type) || photoFile.size > PHOTO_MAX_BYTES)) {
-      setFieldErrors({});
-      setErrorMessage(t.photoError);
+      setFieldErrors({ photo: t.photoError });
       return false;
     }
     setFieldErrors({});
@@ -262,13 +265,12 @@ export function CustomOrderPage() {
         body,
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        if (errorData.errors?.photo) throw new Error(t.photoError);
-        throw new Error(response.status === 422 ? t.reviewFields : t.sendError);
-      }
-
-      const data = await response.json();
+      const data = await readCustomerResponse(response, {
+        lang: english ? 'en' : 'ar',
+        byField: { photo: t.photoError },
+        byStatus: { 422: t.reviewFields },
+        fallback: t.sendError,
+      });
       
       // Success
       setSuccessMessage(t.success(data.data.special_order.id));
@@ -287,7 +289,13 @@ export function CustomOrderPage() {
       clearSceneKeys();
 
     } catch (error) {
-      setErrorMessage(error.message || t.sendFailed);
+      // #243 round 2: a refused photo is named under it; any other failure is a Toast.
+      const message = customerErrorMessage(error, { lang: english ? 'en' : 'ar', fallback: t.sendFailed });
+      if (refusedField(error, ['photo'])) {
+        setFieldErrors((prev) => ({ ...prev, photo: message }));
+      } else {
+        showToast({ message, type: 'error', lang: english ? 'en' : 'ar', dismissLabel: english ? 'Close' : undefined });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -384,6 +392,7 @@ export function CustomOrderPage() {
             onClick={handleUploadClick}
             role="button"
             tabIndex={0}
+            aria-describedby={fieldErrors.photo ? 'custom-order-photo-error' : undefined}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -401,9 +410,13 @@ export function CustomOrderPage() {
             type="file"
             accept={PHOTO_TYPES.join(',')}
             aria-label={t.photoLabel}
+            aria-invalid={Boolean(fieldErrors.photo)}
             onChange={handleFileUpload}
             style={{ display: 'none' }}
           />
+          {fieldErrors.photo ? (
+            <p id="custom-order-photo-error" className={styles.photoError} role="alert">{fieldErrors.photo}</p>
+          ) : null}
 
           <Button
             variant="primary"

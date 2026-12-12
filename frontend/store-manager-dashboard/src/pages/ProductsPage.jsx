@@ -661,6 +661,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
                 imagesApi={productImagesApi}
                 sceneApi={sceneMarketingApi}
                 english={english}
+                notify={showToast}
               />
             ) : null}
             {!onlineManager && kind === 'new' ? <ProposalGalleryEditor key="new-product-gallery" required heading={english ? 'Product Photos' : 'صور المنتج'} productName={form.name} baseFingerprint={null} baseRevision={0} initialEntries={[]} onChange={handleProposalChange} appendImages={sceneHandover} /> : null}

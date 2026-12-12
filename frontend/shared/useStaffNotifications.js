@@ -6,6 +6,9 @@ export function useStaffNotifications({
   loadNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  // Called with the staff-language message when reading one notification fails (#243); the
+  // header has usually closed on the way to the record, so the app shows it (a toast).
+  onReadFailed,
 }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -44,26 +47,34 @@ export function useStaffNotifications({
     };
   }, [refresh]);
 
+  // Both answer whether the server recorded the read; a failure leaves the notifications unread.
   const markRead = useCallback(async (notificationId) => {
     try {
       await markNotificationRead(notificationId);
       setNotifications((current) => current.map((n) => (n.id === notificationId ? { ...n, read: true } : n)));
+      return true;
     } catch (err) {
       console.error(`${logContext}.handleMarkNotificationRead: failed`, {
         notificationId,
         status: err?.status,
       });
+      onReadFailed?.(english
+        ? 'Could not mark the notification as read. Try again.'
+        : 'تعذّر تعليم الإشعار كمقروء، أعد المحاولة.');
+      return false;
     }
-  }, [logContext, markNotificationRead]);
+  }, [english, logContext, markNotificationRead, onReadFailed]);
 
   const markAllRead = useCallback(async () => {
     try {
       await markAllNotificationsRead();
       setNotifications((current) => current.map((n) => ({ ...n, read: true })));
+      return true;
     } catch (err) {
       console.error(`${logContext}.handleMarkAllNotificationsRead: failed`, {
         status: err?.status,
       });
+      return false;
     }
   }, [logContext, markAllNotificationsRead]);
 

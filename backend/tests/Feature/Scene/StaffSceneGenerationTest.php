@@ -10,6 +10,7 @@ use App\Models\ProductRequest;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
+use App\Services\shared\ProductImageCleanupService;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -217,6 +218,67 @@ class StaffSceneGenerationTest extends TestCase
         $this->assertCount(1, $scenes);
         $this->assertFalse((bool) $scenes->first()->is_primary);
         $this->assertSame(1, ProductImage::query()->where('product_id', $product->id)->where('is_primary', true)->count());
+    }
+
+    // ── Scene after a photo deletion (#243, owner decision 16.16) ──
+
+    /**
+     * Path (a): the original photo, often shot on a chroma background, is deleted once the scene
+     * is in the gallery. The scene's gallery copy, its stored file and its preview stay.
+     */
+    public function test_the_scene_stays_after_the_photo_it_was_generated_from_is_deleted(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Chroma lamp');
+        $this->signInPortal($this->createAdmin());
+        $original = $this->post('/api/admin/products/'.$product->id.'/images', [
+            'images' => [UploadedFile::fake()->createWithContent('chroma.png', base64_decode(self::PNG_BASE64))],
+        ], ['Accept' => 'application/json'])->assertSuccessful();
+        $originalImage = collect($original->json('data.images'))->firstWhere('source', 'uploaded');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        $draft = $this->generateDirect(['product_id' => $product->id])->assertOk()->json();
+        $this->postJson('/api/staff/scene/marketing/'.$draft['id'].'/save')->assertOk();
+        $scene = ProductImage::query()->where('source_marketing_scene_draft_id', $draft['id'])->sole();
+
+        foreach (ProductImage::query()->where('product_id', $product->id)->where('source', 'uploaded')->pluck('id') as $uploadedId) {
+            $this->deleteJson('/api/admin/products/'.$product->id.'/images/'.$uploadedId)->assertOk();
+        }
+        app(ProductImageCleanupService::class)->drain();
+
+        $this->assertNotNull($originalImage);
+        $this->assertFalse(Storage::disk('public')->exists($originalImage['image_path']));
+        $this->assertTrue(Storage::disk('public')->exists($scene->fresh()->image_path));
+        $this->assertSame([$scene->id], collect($this->getJson('/api/admin/products/'.$product->id.'/images')->assertOk()->json('data.images'))->pluck('id')->all());
+        $this->assertSame(base64_decode(self::PNG_BASE64), $this->get($draft['image_url'])->assertOk()->streamedContent());
+    }
+
+    /**
+     * Path (b): the scene's own gallery copy is deleted. The generated scene stays stored and its
+     * preview stays viewable, and saving the draft again returns it to the gallery once.
+     */
+    public function test_the_scene_stays_viewable_and_can_return_after_its_gallery_copy_is_deleted(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Returning lamp');
+        $this->signInPortal($this->createAdmin());
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        $draft = $this->generateDirect(['product_id' => $product->id])->assertOk()->json();
+        $this->postJson('/api/staff/scene/marketing/'.$draft['id'].'/save')->assertOk();
+        $scene = ProductImage::query()->where('source_marketing_scene_draft_id', $draft['id'])->sole();
+
+        $this->deleteJson('/api/admin/products/'.$product->id.'/images/'.$scene->id)->assertOk();
+        app(ProductImageCleanupService::class)->drain();
+        $this->assertSame(0, ProductImage::query()->where('source_marketing_scene_draft_id', $draft['id'])->count());
+
+        $this->assertSame(base64_decode(self::PNG_BASE64), $this->get($draft['image_url'])->assertOk()->streamedContent());
+
+        $this->postJson('/api/staff/scene/marketing/'.$draft['id'].'/save')->assertOk()->assertJsonPath('ok', true);
+        $this->postJson('/api/staff/scene/marketing/'.$draft['id'].'/save')->assertOk()->assertJsonPath('ok', true);
+        $again = ProductImage::query()->where('source_marketing_scene_draft_id', $draft['id'])->sole();
+        $this->assertNotSame($scene->id, $again->id);
+        $this->assertFalse((bool) $again->is_primary);
+        $this->assertTrue(Storage::disk('public')->exists($again->image_path));
+        $this->assertSame(base64_decode(self::PNG_BASE64), $this->get($draft['image_url'])->assertOk()->streamedContent());
     }
 
     // ── Draft lifecycle (ADR 0011) ─────────────────────────────────

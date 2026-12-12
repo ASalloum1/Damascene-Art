@@ -36,6 +36,10 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(main.getByTestId('admin-sites-table').getByRole('columnheader', 'Store / Branch')).toBeVisible();
   await expect(main.getByRole('button', 'Audit a Store')).toBeVisible();
   await expect(workbench).not.toContainText(/Sales Locations|Audit a Location/);
+  // #243 (13b): the stored Arabic name of the online store reads "Online Store" in English; branches keep theirs.
+  const englishSites = main.getByTestId('admin-sites-table');
+  await expect(englishSites.getByRole('row').filter({ hasText: 'Online Store' })).toHaveCount(1);
+  await expect(englishSites).not.toContainText('المتجر الإلكتروني');
   await main.getByTestId('workbench-theme-toggle').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
   await main.getByTestId('workbench-theme-toggle').tap();
@@ -150,4 +154,25 @@ test('open admin workbench automatically reflects external financial movement wi
   // External movement arrives while workbench stays open; do NOT click Refresh.
   externalMovementPosted = true;
   await expect(sitesTable).toContainText('تغيّر الرصيد (+25 $)', { timeout: 12_000 });
+});
+
+// #243: a failed workbench action shows Arabic copy chosen by its status, never the server's English text.
+test('a failed workbench action on the Admin home explains itself in Arabic, never in the server text', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const serverText = 'Unable to record the settlement receipt right now.';
+  const receiptRoute = /\/api\/admin\/branch-settlements\/\d+\/receipts$/;
+  await browser.route(receiptRoute, (route) => route.fulfill({ status: 503, json: { message: serverText } }));
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const task = main.getByTestId('dashboard-task-settlements_with_shortfalls').filter({ hasText: 'BS-0002' });
+  await task.getByRole('button', /BS-0002/).tap();
+  const [receipt] = await Promise.all([
+    browser.waitForResponse(receiptRoute),
+    task.getByRole('button', /^تأكيد وصولها لاحقاً/).tap(),
+  ]);
+  expect(receipt.status).toBe(503);
+  await expect(main.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(main.getByText(serverText)).toHaveCount(0);
+  await browser.unroute(receiptRoute);
 });

@@ -18,7 +18,7 @@ export function StoreManagerProvider({ children }) {
     return sessionLogout();
   }, [sessionLogout]);
 
-  // request('products', signal) or request('updateProduct', id, body).
+  // request('products', signal) or request('updateOrderStatus', id, status).
   const request = useCallback(
     async (endpoint, ...args) => {
       try {

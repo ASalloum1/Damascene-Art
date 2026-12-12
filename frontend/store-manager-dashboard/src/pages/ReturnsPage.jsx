@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, PackageCheck, RotateCcw, Search, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Check, PackageCheck, RotateCcw, Search, ShieldAlert, Trash2 } from 'lucide-react';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import Button from '../components/ui/Button.jsx';
+import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
 import styles from './ReturnsPage.module.css';
@@ -26,6 +29,18 @@ const REQUEST_REASONS = {
   store_error: 'خطأ من المتجر',
   arrival_damage: 'تلف عند الوصول',
 };
+
+// A damaged unit keeps the reason it was classified with: an in-store damage reason, or the
+// return reason of the visit that received it.
+const DAMAGE_REASONS = {
+  in_store_damage: 'تلف داخل الفرع',
+  handling_damage: 'تلف أثناء المناولة',
+  ...Object.fromEntries(REASONS),
+};
+
+// The server refuses a return of an order that was not delivered with a 422 on `order_status`
+// (CustomerReturnService); a 422 on `order_number` means its saved amounts need review.
+const NOT_DELIVERED = 'يمكن إرجاع الطلبات المسلّمة فقط';
 
 function unitKey(productCartId, ordinal) {
   return `${productCartId}:${ordinal}`;
@@ -91,7 +106,10 @@ export default function ReturnsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [savingKey, setSavingKey] = useState('');
+  const { showToast } = useToast();
   const [error, setError] = useState('');
+  // Why the entered order number cannot be opened: a field error, under «رقم الطلب» (#243, 17.3 and Q52).
+  const [orderNumberError, setOrderNumberError] = useState('');
   const [notice, setNotice] = useState('');
   const [currentVisit, setCurrentVisit] = useState(null);
   const [draftDirty, setDraftDirty] = useState(false);
@@ -101,6 +119,7 @@ export default function ReturnsPage() {
   const [damageReason, setDamageReason] = useState('in_store_damage');
   const [damageNote, setDamageNote] = useState('');
   const [repairNotes, setRepairNotes] = useState({});
+  const [draftToDelete, setDraftToDelete] = useState(null);
 
   const refreshOperations = useCallback(async () => {
     const [draftData, damageData, productData] = await Promise.all([
@@ -160,6 +179,7 @@ export default function ReturnsPage() {
     if (!number) return;
     setIsSearching(true);
     setError('');
+    setOrderNumberError('');
     setNotice('');
     setCurrentVisit(null);
     try {
@@ -170,9 +190,13 @@ export default function ReturnsPage() {
       setSelectedUnits({});
     } catch (lookupError) {
       setOrder(null);
-      setError(lookupError?.status === 404
-        ? 'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.'
-        : 'تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.');
+      console.error('ReturnsPage.lookup: failed to open the order', { status: lookupError?.status });
+      setOrderNumberError(apiErrorMessage(lookupError, {
+        lang: 'ar',
+        byField: { order_status: NOT_DELIVERED, order_number: 'لا يمكن إرجاع هذا الطلب من هنا لأن مبالغ الشراء المحفوظة تحتاج مراجعة.' },
+        byStatus: { 404: 'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.' },
+        fallback: 'تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.',
+      }));
     } finally {
       setIsSearching(false);
     }
@@ -238,10 +262,17 @@ export default function ReturnsPage() {
       setNotice('حُفظت مسودة الفحص. لم يتغير المخزون أو رصيد الخزينة.');
       await refreshOperations();
     } catch (saveError) {
+      console.error('ReturnsPage.saveDraft: failed to save the draft', { visitId: currentVisit?.id, status: saveError?.status });
       if (saveError?.status === 409) await refreshOperations();
-      setError(saveError?.status === 409
-        ? 'تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.'
-        : 'تعذّر حفظ المسودة. راجع القطع المحددة وحاول مرة أخرى.');
+      // A refused save is an operation error: the app's toast (#243, owner decisions 17.3 and Q52).
+      showToast({
+        type: 'error',
+        message: saveError?.status === 409
+          ? 'تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.'
+          : saveError?.status === 422 && saveError?.body?.errors?.order_status
+            ? NOT_DELIVERED
+            : 'تعذّر حفظ المسودة. راجع القطع المحددة وحاول مرة أخرى.',
+      });
     } finally {
       setSavingKey('');
     }
@@ -294,6 +325,41 @@ export default function ReturnsPage() {
     } catch (editError) {
       console.error('ReturnsPage.editDraft: failed to retrieve order', { visitId: visit.id, status: editError?.status, message: editError?.message });
       setError('تعذّر فتح الفحص للتعديل. حدّث الطلب وحاول مرة أخرى.');
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  async function deleteDraft() {
+    const visit = draftToDelete;
+    if (!visit) return;
+    setSavingKey(`delete-${visit.id}`);
+    setError('');
+    setNotice('');
+    try {
+      await request('deleteReturnVisit', visit.id);
+      if (currentVisit?.id === visit.id) {
+        setCurrentVisit(null);
+        setSelectedUnits({});
+        setDraftDirty(false);
+        setActualPaid('');
+      }
+      setDraftToDelete(null);
+      setNotice('حُذفت مسودة الإرجاع. لم يتغير المخزون أو رصيد الخزينة.');
+      await refreshOperations();
+    } catch (deleteError) {
+      console.error('ReturnsPage.deleteDraft: failed to delete the draft', { visitId: visit.id, status: deleteError?.status });
+      setDraftToDelete(null);
+      if (deleteError?.status === 404 || deleteError?.status === 409) await refreshOperations().catch(() => {});
+      // A failed delete is an operation error: the app's toast (#243, owner decisions 17.3 and Q52).
+      showToast({
+        type: 'error',
+        message: deleteError?.status === 409
+          ? 'تأكدت هذه الزيارة ولم تعد مسودة، فلا يمكن حذفها.'
+          : deleteError?.status === 404
+            ? 'لم تعد هذه المسودة موجودة. حُدّثت القائمة.'
+            : 'تعذّر حذف المسودة. حاول مرة أخرى.',
+      });
     } finally {
       setSavingKey('');
     }
@@ -357,7 +423,7 @@ export default function ReturnsPage() {
       <section className={styles.workspace} aria-labelledby="return-lookup-heading">
         <div className={styles.sectionTitle}>
           <div><h2 id="return-lookup-heading">استلام إرجاع أونلاين</h2><p>يستطيع الفرع بدء الإرجاع مباشرة حتى من دون طلب مسبق.</p></div>
-          <span className={styles.balance}>الخزينة الحالية · {formatCurrency(order?.treasury_balance ?? 0)}</span>
+          {order ? <span className={styles.balance}>الخزينة الحالية · {formatCurrency(order.treasury_balance ?? 0)}</span> : null}
         </div>
         <form className={styles.searchForm} onSubmit={lookup}>
           <label htmlFor="return-order-number">رقم الطلب</label>
@@ -365,13 +431,16 @@ export default function ReturnsPage() {
             <input
               id="return-order-number"
               value={orderNumber}
-              onChange={(event) => setOrderNumber(event.target.value)}
+              onChange={(event) => { setOrderNumber(event.target.value); setOrderNumberError(''); }}
               placeholder="ORD-…"
               autoComplete="off"
               required
+              aria-invalid={orderNumberError ? true : undefined}
+              aria-describedby={orderNumberError ? 'return-order-number-error' : undefined}
             />
             <Button type="submit" icon={Search} loading={isSearching} disabled={isSearching}>فتح الطلب</Button>
           </div>
+          {orderNumberError ? <p id="return-order-number-error" className={styles.fieldError} role="alert">{orderNumberError}</p> : null}
           <small>إذا لم يتذكر الزبون مرجع طلب الإرجاع، يمكن لمدير الأونلاين البحث برقم الطلب أو بيانات الحساب.</small>
         </form>
 
@@ -388,7 +457,7 @@ export default function ReturnsPage() {
             <div className={styles.inspectionLayout}>
             <div>
             <div className={styles.orderHeading}>
-              <div><h3>قطع الطلب <bdi>{order.order_number}</bdi></h3><span>· {order.status}</span></div>
+              <div><h3>قطع الطلب <bdi>{order.order_number}</bdi></h3>{order.status_label ? <span>· {order.status_label}</span> : null}</div>
               <Button size="sm" variant="outline" disabled={savingKey !== '' || currentVisit?.status === 'confirmed' || !order.items.some((line) => line.units.some((unit) => unit.available_for_return || unit.open_promise_item_id))} onClick={toggleAllUnits}>تحديد أو إلغاء تحديد الكل</Button>
               <span>الشحن الأصلي: {formatCurrency(order.shipping_fee ?? 0)} · يُرد مرة واحدة عند اكتمال إرجاع نقدي مؤهل</span>
             </div>
@@ -507,7 +576,10 @@ export default function ReturnsPage() {
           {drafts.map((draft) => (
             <article className={styles.draftRow} key={draft.id}>
               <div><strong>{draft.order_number}</strong><span>{toArabicNum(draft.items.length)} وحدات · {formatDate(draft.created_at)}</span></div>
-              <Button size="sm" variant="outline" onClick={() => { setOrder(null); setCurrentVisit(draft); setActualPaid(''); }}>فتح الفاتورة</Button>
+              <div className={styles.draftActions}>
+                <Button size="sm" variant="outline" disabled={savingKey !== ''} onClick={() => { setOrder(null); setCurrentVisit(draft); setActualPaid(''); }}>فتح الفاتورة</Button>
+                <Button size="sm" variant="ghost" icon={Trash2} disabled={savingKey !== ''} onClick={() => setDraftToDelete(draft)}>حذف المسودة</Button>
+              </div>
             </article>
           ))}
           {currentVisit?.status === 'draft' && !order ? (
@@ -547,7 +619,7 @@ export default function ReturnsPage() {
                 {item.product_image ? <img src={item.product_image} alt={item.product_name} /> : <div className={styles.imageFallback} aria-hidden="true"><AlertTriangle size={20} /></div>}
                 <div className={styles.damagedDetails}>
                   <h3>{item.product_name}</h3>
-                  <p>{item.classification_reason} · {item.status === 'damaged' ? 'بانتظار الإصلاح والفحص' : 'عادت إلى المخزون السليم'}</p>
+                  <p>{DAMAGE_REASONS[item.classification_reason] ?? 'سبب غير محدد'} · {item.status === 'damaged' ? 'بانتظار الإصلاح والفحص' : 'عادت إلى المخزون السليم'}</p>
                   <dl>
                     <div><dt>صنّفها</dt><dd>{item.classified_by?.name ?? 'غير معروف'}</dd></div>
                     <div><dt>فرع التصنيف</dt><dd>{item.classified_store?.name ?? 'غير معروف'}</dd></div>
@@ -569,6 +641,17 @@ export default function ReturnsPage() {
           </div>
         ) : null}
       </section>
+
+      <ConfirmModal
+        isOpen={Boolean(draftToDelete)}
+        onClose={() => { if (!savingKey) setDraftToDelete(null); }}
+        onConfirm={deleteDraft}
+        title="حذف مسودة الإرجاع"
+        message={draftToDelete ? `ستُحذف مسودة فحص الطلب ${draftToDelete.order_number} وقراراتها. لا يتغير المخزون أو الخزينة، ويمكن فحص القطع من جديد.` : ''}
+        confirmLabel="حذف المسودة"
+        cancelLabel="تراجع"
+        loading={Boolean(draftToDelete) && savingKey === `delete-${draftToDelete.id}`}
+      />
     </div>
   );
 }

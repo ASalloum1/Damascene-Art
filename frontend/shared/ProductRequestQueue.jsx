@@ -1,6 +1,6 @@
 // Ported from the approved #86 prototype (commit 24c50983): ProductRequestCardsPrototype.jsx list views
 // and the ProductRequestReviewPrototype.jsx type tabs.
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpDown, ExternalLink, Inbox, Package, Store } from 'lucide-react';
 import { countWords } from './countWords.mjs';
 import { groupProductRequests } from './productRequestGroups.js';
