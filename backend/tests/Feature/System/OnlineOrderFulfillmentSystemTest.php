@@ -29,6 +29,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 
     public function test_allocated_order_notifications_are_limited_to_sources_and_admin_cannot_bypass_custody(): void
     {
+        Event::fake([FulfillmentStatusChanged::class]);
         $admin = $this->createAdmin();
         [, , $categoryBranch] = $this->createStoreManagerWithStore('category@example.com', 'Category Branch');
         [, , $source] = $this->createStoreManagerWithStore('source@example.com', 'Source Branch');
@@ -47,8 +48,12 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->assertSame('new', $order->fresh()->status);
         $this->assertSame(0, (int) $product->fresh()->amount);
         $order->update(['status' => 'shipped', 'shipped_at' => now()]);
+        Event::assertNotDispatched(FulfillmentStatusChanged::class);
         $this->signInPortal($admin)->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => 'completed'])
             ->assertOk()->assertJsonPath('data.order.status', 'completed');
+        // 16.19: the Admin completing a shipped order updates the online order page without a refresh.
+        Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 1);
+        Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $order->id);
     }
 
     public function test_sources_see_only_their_task_and_online_manager_receives_every_piece_before_shipping_one_parcel(): void
