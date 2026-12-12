@@ -72,7 +72,8 @@ class SpecialRequestLogService
      * something happened to it: once for its decision (`decided`, in the period of
      * `decided_at`) and once for its collected money (`collected`, in the period of
      * `collected_at`). A request accepted in November and collected in December appears in
-     * both months, and a period's collected total equals the sum of its rows' amounts.
+     * both months, and a period's collected total equals the sum of its `collected` rows'
+     * amounts. An acceptance row carries the agreed price as its amount (owner, 13 Dec 2026).
      * A request cancelled after acceptance also leaves the board for the log (owner, 12 Dec
      * 2026): `cancelled`, in the period of `cancelled_at`, with no money (nothing is collected
      * before delivery). Its acceptance still counts as accepted in the decision's period.
@@ -87,13 +88,15 @@ class SpecialRequestLogService
             $events = [];
             if ($order->decided_at !== null) {
                 $status = SpecialOrderStatus::normalize($order->status);
+                $kind = in_array($status, ['rejected', 'closed'], true) ? $status : 'accepted';
                 $events[] = [
                     'id' => $order->id,
                     'event' => 'decided',
                     'order' => 0,
-                    'kind' => in_array($status, ['rejected', 'closed'], true) ? $status : 'accepted',
+                    'kind' => $kind,
                     'at' => $order->decided_at,
-                    'amount' => null,
+                    // An acceptance shows its agreed price; a rejection or closing has none.
+                    'amount' => $kind === 'accepted' ? self::money((float) $order->agreed_price) : null,
                     'price' => (float) $order->agreed_price,
                 ];
             }

@@ -160,8 +160,10 @@ class SpecialRequestLogTest extends TestCase
         $this->assertSame([
             "collected:{$sameMonth->id}", "collected:{$fromNovember->id}", "decided:{$notYet->id}", "decided:{$sameMonth->id}",
         ], $this->rows($response));
-        // Only collection rows carry money, so the period's total is the sum of its rows.
-        $this->assertSame([250, 380, null, null], array_column($response->json('data.rows'), 'amount'));
+        // A collection row carries the amount received, and an acceptance row the agreed price
+        // (owner's round-4 test, 13 Dec 2026), so the API and the log page show the same figure.
+        // The period's collected total is the sum of its collection rows.
+        $this->assertSame([250, 380, 600, 250], array_column($response->json('data.rows'), 'amount'));
         $response->assertJsonPath('data.rows.1.request.collection.amount', 380)
             ->assertJsonPath('data.rows.1.request.decision.price', 400);
 
@@ -183,6 +185,8 @@ class SpecialRequestLogTest extends TestCase
         $response = $this->log('2026-12')->assertOk()
             ->assertJsonPath('data.totals', ['collected' => 0, 'accepted' => 0, 'rejected' => 1, 'closed' => 1, 'cancelled' => 1, 'agreed' => 0])
             ->assertJsonPath('data.rows.0.amount', null)
+            ->assertJsonPath('data.rows.1.amount', null)
+            ->assertJsonPath('data.rows.2.amount', null)
             ->assertJsonPath('data.rows.0.request.cancellation.reason', 'The customer moved abroad')
             ->assertJsonPath('data.rows.2.request.decision.kind', 'rejected')
             ->assertJsonPath('data.rows.2.request.decision.reason', 'Out of stock');
