@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test:unit": "node --test tests/digit-formatting.test.mjs",
+    "test:unit": "node --test tests/digit-formatting.test.mjs ../tests/western-digits.test.mjs",
     "preview": "vite preview",
     "test:e2e": "e2e run",
     "test:reverb-lifecycle": "node --test ../tests/e2e-reverb-lifecycle.test.mjs"
