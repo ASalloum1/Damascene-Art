@@ -8,8 +8,6 @@
 
 The apps mixed two digit sets. The Admin and store-manager formatters turned every number, price, date and time into Eastern Arabic digits (٠-٩), while some approved screens (#130) already converted them back to 0-9. The storefront called `toLocaleString('ar-SY')` and `Intl` with `'ar-EG'`, which print Eastern Arabic digits and the Arabic separators `٬` and `٫`. The shared review moderation board asked for them outright with `ar-SY-u-nu-arab`. Hard-coded copy such as «٣-٥ أيام» and the PDF footers' «© ٢٠٢٦» added more.
 
-The brand digit font ([ADR 0036](0036-brand-fonts.md)) covers only U+0030-0039, so an Eastern Arabic digit falls back to another typeface.
-
 ## Decision
 
 - **The owner's rule:** the app shows no Eastern Arabic (U+0660-0669) or Persian (U+06F0-06F9) digits anywhere, in every interface and in both languages. Every number uses 0-9. An approved prototype or mockup that shows ٠-٩ does not override this rule; build its layout and copy with 0-9.
@@ -27,6 +25,6 @@ The brand digit font ([ADR 0036](0036-brand-fonts.md)) covers only U+0030-0039, 
 
 ## Alternatives rejected
 
-- **Keep Eastern Arabic digits in Arabic and 0-9 in English.** The owner ruled against it, and the brand digit font has no Eastern Arabic glyphs.
+- **Keep Eastern Arabic digits in Arabic and 0-9 in English.** The owner ruled against it.
 - **Fix each of about 120 call sites separately.** It would leave many conversions to drift apart. Changing the shared helpers changed every caller at once.
 - **Render every page and scan its text.** That would also catch runtime output, but it needs the whole stack and every state of every page. The source guard and the formatter unit tests cost seconds.
