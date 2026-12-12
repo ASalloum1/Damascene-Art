@@ -1,13 +1,15 @@
-// PROTOTYPE ONLY (#252 round 6): «وصف المشهد» as the owner asked: it looks like the app's
-// one-line field (InputField: height, padding, border, radius and colours), grows one line at a
-// time as the customer types up to 8 lines, then scrolls, and shrinks again when text goes.
-// No resize handle. The generate button sits inside the field at its end corner, icon only,
-// level with the last line; its name and tooltip stay «توليد المشهد». Waiting and generating
-// read in the status line under the field, which the button points to (aria-describedby).
-// Scene editor only: the owner asked not to make this a rule for other fields.
+// PROTOTYPE ONLY (#252): «وصف المشهد» built from the assistant's composer, as the owner asked in
+// round 7 («المربع النصي هاد مع الزر يلي فيه يعتبر ممتاز جدا… صير تقتبس منه»): the composer's
+// rounded well, its textarea and its gold button inside, reused from
+// components/chatbot/ChatbotComposer.module.css rather than redrawn. The text grows one line at a
+// time up to 8 lines, then scrolls, and shrinks when text goes; no resize handle. The button is
+// icon only, named «توليد المشهد», and shows the waiting seconds or a spinner. The waiting and
+// generating words read in the status line under the field, which the button points to.
+// Scene editor only: no other field in the app uses this.
 import { useLayoutEffect, useRef } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import { isRTL } from '../../../utils/rtl.js';
+import composer from '../../../components/chatbot/ChatbotComposer.module.css';
 import styles from './SceneDescriptionField.module.css';
 
 const MAX_LEN = 1000;
@@ -55,11 +57,11 @@ export function SceneDescriptionField({
   return (
     <div className={`${styles.field} ${className}`}>
       <label htmlFor={id} className={styles.label}>{label}</label>
-      <div className={`${styles.box} ${disabled ? styles.boxDisabled : ''}`}>
+      <div className={`${composer.fieldWrap} ${styles.wrap} ${len > MAX_LEN ? composer.fieldOver : ''}`}>
         <textarea
           ref={textareaRef}
           id={id}
-          className={styles.input}
+          className={`${composer.textarea} ${styles.input}`}
           value={value}
           onChange={(event) => onChange?.(event.target.value)}
           dir={isRTL(value) ? 'rtl' : value ? 'ltr' : undefined}
@@ -71,7 +73,7 @@ export function SceneDescriptionField({
         />
         <button
           type="button"
-          className={`${styles.generate} ${waiting ? styles.generateWaiting : ''} ${generating ? styles.generateBusy : ''}`}
+          className={`${composer.sendBtn} ${styles.generate} ${waiting ? styles.generateWaiting : ''} ${generating ? styles.generateBusy : ''}`}
           onClick={onGenerate}
           disabled={blocked}
           aria-label={t.generate}
