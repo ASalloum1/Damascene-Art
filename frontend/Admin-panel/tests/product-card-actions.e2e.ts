@@ -213,6 +213,16 @@ test('the English catalog names the central warehouse by kind', { session: 'admi
     await expect(row).toBeVisible({ timeout: 15_000 });
     await expect(row).toContainText('Central Warehouse');
     await expect(row).not.toContainText('المستودع المركزي');
+    // The inventory details window's «Stock by Store» names both system locations by kind too.
+    await screen.getByRole('tab', 'Inventory & Warehouse').tap();
+    await main.getByLabel('Search stock items').fill(product);
+    await main.getByRole('button', new RegExp(`^${product}`)).tap();
+    const details = screen.getByRole('dialog', product);
+    await expect(details).toContainText('Stock by Store');
+    await expect.soft(details).toContainText('Online Store');
+    await expect.soft(details).not.toContainText('المستودع المركزي');
+    await expect.soft(details).not.toContainText('المتجر الإلكتروني');
+    await details.getByRole('button', 'Close').tap();
   } finally {
     await app.open('/');
     await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
