@@ -78,7 +78,7 @@ function renderCategoryCell(value) {
 
 function renderRatingCell(value) {
   if (value === null || value === undefined) return '—';
-  return `${toArabicNum(Number(value).toFixed(1))} / ٥`;
+  return `${toArabicNum(Number(value).toFixed(1))} / 5`;
 }
 
 function renderArabicNumberCell(value) {
@@ -219,7 +219,7 @@ function KpiBand({ kpis, salesTrend, isLoading }) {
   const aov = placeholder ? '—' : formatCurrency(kpis.avgOrderValue);
   const rating = placeholder
     ? '—'
-    : `${toArabicNum(Number(kpis.avgRating).toFixed(1))} / ٥`;
+    : `${toArabicNum(Number(kpis.avgRating).toFixed(1))} / 5`;
 
   // B.2 — revenue trend derived from existing salesTrend payload (no API change).
   // Other KPIs have no time-series, so they render trendless (graceful fallback).

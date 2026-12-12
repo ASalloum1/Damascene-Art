@@ -17,7 +17,7 @@ const COLOR_MAP = {
  * @param {string} value — formatted value (Arabic numerals)
  * @param {'green'|'blue'|'gold'|'orange'|'red'|'purple'} color
  * @param {string} [subtitle] — small text below value
- * @param {string} [trend] — optional trend indicator e.g. "+١٢%"
+ * @param {string} [trend] — optional trend indicator e.g. "+12%"
  * @param {boolean} [trendUp] — true=green, false=red
  */
 export default function StatCard({

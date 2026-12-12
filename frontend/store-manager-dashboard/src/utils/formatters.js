@@ -1,48 +1,44 @@
-// Formatters — Eastern Arabic numerals (٠١٢٣٤٥٦٧٨٩) for all displayed data
-
-const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-const LATIN_DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+// Formatters: every displayed number uses Western digits 0-9 in both languages (ADR 0037).
 
 /**
- * Converts Western Arabic digits (0-9) to Eastern Arabic numerals (٠-٩)
+ * Returns the value as text in Western digits (0-9), turning any Eastern Arabic
+ * (U+0660-0669) or Persian (U+06F0-06F9) digit into its Western counterpart.
  * @param {number|string} num
  * @returns {string}
  */
-export function toArabicNum(num) {
-  return String(num).replace(/[0-9]/g, (d) => ARABIC_DIGITS[parseInt(d, 10)]);
+export function toLatinNum(num) {
+  return String(num).replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) % 16));
 }
 
-/** Formats stock and request quantities with Latin digits in both interface languages. */
-export function toLatinNum(num) {
-  return String(num).replace(/[٠-٩]/g, (digit) => LATIN_DIGITS['٠١٢٣٤٥٦٧٨٩'.indexOf(digit)]);
+/** The former Eastern Arabic converter; it now returns 0-9 like toLatinNum (ADR 0037). */
+export function toArabicNum(num) {
+  return toLatinNum(num);
 }
 
 /**
- * Formats a number with commas (Eastern Arabic numerals)
+ * Formats a number with en-US grouping in 0-9
  * @param {number} num
- * @returns {string}  e.g. ١,٢٤٥
+ * @returns {string}  e.g. 1,245
  */
 export function formatNumber(num) {
   if (num === null || num === undefined || isNaN(num)) return '—';
-  const formatted = Number(num).toLocaleString('en-US');
-  return toArabicNum(formatted);
+  return Number(num).toLocaleString('en-US');
 }
 
 /**
- * Formats currency with Arabic numerals + $ suffix
+ * Formats currency in 0-9 with a $ suffix
  * @param {number} amount
- * @returns {string}  e.g. ١٢٥,٤٣٠ $
+ * @returns {string}  e.g. 125,430 $
  */
 export function formatCurrency(amount) {
   if (amount === null || amount === undefined || isNaN(amount)) return '—';
-  const formatted = Number(amount).toLocaleString('en-US');
-  return `${toArabicNum(formatted)} $`;
+  return `${Number(amount).toLocaleString('en-US')} $`;
 }
 
 /**
- * Formats a date string as DD/MM/YYYY in Eastern Arabic numerals
+ * Formats a date string as DD/MM/YYYY
  * @param {string} dateStr — ISO date string
- * @returns {string}  e.g. ٠٣/٠٤/٢٠٢٦
+ * @returns {string}  e.g. 03/04/2026
  */
 export function formatDate(dateStr) {
   if (!dateStr) return '—';
@@ -52,7 +48,7 @@ export function formatDate(dateStr) {
     const day = String(date.getDate()).padStart(2, '0');
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const year = String(date.getFullYear());
-    return toArabicNum(`${day}/${month}/${year}`);
+    return `${day}/${month}/${year}`;
   } catch {
     return '—';
   }
@@ -61,7 +57,7 @@ export function formatDate(dateStr) {
 /**
  * Formats a date string as time with Arabic AM/PM indicator
  * @param {string} dateStr — ISO date string
- * @returns {string}  e.g. ١٠:٣٢ ص or ٠٤:٤٥ م
+ * @returns {string}  e.g. 10:32 ص or 04:45 م
  */
 export function formatTime(dateStr) {
   if (!dateStr) return '—';
@@ -73,7 +69,7 @@ export function formatTime(dateStr) {
     const isPM = hours >= 12;
     const displayHour = String(hours % 12 || 12).padStart(2, '0');
     const ampm = isPM ? 'م' : 'ص';
-    return `${toArabicNum(displayHour)}:${toArabicNum(minutes)} ${ampm}`;
+    return `${displayHour}:${minutes} ${ampm}`;
   } catch {
     return '—';
   }
@@ -100,7 +96,7 @@ export function relativeTime(dateStr) {
     if (diffSec < 60) return 'الآن';
 
     if (diffMin < 60) {
-      const n = toArabicNum(diffMin);
+      const n = diffMin;
       if (diffMin === 1) return 'منذ دقيقة';
       if (diffMin === 2) return 'منذ دقيقتين';
       if (diffMin <= 10) return `منذ ${n} دقائق`;
@@ -108,7 +104,7 @@ export function relativeTime(dateStr) {
     }
 
     if (diffHours < 24) {
-      const n = toArabicNum(diffHours);
+      const n = diffHours;
       if (diffHours === 1) return 'منذ ساعة';
       if (diffHours === 2) return 'منذ ساعتين';
       if (diffHours <= 10) return `منذ ${n} ساعات`;

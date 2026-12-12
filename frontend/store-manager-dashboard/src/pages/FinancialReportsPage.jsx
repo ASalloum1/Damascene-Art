@@ -31,12 +31,8 @@ function moneyCents(value) {
   return match[1] === '-' ? -cents : cents;
 }
 
-function asciiDigits(value) {
-  return String(value).replace(/[٠-٩]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0x0660 + 0x30));
-}
-
 function formatTreasuryCurrency(value) {
-  return asciiDigits(formatCurrency(value));
+  return formatCurrency(value);
 }
 
 function formatCents(cents) {
@@ -51,7 +47,7 @@ function formatWithdrawalCurrency(value) {
 }
 
 function formatTreasuryDateTime(value) {
-  return `${asciiDigits(formatDate(value))} · ${asciiDigits(formatTime(value))}`;
+  return `${formatDate(value)} · ${formatTime(value)}`;
 }
 
 function movementTypeLabel(type, english) {

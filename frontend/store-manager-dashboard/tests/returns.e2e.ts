@@ -141,7 +141,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await main.getByRole('button', 'بحث').tap();
   await expect(main.getByRole('heading', 'قطع موعودة لم تصل بعد')).toBeVisible();
   const promises = main.getByRole('region', 'قطع موعودة لم تصل بعد');
-  const followup = promises.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'القطعة ٢' });
+  const followup = promises.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'القطعة 2' });
   await expect(followup).toContainText(orderNumber, { timeout: 10_000 });
   await expect(main.getByText('ما دفعته الفروع في النتائج')).toBeVisible();
   await followup.getByRole('button', 'إغلاق المتابعة، احتفظ بها الزبون').tap();

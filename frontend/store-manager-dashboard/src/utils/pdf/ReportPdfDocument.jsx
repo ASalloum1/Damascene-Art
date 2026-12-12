@@ -58,7 +58,7 @@ function KpiStrip({ kpis }) {
     },
     {
       label: 'متوسط التقييم',
-      value: `${toArabicNum(Number(kpis.avgRating).toFixed(1))} / ٥`,
+      value: `${toArabicNum(Number(kpis.avgRating).toFixed(1))} / 5`,
     },
   ];
   return (
@@ -137,7 +137,7 @@ function Section({ title, children }) {
 function PdfFooter() {
   return (
     <View style={pdfStyles.footer} fixed>
-      <Text style={pdfStyles.footerText}>© ٢٠٢٦ الفن الدمشقي</Text>
+      <Text style={pdfStyles.footerText}>© 2026 الفن الدمشقي</Text>
       <Text
         style={pdfStyles.footerText}
         render={({ pageNumber, totalPages }) =>
@@ -162,7 +162,7 @@ const PRODUCT_COLS = [
   {
     key: 'rating',
     label: 'التقييم',
-    render: (r) => `${toArabicNum(Number(r.rating).toFixed(1))} / ٥`,
+    render: (r) => `${toArabicNum(Number(r.rating).toFixed(1))} / 5`,
   },
 ];
 
