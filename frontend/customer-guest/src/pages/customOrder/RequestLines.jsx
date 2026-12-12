@@ -100,6 +100,7 @@ function LineEditor({ t, type, line, index, canRemove, errors, disabled, onChang
           </label>
           <QuantityStepper
             id={quantityId}
+            className={own.quantity}
             t={t}
             min={minPerProduct(type)}
             value={line.quantity}
