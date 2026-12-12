@@ -1,13 +1,14 @@
-// PROTOTYPE ONLY (#244, round 2). The dialogs on a request: accept (the price agreed
-// with the customer is required), end it without accepting, and record an amount actually
-// collected. Ending offers both ways a request ends before acceptance (owner, 8ج):
-// «مرفوض» (the store declines it) and «مغلق» (the inquiry ended, or the customer chose
-// not to go on), each with an optional note. A native modal <dialog>, like the review dialogs in the
-// staff apps; it stays open with the error when the save fails.
+// PROTOTYPE ONLY (#244, round 3). The dialogs on a request: accept (the price agreed with
+// the customer is required), reject, close, cancel an accepted request (admin only, 68),
+// and «تم التسليم» with the amount actually collected (#263, defaulting to the agreed
+// price). Reject and close are separate buttons on the request page, each with its own
+// dialog and an optional reason or note (owner, follow-up 36; 11ب). A native modal
+// <dialog>, like the review dialogs in the staff apps; it stays open with the error when
+// the save fails.
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { AlertTriangle, Archive, Ban, CheckCircle2, Wallet, X } from 'lucide-react';
-import { collectedAmount, formatMoney, requestReference } from './requestsModel.js';
+import { AlertTriangle, Archive, Ban, CheckCircle2, PackageCheck, Undo2, X } from 'lucide-react';
+import { formatMoney, requestReference } from './requestsModel.js';
 import { budgetText } from './RequestParts.jsx';
 import p from './RequestParts.module.css';
 import s from './RequestDialogs.module.css';
@@ -17,51 +18,59 @@ const COPY = {
     icon: CheckCircle2,
     title: ['قبول الطلب', 'Accept the request'],
     lead: [
-      'أدخل السعر الذي اتفقت عليه مع الزبون. بعد القبول يصبح الطلب «قيد التجهيز» ويتابع مراحل الطلبات الإلكترونية.',
-      'Enter the price you agreed with the customer. Once accepted, the request is Preparing and follows the online-order stages.',
+      'أدخل السعر الذي اتفقت عليه مع الزبون. بعد القبول ينتقل الطلب إلى «قيد التنفيذ» بمرحلة «قيد التجهيز».',
+      'Enter the price you agreed with the customer. Once accepted, the request moves to Being executed, at Preparing.',
     ],
     field: ['السعر المتفق عليه مع الزبون ($)', 'Price agreed with the customer ($)'],
     submit: ['قبول الطلب', 'Accept'],
     tone: 'primary',
+    amount: true,
   },
   reject: {
     icon: Ban,
     title: ['رفض الطلب', 'Reject the request'],
     lead: [
-      'يخرج الطلب من اللوحة إلى السجلّ، ويراه الزبون «مرفوض» في «طلباتي».',
-      'The request leaves the board for the log, and the customer sees it as Rejected in My orders.',
+      'المتجر لن ينفّذ هذا الطلب. يخرج من اللوحة إلى السجلّ، ويراه الزبون «مرفوض» في «طلباتي» مع السبب إن كتبته.',
+      'The store will not make this request. It leaves the board for the log, and the customer sees it as Rejected in My orders, with the reason if you write one.',
     ],
-    field: ['سبب الرفض (اختياري)', 'Reason (optional)'],
+    field: ['سبب الرفض (اختياري، يراه الزبون)', 'Reason (optional, the customer sees it)'],
     submit: ['رفض الطلب', 'Reject'],
     tone: 'danger',
-    choice: ['رفض', 'Reject'],
-    choiceHint: ['المتجر لن ينفّذ هذا الطلب.', 'The store will not make this request.'],
-    hint: ['يُحفظ السبب في السجلّ مع الطلب.', 'The reason is kept with the request in the log.'],
   },
   close: {
     icon: Archive,
     title: ['إغلاق الطلب', 'Close the request'],
     lead: [
-      'يخرج الطلب من اللوحة إلى السجلّ، ويراه الزبون «مغلق» في «طلباتي».',
-      'The request leaves the board for the log, and the customer sees it as Closed in My orders.',
+      'انتهى الاستفسار، أو قرّر الزبون عدم المتابعة. يخرج الطلب من اللوحة إلى السجلّ، ويراه الزبون «مغلق».',
+      'The inquiry ended, or the customer chose not to go on. The request leaves the board for the log, and the customer sees it as Closed.',
     ],
-    field: ['ملاحظة (اختيارية)', 'Note (optional)'],
+    field: ['ملاحظة (اختيارية، للفريق فقط)', 'Note (optional, for the team only)'],
     submit: ['إغلاق الطلب', 'Close'],
     tone: 'neutral',
-    choice: ['إغلاق', 'Close'],
-    choiceHint: ['انتهى الاستفسار، أو قرّر الزبون عدم المتابعة.', 'The inquiry ended, or the customer chose not to go on.'],
-    hint: ['تُحفظ الملاحظة في السجلّ مع الطلب.', 'The note is kept with the request in the log.'],
   },
-  payment: {
-    icon: Wallet,
-    title: ['تسجيل مبلغ محصّل', 'Record a collected amount'],
+  cancel: {
+    icon: Undo2,
+    title: ['إلغاء الطلب المقبول', 'Cancel the accepted request'],
     lead: [
-      'سجّل ما استلمته فعلاً من الزبون لهذا الطلب، دفعة أو المبلغ كله. يدخل في مجموع الفترة في السجلّ.',
-      'Record what you actually received from the customer for this request, a part or all of it. It counts in the log’s period total.',
+      'يتوقف تنفيذ الطلب ويخرج من اللوحة إلى السجلّ. يبقى السعر المتفق عليه مسجّلاً، ويراه الزبون «ملغي».',
+      'Work on the request stops and it leaves the board for the log. The agreed price stays on record, and the customer sees it as Cancelled.',
     ],
-    field: ['المبلغ المحصّل ($)', 'Amount collected ($)'],
-    submit: ['تسجيل المبلغ', 'Record'],
+    field: ['سبب الإلغاء (اختياري)', 'Reason (optional)'],
+    submit: ['إلغاء الطلب', 'Cancel the request'],
+    tone: 'danger',
+    keep: ['تراجع', 'Keep it'],
+  },
+  deliver: {
+    icon: PackageCheck,
+    title: ['تم التسليم', 'Mark as delivered'],
+    lead: [
+      'سجّل المبلغ الذي قبضته فعلاً من الزبون. يُحتسب في السجلّ بتاريخ اليوم، ويخرج الطلب من اللوحة.',
+      'Record the amount you actually received from the customer. The log counts it on today’s date, and the request leaves the board.',
+    ],
+    field: ['المبلغ المقبوض ($)', 'Amount received ($)'],
+    submit: ['تأكيد التسليم', 'Confirm delivery'],
     tone: 'primary',
+    amount: true,
   },
 };
 
@@ -71,8 +80,7 @@ const parseAmount = (value) => {
 };
 
 /**
- * @param kind 'accept' | 'reject' | 'close' | 'payment', or null when the dialog is shut.
- *   'reject' and 'close' open the same dialog with that ending chosen.
+ * @param kind 'accept' | 'reject' | 'close' | 'cancel' | 'deliver', or null when the dialog is shut.
  * @param actions from useRequestActions
  */
 export default function RequestDialog({ kind, request, english, actions, onClose }) {
@@ -98,57 +106,52 @@ export default function RequestDialog({ kind, request, english, actions, onClose
   );
 }
 
-const ENDINGS = ['reject', 'close'];
-
-function DialogBody({ kind: openedAs, request, english, actions, onClose }) {
-  const [kind, setKind] = useState(openedAs);
-  const ending = ENDINGS.includes(kind);
+function DialogBody({ kind, request, english, actions, onClose }) {
   const copy = COPY[kind];
   const t = ([ar, en]) => (english ? en : ar);
   const id = useId();
-  const [value, setValue] = useState('');
+  const agreed = request.decision?.price ?? null;
+  const [value, setValue] = useState(kind === 'deliver' && agreed ? String(agreed) : '');
   const [error, setError] = useState(null);
-  const busy = actions.busyKey === `${kind === 'payment' ? 'payment' : 'decision'}:${request.key}`;
+  const busy = actions.busyKey === `decision:${request.key}`;
   const saveFailed = actions.errorKey === request.key;
-  const left = kind === 'payment' ? Math.max(0, (request.decision?.price ?? 0) - collectedAmount(request)) : null;
   const Icon = copy.icon;
 
   async function submit(event) {
     event.preventDefault();
     let saved;
-    if (ending) {
-      saved = await (kind === 'close' ? actions.close : actions.reject)(request, value.trim());
-    } else {
+    if (copy.amount) {
       const amount = parseAmount(value);
       if (!value.trim() || !(amount > 0)) {
         setError(kind === 'accept'
           ? t(['أدخل السعر المتفق عليه، رقماً أكبر من صفر.', 'Enter the agreed price, a number above zero.'])
-          : t(['أدخل المبلغ المحصّل، رقماً أكبر من صفر.', 'Enter the amount collected, a number above zero.']));
-        return;
-      }
-      if (kind === 'payment' && amount > left) {
-        setError(t([
-          `المبلغ أكبر من المتبقي على الزبون (${formatMoney(left, false)}).`,
-          `That is more than the customer still owes (${formatMoney(left, true)}).`,
-        ]));
+          : t(['أدخل المبلغ المقبوض، رقماً أكبر من صفر.', 'Enter the amount received, a number above zero.']));
         return;
       }
       setError(null);
-      saved = kind === 'accept' ? await actions.accept(request, amount) : await actions.recordPayment(request, amount);
+      saved = await actions[kind](request, amount);
+    } else {
+      saved = await actions[kind](request, value.trim());
     }
     if (saved) onClose();
   }
 
-  const hint = kind === 'accept'
-    ? (budgetText(request, english)
+  let hint = null;
+  if (kind === 'accept') {
+    hint = budgetText(request, english)
       ? t([`ميزانية الزبون: ${budgetText(request, false)}`, `Customer’s budget: ${budgetText(request, true)}`])
-      : t(['لم يحدد الزبون ميزانية.', 'The customer gave no budget.']))
-    : kind === 'payment'
-      ? t([
-        `المتفق عليه ${formatMoney(request.decision.price, false)}، والمتبقي ${formatMoney(left, false)}.`,
-        `Agreed ${formatMoney(request.decision.price, true)}, ${formatMoney(left, true)} left to collect.`,
-      ])
-      : t(copy.hint);
+      : t(['لم يحدد الزبون ميزانية.', 'The customer gave no budget.']);
+  } else if (kind === 'deliver') {
+    hint = t([
+      `السعر المتفق عليه ${formatMoney(agreed, false)}. غيّر المبلغ إن قبضت غيره.`,
+      `The agreed price is ${formatMoney(agreed, true)}. Change the amount if you received a different one.`,
+    ]);
+  } else if (kind === 'cancel') {
+    hint = t([
+      `قُبل بسعر ${formatMoney(agreed, false)}. إن كان الزبون قد دفع شيئاً فاتفق معه على ردّه.`,
+      `Accepted at ${formatMoney(agreed, true)}. If the customer paid anything, agree its refund with them.`,
+    ]);
+  }
 
   return (
     <form className={s.body} onSubmit={submit} noValidate aria-labelledby={`${id}-title`}>
@@ -163,32 +166,11 @@ function DialogBody({ kind: openedAs, request, english, actions, onClose }) {
         </button>
       </header>
 
-      {ending ? (
-        <fieldset className={s.endings}>
-          <legend>{english ? 'How did the request end?' : 'كيف انتهى الطلب؟'}</legend>
-          {ENDINGS.map((option) => {
-            const OptionIcon = COPY[option].icon;
-            return (
-              <label key={option} className={s.ending} data-tone={COPY[option].tone}>
-                <input type="radio" name={`${id}-ending`} value={option} checked={kind === option} onChange={() => setKind(option)} />
-                <OptionIcon size={16} aria-hidden="true" />
-                <span>
-                  <strong>{t(COPY[option].choice)}</strong>
-                  <span>{t(COPY[option].choiceHint)}</span>
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-      ) : null}
-
       <p className={s.lead}>{t(copy.lead)}</p>
 
       <label className={s.field} htmlFor={`${id}-value`}>
         <span>{t(copy.field)}</span>
-        {ending ? (
-          <textarea id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} />
-        ) : (
+        {copy.amount ? (
           <input
             id={`${id}-value`}
             inputMode="decimal"
@@ -201,8 +183,10 @@ function DialogBody({ kind: openedAs, request, english, actions, onClose }) {
             placeholder="0"
             autoFocus
           />
+        ) : (
+          <textarea id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} aria-describedby={hint ? `${id}-hint` : undefined} />
         )}
-        <span id={`${id}-hint`} className={s.hint}>{hint}</span>
+        {hint ? <span id={`${id}-hint`} className={s.hint}>{hint}</span> : null}
         {error ? <span id={`${id}-error`} className={s.error} role="alert"><AlertTriangle size={14} aria-hidden="true" />{error}</span> : null}
       </label>
 
@@ -214,7 +198,7 @@ function DialogBody({ kind: openedAs, request, english, actions, onClose }) {
       ) : null}
 
       <footer className={s.foot}>
-        <button type="button" className={p.btn} data-tone="ghost" onClick={onClose}>{english ? 'Cancel' : 'إلغاء'}</button>
+        <button type="button" className={p.btn} data-tone="ghost" onClick={onClose}>{copy.keep ? t(copy.keep) : (english ? 'Cancel' : 'إلغاء')}</button>
         <button type="submit" className={p.btn} data-tone={copy.tone} disabled={busy}>
           {busy ? (english ? 'Saving...' : 'جارٍ الحفظ...') : t(copy.submit)}
         </button>

@@ -3,20 +3,35 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { buildStandInRequests, nextExecutionStatus, stamp } from './requestsModel.js';
-import { appHref, readVariant, setPrototypeParams, useLocationSearch } from './prototypeUrl.js';
+import { appHref, setPrototypeParams, useLocationSearch } from './prototypeUrl.js';
 
-// The owner approved the board (C, 11 Dec 2026) and the log's period ledger (3, #257);
-// the other variants were deleted. The page shows the board or the log by the variant.
-export const BOARD_VARIANT = 'C';
-export const LOG_VARIANT = '3';
-export const STAFF_VARIANT_KEYS = [BOARD_VARIANT, LOG_VARIANT];
+// Round 3 (12 Dec 2026). The board is one design (owner, follow-ups 35 and 36). The request
+// page's decision section has three variants (R1 to R3), each shown on the board's request
+// page; the log has three variants of its figures strip and row (L1 to L3). The round-2 keys
+// still open: C is R1, 3 is L1.
+export const BOARD_VARIANTS = ['R1', 'R2', 'R3'];
+export const LOG_VARIANTS = ['L1', 'L2', 'L3'];
+export const STAFF_VARIANT_KEYS = [...BOARD_VARIANTS, ...LOG_VARIANTS];
+const ALIASES = { C: 'R1', 3: 'L1' };
+export const BOARD_VARIANT = 'R1';
+export const LOG_VARIANT = 'L1';
 
 export const STAFF_VARIANT_NAMES = {
-  C: { ar: 'لوحة الطلبات (معتمدة)', en: 'Request board (approved)' },
-  3: { ar: 'السجلّ (معتمد)', en: 'Log (approved)' },
+  R1: { ar: 'اللوحة · صفحة الطلب: القرار لافتة أعلى الصفحة', en: 'Board · request page: decision band at the top' },
+  R2: { ar: 'اللوحة · صفحة الطلب: القرار في رأس الصفحة', en: 'Board · request page: decision in the page header' },
+  R3: { ar: 'اللوحة · صفحة الطلب: القرار خطّ زمني', en: 'Board · request page: decision as a timeline' },
+  L1: { ar: 'السجلّ: ملخّص في سطر، وصفوف كشف حساب', en: 'Log: one-line summary, statement rows' },
+  L2: { ar: 'السجلّ: مجموعتا أرقام، وصفوف بطاقات', en: 'Log: two figure groups, card rows' },
+  L3: { ar: 'السجلّ: أرقام تصفّي، وصفوف خطّ زمني', en: 'Log: figures that filter, timeline rows' },
 };
 
-export const isLogVariant = (key) => key === LOG_VARIANT;
+export const isLogVariant = (key) => LOG_VARIANTS.includes(key);
+/** Which decision-section variant (1 to 3) a request page shows. */
+export const decisionVariantOf = (prototype) => {
+  if (!prototype) return 1;
+  if (!isLogVariant(prototype.variant)) return Number(prototype.variant.slice(1));
+  return [1, 2, 3].includes(prototype.decision) ? prototype.decision : 1;
+};
 
 /** Every variant lives on the admin's requests page (Vite base `/admin/`). */
 export function staffVariantHref(base, key, extra = {}) {
@@ -43,34 +58,49 @@ export const REQUEST_STATES = [
 // «إنهاء النموذج» in the bar forgets it. A tab that never opened a variant link sees
 // the app unchanged.
 const SESSION_KEY = 'damascene.prototype.special-requests.variant';
+const LAST_KEY = { board: `${SESSION_KEY}.board`, log: `${SESSION_KEY}.log` };
 
 function rememberVariant(variant) {
-  try { window.sessionStorage.setItem(SESSION_KEY, variant); } catch { /* storage blocked: URL only */ }
+  try {
+    window.sessionStorage.setItem(SESSION_KEY, variant);
+    window.sessionStorage.setItem(isLogVariant(variant) ? LAST_KEY.log : LAST_KEY.board, variant);
+  } catch { /* storage blocked: URL only */ }
 }
 
-function rememberedVariant() {
+function rememberedVariant(key = SESSION_KEY) {
   if (!import.meta.env.DEV) return null;
   try {
-    const value = window.sessionStorage.getItem(SESSION_KEY);
+    const value = window.sessionStorage.getItem(key);
     return STAFF_VARIANT_KEYS.includes(value) ? value : null;
   } catch {
     return null;
   }
 }
 
+/** The board or log variant last opened in this tab, so the page tabs keep the owner's choice. */
+export const lastVariant = (view) => rememberedVariant(LAST_KEY[view]) ?? (view === 'log' ? LOG_VARIANT : BOARD_VARIANT);
+
+function variantFromSearch(search) {
+  if (!import.meta.env.DEV) return null;
+  const raw = new URLSearchParams(search).get('variant')?.toUpperCase();
+  const key = ALIASES[raw] ?? raw;
+  return STAFF_VARIANT_KEYS.includes(key) ? key : null;
+}
+
 /** Forgets the remembered variant and drops the prototype params from the URL. */
 export function exitPrototype() {
   try { window.sessionStorage.removeItem(SESSION_KEY); } catch { /* nothing remembered */ }
-  setPrototypeParams({ variant: null, request: null, 'requests-state': null, 'log-period': null });
+  setPrototypeParams({ variant: null, request: null, 'requests-state': null, 'log-period': null, 'board-tab': null, column: null, decision: null });
 }
 
 /**
- * @returns {null | { variant: 'C'|'3', state: string, requestKey: string | null, logPeriod: string | null, fromUrl: boolean }}
+ * @returns {null | { variant: string, state: string, requestKey: string | null, logPeriod: string | null,
+ *   tab: 'before'|'execution'|null, column: string | null, decision: number | null, fromUrl: boolean }}
  */
 export function useStaffRequestsPrototype() {
   const search = useLocationSearch();
   return useMemo(() => {
-    const fromUrl = readVariant(search, STAFF_VARIANT_KEYS);
+    const fromUrl = variantFromSearch(search);
     const variant = fromUrl ?? rememberedVariant();
     if (!variant) return null;
     if (fromUrl) rememberVariant(fromUrl);
@@ -80,6 +110,9 @@ export function useStaffRequestsPrototype() {
       state: params.get('requests-state') || 'ok',
       requestKey: params.get('request'),
       logPeriod: params.get('log-period'),
+      tab: params.get('board-tab') === 'execution' ? 'execution' : params.get('board-tab') === 'before' ? 'before' : null,
+      column: params.get('column'),
+      decision: Number(params.get('decision')) || null,
       fromUrl: Boolean(fromUrl),
     };
   }, [search]);
@@ -92,6 +125,12 @@ export const setLogPeriod = (key) => setPrototypeParams({ 'log-period': key });
 
 /** Opens one request through the URL, the way a notification link would. */
 export const openRequestParam = (key) => setPrototypeParams({ request: key });
+
+/** The board's tab («قبل القرار» / «قيد التنفيذ») and, on phones, the column in view. */
+export const setBoardTab = (tab) => setPrototypeParams({ 'board-tab': tab, column: null });
+export const setBoardColumn = (column) => setPrototypeParams({ column });
+/** The decision-section variant a request opened from the log shows. */
+export const setDecisionVariant = (n) => setPrototypeParams({ decision: String(n) });
 
 // In-memory list shared by every variant on the page (survives switching between the
 // board and the log, resets on a full page load).
@@ -168,16 +207,23 @@ export function useRequestsStore({ failSaves = false } = {}) {
     decision: { kind: 'closed', at: stamp(), reason: reason || null },
   }), [save]);
 
-  /** The next step on the online-order path (قيد التجهيز، تم الشحن، تم التسليم). */
+  /** «تم الشحن»: the next step on the online-order path. */
   const advance = useCallback((key) => save(key, (request) => ({
     status: nextExecutionStatus(request.status) ?? request.status,
     updated_at: stamp(),
   })), [save]);
 
-  /** An amount actually collected from the customer for this request. */
-  const recordPayment = useCallback((key, amount) => save(key, (request) => ({
-    payments: [...(request.payments ?? []), { amount, at: stamp() }],
-  })), [save]);
+  /** «تم التسليم» with the amount actually collected (#263): the request leaves the board. */
+  const deliver = useCallback((key, amount) => save(key, () => {
+    const at = stamp();
+    return { status: 'completed', delivered_at: at, payments: [{ amount, at }], updated_at: at };
+  }), [save]);
+
+  /** The admin cancels an accepted request (68); the acceptance and its price stay. */
+  const cancel = useCallback((key, reason) => save(key, {
+    status: 'cancelled',
+    cancellation: { at: stamp(), reason: reason || null },
+  }), [save]);
 
   const startConversation = useCallback(async (key) => {
     await wait(500);
@@ -186,7 +232,7 @@ export function useRequestsStore({ failSaves = false } = {}) {
     return id;
   }, []);
 
-  return { list, markRead, markUnread, setStatus, accept, reject, close, advance, recordPayment, startConversation };
+  return { list, markRead, markUnread, setStatus, accept, reject, close, advance, deliver, cancel, startConversation };
 }
 
 /** Badge count for the sidebar item: new or unread requests. */

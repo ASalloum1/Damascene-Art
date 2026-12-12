@@ -1,6 +1,6 @@
 // PROTOTYPE ONLY (#244). The admin's «الطلبات المخصصة وطلبات الجملة» page: the board
-// (variant C, approved) under «الطلبات الواردة», and the log under «السجلّ» (variant 3,
-// approved in #257). The header repeats the navy header approved
+// under «الطلبات الواردة» (one design, round 3; R1 to R3 vary the request page's decision
+// section), and the log under «السجلّ» (design 3 from #257; L1 to L3 vary its figures and rows). The header repeats the navy header approved
 // in #86 (shared ProductsHubChrome); the body is the variant's own layout.
 
 import { lazy, Suspense } from 'react';
@@ -10,15 +10,13 @@ import { ListState, PrototypeNote, scopeClass } from './RequestParts.jsx';
 import StaffRequestsBar from './StaffRequestsBar.jsx';
 import { goToPrototypeHref } from './prototypeUrl.js';
 import {
-  BOARD_VARIANT, LOG_VARIANT, isLogVariant, staffVariantHref, useStaffRequestsPrototype,
+  BOARD_VARIANT, isLogVariant, lastVariant, staffVariantHref, useStaffRequestsPrototype,
 } from './useRequestsPrototype.js';
 import '../approvedRestockTheme.css';
 import s from './SpecialRequestsPage.module.css';
 
-const VARIANTS = {
-  C: lazy(() => import('./RequestsVariantC.jsx')),
-  3: lazy(() => import('./RequestsLog3.jsx')),
-};
+const Board = lazy(() => import('./RequestsVariantC.jsx'));
+const Log = lazy(() => import('./RequestsLog3.jsx'));
 
 const FALLBACK = { variant: BOARD_VARIANT, state: 'ok', requestKey: null, fromUrl: false };
 
@@ -30,12 +28,12 @@ export default function SpecialRequestsPage({ ui, notify }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const prototype = useStaffRequestsPrototype() ?? FALLBACK;
-  const Variant = VARIANTS[prototype.variant];
   const onLog = isLogVariant(prototype.variant);
+  const View = onLog ? Log : Board;
   const base = import.meta.env.BASE_URL;
   const tabs = [
-    { key: 'board', icon: Inbox, label: english ? 'Incoming requests' : 'الطلبات الواردة', variant: BOARD_VARIANT, current: !onLog },
-    { key: 'log', icon: History, label: english ? 'Log' : 'السجلّ', variant: LOG_VARIANT, current: onLog },
+    { key: 'board', icon: Inbox, label: english ? 'Incoming requests' : 'الطلبات الواردة', variant: onLog ? lastVariant('board') : prototype.variant, current: !onLog },
+    { key: 'log', icon: History, label: english ? 'Log' : 'السجلّ', variant: onLog ? prototype.variant : lastVariant('log'), current: onLog },
   ];
 
   return (
@@ -75,7 +73,7 @@ export default function SpecialRequestsPage({ ui, notify }) {
       </nav>
 
       <Suspense fallback={<ListState status="loading" english={english} />}>
-        <Variant key={prototype.variant} prototype={prototype} english={english} notify={notify} ui={ui} />
+        <View key={onLog ? 'log' : 'board'} prototype={prototype} english={english} notify={notify} ui={ui} />
       </Suspense>
 
       <StaffRequestsBar base={base} prototype={prototype} notify={notify} />

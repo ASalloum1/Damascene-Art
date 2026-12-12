@@ -13,6 +13,16 @@
 //   Both leave the board for the log, so the board keeps its six columns.
 // - The customer sees «بانتظار الموافقة» until the decision.
 // - Each request records the amounts actually collected; the log sums them per period.
+//
+// ROUND 3 (owner, 12 Dec 2026, #245 follow-ups 35, 36, 54, 57, 68):
+// - The board has two tabs. «قبل القرار»: جديد، قيد المتابعة (in_progress and replied, the
+//   replied ones badged «تم الرد»)، التسعير (awaiting_quote and awaiting_customer, badged).
+//   «قيد التنفيذ»: قيد التجهيز، تم الشحن. Delivered, rejected, closed and cancelled
+//   requests leave the board for the log.
+// - The amount collected is recorded once, when the admin marks the request «تم التسليم»
+//   (#263): it defaults to the agreed price. The log counts it in the period it was collected.
+// - Only the admin cancels an accepted request (68): `cancellation` {at, reason}, the
+//   acceptance and its price stay, as in #260's presenter.
 
 import { STAND_IN_PRODUCTS, productName } from './wholesaleFields.js';
 
@@ -20,8 +30,14 @@ import { STAND_IN_PRODUCTS, productName } from './wholesaleFields.js';
 export const STATUSES = ['new', 'in_progress', 'replied', 'awaiting_quote', 'awaiting_customer'];
 /** The online-order path an accepted request follows. */
 export const EXECUTION_STATUSES = ['processing', 'shipped', 'completed'];
-/** Board columns: the open stages, then accepted requests still being executed. */
-export const BOARD_COLUMNS = [...STATUSES, 'execution'];
+/** The board's two tabs and their columns (owner, follow-up 35). */
+export const BOARD_TABS = {
+  before: ['new', 'follow_up', 'pricing'],
+  execution: ['processing', 'shipped'],
+};
+export const BOARD_COLUMNS = [...BOARD_TABS.before, ...BOARD_TABS.execution];
+/** How a request ended: it leaves the board for the log. */
+export const ENDED_STATUSES = ['completed', 'rejected', 'closed', 'cancelled'];
 
 export const STATUS_META = {
   new: { ar: 'جديد', en: 'New' },
@@ -38,7 +54,11 @@ export const STATUS_META = {
   completed: { ar: 'تم التسليم', en: 'Delivered' },
   rejected: { ar: 'مرفوض', en: 'Rejected' },
   closed: { ar: 'مغلق', en: 'Closed' },
+  cancelled: { ar: 'ملغي', en: 'Cancelled' },
   execution: { ar: 'قيد التنفيذ', en: 'Being executed' },
+  // Board columns that hold more than one stage.
+  follow_up: { ar: 'قيد المتابعة', en: 'Following up' },
+  pricing: { ar: 'التسعير', en: 'Pricing' },
 };
 
 export const TYPE_META = {
@@ -52,8 +72,19 @@ export const typeLabel = (type, english) => TYPE_META[type]?.[english ? 'en' : '
 
 export const isOpen = (request) => STATUSES.includes(request.status);
 export const isExecuting = (request) => request.status === 'processing' || request.status === 'shipped';
+export const isEnded = (request) => ENDED_STATUSES.includes(request.status);
 export const onBoard = (request) => isOpen(request) || isExecuting(request);
-export const columnOf = (request) => (isExecuting(request) ? 'execution' : request.status);
+const COLUMN_OF_STATUS = {
+  new: 'new',
+  in_progress: 'follow_up',
+  replied: 'follow_up',
+  awaiting_quote: 'pricing',
+  awaiting_customer: 'pricing',
+  processing: 'processing',
+  shipped: 'shipped',
+};
+export const columnOf = (request) => COLUMN_OF_STATUS[request.status] ?? null;
+export const tabOf = (request) => (isExecuting(request) ? 'execution' : 'before');
 
 /** What the customer sees in «طلباتي». */
 export function customerStatusLabel(request, english) {
@@ -68,6 +99,13 @@ export function nextExecutionStatus(status) {
 }
 
 export const collectedAmount = (request) => (request.payments ?? []).reduce((sum, payment) => sum + payment.amount, 0);
+
+/** «طلب مخصص #41» ended: how and when, with the reason or note the admin wrote (or null). */
+export function endingOf(request) {
+  if (request.status === 'cancelled') return { kind: 'cancelled', at: request.cancellation?.at, reason: request.cancellation?.reason ?? null };
+  if (request.status === 'rejected' || request.status === 'closed') return { kind: request.status, at: request.decision?.at, reason: request.decision?.reason ?? null };
+  return null;
+}
 
 /** «طلب جملة #12», "Wholesale request #12": the two kinds live in separate tables, so ids repeat. */
 export const requestReference = (request, english) => `${typeLabel(request.type_key, english)} #${request.id}`;
@@ -207,7 +245,7 @@ function currentRequests() {
       ],
       budget: { amount: 35, basis: 'unit' },
       delivery: { date: '2027-02-05', city: 'بيروت' },
-      customizations: ['logo', 'gift_wrap', 'card'],
+      customizations: ['logo', 'gift_wrap', 'card', 'other'],
       notes: 'هدايا رمضان لعملاء الشركة. نحتاج عينة واحدة قبل التصنيع الكامل.',
       photo: '/storage/wooden-box.jpg',
       status: 'awaiting_customer',
@@ -225,8 +263,22 @@ function currentRequests() {
       status: 'processing',
       support_conversation: { id: 15, status: 'open', unread: 0 },
       decision: { kind: 'accepted', at: '2026-12-06T13:10:00+03:00', price: 260 },
-      payments: [{ amount: 100, at: '2026-12-06T13:15:00+03:00' }],
       date: '2026-12-03T17:25:00+03:00',
+    }),
+    wholesale({
+      id: 8,
+      customer: { name: 'ريم الأتاسي', email: 'reem@dar-alward.example.com', phone: '+963 944 650 902' },
+      organization: { name: 'دار الورد للمناسبات', type: 'company' },
+      contact: { name: 'ريم الأتاسي', phone: '+963 944 650 902' },
+      items: [{ product_id: 7, quantity: 80, description: 'بعلب ذهبية' }],
+      budget: { amount: 2200, basis: 'total' },
+      delivery: { date: '2026-12-30', city: 'حمص' },
+      customizations: ['gift_wrap', 'other'],
+      notes: 'نريد شريطاً بلون العاج على كل علبة، واسم العروسين على البطاقة.',
+      status: 'processing',
+      support_conversation: { id: 29, status: 'open', unread: 0 },
+      decision: { kind: 'accepted', at: '2026-12-09T12:40:00+03:00', price: 2150 },
+      date: '2026-12-04T15:00:00+03:00',
     }),
     wholesale({
       id: 7,
@@ -241,8 +293,43 @@ function currentRequests() {
       photo: '/storage/gift-basket.jpg',
       status: 'shipped',
       decision: { kind: 'accepted', at: '2026-11-04T10:00:00+03:00', price: 17500 },
-      payments: [{ amount: 8000, at: '2026-11-04T10:20:00+03:00' }],
       date: '2026-11-02T10:10:00+03:00',
+    }),
+    custom({
+      id: 34,
+      customer: { name: 'ماهر السباعي', email: 'maher.sibai@example.com', phone: '+963 955 330 418' },
+      items: [{ product_id: 1, quantity: 1, description: 'مرآة فسيفساء دائرية بقطر 80 سم، بألوان ترابية.' }],
+      budget: 400,
+      photo: '/storage/mosaic-mirror.jpg',
+      status: 'cancelled',
+      decision: { kind: 'accepted', at: '2026-11-26T11:00:00+03:00', price: 380 },
+      cancellation: { at: '2026-12-07T09:20:00+03:00', reason: 'اتصل الزبون واعتذر عن الطلب قبل بدء التصنيع.' },
+      date: '2026-11-22T16:30:00+03:00',
+    }),
+    custom({
+      id: 33,
+      customer: { name: 'غادة الخطيب', email: 'ghada.khatib@example.com', phone: '+963 933 118 204' },
+      items: [{ product_id: 6, quantity: 2, description: 'معلّقتان متطابقتان بعرض متر لكل منهما.' }],
+      budget: 260,
+      status: 'completed',
+      decision: { kind: 'accepted', at: '2026-11-18T14:00:00+03:00', price: 280 },
+      payments: [{ amount: 280, at: '2026-12-02T17:10:00+03:00' }],
+      delivered_at: '2026-12-02T17:10:00+03:00',
+      date: '2026-11-15T10:20:00+03:00',
+    }),
+    wholesale({
+      id: 6,
+      customer: { name: 'طارق حمدان', email: 'tareq@cafe-shams.example.com', phone: '+963 988 402 117' },
+      organization: { name: 'مقهى شمس', type: 'restaurant' },
+      contact: { name: 'طارق حمدان', phone: '+963 988 402 117' },
+      items: [{ product_id: 3, quantity: 30, description: '' }],
+      budget: null,
+      delivery: { date: '2027-01-05', city: 'دمشق' },
+      customizations: [],
+      notes: '',
+      status: 'rejected',
+      decision: { kind: 'rejected', at: '2026-12-09T10:05:00+03:00', reason: null },
+      date: '2026-12-06T13:45:00+03:00',
     }),
     custom({
       id: 36,
@@ -281,6 +368,8 @@ const CITIES = ['دمشق', 'حلب', 'حمص', 'اللاذقية', 'بيروت'
 // the customer or the inquiry («مغلق»).
 const ENDINGS = [
   ['rejected', 'الكمية المطلوبة أكبر من قدرة الورشة في الموعد المطلوب.'],
+  ['closed', null],
+  ['rejected', null],
   ['closed', 'لم يوافق الزبون على السعر المعروض.'],
   ['rejected', 'المواد المطلوبة غير متوفرة حالياً.'],
   ['closed', 'لم يردّ الزبون على عرض السعر.'],
@@ -296,7 +385,7 @@ const CUSTOM_WISHES = [
 ];
 
 // Ids the board's requests already use; the two kinds have separate tables, so they repeat across kinds only.
-const CURRENT_IDS = { wholesale: [7, 9, 10, 11, 12], special_order: [35, 36, 38, 39, 40, 41] };
+const CURRENT_IDS = { wholesale: [6, 7, 8, 9, 10, 11, 12], special_order: [33, 34, 35, 36, 38, 39, 40, 41] };
 
 const DAY = 24 * 60 * 60 * 1000;
 const EMPTY_WEEK = { from: Date.parse('2026-09-12T00:00:00+03:00'), to: Date.parse('2026-09-19T00:00:00+03:00') };
@@ -376,17 +465,19 @@ function historyRequests() {
     }
 
     if (accepted) {
-      const delivered = daysAgo > 21;
-      const deposit = roundTo(price * 0.4, 10);
-      // Most delivered requests were paid in full; one in five settled for less.
+      // Delivered two to four weeks after acceptance; the amount is recorded then (#263),
+      // usually the agreed price, sometimes less. One in nine accepted requests was
+      // cancelled by the admin before delivery (68).
+      const deliveredAt = decidedAt + (14 + Math.floor(rand() * 14)) * DAY;
+      const delivered = deliveredAt < PROTOTYPE_NOW.getTime() - DAY;
+      const cancelled = !delivered && rand() < 0.2;
       const settled = rand() < 0.8 ? price : roundTo(price * 0.9, 10);
-      const payments = delivered
-        ? [{ amount: deposit, at: isoAt(decidedAt + 3600000) }, { amount: settled - deposit, at: isoAt(decidedAt + 18 * DAY) }]
-        : (rand() < 0.7 ? [{ amount: deposit, at: isoAt(decidedAt + 3600000) }] : []);
       Object.assign(fields, {
-        status: delivered ? 'completed' : (daysAgo > 7 ? 'shipped' : 'processing'),
+        status: cancelled ? 'cancelled' : delivered ? 'completed' : (daysAgo > 7 ? 'shipped' : 'processing'),
         decision: { kind: 'accepted', at: isoAt(decidedAt), price },
-        payments,
+        payments: delivered ? [{ amount: settled, at: isoAt(deliveredAt) }] : [],
+        ...(delivered ? { delivered_at: isoAt(deliveredAt) } : {}),
+        ...(cancelled ? { cancellation: { at: isoAt(decidedAt + 4 * DAY), reason: rand() < 0.5 ? 'طلب الزبون الإلغاء قبل بدء التصنيع.' : null } } : {}),
       });
     } else {
       const [kind, reason] = pickFrom(ENDINGS);
@@ -427,13 +518,17 @@ export function filterRequests(requests, filters) {
   });
 }
 
-/** Counts in one pass: per type and per column, unread, and new-or-unread («تحتاج انتباهاً»). */
+/** Counts in one pass: per type and per board column and tab, unread, and new-or-unread. */
 export function countRequests(requests) {
-  const counts = { all: requests.length, special_order: 0, wholesale: 0, unread: 0, attention: 0 };
+  const counts = { all: requests.length, special_order: 0, wholesale: 0, unread: 0, attention: 0, before: 0, execution: 0 };
   for (const column of BOARD_COLUMNS) counts[column] = 0;
   for (const request of requests) {
     counts[request.type_key] += 1;
-    counts[columnOf(request)] = (counts[columnOf(request)] ?? 0) + 1;
+    const column = columnOf(request);
+    if (column) {
+      counts[column] += 1;
+      counts[tabOf(request)] += 1;
+    }
     if (request.unread) counts.unread += 1;
     if (request.unread || request.status === 'new') counts.attention += 1;
   }

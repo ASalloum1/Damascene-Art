@@ -126,3 +126,15 @@ export function PrototypeBarButton({ icon: Icon, label, onClick, pressed }) {
     </button>
   );
 }
+
+/** A bar select styled like the data-state select, for extra prototype choices. */
+export function PrototypeBarSelect({ label, value, options, onChange }) {
+  return (
+    <label className={styles.stateField}>
+      <span className={styles.srOnly}>{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)} title={label}>
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+  );
+}

@@ -472,11 +472,22 @@ export function useRequestActions({ store, notify, english }) {
       : pick(english, `أصبحت حالة الطلب: ${statusLabel(next, false)}`, `Status changed to ${statusLabel(next, true)}`),
   ), [run, store, english]);
 
-  const recordPayment = useCallback((request, amount) => run(
-    'payment',
+  const deliver = useCallback((request, amount) => run(
+    'decision',
     request,
-    () => store.recordPayment(request.key, amount),
-    pick(english, `سُجّل مبلغ محصّل: ${formatMoney(amount, false)}`, `Collected amount recorded: ${formatMoney(amount, true)}`),
+    () => store.deliver(request.key, amount),
+    pick(
+      english,
+      `سُلّم الطلب وسُجّل المحصّل ${formatMoney(amount, false)}، وانتقل إلى السجلّ.`,
+      `Delivered with ${formatMoney(amount, true)} collected; the request moved to the log.`,
+    ),
+  ), [run, store, english]);
+
+  const cancel = useCallback((request, reason) => run(
+    'decision',
+    request,
+    () => store.cancel(request.key, reason),
+    pick(english, 'أُلغي الطلب، وانتقل إلى السجلّ.', 'Cancelled; the request moved to the log.'),
   ), [run, store, english]);
 
   // The real page opens Messages on the support tab: onNavigate('messages', { tab: 'support', conversationId }).
@@ -515,7 +526,7 @@ export function useRequestActions({ store, notify, english }) {
   ), [openConversation, startConversation]);
 
   return {
-    busyKey, errorKey, changeStatus, accept, reject, close, advance, recordPayment, openConversation, startConversation, messages,
+    busyKey, errorKey, changeStatus, accept, reject, close, advance, deliver, cancel, openConversation, startConversation, messages,
   };
 }
 
