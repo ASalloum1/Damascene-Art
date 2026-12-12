@@ -5,10 +5,11 @@
 // the customer chose not to go on), each with an optional note; ported from bc84f058,
 // proposed by the prototype session and pending the owner's look. A native modal <dialog>,
 // like the review dialogs in the staff apps; it stays open with the error when the save fails.
-// SEAM(#260): nothing opens them yet; #260 supplies the accept, reject, close and payment saves.
+// «إلغاء الطلب» (cancel an accepted request before delivery, #260) has no prototype: it reuses
+// the ending dialog's note field, pending the owner's look. SEAM(#263): the payment save.
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { AlertTriangle, Archive, Ban, CheckCircle2, Wallet, X } from 'lucide-react';
+import { AlertTriangle, Archive, Ban, CheckCircle2, CircleSlash, Wallet, X } from 'lucide-react';
 import { collectedAmount, formatMoney, requestReference } from './requestsModel.js';
 import { budgetText } from './RequestParts.jsx';
 import p from './RequestParts.module.css';
@@ -54,6 +55,19 @@ const COPY = {
     choiceHint: ['انتهى الاستفسار، أو قرّر الزبون عدم المتابعة.', 'The inquiry ended, or the customer chose not to go on.'],
     hint: ['تُحفظ الملاحظة في السجلّ مع الطلب.', 'The note is kept with the request in the log.'],
   },
+  cancel: {
+    icon: CircleSlash,
+    title: ['إلغاء الطلب', 'Cancel the request'],
+    lead: [
+      'يتوقف تنفيذ الطلب ويخرج من اللوحة إلى السجلّ، ويراه الزبون «ملغي» في «طلباتي». يبقى السعر المتفق عليه مسجّلاً مع الطلب.',
+      'The request stops, leaves the board for the log, and the customer sees it as Cancelled in My orders. The agreed price stays recorded with it.',
+    ],
+    field: ['سبب الإلغاء (اختياري)', 'Reason (optional)'],
+    submit: ['تأكيد الإلغاء', 'Confirm cancelling'],
+    dismiss: ['تراجع', 'Keep it'],
+    tone: 'danger',
+    hint: ['يُحفظ السبب في السجلّ مع الطلب.', 'The reason is kept with the request in the log.'],
+  },
   payment: {
     icon: Wallet,
     title: ['تسجيل مبلغ محصّل', 'Record a collected amount'],
@@ -73,7 +87,7 @@ const parseAmount = (value) => {
 };
 
 /**
- * @param kind 'accept' | 'reject' | 'close' | 'payment', or null when the dialog is shut.
+ * @param kind 'accept' | 'reject' | 'close' | 'cancel' | 'payment', or null when the dialog is shut.
  *   'reject' and 'close' open the same dialog with that ending chosen.
  * @param actions from useRequestActions
  */
@@ -105,6 +119,8 @@ const ENDINGS = ['reject', 'close'];
 function DialogBody({ kind: openedAs, request, english, actions, onClose }) {
   const [kind, setKind] = useState(openedAs);
   const ending = ENDINGS.includes(kind);
+  // A note, not an amount: the two endings and cancelling.
+  const noted = ending || kind === 'cancel';
   const copy = COPY[kind];
   const t = ([ar, en]) => (english ? en : ar);
   const id = useId();
@@ -118,8 +134,9 @@ function DialogBody({ kind: openedAs, request, english, actions, onClose }) {
   async function submit(event) {
     event.preventDefault();
     let saved;
-    if (ending) {
-      saved = await (kind === 'close' ? actions.close : actions.reject)?.(request, value.trim());
+    if (noted) {
+      const save = { close: actions.close, reject: actions.reject, cancel: actions.cancel }[kind];
+      saved = await save?.(request, value.trim());
     } else {
       const amount = parseAmount(value);
       if (!value.trim() || !(amount > 0)) {
@@ -188,7 +205,7 @@ function DialogBody({ kind: openedAs, request, english, actions, onClose }) {
 
       <label className={s.field} htmlFor={`${id}-value`}>
         <span>{t(copy.field)}</span>
-        {ending ? (
+        {noted ? (
           <textarea id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} />
         ) : (
           <input
@@ -211,12 +228,12 @@ function DialogBody({ kind: openedAs, request, english, actions, onClose }) {
       {saveFailed && !busy ? (
         <p className={s.error} role="alert">
           <AlertTriangle size={14} aria-hidden="true" />
-          {t(['لم يُحفظ. تحقق من الاتصال ثم أعد المحاولة.', 'Not saved. Check the connection and try again.'])}
+          {actions.errorText}
         </p>
       ) : null}
 
       <footer className={s.foot}>
-        <button type="button" className={p.btn} data-tone="ghost" onClick={onClose}>{english ? 'Cancel' : 'إلغاء'}</button>
+        <button type="button" className={p.btn} data-tone="ghost" onClick={onClose}>{copy.dismiss ? t(copy.dismiss) : (english ? 'Cancel' : 'إلغاء')}</button>
         <button type="submit" className={p.btn} data-tone={copy.tone} disabled={busy}>
           {busy ? (english ? 'Saving...' : 'جارٍ الحفظ...') : t(copy.submit)}
         </button>

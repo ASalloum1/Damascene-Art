@@ -3,12 +3,12 @@
 // over the request board (variant C). It loads every request, opens the one in
 // `?request=` on its own page, and marks it read on opening.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PackagePlus } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import RequestsBoard from './RequestsBoard.jsx';
 import { scopeClass } from './RequestParts.jsx';
-import { attentionCount, fromApi } from './requestsModel.js';
+import { attentionCount, fromApi, isRefusedMove } from './requestsModel.js';
 import { SPECIAL_REQUESTS_REFRESH, SPECIAL_REQUESTS_UPDATED } from './events.js';
 import '../approvedRestockTheme.css';
 import s from './SpecialRequestsPage.module.css';
@@ -22,7 +22,8 @@ function announce(requests) {
  * @param selectedId the request in `?request=`, or null
  * @param onOpen `(id | null)` puts a request in the URL, or clears it
  * @param notify the host app's toast
- * @param handlers the saves the board can make (see useRequestActions); SEAM(#260, #262)
+ * @param handlers the saves the board can make (see useRequestActions). A stage save resolves to
+ *   `{ request }`, which replaces the request on the board; a refused move reloads the list.
  */
 export default function SpecialRequestsPage({ api, selectedId = null, onOpen, notify, handlers }) {
   const { preferences } = useAuthPreferences();
@@ -84,6 +85,26 @@ export default function SpecialRequestsPage({ api, selectedId = null, onOpen, no
       });
   }, [api, activeId, activeUnread, replaceRequest]);
 
+  // Every save that answers with the request replaces it on the board. A move the request's stage
+  // no longer allows (another tab moved it) reloads the list, so the stale button goes away.
+  const savingHandlers = useMemo(() => {
+    if (!handlers) return handlers;
+    const wrapped = {};
+    for (const [name, save] of Object.entries(handlers)) {
+      wrapped[name] = typeof save !== 'function' ? save : async (request, ...args) => {
+        try {
+          const data = await save(request, ...args);
+          if (data?.request) replaceRequest(request.id, data);
+          return data;
+        } catch (error) {
+          if (isRefusedMove(error)) reload();
+          throw error;
+        }
+      };
+    }
+    return wrapped;
+  }, [handlers, replaceRequest, reload]);
+
   const markUnread = useCallback(async (request) => {
     try {
       replaceRequest(request.id, await api.setRead(request.id, false), { unread: true });
@@ -119,7 +140,7 @@ export default function SpecialRequestsPage({ api, selectedId = null, onOpen, no
         onMarkUnread={markUnread}
         english={english}
         notify={notify}
-        handlers={handlers}
+        handlers={savingHandlers}
       />
     </div>
   );

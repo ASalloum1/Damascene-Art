@@ -34,7 +34,8 @@ export const STATUS_META = {
   completed: { ar: 'تم التسليم', en: 'Delivered' },
   rejected: { ar: 'مرفوض', en: 'Rejected' },
   closed: { ar: 'مغلق', en: 'Closed' },
-  cancelled: { ar: 'ملغى', en: 'Cancelled' },
+  // «ملغي», as online orders say it (spec #245, assumption 1).
+  cancelled: { ar: 'ملغي', en: 'Cancelled' },
   execution: { ar: 'قيد التنفيذ', en: 'Being executed' },
 };
 
@@ -67,8 +68,49 @@ export function nextExecutionStatus(status) {
   return index >= 0 && index < EXECUTION_STATUSES.length - 1 ? EXECUTION_STATUSES[index + 1] : null;
 }
 
-// SEAM(#260): collected amounts arrive with the accept and execution steps; none are stored yet.
+// SEAM(#263): collected amounts are recorded at «تم التسليم»; none are stored yet.
 export const collectedAmount = (request) => (request.payments ?? []).reduce((sum, payment) => sum + payment.amount, 0);
+
+// A move the request's current stage no longer allows (409 from the server, #260), keyed by its
+// `code`. The board shows this text, never the server's message, and reloads the request.
+const REFUSED_MOVES = {
+  request_decided: {
+    ar: 'اتُّخذ قرار في هذا الطلب من مكان آخر. تعرض الصفحة الآن حالته الحالية.',
+    en: 'This request was already decided elsewhere. The page now shows its current state.',
+  },
+  request_not_in_execution: {
+    ar: 'لم يعد هذا الطلب قيد التنفيذ. تعرض الصفحة الآن حالته الحالية.',
+    en: 'This request is no longer being executed. The page now shows its current state.',
+  },
+  stage_skipped: {
+    ar: 'تغيّرت مرحلة هذا الطلب في مكان آخر، ولا يمكن تخطّي مرحلة. تعرض الصفحة الآن مرحلته الحالية.',
+    en: 'This request’s stage changed elsewhere, and a stage cannot be skipped. The page now shows its current stage.',
+  },
+};
+
+const SAVE_ERRORS = {
+  price: {
+    ar: 'لم يُقبل السعر: أدخل رقماً أكبر من صفر، بخانتين عشريتين على الأكثر.',
+    en: 'The price was not accepted: enter a number above zero, with at most two decimals.',
+  },
+  invalid: { ar: 'لم يُقبل ما أدخلته. راجعه ثم أعد المحاولة.', en: 'What you entered was not accepted. Check it and try again.' },
+  forbidden: { ar: 'لا تملك صلاحية تغيير هذا الطلب.', en: 'You do not have permission to change this request.' },
+  missing: { ar: 'لم يعد هذا الطلب موجوداً.', en: 'This request no longer exists.' },
+  connection: { ar: 'لم يُحفظ التغيير. تحقق من الاتصال ثم أعد المحاولة.', en: 'The change was not saved. Check the connection and try again.' },
+};
+
+/** A refused move: the request changed elsewhere, so the page reloads it. */
+export const isRefusedMove = (error) => error?.status === 409 && Boolean(REFUSED_MOVES[error?.body?.code]);
+
+/** The board's own text for a failed save, by the server's status and `code`. */
+export function saveErrorText(error, english) {
+  const lang = english ? 'en' : 'ar';
+  if (isRefusedMove(error)) return REFUSED_MOVES[error.body.code][lang];
+  if (error?.status === 422) return (error.body?.errors?.price ? SAVE_ERRORS.price : SAVE_ERRORS.invalid)[lang];
+  if (error?.status === 403) return SAVE_ERRORS.forbidden[lang];
+  if (error?.status === 404) return SAVE_ERRORS.missing[lang];
+  return SAVE_ERRORS.connection[lang];
+}
 
 /** «طلب مخصص #12»: both types share one table, so the id alone is unique. */
 export const requestReference = (request, english) => `${typeLabel(request.type, english)} #${request.id}`;
@@ -85,7 +127,7 @@ export const totalQuantity = (items) => items.reduce((sum, item) => sum + (Numbe
 
 /**
  * The admin API's request (`GET /api/admin/special-requests`) in the board's shape.
- * `payments` and `support_conversation` stay empty until #260 and #262 add them.
+ * `payments` stays empty until #263 adds them; `support_conversation` is #262's.
  */
 export function fromApi(request) {
   return {
@@ -97,6 +139,7 @@ export function fromApi(request) {
     unread: Boolean(request.unread),
     customer: request.customer ?? { name: '', email: null, phone: null },
     payments: request.payments ?? [],
+    cancellation: request.cancellation ?? null,
     support_conversation: request.support_conversation ?? null,
   };
 }

@@ -12,13 +12,14 @@
 // Opening a card replaces the board with the request's own page. Phones show one
 // column at a time.
 //
-// Seams: a button whose action has no handler renders disabled (see useRequestActions).
-// SEAM(#260) the stage step, accept, reject, the execution steps and collected amounts.
-// SEAM(#262) «الرسائل». SEAM(#259) the type filter counts wholesale requests once they exist.
+// A button whose action has no handler renders disabled (see useRequestActions). #260 wires
+// the stage step, accept, reject, close, the execution steps and «إلغاء الطلب»; the last is not
+// in the prototype (one button in the stage panel of an accepted request, pending the owner's look).
+// SEAM(#263) collected amounts. SEAM(#262) «الرسائل». SEAM(#259) the type filter counts wholesale requests.
 
 import { useMemo, useState } from 'react';
 import {
-  Archive, ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, Circle, Mail, MessagesSquare, Wallet,
+  Archive, ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, Circle, CircleSlash, Mail, MessagesSquare, Wallet,
 } from 'lucide-react';
 import {
   ContactBlock, CustomerSees, DeliveryFlag, ListState, MoneySummary, NoMatches, ReplyNote, RequestFacts, RequestItems,
@@ -195,7 +196,7 @@ function RequestCard({ request, english, actions, onDialog, onOpen }) {
   const quantity = totalQuantity(request.items);
   const paidInFull = executing && collectedAmount(request) >= (request.decision?.price ?? 0);
   const t = (ar, en) => (english ? en : ar);
-  // SEAM(#260): the stage step, the execution step, accept, reject and collected amounts.
+  // SEAM(#263): collected amounts.
   const moveAction = executing ? actions.advance : actions.changeStatus;
   const canDecide = Boolean(actions.accept);
 
@@ -276,7 +277,7 @@ function RequestCard({ request, english, actions, onDialog, onOpen }) {
           )}
         </div>
       </div>
-      {failed ? <p className={s.cardError} role="alert">{t('لم يُحفظ. أعد المحاولة.', 'Not saved. Try again.')}</p> : null}
+      {failed ? <p className={s.cardError} role="alert">{actions.errorText}</p> : null}
     </article>
   );
 }
@@ -325,7 +326,6 @@ function DecisionPanel({ request, english, actions, onDialog }) {
           )}
         </p>
         <div className={s.decisionButtons}>
-          {/* SEAM(#260): accept, reject and close. */}
           <button type="button" className={p.btn} data-tone="primary" disabled={!actions.accept} onClick={() => onDialog('accept', request)}>
             <Check size={15} aria-hidden="true" />
             {t('قبول الطلب', 'Accept')}
@@ -342,14 +342,34 @@ function DecisionPanel({ request, english, actions, onDialog }) {
       </>
     );
   } else if (decision.kind === 'accepted') {
+    const { cancellation } = request;
     body = (
-      <p className={s.decisionDone} data-kind="accepted">
-        <CheckCircle2 size={16} aria-hidden="true" />
-        {t(
-          `قُبل في ${formatDate(decision.at, false, true)} بسعر ${formatMoney(decision.price, false)}.`,
-          `Accepted on ${formatDate(decision.at, true, true)} at ${formatMoney(decision.price, true)}.`,
-        )}
-      </p>
+      <>
+        <p className={s.decisionDone} data-kind="accepted">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          {t(
+            `قُبل في ${formatDate(decision.at, false, true)} بسعر ${formatMoney(decision.price, false)}.`,
+            `Accepted on ${formatDate(decision.at, true, true)} at ${formatMoney(decision.price, true)}.`,
+          )}
+        </p>
+        {/* «ملغي» (#260): stopped after acceptance; the agreed price stays above. */}
+        {request.status === 'cancelled' ? (
+          <div className={s.decisionDone} data-kind="cancelled">
+            <CircleSlash size={16} aria-hidden="true" />
+            <span>
+              {cancellation?.at
+                ? t(`أُلغي في ${formatDate(cancellation.at, false, true)}.`, `Cancelled on ${formatDate(cancellation.at, true, true)}.`)
+                : t('أُلغي.', 'Cancelled.')}
+              {cancellation?.reason ? (
+                <span className={s.decisionReason}>
+                  {t('السبب: ', 'Reason: ')}
+                  <bdi>{cancellation.reason}</bdi>
+                </span>
+              ) : null}
+            </span>
+          </div>
+        ) : null}
+      </>
     );
   } else {
     const closed = decision.kind === 'closed';
@@ -387,7 +407,7 @@ function DecisionPanel({ request, english, actions, onDialog }) {
 
 /**
  * One request on its own page. The board and the log both open it.
- * @param onDialog `(kind, request)` opens the accept, reject, close or payment dialog
+ * @param onDialog `(kind, request)` opens the accept, reject, close, cancel or payment dialog
  * @param onMarkUnread omitted where unread does not apply (the log)
  */
 export function RequestPage({ request, english, actions, onDialog, onBack, backLabel, onMarkUnread }) {
@@ -441,7 +461,7 @@ export function RequestPage({ request, english, actions, onDialog, onBack, backL
         <aside className={s.aside}>
           <section className={s.panel} aria-labelledby="c-stage">
             <h3 id="c-stage" className={s.panelTitle}>{t('المرحلة', 'Stage')}</h3>
-            {request.status === 'rejected' || request.status === 'closed' ? (
+            {['rejected', 'closed', 'cancelled'].includes(request.status) ? (
               <p className={s.pageRef}><StatusPill status={request.status} english={english} /></p>
             ) : (
               <StageTrack request={request} english={english} />
@@ -453,7 +473,13 @@ export function RequestPage({ request, english, actions, onDialog, onBack, backL
               </button>
             ) : null}
             {nextExecution && actions.errorKey === request.key ? (
-              <p className={s.cardError} role="alert">{t('لم يُحفظ. أعد المحاولة.', 'Not saved. Try again.')}</p>
+              <p className={s.cardError} role="alert">{actions.errorText}</p>
+            ) : null}
+            {nextExecution ? (
+              <button type="button" className={p.btn} data-tone="danger-soft" disabled={pending || !actions.cancel} onClick={() => onDialog('cancel', request)}>
+                <CircleSlash size={15} aria-hidden="true" />
+                {t('إلغاء الطلب', 'Cancel the request')}
+              </button>
             ) : null}
           </section>
           <DecisionPanel request={request} english={english} actions={actions} onDialog={onDialog} />

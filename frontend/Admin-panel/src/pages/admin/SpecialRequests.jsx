@@ -1,14 +1,25 @@
 // The admin's custom and wholesale requests (spec #245): the shared board over the admin API.
 // `?request=<id>` opens one request; a notification link carries it.
-// SEAM(#260): stage changes, accept, reject and the execution steps pass `handlers`.
+// `HANDLERS` saves the stage changes, the decision, the execution steps and cancel (#260).
+// SEAM(#263): `recordPayment` and the collected amount at «تم التسليم».
 // SEAM(#262): the site messages pass `openConversation` / `startConversation`.
 import { useCallback } from 'react';
 import { useToast } from '../../components/ui/Toast.jsx';
-import { fetchSpecialRequests, setSpecialRequestRead } from '../../api/adminApi.js';
+import {
+  acceptSpecialRequest, advanceSpecialRequest, cancelSpecialRequest, closeSpecialRequest, fetchSpecialRequests,
+  rejectSpecialRequest, setSpecialRequestRead, setSpecialRequestStatus,
+} from '../../api/adminApi.js';
 import SpecialRequestsPage from '../../../../shared/specialRequests/SpecialRequestsPage.jsx';
 
 const API = { list: fetchSpecialRequests, setRead: setSpecialRequestRead };
-const NO_HANDLERS = {};
+const HANDLERS = {
+  setStatus: (request, status) => setSpecialRequestStatus(request.id, status),
+  accept: (request, price) => acceptSpecialRequest(request.id, price),
+  reject: (request, reason) => rejectSpecialRequest(request.id, reason),
+  close: (request, note) => closeSpecialRequest(request.id, note),
+  advance: (request, next) => advanceSpecialRequest(request.id, next),
+  cancel: (request, reason) => cancelSpecialRequest(request.id, reason),
+};
 
 const positiveId = (value) => {
   const id = Number(value);
@@ -28,7 +39,7 @@ export default function SpecialRequests({ onNavigate, navigationOptions }) {
       selectedId={selectedId}
       onOpen={onOpen}
       notify={showToast}
-      handlers={NO_HANDLERS}
+      handlers={HANDLERS}
     />
   );
 }

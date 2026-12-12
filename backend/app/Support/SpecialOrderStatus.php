@@ -18,7 +18,7 @@ final class SpecialOrderStatus
     /**
      * Ends other than delivery. «مغلق» (closed): the inquiry ended, or the customer chose
      * not to continue, before acceptance. «مرفوض» (rejected): the store declined the order.
-     * «ملغى» (cancelled): an accepted order stopped.
+     * «ملغي» (cancelled): an accepted order stopped.
      */
     public const ENDED = ['closed', 'rejected', 'cancelled'];
 
@@ -36,6 +36,24 @@ final class SpecialOrderStatus
             in_array($status, self::all(), true) => $status,
             $status === 'مغلق' => 'closed',
             default => 'new',
+        };
+    }
+
+    public static function isOpen(?string $status): bool
+    {
+        return in_array(self::normalize($status), self::OPEN, true);
+    }
+
+    /**
+     * The one execution step after this stage: «قيد التجهيز» → «تم الشحن» → «تم التسليم».
+     * Null when the request is not being executed (open, delivered, or ended).
+     */
+    public static function nextExecutionStep(?string $status): ?string
+    {
+        return match (self::normalize($status)) {
+            'processing' => 'shipped',
+            'shipped' => 'completed',
+            default => null,
         };
     }
 

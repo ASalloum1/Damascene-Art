@@ -75,6 +75,45 @@ Who may use a **Coupon**: every customer (عام) or one named customer (خاص)
 A **Coupon** whose audience is one named customer. Nobody else can use its code. The interface calls it كوبون VIP or خاص.
 _Avoid_: Special coupon
 
+## Custom and wholesale requests
+
+**Custom order**
+
+A signed-in customer's request for **Products** made to their wishes: catalog products or ones they describe under «أخرى», with quantities, an approximate budget and an optional reference photo. The interface calls it طلب مخصص.
+_Avoid_: Special order, طلب خاص
+
+**Wholesale request**
+
+A signed-in customer's request for quantities of **Products** for an organization or company, with the organization's and delivery details. The interface calls it طلب جملة.
+_Avoid_: Bulk order
+
+**Follow-up stage**
+
+Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a quote)، بانتظار موافقة الزبون على السعر (the quote was sent). The customer sees every follow-up stage as بانتظار الموافقة.
+
+**Agreed price**
+
+The price in US dollars the admin and the customer settled on for a **Custom order** or **Wholesale request**. The admin cannot accept a request without one.
+_Avoid_: Budget (the customer's approximate figure when sending)
+
+**Accepted request**
+
+A **Custom order** or **Wholesale request** the admin accepted at its **Agreed price**. It stays that request, never a **Cart**, and the admin takes it through the execution stages قيد التجهيز، تم الشحن، تم التسليم, one at a time. It has no **Customer return** after delivery.
+
+**Rejected request**
+
+A **Custom order** or **Wholesale request** the store declined to make, with an optional reason. The interface calls it مرفوض.
+
+**Closed request**
+
+A **Custom order** or **Wholesale request** that ended before acceptance because the inquiry ran its course or the customer chose not to go on, with an optional note. The interface calls it مغلق.
+_Avoid_: Rejected request (the store did not decline it)
+
+**Cancelled request**
+
+An **Accepted request** the admin stopped before delivery. It keeps its **Agreed price**. The interface calls it ملغي.
+_Avoid_: **Cancellation** (an online order's reversal by the online manager)
+
 ## Reviews
 
 **Product review**

@@ -37,6 +37,9 @@ class SpecialOrder extends Model
         'decided_at',
         'decided_by',
         'decision_reason',
+        'cancelled_at',
+        'cancelled_by',
+        'cancellation_reason',
     ];
 
     protected $attributes = [
@@ -46,6 +49,7 @@ class SpecialOrder extends Model
     protected $casts = [
         'is_read' => 'boolean',
         'decided_at' => 'datetime',
+        'cancelled_at' => 'datetime',
     ];
 
     public function customer(): BelongsTo
@@ -66,5 +70,10 @@ class SpecialOrder extends Model
     public function decidedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
     }
 }
