@@ -1,5 +1,5 @@
 // PROTOTYPE ONLY (#252): serves this branch with seeded data so the owner can compare the
-// visual search, chatbot and scene editor variants. `npm run prototype:252` from frontend/customer-guest.
+// visual search, chatbot and scene editor designs the owner chose. `npm run prototype:252` from frontend/customer-guest.
 //
 // It runs the E2E stack (scripts/e2e-stack.js: Laravel on a fresh SQLite database, Reverb,
 // the AI stand-ins and Vite) on a free port, or on PORT when given, with a new database
@@ -62,19 +62,20 @@ async function waitForApp() {
 }
 
 if (await waitForApp()) {
-  const lines = ['A', 'B', 'C'].flatMap((variant) => [
-    `  Visual search  ${variant}  ${base}/visual-search?variant=${variant}`,
-    `  Chatbot        ${variant}  ${base}/?variant=${variant}&chat=open`,
-    `  Scene editor   ${variant}  ${base}/scene-editor?variant=${variant}`,
-  ]);
+  const lines = [
+    `  Visual search  ${base}/visual-search`,
+    `  Chatbot        ${base}/?chat=open`,
+    `  Scene editor   ${base}/scene-editor`,
+  ];
   console.log([
     '',
     '[prototype-252] ready. The scene editor needs a customer: sign in as customer1@example.com',
     '[prototype-252] (password in backend/database/seeders/UserRoleSeeder.php); it has 4 saved generations.',
     '[prototype-252] Visual search matches only catalog photos, e.g. tests/fixtures/reference.png; other photos find no match,',
     '[prototype-252] and tests/fixtures/visual-search-unavailable.png answers 503. Chat: "[markdown]" gives a formatted reply,',
-    '[prototype-252] "[provider-down]" fails (three times shows the unavailable bar). A scene prompt with "[slow]" takes 3 s.',
-    '[prototype-252] The black bar at the bottom switches variant, language, appearance and (B, C) a forced state.',
+    '[prototype-252] "[provider-down]" fails (the third failure shows the unavailable toast) and "[slow]" answers after 11 s.',
+    '[prototype-252] A scene prompt with "[slow]" takes 3 s. ?state=loading|slow|empty|unavailable|limit|error forces a state',
+    '[prototype-252] on visual search and the scene editor; language and appearance follow the site settings.',
     ...lines,
     `[prototype-252] database: ${databasePath}`,
     '[prototype-252] Ctrl+C stops the stack.',
