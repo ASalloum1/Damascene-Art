@@ -80,15 +80,22 @@ class SpecialRequestController extends Controller
             'Unable to retrieve the special request right now.', 'Special request show failed.');
     }
 
-    /** `{read: bool}`: opening a request reads it; «تحديد كغير مقروء» unreads it. */
+    /**
+     * `{read: bool}`: opening a request reads it; «تحديد كغير مقروء» unreads it.
+     * Opening a new request also moves it to «قيد المعالجة» (SpecialRequestStageService::open).
+     */
     public function markRead(Request $request, SpecialOrder $specialOrder): JsonResponse
     {
         $data = $request->validate(['read' => ['required', 'boolean']]);
 
         return $this->handleRequestFailure(function () use ($request, $specialOrder, $data): JsonResponse {
-            $specialOrder->forceFill(['is_read' => (bool) $data['read']])->save();
+            if (! $data['read']) {
+                $specialOrder->forceFill(['is_read' => false])->save();
 
-            return $this->respondWith($request, $specialOrder);
+                return $this->respondWith($request, $specialOrder);
+            }
+
+            return $this->respondWith($request, $this->stages->open($specialOrder));
         }, 'Unable to update the special request right now.', 'Special request read update failed.');
     }
 
