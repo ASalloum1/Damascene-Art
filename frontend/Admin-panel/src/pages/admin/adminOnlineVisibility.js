@@ -1,6 +1,8 @@
 // Stores manager's online-visibility rows and actions (#59 comment 7133954258), shared by the catalog and inventory.
 import { useState } from 'react';
+import { useToast } from '../../components/ui/Toast.jsx';
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import {
   describeApiError,
   updateOnlineSourceOrder,
@@ -9,13 +11,13 @@ import {
   updateProductOnlineVisibility,
 } from '../../api/adminApi.js';
 
-export const sourceName = (source, english) => (source.kind === 'warehouse' ? (english ? 'Central Warehouse' : 'المستودع المركزي') : source.name);
+export const sourceName = (source, english) => (source.kind === 'warehouse' && !english ? 'المستودع المركزي' : storeDisplayName(source, english));
 
 /** Catalog rows with every location's stock and the product's online-visibility state. */
 export function adminCatalogRows(products, stock, online) {
   const visibility = new Map((online?.products ?? []).map((product) => [product.id, product]));
   return products.map((product) => {
-    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: site.name, quantity: site.quantity }));
+    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: storeDisplayName(site, true), quantity: site.quantity }));
     return {
       ...product,
       categoryName: product.category?.name ?? '',
@@ -28,19 +30,19 @@ export function adminCatalogRows(products, stock, online) {
   });
 }
 
+/** A failed change is an operation error: it shows as the app's toast (#243, owner decisions 17.3 and Q52). */
 export function useAdminOnlineVisibility({ english, reload }) {
+  const { showToast } = useToast();
   const [busyKey, setBusyKey] = useState('');
-  const [error, setError] = useState('');
 
   async function run(key, call, failure) {
     setBusyKey(key);
-    setError('');
     try {
       await call();
       reload();
     } catch (runError) {
       console.error('useAdminOnlineVisibility.run: visibility update failed', { key, status: runError?.status });
-      setError(describeApiError(runError, failure));
+      showToast({ message: describeApiError(runError, failure), type: 'error' });
     } finally {
       setBusyKey('');
     }
@@ -48,8 +50,6 @@ export function useAdminOnlineVisibility({ english, reload }) {
 
   return {
     busyKey,
-    error,
-    clearError: () => setError(''),
     run,
     toggleStore: (source) => run(`source-${source.store_id}`, () => updateOnlineSourceStatus(source.store_id, !source.enabled), english ? 'The store could not be updated.' : 'تعذّر تحديث المتجر.'),
     toggleProduct: (product) => run(`product-${product.id}`, () => updateProductOnlineVisibility(product.id, !product.onlineVisible), english ? 'The product could not be updated.' : 'تعذّر تحديث ظهور المنتج.'),

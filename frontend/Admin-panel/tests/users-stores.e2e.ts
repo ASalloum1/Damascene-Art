@@ -186,10 +186,41 @@ test('an admin clears a store phone, then a manager phone and store, and both st
   await userDialog.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
-  // The store lost its manager; disable it so later tests see only the seeded active locations.
+  // The store lost its manager.
   await app.open('/stores');
   await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
   await expect(storeCard).toContainText('المدير: —');
+
+  // Owner decision 16.10: the store waits without a manager until one is assigned from the users page,
+  // and that assignment works: a new store manager created there with this store.
+  const nextEmail = `e2e-next-manager-${stamp}@example.com`;
+  await app.open('/users');
+  await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('button', 'إضافة مستخدم جديد').tap();
+  const nextDialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
+  await nextDialog.getByLabel('الاسم الأول').fill('Next');
+  await nextDialog.getByLabel('اسم العائلة').fill(`Manager ${stamp}`);
+  await nextDialog.getByLabel('البريد الإلكتروني').fill(nextEmail);
+  await nextDialog.getByLabel('كلمة المرور').fill('password123');
+  await nextDialog.getByLabel('تأكيد كلمة المرور').fill('password123');
+  await nextDialog.getByLabel('الدور').selectOption('مدير متجر');
+  await nextDialog.getByLabel('المتجر').selectOption(storeName);
+  const [created] = await Promise.all([
+    browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/),
+    nextDialog.getByRole('button', 'إنشاء المستخدم').tap(),
+  ]);
+  expect(created.status).toBe(201);
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+
+  await app.open('/users');
+  const nextRow = main.getByRole('row').filter({ hasText: nextEmail });
+  await expect(nextRow).toContainText(storeName, { timeout: 10_000 });
+  await expect(userRow).not.toContainText(storeName);
+  await app.open('/stores');
+  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard).toContainText(`المدير: Next Manager ${stamp}`);
+
+  // Disable the store so later tests see only the seeded active locations.
   await storeCard.getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعطيل المتجر').tap();
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();

@@ -15,7 +15,6 @@ import styles from './ConfirmModal.module.css';
  * @param {string} [cancelLabel='إلغاء']
  * @param {boolean} [danger=true] — confirm button is red
  * @param {boolean} [loading=false]
- * @param {string} [error] — why the action failed, shown inside the dialog
  */
 export default function ConfirmModal({
   isOpen,
@@ -27,7 +26,6 @@ export default function ConfirmModal({
   cancelLabel = 'إلغاء',
   danger = true,
   loading = false,
-  error = '',
 }) {
   return (
     <Modal
@@ -55,7 +53,6 @@ export default function ConfirmModal({
           <AlertTriangle size={28} strokeWidth={1.8} />
         </div>
         <p className={styles.message}>{message}</p>
-        {error ? <p className={styles.error} role="alert">{error}</p> : null}
       </div>
     </Modal>
   );

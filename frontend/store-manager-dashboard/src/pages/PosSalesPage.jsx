@@ -55,7 +55,6 @@ function ReviewDialog({
   subtotal,
   total,
   isConfirming,
-  error,
   onConfirm,
   english,
   theme,
@@ -136,7 +135,6 @@ function ReviewDialog({
             <strong>{displayCurrency(total)}</strong>
           </div>
         </section>
-        {error ? <p className={styles.errorMessage} role="alert">{error}</p> : null}
       </div>
     </Modal>
   );
@@ -233,7 +231,6 @@ export default function PosSalesPage({ onNavigate }) {
   const [manualTotal, setManualTotal] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
-  const [confirmationError, setConfirmationError] = useState('');
   const [sale, setSale] = useState(null);
   const [currentConfirmationKey, setCurrentConfirmationKey] = useState(confirmationKey);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -493,7 +490,6 @@ export default function PosSalesPage({ onNavigate }) {
   async function confirmSale() {
     if (!cart.length || isConfirming) return;
     setIsConfirming(true);
-    setConfirmationError('');
 
     const payload = {
       tab_id: tabIdRef.current,
@@ -518,7 +514,8 @@ export default function PosSalesPage({ onNavigate }) {
         : error?.status === 422
           ? (english ? 'Check the entered prices and quantities, then try again.' : 'تحقق من الأسعار والكمية المدخلة ثم حاول مرة أخرى.')
           : (english ? 'Could not confirm the sale. Try again.' : 'تعذّر تثبيت البيع، حاول مرة أخرى.');
-      setConfirmationError(message);
+      // A refused sale is an operation error: the app's toast; the review stays open (#243, 17.3 and Q52).
+      showToast({ message, type: 'error' });
     } finally {
       setIsConfirming(false);
     }
@@ -538,7 +535,6 @@ export default function PosSalesPage({ onNavigate }) {
     setSearch('');
     setManualTotal('');
     setReviewOpen(false);
-    setConfirmationError('');
     setCurrentConfirmationKey(confirmationKey());
   }
 
@@ -546,7 +542,6 @@ export default function PosSalesPage({ onNavigate }) {
     try {
       await enqueueDraft(() => request('posReview', { tab_id: tabIdRef.current, revision: revisionRef.current }));
       setDraftReady(false);
-      setConfirmationError('');
       setReviewOpen(true);
     } catch (error) {
       console.error('PosSalesPage.openReview: failed', { status: error?.status });
@@ -562,7 +557,7 @@ export default function PosSalesPage({ onNavigate }) {
       setReviewOpen(false);
     } catch (error) {
       console.error('PosSalesPage.closeReview: failed', { status: error?.status });
-      setConfirmationError(english ? 'Could not return to editing. Try again.' : 'تعذّر العودة إلى تعديل الفاتورة، أعد المحاولة.');
+      showToast({ message: english ? 'Could not return to editing. Try again.' : 'تعذّر العودة إلى تعديل الفاتورة، أعد المحاولة.', type: 'error' });
     }
   }
 
@@ -730,7 +725,6 @@ export default function PosSalesPage({ onNavigate }) {
         subtotal={subtotal}
         total={total}
         isConfirming={isConfirming}
-        error={confirmationError}
         onConfirm={confirmSale}
         english={english}
         theme={preferences.theme}

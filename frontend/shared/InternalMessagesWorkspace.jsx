@@ -182,6 +182,7 @@ export default function InternalMessagesWorkspace({
   onTotalUnreadChange,
   onNavigate,
   onTabChange,
+  notify,
 }) {
   const {
     ArrowLeft,
@@ -197,6 +198,9 @@ export default function InternalMessagesWorkspace({
   } = icons;
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  // A failed start or send is an operation error: the app's toast through `notify` (#243, owner decisions
+  // 17.3 and Q52). Load failures keep the banner with its retry.
+  const reportFailure = (message) => (notify ? notify({ message, type: 'error' }) : setError(message));
   const showSupportTab = currentUserRole === 'admin' || currentUserRole === 'online-manager';
 
   const [activeTab, setActiveTab] = useState(() => (
@@ -575,7 +579,7 @@ export default function InternalMessagesWorkspace({
       setSelectedId(conv.id);
       setError(null);
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to start conversation.' : 'تعذّر بدء المحادثة.'));
+      reportFailure(err?.message || (english ? 'Unable to start conversation.' : 'تعذّر بدء المحادثة.'));
     }
   }
 
@@ -607,7 +611,7 @@ export default function InternalMessagesWorkspace({
       setImageFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
+      reportFailure(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
     } finally {
       setSending(false);
     }
@@ -743,6 +747,7 @@ export default function InternalMessagesWorkspace({
           currentUserRole={currentUserRole}
           broadcastChannelKey={broadcastChannelKey}
           english={english}
+          notify={notify}
           initialConversationId={initialSupportConvId}
           navNonce={navNonce}
           useEcho={useEcho}
@@ -776,6 +781,7 @@ export default function InternalMessagesWorkspace({
               broadcastChannelKey={broadcastChannelKey}
               useEcho={useEcho}
               english={english}
+              notify={notify}
               icons={icons}
               onNavigate={onNavigate}
             />

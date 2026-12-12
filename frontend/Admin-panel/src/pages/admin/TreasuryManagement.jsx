@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -206,13 +207,16 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
       {successMessage ? <p className={styles.success} role="status">{successMessage}</p> : null}
       {loadState === 'loading' ? <p className={styles.loading} role="status">{english ? 'Loading treasury balances…' : 'جارٍ تحميل أرصدة الخزائن…'}</p> : null}
       {loadState === 'error' ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{copy.noCount}<button type="button" onClick={refresh}>{copy.retry}</button></p> : null}
-      {statement.status === 'error' ? <p className={styles.error} role="alert">
-        <AlertTriangle size={18} aria-hidden="true" />
-        {english
-          ? `The statement of ${siteById(statement.siteId)?.store.name ?? 'the store'} could not be loaded.`
-          : `تعذّر تحميل كشف ${siteById(statement.siteId)?.store.name ?? 'المتجر'}.`}
-        <button type="button" onClick={() => openStatement(statement.siteId)}>{copy.retry}</button>
-      </p> : null}
+      {/* A load failure stays in place as a card like the page's others, with a retry (owner decisions 17.3, Q52). */}
+      {statement.status === 'error' ? <section className={styles.loadFailure} role="alert">
+        <AlertTriangle size={20} className={styles.loadFailureIcon} aria-hidden="true" />
+        <p>
+          {english
+            ? `The statement of ${storeDisplayName(siteById(statement.siteId)?.store, true) || 'the store'} could not be loaded.`
+            : `تعذّر تحميل كشف ${siteById(statement.siteId)?.store.name ?? 'المتجر'}.`}
+        </p>
+        <Button size="sm" variant="outline" icon={RefreshCw} onClick={() => openStatement(statement.siteId)}>{copy.retry}</Button>
+      </section> : null}
 
       {loadState === 'ready' && tab === 'sites' ? <section id="treasury-sites-panel" role="tabpanel" aria-labelledby="treasury-sites-tab" className={styles.tableSection}>
         <h2>{copy.sitesTab(sites.length)}</h2>
@@ -220,7 +224,7 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
           <table className={styles.table}>
             <thead><tr><th scope="col">{copy.store}</th><th scope="col">{copy.cashKind}</th><th scope="col">{copy.balance}</th><th scope="col">{correctionCopy.countColumn}</th><th scope="col">{copy.action}</th></tr></thead>
             <tbody>{sites.map((site) => <tr key={site.store.id} data-testid={`treasury-site-${site.store.id}`}>
-              <th scope="row">{site.store.name}</th>
+              <th scope="row">{storeDisplayName(site.store, english)}</th>
               <td>{site.store.cash_type === 'cod' ? copy.onlineCash : copy.branchCash}</td>
               <td className={styles.number}>{money(site.balance, currency)}</td>
               <td><CountStatusPill site={site} copy={correctionCopy} currency={currency} /></td>
@@ -244,7 +248,7 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
               <th scope="row"><bdi>{movement.reference}</bdi></th>
               <td>{ledgerLabel(movement)}
                 {movement.reversed_by ? <> <span className={`${styles.pill} ${styles.pillNeutral}`}>{correctionCopy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span></> : null}</td>
-              <td>{movement.store?.name || movement.source_store?.name || '—'}</td>
+              <td>{storeDisplayName(movement.store ?? movement.source_store, english) || '—'}</td>
               <td className={styles.number}>{money(movement.signed_amount ?? movement.amount, currency)}</td>
               <td className={styles.number}>{money(movement.balance_after ?? movement.management_balance_after, currency)}</td>
               <td>{movement.recorded_by || movement.withdrawn_by || '—'}</td>

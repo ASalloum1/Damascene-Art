@@ -38,6 +38,8 @@ import { adminCatalogRows, sourceName, useAdminOnlineVisibility } from './adminO
 import DirectAddStock from './DirectAddStock.jsx';
 import styles from './ProductRequestsManagement.module.css';
 
+// The delete refusals are two sentences each; the default 4 s toast is too short to read them.
+const DELETE_REFUSAL_TOAST_MS = 8000;
 const QR_CLASSES = { cluster: qrStyles.qrRowActions, button: qrStyles.quickQrIconBtn, active: qrStyles.quickQrIconBtnActive };
 const UI = { ActionMenu, Badge, DataTable, FilterBar };
 
@@ -155,7 +157,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
   // An edit chosen in the inventory tab's details window opens here.
   const [editId, setEditId] = useState(() => (productAction?.action === 'edit' ? productAction.id : null));
   const [deleteId, setDeleteId] = useState(null);
-  const [deleteState, setDeleteState] = useState({ busy: false, error: '' });
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [selectedQrIds, setSelectedQrIds] = useState([]);
   const [qrReviewOpen, setQrReviewOpen] = useState(false);
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
@@ -210,24 +212,26 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
   const deleting = rows.find((product) => product.id === deleteId) ?? null;
 
   function closeDelete() {
-    if (deleteState.busy) return;
+    if (deleteBusy) return;
     setDeleteId(null);
-    setDeleteState({ busy: false, error: '' });
   }
 
-  // «حُذف» only after the server deleted the card; a refusal stays in the window with its reason (#243).
+  // «حُذف» only after the server deleted the card (#243). A refusal is an operation error: the window closes and
+  // the app's toast gives the reason (owner decisions 17.3 and Q52), long enough to read the two refusals.
   async function confirmDelete() {
     const product = deleting;
     if (!product) return;
-    setDeleteState({ busy: true, error: '' });
+    setDeleteBusy(true);
     try {
       await deleteProduct(product.id);
     } catch (error) {
       console.error('AdminCatalog.confirmDelete: product delete refused', { productId: product.id, status: error?.status });
-      setDeleteState({ busy: false, error: deleteFailureMessage(error, english) });
+      setDeleteId(null);
+      showToast({ message: deleteFailureMessage(error, english), type: 'error', duration: DELETE_REFUSAL_TOAST_MS });
       return;
+    } finally {
+      setDeleteBusy(false);
     }
-    setDeleteState({ busy: false, error: '' });
     setDeleteId(null);
     showToast({ message: english ? `${product.name} was deleted.` : `حُذف ${product.name}`, type: 'success' });
     reload();
@@ -244,8 +248,6 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
       </HubActions>
 
       {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Products could not be loaded.' : 'تعذّر تحميل المنتجات')}</p> : null}
-      {/* While the details window is open, its switches' errors show inside it. */}
-      {visibility.error && !details ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
       {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products...' : 'جاري تحميل المنتجات...'}</div> : null}
       {data ? (
         <ProductCatalog
@@ -280,8 +282,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
         message={deleting ? (english ? `Delete ${deleting.name}? This cannot be undone.` : `حذف ${deleting.name}؟ لا يمكن التراجع.`) : ''}
         confirmLabel={english ? 'Delete' : 'حذف'}
         cancelLabel={english ? 'Cancel' : 'إلغاء'}
-        loading={deleteState.busy}
-        error={deleteState.error}
+        loading={deleteBusy}
       />
     </div>
   );

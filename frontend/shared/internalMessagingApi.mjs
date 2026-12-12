@@ -211,8 +211,8 @@ export async function releaseSupportConversation(conversationId) {
     failed: { ar: 'تعذّر إلغاء الاستلام.', en: 'Unable to release conversation.' },
     byStatus: {
       403: {
-        ar: 'فقط المدير الذي استلم المحادثة أو مسؤول النظام يمكنه إلغاء استلامها.',
-        en: 'Only the manager who claimed the conversation or an Admin can release it.',
+        ar: 'فقط المدير الذي استلم المحادثة أو مدير المتاجر يمكنه إلغاء استلامها.',
+        en: 'Only the manager who claimed the conversation or the Stores Manager can release it.',
       },
     },
   });
@@ -223,8 +223,8 @@ export async function updateSupportConversationStatus(conversationId, status) {
     failed: { ar: 'تعذّر تحديث حالة المحادثة.', en: 'Unable to update status.' },
     byStatus: {
       409: {
-        ar: 'فقط المدير الذي استلم المحادثة أو مسؤول النظام يمكنه إغلاقها.',
-        en: 'Only the manager who claimed the conversation or an Admin can close it.',
+        ar: 'فقط المدير الذي استلم المحادثة أو مدير المتاجر يمكنه إغلاقها.',
+        en: 'Only the manager who claimed the conversation or the Stores Manager can close it.',
       },
     },
   });

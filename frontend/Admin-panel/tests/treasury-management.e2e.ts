@@ -297,6 +297,14 @@ test('the treasury statement button shows loading and failure and works again af
     const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل كشف' });
     await expect.soft(failure, 'the failed statement says so').toBeVisible();
     await expect.soft(failure).not.toContainText('Server Error');
+    // A load failure stays in place as a card like the page's other cards (17.3, Q52): their surface, not a red strip.
+    await expect(failure.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+    await expect.poll(() => browser.evaluate(() => {
+      const card = [...document.querySelectorAll('[role="alert"]')].find((node) => node.textContent?.includes('تعذّر تحميل كشف'));
+      const panel = document.getElementById('treasury-sites-panel');
+      if (!card || !panel) return 'missing';
+      return getComputedStyle(card).backgroundColor === getComputedStyle(panel).backgroundColor ? 'card surface' : getComputedStyle(card).backgroundColor;
+    }), { message: 'the statement failure uses the card surface' }).toBe('card surface');
 
     gate.fail = false;
     await statement.tap();
@@ -306,5 +314,59 @@ test('the treasury statement button shows loading and failure and works again af
     await expect(failure).toHaveCount(0);
   } finally {
     releaseHeld();
+  }
+});
+
+// #243 13b: an English treasury page names the online store by its kind, in the sites table and in the
+// dialogs' store lists; a branch keeps its stored name.
+test('the English treasury page names the online store by kind', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/treasury-management');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  try {
+    await browser.reload();
+    await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    const sitesTable = main.getByRole('tabpanel', /Store treasuries/);
+    await expect.soft(sitesTable.getByRole('rowheader', 'Online Store')).toHaveCount(1);
+    await expect.soft(sitesTable).not.toContainText('المتجر الإلكتروني');
+
+    await main.getByRole('region', 'Treasury Management').getByRole('button', 'Fund Store').tap();
+    const funding = screen.getByRole('dialog');
+    await expect(funding).toBeVisible();
+    const options = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] select option')].map((option) => option.textContent ?? ''));
+    expect.soft(options.some((text) => text.startsWith('Online Store ('))).toBe(true);
+    expect.soft(options.some((text) => text.includes('المتجر الإلكتروني'))).toBe(false);
+    await funding.getByRole('button', 'Cancel').tap();
+  } finally {
+    await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
+  }
+});
+
+// #243 13b: the English management ledger names the online store of a funding by kind.
+test('the English management ledger names the online store by kind', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const online = { id: 42, name: 'المتجر الإلكتروني', kind: 'online', cash_type: 'cod' };
+  await browser.route(/\/api\/admin\/treasury\/management(\?|$)/, (route) => route.fulfill({ status: 200, json: { message: 'Management treasury', data: {
+    management: { id: 1, name: 'Management treasury', balance: '90.00' },
+    sites: [{ store: online, balance: '60.00' }],
+    withdrawals: [],
+    movements: [{
+      id: 1, reference: 'SF-00000001', type: 'site_cash_funding', amount: '10.00', signed_amount: '-10.00', direction: 'outgoing',
+      balance_after: '90.00', store: online, destination_store: online, note: null, recorded_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00',
+    }],
+    spending_summary: { by_category: { salaries: '0.00', owner_draw: '0.00', general_admin: '0.00', other: '0.00' }, total: '0.00' },
+  } } }));
+  await app.open('/treasury-management');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  try {
+    await browser.reload();
+    await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await main.getByRole('tab', 'Management treasury ledger').tap();
+    const row = main.getByTestId('ledger-row-SF-00000001');
+    await expect(row).toBeVisible();
+    await expect.soft(row).toContainText('Online Store');
+    await expect.soft(row).not.toContainText('المتجر الإلكتروني');
+  } finally {
+    await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
   }
 });

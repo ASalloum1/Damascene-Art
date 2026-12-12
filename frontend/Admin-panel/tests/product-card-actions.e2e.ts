@@ -8,6 +8,26 @@ import { directAdd } from './support/productWindows';
 
 const PHOTO = 'tests/fixtures/product-request.png';
 
+// The two refusals keep the wording the owner approved (decision 16.6); they show as the app's toast (17.3, Q52).
+const OPEN_TRANSFER = 'لا يمكن حذف البطاقة ما دام لها تحويل مخزون لم يكتمل. أنهِ التحويل من تبويب «التحويلات» ثم أعد المحاولة.';
+const STILL_PUBLISHING = 'صور هذه البطاقة من طلب منتج لم يكتمل نشرها بعد، فلا يمكن حذفها الآن. أعد المحاولة بعد اكتمال النشر.';
+
+/** The app's toast with `text`, shown on screen (not only mounted at opacity 0). */
+async function expectToast(screen, browser, text: string | RegExp) {
+  const toast = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: text });
+  await expect(toast).toBeVisible();
+  const source = typeof text === 'string' ? text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : text.source;
+  await expect.poll(() => browser.evaluate((pattern: string) => {
+    const node = [...document.querySelectorAll('[role="region"] [role="alert"]')]
+      .find((candidate) => new RegExp(pattern).test(candidate.textContent ?? '')) as HTMLElement | undefined;
+    if (!node) return 'missing';
+    const box = node.getBoundingClientRect();
+    const inView = box.top >= 0 && box.left >= 0 && box.bottom <= window.innerHeight && box.right <= window.innerWidth;
+    return `${getComputedStyle(node).opacity} ${inView ? 'in view' : 'out of view'}`;
+  }, source), { message: 'the toast is shown in the viewport, not only mounted' }).toBe('1 in view');
+  return toast;
+}
+
 /** Opens the inventory tab and the details window of `productName`. */
 async function openInventoryDetails(screen, productName: string) {
   const main = screen.getByRole('main');
@@ -47,7 +67,7 @@ test('deleting a product card reports success only when the server deleted it, a
   }, [heldId, await staffXsrfToken(browser)]);
   expect(created).toBe(201);
 
-  // The server refuses (422, `errors.product`): the window explains why and nothing claims success.
+  // The server refuses (422, `errors.product`): the toast explains why, the window closes and nothing claims success.
   await rowOf(held).getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'حذف').tap();
   let confirm = screen.getByRole('dialog', 'حذف البطاقة');
@@ -57,13 +77,12 @@ test('deleting a product card reports success only when the server deleted it, a
   ]);
   expect(refused.status).toBe(422);
   await expect.soft(screen.getByText(`حُذف ${held}`)).not.toBeVisible({ timeout: 2_500 });
-  await expect(confirm.getByRole('alert')).toContainText('تحويل مخزون لم يكتمل');
-  await expect(confirm.getByRole('alert')).not.toContainText('transfer');
-  await confirm.getByRole('button', 'إلغاء').tap();
+  const transferToast = await expectToast(screen, browser, OPEN_TRANSFER);
+  await expect(transferToast).toHaveText(OPEN_TRANSFER);
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await expect(rowOf(held)).toBeVisible();
 
-  // A 409 (its gallery is still being published) explains itself too.
+  // A 409 (its gallery is still being published) explains itself in the toast too.
   await browser.route(`**/api/admin/products/${freeId}`, async (route) => {
     if (route.request.method !== 'DELETE') {
       await route.continue();
@@ -79,10 +98,15 @@ test('deleting a product card reports success only when the server deleted it, a
     confirm.getByRole('button', 'حذف').tap(),
   ]);
   expect(conflict.status).toBe(409);
-  await expect(confirm.getByRole('alert')).toContainText('لم يكتمل نشرها');
+  const publishingToast = await expectToast(screen, browser, STILL_PUBLISHING);
+  await expect(publishingToast).toHaveText(STILL_PUBLISHING);
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
   await browser.unroute(`**/api/admin/products/${freeId}`);
 
-  // The same window deletes once the server allows it, and only then says so.
+  // Once the server allows it, the card is deleted, and only then the toast says so.
+  await rowOf(free).getByRole('button', 'خيارات').tap();
+  await screen.getByRole('menuitem', 'حذف').tap();
+  confirm = screen.getByRole('dialog', 'حذف البطاقة');
   const [deleted] = await Promise.all([
     browser.waitForResponse(deleteResponse),
     confirm.getByRole('button', 'حذف').tap(),
@@ -93,7 +117,7 @@ test('deleting a product card reports success only when the server deleted it, a
   await expect(rowOf(free)).toHaveCount(0, { timeout: 10_000 });
 });
 
-test('a failed online visibility switch shows its error inside the inventory product details', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+test('a failed online visibility switch shows its error as the app toast', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const product = 'Wooden Box';
   await browser.route('**/api/admin/products/*/online-visibility', (route) => route.fulfill({
@@ -105,9 +129,12 @@ test('a failed online visibility switch shows its error inside the inventory pro
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 15_000 });
   const details = await openInventoryDetails(screen, product);
   await details.getByRole('switch', `ظهور ${product} أونلاين`).tap();
-  const alert = details.getByRole('alert');
-  await expect(alert).toContainText(/تعذّر تحديث ظهور المنتج|حدث خطأ في الخادم/);
-  await expect(alert).not.toContainText('Server Error');
+  // An operation error: the app's toast says why; the window stays open and holds no error of its own (17.3, Q52).
+  const toast = await expectToast(screen, browser, /تعذّر تحديث ظهور المنتج|حدث خطأ في الخادم/);
+  await expect(toast).not.toContainText('Server Error');
+  await expect(details).toBeVisible();
+  await expect(details.getByRole('alert')).toHaveCount(0);
+  await expect(main.getByRole('alert').filter({ hasText: /تعذّر تحديث ظهور المنتج|حدث خطأ في الخادم/ })).toHaveCount(0);
 });
 
 test('inventory details reopen «تعديل البطاقة» on every click and «نقل بضاعة» opens the transfer of that product', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
@@ -165,4 +192,41 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
   // Loaded: the tab's own «نقل بضاعة» is enabled once transfers and balances arrive.
   await expect(main.getByRole('button', 'نقل بضاعة', { exact: true })).toBeEnabled({ timeout: 10_000 });
   await expect(transfer).not.toBeVisible();
+});
+
+// #243 (13b): English catalog cells name the two system locations by kind; their stored names are Arabic.
+test('the English catalog names the central warehouse by kind', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const product = `E2E Warehouse Tray ${Date.now()}`;
+  await app.open('/products');
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  // Added straight into the central warehouse.
+  await directAdd({ browser, screen, main }, product, [PHOTO]);
+
+  await app.open('/');
+  await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
+  try {
+    await app.open('/products');
+    const row = main.getByRole('row').filter({ hasText: product });
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect(row).toContainText('Central Warehouse');
+    await expect(row).not.toContainText('المستودع المركزي');
+    // The inventory details window's «Stock by Store» names both system locations by kind too.
+    await screen.getByRole('tab', 'Inventory & Warehouse').tap();
+    await main.getByLabel('Search stock items').fill(product);
+    await main.getByRole('button', new RegExp(`^${product}`)).tap();
+    const details = screen.getByRole('dialog', product);
+    await expect(details).toContainText('Stock by Store');
+    await expect.soft(details).toContainText('Online Store');
+    await expect.soft(details).not.toContainText('المستودع المركزي');
+    await expect.soft(details).not.toContainText('المتجر الإلكتروني');
+    await details.getByRole('button', 'Close').tap();
+  } finally {
+    await app.open('/');
+    await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
+    if (await main.getByTestId('daily-workbench').getAttribute('dir') === 'ltr') await main.getByTestId('workbench-lang-toggle').tap();
+    await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
+  }
 });

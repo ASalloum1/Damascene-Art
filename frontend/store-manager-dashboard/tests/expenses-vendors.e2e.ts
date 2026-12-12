@@ -102,28 +102,44 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await app.screenshot('expenses-vendors-mobile');
 });
 
-// #243: the category select shows «مستلزمات» when the dialog opens, so an expense saved
-// without touching it must be recorded in that category (the server requires one).
+// #243, owner decision 16.13 (both roles, coordinator 2026-12-12): the expense category starts
+// empty, so nothing is filed under «مستلزمات» by mistake; saving without one says so under the
+// field and sends nothing, and the expense is recorded in the category the manager chose.
 for (const persona of [
   { session: 'store-manager', role: 'branch manager' },
   { session: 'online-manager', role: 'online manager' },
 ] as const) {
-  test(`a ${persona.role} records an expense in the category the dialog shows by default`, { session: persona.session }, async ({ app, screen }) => {
-    const description = `مصروف بالتصنيف الظاهر ${persona.session} ${Date.now()}`;
+  test(`a ${persona.role} must choose an expense category before saving`, { session: persona.session }, async ({ app, browser, screen }) => {
+    const description = `مصروف بتصنيف مختار ${persona.session} ${Date.now()}`;
     const main = screen.getByRole('main');
+    const posted: string[] = [];
+    await browser.route('**/expenses', async (route) => {
+      if (route.request.method === 'POST') posted.push(route.request.url);
+      await route.continue();
+    });
 
     await app.open('/store/expenses-vendors');
     await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 15_000 });
     await main.getByRole('button', 'تسجيل مصروف').tap();
     const dialog = screen.getByRole('dialog');
-    await expect(dialog.getByLabel('التصنيف')).toHaveValue('supplies');
+    const category = dialog.getByLabel('التصنيف');
+    await expect(category).toHaveValue('');
     await dialog.getByLabel('وصف المصروف').fill(description);
     await dialog.getByLabel('المبلغ المدفوع').fill('1200');
     await dialog.getByRole('button', 'حفظ المصروف').tap();
 
+    await expect(dialog.getByRole('alert')).toHaveText('اختر تصنيف المصروف.');
+    await expect(category).toHaveAttribute('aria-invalid', 'true');
+    await expect(dialog).toBeVisible();
+    expect(posted).toEqual([]);
+
+    await category.selectOption('نقل');
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await dialog.getByRole('button', 'حفظ المصروف').tap();
     const row = main.getByRole('table').getByRole('row').filter({ hasText: description });
     await expect(row).toHaveCount(1, { timeout: 10_000 });
-    await expect(row.getByRole('cell').nth(1)).toHaveText('مستلزمات');
+    await expect(row.getByRole('cell').nth(1)).toHaveText('نقل');
     await expect(screen.getByRole('dialog')).toBeHidden();
+    expect(posted).toHaveLength(1);
   });
 }

@@ -55,6 +55,7 @@ export default function FulfillmentMessagesPanel({
   english,
   icons,
   onNavigate,
+  notify,
 }) {
   const { ArrowLeft, ArrowRight, Lock, MessageSquare, Send } = icons;
   const [threads, setThreads] = useState([]);
@@ -126,7 +127,10 @@ export default function FulfillmentMessagesPanel({
       }
       setBody('');
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send fulfillment message.' : 'تعذّر إرسال رسالة التجهيز.'));
+      // A failed send is an operation error: the app's toast through `notify` (#243, owner decisions 17.3 and Q52).
+      const message = err?.message || (english ? 'Failed to send fulfillment message.' : 'تعذّر إرسال رسالة التجهيز.');
+      if (notify) notify({ message, type: 'error' });
+      else setError(message);
     } finally {
       setSending(false);
     }

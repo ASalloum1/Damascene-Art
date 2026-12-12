@@ -193,3 +193,32 @@ async function signInStaffApi(baseUrl: string, email: string) {
   if (!login.ok) throw new Error(`Staff login failed (${login.status}).`);
   return send;
 }
+
+// #243 (17.3, Q52): a failed send is an operation error: the app's toast says why in Arabic, the
+// page holds no error banner, and the typed message stays in the composer.
+test('a failed internal message send shows the app toast and keeps the draft', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const sendRoute = /\/api\/staff\/internal-conversations\/\d+\/messages$/;
+  await browser.route(sendRoute, async (route) => {
+    if (route.request.method === 'POST') {
+      await route.fulfill({ status: 503, json: { message: 'Messaging is unavailable right now.' } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/messages');
+  await expect(screen.getByRole('button', 'محادثة جديدة')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', 'محادثة جديدة').tap();
+  await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', /مدير فرع/).first().tap();
+  await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+  await screen.getByLabel('نص الرسالة').fill('A note that could not be sent');
+  await screen.getByRole('button', 'إرسال').tap();
+
+  const toast = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: /تعذّر إرسال الرسالة|الخادم/ });
+  await expect.soft(toast).toBeVisible({ timeout: 10_000 });
+  await expect.soft(screen.getByRole('main').getByRole('alert').filter({ hasText: /تعذّر إرسال الرسالة|الخادم/ })).toHaveCount(0);
+  await expect(screen.getByText('Messaging is unavailable right now.')).toHaveCount(0);
+  await expect(screen.getByLabel('نص الرسالة')).toHaveValue('A note that could not be sent');
+  await browser.unroute(sendRoute);
+});

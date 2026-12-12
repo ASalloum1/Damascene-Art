@@ -4,6 +4,7 @@ import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
 import styles from './ReturnsPage.module.css';
@@ -105,7 +106,10 @@ export default function ReturnsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [savingKey, setSavingKey] = useState('');
+  const { showToast } = useToast();
   const [error, setError] = useState('');
+  // Why the entered order number cannot be opened: a field error, under «رقم الطلب» (#243, 17.3 and Q52).
+  const [orderNumberError, setOrderNumberError] = useState('');
   const [notice, setNotice] = useState('');
   const [currentVisit, setCurrentVisit] = useState(null);
   const [draftDirty, setDraftDirty] = useState(false);
@@ -175,6 +179,7 @@ export default function ReturnsPage() {
     if (!number) return;
     setIsSearching(true);
     setError('');
+    setOrderNumberError('');
     setNotice('');
     setCurrentVisit(null);
     try {
@@ -186,7 +191,7 @@ export default function ReturnsPage() {
     } catch (lookupError) {
       setOrder(null);
       console.error('ReturnsPage.lookup: failed to open the order', { status: lookupError?.status });
-      setError(apiErrorMessage(lookupError, {
+      setOrderNumberError(apiErrorMessage(lookupError, {
         lang: 'ar',
         byField: { order_status: NOT_DELIVERED, order_number: 'لا يمكن إرجاع هذا الطلب من هنا لأن مبالغ الشراء المحفوظة تحتاج مراجعة.' },
         byStatus: { 404: 'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.' },
@@ -257,12 +262,17 @@ export default function ReturnsPage() {
       setNotice('حُفظت مسودة الفحص. لم يتغير المخزون أو رصيد الخزينة.');
       await refreshOperations();
     } catch (saveError) {
+      console.error('ReturnsPage.saveDraft: failed to save the draft', { visitId: currentVisit?.id, status: saveError?.status });
       if (saveError?.status === 409) await refreshOperations();
-      setError(saveError?.status === 409
-        ? 'تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.'
-        : saveError?.status === 422 && saveError?.body?.errors?.order_status
-          ? NOT_DELIVERED
-          : 'تعذّر حفظ المسودة. راجع القطع المحددة وحاول مرة أخرى.');
+      // A refused save is an operation error: the app's toast (#243, owner decisions 17.3 and Q52).
+      showToast({
+        type: 'error',
+        message: saveError?.status === 409
+          ? 'تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.'
+          : saveError?.status === 422 && saveError?.body?.errors?.order_status
+            ? NOT_DELIVERED
+            : 'تعذّر حفظ المسودة. راجع القطع المحددة وحاول مرة أخرى.',
+      });
     } finally {
       setSavingKey('');
     }
@@ -341,11 +351,15 @@ export default function ReturnsPage() {
       console.error('ReturnsPage.deleteDraft: failed to delete the draft', { visitId: visit.id, status: deleteError?.status });
       setDraftToDelete(null);
       if (deleteError?.status === 404 || deleteError?.status === 409) await refreshOperations().catch(() => {});
-      setError(deleteError?.status === 409
-        ? 'تأكدت هذه الزيارة ولم تعد مسودة، فلا يمكن حذفها.'
-        : deleteError?.status === 404
-          ? 'لم تعد هذه المسودة موجودة. حُدّثت القائمة.'
-          : 'تعذّر حذف المسودة. حاول مرة أخرى.');
+      // A failed delete is an operation error: the app's toast (#243, owner decisions 17.3 and Q52).
+      showToast({
+        type: 'error',
+        message: deleteError?.status === 409
+          ? 'تأكدت هذه الزيارة ولم تعد مسودة، فلا يمكن حذفها.'
+          : deleteError?.status === 404
+            ? 'لم تعد هذه المسودة موجودة. حُدّثت القائمة.'
+            : 'تعذّر حذف المسودة. حاول مرة أخرى.',
+      });
     } finally {
       setSavingKey('');
     }
@@ -417,13 +431,16 @@ export default function ReturnsPage() {
             <input
               id="return-order-number"
               value={orderNumber}
-              onChange={(event) => setOrderNumber(event.target.value)}
+              onChange={(event) => { setOrderNumber(event.target.value); setOrderNumberError(''); }}
               placeholder="ORD-…"
               autoComplete="off"
               required
+              aria-invalid={orderNumberError ? true : undefined}
+              aria-describedby={orderNumberError ? 'return-order-number-error' : undefined}
             />
             <Button type="submit" icon={Search} loading={isSearching} disabled={isSearching}>فتح الطلب</Button>
           </div>
+          {orderNumberError ? <p id="return-order-number-error" className={styles.fieldError} role="alert">{orderNumberError}</p> : null}
           <small>إذا لم يتذكر الزبون مرجع طلب الإرجاع، يمكن لمدير الأونلاين البحث برقم الطلب أو بيانات الحساب.</small>
         </form>
 

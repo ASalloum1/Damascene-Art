@@ -10,6 +10,7 @@ import {
   toCents,
 } from './dailyWorkbenchHelpers.mjs';
 import { apiErrorMessage, serverMessageOf } from './apiErrorMessages.mjs';
+import { storeDisplayName } from './storeDisplayName.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import styles from './DailyWorkbench.module.css';
 
@@ -146,7 +147,7 @@ function CashCountForm({ site, lang, isEn, busy, onSave }) {
       <div className={styles.formRow}>
         <div className={styles.field}>
           <label htmlFor={`cash-count-${site.store_id}`}>
-            {isEn ? `Physical Cash Counted (${site.store_name})` : `المبلغ المعدود فعلياً (${site.store_name})`}
+            {isEn ? `Physical Cash Counted (${storeDisplayName(site, true)})` : `المبلغ المعدود فعلياً (${site.store_name})`}
           </label>
           <input
             id={`cash-count-${site.store_id}`}
@@ -702,7 +703,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
                   <td>
                     <div className={styles.siteNameInner}>
                       <Store size={15} aria-hidden="true" />
-                      <span>{site.store_name}</span>
+                      <span>{storeDisplayName(site, isEn)}</span>
                       {site.kind === 'online' ? (
                         <span className={`${styles.pill} ${styles.pillInfo}`}>{isEn ? 'Online' : 'أونلاين'}</span>
                       ) : null}
@@ -1103,7 +1104,7 @@ function CenteredPopupModal({
     const t = site.treasury || {};
     const cashStatus = describeCashCountStatus(site, lang);
     title = isEn ? 'Record Physical Cash Count' : 'تسجيل العدّ الفعلي للخزينة';
-    subtitle = `${site.store_name} · ${displayDate}`;
+    subtitle = `${storeDisplayName(site, isEn)} · ${displayDate}`;
     compact = true;
     body = (
       <>
@@ -1240,7 +1241,7 @@ function CenteredPopupModal({
   } else {
     const site = siteMap[modal.siteId] || sites[0];
     if (!site) return null;
-    title = isEn ? `Treasury & Audit: ${site.store_name}` : `تدقيق وكشف خزينة: ${site.store_name}`;
+    title = isEn ? `Treasury & Audit: ${storeDisplayName(site, true)}` : `تدقيق وكشف خزينة: ${site.store_name}`;
     subtitle = isEn ? `Business day ${displayDate}` : `الحسابات اليومية ليوم ${displayDate}`;
     body = (
       <>
@@ -1256,7 +1257,7 @@ function CenteredPopupModal({
                     aria-pressed={s.store_id === site.store_id}
                     onClick={() => onSwitchSite(s.store_id)}
                   >
-                    {s.store_name}
+                    {storeDisplayName(s, isEn)}
                   </button>
                 ))}
               </div>
@@ -1405,7 +1406,7 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
 // The rail card's place when the management treasury could not be loaded (#243): the reason and a retry, so
 // the card and its withdrawal actions come back without reloading the page.
 function ManagementTreasuryRailError({ icons, isEn, message, onRetry }) {
-  const { Landmark, RefreshCw } = icons;
+  const { AlertTriangle, Landmark, RefreshCw } = icons;
   return (
     <section
       className={`${styles.panel} ${styles.mgmtRailCard}`}
@@ -1420,8 +1421,11 @@ function ManagementTreasuryRailError({ icons, isEn, message, onRetry }) {
           </h2>
         </div>
       </div>
-      <div className={styles.railSection} role="alert">
-        <span className={styles.textBold}>{isEn ? 'The management treasury could not be loaded.' : 'تعذّر تحميل خزينة الإدارة.'}</span>
+      <div className={`${styles.railSection} ${styles.railLoadFailure}`} role="alert">
+        <span className={styles.railLoadFailureTitle}>
+          {AlertTriangle ? <AlertTriangle size={16} className={styles.railLoadFailureIcon} aria-hidden="true" /> : null}
+          <span className={styles.textBold}>{isEn ? 'The management treasury could not be loaded.' : 'تعذّر تحميل خزينة الإدارة.'}</span>
+        </span>
         <p className={styles.railSubNote}>{message}</p>
         {onRetry ? (
           <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={onRetry}>
@@ -1763,7 +1767,7 @@ export default function DailyWorkbench({
   const headerTitle = role === 'admin'
     ? (isEn ? `All Stores (${formatNum(sites.length)}): Home` : `الرئيسية · جميع المتاجر (${formatNum(sites.length)})`)
     : primarySite?.store_name
-      ? (isEn ? `${primarySite.store_name}: Home` : `الرئيسية · ${primarySite.store_name}`)
+      ? (isEn ? `${storeDisplayName(primarySite, true)}: Home` : `الرئيسية · ${primarySite.store_name}`)
       : (isEn ? 'Home' : 'الرئيسية');
 
   const onlineGross = Number(primarySite?.sales?.today_sales || 0);
