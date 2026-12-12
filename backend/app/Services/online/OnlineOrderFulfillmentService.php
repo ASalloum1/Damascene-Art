@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\customers\OrderStockAllocator;
 use App\Services\customers\ShippingQuoteService;
 use App\Services\messaging\FulfillmentMessageService;
+use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,7 @@ class OnlineOrderFulfillmentService
         private readonly OrderStockAllocator $stockAllocator,
         private readonly ShippingQuoteService $shippingQuoteService,
         private readonly FulfillmentMessageService $fulfillmentMessages,
+        private readonly NotificationService $notifications,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -156,7 +158,8 @@ class OnlineOrderFulfillmentService
     /** @return array<string, mixed> */
     public function replaceShortage(int $orderId, int $allocationId, int $sourceStoreId, User $actor): array
     {
-        return DB::transaction(function () use ($orderId, $allocationId, $sourceStoreId, $actor): array {
+        $replacement = null;
+        $result = DB::transaction(function () use ($orderId, $allocationId, $sourceStoreId, $actor, &$replacement): array {
             $cart = $this->findOnlineOrder($orderId, lock: true);
             $allocation = $this->lockOnlineAllocation($cart, $allocationId);
             $this->assertBeforeShipment($cart);
@@ -214,6 +217,11 @@ class OnlineOrderFulfillmentService
 
             return $this->mapAllocation($replacement->load(['store', 'messages', 'replacedBy.store']));
         }, attempts: 3);
+
+        // The replacement is a task assigned to its source after checkout (16.15).
+        $this->notifications->notifyFulfillmentAssigned($replacement);
+
+        return $result;
     }
 
     /** @return array<string, mixed> */

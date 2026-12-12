@@ -236,12 +236,18 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->signInPortal($onlineManager)->getJson($orderPath)
             ->assertOk()
             ->assertJsonPath('data.order.items.0.allocations.0.alternatives.0.store_id', $alternative->id);
-        $this->signInPortal($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $alternative->id])
+        $replacementId = $this->signInPortal($onlineManager)->postJson($orderPath.'/allocations/'.$allocation->id.'/replace', ['source_store_id' => $alternative->id])
             ->assertOk()
             ->assertJsonPath('data.allocation.status', 'reserved')
-            ->assertJsonPath('data.allocation.source.id', $alternative->id);
+            ->assertJsonPath('data.allocation.source.id', $alternative->id)
+            ->json('data.allocation.id');
 
         $this->assertSame('replaced', $allocation->fresh()->fulfillment_status);
+        // 16.15: the later assignment notifies the branch it went to, with a link to its task.
+        $this->assertSame(
+            ['/store/fulfillment-tasks?allocation='.$replacementId],
+            SystemNotification::query()->where('audience', 'store-manager')->where('store_id', $alternative->id)->where('type', 'order')->pluck('link')->all(),
+        );
         $this->assertSame(2, (int) StoreStockBalance::query()->where('product_id', $product->id)->where('store_id', $alternative->id)->value('quantity'));
     }
 
