@@ -159,9 +159,11 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
   const confirm = screen.getByRole('dialog', 'إلغاء التحويل');
   await expect(confirm).toContainText(planned.reference);
   await confirm.getByRole('button', 'إلغاء التحويل').tap();
-  const refusal = main.getByRole('alert').filter({ hasText: 'لم يعد ممكنًا إلغاؤه' });
+  // #243 item 9: an operation error is a Toast, never a line inside the page.
+  const refusal = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'لم يعد ممكنًا إلغاؤه' });
   await expect(refusal).toBeVisible({ timeout: 10_000 });
-  await expect(main).not.toContainText('Only a transfer awaiting');
+  await expect(main).not.toContainText('لم يعد ممكنًا إلغاؤه');
+  await expect(screen.getByRole('region', 'الإشعارات')).not.toContainText('Only a transfer awaiting');
   await browser.unroute(cancelRoute);
 
   await transfer.getByRole('button', 'إلغاء التحويل').tap();

@@ -102,6 +102,20 @@ test('a branch manager cancels a transfer its branch created before sending it',
   const transfer = main.getByRole('article', `التحويل ${reference}`);
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
   await expect(transfer.getByRole('button', 'إلغاء التحويل')).toBeVisible();
+
+  // #243 item 9: a refusal is a Toast in Arabic, never a line inside the page or the server's English.
+  const cancelRoute = '**/api/store-manager/transfers/*/cancel';
+  await browser.route(cancelRoute, async (route) => {
+    await route.fulfill({ status: 403, json: { message: 'This transfer cannot be cancelled by this branch.' } });
+  });
+  await transfer.getByRole('button', 'إلغاء التحويل').tap();
+  await screen.getByRole('dialog', 'إلغاء التحويل').getByRole('button', 'إلغاء التحويل').tap();
+  const toasts = screen.getByRole('region', 'الإشعارات');
+  await expect(toasts.getByRole('alert').filter({ hasText: 'فيلغيه هو وحده' })).toBeVisible({ timeout: 10_000 });
+  await expect(toasts).not.toContainText('cannot be cancelled');
+  await expect(main).not.toContainText('فيلغيه هو وحده');
+  await browser.unroute(cancelRoute);
+
   await transfer.getByRole('button', 'إلغاء التحويل').tap();
   const confirm = screen.getByRole('dialog', 'إلغاء التحويل');
   await expect(confirm).toContainText(reference);

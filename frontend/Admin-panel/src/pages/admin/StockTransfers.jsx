@@ -184,21 +184,23 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   async function confirmCancel() {
     const transfer = cancelTarget;
     setBusyAction(`${transfer.id}:cancel`);
-    setFormError('');
     try {
       await performStockTransferAction(transfer.id, 'cancel', { idempotency_key: actionKey() });
       showToast({ message: tx(`أُلغي التحويل ${transfer.reference}`, `Transfer ${transfer.reference} cancelled`), type: 'success' });
       refresh();
     } catch (error) {
       console.error('StockTransfersPage.confirmCancel: failed', { transferId: transfer.id, status: error?.status });
-      setFormError(apiErrorMessage(error, {
-        lang: english ? 'en' : 'ar',
-        byCode: {
-          'transfer.not_cancellable': tx('غادر هذا التحويل موقع الإرسال أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left its sender or was already cancelled, so it can no longer be cancelled. Refresh the page.'),
-          'transfer.restock_allocated': tx('هذا التحويل مخصّص لطلب تزويد، فلا يُلغى من هنا.', 'This transfer is allocated to a restock request, so it cannot be cancelled here.'),
-        },
-        fallback: tx('تعذّر إلغاء التحويل.', 'Could not cancel the transfer.'),
-      }));
+      // #243: an operation error is a Toast, not a line inside the page.
+      showToast({
+        type: 'error',
+        message: apiErrorMessage(error, {
+          lang: english ? 'en' : 'ar',
+          byCode: {
+            'transfer.not_cancellable': tx('غادر هذا التحويل موقع الإرسال أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left its sender or was already cancelled, so it can no longer be cancelled. Refresh the page.'),
+          },
+          fallback: tx('تعذّر إلغاء التحويل.', 'Could not cancel the transfer.'),
+        }),
+      });
     } finally {
       setCancelTarget(null);
       setBusyAction('');
