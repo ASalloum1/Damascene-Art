@@ -132,6 +132,7 @@ test('too many attempts and server failures are Toasts', async ({ app, browser, 
   const enLimit = toast(screen, 'Too many attempts to create an account. Wait a few minutes and try again.');
   await expect(enLimit).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByText('Too many registration attempts')).toHaveCount(0);
+  // Well under the Toast's 4 s timer, so only the Close button can hide it in time.
   await enLimit.getByRole('button', 'Close').tap();
-  await expect(enLimit).toBeHidden();
+  await expect(enLimit).toBeHidden({ timeout: 1_000 });
 });
