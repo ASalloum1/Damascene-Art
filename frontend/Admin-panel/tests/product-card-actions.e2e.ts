@@ -79,6 +79,11 @@ test('deleting a product card reports success only when the server deleted it, a
   await expect.soft(screen.getByText(`حُذف ${held}`)).not.toBeVisible({ timeout: 2_500 });
   const transferToast = await expectToast(screen, browser, OPEN_TRANSFER);
   await expect(transferToast).toHaveText(OPEN_TRANSFER);
+  // The refusal stays 8 s, and its progress bar runs for those 8 s, not the default 4 s.
+  expect(await browser.evaluate(() => {
+    const node = document.querySelector('[role="region"] [role="alert"]');
+    return node ? getComputedStyle(node, '::after').animationDuration : 'missing';
+  })).toBe('8s');
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await expect(rowOf(held)).toBeVisible();
 
