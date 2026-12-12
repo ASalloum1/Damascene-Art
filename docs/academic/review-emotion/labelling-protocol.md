@@ -37,8 +37,8 @@ Schemas follow the #120 protocol note: a **slot** has `id, split, language, sour
 - **pilot sheet line:** `id` (P01 to P20), `language`, `text`; **rating:** `id`, `rating` (`usable`, `usable_after_edits`, `unusable`), `note`;
 - **sample:** `{"seed", "per_language", "selected_from": "intended labels", "ids"}`;
 - **adjudication line:** `id`, `disagree` (the emotions A and B answered differently), `A`, `B`, `final` (six 0/1, prefilled with A), `decided`, `adjudicator`, `note`;
-- **edge-check sheet line:** `id`, `text` (the edited text), `edge_cases` (the slot's intended cases), and `stars` only when `star_text_conflict` is among them; one line per item with at least one intended case, nothing else;
-- **edge-check line:** `id`, `checks` (each intended case: `true` when it came through in the text, `false` when it did not), `note`;
+- **edge-check sheet line:** `id`, `text` (the edited text), `edge_cases` (the slot's intended cases), `stars` only when `star_text_conflict` is among them, and `item_hash` (sha256 of exactly those fields); one line per item with at least one intended case, nothing else;
+- **edge-check line:** `id`, `item_hash` (copied unchanged from the sheet line), `checks` (each intended case: `true` when it came through in the text, `false` when it did not), `note`;
 - **generator record:** `model_id, executed_model, route, route_version, thinking_level, date, prompt_file, prompt_sha256, composed_prompt_sha256, fewshot_sha256, fewshot_source`.
 
 ## 2. Isolation rules
@@ -145,7 +145,7 @@ Per-emotion kappa on emotion data is usually 0.2–0.5 (SemEval-2018 E-c, GoEmot
 
 - **Unclear** never blocks a freeze. The annotator answers all six questions anyway; gold keeps those answers, and the manifest records how many items A marked unclear. On test, an unclear item in the sample goes through agreement and adjudication like any other.
 - **Edit flags** record why the editor changed a draft. Their counts per generator go into the manifest as a descriptive measure of draft quality. A flag on a draft whose text is unchanged blocks the freeze.
-- **Edge-case checks** decide gold's `edge_cases`: a case the owner marked «لم تظهر» is dropped from that item's edge cases; the item stays in gold with its labels unchanged. The manifest's split record gets `edge_check` (per case: `intended`, `came_through`, `not`) and the sha256 of the sheet and the result. When any item has an intended case, the freeze refuses a missing result, one that does not cover exactly those items and every intended case on each with true or false, and a sheet whose text no longer matches `edited.jsonl` (rebuild it with `edgecheck build --replace` and recheck). `edgecheck build` refuses to overwrite an existing sheet or result without `--replace`, keeps the owner's result when it rewrites the sheet, and refuses once the split is frozen.
+- **Edge-case checks** decide gold's `edge_cases`: a case the owner marked «لم تظهر» is dropped from that item's edge cases; the item stays in gold with its labels unchanged. The manifest's split record gets `edge_check` (per case: `intended`, `came_through`, `not`) and the sha256 of the sheet and the result. When any item has an intended case, the freeze refuses a missing result, one that does not cover exactly those items and every intended case on each with true or false, a result line whose `item_hash` is missing or does not match the item's current text and cases, and a sheet whose text no longer matches `edited.jsonl`. After a text changes, rebuild the sheet with `edgecheck build --replace` and recheck only the changed items: the page keeps the saved answers whose `item_hash` still matches and starts the changed items afresh. `edgecheck build` refuses to overwrite an existing sheet or result without `--replace`, keeps the owner's result when it rewrites the sheet, and refuses once the split is frozen.
 
 ## 8. Changes after the dev freeze
 
