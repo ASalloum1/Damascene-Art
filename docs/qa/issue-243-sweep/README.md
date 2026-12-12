@@ -84,7 +84,7 @@ run.
 
 | Lane | Items | Ledger |
 | --- | --- | --- |
-| customer | 16.4 email errors by rule code; Q52 "already registered" Toast with «تسجيل الدخول» and the field mark; registration rate limit; the error display rule in the customer app | [round-2-customer](round-2-customer.md) |
+| customer | 16.4 email errors by rule code; Q52 "already registered" Toast and the field mark (its «تسجيل الدخول» action was removed on 2026-12-13, below); registration rate limit; the error display rule in the customer app | [round-2-customer](round-2-customer.md) |
 | flows | 16.7 cancelling a restock transfer reopens its line; 16.15 branch notified only on assignment; 16.16 the scene survives photo deletion; 16.19 live fulfillment status; transfer cancel errors as Toasts | [round-2-flows](round-2-flows.md) |
 | staff | the error display rule in the staff apps (B1, B4 Toasts; B2, B3 load cards; S2, S4, messaging); 16.10 checked; 16.13 empty expense category; 16.20 «مدير المتاجر»; 13a funding dialog balance; 13b English names of the two system locations; 13c bundled QR label fonts | [round-2-staff](round-2-staff.md) |
 
@@ -113,3 +113,19 @@ Final checks, 2026-12-12. The static checks and the full E2E suites ran on `d64c
 The store-manager Toast got the same progress-bar change, but no store-manager
 caller shows a Toast for longer than the default 4 s, so no test of it can fail;
 it is unverified there.
+
+## Owner review, 2026-12-13: a Toast only informs
+
+The owner ruled that a Toast only informs: no action button, and a plain close X
+with no box (ADR 0034). The customer app has no global button reset, and its
+Toast and `Modal` close buttons never cleared the browser's native button, so
+both drew a grey box with a border.
+
+| Change | Test | Red before the change | Commit |
+| --- | --- | --- | --- |
+| The email-taken Toast has no «تسجيل الدخول» button; the X closes it, the field mark stays, and the page's own «Sign in» leads to sign-in | customer `register.e2e.ts` | the Toast held 2 buttons, wanted 1; then, with the action removed, `expected "outset rgb(239, 239, 239)" to be "none rgba(0, 0, 0, 0)"` | test `6b21b1c5`, fix `9e932f6f` |
+| The customer `Modal` close X (the cart's remove window) has no native box | customer `cart.e2e.ts` | `expected "rgb(239, 239, 239) 2px" to be "rgba(0, 0, 0, 0) 0px"` | test `51576792`, fix `9e932f6f` |
+
+Checks on `03be0941`: customer lint, build and unit tests (28) pass; customer
+E2E full 114/114. Only the customer app changed: the Admin and store-manager
+close buttons are covered by their apps' global `button` reset.
