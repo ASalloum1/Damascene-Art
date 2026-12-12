@@ -3147,6 +3147,8 @@ Stage moves (#260):
 Stages that move by themselves (#245, prototype round 4): the board has no stage picker, so the follow-up stages follow what the admin and the customer do. Each rule moves a request forward only; `PATCH status` stays for other clients.
 
 - `PATCH read` with `{ "read": true }` (the admin opens the request) moves `new` to `in_progress`. `{ "read": false }` leaves the stage
+- A message from the admin in a support conversation linked to the request (`POST /staff/support-conversations` or its `/messages`) moves `new` and `in_progress` to `replied` («تم الرد»)
+- A message from the customer in such a conversation (a new linked conversation or a reply) moves `replied` to `awaiting_quote` («بانتظار التسعير»): the turn is the store's again, and the next step is a price. On `awaiting_customer` the stage stays; the board shows the conversation's unread count
 
 Each request is the customer shape of `POST /customers/special-orders` plus:
 

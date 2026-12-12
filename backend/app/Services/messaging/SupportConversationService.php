@@ -20,6 +20,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Notifications\SupportMessageReceivedNotification;
 use App\Support\ApiPresenter;
+use App\Support\SpecialRequestFollowUp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
@@ -270,6 +271,7 @@ class SupportConversationService
                     'sender_user_id' => $customerUser->id,
                     'body' => $body,
                 ]);
+                SpecialRequestFollowUp::afterCustomerMessage($conversation);
 
                 if ($image !== null && $storedPath !== null) {
                     ConversationMessageAttachment::query()->create([
@@ -395,6 +397,7 @@ class SupportConversationService
                     'sender_user_id' => $customerUser->id,
                     'body' => $body,
                 ]);
+                SpecialRequestFollowUp::afterCustomerMessage($locked);
 
                 if ($image !== null && $storedPath !== null) {
                     ConversationMessageAttachment::query()->create([
@@ -670,6 +673,7 @@ class SupportConversationService
                     'sender_user_id' => $staffUser->id,
                     'body' => $body,
                 ]);
+                SpecialRequestFollowUp::afterStaffMessage($conversation);
 
                 if ($image !== null && $storedPath !== null) {
                     ConversationMessageAttachment::query()->create([
@@ -807,6 +811,7 @@ class SupportConversationService
                     'sender_user_id' => $staffUser->id,
                     'body' => $body,
                 ]);
+                SpecialRequestFollowUp::afterStaffMessage($locked);
 
                 if ($image !== null && $storedPath !== null) {
                     ConversationMessageAttachment::query()->create([
