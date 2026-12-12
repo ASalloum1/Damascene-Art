@@ -97,7 +97,7 @@ function StepIndicator({ t, labels, step }) {
           return (
             <li key={label} className={own.step} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
               <span className={own.stepMarker} aria-hidden="true">
-                {state === 'done' ? <Check size={14} /> : index + 1}
+                {state === 'done' ? <Check size={14} /> : <span className={own.stepDigit}>{index + 1}</span>}
               </span>
               <span className={own.stepLabel}>{label}</span>
             </li>

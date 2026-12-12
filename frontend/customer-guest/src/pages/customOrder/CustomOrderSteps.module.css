@@ -60,6 +60,20 @@
   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
+/* The digit in the middle of its circle (owner, 13 Dec 2026). The circle centres the digit's
+   box, but the font draws digits high in it. line-height: 1 keeps the font's line gap out of
+   the box, and the shift moves the drawn digit's middle onto the box's middle: the technique
+   #252 uses for its result rows (3bdcabe6). The offset is tuned for the current font
+   (Tajawal, whose digits stand a little taller than the capitals #252's 0.17em centres).
+   Whichever of this branch and feat/brand-fonts merges second re-measures and retunes it:
+   tests/custom-order-step-marker.e2e.ts measures the drawn digit against the circle.
+   #255 can later merge this rule and #252's into one shared rule. */
+.stepDigit {
+  position: relative;
+  top: 0.21em;
+  line-height: 1;
+}
+
 .step[data-state='current'] .stepMarker {
   border-color: var(--color-gold);
   color: var(--color-navy);
