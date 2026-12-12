@@ -34,6 +34,8 @@ const ar = {
   limitTitle: 'وصلت إلى حد البحث لهذه الدقيقة',
   errorTitle: 'تعذّر إكمال البحث',
   price: (value) => `${value} $`,
+  enlargePhoto: (name) => `تكبير صورة ${name}`,
+  close: 'إغلاق',
 };
 
 const en = {
@@ -61,6 +63,8 @@ const en = {
   limitTitle: 'You reached the search limit for this minute',
   errorTitle: 'The search could not finish',
   price: (value) => `$${value}`,
+  enlargePhoto: (name) => `Enlarge the photo of ${name}`,
+  close: 'Close',
 };
 
 export function getVisualSearch252Copy(english) {

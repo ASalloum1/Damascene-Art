@@ -5,8 +5,9 @@
 import { memo, useCallback, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, CloudOff, ImageIcon, ImagePlus, ImageUp, RotateCcw, Search, SearchX, Timer,
-  TriangleAlert, X,
+  Maximize2, TriangleAlert, X,
 } from 'lucide-react';
+import Modal from '../../../components/Modal.jsx';
 import { ResultsPagination } from '../../../components/visualSearch/ResultsPagination.jsx';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 import { ForcedStateRibbon } from '../shared/ForcedStateRibbon.jsx';
@@ -40,22 +41,27 @@ function productImage(result) {
   return resolveImageUrl(result.matched_image_url) ?? resolveImageUrl(result.product?.thumbnail_url);
 }
 
-const RankedRow = memo(function RankedRow({ result, position, copy, extra, english, onOpen }) {
+const RankedRow = memo(function RankedRow({ result, position, copy, extra, english, onOpen, onZoom }) {
   const { product } = result;
   const src = productImage(result);
+  const name = product?.name ?? '';
   const open = useCallback(() => onOpen(product, result.rank, result.similarity_score), [onOpen, product, result.rank, result.similarity_score]);
+  const zoom = useCallback(() => onZoom({ src, name }), [onZoom, src, name]);
   return (
-    <li>
-      <button type="button" className={styles.row} onClick={open} aria-label={copy.viewProduct(product?.name ?? '')}>
-        <span className={styles.rank} aria-hidden="true">{position}</span>
-        {src ? (
+    <li className={styles.row}>
+      <span className={styles.rank} aria-hidden="true">{position}</span>
+      {src ? (
+        <button type="button" className={styles.rowThumb} onClick={zoom} aria-label={extra.enlargePhoto(name)}>
           <img className={styles.rowImage} src={src} alt="" loading="lazy" decoding="async" />
-        ) : (
-          <span className={styles.rowImage} aria-hidden="true"><ImageIcon size={22} /></span>
-        )}
+          <span className={styles.zoomHint} aria-hidden="true"><Maximize2 size={14} /></span>
+        </button>
+      ) : (
+        <span className={styles.rowImage} aria-hidden="true"><ImageIcon size={22} /></span>
+      )}
+      <button type="button" className={styles.rowOpen} onClick={open} aria-label={copy.viewProduct(name)}>
         <span className={styles.rowText}>
           {product?.category?.name ? <span className={styles.rowCategory}>{product.category.name}</span> : null}
-          <span className={styles.rowName}>{product?.name}</span>
+          <span className={styles.rowName}>{name}</span>
           {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
         </span>
         <MatchMeter score={result.similarity_score} copy={copy} extra={extra} />
@@ -66,7 +72,7 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
   );
 });
 
-function BestMatch({ screen, best }) {
+function BestMatch({ screen, best, caption }) {
   const { copy, extra, english, view, handleProductClick, handleRetry, handleTextSearch, reset } = screen;
   const { status, errorKind, slow } = view;
 
@@ -85,27 +91,41 @@ function BestMatch({ screen, best }) {
   if (best) {
     const src = productImage(best);
     const { product } = best;
+    const below = caption === 'below';
+    const arrow = english ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />;
+    const soldOut = product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null;
     return (
       <button
         type="button"
-        className={styles.bestButton}
+        className={`${styles.bestButton} ${below ? styles.bestBelow : styles.bestCompact}`}
         onClick={() => handleProductClick(product, best.rank, best.similarity_score)}
         aria-label={copy.viewProduct(product?.name ?? '')}
       >
-        {src ? <img className={styles.frameImage} src={src} alt={product?.name ?? ''} /> : <span className={styles.framePlaceholder} />}
-        <span className={styles.bestCaption}>
-          {product?.category?.name ? <span className={styles.rowCategory}>{product.category.name}</span> : null}
-          <span className={styles.bestName}>{product?.name}</span>
-          <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
-          <span className={styles.bestFoot}>
-            <span className={styles.bestPrice}>{extra.price(product?.price)}</span>
-            {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
-            <span className={styles.bestOpen}>
-              {extra.openProduct}
-              {english ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />}
+        <span className={styles.bestMedia}>
+          {src ? <img className={styles.frameImage} src={src} alt={product?.name ?? ''} /> : <span className={styles.framePlaceholder} />}
+        </span>
+        {below ? (
+          <span className={styles.bestCaption}>
+            {product?.category?.name ? <span className={styles.rowCategory}>{product.category.name}</span> : null}
+            <span className={styles.bestName}>{product?.name}</span>
+            <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
+            <span className={styles.bestFoot}>
+              <span className={styles.bestPrice}>{extra.price(product?.price)}</span>
+              {soldOut}
+              <span className={styles.bestOpen}>{extra.openProduct}{arrow}</span>
             </span>
           </span>
-        </span>
+        ) : (
+          <span className={styles.bestCaption}>
+            <span className={styles.bestName}>{product?.name}</span>
+            <span className={styles.bestFoot}>
+              <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
+              <span className={styles.bestPrice}>{extra.price(product?.price)}</span>
+              {soldOut}
+              <span className={styles.bestArrow}>{arrow}</span>
+            </span>
+          </span>
+        )}
       </button>
     );
   }
@@ -147,10 +167,13 @@ function BestMatch({ screen, best }) {
   );
 }
 
-export default function VisualSearchC({ onNavigate }) {
+export default function VisualSearchC({ onNavigate, caption = 'compact' }) {
   const screen = useVisualSearchScreen({ onNavigate });
   const { english, theme, copy, extra, forcedState, view, toastMessage, search, goToPage, handleBack, handleRemove, handleProductClick } = screen;
   const anotherRef = useRef(null);
+  // The enlarged photo of an «منتجات قريبة أخرى» row, or null.
+  const [zoomed, setZoomed] = useState(null);
+  const closeZoom = useCallback(() => setZoomed(null), []);
   const idle = view.status === 'idle';
   const searching = view.status === 'searching';
   // The frame keeps the search's top match (rank 1, from page 1) while the list pages on.
@@ -238,7 +261,7 @@ export default function VisualSearchC({ onNavigate }) {
               </figure>
               <section className={styles.frame} aria-label={copy.resultsRegion} aria-live="polite">
                 <h2 className={styles.frameLabel}>{extra.bestMatch}</h2>
-                <BestMatch screen={screen} best={best} />
+                <BestMatch screen={screen} best={best} caption={caption} />
               </section>
             </div>
 
@@ -266,6 +289,7 @@ export default function VisualSearchC({ onNavigate }) {
                       extra={extra}
                       english={english}
                       onOpen={handleProductClick}
+                      onZoom={setZoomed}
                     />
                   ))}
                 </ol>
@@ -278,6 +302,17 @@ export default function VisualSearchC({ onNavigate }) {
         )}
       </div>
       {toastMessage ? <div className={parts.toast} role="status" aria-live="polite">{toastMessage}</div> : null}
+      <Modal
+        isOpen={Boolean(zoomed)}
+        onClose={closeZoom}
+        title={zoomed?.name ?? ''}
+        size="lg"
+        surfaceClassName="smart-portal"
+        theme={theme}
+        closeLabel={extra.close}
+      >
+        {zoomed ? <img className={styles.lightboxImage} src={zoomed.src} alt={zoomed.name} /> : null}
+      </Modal>
     </div>
   );
 }

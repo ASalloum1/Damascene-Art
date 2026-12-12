@@ -21,6 +21,9 @@ const SIZE_MAP = {
  * @param {ReactNode} children
  * @param {ReactNode} [footer] — custom footer
  * @param {boolean} [closeOnBackdrop=true]
+ * @param {string} [surfaceClassName] — a themed surface's class, so its dark remap reaches the portal (#252 prototype)
+ * @param {'light'|'dark'} [theme] — that surface's data-auth-theme
+ * @param {string} [closeLabel='إغلاق']
  */
 export default function Modal({
   isOpen,
@@ -30,6 +33,9 @@ export default function Modal({
   children,
   footer,
   closeOnBackdrop = true,
+  surfaceClassName,
+  theme,
+  closeLabel = 'إغلاق',
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -95,7 +101,8 @@ export default function Modal({
 
   const content = (
     <div
-      className={styles.backdrop}
+      className={surfaceClassName ? `${styles.backdrop} ${surfaceClassName}` : styles.backdrop}
+      data-auth-theme={theme}
       data-customer-private-modal
       hidden={privateContentHidden}
       inert={privateContentHidden}
@@ -121,7 +128,7 @@ export default function Modal({
             type="button"
             onClick={onClose}
             className={styles.closeBtn}
-            aria-label="إغلاق"
+            aria-label={closeLabel}
           >
             <X size={18} strokeWidth={1.8} />
           </button>

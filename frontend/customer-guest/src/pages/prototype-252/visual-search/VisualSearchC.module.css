@@ -265,7 +265,6 @@
 .bestButton {
   position: relative;
   display: grid;
-  aspect-ratio: 4 / 3;
   overflow: hidden;
   padding: 0;
   border: none;
@@ -277,10 +276,87 @@
   cursor: pointer;
 }
 
-.bestButton .frameImage,
-.bestButton .framePlaceholder {
+.bestMedia {
+  position: relative;
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bestMedia > .frameImage,
+.bestMedia > .framePlaceholder {
   position: absolute;
   inset: 0;
+}
+
+/* C1: the caption stays on the photo, small, in its bottom inline-start corner. */
+.bestCompact {
+  aspect-ratio: 4 / 3;
+  grid-template-areas: 'stack';
+}
+
+.bestCompact > * {
+  grid-area: stack;
+}
+
+.bestCompact .bestCaption {
+  align-self: end;
+  justify-self: start;
+  max-inline-size: calc(100% - 2 * var(--space-3));
+  margin: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  gap: 2px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-white) 94%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+
+.bestCompact .bestName {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bestCompact .bestFoot {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.bestCompact .meter {
+  min-width: 0;
+}
+
+.bestCompact .meterTrack {
+  inline-size: 64px;
+}
+
+/* C2: the photo stays whole; the caption sits under it. */
+.bestBelow {
+  grid-template-rows: auto auto;
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+}
+
+.bestBelow .bestMedia {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+  background: var(--color-cream-mid);
+}
+
+.bestBelow .bestCaption {
+  padding: var(--space-3) var(--space-1) 0;
+}
+
+.bestArrow {
+  display: inline-flex;
+  color: var(--color-gold-dark);
+}
+
+.bestButton .frameImage,
+.bestMedia > .frameImage {
   transition: transform var(--transition-slow);
 }
 
@@ -290,14 +366,9 @@
 
 .bestCaption {
   position: relative;
-  align-self: end;
   display: grid;
   gap: var(--space-1);
-  margin: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
-  box-shadow: var(--shadow-md);
+  min-width: 0;
 }
 
 .bestName {
@@ -399,19 +470,71 @@
 
 .row {
   display: grid;
-  grid-template-columns: 32px 72px minmax(0, 1fr) 180px 96px 20px;
+  grid-template-columns: 32px 112px minmax(0, 1fr);
   align-items: center;
   gap: var(--space-4);
-  width: 100%;
   padding: var(--space-3) var(--space-2);
-  border: none;
   border-block-end: 1px solid var(--color-stone-light);
+  transition: background-color var(--transition-fast);
+}
+
+.rowOpen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px 96px 20px;
+  align-items: center;
+  gap: var(--space-4);
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
-  transition: background-color var(--transition-fast);
+}
+
+.rowThumb {
+  position: relative;
+  display: block;
+  inline-size: 112px;
+  block-size: 112px;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-cream-mid);
+  cursor: zoom-in;
+}
+
+.rowThumb .rowImage {
+  transition: transform var(--transition-slow);
+}
+
+.rowThumb:hover .rowImage {
+  transform: scale(1.05);
+}
+
+.zoomHint {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-navy-deep) 72%, transparent);
+  color: var(--color-ivory);
+}
+
+.lightboxImage {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 70vh;
+  border-radius: var(--radius-md);
+  object-fit: contain;
 }
 
 .row:hover {
@@ -428,8 +551,8 @@
 .rowImage {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
+  width: 112px;
+  height: 112px;
   border-radius: var(--radius-md);
   background: var(--color-cream-mid);
   color: var(--color-stone-mid);
@@ -479,7 +602,7 @@
 }
 
 .rowSkeleton {
-  height: 88px;
+  height: 136px;
   border-radius: var(--radius-md);
 }
 
@@ -528,14 +651,20 @@
   }
 
   .frameBody,
-  .bestButton,
+  .bestCompact,
+  .bestBelow .bestMedia,
   .frameMessage {
     aspect-ratio: 3 / 4;
   }
 
-  .bestCaption {
+  .bestCompact .bestCaption {
+    max-inline-size: calc(100% - 2 * var(--space-2));
     margin: var(--space-2);
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .bestCompact .meterTrack {
+    display: none;
   }
 
   .bestName {
@@ -587,10 +716,15 @@
   }
 
   .row {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .rowOpen {
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'image text price'
-      'image meter meter';
+      'text price'
+      'meter meter';
     gap: var(--space-1) var(--space-3);
   }
 
@@ -599,17 +733,19 @@
     display: none;
   }
 
-  .rowImage {
-    grid-area: image;
-    width: 56px;
-    height: 56px;
+  .rowImage,
+  .rowThumb {
+    inline-size: 88px;
+    block-size: 88px;
+    width: 88px;
+    height: 88px;
   }
 
   .rowText {
     grid-area: text;
   }
 
-  .row .meter {
+  .rowOpen .meter {
     grid-area: meter;
   }
 

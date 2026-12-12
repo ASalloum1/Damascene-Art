@@ -1,7 +1,9 @@
 /* PROTOTYPE ONLY (#252): the smart-service variants B and C. Copied from #251 (itself from #250)'s
    accountSurface.css (itself from components/reviews/reviewsTheme.css): the storefront
    host is light-only today, so this surface carries its own dark remap on
-   [data-auth-theme]. Right-hand sides use the :root aliases (--color-ink*, --color-ivory*). */
+   [data-auth-theme]. Right-hand sides use the :root aliases (--color-ink*, --color-ivory*).
+   .smart-portal carries the same tokens, without the page background, onto popups portalled
+   to <body> (round 2: the lightbox and the catalog popup). */
 
 :root {
   /* Text-safe tints of the semantic colours on the dark surface. */
@@ -18,7 +20,8 @@
 
 /* Light (and the light-only host slots): text-coloured tokens take their safe tints.
    The dark rules below set these tokens again, so they win there. */
-.smart-surface {
+.smart-surface,
+.smart-portal {
   --color-gold-dark: var(--smart-gold-text);
   --color-stone: var(--color-stone-mid);
   --color-success: var(--smart-success-text);
@@ -36,7 +39,8 @@
   background: var(--color-gold-alpha-35);
 }
 
-.smart-surface[data-auth-theme='dark'] {
+.smart-surface[data-auth-theme='dark'],
+.smart-portal[data-auth-theme='dark'] {
   color-scheme: dark;
   --color-white: var(--color-ink-soft);
   --color-cream: var(--color-navy-deep);
@@ -62,7 +66,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .smart-surface[data-auth-theme='system'] {
+  .smart-surface[data-auth-theme='system'],
+  .smart-portal[data-auth-theme='system'] {
     color-scheme: dark;
     --color-white: var(--color-ink-soft);
     --color-cream: var(--color-navy-deep);
@@ -94,7 +99,8 @@
   min-height: 70vh;
 }
 
-.smart-surface :focus-visible {
+.smart-surface :focus-visible,
+.smart-portal :focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: 2px;
 }
