@@ -252,8 +252,9 @@ export default function StockTransfersPage({ navigationOptions = {} }) {
             const canShip = isSender && transfer.status === 'awaiting_sender';
             const canReceive = isReceiver && ['in_transit', 'shortage'].includes(transfer.status) && transfer.receivable_quantity > 0;
             const canReportFound = isSender && transfer.status === 'shortage' && transfer.outstanding_quantity > 0;
-            // The sender cancels only what its own location planned; an admin-directed transfer stays the admin's call.
-            const canCancel = isSender && transfer.status === 'awaiting_sender' && !transfer.created_by_admin && !transfer.restock_allocated;
+            // The sender cancels only what its own location planned; an admin-directed transfer, which
+            // includes every restock allocation, stays the admin's call (16.8).
+            const canCancel = isSender && transfer.status === 'awaiting_sender' && !transfer.created_by_admin;
             const busy = busyAction.startsWith(`${transfer.id}:`);
             const unreportedShortage = Math.max(0, transfer.outstanding_quantity - Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity));
 

@@ -248,8 +248,8 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
             const canReportFound = transfer.from.system_key === 'central-warehouse' && transfer.status === 'shortage' && unclaimedShortage > 0;
             const canResolveFound = transfer.status === 'shortage' && pendingFound > 0;
             const canResolveLost = transfer.status === 'shortage' && unclaimedShortage > 0;
-            // A restock allocation counts toward its request line, so the backend refuses to cancel it.
-            const canCancel = transfer.status === 'awaiting_sender' && !transfer.restock_allocated;
+            // A restock transfer can be cancelled too: its request line opens again (16.7).
+            const canCancel = transfer.status === 'awaiting_sender';
             const busy = busyAction.startsWith(`${transfer.id}:`);
             const resolution = resolutionDrafts[transfer.id] || {};
 
@@ -308,7 +308,12 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         onClose={() => { if (!busyAction) setCancelTarget(null); }}
         onConfirm={confirmCancel}
         title={tx('إلغاء التحويل', 'Cancel Transfer')}
-        message={cancelTarget ? tx(`سيُلغى التحويل ${cancelTarget.reference} (${cancelTarget.product_name}، ${quantity(cancelTarget.quantity)}) قبل إرساله، ولن تتحرك أي كمية. لا يمكن التراجع عن الإلغاء.`, `Transfer ${cancelTarget.reference} (${cancelTarget.product_name}, ${quantity(cancelTarget.quantity)}) will be cancelled before dispatch, and no stock will move. This cannot be undone.`) : ''}
+        message={cancelTarget ? [
+          tx(`سيُلغى التحويل ${cancelTarget.reference} (${cancelTarget.product_name}، ${quantity(cancelTarget.quantity)}) قبل إرساله، ولن تتحرك أي كمية. لا يمكن التراجع عن الإلغاء.`, `Transfer ${cancelTarget.reference} (${cancelTarget.product_name}, ${quantity(cancelTarget.quantity)}) will be cancelled before dispatch, and no stock will move. This cannot be undone.`),
+          cancelTarget.request_number
+            ? tx(`سيعود طلب التزويد ${cancelTarget.request_number} مفتوحًا بالكمية التي لن تصل، لتوفّرها من مصدر آخر.`, `Restock request ${cancelTarget.request_number} opens again for the quantity that will not arrive, so you can supply it from another source.`)
+            : '',
+        ].filter(Boolean).join(' ') : ''}
         confirmLabel={tx('إلغاء التحويل', 'Cancel Transfer')}
         cancelLabel={tx('تراجع', 'Keep Transfer')}
         loading={Boolean(cancelTarget && busyAction === `${cancelTarget.id}:cancel`)}
