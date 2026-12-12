@@ -1,7 +1,9 @@
 // The owner's edge-case check for the #120 benchmark. Opened from disk; no server, no network.
-// It reads edge-check.sheet.jsonl (id, edited text, intended edge cases, and stars only under
-// star_text_conflict) and exports edge-check.jsonl: {"id", "checks": {"<case>": true|false}, "note"}.
-// A file with any other field (intended emotions, the generator, labels, ...) is refused.
+// It reads edge-check.sheet.jsonl (id, edited text, intended edge cases, stars only under
+// star_text_conflict, and item_hash) and exports edge-check.jsonl:
+// {"id", "item_hash", "checks": {"<case>": true|false}, "note"}. item_hash is copied unchanged, so the
+// freeze can tell a check made on an older text. A file with any other field (intended emotions,
+// the generator, labels, ...) is refused.
 (() => {
   "use strict";
 
@@ -11,7 +13,7 @@
     code_mixing: ["خلط اللغتين", "كلمات عربية وإنجليزية معاً في النص نفسه."],
     star_text_conflict: ["تعارض النجوم مع النص", "عدد النجوم يخالف ما يقوله النص: نجوم عالية مع نص سلبي، أو العكس."],
   };
-  const ALLOWED = ["id", "text", "edge_cases", "stars"];
+  const ALLOWED = ["id", "text", "edge_cases", "stars", "item_hash"];
   const CHOICES = [["1", "ظهرت في النص"], ["0", "لم تظهر"]];
 
   const $ = (id) => document.getElementById(id);
@@ -36,17 +38,26 @@
   function restore() {
     try {
       const saved = JSON.parse(localStorage.getItem(state.storageKey) || "null");
-      if (!saved || !saved.answers) return false;
+      if (!saved || !saved.answers) return { restored: 0, dropped: 0 };
+      let restored = 0;
+      let dropped = 0;
       for (const item of state.items) {
         const old = saved.answers[item.id];
-        if (!old || typeof old.checks !== "object") continue;
+        if (!old || !old.checks || typeof old.checks !== "object") continue;
+        const answered = Object.values(old.checks).some((v) => typeof v === "boolean");
+        // An answer saved for another text or case set of this id is never carried over.
+        if (old.item_hash !== item.item_hash) {
+          if (answered) dropped += 1;
+          continue;
+        }
+        if (answered) restored += 1;
         for (const c of item.edge_cases) if (typeof old.checks[c] === "boolean") state.answers[item.id].checks[c] = old.checks[c];
         if (typeof old.note === "string") state.answers[item.id].note = old.note;
       }
       state.index = Math.min(Number(saved.index) || 0, state.items.length - 1);
-      return true;
+      return { restored, dropped };
     } catch (_) {
-      return false; /* unreadable storage: start fresh */
+      return { restored: 0, dropped: 0 }; /* unreadable storage: start fresh */
     }
   }
 
@@ -83,6 +94,9 @@
     return rows.map((r, n) => {
       const line = `السطر ${n + 1}`;
       if (typeof r.id !== "string" || typeof r.text !== "string") throw new Error(`${line} يحتاج id وtext.`);
+      if (typeof r.item_hash !== "string" || !/^[0-9a-f]{64}$/.test(r.item_hash)) {
+        throw new Error(`${line} بلا item_hash صالح. ابنِ الورقة من جديد بأمر البناء.`);
+      }
       if (seen.has(r.id)) throw new Error(`المعرّف ${r.id} مكرر.`);
       seen.add(r.id);
       const cases = r.edge_cases;
@@ -92,7 +106,9 @@
       const conflict = cases.includes("star_text_conflict");
       if (conflict !== ("stars" in r)) throw new Error(`${line}: النجوم ترافق حالة تعارض النجوم مع النص وحدها.`);
       if (conflict && !(Number.isInteger(r.stars) && r.stars >= 1 && r.stars <= 5)) throw new Error(`${line}: النجوم عدد صحيح من 1 إلى 5.`);
-      return conflict ? { id: r.id, text: r.text, edge_cases: cases, stars: r.stars } : { id: r.id, text: r.text, edge_cases: cases };
+      const item = { id: r.id, text: r.text, edge_cases: cases, item_hash: r.item_hash };
+      if (conflict) item.stars = r.stars;
+      return item;
     });
   }
 
@@ -101,12 +117,14 @@
     state.items = items;
     state.index = 0;
     state.answers = Object.fromEntries(
-      items.map((i) => [i.id, { checks: Object.fromEntries(i.edge_cases.map((c) => [c, null])), note: "" }]),
+      items.map((i) => [i.id, { item_hash: i.item_hash, checks: Object.fromEntries(i.edge_cases.map((c) => [c, null])), note: "" }]),
     );
     state.storageKey = ["damascene-edge-check", fileName, items.length, hashIds(items)].join(":");
-    const resumed = restore();
+    const { restored, dropped } = restore();
     $("work").hidden = false;
-    setStatus(`فُتح ${items.length} عنصراً${resumed ? "، واستُعيد العمل المحفوظ في هذا المتصفح" : ""}.`);
+    const kept = restored ? `، واستُعيدت إجابات ${restored} عنصراً محفوظة في هذا المتصفح` : "";
+    const reset = dropped ? `. تغيّر نص ${dropped} عنصراً أو حالاته منذ الحفظ، فأُعيد فحصه من البداية` : "";
+    setStatus(`فُتح ${items.length} عنصراً${kept}${reset}.`);
     render();
   }
 
@@ -194,7 +212,7 @@
   function exportFile() {
     const rows = state.items
       .filter((i) => complete(i.id))
-      .map((i) => ({ id: i.id, checks: { ...state.answers[i.id].checks }, note: state.answers[i.id].note }));
+      .map((i) => ({ id: i.id, item_hash: i.item_hash, checks: { ...state.answers[i.id].checks }, note: state.answers[i.id].note }));
     const blob = new Blob(rows.map((r) => JSON.stringify(r) + "\n"), { type: "application/x-ndjson" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
