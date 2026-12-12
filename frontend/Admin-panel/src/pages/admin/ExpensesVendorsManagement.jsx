@@ -7,7 +7,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
 import { describeApiError, fetchExpenseVendorLedger, correctStoreExpense, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
-import { formatCurrency, formatDate, formatTime, toArabicNum } from '../../utils/formatters.js';
+import { formatCurrency, formatDate, formatTime, toLatinNum } from '../../utils/formatters.js';
 import styles from './ExpensesVendorsManagement.module.css';
 
 const SECTIONS = [
@@ -194,7 +194,7 @@ export default function ExpensesVendorsManagement() {
         <div className={styles.metricCard}>
           <span>نطاق العرض</span>
           <strong>{storeId ? data?.stores?.find((store) => String(store.id) === storeId)?.name : 'كل الفروع'}</strong>
-          <small>{toArabicNum(data?.stores?.length || 0)} فروع في السجل</small>
+          <small>{toLatinNum(data?.stores?.length || 0)} فروع في السجل</small>
         </div>
       </section>
 
@@ -205,7 +205,7 @@ export default function ExpensesVendorsManagement() {
             <button key={id} type="button" role="tab" aria-selected={section === id} className={section === id ? styles.activeTab : ''} onClick={() => setSection(id)}>
               <Icon size={17} aria-hidden="true" />
               <span>{label}</span>
-              {count !== null ? <small>{toArabicNum(count)}</small> : null}
+              {count !== null ? <small>{toLatinNum(count)}</small> : null}
             </button>
           );
         })}
@@ -228,7 +228,7 @@ export default function ExpensesVendorsManagement() {
         {section === 'invoices' && !isLoading ? filteredInvoices.length ? (
           <div className={styles.splitView}>
             <div className={styles.invoiceList} aria-label="قائمة فواتير التجار">
-              <div className={styles.listHeading}>الفواتير <span>{toArabicNum(filteredInvoices.length)}</span></div>
+              <div className={styles.listHeading}>الفواتير <span>{toLatinNum(filteredInvoices.length)}</span></div>
               {filteredInvoices.map((invoice) => (
                 <button key={invoice.id} type="button" aria-label={`فتح فاتورة ${invoice.vendor.name} ${invoice.store.name}`} aria-pressed={selectedInvoice?.id === invoice.id} className={selectedInvoice?.id === invoice.id ? styles.selectedInvoice : ''} onClick={() => setSelectedInvoiceId(invoice.id)}>
                   <span className={`${styles.status} ${styles[invoice.status]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
@@ -289,7 +289,7 @@ export default function ExpensesVendorsManagement() {
               <tbody>{filteredVendors.map((vendor) => (
                 <tr key={vendor.id}>
                   <td><b>{vendor.name}</b></td>
-                  <td>{toArabicNum(vendor.invoice_count)}</td>
+                  <td>{toLatinNum(vendor.invoice_count)}</td>
                   <td>{(vendor.store_ids || []).map((id) => storeById.get(id)?.name || '—').join('، ')}</td>
                   <td>{formatCurrency(vendor.paid_amount)}</td>
                   <td className={styles.moneyCell}>{formatCurrency(vendor.outstanding_amount)}</td>
@@ -330,7 +330,7 @@ function InvoiceDetails({ invoice, onCorrect }) {
         <div><span>مدفوع للتاجر</span><strong>{formatCurrency(invoice.paid_amount)}</strong></div>
         <div><span>الحسم</span><strong>{formatCurrency(invoice.discount_amount)}</strong></div>
       </div>
-      <div className={styles.ledgerHeading}><div><h4>الدفعات والملاحظات</h4><span>تاريخ الدفع والإضافة الأصلي محفوظ.</span></div><span>{toArabicNum(entries.length)}</span></div>
+      <div className={styles.ledgerHeading}><div><h4>الدفعات والملاحظات</h4><span>تاريخ الدفع والإضافة الأصلي محفوظ.</span></div><span>{toLatinNum(entries.length)}</span></div>
       {entries.length ? <ol className={styles.ledgerList}>{entries.map((entry) => (
         <li key={`${entry.kind}-${entry.id}`}>
           <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />

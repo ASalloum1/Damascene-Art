@@ -16,7 +16,7 @@ import {
   saveReviewPublicReply,
   updateReviewStatus,
 } from '../../api/adminApi.js';
-import { toArabicNum } from '../../utils/formatters.js';
+import { toLatinNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../../shared/reviewModeration/reviewModerationApi.js';
@@ -46,7 +46,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
-  const localNum = (value) => (english ? String(value) : toArabicNum(value));
+  const localNum = (value) => (english ? String(value) : toLatinNum(value));
 
   const [reviews, setReviews]     = useState([]);
   const [rules, setRules]         = useState(null);

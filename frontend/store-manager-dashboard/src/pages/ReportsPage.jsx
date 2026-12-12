@@ -41,7 +41,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 import { getReports, isMockMode } from '../api/reportsApi.js';
 import {
-  toArabicNum,
+  toLatinNum,
   formatCurrency,
   formatDate,
 } from '../utils/formatters.js';
@@ -78,11 +78,11 @@ function renderCategoryCell(value) {
 
 function renderRatingCell(value) {
   if (value === null || value === undefined) return '—';
-  return `${toArabicNum(Number(value).toFixed(1))} / 5`;
+  return `${toLatinNum(Number(value).toFixed(1))} / 5`;
 }
 
 function renderArabicNumberCell(value) {
-  return value === null || value === undefined ? '—' : toArabicNum(value);
+  return value === null || value === undefined ? '—' : toLatinNum(value);
 }
 
 function renderCurrencyCell(value) {
@@ -207,7 +207,7 @@ function computeTrend(series, key) {
   const pct = Math.round(((last - prev) / prev) * 100);
   const trendUp = pct > 0 ? true : pct < 0 ? false : undefined;
   const sign = pct > 0 ? '+' : '';
-  return { trend: `${sign}${toArabicNum(pct)}%`, trendUp };
+  return { trend: `${sign}${toLatinNum(pct)}%`, trendUp };
 }
 
 // ── KPI band (paints first, no Suspense gate) ────────────────────────
@@ -215,11 +215,11 @@ function KpiBand({ kpis, salesTrend, isLoading }) {
   // Show pleasant placeholders while the first request resolves.
   const placeholder = isLoading || !kpis;
   const revenue = placeholder ? '—' : formatCurrency(kpis.revenue);
-  const orders = placeholder ? '—' : toArabicNum(kpis.ordersCount);
+  const orders = placeholder ? '—' : toLatinNum(kpis.ordersCount);
   const aov = placeholder ? '—' : formatCurrency(kpis.avgOrderValue);
   const rating = placeholder
     ? '—'
-    : `${toArabicNum(Number(kpis.avgRating).toFixed(1))} / 5`;
+    : `${toLatinNum(Number(kpis.avgRating).toFixed(1))} / 5`;
 
   // B.2 — revenue trend derived from existing salesTrend payload (no API change).
   // Other KPIs have no time-series, so they render trendless (graceful fallback).
@@ -547,7 +547,7 @@ export default function ReportsPage() {
             color={COLORS.navy}
             title="التوزيع الجغرافي"
             height={260}
-            formatValue={(v) => `${toArabicNum(v)}%`}
+            formatValue={(v) => `${toLatinNum(v)}%`}
           />
         </ChartCard>
 
@@ -577,7 +577,7 @@ export default function ReportsPage() {
             <p className={styles.tablesSubtitle}>{activeSubtitle}</p>
           </div>
           <span className={styles.tablesCount}>
-            {toArabicNum(activeRows.length)} سجلًا
+            {toLatinNum(activeRows.length)} سجلًا
           </span>
         </div>
         <Tabs
