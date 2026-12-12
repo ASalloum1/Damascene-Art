@@ -112,3 +112,26 @@ def test_test_sheet_waits_for_every_adjudication_line(dev, tmp_path, capsys):
     write_jsonl(folder / "adjudication.jsonl", rows)
     assert "1 of" in refused(["build", "--split", "test"], capsys)
     assert not (folder / "edge-check.sheet.jsonl").exists()
+
+
+@pytest.mark.parametrize("existing", ["edge-check.sheet.jsonl", "edge-check.jsonl"])
+def test_an_existing_sheet_or_result_needs_replace_and_no_freeze(dev, capsys, existing):
+    folder, _ = dev
+    edgecheck.main(["build", "--split", "dev"])
+    (folder / "edge-check.jsonl").write_text("{}\n", encoding="utf-8")
+    if existing == "edge-check.jsonl":
+        (folder / "edge-check.sheet.jsonl").unlink()
+    assert "--replace" in refused(["build", "--split", "dev"], capsys)
+    edgecheck.main(["build", "--split", "dev", "--replace"])
+    assert (folder / "edge-check.sheet.jsonl").exists()
+    assert (folder / "edge-check.jsonl").read_text() == "{}\n"  # the owner's result is never deleted
+
+
+def test_replace_is_refused_once_the_split_is_frozen(dev, tmp_path, capsys):
+    folder, _ = dev
+    edgecheck.main(["build", "--split", "dev"])
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"schema_version": 1, "splits": {"dev": {"frozen_at": "2026-12-13T00:00:00Z"}}}))
+    before = (folder / "edge-check.sheet.jsonl").read_bytes()
+    assert "frozen" in refused(["build", "--split", "dev", "--replace"], capsys)
+    assert (folder / "edge-check.sheet.jsonl").read_bytes() == before

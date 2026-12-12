@@ -8,6 +8,12 @@ has an intended edge case: ``build`` writes ``<split>/edge-check.sheet.jsonl`` w
 edited text and the intended cases (plus the stars when ``star_text_conflict`` is among them),
 and nothing else. The owner opens it in ``labeling/edge-check.html`` and saves the export as
 ``<split>/edge-check.jsonl``; ``freeze`` keeps in gold only the cases checked as present.
+
+Order: on dev, after annotator A has labelled every item; on test, after the dev freeze and
+once every adjudication line is decided, so knowing an item's intended case cannot sway the
+adjudication. ``build`` refuses when a sheet or a result exists unless ``--replace`` is given,
+and always once the split is frozen. ``--replace`` rewrites the sheet and never deletes the
+owner's result. It prints counts per edge case, never a text.
 """
 
 from __future__ import annotations
@@ -18,7 +24,15 @@ from pathlib import Path
 
 from review_emotion.benchmark import EDGE_CASES
 from review_emotion.benchmark.agreement import read_labels
-from review_emotion.benchmark.files import BenchmarkError, read_jsonl, require_dev_frozen, run, split_dir, write_jsonl
+from review_emotion.benchmark.files import (
+    BenchmarkError,
+    load_manifest,
+    read_jsonl,
+    require_dev_frozen,
+    run,
+    split_dir,
+    write_jsonl,
+)
 
 SHEET = "edge-check.sheet.jsonl"
 RESULT = "edge-check.jsonl"
@@ -56,10 +70,15 @@ def _require_order(split: str, folder: Path, slots: list[dict]) -> None:
         raise BenchmarkError(f"{undecided} of {len(rows)} adjudication lines are not decided yet; decide them before the edge-case check")
 
 
-def build(split: str) -> None:
+def build(split: str, replace: bool = False) -> None:
+    if load_manifest().get("splits", {}).get(split, {}).get("frozen_at"):
+        raise BenchmarkError(f"{split} is frozen; its edge-case check cannot change")
     if split == "test":
         require_dev_frozen()
     folder = split_dir(split)
+    existing = [name for name in (SHEET, RESULT) if (folder / name).exists()]
+    if existing and not replace:
+        raise BenchmarkError(f"{' and '.join(existing)} already {'exist' if len(existing) > 1 else 'exists'}; pass --replace to rewrite the sheet (the owner's result is kept)")
     slots = read_jsonl(folder / "slots.jsonl")
     _require_order(split, folder, slots)
     edited = {row["id"]: row for row in read_jsonl(folder / "edited.jsonl")}
@@ -76,8 +95,9 @@ def main(argv: list[str] | None = None) -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     b = sub.add_parser("build", help="write the owner's edge-case sheet")
     b.add_argument("--split", required=True, choices=("dev", "test"))
+    b.add_argument("--replace", action="store_true", help="rewrite an existing sheet while the split is not frozen")
     args = parser.parse_args(argv)
-    run(lambda: build(args.split))
+    run(lambda: build(args.split, args.replace))
 
 
 if __name__ == "__main__":
