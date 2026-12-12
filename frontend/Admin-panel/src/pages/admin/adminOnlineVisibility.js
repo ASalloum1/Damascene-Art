@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { adminLocationRows } from '../../../../shared/productImpact.mjs';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import {
   describeApiError,
   updateOnlineSourceOrder,
@@ -10,13 +11,13 @@ import {
   updateProductOnlineVisibility,
 } from '../../api/adminApi.js';
 
-export const sourceName = (source, english) => (source.kind === 'warehouse' ? (english ? 'Central Warehouse' : 'المستودع المركزي') : source.name);
+export const sourceName = (source, english) => (source.kind === 'warehouse' && !english ? 'المستودع المركزي' : storeDisplayName(source, english));
 
 /** Catalog rows with every location's stock and the product's online-visibility state. */
 export function adminCatalogRows(products, stock, online) {
   const visibility = new Map((online?.products ?? []).map((product) => [product.id, product]));
   return products.map((product) => {
-    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: site.name, quantity: site.quantity }));
+    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: storeDisplayName(site, true), quantity: site.quantity }));
     return {
       ...product,
       categoryName: product.category?.name ?? '',
