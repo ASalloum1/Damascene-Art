@@ -4,7 +4,7 @@ import { credentials, expect } from 'e2e';
 // Rama (customer1@example.com, CustomerActivitySeeder.php) keeps the Copper Tray
 // in her wishlist, which customer-session-lifecycle.e2e.ts reads. Each test here
 // adds a product and removes it again, so her list ends as it started.
-const MIRROR = { name: 'Mosaic Mirror', page: 'الصفحة ٢' };
+const MIRROR = { name: 'Mosaic Mirror', page: 'الصفحة 2' };
 const WISHLIST_ROW = '**/api/customers/wish-lists/*';
 
 test('a customer removes a product from the wishlist, and it stays removed after a reload', async ({ app, browser, screen }) => {

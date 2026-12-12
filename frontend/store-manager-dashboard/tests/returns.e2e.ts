@@ -48,7 +48,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
 
   await browser.setViewport({ width: 1440, height: 900 });
   await signInCustomer(app, screen, customer);
-  await main.getByRole('button', /^طلباتي\s*[٠-٩]+$/).tap();
+  await main.getByRole('button', /^طلباتي\s*[0-9]+$/).tap();
   const deliveredOrder = main.getByRole('listitem').filter({ hasText: ORDER_NUMBER });
   await expect(deliveredOrder).toHaveCount(1, { timeout: 10_000 });
   await expect(deliveredOrder).toContainText(DELIVERED);

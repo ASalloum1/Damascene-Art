@@ -7,7 +7,7 @@ const sections = [
   {
     icon: Calendar,
     title: 'مدة الإرجاع',
-    description: 'يمكنك طلب الإرجاع خلال ١٤ يوماً من تاريخ الاستلام.',
+    description: 'يمكنك طلب الإرجاع خلال 14 يوماً من تاريخ الاستلام.',
   },
   {
     icon: Package,
@@ -17,7 +17,7 @@ const sections = [
   {
     icon: DollarSign,
     title: 'استرداد المبلغ',
-    description: 'يتم استرداد المبلغ كاملاً خلال ٥-١٠ أيام عمل بنفس طريقة الدفع الأصلية.',
+    description: 'يتم استرداد المبلغ كاملاً خلال 5-10 أيام عمل بنفس طريقة الدفع الأصلية.',
   },
   {
     icon: RefreshCw,

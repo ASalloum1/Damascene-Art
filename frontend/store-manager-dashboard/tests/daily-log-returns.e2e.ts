@@ -17,7 +17,7 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(screen.getByRole('navigation', 'التنقل الرئيسي')).toBeVisible({ timeout: 15_000 });
-  await main.getByRole('button', /^طلباتي\s*[٠-٩]+$/).tap();
+  await main.getByRole('button', /^طلباتي\s*[0-9]+$/).tap();
   const deliveredOrder = main.getByRole('listitem').filter({ hasText: ORDER_NUMBER });
   await expect(deliveredOrder).toHaveCount(1, { timeout: 10_000 });
   const orderNumber = (await deliveredOrder.getByText(ORDER_NUMBER).textContent()).trim();
