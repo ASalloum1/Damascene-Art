@@ -31,7 +31,7 @@ this app against it, runs the tests in Chromium, and stops everything again.
 | --- | --- |
 | `e2e.config.ts` | The target (Chromium, this app), how the runner starts the app, and the seeded test account |
 | `tests/*.e2e.ts` | The tests |
-| `scripts/e2e-stack.js` | What the runner starts: a fresh seeded SQLite database, the Laravel backend, then Vite |
+| `scripts/e2e-stack.js` | What the runner starts: a fresh seeded SQLite database, the Laravel backend, then Vite. The steps the three apps share live in `frontend/e2e-stack.mjs` |
 | `.e2e/` | Run output (reports, traces, the app log). Ignored by git, except `.e2e/cache/` |
 
 ### What a run does
