@@ -606,8 +606,10 @@ test('failed support requests show Arabic or English copy, never the server text
   await expect(screen.getByText('Unable to send support message')).toHaveCount(0);
 });
 
-// Round 2: a conversation that fails to load is a card with «إعادة المحاولة»; a reply that fails to send is a Toast.
-test('a support conversation that fails to load offers a retry, and a failed reply is a Toast', { session: 'customer' }, async ({ app, browser, screen }) => {
+// Round 2: a conversation that fails to load is a card with «إعادة المحاولة»; a refused reply body
+// is named under the reply box; a reply that fails to send for any other reason is a Toast; a failed
+// refresh shows the cards above what is already on screen instead of replacing it.
+test('a support conversation that fails to load offers a retry, a refused reply is named under the box, a failed reply is a Toast, and a failed refresh keeps loaded data', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const conversation = {
     id: 92430, subject: 'Round 2 stub conversation', status: 'open', unread_count: 0,
@@ -615,15 +617,23 @@ test('a support conversation that fails to load offers a retry, and a failed rep
     last_message: { id: 1, body: 'Stub question', attachments: [] },
   };
   let failThread = true;
-  await browser.route(/\/api\/customers\/support-conversations(?:\?.*)?$/, (route) => (route.request.method === 'GET'
-    ? route.fulfill({ status: 200, json: { data: { conversations: [conversation], total_unread_count: 0 } } })
-    : route.fallback()));
+  let failList = false;
+  await browser.route(/\/api\/customers\/support-conversations(?:\?.*)?$/, (route) => {
+    if (route.request.method !== 'GET') return route.fallback();
+    return failList
+      ? route.fulfill({ status: 503, json: { message: 'Unable to load support conversations.' } })
+      : route.fulfill({ status: 200, json: { data: { conversations: [conversation], total_unread_count: 0 } } });
+  });
   await browser.route(/\/api\/customers\/support-conversations\/92430$/, (route) => (failThread
     ? route.fulfill({ status: 500, json: { message: 'Unable to load support conversation.' } })
     : route.fulfill({ status: 200, json: { data: { conversation, messages: [
-      { id: 1, conversation_id: 92430, sender_role: 'customer', body: 'Stub question', attachments: [], created_at: '2026-12-12T10:00:00Z' },
+      { id: 1, conversation_id: 92430, sender_role: 'customer', body: 'Thread message 92430', attachments: [], created_at: '2026-12-12T10:00:00Z' },
     ] } } })));
-  await browser.route(/\/api\/customers\/support-conversations\/92430\/messages$/, (route) => route.fulfill({ status: 500, json: { message: 'Unable to send reply.' } }));
+  const replyAnswers = [
+    { status: 422, json: { message: 'The body field must not be greater than 5000 characters.', errors: { body: ['The body field must not be greater than 5000 characters.'] } } },
+    { status: 500, json: { message: 'Unable to send reply.' } },
+  ];
+  await browser.route(/\/api\/customers\/support-conversations\/92430\/messages$/, (route) => route.fulfill(replyAnswers.shift()!));
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
@@ -635,13 +645,30 @@ test('a support conversation that fails to load offers a retry, and a failed rep
 
   failThread = false;
   await card.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByText('Stub question').last()).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('Thread message 92430')).toBeVisible({ timeout: 10_000 });
   await expect(card).toHaveCount(0);
 
-  await main.getByLabel('نص الرد على الدعم').fill('A reply that will not send');
+  const replyBox = main.getByLabel('نص الرد على الدعم');
+  await replyBox.fill('A reply that will not send');
+  await main.getByRole('button', 'إرسال', { exact: true }).tap();
+  await expect(main.getByText('الرد طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
+  await expect(replyBox).toHaveAttribute('aria-invalid', 'true');
+  // The only alert with this text is the one under the box inside <main>: no Toast as well.
+  await expect(toast(screen, 'الرد طويل جداً')).toHaveCount(1);
+  await expect(screen.getByText('must not be greater than')).toHaveCount(0);
+
   await main.getByRole('button', 'إرسال', { exact: true }).tap();
   await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
   await expect(main.getByLabel('نص الرد على الدعم')).toHaveValue('A reply that will not send');
   await expect(screen.getByText('Unable to send reply')).toHaveCount(0);
+
+  // Switching the language reloads the list and the open conversation; both now fail.
+  failList = true;
+  failThread = true;
+  await main.getByLabel('اللغة').selectOption({ value: 'en' });
+  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load support conversations' })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load the conversation' })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', /Round 2 stub conversation/)).toBeVisible();
+  await expect(main.getByText('Thread message 92430')).toBeVisible();
 });
