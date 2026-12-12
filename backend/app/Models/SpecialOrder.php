@@ -62,6 +62,9 @@ class SpecialOrder extends Model
         'collected_amount',
         'collected_at',
         'collected_by',
+        'quoted_price',
+        'quoted_at',
+        'quoted_by',
     ];
 
     protected $attributes = [
@@ -75,6 +78,7 @@ class SpecialOrder extends Model
         'delivery_date' => 'date:Y-m-d',
         'customizations' => 'array',
         'collected_at' => 'datetime',
+        'quoted_at' => 'datetime',
     ];
 
     public function customer(): BelongsTo
@@ -106,5 +110,11 @@ class SpecialOrder extends Model
     public function collectedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'collected_by');
+    }
+
+    /** The admin who last sent the customer a price («أرسل السعر للزبون», #245 round 4). */
+    public function quotedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'quoted_by');
     }
 }
