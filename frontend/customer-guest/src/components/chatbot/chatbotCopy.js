@@ -19,9 +19,9 @@ const AR = {
   retry: 'إعادة المحاولة',
   dismiss: 'إخفاء التنبيه',
   emptyHeading: 'أهلاً بك في الفن الدمشقي',
-  emptyBody: 'أنا هنا لمساعدتك على اختيار القطعة المناسبة، والإجابة عن أسئلتك حول الطلب والدفع والعناية بالقطع، وشرح الحرف اليدوية الدمشقية. كيف يمكنني خدمتك؟',
+  emptyBody: 'أنا هنا لمساعدتك على اختيار المنتج المناسب، والإجابة عن أسئلتك حول الطلب والدفع والعناية بالمنتجات، وشرح الحرف اليدوية الدمشقية. كيف يمكنني خدمتك؟',
   suggestions: [
-    'اقترح لي قطعة هادئة لغرفة الجلوس',
+    'اقترح لي منتجاً هادئاً لغرفة الجلوس',
     'كيف يتم الدفع والتوصيل؟',
     'كيف أعتني بالصندوق المطعّم بالصدف؟',
   ],
@@ -54,9 +54,9 @@ const EN = {
   retry: 'Try again',
   dismiss: 'Dismiss notice',
   emptyHeading: 'Welcome to Damascene Art',
-  emptyBody: 'I can help you choose the right piece, answer your questions about ordering, payment and caring for your pieces, and explain Damascene handcrafts. How can I help?',
+  emptyBody: 'I can help you choose the right product, answer your questions about ordering, payment and caring for your products, and explain Damascene handcrafts. How can I help?',
   suggestions: [
-    'Suggest a calm piece for a living room',
+    'Suggest a calm product for a living room',
     'How do payment and delivery work?',
     'How do I care for a mother-of-pearl inlaid box?',
   ],

@@ -63,10 +63,11 @@ export function ToastProvider({ children }) {
   }, []);
 
   const showToast = useCallback(
-    ({ message, type = 'info', duration = 4000 }) => {
+    // placement 'top' keeps a toast clear of a bottom composer (#252: the assistant's notices).
+    ({ message, type = 'info', duration = 4000, placement = 'bottom' }) => {
       const id = `toast-${++counterRef.current}`;
       setToasts((prev) => {
-        const updated = [...prev, { id, message, type }];
+        const updated = [...prev, { id, message, type, placement }];
         return updated.slice(-5); // max 5 visible
       });
       if (duration > 0) {
@@ -84,17 +85,32 @@ export function ToastProvider({ children }) {
       {children}
       {container ? (
         createPortal(
-          <div className={styles.container} aria-label="الإشعارات">
-            {toasts.map((t) => (
-              <ToastItem
-                key={t.id}
-                id={t.id}
-                message={t.message}
-                type={t.type}
-                onDismiss={dismiss}
-              />
-            ))}
-          </div>,
+          <>
+            <div className={styles.container} aria-label="الإشعارات">
+              {toasts.filter((t) => t.placement !== 'top').map((t) => (
+                <ToastItem
+                  key={t.id}
+                  id={t.id}
+                  message={t.message}
+                  type={t.type}
+                  onDismiss={dismiss}
+                />
+              ))}
+            </div>
+            {toasts.some((t) => t.placement === 'top') ? (
+              <div className={`${styles.container} ${styles.containerTop}`} aria-label="الإشعارات">
+                {toasts.filter((t) => t.placement === 'top').map((t) => (
+                  <ToastItem
+                    key={t.id}
+                    id={t.id}
+                    message={t.message}
+                    type={t.type}
+                    onDismiss={dismiss}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </>,
           container
         )
       ) : null}

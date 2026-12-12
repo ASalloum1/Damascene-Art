@@ -9,6 +9,23 @@
   pointer-events: none;
 }
 
+.containerTop {
+  inset-block-start: var(--space-6);
+  inset-block-end: auto;
+}
+
+@media (max-width: 767px) {
+  .containerTop {
+    inset-block-start: var(--space-3);
+    inset-inline: var(--space-3);
+  }
+
+  .containerTop .toast {
+    min-width: 0;
+    max-width: none;
+  }
+}
+
 .toast {
   display: flex;
   align-items: center;

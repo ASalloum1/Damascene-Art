@@ -79,7 +79,7 @@ test('a failed reply offers a retry that replaces the failed exchange', async ({
   await expect(drawer.getByRole('button', 'إعادة المحاولة')).toBeHidden();
 });
 
-test('three failed replies show the service unavailable banner', async ({ app, browser, screen }) => {
+test('three failed replies show the service unavailable toast, not a banner in the drawer', async ({ app, browser, screen }) => {
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/');
   const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
@@ -87,13 +87,15 @@ test('three failed replies show the service unavailable banner', async ({ app, b
 
   await send(drawer, 'رسالة إلى المساعد الذكي', '[provider-down] هل القطعة متوفرة؟');
   await expect(drawer.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
-  await expect(drawer.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeHidden();
+  await expect(screen.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeHidden();
 
   await drawer.getByRole('button', 'إعادة المحاولة').tap();
   await expect(drawer.getByRole('button', 'إعادة المحاولة')).toBeVisible();
   await drawer.getByRole('button', 'إعادة المحاولة').tap();
 
-  await expect(drawer.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeVisible();
+  // #252 round 2 (owner): a toast outside the drawer replaces the in-drawer banner.
+  await expect(screen.getByRole('alert').getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeVisible();
+  await expect(drawer.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toHaveCount(0);
   await expect(drawer.getByRole('button', 'إعادة المحاولة')).toBeVisible();
   // The header must not promise round-the-clock service while the service is down.
   await expect(drawer.getByText('متاح لخدمتك على مدار الساعة')).toHaveCount(0);
@@ -182,5 +184,5 @@ test('the chat limit shows a usage-limit message, not offline', async ({ app, br
 
   await expect(drawer.getByText('وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.')).toBeVisible();
   await expect(drawer.getByText('يبدو أنك غير متصل بالإنترنت. حاول مجدداً.')).toBeHidden();
-  await expect(drawer.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeHidden();
+  await expect(screen.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeHidden();
 });

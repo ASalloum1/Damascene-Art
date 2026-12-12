@@ -8,7 +8,7 @@
  *
  * Composition (top → bottom):
  *   ChatbotHeader
- *   [ChatbotErrorBanner]                  — when offline OR service_down
+ *   [ChatbotErrorBanner]                  — when offline (service_down is a toast, #252 round 2)
  *   ChatbotEmptyState | ChatbotMessageList — empty state when messages.length === 0
  *   ChatbotComposer
  *
@@ -33,6 +33,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useChatbot } from '../../hooks/useChatbot.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { getChatbotCopy } from './chatbotCopy.js';
+import { useToast } from '../toastContext.js';
 import { ChatbotHeader } from './ChatbotHeader.jsx';
 import { ChatbotMessageList } from './ChatbotMessageList.jsx';
 import { ChatbotEmptyState } from './ChatbotEmptyState.jsx';
@@ -120,6 +121,20 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
   }
 
   const isAwaitingResponse = status === 'sending' || status === 'streaming';
+
+  // #252 round 2 (owner): «الخدمة غير متاحة» is a toast instead of a banner inside the drawer.
+  // It fires once when the service goes down (3 failed messages, ADR 0025); the failed
+  // message keeps its own error bubble with retry. ADR 0025 is updated at implementation.
+  const { showToast } = useToast();
+  const serviceDown = status === 'service_down';
+  const serviceDownMessage = copy.banners.service_down;
+  const wasServiceDownRef = useRef(serviceDown);
+  useEffect(() => {
+    if (serviceDown && !wasServiceDownRef.current) {
+      showToast({ message: serviceDownMessage, type: 'error', placement: 'top' });
+    }
+    wasServiceDownRef.current = serviceDown;
+  }, [serviceDown, serviceDownMessage, showToast]);
 
   // ── Esc closes ────────────────────────────────────────────────
   useEffect(() => {
@@ -228,11 +243,8 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
   // are short and there's no expensive sub-tree to recreate.
   if (!open) return null;
 
-  // Determine error banner variant. status takes priority over isOffline so that
-  // a transient service_down banner shows even when the user is online.
-  let bannerVariant = null;
-  if (status === 'service_down') bannerVariant = 'service_down';
-  else if (isOffline || status === 'offline') bannerVariant = 'offline';
+  // The in-drawer banner now only says the visitor is offline; service_down is the toast above.
+  const bannerVariant = !serviceDown && (isOffline || status === 'offline') ? 'offline' : null;
 
   return (
     <>
@@ -259,7 +271,7 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
           onClose={onClose}
           onClearChat={handleClear}
           hasMessages={hasMessages}
-          showAvailability={!bannerVariant}
+          showAvailability={!bannerVariant && !serviceDown}
           copy={copy}
         />
 
