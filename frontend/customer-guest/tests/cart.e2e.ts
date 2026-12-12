@@ -55,6 +55,15 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
   await main.getByRole('button', 'حذف المنتج').tap();
   const removeDialog = screen.getByRole('dialog', 'إزالة من السلة');
   await expect(removeDialog).toBeVisible();
+  // The window's close X draws no box of its own: the customer app has no global button reset,
+  // so the button must clear the browser's native background and border (owner, 2026-12-13).
+  await expect(removeDialog.getByRole('button', 'إغلاق')).toBeVisible();
+  expect(await browser.evaluate(() => {
+    const close = document.querySelector('[role="dialog"] button[aria-label="إغلاق"]');
+    if (!close) return 'missing';
+    const style = getComputedStyle(close);
+    return `${style.backgroundColor} ${style.borderTopWidth}`;
+  })).toBe('rgba(0, 0, 0, 0) 0px');
   await removeDialog.getByRole('button', 'إزالة').tap();
   await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('إجمالي السلة: 0.00 $')).toBeVisible();
