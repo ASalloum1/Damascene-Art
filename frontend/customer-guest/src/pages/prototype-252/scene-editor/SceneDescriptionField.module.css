@@ -57,6 +57,14 @@
   block-size: 36px;
 }
 
+/* The frame shows focus (:focus-within); the text inside draws no second ring, also against
+   the prototype surface's own :focus-visible rule (shared/surface.css). */
+.box .input:focus,
+.box .input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .input::placeholder {
   color: var(--color-stone);
   opacity: 1;
