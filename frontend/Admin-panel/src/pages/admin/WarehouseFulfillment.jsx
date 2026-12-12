@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEcho } from '@laravel/echo-react';
 import { AlertTriangle, PackageCheck, RefreshCw, Truck } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -9,7 +10,10 @@ import {
   reportOrderFulfillmentShortage,
   sendOrderFulfillmentMessage,
 } from '../../api/adminApi.js';
+import { useAdmin } from '../../context/adminContext.js';
 import { toArabicNum } from '../../utils/formatters.js';
+import { ensureStaffEcho } from '../../utils/staffEcho.js';
+import FulfillmentStatusSubscriber from '../../../../shared/FulfillmentStatusSubscriber.jsx';
 import styles from './WarehouseFulfillment.module.css';
 
 // The warehouse's own wording for the statuses it acts on; any later status (received, cancelled_*) shows
@@ -26,6 +30,9 @@ function statusName(task) {
 }
 
 export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
+  const { profile, broadcastChannelKey } = useAdmin();
+  const echoReady = ensureStaffEcho(profile?.id && broadcastChannelKey ? `admin:${profile.id}:${broadcastChannelKey}` : null);
+  const focusedRef = useRef(null);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -36,29 +43,36 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
   const [messageDrafts, setMessageDrafts] = useState({});
   const focusedAllocationId = navigationOptions?.allocationId ? Number(navigationOptions.allocationId) : null;
 
-  const loadTasks = useCallback(async () => {
-    setLoading(true);
+  // A silent reload (a live status change, #243) keeps the list and its drafts on screen while it
+  // fetches, and leaves the last list in place if it fails.
+  const loadTasks = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const data = await fetchOrderFulfillmentTasks();
       setTasks(data?.tasks ?? []);
       setLoadError(null);
     } catch (error) {
       console.error('WarehouseFulfillmentPage.loadTasks: failed to load warehouse tasks', {
+        silent,
         status: error?.status,
         message: error?.message,
       });
-      setLoadError(error);
+      if (!silent) setLoadError(error);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
+  const reloadSilently = useCallback(() => loadTasks({ silent: true }), [loadTasks]);
 
   useEffect(() => { loadTasks(); }, [loadTasks]);
 
   useEffect(() => {
     if (loading || !focusedAllocationId) return;
     const node = document.getElementById(`dashboard-allocation-${focusedAllocationId}`);
-    if (node) {
+    // Focus once per navigation: a live status reload must not pull the page back to the card.
+    const key = `${focusedAllocationId}:${navigationOptions?.navNonce ?? 0}`;
+    if (node && focusedRef.current !== key) {
+      focusedRef.current = key;
       node.scrollIntoView({ behavior: 'smooth', block: 'center' });
       node.focus({ preventScroll: true });
     }
@@ -101,13 +115,16 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
 
   return (
     <div className={styles.page}>
+      {echoReady && broadcastChannelKey ? (
+        <FulfillmentStatusSubscriber broadcastChannelKey={broadcastChannelKey} useEcho={useEcho} onChange={reloadSilently} />
+      ) : null}
       <header className={styles.header}>
         <div className={styles.headerMark} aria-hidden="true"><PackageCheck size={25} /></div>
         <div>
           <h1>تجهيز حصص المستودع</h1>
           <p>جهّز الكميات المعتمدة للمتجر الإلكتروني وسجّل انتقالها من المستودع إلى مركز التجميع.</p>
         </div>
-        <Button variant="outline" icon={RefreshCw} onClick={loadTasks} loading={loading}>تحديث المهام</Button>
+        <Button variant="outline" icon={RefreshCw} onClick={() => loadTasks()} loading={loading}>تحديث المهام</Button>
       </header>
 
       {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, 'تعذّر تحميل مهام المستودع.')}</p> : null}
