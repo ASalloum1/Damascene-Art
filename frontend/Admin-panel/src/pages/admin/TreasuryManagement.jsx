@@ -224,7 +224,7 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
           <table className={styles.table}>
             <thead><tr><th scope="col">{copy.store}</th><th scope="col">{copy.cashKind}</th><th scope="col">{copy.balance}</th><th scope="col">{correctionCopy.countColumn}</th><th scope="col">{copy.action}</th></tr></thead>
             <tbody>{sites.map((site) => <tr key={site.store.id} data-testid={`treasury-site-${site.store.id}`}>
-              <th scope="row">{site.store.name}</th>
+              <th scope="row">{storeDisplayName(site.store, english)}</th>
               <td>{site.store.cash_type === 'cod' ? copy.onlineCash : copy.branchCash}</td>
               <td className={styles.number}>{money(site.balance, currency)}</td>
               <td><CountStatusPill site={site} copy={correctionCopy} currency={currency} /></td>
