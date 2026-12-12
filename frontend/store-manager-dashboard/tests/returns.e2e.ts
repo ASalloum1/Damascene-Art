@@ -186,13 +186,41 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   });
   await main.getByLabel('رقم الطلب').fill(orderNumber);
   await main.getByRole('button', 'فتح الطلب').tap();
-  await expect.soft(main.getByRole('alert')).toHaveText('يمكن إرجاع الطلبات المسلّمة فقط');
+  // Why this order number cannot be opened is a field error: under «رقم الطلب», tied to it (17.3, Q52).
+  const orderField = main.getByLabel('رقم الطلب');
+  await expect.soft(orderField).toHaveAttribute('aria-invalid', 'true');
+  const fieldError = await browser.evaluate(() => {
+    const input = document.getElementById('return-order-number');
+    const describedBy = input?.getAttribute('aria-describedby') ?? '';
+    return describedBy ? document.getElementById(describedBy)?.textContent ?? 'no element' : 'not described';
+  });
+  expect.soft(fieldError).toBe('يمكن إرجاع الطلبات المسلّمة فقط');
 
   notDelivered = false;
   await main.getByRole('button', 'فتح الطلب').tap();
   await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   await expect(treasury).toHaveCount(1);
   await expect.soft(main.getByText('· تم التسليم', { exact: true })).toBeVisible();
+  await expect.soft(orderField).not.toHaveAttribute('aria-invalid', 'true');
+
+  // A refused draft save is an operation error: the app's toast says why (17.3, Q52).
+  const unitLabel = await browser.evaluate(() => [...document.querySelectorAll('input[type="checkbox"][aria-label^="فحص القطعة "]')]
+    .find((input) => !(input as HTMLInputElement).disabled)?.getAttribute('aria-label') ?? '');
+  const [, ordinal, productName] = unitLabel.match(/^فحص القطعة (\d+): (.+)$/) ?? [];
+  expect(productName).toBeTruthy();
+  const unitCheckbox = main.getByRole('checkbox', unitLabel);
+  await unitCheckbox.tap();
+  await main.getByRole('radio', `رفض الإرجاع: ${productName}، القطعة ${ordinal}`).tap();
+  await browser.route('**/api/store-manager/return-visits', async (route) => {
+    if (route.request.method !== 'POST') return route.continue();
+    await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { order_status: ['Only delivered orders can be returned.'] } } });
+  });
+  await main.getByRole('button', 'حفظ مسودة الفحص').tap();
+  const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  await expect.soft(toasts.filter({ hasText: 'يمكن إرجاع الطلبات المسلّمة فقط' })).toBeVisible();
+  await expect.soft(main.getByRole('alert').filter({ hasText: 'يمكن إرجاع الطلبات المسلّمة فقط' })).toHaveCount(0);
+  await browser.unroute('**/api/store-manager/return-visits');
+  await unitCheckbox.tap();
 
   await main.getByLabel('المنتج').selectOption({ label: 'Stock Transfer Test Tray' });
   await main.getByLabel('سبب التلف').selectOption({ value: 'handling_damage' });
@@ -217,6 +245,18 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   const drafts = main.getByRole('region', 'مسودات بانتظار التأكيد');
   const draft = drafts.getByRole('article').filter({ hasText: orderNumber });
   await expect(draft).toHaveCount(1, { timeout: 10_000 });
+  // A failed delete is an operation error: the app's toast, not the page alert (17.3, Q52).
+  await browser.route(`**/api/store-manager/return-visits/${visitId}`, async (route) => {
+    if (route.request.method !== 'DELETE') return route.continue();
+    await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+  });
+  await draft.getByRole('button', 'حذف المسودة').tap();
+  await screen.getByRole('dialog', 'حذف مسودة الإرجاع').getByRole('button', 'حذف المسودة').tap();
+  await expect.soft(toasts.filter({ hasText: 'تعذّر حذف المسودة. حاول مرة أخرى.' })).toBeVisible({ timeout: 10_000 });
+  await expect.soft(main.getByRole('alert').filter({ hasText: 'تعذّر حذف المسودة' })).toHaveCount(0);
+  await expect(draft).toHaveCount(1);
+  await browser.unroute(`**/api/store-manager/return-visits/${visitId}`);
+
   await draft.getByRole('button', 'حذف المسودة').tap();
   const confirm = screen.getByRole('dialog', 'حذف مسودة الإرجاع');
   await expect(confirm).toContainText('لا يتغير المخزون أو الخزينة');

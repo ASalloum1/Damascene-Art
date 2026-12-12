@@ -528,20 +528,24 @@ test('the POS explains a draft held elsewhere and shows failed review, sale and 
   const review = screen.getByRole('dialog', 'مراجعة أسعار الفاتورة');
   await expect(review.getByRole('button', 'تثبيت البيع')).toBeVisible();
 
+  // Failed operations show as the app's toast; the review window stays open and holds no error line (17.3, Q52).
+  const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
   failEdit = true;
   await review.getByRole('button', 'العودة للتعديل').tap();
-  await expect.soft(review.getByRole('alert')).toHaveText('تعذّر العودة إلى تعديل الفاتورة، أعد المحاولة.');
+  await expect.soft(toasts.filter({ hasText: 'تعذّر العودة إلى تعديل الفاتورة، أعد المحاولة.' })).toBeVisible();
+  await expect(review).toBeVisible();
 
   failSale = true;
   await review.getByRole('button', 'تثبيت البيع').tap();
-  await expect.soft(review.getByRole('alert')).toHaveText('تغير الرصيد المتاح؛ راجع الكمية ثم حاول مرة أخرى.');
-  await expect.soft(review.getByText('Available stock changed.', { exact: false })).toHaveCount(0);
+  await expect.soft(toasts.filter({ hasText: 'تغير الرصيد المتاح؛ راجع الكمية ثم حاول مرة أخرى.' })).toBeVisible();
+  await expect.soft(review.getByRole('alert')).toHaveCount(0);
+  await expect.soft(screen.getByText('Available stock changed.', { exact: false })).toHaveCount(0);
 
   failSale = false;
   await review.getByRole('button', 'تثبيت البيع').tap();
   await expect(main.getByRole('button', 'بيع جديد')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'بيع جديد').tap();
-  await expect.soft(screen.getByText('تعذّر بدء بيع جديد، أعد المحاولة.')).toBeVisible();
+  await expect.soft(toasts.filter({ hasText: 'تعذّر بدء بيع جديد، أعد المحاولة.' })).toBeVisible();
   await expect(main.getByRole('button', 'بيع جديد')).toBeVisible();
 
   failEdit = false;

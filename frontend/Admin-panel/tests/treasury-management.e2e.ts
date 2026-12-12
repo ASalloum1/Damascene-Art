@@ -297,6 +297,14 @@ test('the treasury statement button shows loading and failure and works again af
     const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل كشف' });
     await expect.soft(failure, 'the failed statement says so').toBeVisible();
     await expect.soft(failure).not.toContainText('Server Error');
+    // A load failure stays in place as a card like the page's other cards (17.3, Q52): their surface, not a red strip.
+    await expect(failure.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+    await expect.poll(() => browser.evaluate(() => {
+      const card = [...document.querySelectorAll('[role="alert"]')].find((node) => node.textContent?.includes('تعذّر تحميل كشف'));
+      const panel = document.getElementById('treasury-sites-panel');
+      if (!card || !panel) return 'missing';
+      return getComputedStyle(card).backgroundColor === getComputedStyle(panel).backgroundColor ? 'card surface' : getComputedStyle(card).backgroundColor;
+    }), { message: 'the statement failure uses the card surface' }).toBe('card surface');
 
     gate.fail = false;
     await statement.tap();
