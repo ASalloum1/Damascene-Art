@@ -203,6 +203,17 @@
   }
 }
 
+/* #252 round 5 (owner): on desktop the card sits at the physical bottom-right in both
+   languages, just above the chat button (56px at 24px), and App.jsx hides it while the chat
+   is open; the bottom-left is for toasts (Toast.module.css). */
+@media (min-width: 1024px) {
+  .toast {
+    left: auto;
+    right: var(--space-6);
+    inset-block-end: calc(var(--space-6) + 56px + var(--space-3));
+  }
+}
+
 /* ── Row slot in «طلباتي» ─────────────────────────────── */
 .rowSlot {
   flex-basis: 100%;
