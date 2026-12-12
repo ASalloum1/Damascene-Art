@@ -91,16 +91,18 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--color-white);
+  /* Ivory and navy keep their light values on the dark surface, so the button reads the same
+     on the photo in both themes, beside the gold order pill. */
+  background: var(--color-ivory);
   color: var(--color-navy-deep);
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
   appearance: none;
   cursor: pointer;
-  transition: color var(--transition-fast), background-color var(--transition-fast);
+  transition: background-color var(--transition-fast);
 }
 
 .downloadButton:hover {
-  color: var(--color-gold-dark);
+  background: var(--color-gold-light);
 }
 
 .useButton:focus-visible,
