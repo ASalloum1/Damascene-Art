@@ -111,6 +111,10 @@ class RequestFailureCompatibilityTest extends TestCase
         if ($site['method'] === 'createTable') {
             $payload['table_name'] = 'new_reports';
         }
+        if (str_ends_with($site['uri'], 'special-orders')) {
+            $payload = [...$payload, 'type' => 'custom', 'budget' => 100,
+                'lines' => [['product_id' => null, 'quantity' => 1, 'description' => 'Custom piece']]];
+        }
 
         if (str_contains($site['uri'], 'api/admin/')) {
             $this->signInPortal($admin);

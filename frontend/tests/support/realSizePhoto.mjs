@@ -3,7 +3,12 @@
 // directory, so no large file is committed or left in the checkout. The image
 // bytes come first, so the server's type check and the browser still see an
 // image; the padding follows its end marker.
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+//
+// Every test file that makes these photos registers
+// `afterEach(removeRealSizePhotos)`: each E2E worker process keeps one folder
+// of photos up to 10 MB until it is removed, and the folders left behind once
+// filled the /tmp tmpfs for every session on the machine.
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -29,4 +34,11 @@ export function realSizePhoto(source, name, bytes) {
   const target = path.join(directory, name);
   writeFileSync(target, file);
   return target;
+}
+
+/** Deletes the photos `realSizePhoto` wrote and their folder; the next photo gets a new folder. */
+export function removeRealSizePhotos() {
+  if (directory === undefined) return;
+  rmSync(directory, { recursive: true, force: true });
+  directory = undefined;
 }

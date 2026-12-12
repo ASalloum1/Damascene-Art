@@ -79,9 +79,10 @@ class NotificationService
         $this->createNotification('admin', null, 'message', 'رسالة جديدة من العملاء', $description, '/admin/messages');
     }
 
+    /** The admin alone; the link opens this request on the board (#258). */
     public function notifyNewSpecialOrder(SpecialOrder $specialOrder): void
     {
-        $specialOrder->loadMissing('customer.user', 'store');
+        $specialOrder->loadMissing('customer.user');
 
         $customerName = ApiPresenter::fullName(
             $specialOrder->customer?->user?->first_name,
@@ -89,12 +90,19 @@ class NotificationService
         );
 
         $description = sprintf(
-            'طلب مخصص جديد من %s في تصنيف %s.',
-            $customerName ?: 'عميل',
-            $specialOrder->category ?: 'غير محدد',
+            'طلب مخصص جديد #%d من %s.',
+            $specialOrder->id,
+            $customerName ?: 'زبون',
         );
 
-        $this->createNotification('admin', null, 'message', 'طلب مخصص جديد', $description, '/admin/messages');
+        $this->createNotification(
+            'admin',
+            null,
+            'message',
+            'طلب مخصص جديد',
+            $description,
+            '/admin/special-requests?request='.$specialOrder->id,
+        );
     }
 
     public function notifyLowStock(Product $product): void

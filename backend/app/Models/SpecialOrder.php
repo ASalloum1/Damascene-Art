@@ -5,13 +5,25 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * A custom order («طلب مخصص») or a wholesale request («طلب جملة»): spec #245.
+ * Both types share one id space. `pudget` is the customer's approximate budget
+ * (the column name predates the spec). Rows sent before #258 have no lines and
+ * keep their single category/variants/description fields.
+ */
 class SpecialOrder extends Model
 {
     use HasFactory;
 
+    public const TYPE_CUSTOM = 'custom';
+
+    public const TYPE_WHOLESALE = 'wholesale';
+
     protected $fillable = [
         'customer_id',
+        'type',
         'store_id',
         'category',
         'variants',
@@ -21,10 +33,19 @@ class SpecialOrder extends Model
         'status',
         'is_read',
         'reply',
+        'agreed_price',
+        'decided_at',
+        'decided_by',
+        'decision_reason',
+    ];
+
+    protected $attributes = [
+        'type' => self::TYPE_CUSTOM,
     ];
 
     protected $casts = [
         'is_read' => 'boolean',
+        'decided_at' => 'datetime',
     ];
 
     public function customer(): BelongsTo
@@ -35,5 +56,15 @@ class SpecialOrder extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(SpecialOrderLine::class)->orderBy('position');
+    }
+
+    public function decidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by');
     }
 }

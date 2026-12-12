@@ -5,6 +5,7 @@ namespace App\Http\Controllers\customers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\customers\StoreSpecialOrderRequest;
 use App\Services\customers\SpecialOrderService;
+use App\Support\SpecialOrderPresenter;
 use Illuminate\Http\JsonResponse;
 
 class SpecialOrderController extends Controller
@@ -24,7 +25,7 @@ class SpecialOrderController extends Controller
             return response()->json([
                 'message' => 'Special order created successfully.',
                 'data' => [
-                    'special_order' => $specialOrder,
+                    'special_order' => SpecialOrderPresenter::forCustomer($specialOrder),
                 ],
             ], 201);
         }, 'Unable to create special order right now.', 'Special order store failed.');

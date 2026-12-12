@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { test } from '@e2e-dev/web';
+import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
-import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
 import { directAdd, openEditWindow } from './support/productWindows';
 import { signInStaff, staffXsrfToken } from './support/staffSignIn';
+
+// Real-size photos are up to 10 MB each; remove them when each test ends.
+afterEach(removeRealSizePhotos);
 
 // #203, #230: every staff photo upload sends files at the largest size the
 // server rule accepts, through the real backend: product photos (`images.*`

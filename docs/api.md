@@ -182,8 +182,11 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/coupons` | Admin create coupon flow for public or VIP customers. |
 | `PUT` | `/admin/coupons/{audience}/{coupon}` | Admin coupon edit form. |
 | `DELETE` | `/admin/coupons/{audience}/{coupon}` | Admin coupon delete action. |
-| `GET` | `/admin/messages` | Admin inbox for contact-us messages and special orders. |
-| `POST` | `/admin/messages/{kind}/{message}/status` | Admin reply/close workflow for support messages and special-order requests. |
+| `GET` | `/admin/messages` | Admin inbox for contact-us messages. |
+| `POST` | `/admin/messages/{kind}/{message}/status` | Admin reply/close workflow for contact-us messages. |
+| `GET` | `/admin/special-requests` | The board of custom orders and wholesale requests (spec #245). |
+| `GET` | `/admin/special-requests/{specialOrder}` | One request, as a notification opens it. |
+| `PATCH` | `/admin/special-requests/{specialOrder}/read` | Mark a request read or unread. |
 | `GET` | `/admin/reviews` | Admin review moderation page, with the status customers see and the 72-hour deadline. |
 | `POST` | `/admin/reviews/{source}/{review}/status` | Publish, or hide for a listed reason, a product review or store rating. |
 | `POST` | `/admin/reviews/{source}/{review}/reply` | Private email reply to the customer who wrote the review. |
@@ -245,7 +248,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/product-carts/plus-one` | Cart page quantity increment control. |
 | `POST` | `/customers/product-carts/minus-one` | Cart page quantity decrement control. |
 | `POST` | `/customers/contact-us` | Logged-in customer contact page. |
-| `POST` | `/customers/special-orders` | Custom order / bespoke request page. |
+| `POST` | `/customers/special-orders` | The stepped custom-order form («طلب مخصص»). |
 
 ### Physical Store Manager
 
@@ -290,7 +293,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
-| `GET` | `/store-manager/messages` | Store manager inbox for store-specific contact messages and special orders. |
+| `GET` | `/store-manager/messages` | Store manager inbox for store-specific contact messages. |
 | `POST` | `/store-manager/messages/{kind}/{message}/status` | Store manager reply/close workflow for store-specific messages. |
 | `GET` | `/store-manager/notifications` | Store manager notification bell or notification center. |
 | `POST` | `/store-manager/notifications/{notification}/read` | Store manager mark-one-notification-as-read action. |
@@ -1786,31 +1789,31 @@ Success `201`:
 
 ### POST `/customers/special-orders`
 
-Create a custom special order.
+Send a custom order («طلب مخصص», spec #245): product lines, a budget and an optional photo.
 
 Auth: customer cookie session
 
-Body (`multipart/form-data` when it carries `photo`, JSON otherwise):
+Body (`multipart/form-data`; the rules are in `StoreSpecialOrderRequest`):
 
-```json
-{
-  "category": "Furniture",
-  "variants": "Walnut wood, dark finish",
-  "pudget": 500,
-  "description": "Custom dining table for 6 people",
-  "store_id": 1
-}
+```
+type=custom
+lines[0][product_id]=3
+lines[0][quantity]=2
+lines[0][description]=Engrave the family name in the middle.
+lines[1][quantity]=1
+lines[1][description]=A walnut side table inlaid with mother-of-pearl
+budget=450
+photo=<file>
 ```
 
-Also accepted:
+Rules:
 
-- `budget` instead of `pudget`
-
-Important:
-
-- The stored field name in code is `pudget`, so that exact key will appear in saved data and validation output
-- `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB (the rule is in `StoreSpecialOrderRequest`). Any other file, or a string such as a URL, gets `422`. The response's `photo` is the stored file's path on the public disk (`special-orders/...`), or `null` without a photo
-- `store_id` is optional and lets the request target a specific store
+- `type` is `custom`. `wholesale` arrives with #259 and gets `422` until then
+- `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required. On a line with a catalog product the description is optional
+- `product_id` must be a product customers can see online; `quantity` is a whole number from 1 to 99999; `description` is at most 2000 characters
+- `budget` is a number above zero
+- `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`
+- The admin gets a `طلب مخصص جديد` notification whose link opens the request: `/admin/special-requests?request={id}`
 
 Success `201`:
 
@@ -1819,21 +1822,37 @@ Success `201`:
   "message": "Special order created successfully.",
   "data": {
     "special_order": {
-      "id": 1,
-      "customer_id": 1,
-      "store_id": 1,
-      "category": "Furniture",
-      "variants": "Walnut wood, dark finish",
-      "pudget": 500,
-      "description": "Custom dining table for 6 people",
-      "photo": "special-orders/1JkQzX8vT2.jpg",
+      "id": 12,
+      "type": "custom",
       "status": "new",
-      "is_read": false,
-      "reply": null
+      "customer_status": "pending",
+      "items": [
+        {
+          "position": 1,
+          "product": { "id": 3, "name": "Copper Tray", "image_url": "/storage/copper-tray.jpg" },
+          "product_name": "Copper Tray",
+          "quantity": 2,
+          "description": "Engrave the family name in the middle."
+        },
+        { "position": 2, "product": null, "product_name": null, "quantity": 1, "description": "A walnut side table inlaid with mother-of-pearl" }
+      ],
+      "budget": 450,
+      "agreed_price": null,
+      "photo_url": "/storage/special-orders/1JkQzX8vT2.png",
+      "legacy": null,
+      "created_at": "2026-12-11T09:00:00.000000Z",
+      "updated_at": "2026-12-11T09:00:00.000000Z"
     }
   }
 }
 ```
+
+The shape (`SpecialOrderPresenter`):
+
+- `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
+- `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
+- `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
+- A request sent with the single-field form before #258 has no lines: it reads as one «أخرى» line (its description, or its category) with quantity 1, and `legacy` keeps `{ category, variants }`
 
 ## Portal APIs
 
@@ -3000,18 +3019,18 @@ Routes:
 - `GET /admin/messages`
 - `POST /admin/messages/{kind}/{message}/status`
 
-Integration note: use on the admin inbox for contact-us tickets and special-order requests.
+Integration note: use on the admin inbox for contact-us tickets. Custom orders and wholesale requests are on `/admin/special-requests`, not here.
 
 Query params for `GET /admin/messages`:
 
 - `search` optional sender/subject/preview search
-- `type` optional type filter such as `inquiry` or `special_order`
+- `type` optional type filter such as `inquiry`
 - `unread` optional boolean filter
 - `status` optional message status filter
 
 Path notes:
 
-- `kind` is `contact` or `special-order`
+- `kind` is `contact`; any other kind gets `404`
 
 Update body for `POST /admin/messages/{kind}/{message}/status`:
 
@@ -3049,6 +3068,31 @@ Success shape:
   }
 }
 ```
+
+### Admin custom orders and wholesale requests
+
+Routes (admin only; the online and branch managers get `403`):
+
+- `GET /admin/special-requests`
+- `GET /admin/special-requests/{specialOrder}`
+- `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
+
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. Stage changes, accept, reject and close arrive with #260.
+
+Each request is the customer shape of `POST /customers/special-orders` plus:
+
+```json
+{
+  "unread": true,
+  "reply": null,
+  "customer": { "id": 4, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
+  "decision": null
+}
+```
+
+- `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`
+
+Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request and for `read`.
 
 ### Admin reviews
 
@@ -3578,7 +3622,7 @@ Routes:
 - `GET /store-manager/messages`
 - `POST /store-manager/messages/{kind}/{message}/status`
 
-Integration note: use on the store manager inbox for store-specific inquiries and special-order requests.
+Integration note: use on the store manager inbox for store-specific inquiries. Managers have no access to custom orders or wholesale requests.
 
 Query params for `GET /store-manager/messages`:
 
@@ -3589,7 +3633,7 @@ Query params for `GET /store-manager/messages`:
 
 Path notes:
 
-- `kind` is `contact` or `special-order`
+- `kind` is `contact`; any other kind gets `404`
 
 Update body:
 
@@ -3609,13 +3653,13 @@ Success shape:
     "messages": [
       {
         "id": 4,
-        "kind": "special-order",
-        "type_key": "special_order",
-        "type": "طلبات مخصصة",
+        "kind": "contact",
+        "type_key": "inquiry",
+        "type": "استفسارات",
         "sender": "Rama Ali",
-        "subject": "طلب مخصص: Furniture",
+        "subject": "Question about my order",
         "status": "new",
-        "urgent": true
+        "urgent": false
       }
     ]
   }

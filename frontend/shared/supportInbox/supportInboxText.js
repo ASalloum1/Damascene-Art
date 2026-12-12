@@ -20,7 +20,7 @@ export function formatSupportTime(isoString, english) {
 const LINKED_RECORD_LABELS = {
   order: ['طلب', 'Order'],
   return_request: ['إرجاع', 'Return'],
-  special_order: ['طلب خاص', 'Special order'],
+  special_order: ['طلب مخصص', 'Custom order'],
   product_review: ['تقييم المنتج', 'Product review'],
   store_rating: ['تقييم المتجر', 'Store rating'],
 };

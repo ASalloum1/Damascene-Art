@@ -3,9 +3,14 @@
 namespace App\Services\customers;
 
 use App\Models\Customer;
+use App\Models\Product;
 use App\Models\SpecialOrder;
 use App\Services\shared\NotificationService;
+use App\Support\SpecialOrderPresenter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class SpecialOrderService
 {
@@ -14,30 +19,53 @@ class SpecialOrderService
     ) {}
 
     /**
-     * @param  array{category: string, variants?: string|null, pudget: int|float|string, description: string, photo?: UploadedFile|null, store_id?: int|null}  $data
+     * @param  array{type: string, lines: array<int, array{product_id?: int|null, quantity: int|string, description?: string|null}>, budget: int|float|string, photo?: UploadedFile|null}  $data
      */
     public function store(Customer $customer, array $data): SpecialOrder
     {
         $photoPath = null;
-
         if (($data['photo'] ?? null) instanceof UploadedFile) {
             $photoPath = $data['photo']->store('special-orders', 'public');
         }
 
-        $specialOrder = SpecialOrder::query()->create([
-            'customer_id' => $customer->id,
-            'store_id' => $data['store_id'] ?? null,
-            'category' => $data['category'],
-            'variants' => $data['variants'] ?? null,
-            'pudget' => $data['pudget'],
-            'description' => $data['description'],
-            'photo' => $photoPath,
-            'status' => 'new',
-            'is_read' => false,
-        ]);
+        try {
+            $specialOrder = DB::transaction(function () use ($customer, $data, $photoPath): SpecialOrder {
+                $specialOrder = SpecialOrder::query()->create([
+                    'customer_id' => $customer->id,
+                    'type' => $data['type'],
+                    'pudget' => $data['budget'],
+                    'photo' => $photoPath,
+                    'status' => 'new',
+                    'is_read' => false,
+                ]);
+
+                $productNames = Product::query()
+                    ->whereKey(array_filter(array_column($data['lines'], 'product_id')))
+                    ->pluck('name', 'id');
+
+                foreach (array_values($data['lines']) as $index => $line) {
+                    $productId = $line['product_id'] ?? null;
+                    $description = trim((string) ($line['description'] ?? ''));
+                    $specialOrder->lines()->create([
+                        'position' => $index + 1,
+                        'product_id' => $productId,
+                        'product_name' => $productId ? $productNames->get($productId) : null,
+                        'quantity' => (int) $line['quantity'],
+                        'description' => $description !== '' ? $description : null,
+                    ]);
+                }
+
+                return $specialOrder;
+            });
+        } catch (Throwable $exception) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
+            throw $exception;
+        }
 
         $this->notificationService->notifyNewSpecialOrder($specialOrder);
 
-        return $specialOrder;
+        return $specialOrder->load(SpecialOrderPresenter::RELATIONS);
     }
 }

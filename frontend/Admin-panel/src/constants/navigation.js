@@ -12,10 +12,12 @@ import {
   TicketPercent,
   MessageSquare,
   WalletCards,
+  PackagePlus,
 } from 'lucide-react';
 
 // Approved 12-item sidebar for Admin (Stores Manager) per #59 / #62 / #104,
-// plus the standalone Treasury Management item approved in #99 (owner decision, 2026-12-06).
+// plus the standalone Treasury Management item approved in #99 (owner decision, 2026-12-06),
+// and the custom and wholesale requests board after «طلبات الزبائن» (#244, spec #245).
 // Notifications (popover) and Profile / Sign out (account menu) live in the header.
 export const NAV_ITEMS = [
   { id: 'dashboard', slug: '', label: 'الرئيسية', labelEn: 'Home', icon: LayoutDashboard },
@@ -23,6 +25,7 @@ export const NAV_ITEMS = [
   { id: 'stores', slug: 'stores', label: 'إدارة المتاجر', labelEn: 'Stores', icon: Store },
   { id: 'products', slug: 'products', label: 'إدارة المنتجات', labelEn: 'Products', icon: Package },
   { id: 'orders', slug: 'orders', label: 'طلبات الزبائن', labelEn: 'Customer Orders', icon: ShoppingCart },
+  { id: 'special-requests', slug: 'special-requests', label: 'الطلبات المخصصة والجملة', labelEn: 'Custom & Wholesale', icon: PackagePlus, badge: 'specialRequests' },
   { id: 'daily-log', slug: 'daily-log', label: 'السجل اليومي', labelEn: 'Daily Log', icon: ClipboardList },
   { id: 'expenses-vendors', slug: 'expenses-vendors', label: 'المصاريف والدفعات', labelEn: 'Expenses & Payments', icon: ReceiptText },
   { id: 'reports', slug: 'reports', label: 'التقارير والإحصائيات', labelEn: 'Reports & Statistics', icon: BarChart2 },
@@ -75,6 +78,7 @@ export const ADMIN_ROUTES = [
     defaultTab: 'internal',
     labels: { ar: 'الرسائل', en: 'Messages' },
   },
+  { id: 'special-requests', slug: 'special-requests', roles: ['admin'], labels: { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' } },
   { id: 'profile', slug: 'profile', roles: ['admin'], labels: { ar: 'الملف الشخصي', en: 'Profile' } },
 ];
 
