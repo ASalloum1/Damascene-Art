@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Storage;
 /**
  * PROTOTYPE ONLY (#252, branch prototype/252-smart-services): saved scene generations for
  * the scene editor variants, so «توليداتي السابقة» shows its last 3 from the server. It gives
- * customer1@example.com four edits (the strip shows the newest three), each image a copy of
- * a catalog placeholder written to the public disk where generated scenes live. No scene
- * service is called. The prototype run command and the capture run call it after the usual
+ * customer1@example.com four edits (the strip shows the newest three), each image a drawn
+ * stand-in scene (prototype-252-scenes/, round 6) written to the public disk where generated
+ * scenes live. No scene service is called. The prototype run command and the capture run call it after the usual
  * seeders when PROTOTYPE_252_SEED=1; nothing else does. Remove it with the prototype.
  */
 class Prototype252Seeder extends Seeder
@@ -34,7 +34,7 @@ class Prototype252Seeder extends Seeder
 
         foreach (self::EDITS as $index => [$file, $prompt]) {
             $path = SceneGenerationService::STORAGE_DIRECTORY.'/prototype-252-'.($index + 1).'.jpg';
-            $disk->put($path, file_get_contents(__DIR__.'/catalog-images/'.$file));
+            $disk->put($path, file_get_contents(__DIR__.'/prototype-252-scenes/'.$file));
 
             CustomerSceneEdit::query()->create([
                 'customer_id' => $customer->id,

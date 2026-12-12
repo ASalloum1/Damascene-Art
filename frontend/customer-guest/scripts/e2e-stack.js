@@ -11,7 +11,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer as createHttpServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
-import { accessSync, constants, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +47,27 @@ const SLOW_SCENE_MS = 3_000;
 const sceneServicePort = await freePort();
 const sceneServiceUrl = `http://127.0.0.1:${sceneServicePort}`;
 const sceneImageBase64 = readFileSync(path.join(appDir, 'tests/fixtures/scene-result.jpg')).toString('base64');
+// PROTOTYPE ONLY (#252 round 6): with PROTOTYPE_252_SEED=1 the stand-in answers with a drawn
+// scene of the catalog photo it was sent (backend/database/seeders/prototype-252-scenes/, the
+// lantern's for any other photo), so the prototype shows a scene instead of the tiny fixture.
+const prototypeScenes = process.env.PROTOTYPE_252_SEED === '1' ? loadPrototypeScenes() : null;
+
+function loadPrototypeScenes() {
+  const seeders = path.join(backendDir, 'database/seeders');
+  return readdirSync(path.join(seeders, 'prototype-252-scenes'))
+    .filter((file) => file.endsWith('.jpg'))
+    .map((file) => ({
+      tile: readFileSync(path.join(seeders, 'catalog-images', file)),
+      scene: readFileSync(path.join(seeders, 'prototype-252-scenes', file)).toString('base64'),
+      fallback: file === 'damascus-lantern.jpg',
+    }));
+}
+
+function sceneFor(body) {
+  if (!prototypeScenes) return sceneImageBase64;
+  const match = prototypeScenes.find((entry) => body.includes(entry.tile)) ?? prototypeScenes.find((entry) => entry.fallback);
+  return match.scene;
+}
 const sceneService = createHttpServer(async (request, response) => {
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
@@ -56,10 +77,11 @@ const sceneService = createHttpServer(async (request, response) => {
     return;
   }
   if (request.method === 'POST' && request.url === '/customer-edit') {
-    if (Buffer.concat(chunks).includes('[slow]')) {
+    const body = Buffer.concat(chunks);
+    if (body.includes('[slow]')) {
       await new Promise((resolve) => setTimeout(resolve, SLOW_SCENE_MS));
     }
-    response.writeHead(200).end(JSON.stringify({ image_base64: sceneImageBase64, image_mime: 'image/jpeg' }));
+    response.writeHead(200).end(JSON.stringify({ image_base64: sceneFor(body), image_mime: 'image/jpeg' }));
     return;
   }
   response.writeHead(404).end(JSON.stringify({ error: 'not found' }));
