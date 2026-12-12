@@ -248,7 +248,7 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
               <th scope="row"><bdi>{movement.reference}</bdi></th>
               <td>{ledgerLabel(movement)}
                 {movement.reversed_by ? <> <span className={`${styles.pill} ${styles.pillNeutral}`}>{correctionCopy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span></> : null}</td>
-              <td>{movement.store?.name || movement.source_store?.name || '—'}</td>
+              <td>{storeDisplayName(movement.store ?? movement.source_store, english) || '—'}</td>
               <td className={styles.number}>{money(movement.signed_amount ?? movement.amount, currency)}</td>
               <td className={styles.number}>{money(movement.balance_after ?? movement.management_balance_after, currency)}</td>
               <td>{movement.recorded_by || movement.withdrawn_by || '—'}</td>
