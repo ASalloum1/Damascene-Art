@@ -45,41 +45,47 @@ export default function Round4StaffBar({ list, onOpen }) {
   const dark = preferences.theme === 'dark'
     || (preferences.theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
 
-  return createPortal(
-    <div className={styles.bar} role="toolbar" aria-label={english ? 'Prototype' : 'نموذج أولي'} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
-      <span className={styles.tag}>
-        <FlaskConical size={14} aria-hidden="true" />
-        <span>{english ? 'Prototype, round 4' : 'نموذج أولي، الجولة 4'}</span>
-      </span>
-      <label className={styles.stateField}>
-        <span className={styles.srOnly}>{english ? 'Open a request in a state' : 'افتح طلباً في حالة'}</span>
-        <select value="" onChange={(event) => { if (event.target.value) onOpen(Number(event.target.value)); }}>
-          <option value="">{english ? 'Open a request in a state…' : 'افتح طلباً في حالة…'}</option>
-          {byStatus.map(({ status, id }) => (
-            <option key={status} value={id}>{`${statusLabel(status, english)} · #${id}`}</option>
-          ))}
-        </select>
-      </label>
-      <button
-        type="button"
-        className={styles.toggle}
-        onClick={() => setPreference('language', english ? 'ar' : 'en')}
-        aria-label={english ? 'Switch to Arabic' : 'التبديل إلى الإنكليزية'}
-        title={english ? 'Switch to Arabic' : 'التبديل إلى الإنكليزية'}
-      >
-        <Languages size={15} aria-hidden="true" />
-        <span>{english ? 'عربي' : 'EN'}</span>
-      </button>
-      <button
-        type="button"
-        className={styles.toggle}
-        onClick={() => setPreference('theme', dark ? 'light' : 'dark')}
-        aria-label={dark ? (english ? 'Light theme' : 'المظهر الفاتح') : (english ? 'Dark theme' : 'المظهر الداكن')}
-        title={dark ? (english ? 'Light theme' : 'المظهر الفاتح') : (english ? 'Dark theme' : 'المظهر الداكن')}
-      >
-        {dark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
-      </button>
-    </div>,
-    document.body,
+  // The bar floats over the page's foot; the spacer lets the last card scroll clear of it.
+  return (
+    <>
+      <div className={styles.barSpacer} aria-hidden="true" />
+      {createPortal(
+        <div className={styles.bar} role="toolbar" aria-label={english ? 'Prototype' : 'نموذج أولي'} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
+          <span className={styles.tag}>
+            <FlaskConical size={14} aria-hidden="true" />
+            <span>{english ? 'Prototype, round 4' : 'نموذج أولي، الجولة 4'}</span>
+          </span>
+          <label className={styles.stateField}>
+            <span className={styles.srOnly}>{english ? 'Open a request in a state' : 'افتح طلباً في حالة'}</span>
+            <select value="" onChange={(event) => { if (event.target.value) onOpen(Number(event.target.value)); }}>
+              <option value="">{english ? 'Open a request in a state…' : 'افتح طلباً في حالة…'}</option>
+              {byStatus.map(({ status, id }) => (
+                <option key={status} value={id}>{`${statusLabel(status, english)} · #${id}`}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className={styles.toggle}
+            onClick={() => setPreference('language', english ? 'ar' : 'en')}
+            aria-label={english ? 'Switch to Arabic' : 'التبديل إلى الإنكليزية'}
+            title={english ? 'Switch to Arabic' : 'التبديل إلى الإنكليزية'}
+          >
+            <Languages size={15} aria-hidden="true" />
+            <span>{english ? 'عربي' : 'EN'}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.toggle}
+            onClick={() => setPreference('theme', dark ? 'light' : 'dark')}
+            aria-label={dark ? (english ? 'Light theme' : 'المظهر الفاتح') : (english ? 'Dark theme' : 'المظهر الداكن')}
+            title={dark ? (english ? 'Light theme' : 'المظهر الفاتح') : (english ? 'Dark theme' : 'المظهر الداكن')}
+          >
+            {dark ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+          </button>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }

@@ -1,4 +1,9 @@
 /* PROTOTYPE ONLY (#244): deliberately unlike the app so it never reads as part of the design. */
+/* Room at the page's foot for the floating bar: its height (46px) and gap (16px), plus air. */
+.barSpacer {
+  block-size: 80px;
+}
+
 .bar {
   position: fixed;
   inset-block-end: 16px;
