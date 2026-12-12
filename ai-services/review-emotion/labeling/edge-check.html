@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>فحص الحالات الخاصة</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="edge-check.css">
+</head>
+<body>
+  <a class="skip" href="#work">انتقل إلى العنصر الحالي</a>
+  <header class="bar">
+    <h1>فحص الحالات الخاصة</h1>
+    <p class="lede">للمالك وحده، بعد انتهاء الوسم. يظهر نص المراجعة والحالة الخاصة المقصودة فيه، وتحكم أنت هل ظهرت الحالة في النص فعلاً.</p>
+    <form class="setup" novalidate>
+      <label class="field file">
+        <span>ورقة الفحص (<bdi dir="ltr">edge-check.sheet.jsonl</bdi>)</span>
+        <input type="file" id="file" accept=".jsonl,.json,.txt,application/json">
+      </label>
+    </form>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </header>
+
+  <main id="work" class="work" hidden>
+    <div class="progress">
+      <p id="position"></p>
+      <p class="item-id">المعرّف: <bdi id="item-id" dir="ltr"></bdi></p>
+      <progress id="meter" max="1" value="0"></progress>
+    </div>
+
+    <article class="item">
+      <h2 class="visually-hidden">نص المراجعة</h2>
+      <p id="text" class="review" dir="auto"></p>
+      <p id="stars" class="stars" hidden></p>
+    </article>
+
+    <section class="panel">
+      <h2>هل ظهرت الحالة المقصودة في النص؟</h2>
+      <div id="cases" class="questions"></div>
+    </section>
+
+    <label class="field note">
+      <span>ملاحظة (اختيارية)</span>
+      <textarea id="note" rows="2"></textarea>
+    </label>
+
+    <nav class="nav" aria-label="التنقل بين العناصر">
+      <button type="button" id="prev">السابق</button>
+      <button type="button" id="next" class="primary">التالي</button>
+      <button type="button" id="next-open">أول عنصر لم يكتمل</button>
+    </nav>
+
+    <footer class="export">
+      <button type="button" id="export" class="primary">تصدير</button>
+      <p class="hint" id="export-hint"></p>
+    </footer>
+  </main>
+
+  <script src="edge-check.js"></script>
+</body>
+</html>
