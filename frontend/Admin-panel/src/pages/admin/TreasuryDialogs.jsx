@@ -263,7 +263,9 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
 
 /**
  * Records management treasury spending, a direct deposit, or store funding. Open it with a
- * request `{ type, site }`; the management balance it validates against is the one at opening.
+ * request `{ type, site }`. The balances it shows and sends as expected are the latest the page has:
+ * opened while the page is still reloading (for example right after a deposit), it takes the
+ * reloaded balances when they land instead of keeping the ones from before (#243, #165 review).
  */
 export function ManagementOperationDialog({ request, sites, managementBalance, english, theme, onClose, onPosted, onDataRefreshed }) {
   const copy = TREASURY_COPY[english ? 'en' : 'ar'];
@@ -277,6 +279,16 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
   const [draft, setDraft] = useState({ amount: '', category: 'salaries', note: '' });
   const [state, setState] = useState({ loading: false, error: '' });
   const key = useRef(newIdempotencyKey());
+  // Adjusting state while rendering when a prop changes (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [seen, setSeen] = useState({ managementBalance, sites });
+  if (seen.managementBalance !== managementBalance || seen.sites !== sites) {
+    setSeen({ managementBalance, sites });
+    setOperation((current) => {
+      if (!current) return current;
+      const site = current.site ? sites.find((candidate) => candidate.store.id === current.site.store.id) ?? current.site : null;
+      return { ...current, site, managementBalance: managementBalance ?? '0.00', siteBalance: site ? site.balance ?? current.siteBalance : current.siteBalance };
+    });
+  }
 
   const text = operation ? operationCopy(copy, operation.type) : null;
   const amountCents = cents(draft.amount);
