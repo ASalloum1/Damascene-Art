@@ -161,7 +161,7 @@ export default function SceneEditorA2(props) {
                 <p className={a.resultLoadingSub}>{t.resultLoadingSub}</p>
               </div>
             ) : resultUrl ? (
-              <div className={a.resultPanel}>
+              <div className={`${a.resultPanel} ${styles.resultPanelFit}`}>
                 <div className={`${a.resultImageWrap} ${styles.resultFrame}`}>
                   <img src={resultUrl} alt={t.resultAlt} className={a.resultImage} />
                   <div className={styles.overlay}>

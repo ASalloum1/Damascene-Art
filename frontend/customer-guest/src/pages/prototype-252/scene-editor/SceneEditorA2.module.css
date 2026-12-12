@@ -128,3 +128,8 @@
     padding: 10px 16px;
   }
 }
+
+/* The actions moved onto the image, so the panel hugs the result instead of keeping A's 320px floor. */
+div.resultPanelFit {
+  min-height: 0;
+}
