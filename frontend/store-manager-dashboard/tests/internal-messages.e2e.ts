@@ -247,9 +247,24 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
-  const startResPromise = browser.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
+  // The list (GET) and the start (POST) share this URL, and the page reloads the list whenever its live
+  // connection catches up, so take the POST's answer only, passed on to the page unchanged.
+  const startRoute = /\/api\/staff\/internal-conversations$/;
+  let started: (body: any) => void = () => {};
+  const startJsonPromise = new Promise<any>((resolve) => { started = resolve; });
+  await browser.route(startRoute, async (route) => {
+    if (route.request.method !== 'POST') {
+      await route.continue();
+      return;
+    }
+    const upstream = await route.fetch();
+    const body = await upstream.text();
+    await route.fulfill({ status: upstream.status, headers: upstream.headers, body });
+    started(JSON.parse(body));
+  });
   await screen.getByRole('button', /مدير الأونلاين/).first().tap();
-  const startJson = await (await startResPromise).json();
+  const startJson = await startJsonPromise;
+  await browser.unroute(startRoute);
   const conversationId = Number(startJson.data.conversation.id);
   expect(conversationId).toBeGreaterThan(0);
 
