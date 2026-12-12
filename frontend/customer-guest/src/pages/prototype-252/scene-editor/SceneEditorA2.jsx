@@ -5,19 +5,22 @@
 //   2. No «رفع من الجهاز» / «من الكتالوج» tabs: the photo box is the upload target (click, or
 //      drag and drop), and «اختيار من الكتالوج» opens the catalog popup; its photo goes in the box.
 //   3. «وصف المشهد» is a one-line field that grows, with the icon-only generate button inside.
-// The rest is A: its header, two columns, cards, history strip and copy. The page wears the
+// Round 7, after the owner chose A′: the description is the assistant composer's well and button;
+// the download button reads in both themes; the two cards share one height and the preview keeps
+// one size in every state; «توليداتي السابقة» is D's ledger, full width under both cards.
+// The rest is A: its header, two columns, cards and copy. The page wears the
 // prototype's surface so it follows the dark appearance too (the host is light-only today).
 // Wiring: useSceneScreen (useSceneEditor, the hook the current page uses, plus ?state=).
 import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Download, ImageIcon, Loader2, Upload, X } from 'lucide-react';
 import { SectionHeader } from '../../../components/SectionHeader.jsx';
-import { HistoryStrip } from '../../SceneEditor/components/HistoryStrip.jsx';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 import { ForcedStateRibbon } from '../shared/ForcedStateRibbon.jsx';
 import { useSceneScreen } from './useSceneScreen.js';
 import { downloadScene } from './sceneParts.js';
 import { CatalogDialog } from './CatalogDialog.jsx';
 import { SceneDescriptionField } from './SceneDescriptionField.jsx';
+import { SceneHistoryLedger } from './SceneHistoryLedger.jsx';
 import '../shared/surface.css';
 import a from '../../SceneEditor/SceneEditor.module.css';
 import styles from './SceneEditorA2.module.css';
@@ -188,16 +191,17 @@ export default function SceneEditorA2(props) {
               </div>
             )}
 
-            {view.history.length ? (
-              <HistoryStrip items={view.history} onRestore={screen.handleRestoreHistory} t={t} />
-            ) : (
-              <section aria-label={t.historyRegion} className={a.historyStrip}>
-                <h2 className={a.historyTitle}>{t.historyTitle}</h2>
-                <p className={styles.historyEmpty}>{extra.historyEmpty}</p>
-              </section>
-            )}
           </section>
         </div>
+
+        <SceneHistoryLedger
+          className={styles.history}
+          items={view.history}
+          currentId={view.result?.id}
+          onRestore={screen.handleRestoreHistory}
+          t={t}
+          extra={extra}
+        />
       </div>
 
       <CatalogDialog
