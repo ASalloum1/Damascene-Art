@@ -168,7 +168,7 @@ test('one name per status, the conversation button without its number, and butto
   expect(pageBadge).toBe(cardBadge);
 
   // The customer's label stays; the staff line adds that the price reached them.
-  await expect(band).toContainText(/يراه الزبون في «طلباتي»: بانتظار الموافقة\s*، وقد وصله السعر في الرسائل/);
+  await expect(band).toContainText('يراه الزبون في «طلباتي»: بانتظار الموافقة، وقد وصله السعر في الرسائل');
 
   // The conversation button names no conversation number.
   const contact = main.getByRole('region', 'التواصل مع الزبون');

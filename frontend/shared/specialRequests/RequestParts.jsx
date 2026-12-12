@@ -44,8 +44,11 @@ export function CustomerSees({ request, english }) {
     <span className={s.customerSees}>
       {pick(english, 'يراه الزبون في «طلباتي»:', 'The customer sees in My orders:')}
       {' '}
-      <strong>{customerStatusLabel(request, english)}</strong>
-      {priced ? pick(english, '، وقد وصله السعر في الرسائل', ', and has the price in Messages') : null}
+      {/* One run of text, so the suffix's comma never starts a line of its own. */}
+      <span>
+        <strong>{customerStatusLabel(request, english)}</strong>
+        {priced ? pick(english, '، وقد وصله السعر في الرسائل', ', and has the price in Messages') : null}
+      </span>
     </span>
   );
 }
