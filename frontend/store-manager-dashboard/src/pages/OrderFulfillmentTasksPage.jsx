@@ -30,11 +30,13 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
 
   useEffect(() => {
     if (!isLoading && data && navigationOptions.allocationId) {
-      // Focus once per navigation: a live status reload must not pull the page back to the card.
+      // Focus once per navigation, once the card is on screen: a live status reload must not pull
+      // the page back to the card.
+      const targetId = `dashboard-allocation-${navigationOptions.allocationId}`;
       const key = `${navigationOptions.allocationId}:${navigationOptions.navNonce ?? 0}`;
-      if (focusedRef.current === key) return;
+      if (focusedRef.current === key || !document.getElementById(targetId)) return;
       focusedRef.current = key;
-      focusDashboardRecord(`dashboard-allocation-${navigationOptions.allocationId}`);
+      focusDashboardRecord(targetId);
     }
   }, [data, isLoading, navigationOptions.allocationId, navigationOptions.navNonce]);
 

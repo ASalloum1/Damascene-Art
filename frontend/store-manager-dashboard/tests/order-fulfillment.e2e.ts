@@ -137,3 +137,34 @@ async function waitForChannelInPage(channelPrefix: string) {
 async function waitForChannel(browser, prefix: string) {
   return browser.evaluate(waitForChannelInPage, prefix);
 }
+
+// #243: the live reload focuses a linked record once per link, so a link to an order that is not
+// the first in the list must still focus its allocation once that order is selected.
+test('a link to an allocation on a later order focuses that allocation', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/');
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
+  const { orders } = await browser.evaluate(async () => (await (await fetch('/api/online-manager/orders', { headers: { Accept: 'application/json' } })).json()).data);
+  const order = orders.find((item: { order_number: string }) => item.order_number === 'DA-E2E-70-001');
+  const allocationId = order.items[0].allocations[0].id;
+  // A copy of the order, with its own ids, listed first.
+  type Allocation = { id: number };
+  type Item = { allocations: Allocation[] };
+  const decoy = {
+    ...order,
+    id: order.id + 100_000,
+    order_number: 'DA-E2E-70-900',
+    items: order.items.map((item: Item) => ({ ...item, allocations: item.allocations.map((allocation) => ({ ...allocation, id: allocation.id + 100_000 })) })),
+  };
+  await browser.route('**/api/online-manager/orders', async (route) => {
+    if (route.request.method !== 'GET') {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({ status: 200, json: { message: 'Orders', data: { orders: [decoy, order] } } });
+  });
+
+  await app.open(`/store/orders?tab=orders&order=${order.id}&allocation=${allocationId}`);
+  await expect(screen.getByRole('main').getByRole('article', 'تفاصيل الطلب DA-E2E-70-001')).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-allocation-${allocationId}`);
+});

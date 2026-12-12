@@ -53,9 +53,10 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
         : navigationOptions.orderId
           ? `dashboard-order-${navigationOptions.orderId}`
           : null;
-      // Focus once per navigation: a live status reload must not pull the page back to the record.
+      // Focus once per navigation, once the record is on screen (the linked order may be selected a
+      // render later): a live status reload must not pull the page back to the record.
       const key = `${targetId}:${navigationOptions.navNonce ?? 0}`;
-      if (targetId && focusedRef.current !== key) {
+      if (targetId && focusedRef.current !== key && document.getElementById(targetId)) {
         focusedRef.current = key;
         focusDashboardRecord(targetId);
       }
