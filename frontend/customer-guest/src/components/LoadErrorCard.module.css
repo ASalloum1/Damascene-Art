@@ -35,21 +35,13 @@
   color: var(--color-stone-mid);
 }
 
-/* Dark surface: shared/AuthPreferences.css paints .auth-theme-card and its title. */
-:global(.auth-theme-surface[data-auth-theme="dark"]) .card {
-  border-color: var(--color-navy-light);
-}
-
-:global(.auth-theme-surface[data-auth-theme="dark"]) .description {
+/* The contact page remaps the tokens for dark mode but not --color-stone-mid; lighten the description there. */
+:global([data-support-theme="dark"]) .description {
   color: var(--color-stone-light);
 }
 
 @media (prefers-color-scheme: dark) {
-  :global(.auth-theme-surface[data-auth-theme="system"]) .card {
-    border-color: var(--color-navy-light);
-  }
-
-  :global(.auth-theme-surface[data-auth-theme="system"]) .description {
+  :global([data-support-theme="system"]) .description {
     color: var(--color-stone-light);
   }
 }
