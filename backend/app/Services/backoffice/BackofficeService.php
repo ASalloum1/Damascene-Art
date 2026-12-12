@@ -23,6 +23,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
+use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
@@ -39,6 +40,7 @@ class BackofficeService
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly ProductImageGalleryService $galleryService,
+        private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
     ) {}
 
     /**
@@ -607,7 +609,8 @@ class BackofficeService
         $oldStatus = ApiPresenter::normalizeOrderStatus($cart->status);
         $newStatus = ApiPresenter::normalizeOrderStatus($status);
 
-        DB::transaction(function () use ($cart, $oldStatus, $newStatus): void {
+        $completedAllocatedOrder = false;
+        DB::transaction(function () use ($cart, $oldStatus, $newStatus, &$completedAllocatedOrder): void {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
             if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
@@ -618,6 +621,7 @@ class BackofficeService
                     throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
                 }
                 $lockedCart->update(['status' => 'completed']);
+                $completedAllocatedOrder = true;
 
                 return;
             }
@@ -659,6 +663,11 @@ class BackofficeService
                 'status' => $newStatus,
             ])->save();
         });
+
+        // 16.19: completing a shipped online order updates its open online order page.
+        if ($completedAllocatedOrder) {
+            $this->fulfillmentStatusAnnouncer->announce($cart->id, 'BackofficeService.updateOrderStatus');
+        }
 
         return $this->mapOrder($cart->fresh(['productCarts.product.category.store', 'shipping', 'customer.user']), $store);
     }

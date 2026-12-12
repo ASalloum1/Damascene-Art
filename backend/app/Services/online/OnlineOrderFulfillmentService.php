@@ -2,7 +2,6 @@
 
 namespace App\Services\online;
 
-use App\Events\FulfillmentStatusChanged;
 use App\Models\Cart;
 use App\Models\OnlineWarehouseAllowance;
 use App\Models\OrderFulfillmentMessage;
@@ -15,14 +14,13 @@ use App\Models\User;
 use App\Services\customers\OrderStockAllocator;
 use App\Services\customers\ShippingQuoteService;
 use App\Services\messaging\FulfillmentMessageService;
+use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Throwable;
 
 class OnlineOrderFulfillmentService
 {
@@ -31,6 +29,7 @@ class OnlineOrderFulfillmentService
         private readonly ShippingQuoteService $shippingQuoteService,
         private readonly FulfillmentMessageService $fulfillmentMessages,
         private readonly NotificationService $notifications,
+        private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -329,22 +328,9 @@ class OnlineOrderFulfillmentService
         return $result;
     }
 
-    /**
-     * Tells the staff following the order that a task on it changed (16.19), after the change
-     * committed. A broadcast failure never undoes the change: the pages show it on their next load.
-     */
     private function announceStatus(int $orderId): void
     {
-        try {
-            broadcast(new FulfillmentStatusChanged($orderId));
-        } catch (Throwable $exception) {
-            Log::error('OnlineOrderFulfillmentService.announceStatus: failed to broadcast fulfillment status event', [
-                'order_id' => $orderId,
-                'exception_class' => $exception::class,
-                'file' => $exception->getFile(),
-                'line' => $exception->getLine(),
-            ]);
-        }
+        $this->statusAnnouncer->announce($orderId, 'OnlineOrderFulfillmentService.announceStatus');
     }
 
     /** @return array<string, mixed> */
