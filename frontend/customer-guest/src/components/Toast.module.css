@@ -147,14 +147,15 @@
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
+  appearance: none;
   color: var(--color-stone-mid);
   cursor: pointer;
-  transition: color var(--transition-fast), background-color var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
+/* #252 round 6 (owner): a plain thin X, no box on hover either; the X darkens instead. */
 .dismissBtn:hover {
   color: var(--color-navy);
-  background-color: var(--color-cream-dark);
 }
 
 .dismissBtn:focus-visible {
@@ -163,27 +164,3 @@
   color: var(--color-navy);
 }
 
-/* ── Optional action (#252 prototype; the registration sign-in uses it) ── */
-.actionBtn {
-  flex-shrink: 0;
-  padding-block: 4px;
-  padding-inline: 12px;
-  border: 1px solid currentColor;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: inherit;
-  font-family: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.actionBtn:hover {
-  background-color: var(--color-error-bg);
-}
-
-.actionBtn:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}

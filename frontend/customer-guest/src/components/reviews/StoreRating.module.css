@@ -181,12 +181,14 @@
   border: none;
   border-radius: var(--radius-full);
   background: none;
+  appearance: none;
   color: var(--color-stone-mid);
   cursor: pointer;
 }
 
+/* #252 round 6 (owner): a plain thin X, no box on hover. */
 .toastClose:hover {
-  background: var(--color-cream-mid);
+  color: var(--color-navy);
 }
 
 .toastClose:focus-visible {

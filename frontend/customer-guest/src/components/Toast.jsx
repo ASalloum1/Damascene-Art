@@ -12,7 +12,7 @@ const ICONS = {
   info: Info,
 };
 
-function ToastItem({ id, message, type = 'info', sticky = false, action, dismissLabel, lang, onDismiss }) {
+function ToastItem({ id, message, type = 'info', sticky = false, dismissLabel, lang, onDismiss }) {
   const Icon = ICONS[type] || Info;
   const [visible, setVisible] = useState(false);
 
@@ -25,11 +25,6 @@ function ToastItem({ id, message, type = 'info', sticky = false, action, dismiss
   const handleDismiss = () => {
     setVisible(false);
     setTimeout(() => onDismiss(id), 300);
-  };
-
-  const handleAction = () => {
-    action.onClick();
-    handleDismiss();
   };
 
   return (
@@ -49,18 +44,13 @@ function ToastItem({ id, message, type = 'info', sticky = false, action, dismiss
     >
       <Icon size={18} strokeWidth={1.8} className={styles.toastIcon} />
       <span className={styles.toastMessage}>{message}</span>
-      {action ? (
-        <button type="button" onClick={handleAction} className={styles.actionBtn}>
-          {action.label}
-        </button>
-      ) : null}
       <button
         type="button"
         onClick={handleDismiss}
         className={styles.dismissBtn}
         aria-label={dismissLabel || 'إغلاق الإشعار'}
       >
-        <X size={18} strokeWidth={2} aria-hidden="true" />
+        <X size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
     </div>
   );
@@ -76,14 +66,15 @@ export function ToastProvider({ children }) {
   }, []);
 
   const showToast = useCallback(
-    // #252 (prototype): duration 0 keeps a toast until dismissed; action adds one button;
-    // lang sets the toast's language and direction when it differs from the page (the chat's
-    // English). Returns the id so the caller can take the toast away with dismissToast.
-    // Round 4 (owner): one place for every toast, see Toast.module.css .container.
-    ({ message, type = 'info', duration = 4000, action, dismissLabel, lang }) => {
+    // #252 (prototype): duration 0 keeps a toast until dismissed; lang sets the toast's
+    // language and direction when it differs from the page (the chat's English). Returns the
+    // id so the caller can take the toast away with dismissToast. Round 4 (owner): one place
+    // for every toast, see Toast.module.css .container. Round 6 (owner, 2026-12-13): a toast
+    // only informs, so it has no action button, only its close X.
+    ({ message, type = 'info', duration = 4000, dismissLabel, lang }) => {
       const id = `toast-${++counterRef.current}`;
       setToasts((prev) => {
-        const updated = [...prev, { id, message, type, action, dismissLabel, lang, sticky: duration <= 0 }];
+        const updated = [...prev, { id, message, type, dismissLabel, lang, sticky: duration <= 0 }];
         return updated.slice(-5); // max 5 visible
       });
       if (duration > 0) {
@@ -112,7 +103,6 @@ export function ToastProvider({ children }) {
       message={t.message}
       type={t.type}
       sticky={t.sticky}
-      action={t.action}
       dismissLabel={t.dismissLabel}
       lang={t.lang}
       onDismiss={dismiss}

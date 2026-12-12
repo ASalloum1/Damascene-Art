@@ -130,7 +130,7 @@ export default function Modal({
             className={styles.closeBtn}
             aria-label={closeLabel}
           >
-            <X size={18} strokeWidth={1.8} />
+            <X size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
 
