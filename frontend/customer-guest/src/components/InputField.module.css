@@ -66,8 +66,9 @@
   opacity: 0.6;
 }
 
+/* No resize handle on the storefront's text boxes (owner, 13 Dec 2026). */
 textarea.field {
-  resize: vertical;
+  resize: none;
 }
 
 .select {
