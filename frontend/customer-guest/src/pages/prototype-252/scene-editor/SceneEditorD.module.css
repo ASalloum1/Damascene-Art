@@ -75,7 +75,7 @@
   display: grid;
   grid-template-columns: 152px minmax(0, 1fr);
   gap: var(--space-6);
-  align-items: start;
+  align-items: center;
   margin-block-start: var(--space-6);
 }
 
@@ -108,6 +108,10 @@
   appearance: none;
   cursor: pointer;
   transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.slotEmpty svg {
+  flex-shrink: 0;
 }
 
 .slotEmpty svg {
@@ -193,6 +197,7 @@
   gap: var(--space-2);
   inline-size: 152px;
   min-block-size: 36px;
+  white-space: nowrap;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-gold-alpha-35);
   border-radius: var(--radius-full);
@@ -222,12 +227,6 @@
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.productName {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--bench-muted);
 }
 
 /* The field keeps the app's input look; only its label and status line turn light on navy. */
@@ -324,20 +323,31 @@
 }
 
 /* Generating: the product photo under a slow warm light, the scene "developing". */
+/* The photo develops under its own light; the status sits beneath it. */
 .developing {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.developingFrame {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
 }
 
 .developingPhoto {
-  inline-size: min(60%, 560px);
-  block-size: 72%;
-  object-fit: contain;
-  border-radius: var(--radius-md);
-  opacity: 0.55;
-  filter: saturate(0.5);
+  display: block;
+  block-size: min(260px, 30vh);
+  inline-size: auto;
+  max-inline-size: 100%;
+  filter: brightness(0.75);
 }
 
 .light {
@@ -358,15 +368,10 @@
 }
 
 .progress {
-  position: absolute;
-  inset-block-start: var(--space-5);
-  inset-inline: var(--space-5);
-  margin-inline: auto;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  inline-size: fit-content;
-  max-inline-size: min(560px, calc(100% - 2 * var(--space-5)));
+  max-inline-size: min(560px, 100%);
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--color-white);
@@ -685,7 +690,12 @@
   }
 
   .developingPhoto {
-    max-inline-size: 75%;
+    block-size: min(170px, 44vw);
+  }
+
+  /* Dragging is a desktop gesture; the phone slot keeps its icon and title. */
+  .slotEmpty span {
+    display: none;
   }
 
   .stageMessage {

@@ -26,6 +26,8 @@ export default function SceneEditorD(props) {
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  // A photo picked while a scene is shown: the stage shows the new photo, ready to generate.
+  const [freshPick, setFreshPick] = useState(false);
   const busy = view.generating || Boolean(forcedState);
 
   // Which photo each generated scene came from, so «الأصل» never shows an unrelated photo.
@@ -45,11 +47,13 @@ export default function SceneEditorD(props) {
   const pickFile = (file) => {
     if (!file) return;
     setShowOriginal(false);
+    setFreshPick(true);
     screen.handleSourceTypeChange('upload');
     screen.setUploadFile(file);
   };
   const pickProduct = (product) => {
     setShowOriginal(false);
+    setFreshPick(true);
     screen.handleSourceTypeChange('catalog');
     screen.setCatalogProductId(product.id, product);
     setCatalogOpen(false);
@@ -60,11 +64,13 @@ export default function SceneEditorD(props) {
   };
   const generate = () => {
     setShowOriginal(false);
+    setFreshPick(false);
     setPending({ source: view.source, before: view.result });
     screen.handleGenerate();
   };
   const restore = (item) => {
     setShowOriginal(false);
+    setFreshPick(false);
     screen.handleRestoreHistory(item);
     if (item.prompt) screen.setPrompt(item.prompt);
   };
@@ -83,12 +89,17 @@ export default function SceneEditorD(props) {
   };
 
   let stage;
-  const quiet = !view.generating && !view.error && !resultUrl;
+  const showScene = Boolean(resultUrl) && !(freshPick && view.source);
+  const quiet = !view.generating && !view.error && !showScene;
   if (view.generating) {
     stage = (
       <div className={styles.developing} role="status">
-        {view.source ? <img className={styles.developingPhoto} src={view.source} alt="" /> : null}
-        <span className={styles.light} aria-hidden="true" />
+        {view.source ? (
+          <div className={styles.developingFrame}>
+            <img className={styles.developingPhoto} src={view.source} alt="" />
+            <span className={styles.light} aria-hidden="true" />
+          </div>
+        ) : null}
         <div className={styles.progress}>
           <Loader2 size={18} className={styles.spin} aria-hidden="true" />
           <span>
@@ -108,7 +119,7 @@ export default function SceneEditorD(props) {
         </div>
       </div>
     );
-  } else if (resultUrl) {
+  } else if (showScene) {
     stage = (
       <>
         <img className={styles.scene} src={showingOriginal ? view.source : resultUrl} alt={showingOriginal ? t.chosenImageAlt : t.resultAlt} />
@@ -191,7 +202,7 @@ export default function SceneEditorD(props) {
               )}
               <button type="button" className={styles.catalogLink} onClick={() => setCatalogOpen(true)} disabled={busy}>
                 <ImageIcon size={15} aria-hidden="true" />
-                <span>{extra.catalogButton}</span>
+                <span>{extra.dCatalogLink}</span>
               </button>
               <input
                 ref={fileInputRef}
@@ -209,7 +220,6 @@ export default function SceneEditorD(props) {
             </div>
 
             <div className={styles.words}>
-              {productName ? <p className={styles.productName}>{productName}</p> : null}
               <SceneDescriptionField
                 className={styles.benchField}
                 value={screen.prompt}
@@ -229,7 +239,7 @@ export default function SceneEditorD(props) {
       <div className={`${styles.container} ${styles.below}`}>
         <section className={styles.stageBlock} aria-label={t.preview}>
           <div className={`${styles.stage} ${quiet ? styles.stageQuiet : ''}`} aria-busy={view.generating || undefined}>{stage}</div>
-          {resultUrl && !view.generating && !view.error ? (
+          {showScene && !view.generating && !view.error ? (
             <div className={styles.stageFooter}>
               <p className={styles.caption}>
                 <span className={styles.captionLabel}>{extra.dSceneWords}</span>

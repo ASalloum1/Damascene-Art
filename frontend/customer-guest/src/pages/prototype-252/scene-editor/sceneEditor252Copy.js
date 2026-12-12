@@ -26,6 +26,7 @@ const ar = {
   resultEmptyIcon: 'اختر صورة واكتب وصف المشهد، ثم اضغط زر التوليد في آخر الحقل.',
   // Variant D
   dSlotEmpty: 'أضف صورة المنتج',
+  dCatalogLink: 'من الكتالوج',
   dSlotHint: 'اسحب صورة إلى هنا أو انقر للاختيار',
   dStageEmptyTitle: 'سيظهر منتجك هنا، في المكان الذي تصفه',
   dStageEmptyBody: 'أضف صورة المنتج في الأعلى، ثم صِف المكان الذي تتخيله فيه في بيتك.',
@@ -60,6 +61,7 @@ const en = {
   resultEmptyIcon: 'Choose a photo and describe the scene, then press the generate button at the end of the field.',
   // Variant D
   dSlotEmpty: 'Add the product photo',
+  dCatalogLink: 'From the catalog',
   dSlotHint: 'Drag a photo here or click to choose',
   dStageEmptyTitle: 'Your product will appear here, in the place you describe',
   dStageEmptyBody: 'Add the product photo above, then describe where in your home you picture it.',
