@@ -46,7 +46,7 @@ const ROUND_2 = {
 
     ordersBlockTag: 'نموذج أولي',
     ordersBlockTitle: 'الطلبات المخصصة وطلبات الجملة',
-    ordersBlockHint: 'تظهر هنا الطلبات المرسلة من هذه النافذة فقط، ولا يصل شيء إلى الخادم.',
+    ordersBlockHint: 'تظهر أولاً الطلبات المرسلة من هذه النافذة، ولا يصل شيء إلى الخادم.',
     ordersBlockEmpty: 'لم ترسل طلباً مخصصاً أو طلب جملة من هذه النافذة بعد.',
     ordersBlockAction: 'إرسال طلب',
     ordersSentOn: 'أُرسل في',
@@ -54,6 +54,23 @@ const ROUND_2 = {
 
     variantCForm: 'النموذج المتدرّج',
     variantCOrders: 'طلباتي بعد الإرسال',
+
+    // Round 3 (owner, 12 Dec 2026): what the customer sees after the decision.
+    ordersExamplesHint: 'وتحتها أمثلة ثابتة لكل حالة بعد القرار.',
+    statusLabels: {
+      pending: 'بانتظار الموافقة',
+      processing: 'قيد التجهيز',
+      shipped: 'تم الشحن',
+      completed: 'تم التسليم',
+      rejected: 'مرفوض',
+      closed: 'مغلق',
+      cancelled: 'ملغي',
+    },
+    ordersAgreedPrice: (amount) => `السعر المتفق عليه: ${amount} $`,
+    ordersRejectedReason: 'سبب الرفض:',
+    ordersClosedLine: 'تم إغلاق هذا الطلب. يسعدنا تواصلك معنا لأي استفسار.',
+    ordersCancelLine: 'لإلغاء الطلب،',
+    ordersContactUs: 'تواصل معنا',
 
     // Step 3 of the wholesale form (owner, 58).
     customizations: 'ملاحظات على الطلب',
@@ -100,7 +117,7 @@ const ROUND_2 = {
 
     ordersBlockTag: 'Prototype',
     ordersBlockTitle: 'Custom orders and wholesale requests',
-    ordersBlockHint: 'Only requests sent from this browser tab appear here. Nothing reaches the server.',
+    ordersBlockHint: 'Requests sent from this browser tab come first. Nothing reaches the server.',
     ordersBlockEmpty: 'You have not sent a custom order or wholesale request from this tab yet.',
     ordersBlockAction: 'Send a request',
     ordersSentOn: 'Sent on',
@@ -108,6 +125,22 @@ const ROUND_2 = {
 
     variantCForm: 'Stepped form',
     variantCOrders: 'My orders after sending',
+
+    ordersExamplesHint: 'Below them, fixed examples of each state after the decision.',
+    statusLabels: {
+      pending: 'Awaiting approval',
+      processing: 'Preparing',
+      shipped: 'Shipped',
+      completed: 'Delivered',
+      rejected: 'Rejected',
+      closed: 'Closed',
+      cancelled: 'Cancelled',
+    },
+    ordersAgreedPrice: (amount) => `Agreed price: $${amount}`,
+    ordersRejectedReason: 'Reason:',
+    ordersClosedLine: "This request was closed. We're happy to help with any questions.",
+    ordersCancelLine: 'To cancel this request,',
+    ordersContactUs: 'contact us',
 
     customizations: 'Notes on the order',
     customizationOtherNote: 'Your note',

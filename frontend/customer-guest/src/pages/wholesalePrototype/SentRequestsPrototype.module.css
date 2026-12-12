@@ -129,6 +129,22 @@ a.action {
   border-color: var(--color-gold);
 }
 
+.note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+  color: var(--color-navy-light);
+}
+
+.note[data-tone='error'] strong { color: var(--color-error, #A52F24); }
+
+a.contactLink {
+  color: #8A6424;
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 520px) {
   .block { padding: var(--space-4); }
 }
