@@ -114,6 +114,11 @@ _Avoid_: Rejected request (the store did not decline it)
 An **Accepted request** the admin stopped before delivery. It keeps its **Agreed price**. The interface calls it ملغي.
 _Avoid_: **Cancellation** (an online order's reversal by the online manager)
 
+**Collected amount**
+
+The US dollars the store actually received for an **Accepted request**, which the admin records on delivery (تم التسليم). It starts as the **Agreed price** and may differ from it, and it is not yet a **Treasury movement**. The interface calls it المبلغ المحصّل.
+_Avoid_: Payment, **Agreed price** (the price settled before acceptance)
+
 ## Reviews
 
 **Product review**

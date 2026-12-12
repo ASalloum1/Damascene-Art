@@ -3074,16 +3074,17 @@ Success shape:
 Routes (admin only; the online and branch managers get `403`):
 
 - `GET /admin/special-requests`
+- `GET /admin/special-requests/log?period=` (#263, see below)
 - `GET /admin/special-requests/{specialOrder}`
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
 - `PATCH /admin/special-requests/{specialOrder}/status` with `{ "status" }`: a follow-up stage
 - `POST /admin/special-requests/{specialOrder}/accept` with `{ "price" }`
 - `POST /admin/special-requests/{specialOrder}/reject` with `{ "reason"? }`
 - `POST /admin/special-requests/{specialOrder}/close` with `{ "note"? }`
-- `POST /admin/special-requests/{specialOrder}/advance` with `{ "status": "shipped" | "completed" }`
+- `POST /admin/special-requests/{specialOrder}/advance` with `{ "status": "shipped" }` or `{ "status": "completed", "amount" }`
 - `POST /admin/special-requests/{specialOrder}/cancel` with `{ "reason"? }`
 
-Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0033](../decisions/0033-accepted-special-requests-stay-with-the-admin.md)).
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed (it filters in the browser, so delivered, rejected, closed and cancelled requests leave it for the log). A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0033](../decisions/0033-accepted-special-requests-stay-with-the-admin.md)).
 
 Stage moves (#260):
 
@@ -3094,10 +3095,10 @@ Stage moves (#260):
 | any of the five | `reject` | `rejected` (the store declined the order) |
 | any of the five | `close` | `closed` (the inquiry ended, or the customer chose not to go on) |
 | `processing` | `advance` `shipped` | `shipped` |
-| `shipped` | `advance` `completed` | `completed` (the end: nothing moves after delivery, and there are no returns) |
+| `shipped` | `advance` `completed` | `completed` (the end: nothing moves after delivery, and there are no returns); `amount` is required: the USD actually collected, above 0, at most two decimals (`422` on `amount`). The `shipped` step ignores `amount` |
 | `processing`, `shipped` | `cancel` | `cancelled`; the acceptance record stays |
 
-`status`, `accept`, `reject` and `close` also mark the request read (`unread: false`); `advance` and `cancel` leave it. `accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
+`status`, `accept`, `reject` and `close` also mark the request read (`unread: false`); `advance` and `cancel` leave it. `accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. `advance` to `completed` stores the collected amount with its time and admin. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
 
 - `request_decided`: `status`, `accept`, `reject` or `close` on a request no longer in a follow-up stage
 - `request_not_in_execution`: `advance` or `cancel` on a request not at `processing` or `shipped`
@@ -3111,14 +3112,50 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
   "reply": null,
   "customer": { "id": 4, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
   "decision": null,
-  "cancellation": null
+  "cancellation": null,
+  "collection": null
 }
 ```
 
 - `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`. A cancelled request keeps its `accepted` decision
 - `cancellation` is `null` unless the status is `cancelled`, then `{ "at", "reason", "by" }`
+- `collection` is `null` until delivery, then `{ "amount", "at", "by" }`: the collected amount in USD, recorded at `completed`. The customer's shape never has it
 
 Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request, for `read` and for every stage move.
+
+#### The requests log (#263)
+
+`GET /admin/special-requests/log?period=` answers one week or calendar month in the site's time zone (`config('app.site_timezone')`, `Asia/Damascus`; stored times stay UTC):
+
+- `period` is a month `2026-12` or a week `w2026-12-05`, named by its first day, a Saturday: a week runs Saturday to Friday. Without it, the current month
+- `422` on `period` for a malformed key, a week key that is not a Saturday, or a period after the current one. Any earlier period answers, empty or not
+
+A request shows in every period where something happened to it (owner, 12 Dec 2026), one row per event:
+
+| `event` | In the period of | `amount` |
+| --- | --- | --- |
+| `decided` | the decision (`decision.at`): accepted, rejected or closed | `null` |
+| `collected` | the delivery (`collection.at`) | the collected amount |
+| `cancelled` | the cancellation (`cancellation.at`) | `null` |
+
+A request accepted in November and collected in December has a `decided` row in November and a `collected` row in December, so a period's `totals.collected` is the sum of its rows' amounts. A cancelled request keeps its `decided` row as accepted.
+
+```json
+{
+  "data": {
+    "timezone": "Asia/Damascus",
+    "period": { "unit": "month", "key": "2026-12", "start": "2026-12-01T00:00:00+03:00", "end": "2027-01-01T00:00:00+03:00", "current": true, "previous": "2026-11", "next": null },
+    "totals": { "collected": 630, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 },
+    "rows": [ { "event": "collected", "at": "2026-12-08T09:00:00.000000Z", "amount": 250, "request": { "id": 7, "...": "the admin shape above" } } ],
+    "periods": [ { "unit": "month", "key": "2026-12", "start": "…", "end": "…", "current": true, "rows": 4, "collected": 630, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 } ]
+  }
+}
+```
+
+- `rows`: newest event first; on the same instant, cancelled, then collected, then decided
+- `totals`: `collected` sums the `collected` rows; `accepted`, `rejected` and `closed` count the `decided` rows by kind; `cancelled` counts the `cancelled` rows; `agreed` sums the agreed price of the accepted ones
+- `periods`: the side rail, every period of the same unit from the one holding the earliest event to the current one, newest first, each with its totals; only the current one when nothing happened yet
+- `next` is `null` for the current period. A request without a decision date fits no period. No link to the management treasury yet (#256)
 
 ### Admin reviews
 
