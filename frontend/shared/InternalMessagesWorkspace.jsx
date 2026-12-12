@@ -160,6 +160,8 @@ export default function InternalMessagesWorkspace({
   initialConversationId = null,
   initialTab = 'internal',
   navNonce = 0,
+  supportStartFor = null,
+  onSupportStartForDone,
   useEcho,
   useConnectionStatus,
   icons,
@@ -724,6 +726,8 @@ export default function InternalMessagesWorkspace({
           english={english}
           initialConversationId={initialSupportConvId}
           navNonce={navNonce}
+          startFor={supportStartFor}
+          onStartForDone={onSupportStartForDone}
           useEcho={useEcho}
           onUnreadChange={handleSupportUnreadChange}
           onOpenLightbox={openLightbox}

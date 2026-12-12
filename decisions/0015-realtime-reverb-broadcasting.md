@@ -1,6 +1,6 @@
 # 0015. Self-hosted Laravel Reverb and grant-scoped private channels
 
-- **Status:** Accepted (implements #60, #91, and #128)
+- **Status:** Accepted (implements #60, #91, and #128; support audience revised by #262)
 - **Date:** 2026-12-03
 
 ## Context
@@ -20,7 +20,8 @@ Per #91, channel authorization must verify membership on reconnect and prevent f
    - `support-inbox.{channelKey}`
    - `customer-support-inbox.{channelKey}`
    Login and `/me` return `broadcast_channel_key` in memory only (never the raw session ID or `session_version`). Channel authorization binds the requested key to the current request's portal session grant via `hash_equals` plus resource authorization. At broadcast execution time, `BroadcastChannelGrantService` resolves only active, non-expired portal grants (`auth_version = users.session_version`, active status, valid actor profile, and unexpired `expires_at`/`absolute_expires_at`), failing closed on error.
-4. **Concurrency boundary.** Grant-scoped channel resolution durably excludes any logged-out or revoked session from all subsequent broadcasts and re-authorizations. An event whose channels were already resolved and submitted to Reverb concurrently before revocation committed cannot be recalled mid-flight.
+4. **Support conversation audience.** A support conversation reaches the customer and the active support staff: the admins and the online manager (#60). A conversation linked to a `special_order` (a custom order or a wholesale request, spec #245) reaches the admins alone (#262). One rule, `SupportConversationService::ADMIN_ONLY_LINKED_TYPES`, decides the REST endpoints (a hidden conversation reads as `404`), channel authorization (`canAccessSupportChannel`), the recipients of `SupportMessageSent` and `SupportConversationUpdated` (`BroadcastChannelGrantService`), and the staff notifications. It holds whoever starts the conversation, including a customer linking their own order.
+5. **Concurrency boundary.** Grant-scoped channel resolution durably excludes any logged-out or revoked session from all subsequent broadcasts and re-authorizations. An event whose channels were already resolved and submitted to Reverb concurrently before revocation committed cannot be recalled mid-flight.
 
 ## Alternatives considered
 

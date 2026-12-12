@@ -12,7 +12,6 @@ use App\Models\OrderFulfillmentMessage;
 use App\Models\OrderItemAllocation;
 use App\Models\Product;
 use App\Models\ProductCart;
-use App\Models\SpecialOrder;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\SystemNotification;
@@ -243,7 +242,7 @@ class CustomerSupportConversationTest extends TestCase
         Storage::fake('local');
         Event::fake([SupportMessageSent::class, SupportConversationUpdated::class]);
 
-        [$customerUser, $customer] = $this->createCustomer('Salma', 'salma-support@example.com');
+        [$customerUser] = $this->createCustomer('Salma', 'salma-support@example.com');
         $admin = $this->createAdmin('admin-inbox@example.com');
         $online1 = $this->createOnlineManager('OnlineOne', 'online1@example.com');
         [$branchUser, $branchStore] = $this->createBranchManager('Hamidiyah', 'branch-denied@example.com');
@@ -382,27 +381,16 @@ class CustomerSupportConversationTest extends TestCase
             ->assertJsonPath('data.reopened', true)
             ->assertJsonPath('data.conversation.status', 'open');
 
-        // Proactive support initiation by Online Manager with owned special order.
-        $specialOrder = SpecialOrder::create([
-            'customer_id' => $customer->id,
-            'category' => 'Boxes',
-            'variants' => 'Walnut',
-            'pudget' => 250,
-            'description' => 'Custom inlaid box',
-            'status' => 'new',
-        ]);
-
+        // Proactive support initiation by Online Manager. A conversation about a custom
+        // order is the admin's alone (#262): AdminOnlyOrderConversationTest covers it.
         $this->signInPortal($online1);
         $this->getJson('/api/staff/support-conversations/customers')->assertOk();
         $this->postJson('/api/staff/support-conversations', [
             'customer_user_id' => $customerUser->id,
-            'subject' => 'Update on your special order',
-            'body' => 'Your custom walnut box is ready for confirmation.',
-            'linked_type' => 'special_order',
-            'linked_id' => $specialOrder->id,
+            'subject' => 'Update on your delivery',
+            'body' => 'Your courier is booked for tomorrow.',
         ])->assertCreated()
-            ->assertJsonPath('data.conversation.linked_record.type', 'special_order')
-            ->assertJsonPath('data.conversation.linked_record.id', $specialOrder->id)
+            ->assertJsonPath('data.conversation.linked_record', null)
             ->assertJsonPath('data.conversation.claimed_by.id', $online1->id);
     }
 

@@ -20,8 +20,12 @@ final class SpecialOrderPresenter
         return self::base($order);
     }
 
-    /** @return array<string, mixed> */
-    public static function forAdmin(SpecialOrder $order): array
+    /**
+     * @param  array<string, mixed>|null  $conversation  the site conversation about it (#262):
+     *                                                   SupportConversationService::conversationsLinkedTo
+     * @return array<string, mixed>
+     */
+    public static function forAdmin(SpecialOrder $order, ?array $conversation = null): array
     {
         $user = $order->customer?->user;
 
@@ -29,8 +33,10 @@ final class SpecialOrderPresenter
             ...self::base($order),
             'unread' => ! $order->is_read,
             'reply' => $order->reply,
+            'support_conversation' => $conversation,
             'customer' => [
                 'id' => $order->customer_id,
+                'user_id' => $user?->id,
                 'name' => ApiPresenter::fullName($user?->first_name, $user?->last_name),
                 'email' => $user?->email,
                 'phone' => $user?->phone,
