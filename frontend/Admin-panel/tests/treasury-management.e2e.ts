@@ -316,3 +316,28 @@ test('the treasury statement button shows loading and failure and works again af
     releaseHeld();
   }
 });
+
+// #243 13b: an English treasury page names the online store by its kind, in the sites table and in the
+// dialogs' store lists; a branch keeps its stored name.
+test('the English treasury page names the online store by kind', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/treasury-management');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  try {
+    await browser.reload();
+    await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    const sitesTable = main.getByRole('tabpanel', /Store treasuries/);
+    await expect.soft(sitesTable.getByRole('rowheader', 'Online Store')).toHaveCount(1);
+    await expect.soft(sitesTable).not.toContainText('المتجر الإلكتروني');
+
+    await main.getByRole('region', 'Treasury Management').getByRole('button', 'Fund Store').tap();
+    const funding = screen.getByRole('dialog');
+    await expect(funding).toBeVisible();
+    const options = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] select option')].map((option) => option.textContent ?? ''));
+    expect.soft(options.some((text) => text.startsWith('Online Store ('))).toBe(true);
+    expect.soft(options.some((text) => text.includes('المتجر الإلكتروني'))).toBe(false);
+    await funding.getByRole('button', 'Cancel').tap();
+  } finally {
+    await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
+  }
+});
