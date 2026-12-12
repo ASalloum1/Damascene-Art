@@ -98,14 +98,18 @@ Done on the merged branch:
 
 The owner's error display rule is ADR 0034; «مدير المتاجر» is in `GLOSSARY.md`.
 
-Final checks on the merged branch (`f90ab329`, 2026-12-12):
+Final checks, 2026-12-12. The static checks and the full E2E suites ran on `d64c0fdc` (all three lanes and the merged-branch fixes); only the progress-bar test changed after that (`f90ab329`), and its file was rerun:
 
 | Check | Result |
 | --- | --- |
 | Backend: `composer lint`, `php artisan test` | pass; 736 tests |
 | Lint and build: customer, Admin, store manager, shared (Admin's `eslint.shared.config.js`) | pass |
-| Unit tests: store manager (`test:unit`, api-errors), Admin, customer, shared, `test:dev-tools` | pass |
+| Unit tests: store manager (`test:unit`, api-errors), Admin, customer (including `vite-proxy.test.mjs`, 28 pass), shared, `test:dev-tools` | pass |
 | Customer E2E, full (`--exclude-tag live-model`) | 114/114; one `agent.act` step replayed from cache, zero model calls |
 | Admin E2E, full (`--exclude-tag live-model`) | 101/102: the progress-bar check read the wrong Toast (above); after `f90ab329`, `product-card-actions.e2e.ts` 4/4 |
-| Store manager E2E, isolated runner (`test:e2e:ci`) | 92/92 |
+| Store manager E2E, isolated runner (`test:e2e:ci`) | 92/92; its tests have no `agent.*` steps, so zero model calls |
 | Store manager standalone login | 3/3 |
+
+The store-manager Toast got the same progress-bar change, but no store-manager
+caller shows a Toast for longer than the default 4 s, so no test of it can fail;
+it is unverified there.
