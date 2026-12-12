@@ -55,11 +55,12 @@ class SpecialRequestLogService
     }
 
     /**
-     * PENDING(owner, #263): which rows a period lists. A request shows once for its decision
-     * (`decided`, in the period of `decided_at`) and once for its collected money (`collected`,
-     * in the period of `collected_at`), so a request accepted in November and collected in
-     * December appears in both months, and a period's collected total equals the sum of its
-     * rows' amounts. Change the rule here only.
+     * Which rows a period lists (owner, 12 Dec 2026): a request shows in every period where
+     * something happened to it: once for its decision (`decided`, in the period of
+     * `decided_at`) and once for its collected money (`collected`, in the period of
+     * `collected_at`). A request accepted in November and collected in December appears in
+     * both months, and a period's collected total equals the sum of its rows' amounts.
+     * The rule lives here only.
      *
      * @param  Collection<int, SpecialOrder>  $orders
      * @return Collection<int, array{id: int, event: string, order: int, kind: string, at: \DateTimeInterface, amount: int|float|null, price: float}>
