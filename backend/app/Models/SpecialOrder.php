@@ -27,7 +27,8 @@ class SpecialOrder extends Model
     /** The organization types and extras of a wholesale request (frontend/shared/specialRequests/wholesaleFields.js). */
     public const ORGANIZATION_TYPES = ['hotel', 'restaurant', 'company', 'retailer', 'public', 'other'];
 
-    public const CUSTOMIZATIONS = ['logo', 'gift_wrap', 'card'];
+    /** «ملاحظات على الطلب»: `other` («أخرى») comes with the customer's note in `notes` (owner, 58). */
+    public const CUSTOMIZATIONS = ['logo', 'gift_wrap', 'card', 'other'];
 
     public const BUDGET_BASES = ['total', 'unit'];
 
@@ -57,6 +58,7 @@ class SpecialOrder extends Model
         'delivery_date',
         'budget_basis',
         'customizations',
+        'notes',
         'collected_amount',
         'collected_at',
         'collected_by',

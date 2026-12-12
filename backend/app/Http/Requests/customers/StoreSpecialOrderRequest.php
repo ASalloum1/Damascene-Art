@@ -15,7 +15,8 @@ use Illuminate\Validation\Rule;
  * A custom order («طلب مخصص», #258) or a wholesale request («طلب جملة», #259) from
  * the stepped form: product lines and an optional reference photo. A custom order adds
  * a budget. A wholesale request needs 2 of each product, the organization, a phone and
- * the delivery city; its budget (with its basis), delivery date and extras are optional.
+ * the delivery city; its budget (with its basis), delivery date and extras are optional,
+ * and the extra «أخرى» needs its note.
  * The wholesale fields are dropped from a custom order.
  */
 class StoreSpecialOrderRequest extends FormRequest
@@ -51,10 +52,25 @@ class StoreSpecialOrderRequest extends FormRequest
             'delivery.date' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'date_format:Y-m-d', 'after:today'],
             'customizations' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'array'],
             'customizations.*' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'string', 'distinct', Rule::in(SpecialOrder::CUSTOMIZATIONS)],
+            'notes' => $this->otherNoteRules(),
             // Reference image, sent as multipart/form-data. 10 MB like the other
             // customer photos; php/uploads.ini lets PHP accept it.
             'photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
         ];
+    }
+
+    /**
+     * The note of «أخرى» under «ملاحظات على الطلب» (owner, 58): only on a wholesale request
+     * with «أخرى» chosen, and required then, as in prototype round 3. Whether it stays
+     * required is open question 6 on #244; change it here only.
+     *
+     * @return array<int, mixed>
+     */
+    private function otherNoteRules(): array
+    {
+        $choosesOther = $this->isWholesale() && in_array('other', (array) $this->input('customizations', []), true);
+
+        return [Rule::excludeIf(! $choosesOther), 'required', 'string', 'max:2000'];
     }
 
     private function isWholesale(): bool

@@ -75,7 +75,7 @@ final class SpecialOrderPresenter
     }
 
     /**
-     * A wholesale request's organization, contact and delivery (#259); null on a custom
+     * A wholesale request's organization, contact, delivery, extras and note (#259, 58); null on a custom
      * order. The contact's name is the account's: the form asks only for a phone.
      *
      * @return array<string, mixed>
@@ -83,7 +83,7 @@ final class SpecialOrderPresenter
     private static function wholesale(SpecialOrder $order): array
     {
         if ($order->type !== SpecialOrder::TYPE_WHOLESALE) {
-            return ['organization' => null, 'contact' => null, 'delivery' => null, 'customizations' => []];
+            return ['organization' => null, 'contact' => null, 'delivery' => null, 'customizations' => [], 'notes' => null];
         }
         $user = $order->customer?->user;
 
@@ -96,6 +96,8 @@ final class SpecialOrderPresenter
             // A plain date: the board counts the days to it.
             'delivery' => ['date' => $order->delivery_date?->format('Y-m-d'), 'city' => $order->delivery_city],
             'customizations' => $order->customizations ?? [],
+            // The note of «أخرى» under «ملاحظات على الطلب»; the board shows it as «ملاحظات الزبون».
+            'notes' => $order->notes,
         ];
     }
 
