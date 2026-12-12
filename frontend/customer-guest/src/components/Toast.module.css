@@ -101,13 +101,23 @@
 }
 
 .dismissBtn {
+  /* Ported from the #252 round 4 prototype (765282dd). The button sets its own border and
+     background: the customer app has no global button reset, so without them the browser's
+     native grey box showed around the X (owner, 2026-12-13). */
+  appearance: none;
   flex-shrink: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  margin-inline-end: calc(-1 * var(--space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
   color: var(--color-stone-mid);
-  border-radius: var(--radius-sm);
-  padding: 2px;
+  cursor: pointer;
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
@@ -116,27 +126,8 @@
   background-color: var(--color-cream-dark);
 }
 
-/* ── Optional action (#252 round 2 prototype: the assistant's retry) ── */
-.actionBtn {
-  flex-shrink: 0;
-  padding-block: 4px;
-  padding-inline: 12px;
-  border: 1px solid currentColor;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: inherit;
-  font-family: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.actionBtn:hover {
-  background-color: var(--color-error-bg);
-}
-
-.actionBtn:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+.dismissBtn:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+  color: var(--color-navy);
 }

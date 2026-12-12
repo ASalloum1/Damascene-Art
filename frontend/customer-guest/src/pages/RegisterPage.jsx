@@ -13,7 +13,8 @@ import authStyles from './LoginPage.module.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // #243 round 2: the server names each refused field with a rule code (`error_codes`, see
-// docs/api.md). A taken email is a Toast with «تسجيل الدخول» plus a mark under the field;
+// docs/api.md). A taken email is a Toast plus a mark under the field (a Toast only informs and
+// has no action, ADR 0034; the page's own «سجّل الدخول» stays below the form);
 // a too long or invalid email is a field error; anything else is a Toast.
 const EMAIL_FIELD_COPY = {
   taken: { ar: 'مسجّل مسبقاً', en: 'Already registered' },
@@ -25,7 +26,6 @@ const TAKEN_TOAST = {
     ar: 'هذا البريد الإلكتروني مسجّل مسبقاً، سجّل الدخول أو استخدم بريداً آخر.',
     en: 'This email is already registered. Sign in or use another email.',
   },
-  action: { ar: 'تسجيل الدخول', en: 'Sign in' },
   // Owner decision Q52: about 8 seconds, longer than the usual 4.
   duration: 8000,
 };
@@ -117,7 +117,6 @@ export function RegisterPage({ onNavigate }) {
           message: TAKEN_TOAST.message[lang],
           type: 'error',
           duration: TAKEN_TOAST.duration,
-          action: { label: TAKEN_TOAST.action[lang], onClick: () => onNavigate?.('login') },
           dismissLabel: DISMISS_LABEL[lang],
           lang,
         });

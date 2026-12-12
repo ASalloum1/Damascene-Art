@@ -12,7 +12,7 @@ const ICONS = {
   info: Info,
 };
 
-function ToastItem({ id, message, type = 'info', duration, action, dismissLabel, lang, onDismiss }) {
+function ToastItem({ id, message, type = 'info', duration, dismissLabel, lang, onDismiss }) {
   const Icon = ICONS[type] || Info;
   const [visible, setVisible] = useState(false);
 
@@ -25,11 +25,6 @@ function ToastItem({ id, message, type = 'info', duration, action, dismissLabel,
   const handleDismiss = () => {
     setVisible(false);
     setTimeout(() => onDismiss(id), 300);
-  };
-
-  const handleAction = () => {
-    action.onClick();
-    handleDismiss();
   };
 
   // The countdown bar runs as long as the toast stays (#243: the register toast stays 8 s).
@@ -50,18 +45,13 @@ function ToastItem({ id, message, type = 'info', duration, action, dismissLabel,
     >
       <Icon size={18} strokeWidth={1.8} className={styles.toastIcon} />
       <span className={styles.toastMessage}>{message}</span>
-      {action ? (
-        <button type="button" onClick={handleAction} className={styles.actionBtn}>
-          {action.label}
-        </button>
-      ) : null}
       <button
         type="button"
         onClick={handleDismiss}
         className={styles.dismissBtn}
         aria-label={dismissLabel || 'إغلاق الإشعار'}
       >
-        <X size={14} strokeWidth={1.8} />
+        <X size={18} strokeWidth={2} aria-hidden="true" />
       </button>
     </div>
   );
@@ -77,13 +67,13 @@ export function ToastProvider({ children }) {
   }, []);
 
   const showToast = useCallback(
-    // From the #252 round 2 prototype (13cf6bad): action adds one button that also closes the
-    // toast; dismissLabel names the close button; lang sets the toast's language and direction
-    // when it differs from the page.
-    ({ message, type = 'info', duration = 4000, action, dismissLabel, lang }) => {
+    // A toast only informs: it has no action button, only its close X (owner, 2026-12-13, ADR 0034).
+    // dismissLabel names the close X; lang sets the toast's language and direction when it
+    // differs from the page.
+    ({ message, type = 'info', duration = 4000, dismissLabel, lang }) => {
       const id = `toast-${++counterRef.current}`;
       setToasts((prev) => {
-        const updated = [...prev, { id, message, type, duration, action, dismissLabel, lang }];
+        const updated = [...prev, { id, message, type, duration, dismissLabel, lang }];
         return updated.slice(-5); // max 5 visible
       });
       if (duration > 0) {
@@ -109,7 +99,6 @@ export function ToastProvider({ children }) {
                 message={t.message}
                 type={t.type}
                 duration={t.duration}
-                action={t.action}
                 dismissLabel={t.dismissLabel}
                 lang={t.lang}
                 onDismiss={dismiss}

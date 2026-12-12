@@ -63,12 +63,18 @@
 }
 
 .closeBtn {
+  /* The customer app has no global button reset, so the close X clears the browser's native
+     button box itself (a grey box with a border, darker under color-scheme: dark). */
+  appearance: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  border: 0;
+  background: transparent;
   color: var(--color-stone-mid);
   padding: var(--space-1);
   border-radius: var(--radius-sm);
+  cursor: pointer;
   transition: color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
 }
 
@@ -76,6 +82,12 @@
   color: var(--color-navy);
   background-color: var(--color-cream-dark);
   transform: rotate(90deg);
+}
+
+.closeBtn:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+  color: var(--color-navy);
 }
 
 .body {
