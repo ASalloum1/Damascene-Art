@@ -108,8 +108,9 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByRole('list', 'منتجات الطلب').getByText(PRODUCT.name)).toBeVisible();
   await expect(main.getByText('جديد').first()).toBeVisible();
 
-  // «طلباتي» shows the total in dollars, like the cart, the checkout and the confirmation.
-  const total = `${Number(amount).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+  // «طلباتي» shows the total in dollars, like the cart, the checkout and the confirmation,
+  // with 0-9 (ADR 0037): the same locale as src/utils/locale.js.
+  const total = `${Number(amount).toLocaleString('ar-EG-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
   await expect(main.getByText(total, { exact: true })).toBeVisible();
   await expect(main.getByText('ل.س', { exact: false })).toHaveCount(0);
 
