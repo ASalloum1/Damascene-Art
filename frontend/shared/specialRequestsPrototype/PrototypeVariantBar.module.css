@@ -1,0 +1,110 @@
+/* PROTOTYPE ONLY (#244): deliberately unlike the app so it never reads as part of the design. */
+.bar {
+  position: fixed;
+  inset-block-end: 16px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: calc(100vw - 24px);
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: #0B0B0F;
+  color: #FAFAFA;
+  font: 500 13px/1.2 system-ui, sans-serif;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+[dir='rtl'].bar { transform: translateX(50%); }
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #F5D90A;
+  color: #0B0B0F;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  border-radius: 999px;
+  background: #26262E;
+  color: inherit;
+  cursor: pointer;
+}
+
+.arrow:hover { background: #3A3A46; }
+
+.label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label strong { font-size: 15px; color: #F5D90A; }
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid #3A3A46;
+  border-radius: 999px;
+  background: #1A1A20;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle:hover { background: #26262E; }
+.toggle[aria-pressed='true'] { background: #B48CFF; border-color: #B48CFF; color: #0B0B0F; }
+
+.stateField select {
+  max-inline-size: 150px;
+  padding: 6px 8px;
+  border: 1px solid #3A3A46;
+  border-radius: 999px;
+  background: #1A1A20;
+  color: inherit;
+  font: inherit;
+}
+
+.arrow:focus-visible,
+.toggle:focus-visible,
+.stateField select:focus-visible { outline: 2px solid #F5D90A; outline-offset: 2px; }
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .bar { gap: 4px; padding: 5px 6px; }
+  .label span, .toggle span, .tag span { display: none; }
+  .tag { padding: 7px; }
+  .arrow { inline-size: 30px; block-size: 30px; }
+  .toggle { padding: 6px 8px; }
+  .stateField select { max-inline-size: 96px; }
+  .bar[data-clear-corner] { inset-block-end: 92px; } /* above the 56px chat button at 24px */
+}

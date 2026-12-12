@@ -1,0 +1,99 @@
+/* PROTOTYPE ONLY (#244, round 2). Accept, reject and collected-amount dialogs. */
+
+.dialog {
+  inline-size: min(460px, calc(100vw - 24px));
+  max-block-size: calc(100dvh - 24px);
+  margin: auto; /* the apps reset margins; a modal dialog centres through them */
+  padding: 0;
+  border: 1px solid var(--rq-border);
+  border-radius: 14px;
+  background: var(--rq-surface);
+  color: var(--rq-text);
+  box-shadow: var(--rq-shadow-raised);
+}
+
+.dialog::backdrop { background: rgba(13, 17, 32, 0.45); }
+
+.dialog[open] { animation: dialogIn 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+@keyframes dialogIn {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] { animation: none; }
+}
+
+.body { display: grid; gap: 14px; padding: 18px; }
+
+.head { display: flex; align-items: flex-start; gap: 10px; }
+.head > div { flex: 1; min-inline-size: 0; }
+
+.headIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 10px;
+  background: var(--rq-gold-soft);
+  color: var(--rq-accent-text);
+}
+
+.headIcon[data-tone='danger'] { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
+.headIcon[data-tone='neutral'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
+
+.title { margin: 0; color: var(--rq-heading); font-size: 17px; font-weight: 800; }
+.ref { margin: 2px 0 0; color: var(--rq-muted); font-size: 12px; font-weight: 600; }
+
+.close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rq-muted);
+  cursor: pointer;
+}
+
+.close:hover { background: var(--rq-sunk); color: var(--rq-text); }
+
+.lead { margin: 0; color: var(--rq-muted); font-size: 13px; line-height: 1.8; }
+
+.field { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--rq-heading); }
+
+.field :is(input, textarea) {
+  inline-size: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--rq-border);
+  border-radius: 8px;
+  background: var(--rq-surface);
+  color: var(--rq-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.field input { direction: ltr; text-align: start; font-variant-numeric: tabular-nums; }
+.field textarea { resize: vertical; font-size: 14px; line-height: 1.7; }
+
+.field :is(input, textarea):focus-visible { outline: 2px solid var(--rq-focus); outline-offset: 1px; border-color: var(--rq-gold); }
+.field input[aria-invalid='true'] { border-color: var(--rq-danger-text); }
+
+.hint { color: var(--rq-muted); font-size: 12px; font-weight: 500; }
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--rq-danger-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.foot { display: flex; justify-content: flex-end; gap: 8px; }

@@ -1,5 +1,5 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { Package, RotateCcw } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -12,7 +12,14 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { SentRequests } from './myOrders/SentRequests.jsx';
 import { RequestDetails } from './myOrders/RequestDetails.jsx';
 import { sentRequestsCopyFor } from './myOrders/sentRequestsModel.js';
+import { readVariant, useLocationSearch } from '../../../shared/specialRequestsPrototype/prototypeUrl.js';
 import styles from './MyOrdersPage.module.css';
+
+// PROTOTYPE ONLY (#244): `?variant=C` adds the custom orders and wholesale requests sent
+// from the prototype form in a dev build. Without the param the page renders as before.
+const SentRequestsPrototype = import.meta.env.DEV
+  ? lazy(() => import('./wholesalePrototype/SentRequestsPrototype.jsx'))
+  : null;
 
 const AR_LOCALE = 'ar-EG';
 
@@ -338,7 +345,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   );
 }
 
-export function MyOrdersPage({ onNavigate, params }) {
+export function MyOrdersPage({ onNavigate, params, prototypeSlot = null }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [orders, setOrders] = useState([]);
   const selectedOrderId = params?.orderId ? Number(params.orderId) : null;
@@ -409,7 +416,7 @@ export function MyOrdersPage({ onNavigate, params }) {
     <div className={styles.page}>
       <SectionHeader title="طلباتي" subtitle="تتبّع حالة طلباتك السابقة" />
       {/* Approved placement (#244 design C): the requests block sits above «سجل الطلبات». */}
-      {selectedOrderId ? null : <SentRequests t={requestCopy} english={english} onNavigate={onNavigate} />}
+      {selectedOrderId ? null : (prototypeSlot ?? <SentRequests t={requestCopy} english={english} onNavigate={onNavigate} />)}
 
       <div className={styles.card}>
         <h3 className={styles.cardHeading}>
@@ -476,4 +483,18 @@ export function MyOrdersPage({ onNavigate, params }) {
   );
 }
 
-export default MyOrdersPage;
+// PROTOTYPE ONLY (#244): adds the prototype's sent requests; remove with the switcher.
+export default function MyOrdersRoute(props) {
+  const variant = readVariant(useLocationSearch(), ['C']);
+  if (!variant || !SentRequestsPrototype || props.params?.orderId) return <MyOrdersPage {...props} />;
+  return (
+    <MyOrdersPage
+      {...props}
+      prototypeSlot={(
+        <Suspense fallback={null}>
+          <SentRequestsPrototype onNavigate={props.onNavigate} />
+        </Suspense>
+      )}
+    />
+  );
+}

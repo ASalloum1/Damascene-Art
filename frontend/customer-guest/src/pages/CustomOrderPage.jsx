@@ -7,7 +7,7 @@
 // The scene editor hands a generated scene over through sessionStorage: the form opens on
 // the product step with the scene's prompt on line 1, and the scene attached as the photo.
 
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Building2, Check, CheckCircle, Gem, Pencil, UserRound } from 'lucide-react';
 import { customerFetch } from '../api/customerAuth.js';
 import { useApi } from '../context/apiContext.js';
@@ -34,6 +34,14 @@ import { RequestLinesEditor, ReviewLines } from './customOrder/RequestLines.jsx'
 import { WholesaleField } from './customOrder/WholesaleFields.jsx';
 import styles from './customOrder/customOrder.module.css';
 import own from './customOrder/CustomOrderSteps.module.css';
+import { readVariant, useLocationSearch } from '../../../shared/specialRequestsPrototype/prototypeUrl.js';
+
+// PROTOTYPE ONLY (#244): `?variant=C` swaps in the approved request prototype in a
+// dev build. Without the param (or with any other value) the page below renders as before.
+const PROTOTYPE_VARIANTS = ['C'];
+const CustomOrderPrototype = import.meta.env.DEV
+  ? lazy(() => import('./wholesalePrototype/CustomOrderPrototype.jsx'))
+  : null;
 
 const SCENE_KEYS = [
   'damascene.scene.referenceImageUrl',
@@ -502,4 +510,13 @@ export function CustomOrderPage({ onNavigate }) {
   );
 }
 
-export default CustomOrderPage;
+// PROTOTYPE ONLY (#244): picks the prototype or the page; remove with the switcher.
+export default function CustomOrderRoute(props) {
+  const variant = readVariant(useLocationSearch(), PROTOTYPE_VARIANTS);
+  if (!variant || !CustomOrderPrototype) return <CustomOrderPage {...props} />;
+  return (
+    <Suspense fallback={null}>
+      <CustomOrderPrototype variant={variant} {...props} />
+    </Suspense>
+  );
+}
