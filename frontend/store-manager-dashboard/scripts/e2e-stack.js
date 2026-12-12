@@ -10,6 +10,8 @@
 //   PORT  the port the browser uses (the runner passes the free port it picked)
 //   E2E_STANDALONE=true  serve this app alone at / (its local staff login)
 //   E2E_TREASURY_CROSS_PANEL=true  write the Admin URL for the cross-panel treasury check
+//   E2E_SPECIAL_REQUESTS_DEMO=true  PROTOTYPE ONLY (#245 round 4): add custom and wholesale
+//     requests in every state, for the owner's walk through the board and the log
 //
 // On PORT, this app's Vite server answers /store/, routes /admin/ to Admin
 // Vite, and proxies remaining paths to the customer site on its own free port. Both share the
@@ -29,6 +31,8 @@ const adminDir = path.resolve(appDir, '../Admin-panel');
 const standalone = process.env.E2E_STANDALONE === 'true';
 // Opt-in Admin-to-store treasury check; it reaches Admin through this stack's /admin/ route.
 const crossPanelTreasury = process.env.E2E_TREASURY_CROSS_PANEL === 'true';
+// PROTOTYPE ONLY (#245 round 4); no test sets it, and the port drops it.
+const specialRequestsDemo = process.env.E2E_SPECIAL_REQUESTS_DEMO === 'true';
 const APP_BASE = standalone ? '/' : '/store/';
 
 const stack = await createE2EStack({ databaseName: 'e2e-store.sqlite' });
@@ -68,6 +72,7 @@ await stack.startBackend({
     { seeder: 'E2EOrderFulfillmentSeeder', env: { E2E_FULFILLMENT_WAREHOUSE_STATUS: 'in_transit' } },
     // Seed the gallery fixture product last so it does not shift the QR-DA codes or catalog page the manager suite pins.
     'E2EProductGallerySeeder',
+    ...(specialRequestsDemo ? ['E2ESpecialRequestsDemoSeeder'] : []),
   ],
 });
 
