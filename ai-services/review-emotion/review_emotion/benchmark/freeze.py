@@ -2,8 +2,9 @@
 
     python -m review_emotion.benchmark.freeze --split dev|test
 
-Gold comes from the owner's edited text (``edited.jsonl``), annotator A's labels, the slot
-metadata and, on test, the owner's adjudication of the second-labeller sample. The manifest
+Gold comes from the edited text (``edited.jsonl``), annotator A's labels, the slot metadata,
+the owner's edge-case check (``edge-check.jsonl``: gold keeps only the intended edge cases the
+owner saw come through) and, on test, the owner's adjudication of the second-labeller sample. The manifest
 record keeps the sha256 of every input and of gold, the guideline and questions hashes at
 freeze, and each generator's run record. A frozen split is never frozen again.
 
@@ -12,7 +13,10 @@ or frozen until it exists, and a later change to either file must be in the chan
 
 Refusals: missing or extra items, labels that are not six 0/1 values, a missing generator
 record, an edit flag on a draft whose text was not changed, and on test a missing agreement
-report or an undecided adjudication line. ``unclear`` ticks do not block; their count is recorded.
+report or an undecided adjudication line. When any slot has an intended edge case, also a
+missing edge-case check, one that does not cover exactly those items and each item's intended
+cases with true or false, or a sheet whose text no longer matches ``edited.jsonl``.
+``unclear`` ticks do not block; their count is recorded.
 """
 
 from __future__ import annotations
@@ -25,8 +29,10 @@ from pathlib import Path
 from typing import Any
 
 from review_emotion import EMOTIONS
-from review_emotion.benchmark import GENERATORS, LANGUAGES, SOURCES, files
+from review_emotion.benchmark import EDGE_CASES, GENERATORS, LANGUAGES, SOURCES, files
 from review_emotion.benchmark.agreement import read_labels
+from review_emotion.benchmark.edgecheck import RESULT as EDGE_CHECK
+from review_emotion.benchmark.edgecheck import SHEET as EDGE_SHEET
 from review_emotion.benchmark.files import (
     BenchmarkError,
     jsonl_text,
@@ -84,6 +90,52 @@ def _edited(folder: Path, slots: dict[str, dict]) -> tuple[dict[str, dict], dict
     return edited, summary
 
 
+def _edge_checked(folder: Path, slots: dict[str, dict], edited: dict[str, dict]) -> tuple[dict[str, list[str]], dict[str, Any], dict[str, str]]:
+    """The owner's edge-case check: which intended cases came through in the edited text.
+
+    Returns the cases each item keeps in gold, the manifest's descriptive block and the input hashes.
+    """
+    carriers = {i: s for i, s in slots.items() if s["edge_cases"]}
+    if not carriers:
+        return {}, {}, {}
+    for name in (EDGE_SHEET, EDGE_CHECK):
+        if not (folder / name).exists():
+            raise BenchmarkError(f"{name} is missing: build the edge-case sheet (python -m review_emotion.benchmark.edgecheck build) and save the owner's check first")
+    sheet = read_jsonl(folder / EDGE_SHEET)
+    if sorted(row.get("id") for row in sheet) != sorted(carriers) or any(row["text"] != edited[row["id"]]["text"] for row in sheet):
+        raise BenchmarkError(f"{EDGE_SHEET} does not match edited.jsonl; rebuild it with --replace and have the owner recheck the changed items")
+    rows: dict[str, dict] = {}
+    for row in read_jsonl(folder / EDGE_CHECK):
+        if row.get("id") in rows:
+            raise BenchmarkError(f"{EDGE_CHECK} holds an item twice")
+        rows[row.get("id")] = row
+    if set(rows) != set(carriers):
+        raise BenchmarkError(
+            f"{EDGE_CHECK} must cover exactly the {len(carriers)} items with an intended edge case: "
+            f"{len(set(carriers) - set(rows))} missing, {len(set(rows) - set(carriers))} unknown"
+        )
+    kept: dict[str, list[str]] = {}
+    intended: Counter = Counter()
+    came_through: Counter = Counter()
+    for item_id, slot in carriers.items():
+        checks = rows[item_id].get("checks")
+        if not isinstance(checks, dict) or set(checks) != set(slot["edge_cases"]):
+            raise BenchmarkError(f"{EDGE_CHECK}: an item's checks must name exactly its intended edge cases")
+        if not all(isinstance(value, bool) for value in checks.values()):
+            raise BenchmarkError(f"{EDGE_CHECK}: every check must be true or false")
+        kept[item_id] = [case for case in slot["edge_cases"] if checks[case]]
+        intended.update(slot["edge_cases"])
+        came_through.update(kept[item_id])
+    cases = [case for case in EDGE_CASES if intended[case]]
+    summary = {
+        "intended": {c: intended[c] for c in cases},
+        "came_through": {c: came_through[c] for c in cases},
+        "not": {c: intended[c] - came_through[c] for c in cases},
+    }
+    hashes = {"edge_check_sha256": sha256_file(folder / EDGE_CHECK), "edge_check_sheet_sha256": sha256_file(folder / EDGE_SHEET)}
+    return kept, summary, hashes
+
+
 def _adjudicated(folder: Path, labels_a: dict[str, dict]) -> tuple[dict[str, dict], dict[str, Any], dict[str, str]]:
     for name in ("sample.json", "labels.B.jsonl", "agreement.json", "adjudication.jsonl"):
         if not (folder / name).exists():
@@ -139,6 +191,8 @@ def freeze(split: str) -> None:
             raise BenchmarkError(f"{path.name} is missing")
         drafts_sha[g] = sha256_file(path)
 
+    kept_cases, edge_summary, edge_hashes = _edge_checked(folder, slots, edited)
+
     finals: dict[str, dict] = {}
     extra: dict[str, Any] = {}
     if split == "test":
@@ -162,7 +216,7 @@ def freeze(split: str) -> None:
                 "stars": slot["stars"],
                 "text": edited[item_id]["text"],
                 "labels": finals.get(item_id, labels_a[item_id]["labels"]),
-                "edge_cases": slot["edge_cases"],
+                "edge_cases": kept_cases.get(item_id, []),
                 "generator": slot["generator"],
             }
         )
@@ -183,12 +237,14 @@ def freeze(split: str) -> None:
         "edited_sha256": sha256_file(folder / "edited.jsonl"),
         "drafts_sha256": drafts_sha,
         "labels_sha256": labels_sha,
+        **edge_hashes,
         **extra,
         "guideline": {"path": relative_to_repo(files.GUIDELINE_PATH), "sha256": sha256_file(files.GUIDELINE_PATH)},
         "questions": {"path": relative_to_repo(files.QUESTIONS_PATH), "sha256": sha256_file(files.QUESTIONS_PATH), "version": questions.get("version")},
         "generators": {g: {**records[g], "items": per_generator[g]} for g in used},
         "edit_pass": edit_summary,
         "unclear_a": sum(row["unclear"] for row in labels_a.values()),
+        **({"edge_check": edge_summary} if edge_summary else {}),
     }
     manifest.setdefault("splits", {})[split] = record
     save_manifest(manifest)
@@ -208,6 +264,9 @@ def _print_summary(split: str, gold: list[dict], record: dict[str, Any]) -> None
     print(f"  neutral {neutral} ({neutral / len(gold):.0%}), multi-label {multi} ({multi / len(gold):.0%}), unclear ticks by A {record['unclear_a']}")
     edits = record["edit_pass"]
     print(f"  edit pass: {edits['changed']} texts changed {edits['changed_per_generator']}, flags {edits['flags']}")
+    if "edge_check" in record:
+        check = record["edge_check"]
+        print("  edge check (came through / intended): " + ", ".join(f"{c} {check['came_through'][c]}/{n}" for c, n in check["intended"].items()))
     if "adjudication" in record:
         print(f"  adjudication: {record['adjudication']}")
     print(f"recorded in {files.manifest_path()}")

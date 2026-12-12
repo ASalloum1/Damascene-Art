@@ -12,6 +12,7 @@ from test_benchmark_freeze import (  # noqa: F401 (isolated is autouse)
     isolated,
     prepare,
     read_jsonl,
+    write_edge_check,
     write_jsonl,
 )
 
@@ -20,13 +21,15 @@ SHEET_KEYS = {"id", "text", "edge_cases"}
 
 @pytest.fixture
 def dev(tmp_path):
-    return prepare(tmp_path, "dev")
+    return prepare(tmp_path, "dev", edge_check=False)
 
 
 def prepare_test(tmp_path):
     """Freeze dev, then prepare test up to the agreement report, with B disagreeing on two items."""
+    dev_folder = tmp_path / "data" / "benchmark" / "dev"
+    write_edge_check(dev_folder, read_jsonl(dev_folder / "slots.jsonl"))
     freeze.main(["--split", "dev"])
-    folder, slots = prepare(tmp_path, "test")
+    folder, slots = prepare(tmp_path, "test", edge_check=False)
     agreement.main(["sample"])
     ids = json.loads((folder / "sample.json").read_text())["ids"]
     intended = {s["id"]: s["intended"] for s in slots}

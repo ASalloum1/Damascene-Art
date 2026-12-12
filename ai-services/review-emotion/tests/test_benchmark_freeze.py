@@ -45,8 +45,20 @@ def synthetic_text(slot):
     return f"{AR_SENTINEL} نص {dialect} رقم {slot['id'][-3:]}" + (" fine ok" if mixed else "")
 
 
-def prepare(tmp_path, split):
-    """Quota, drafts, merge, edit pass, prompt records and annotator A's labels for a split."""
+def write_edge_check(folder, slots, present=lambda item_id, case: True):
+    """The owner's edge-case sheet and check, as the edgecheck command and the page would write them."""
+    edited = {r["id"]: r for r in read_jsonl(folder / "edited.jsonl")}
+    carriers = [s for s in sorted(slots, key=lambda s: s["id"]) if s["edge_cases"]]
+    sheet = [dict({"id": s["id"], "text": edited[s["id"]]["text"], "edge_cases": s["edge_cases"]},
+                  **({"stars": s["stars"]} if "star_text_conflict" in s["edge_cases"] else {})) for s in carriers]
+    write_jsonl(folder / "edge-check.sheet.jsonl", sheet)
+    checks = [{"id": s["id"], "checks": {c: present(s["id"], c) for c in s["edge_cases"]}, "note": SENTINEL} for s in carriers]
+    write_jsonl(folder / "edge-check.jsonl", checks)
+    return checks
+
+
+def prepare(tmp_path, split, edge_check=True):
+    """Quota, drafts, merge, edit pass, prompt records, annotator A's labels and the owner's edge-case check."""
     quota.main(["--split", split])
     folder = tmp_path / "data" / "benchmark" / split
     slots = read_jsonl(folder / "slots.jsonl")
@@ -65,6 +77,8 @@ def prepare(tmp_path, split):
     labels = [{"id": s["id"], "annotator": "A", "labels": s["intended"], "unclear": s["id"].endswith("1"), "note": SENTINEL,
                "labelled_at": "2026-12-12T00:00:00Z"} for s in slots]
     write_jsonl(folder / "labels.A.jsonl", labels)
+    if edge_check:
+        write_edge_check(folder, slots)
     return folder, slots
 
 
@@ -105,7 +119,37 @@ def test_dev_freeze_writes_gold_and_the_manifest_record(dev, tmp_path, capsys):
         assert rec["items"] == 24
     assert record["edit_pass"]["flags"] == {"not_realistic": 1}
     assert record["unclear_a"] == sum(s["id"].endswith("1") for s in slots)
+    assert record["edge_check_sha256"] == sha256_file(folder / "edge-check.jsonl")
+    assert record["edge_check_sheet_sha256"] == sha256_file(folder / "edge-check.sheet.jsonl")
     assert SENTINEL not in json.dumps(record)
+
+
+def test_gold_keeps_only_the_edge_cases_the_owner_saw_come_through(dev, tmp_path, capsys):
+    folder, slots = dev
+    carriers = sorted(s["id"] for s in slots if s["edge_cases"])
+    missed = set(carriers[:3])
+    write_edge_check(folder, slots, present=lambda item_id, case: item_id not in missed)
+    capsys.readouterr()
+    freeze.main(["--split", "dev"])
+    out = capsys.readouterr().out
+    assert SENTINEL not in out and AR_SENTINEL not in out and not SLOT_ID.search(out)
+
+    by_id = {s["id"]: s for s in slots}
+    gold = {r["id"]: r for r in read_jsonl(folder / "gold.jsonl")}
+    for item_id, row in gold.items():
+        assert row["edge_cases"] == ([] if item_id in missed else by_id[item_id]["edge_cases"])
+    intended = {"sarcasm": 3, "syrian_negation": 2, "code_mixing": 3, "star_text_conflict": 3}
+    not_through = dict.fromkeys(intended, 0)
+    for item_id in missed:
+        for case in by_id[item_id]["edge_cases"]:
+            not_through[case] += 1
+    record = json.loads((tmp_path / "manifest.json").read_text())["splits"]["dev"]
+    assert record["edge_check"] == {
+        "intended": intended,
+        "came_through": {c: intended[c] - not_through[c] for c in intended},
+        "not": not_through,
+    }
+    assert "edge check" in out
 
 
 def test_a_frozen_split_cannot_be_frozen_again(dev):
@@ -115,10 +159,41 @@ def test_a_frozen_split_cannot_be_frozen_again(dev):
     assert exc.value.code == 2
 
 
-@pytest.mark.parametrize("breakage", ["missing_label", "missing_record", "flag_without_edit", "bad_vector"])
-def test_freeze_refuses_incomplete_inputs(dev, tmp_path, breakage):
-    folder, _ = dev
-    if breakage == "missing_label":
+@pytest.mark.parametrize(
+    "breakage",
+    [
+        "missing_label", "missing_record", "flag_without_edit", "bad_vector",
+        "missing_edge_check", "edge_check_missing_item", "edge_check_extra_item", "edge_check_duplicate",
+        "edge_check_missing_case", "edge_check_extra_case", "edge_check_not_boolean", "edge_check_stale_text",
+    ],
+)
+def test_freeze_refuses_incomplete_inputs(dev, tmp_path, capsys, breakage):
+    folder, slots = dev
+    checks = read_jsonl(folder / "edge-check.jsonl")
+    no_case = next(s["id"] for s in slots if not s["edge_cases"])
+    if breakage == "missing_edge_check":
+        (folder / "edge-check.jsonl").unlink()
+    elif breakage == "edge_check_missing_item":
+        write_jsonl(folder / "edge-check.jsonl", checks[1:])
+    elif breakage == "edge_check_extra_item":
+        write_jsonl(folder / "edge-check.jsonl", checks + [{"id": no_case, "checks": {"sarcasm": True}, "note": ""}])
+    elif breakage == "edge_check_duplicate":
+        write_jsonl(folder / "edge-check.jsonl", checks + checks[:1])
+    elif breakage == "edge_check_missing_case":
+        checks[0]["checks"] = {}
+        write_jsonl(folder / "edge-check.jsonl", checks)
+    elif breakage == "edge_check_extra_case":
+        checks[0]["checks"]["syrian_negation" if "syrian_negation" not in checks[0]["checks"] else "sarcasm"] = True
+        write_jsonl(folder / "edge-check.jsonl", checks)
+    elif breakage == "edge_check_not_boolean":
+        checks[0]["checks"] = {case: 1 for case in checks[0]["checks"]}
+        write_jsonl(folder / "edge-check.jsonl", checks)
+    elif breakage == "edge_check_stale_text":
+        edited = read_jsonl(folder / "edited.jsonl")
+        target = next(r for r in edited if r["id"] == checks[0]["id"])
+        target["text"] += " rewritten after the check"
+        write_jsonl(folder / "edited.jsonl", edited)
+    elif breakage == "missing_label":
         write_jsonl(folder / "labels.A.jsonl", read_jsonl(folder / "labels.A.jsonl")[:-1])
     elif breakage == "missing_record":
         records = json.loads((folder / "generators.json").read_text())
@@ -136,6 +211,7 @@ def test_freeze_refuses_incomplete_inputs(dev, tmp_path, breakage):
         freeze.main(["--split", "dev"])
     assert exc.value.code == 2
     assert not (folder / "gold.jsonl").exists()
+    assert "edge" in capsys.readouterr().err if breakage.startswith(("missing_edge", "edge_check")) else True
     assert "dev" not in json.loads((tmp_path / "manifest.json").read_text() if (tmp_path / "manifest.json").exists() else "{}").get("splits", {})
 
 
