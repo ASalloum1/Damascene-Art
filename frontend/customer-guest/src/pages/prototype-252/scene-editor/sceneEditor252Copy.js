@@ -24,6 +24,15 @@ const ar = {
   catalogButton: 'اختيار من الكتالوج',
   replacePhoto: 'تغيير الصورة',
   resultEmptyIcon: 'اختر صورة واكتب وصف المشهد، ثم اضغط زر التوليد في آخر الحقل.',
+  // Variant D
+  dSlotEmpty: 'أضف صورة المنتج',
+  dSlotHint: 'اسحب صورة إلى هنا أو انقر للاختيار',
+  dStageEmptyTitle: 'سيظهر منتجك هنا، في المكان الذي تصفه',
+  dStageEmptyBody: 'أضف صورة المنتج في الأعلى، ثم صِف المكان الذي تتخيله فيه في بيتك.',
+  dStageReady: 'صِف المكان في الحقل أعلاه، ثم اضغط زر التوليد.',
+  dSceneWords: 'الوصف:',
+  dRestore: (prompt) => `إعادة فتح المشهد: ${prompt ?? ''}`,
+  dShowing: 'معروض الآن',
 };
 
 const en = {
@@ -49,6 +58,15 @@ const en = {
   catalogButton: 'Choose from the catalog',
   replacePhoto: 'Change the photo',
   resultEmptyIcon: 'Choose a photo and describe the scene, then press the generate button at the end of the field.',
+  // Variant D
+  dSlotEmpty: 'Add the product photo',
+  dSlotHint: 'Drag a photo here or click to choose',
+  dStageEmptyTitle: 'Your product will appear here, in the place you describe',
+  dStageEmptyBody: 'Add the product photo above, then describe where in your home you picture it.',
+  dStageReady: 'Describe the place in the field above, then press the generate button.',
+  dSceneWords: 'Description:',
+  dRestore: (prompt) => `Reopen the scene: ${prompt ?? ''}`,
+  dShowing: 'Showing now',
 };
 
 export function getSceneEditor252Copy(english) {

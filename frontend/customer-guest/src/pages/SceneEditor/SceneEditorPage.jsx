@@ -13,6 +13,7 @@ import SceneEditorA2 from '../prototype-252/scene-editor/SceneEditorA2.jsx';
 const SCENE_EDITOR_STATES = ['loading', 'slow', 'empty', 'unavailable', 'limit', 'error'];
 const SceneEditorVariants = createVariantPage('scene-editor', [
   { key: 'A', name: { ar: 'A′: الحالية مع ملاحظاتك', en: 'A′: current with your notes' }, Component: SceneEditorA2 },
+  { key: 'D', name: { ar: 'D: تصميم جديد من الصفر', en: 'D: redesigned from scratch' }, Component: lazy(() => import('../prototype-252/scene-editor/SceneEditorD.jsx')) },
   { key: 'R2', name: { ar: 'الجولة الثانية', en: 'Round 2' }, Component: lazy(() => import('../prototype-252/scene-editor/SceneEditorRound2.jsx')) },
 ], { states: SCENE_EDITOR_STATES });
 
