@@ -60,6 +60,13 @@
   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
+/* The digit in the middle of its circle: the real form's rule (customOrder/CustomOrderSteps.module.css). */
+.stepDigit {
+  position: relative;
+  top: 0.21em;
+  line-height: 1;
+}
+
 .step[data-state='current'] .stepMarker {
   border-color: var(--color-gold);
   color: var(--color-navy);
