@@ -312,7 +312,7 @@ function FiguresGroups({ log, english }) {
           <dt>{t('المقبوض في الفترة', 'Received in the period')}</dt>
           <dd>{formatMoney(log.collected, english)}</dd>
           <span className={s.figNote}>
-            {t(`عند تسليم ${formatNumber(log.received, false)} طلب`, `at ${log.received} deliver${log.received === 1 ? 'y' : 'ies'}`)}
+            {t(`الطلبات المسلَّمة: ${formatNumber(log.received, false)}`, `Requests delivered: ${log.received}`)}
           </span>
         </div>
         <div>
