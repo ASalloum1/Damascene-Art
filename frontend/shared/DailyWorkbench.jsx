@@ -1406,7 +1406,7 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
 // The rail card's place when the management treasury could not be loaded (#243): the reason and a retry, so
 // the card and its withdrawal actions come back without reloading the page.
 function ManagementTreasuryRailError({ icons, isEn, message, onRetry }) {
-  const { Landmark, RefreshCw } = icons;
+  const { AlertTriangle, Landmark, RefreshCw } = icons;
   return (
     <section
       className={`${styles.panel} ${styles.mgmtRailCard}`}
@@ -1421,8 +1421,11 @@ function ManagementTreasuryRailError({ icons, isEn, message, onRetry }) {
           </h2>
         </div>
       </div>
-      <div className={styles.railSection} role="alert">
-        <span className={styles.textBold}>{isEn ? 'The management treasury could not be loaded.' : 'تعذّر تحميل خزينة الإدارة.'}</span>
+      <div className={`${styles.railSection} ${styles.railLoadFailure}`} role="alert">
+        <span className={styles.railLoadFailureTitle}>
+          {AlertTriangle ? <AlertTriangle size={16} className={styles.railLoadFailureIcon} aria-hidden="true" /> : null}
+          <span className={styles.textBold}>{isEn ? 'The management treasury could not be loaded.' : 'تعذّر تحميل خزينة الإدارة.'}</span>
+        </span>
         <p className={styles.railSubNote}>{message}</p>
         {onRetry ? (
           <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={onRetry}>
