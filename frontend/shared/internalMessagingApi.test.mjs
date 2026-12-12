@@ -45,13 +45,23 @@ test('statuses the server explains get their own copy', async () => {
   await assert.rejects(api.fetchInternalConversation(3), { message: 'لا تملك صلاحية لهذا الإجراء.' });
 });
 
+// Owner decision 16.20: the admin is «مدير المتاجر» here as everywhere else in the staff apps.
+test('the claim messages name the admin role «مدير المتاجر»', async () => {
+  answer(403, { message: 'Only the claim owner or Admin can release this conversation.' });
+  await assert.rejects(api.releaseSupportConversation(2), { message: 'فقط المدير الذي استلم المحادثة أو مدير المتاجر يمكنه إلغاء استلامها.' });
+  answer(409, { message: 'Only the claim owner or Admin can close this conversation.' });
+  await assert.rejects(api.updateSupportConversationStatus(2, 'closed'), { message: 'فقط المدير الذي استلم المحادثة أو مدير المتاجر يمكنه إغلاقها.' });
+});
+
 test('an English page gets the English copy', async () => {
   document.documentElement.lang = 'en';
   try {
     answer(503, { message: 'Unable to retrieve internal conversations right now.' });
     await assert.rejects(api.fetchInternalConversations(), { message: 'Failed to load conversations.' });
     answer(409, { message: 'Only the claim owner or Admin can close this conversation.' });
-    await assert.rejects(api.updateSupportConversationStatus(2, 'closed'), { message: 'Only the manager who claimed the conversation or an Admin can close it.' });
+    await assert.rejects(api.updateSupportConversationStatus(2, 'closed'), { message: 'Only the manager who claimed the conversation or the Stores Manager can close it.' });
+    answer(403, { message: 'Only the claim owner or Admin can release this conversation.' });
+    await assert.rejects(api.releaseSupportConversation(2), { message: 'Only the manager who claimed the conversation or the Stores Manager can release it.' });
   } finally {
     document.documentElement.lang = 'ar';
   }
