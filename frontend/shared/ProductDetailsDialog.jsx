@@ -23,9 +23,8 @@ function Photo({ src, alt }) {
  * @param images optional saved gallery rows (`{ id, image_url, is_primary, source, sort_order }`);
  *   shown with the approved #98 details gallery, primary first, falling back to `imageSrc`
  * @param approvedScene optional legacy approved marketing-scene URL shown as a scene thumbnail
- * @param visibilityError why the last online switch change failed, shown in the window above its actions
  */
-export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, images = null, approvedScene = '', english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, visibilityError = '', actions, onClose }) {
+export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, images = null, approvedScene = '', english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose }) {
   const category = product.category?.name ?? product.category;
   const code = [productCode(product.id), product.qr_code].filter(Boolean).join(' · ');
 
@@ -75,7 +74,6 @@ export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, 
           ) : null}
         </div>
       </div>
-      {visibilityError ? <p className={styles.visibilityError} role="alert">{visibilityError}</p> : null}
       {actions || productSwitch ? (
         <div className={styles.detailActions}>
           {actions}

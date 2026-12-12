@@ -21,11 +21,6 @@ const loadGallery = (productId, signal) => listProductImages(productId, { signal
 export default function AdminProductDetails({ product, english, visibility, actions, onClose }) {
   // The viewer falls back to the card's mirrored primary photo until (or unless) the gallery loads.
   const images = useProductGallery(product.id, loadGallery, 'AdminProductDetails.loadGallery');
-  // A switch's failure belongs to this window (#243); it does not outlive it.
-  const close = () => {
-    visibility.clearError();
-    onClose();
-  };
 
   return (
     <ProductDetailsDialog
@@ -61,11 +56,10 @@ export default function AdminProductDetails({ product, english, visibility, acti
           onChange={() => visibility.toggleProduct(product)}
         />
       )}
-      visibilityError={visibility.error}
       actions={actions.map((action) => (
-        <Button key={action.label} variant="outline" icon={action.icon} onClick={() => { close(); action.onClick(); }}>{action.label}</Button>
+        <Button key={action.label} variant="outline" icon={action.icon} onClick={() => { onClose(); action.onClick(); }}>{action.label}</Button>
       ))}
-      onClose={close}
+      onClose={onClose}
     />
   );
 }
