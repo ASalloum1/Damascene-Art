@@ -12,7 +12,7 @@ const ICONS = {
   info: Info,
 };
 
-function ToastItem({ id, message, type = 'info', onDismiss }) {
+function ToastItem({ id, message, type = 'info', duration, action, dismissLabel, lang, onDismiss }) {
   const Icon = ICONS[type] || Info;
   const [visible, setVisible] = useState(false);
 
@@ -27,6 +27,12 @@ function ToastItem({ id, message, type = 'info', onDismiss }) {
     setTimeout(() => onDismiss(id), 300);
   };
 
+  const handleAction = () => {
+    action.onClick();
+    handleDismiss();
+  };
+
+  // The countdown bar runs as long as the toast stays (#243: the register toast stays 8 s).
   return (
     <div
       className={[
@@ -38,14 +44,22 @@ function ToastItem({ id, message, type = 'info', onDismiss }) {
         .join(' ')}
       role="alert"
       aria-live="polite"
+      lang={lang}
+      dir={lang ? (lang === 'ar' ? 'rtl' : 'ltr') : undefined}
+      style={{ '--toast-duration': `${duration}ms` }}
     >
       <Icon size={18} strokeWidth={1.8} className={styles.toastIcon} />
       <span className={styles.toastMessage}>{message}</span>
+      {action ? (
+        <button type="button" onClick={handleAction} className={styles.actionBtn}>
+          {action.label}
+        </button>
+      ) : null}
       <button
         type="button"
         onClick={handleDismiss}
         className={styles.dismissBtn}
-        aria-label="إغلاق الإشعار"
+        aria-label={dismissLabel || 'إغلاق الإشعار'}
       >
         <X size={14} strokeWidth={1.8} />
       </button>
@@ -63,10 +77,13 @@ export function ToastProvider({ children }) {
   }, []);
 
   const showToast = useCallback(
-    ({ message, type = 'info', duration = 4000 }) => {
+    // From the #252 round 2 prototype (13cf6bad): action adds one button that also closes the
+    // toast; dismissLabel names the close button; lang sets the toast's language and direction
+    // when it differs from the page.
+    ({ message, type = 'info', duration = 4000, action, dismissLabel, lang }) => {
       const id = `toast-${++counterRef.current}`;
       setToasts((prev) => {
-        const updated = [...prev, { id, message, type }];
+        const updated = [...prev, { id, message, type, duration, action, dismissLabel, lang }];
         return updated.slice(-5); // max 5 visible
       });
       if (duration > 0) {
@@ -91,6 +108,10 @@ export function ToastProvider({ children }) {
                 id={t.id}
                 message={t.message}
                 type={t.type}
+                duration={t.duration}
+                action={t.action}
+                dismissLabel={t.dismissLabel}
+                lang={t.lang}
                 onDismiss={dismiss}
               />
             ))}
