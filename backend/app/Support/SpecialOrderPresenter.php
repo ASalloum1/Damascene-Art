@@ -12,7 +12,7 @@ use App\Models\SpecialOrderLine;
  */
 final class SpecialOrderPresenter
 {
-    public const RELATIONS = ['customer.user', 'lines.product', 'decidedBy', 'cancelledBy', 'collectedBy'];
+    public const RELATIONS = ['customer.user', 'lines.product', 'decidedBy', 'cancelledBy', 'collectedBy', 'quotedBy'];
 
     /**
      * The customer's view. Of the admin's notes it carries only the reason a request was
@@ -55,6 +55,7 @@ final class SpecialOrderPresenter
             'decision' => self::decision($order),
             'cancellation' => self::cancellation($order),
             'collection' => self::collection($order),
+            'quote' => self::quote($order),
         ];
     }
 
@@ -202,6 +203,25 @@ final class SpecialOrderPresenter
             'amount' => self::amount($order->collected_amount),
             'at' => $order->collected_at->toISOString(),
             'by' => $order->collectedBy ? ApiPresenter::fullName($order->collectedBy->first_name, $order->collectedBy->last_name) : null,
+        ];
+    }
+
+    /**
+     * The last price sent to the customer («أرسل السعر للزبون», #245 round 4); the accept
+     * dialog starts from it. Admin only. Null until a price is sent.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function quote(SpecialOrder $order): ?array
+    {
+        if ($order->quoted_at === null) {
+            return null;
+        }
+
+        return [
+            'price' => self::amount($order->quoted_price),
+            'at' => $order->quoted_at->toISOString(),
+            'by' => $order->quotedBy ? ApiPresenter::fullName($order->quotedBy->first_name, $order->quotedBy->last_name) : null,
         ];
     }
 

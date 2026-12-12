@@ -115,6 +115,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::patch('special-requests/{specialOrder}/read', [SpecialRequestController::class, 'markRead'])->whereNumber('specialOrder');
     // #260: stages and the decision; a refused move is 409 with a `code`.
     Route::patch('special-requests/{specialOrder}/status', [SpecialRequestController::class, 'setStatus'])->whereNumber('specialOrder');
+    Route::post('special-requests/{specialOrder}/quote', [SpecialRequestController::class, 'quote'])->whereNumber('specialOrder');
     Route::post('special-requests/{specialOrder}/accept', [SpecialRequestController::class, 'accept'])->whereNumber('specialOrder');
     Route::post('special-requests/{specialOrder}/reject', [SpecialRequestController::class, 'reject'])->whereNumber('specialOrder');
     Route::post('special-requests/{specialOrder}/close', [SpecialRequestController::class, 'close'])->whereNumber('specialOrder');

@@ -3118,6 +3118,7 @@ Routes (admin only; the online and branch managers get `403`):
 - `GET /admin/special-requests/{specialOrder}`
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
 - `PATCH /admin/special-requests/{specialOrder}/status` with `{ "status" }`: a follow-up stage
+- `POST /admin/special-requests/{specialOrder}/quote` with `{ "price", "message"? }`: «أرسل السعر للزبون» (round 4, see below)
 - `POST /admin/special-requests/{specialOrder}/accept` with `{ "price" }`
 - `POST /admin/special-requests/{specialOrder}/reject` with `{ "reason"? }`
 - `POST /admin/special-requests/{specialOrder}/close` with `{ "note"? }`
@@ -3131,6 +3132,7 @@ Stage moves (#260):
 | From | Route | To |
 | --- | --- | --- |
 | `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer` | `status` | any of those five (`422` on `status` for any other value) |
+| any of the five | `quote` | `awaiting_customer`; see «Sending the price» below |
 | any of the five | `accept` | `processing`; `price` is required, in USD, above 0, at most two decimals (`422` on `price`) |
 | any of the five | `reject` | `rejected` (the store declined the order) |
 | any of the five | `close` | `closed` (the inquiry ended, or the customer chose not to go on) |
@@ -3143,6 +3145,13 @@ Stage moves (#260):
 - `request_decided`: `status`, `accept`, `reject` or `close` on a request no longer in a follow-up stage
 - `request_not_in_execution`: `advance` or `cancel` on a request not at `processing` or `shipped`
 - `stage_skipped`: `advance` to anything but the next step, including a step already made
+
+Sending the price (#245, prototype round 4): `POST …/quote` with `{ "price", "message"? }`:
+
+- `price` is required, in USD, above 0, at most two decimals (`422` on `price`). `message` is optional, at most 5000 characters (`422` on `message`); without it the server writes `السعر المقترح لطلبك المخصص #{id}: {price} $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.` (`لطلب الجملة` for a wholesale request), with digits 0-9
+- In one transaction: the message goes into the request's support conversation as the admin (the one `support_conversation` names; a new one starts when there is none or it is closed), the quote is stored with its time and admin, and the request moves to `awaiting_customer` and is read. A new price on a request already at `awaiting_customer` replaces the quote
+- `409` `request_decided` when the request is past the follow-up stages; nothing is sent. `422` when the request's customer has no account to message
+- The answer is the request, with `support_conversation` and `quote: { "price", "at", "by" }`. `quote` is admin only (the customer reads the price in the conversation) and stays apart from `agreed_price`, which only `accept` sets
 
 Stages that move by themselves (#245, prototype round 4): the board has no stage picker, so the follow-up stages follow what the admin and the customer do. Each rule moves a request forward only; `PATCH status` stays for other clients.
 
@@ -3160,7 +3169,8 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
   "customer": { "id": 4, "user_id": 7, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
   "decision": null,
   "cancellation": null,
-  "collection": null
+  "collection": null,
+  "quote": null
 }
 ```
 
@@ -3170,6 +3180,7 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
 - `cancellation` is `null` unless the status is `cancelled`, then `{ "at", "reason", "by" }`
 - `notes` is the customer's note of «أخرى» on a wholesale request, shown under «ملاحظات الزبون»; the admin shape has no `rejection_reason` (it is `decision.reason`)
 - `collection` is `null` until delivery, then `{ "amount", "at", "by" }`: the collected amount in USD, recorded at `completed`. The customer's shape never has it
+- `quote` is `null` until the admin sends a price, then `{ "price", "at", "by" }`, the last price sent; the accept dialog starts from it. The customer's shape never has it
 
 To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`).
 

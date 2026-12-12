@@ -5,11 +5,13 @@ namespace App\Http\Controllers\admins;
 use App\Http\Controllers\Controller;
 use App\Models\SpecialOrder;
 use App\Services\admins\SpecialRequestLogService;
+use App\Services\admins\SpecialRequestQuoteService;
 use App\Services\admins\SpecialRequestStageService;
 use App\Services\messaging\SupportConversationService;
 use App\Support\SpecialOrderPresenter;
 use App\Support\SpecialOrderStatus;
 use App\Support\SpecialRequestLogPeriod;
+use App\Support\SupportConversationRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -34,6 +36,7 @@ class SpecialRequestController extends Controller
         private readonly SpecialRequestStageService $stages,
         private readonly SupportConversationService $conversations,
         private readonly SpecialRequestLogService $log,
+        private readonly SpecialRequestQuoteService $quotes,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -105,6 +108,20 @@ class SpecialRequestController extends Controller
         $data = $request->validate(['status' => ['required', 'string', Rule::in(SpecialOrderStatus::OPEN)]]);
 
         return $this->transition($request, fn (): SpecialOrder => $this->stages->setFollowUpStage($specialOrder, $data['status']), 'Special request status update failed.');
+    }
+
+    /**
+     * `{price, message?}`: «أرسل السعر للزبون». Posts the message (or one the server writes
+     * with the price) in the request's conversation and awaits the customer (round 4).
+     */
+    public function quote(Request $request, SpecialOrder $specialOrder): JsonResponse
+    {
+        $data = $request->validate([
+            'price' => ['required', ...self::MONEY],
+            'message' => ['nullable', 'string', 'max:'.SupportConversationRules::BODY_MAX],
+        ]);
+
+        return $this->transition($request, fn (): SpecialOrder => $this->quotes->send($specialOrder, (float) $data['price'], $data['message'] ?? null, $request->user()), 'Special request quote failed.');
     }
 
     /** `{price}`: the price agreed with the customer, in USD, above zero. */
