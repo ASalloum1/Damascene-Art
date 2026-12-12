@@ -248,7 +248,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/product-carts/plus-one` | Cart page quantity increment control. |
 | `POST` | `/customers/product-carts/minus-one` | Cart page quantity decrement control. |
 | `POST` | `/customers/contact-us` | Logged-in customer contact page. |
-| `POST` | `/customers/special-orders` | The stepped custom-order form («طلب مخصص»). |
+| `POST` | `/customers/special-orders` | The stepped form: a custom order («طلب مخصص») or a wholesale request («طلب جملة»). |
 
 ### Physical Store Manager
 
@@ -1789,7 +1789,7 @@ Success `201`:
 
 ### POST `/customers/special-orders`
 
-Send a custom order («طلب مخصص», spec #245): product lines, a budget and an optional photo.
+Send a custom order («طلب مخصص», spec #245): product lines, a budget and an optional photo. Or send a wholesale request («طلب جملة», #259): product lines, the organization and delivery, and an optional budget, extras and photo.
 
 Auth: customer cookie session
 
@@ -1806,14 +1806,29 @@ budget=450
 photo=<file>
 ```
 
+A wholesale request (`type=wholesale`) adds:
+
+```
+organization[name]=Jasmine Hotel
+organization[type]=hotel
+contact[phone]=+963 944 123 456
+delivery[city]=Damascus
+delivery[date]=2027-01-20
+budget=6000
+budget_basis=total
+customizations[]=logo
+customizations[]=gift_wrap
+```
+
 Rules:
 
-- `type` is `custom`. `wholesale` arrives with #259 and gets `422` until then
+- `type` is `custom` or `wholesale`
 - `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required. On a line with a catalog product the description is optional
-- `product_id` must be a product customers can see online; `quantity` is a whole number from 1 to 99999; `description` is at most 2000 characters
-- `budget` is a number above zero
+- `product_id` must be a product customers can see online; `quantity` is a whole number up to 99999, from 1 in a custom order and from 2 (`SpecialOrder::WHOLESALE_MIN_PER_PRODUCT`) on every line of a wholesale request; `description` is at most 2000 characters
+- `budget` is a number above zero, required in a custom order and optional in a wholesale request
+- Wholesale only (dropped from a custom order): `organization[name]` (at most 120 characters), `organization[type]` (`hotel`, `restaurant`, `company`, `retailer`, `public`, `other`), `contact[phone]` (digits, spaces, `+`, `(`, `)`, `-`, at least 7 digits, at most 30 characters) and `delivery[city]` (at most 80) are required. `delivery[date]` is optional, `Y-m-d`, after today. `budget_basis` is `total` (the default) or `unit`, kept only with a budget. `customizations[]` holds any of `logo`, `gift_wrap`, `card`
 - `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`
-- The admin gets a `طلب مخصص جديد` notification whose link opens the request: `/admin/special-requests?request={id}`
+- The admin gets a `طلب مخصص جديد` notification, or `طلب جملة جديد` with the organization's name in its description, whose link opens the request: `/admin/special-requests?request={id}`
 
 Success `201`:
 
@@ -1837,6 +1852,11 @@ Success `201`:
         { "position": 2, "product": null, "product_name": null, "quantity": 1, "description": "A walnut side table inlaid with mother-of-pearl" }
       ],
       "budget": 450,
+      "budget_basis": null,
+      "organization": null,
+      "contact": null,
+      "delivery": null,
+      "customizations": [],
       "agreed_price": null,
       "photo_url": "/storage/special-orders/1JkQzX8vT2.png",
       "legacy": null,
@@ -1851,6 +1871,7 @@ The shape (`SpecialOrderPresenter`):
 
 - `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
+- A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` and `customizations`. A custom order has `null` in each, and `[]` in `customizations`
 - `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
 - A request sent with the single-field form before #258 has no lines: it reads as one «أخرى» line (its description, or its category) with quantity 1, and `legacy` keeps `{ category, variants }`
 
@@ -3122,6 +3143,8 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
 - `cancellation` is `null` unless the status is `cancelled`, then `{ "at", "reason", "by" }`
 
 To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`).
+
+The list has no type filter: the board filters by `type` in the browser, because its type chips count both types (`frontend/shared/specialRequests/requestsModel.js`, `filterRequests` and `countRequests`).
 
 Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request, for `read` and for every stage move.
 

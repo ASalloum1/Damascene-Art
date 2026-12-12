@@ -44,3 +44,20 @@ export async function fillOtherLineAndContinue(screen, main, description: string
   await describeLine(main, 1, description);
   await next(main, 'الميزانية والصورة');
 }
+
+/** Step 1: the «كميات لجهة أو شركة» card moves straight to the wholesale lines (#259). */
+export async function chooseWholesaleRequest(main) {
+  await expect(stepHeading(main, 'ماذا تريد أن تطلب؟')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', /^كميات لجهة أو شركة/).tap();
+  await expect(stepHeading(main, 'ماذا تحتاج؟')).toBeVisible();
+}
+
+/** A wholesale line's text, labelled «ملاحظة على هذا السطر». */
+export async function noteLine(main, n: number, text: string) {
+  await requestLine(main, n).getByLabel('ملاحظة على هذا السطر').fill(text);
+}
+
+/** Types a quantity into line `n` (the stepper's minus stops at the minimum). */
+export async function setQuantity(main, n: number, quantity: string) {
+  await requestLine(main, n).getByLabel('الكمية').fill(quantity);
+}

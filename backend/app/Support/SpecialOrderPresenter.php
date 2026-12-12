@@ -59,6 +59,9 @@ final class SpecialOrderPresenter
             'customer_status' => SpecialOrderStatus::forCustomer($order->status),
             'items' => $legacy ? self::legacyItems($order) : $lines->map(fn (SpecialOrderLine $line): array => self::line($line))->values()->all(),
             'budget' => self::amount($order->pudget),
+            // Wholesale only (#259): whether the budget is for the whole order or per product.
+            'budget_basis' => $order->budget_basis,
+            ...self::wholesale($order),
             'agreed_price' => self::amount($order->agreed_price),
             'photo_url' => $order->photo ? self::storageUrl($order->photo) : null,
             // Rows sent with the single-field form before #258.
@@ -67,6 +70,31 @@ final class SpecialOrderPresenter
                 : null,
             'created_at' => $order->created_at?->toISOString(),
             'updated_at' => $order->updated_at?->toISOString(),
+        ];
+    }
+
+    /**
+     * A wholesale request's organization, contact and delivery (#259); null on a custom
+     * order. The contact's name is the account's: the form asks only for a phone.
+     *
+     * @return array<string, mixed>
+     */
+    private static function wholesale(SpecialOrder $order): array
+    {
+        if ($order->type !== SpecialOrder::TYPE_WHOLESALE) {
+            return ['organization' => null, 'contact' => null, 'delivery' => null, 'customizations' => []];
+        }
+        $user = $order->customer?->user;
+
+        return [
+            'organization' => ['name' => $order->organization_name, 'type' => $order->organization_type],
+            'contact' => [
+                'name' => ApiPresenter::fullName($user?->first_name, $user?->last_name),
+                'phone' => $order->contact_phone,
+            ],
+            // A plain date: the board counts the days to it.
+            'delivery' => ['date' => $order->delivery_date?->format('Y-m-d'), 'city' => $order->delivery_city],
+            'customizations' => $order->customizations ?? [],
         ];
     }
 

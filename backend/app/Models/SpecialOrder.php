@@ -21,6 +21,16 @@ class SpecialOrder extends Model
 
     public const TYPE_WHOLESALE = 'wholesale';
 
+    /** A wholesale request asks for at least this many of each product (owner, 11 Dec 2026). */
+    public const WHOLESALE_MIN_PER_PRODUCT = 2;
+
+    /** The organization types and extras of a wholesale request (frontend/shared/specialRequests/wholesaleFields.js). */
+    public const ORGANIZATION_TYPES = ['hotel', 'restaurant', 'company', 'retailer', 'public', 'other'];
+
+    public const CUSTOMIZATIONS = ['logo', 'gift_wrap', 'card'];
+
+    public const BUDGET_BASES = ['total', 'unit'];
+
     protected $fillable = [
         'customer_id',
         'type',
@@ -40,6 +50,13 @@ class SpecialOrder extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'organization_name',
+        'organization_type',
+        'contact_phone',
+        'delivery_city',
+        'delivery_date',
+        'budget_basis',
+        'customizations',
     ];
 
     protected $attributes = [
@@ -50,6 +67,8 @@ class SpecialOrder extends Model
         'is_read' => 'boolean',
         'decided_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'delivery_date' => 'date:Y-m-d',
+        'customizations' => 'array',
     ];
 
     public function customer(): BelongsTo
