@@ -14,6 +14,7 @@ import { downloadScene } from './sceneParts.js';
 import { SceneError } from './SceneOutcome.jsx';
 import { CatalogDialog } from './CatalogDialog.jsx';
 import { SceneDescriptionField } from './SceneDescriptionField.jsx';
+import { SceneHistoryLedger } from './SceneHistoryLedger.jsx';
 import '../shared/surface.css';
 import styles from './SceneEditorD.module.css';
 
@@ -259,36 +260,7 @@ export default function SceneEditorD(props) {
           ) : null}
         </section>
 
-        <section className={styles.ledger} aria-label={t.historyRegion}>
-          <h2 className={styles.ledgerTitle}>{t.historyTitle}</h2>
-          {view.history.length ? (
-            <ul className={styles.ledgerList}>
-              {view.history.map((item) => {
-                const current = view.result?.id === item.id;
-                const image = resolveImageUrl(item.image_url) || item.image_url;
-                return (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      className={`${styles.entry} ${current ? styles.entryCurrent : ''}`}
-                      onClick={() => restore(item)}
-                      aria-pressed={current}
-                      aria-label={extra.dRestore(item.prompt)}
-                    >
-                      <img src={image} alt="" />
-                      <span className={styles.entryText}>
-                        <span className={styles.entryWords}>{item.prompt}</span>
-                        {current ? <span className={styles.entryNow}>{extra.dShowing}</span> : null}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className={styles.ledgerEmpty}>{extra.historyEmpty}</p>
-          )}
-        </section>
+        <SceneHistoryLedger items={view.history} currentId={view.result?.id} onRestore={restore} t={t} extra={extra} />
       </div>
 
       <CatalogDialog

@@ -545,103 +545,7 @@
 }
 
 /* ── «توليداتي السابقة»: picture plus words ─────────────────────── */
-.ledger {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.ledgerTitle {
-  margin: 0;
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
-}
-
-.ledgerList {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.entry {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  inline-size: 100%;
-  block-size: 100%;
-  padding: var(--space-3);
-  border: 1px solid var(--color-cream-mid);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
-  color: inherit;
-  font-family: var(--font-arabic);
-  text-align: start;
-  appearance: none;
-  cursor: pointer;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
-}
-
-.entry img {
-  flex-shrink: 0;
-  inline-size: 88px;
-  block-size: 88px;
-  border-radius: var(--radius-sm);
-  object-fit: cover;
-}
-
-.entryWords {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  font-size: var(--font-size-sm);
-  line-height: 1.6;
-  color: var(--color-navy);
-}
-
-.entryText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.entryNow {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-gold-dark);
-}
-
-.entry:hover {
-  border-color: var(--color-gold-alpha-35);
-}
-
-.entryCurrent {
-  border-color: var(--color-gold);
-  background: var(--color-gold-alpha-08);
-}
-
-.ledgerEmpty {
-  margin: 0;
-  padding: var(--space-5);
-  border: 1px dashed var(--color-cream-mid);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  line-height: 1.7;
-  color: var(--color-stone-mid);
-}
-
 /* ── Narrower screens ───────────────────────────────────────────── */
-@media (max-width: 1023px) {
-  .ledgerList {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 640px) {
   .container {
     padding-inline: var(--space-4);
@@ -683,10 +587,6 @@
   .stageQuiet {
     block-size: auto;
     min-block-size: 220px;
-  }
-
-  .entry {
-    block-size: auto;
   }
 
   .developingPhoto {
