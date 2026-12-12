@@ -3221,6 +3221,7 @@ A request accepted in November and collected in December has a `decided` row in 
 - `totals`: `collected` sums the `collected` rows; `accepted`, `rejected` and `closed` count the `decided` rows by kind; `cancelled` counts the `cancelled` rows; `agreed` sums the agreed price of the accepted ones
 - `periods`: the side rail, every period of the same unit from the one holding the earliest event to the current one, newest first, each with its totals; only the current one when nothing happened yet
 - `next` is `null` for the current period. A request without a decision date fits no period. No link to the management treasury yet (#256)
+- Each row's `request` is the admin shape above, with `support_conversation` (round 4), so a log row opens the request's conversation as a board card does
 
 ### Admin reviews
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\SpecialRequests;
 
+use App\Models\Conversation;
 use App\Models\SpecialOrder;
 use App\Models\Store;
 use App\Models\StoreManager;
@@ -269,5 +270,30 @@ class SpecialRequestLogTest extends TestCase
         Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
 
         return $user;
+    }
+
+    /** Round 4: a log row opens the request's conversation, as the board's cards do. */
+    public function test_a_log_row_carries_the_request_conversation(): void
+    {
+        $this->at('2026-12-10 09:00:00');
+        $talked = $this->accepted('2026-12-08 09:00:00');
+        $quiet = $this->ended('rejected', '2026-12-09 09:00:00');
+        $conversation = Conversation::query()->create([
+            'kind' => 'customer_support',
+            'status' => 'open',
+            'created_by_user_id' => $this->admin->id,
+            'customer_user_id' => $talked->customer->user_id,
+            'subject' => 'طلب مخصص #'.$talked->id,
+            'linked_type' => 'special_order',
+            'linked_id' => $talked->id,
+            'last_message_at' => '2026-12-08 08:00:00',
+        ]);
+
+        $rows = collect($this->log()->assertOk()->json('data.rows'))->keyBy('request.id');
+
+        $this->assertSame($conversation->id, $rows[$talked->id]['request']['support_conversation']['id']);
+        $this->assertSame('open', $rows[$talked->id]['request']['support_conversation']['status']);
+        $this->assertArrayHasKey('support_conversation', $rows[$quiet->id]['request']);
+        $this->assertNull($rows[$quiet->id]['request']['support_conversation']);
     }
 }
