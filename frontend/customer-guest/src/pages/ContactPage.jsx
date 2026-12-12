@@ -806,20 +806,22 @@ export function ContactPage({ onNavigate }) {
                   </button>
                 </div>
 
+                {/* A refresh that fails (realtime, tab focus) keeps the conversations already shown. */}
+                {listError && !loadingList ? (
+                  <LoadErrorCard
+                    compact
+                    title={english ? 'Unable to load support conversations' : 'تعذّر تحميل محادثات الدعم'}
+                    description={listError}
+                    retryLabel={english ? 'Try again' : 'إعادة المحاولة'}
+                    onRetry={() => void loadConversations()}
+                  />
+                ) : null}
                 <div className={styles.threadList} role="list">
                   {loadingList ? (
                     <div className={styles.emptyState} role="status">
                       <p>{english ? 'Loading conversations...' : 'جارٍ تحميل المحادثات...'}</p>
                     </div>
-                  ) : listError ? (
-                    <LoadErrorCard
-                      compact
-                      title={english ? 'Unable to load support conversations' : 'تعذّر تحميل محادثات الدعم'}
-                      description={listError}
-                      retryLabel={english ? 'Try again' : 'إعادة المحاولة'}
-                      onRetry={() => void loadConversations()}
-                    />
-                  ) : conversations.length === 0 ? (
+                  ) : listError && conversations.length === 0 ? null : conversations.length === 0 ? (
                     <div className={styles.emptyState}>
                       <MessageSquare size={28} />
                       <p>{english ? 'No support conversations yet.' : 'لا توجد محادثات دعم بعد.'}</p>
@@ -917,16 +919,19 @@ export function ContactPage({ onNavigate }) {
                         <div className={styles.emptyState} role="status">
                           <p>{english ? 'Loading messages...' : 'جارٍ تحميل الرسائل...'}</p>
                         </div>
-                      ) : threadError ? (
-                        <LoadErrorCard
-                          compact
-                          title={english ? 'Unable to load the conversation' : 'تعذّر تحميل المحادثة'}
-                          description={threadError}
-                          retryLabel={english ? 'Try again' : 'إعادة المحاولة'}
-                          onRetry={() => void loadThread(selectedId)}
-                        />
                       ) : (
-                        messages.map((msg) => {
+                        <>
+                          {/* A refresh that fails keeps the messages already shown. */}
+                          {threadError ? (
+                            <LoadErrorCard
+                              compact
+                              title={english ? 'Unable to load the conversation' : 'تعذّر تحميل المحادثة'}
+                              description={threadError}
+                              retryLabel={english ? 'Try again' : 'إعادة المحاولة'}
+                              onRetry={() => void loadThread(selectedId)}
+                            />
+                          ) : null}
+                          {messages.map((msg) => {
                           const isOwn = msg.sender_role === 'customer';
                           const senderLabel = isOwn
                             ? (english ? 'You' : 'أنت')
@@ -950,7 +955,8 @@ export function ContactPage({ onNavigate }) {
                               </span>
                             </div>
                           );
-                        })
+                        })}
+                        </>
                       )}
                       <div ref={messagesEndRef} />
                     </div>
