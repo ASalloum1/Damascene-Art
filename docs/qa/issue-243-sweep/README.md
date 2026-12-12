@@ -73,3 +73,39 @@ seen before the fix, the fix commit and the passing run.
 Merge conflicts: `StockTransfers.jsx` (both state lines kept) and
 `StaffHeaderControls.jsx` (both lanes moved the route-change close into render;
 the staff-shared version, which also clears its notice, was kept).
+
+## Round 2 (owner review of PR #267, 2026-12-12)
+
+The owner answered the PR's open questions (decisions 16.x, 17.x and Q52 in
+the coordinator's decisions file) and approved one more round. Three lanes
+ran in parallel from `027fc913` (the PR head plus sandbox's #269); each
+lane's file lists its tests, the failure seen first, the fix and the passing
+run.
+
+| Lane | Items | Ledger |
+| --- | --- | --- |
+| customer | 16.4 email errors by rule code; Q52 "already registered" Toast with «تسجيل الدخول» and the field mark; registration rate limit; the error display rule in the customer app | [round-2-customer](round-2-customer.md) |
+| flows | 16.7 cancelling a restock transfer reopens its line; 16.15 branch notified only on assignment; 16.16 the scene survives photo deletion; 16.19 live fulfillment status; transfer cancel errors as Toasts | [round-2-flows](round-2-flows.md) |
+| staff | the error display rule in the staff apps (B1, B4 Toasts; B2, B3 load cards; S2, S4, messaging); 16.10 checked; 16.13 empty expense category; 16.20 «مدير المتاجر»; 13a funding dialog balance; 13b English names of the two system locations; 13c bundled QR label fonts | [round-2-staff](round-2-staff.md) |
+
+Done on the merged branch:
+
+| Change | Test | Red before the change | Commit |
+| --- | --- | --- | --- |
+| A failed gallery save (delete, reorder, upload) in the card's edit window is a Toast (M4 under the error display rule); it needed `LiveCardGallery.jsx` from the flows lane and the editor from the staff lane | Admin `product-gallery.e2e.ts` (2 tests), `real-size-uploads.e2e.ts` (1); store `product-gallery.e2e.ts` (1) | `expect.toBeVisible failed` on the Toast, all 4 | tests `9e268411`, fix `9258966f`; green: Admin 18/18, store 4/4 |
+| The Admin and store-manager Toast progress bar runs for the Toast's own time (the 8 s card-delete refusal outlived its 4 s bar) | Admin `product-card-actions.e2e.ts` | `expected "4s" to be "8s"`; the first check read an earlier 4 s Toast, so after `f90ab329` (read it by its text) it was seen red again with the inline duration removed | test `a18c4d28`, `f90ab329`, fix `0d093ca6`; green: the file 4/4 |
+| Checkout's new fulfillment tasks and the Admin completing a shipped order announce live status (16.19 writers outside the flows lane) | `LocationManagedCheckoutTest`, `OnlineOrderFulfillmentSystemTest` | `dispatched 0 times instead of 1 time`, both | tests `51a38a6d`, fix `bd061427` |
+
+The owner's error display rule is ADR 0034; «مدير المتاجر» is in `GLOSSARY.md`.
+
+Final checks on the merged branch (`f90ab329`, 2026-12-12):
+
+| Check | Result |
+| --- | --- |
+| Backend: `composer lint`, `php artisan test` | pass; 736 tests |
+| Lint and build: customer, Admin, store manager, shared (Admin's `eslint.shared.config.js`) | pass |
+| Unit tests: store manager (`test:unit`, api-errors), Admin, customer, shared, `test:dev-tools` | pass |
+| Customer E2E, full (`--exclude-tag live-model`) | 114/114; one `agent.act` step replayed from cache, zero model calls |
+| Admin E2E, full (`--exclude-tag live-model`) | 101/102: the progress-bar check read the wrong Toast (above); after `f90ab329`, `product-card-actions.e2e.ts` 4/4 |
+| Store manager E2E, isolated runner (`test:e2e:ci`) | 92/92 |
+| Store manager standalone login | 3/3 |
