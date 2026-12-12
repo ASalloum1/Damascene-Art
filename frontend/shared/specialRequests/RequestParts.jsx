@@ -130,7 +130,8 @@ export function RequestFacts({ request, english }) {
         <Fact label={pick(english, 'الميزانية التقريبية', 'Approximate budget')}>
           {budgetText(request, english) ?? none}
         </Fact>
-        <Fact label={pick(english, 'التخصيص', 'Customization')} wide>
+        {/* Named as the form's step 3 names it (round 4 default 11). */}
+        <Fact label={pick(english, 'ملاحظات على الطلب', 'Notes on the request')} wide>
           {request.customizations?.length ? (
             <span className={s.chips}>
               {request.customizations.map((value) => <span key={value} className={s.chip}>{customizationLabel(value, english)}</span>)}
