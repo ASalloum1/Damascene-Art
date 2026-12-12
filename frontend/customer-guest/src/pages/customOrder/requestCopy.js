@@ -36,7 +36,8 @@ const COPY = {
     phone: 'رقم الهاتف للتواصل',
     phonePlaceholder: '+963 9xx xxx xxx',
     phoneHint: 'يتصل بك الفريق على هذا الرقم بشأن الطلب',
-    phoneInvalid: 'أدخل رقم هاتف صحيحاً، مثل +963 944 123 456',
+    // U+2066…U+2069 keep the example number left to right inside the Arabic sentence.
+    phoneInvalid: 'أدخل رقم هاتف صحيحاً، مثل \u2066+963 944 123 456\u2069',
     deliveryCity: 'مدينة التسليم',
     deliveryCityPlaceholder: 'مثلاً: دمشق',
     deliveryDate: 'موعد التسليم المطلوب',

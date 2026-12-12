@@ -1013,11 +1013,11 @@ function ContactInfoColumn({ english }) {
         </div>
         <div className={styles.contactRow}>
           <Phone size={18} className={styles.contactIcon} />
-          <span>+963 11 000 0000</span>
+          <span><bdi dir="ltr">+963 11 000 0000</bdi></span>
         </div>
         <div className={styles.contactRow}>
           <Smartphone size={18} className={styles.contactIcon} />
-          <span>{english ? 'WhatsApp: +963 900 000 000' : 'واتساب: +963 900 000 000'}</span>
+          <span>{english ? 'WhatsApp: ' : 'واتساب: '}<bdi dir="ltr">+963 900 000 000</bdi></span>
         </div>
         <div className={styles.contactRow}>
           <MapPin size={18} className={styles.contactIcon} />
