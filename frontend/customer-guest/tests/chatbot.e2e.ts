@@ -63,31 +63,38 @@ test('an Arabic Markdown reply renders formatted, without raw markers or HTML', 
   expect(ARABIC_INDIC_DIGITS.test(formatting.text)).toBe(false);
 });
 
-test('a failed reply is a toast whose retry resends the message, which the thread marks not sent', async ({ app, browser, screen }) => {
+// #252 round 3 (owner): a failure is a toast that only informs (no chat toast has a button);
+// the failed message stays in the thread and is itself the resend button, as in WhatsApp.
+const AR_NOT_SENT = 'لم تُرسل · اضغط لإعادة الإرسال';
+const AR_RESEND = /^إعادة إرسال الرسالة التي لم تُرسل: /;
+
+test('a failed message is resent by pressing it, also after the informing toast is closed', async ({ app, browser, screen }) => {
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/');
   const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
   const message = `[fail-once:${Date.now()}] مرحبا بكم`;
 
   await send(drawer, 'رسالة إلى المساعد الذكي', message);
-  // #252 round 2 (owner): the failure is a toast with the retry, not a bubble in the thread.
   const toasts = screen.getByRole('alert');
   await expect(toasts.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
   await expect(drawer.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toHaveCount(0);
-  await expect(drawer.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
-  // The failed message stays in the thread, marked not sent.
-  await expect(drawer.getByText(message)).toBeVisible();
-  await expect(drawer.getByText('لم تُرسل')).toBeVisible();
+  await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  await expect(drawer.getByText(AR_NOT_SENT)).toBeVisible();
 
-  await toasts.getByRole('button', 'إعادة المحاولة').tap();
+  // Closing the toast leaves the resend on the message.
+  await toasts.getByRole('button', 'إخفاء التنبيه').tap();
+  await expect(screen.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toHaveCount(0);
+
+  // A real button: the keyboard resends it.
+  await drawer.getByRole('button', AR_RESEND).press('Enter');
 
   await expect(drawer.getByText(`رد عربي 0: ${message}`)).toBeVisible();
   await expect(drawer.getByText(message)).toHaveCount(1);
-  await expect(drawer.getByText('لم تُرسل')).toHaveCount(0);
-  await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  await expect(drawer.getByText(AR_NOT_SENT)).toHaveCount(0);
+  await expect(drawer.getByRole('button', AR_RESEND)).toHaveCount(0);
 });
 
-test('a third failed attempt turns the retry toast into the service unavailable toast, not a banner in the drawer', async ({ app, browser, screen }) => {
+test('a third failed attempt shows the service unavailable toast, not a banner in the drawer', async ({ app, browser, screen }) => {
   await usePreferences(browser, { language: 'ar', theme: 'light' });
   await app.open('/');
   const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
@@ -98,20 +105,52 @@ test('a third failed attempt turns the retry toast into the service unavailable 
   await expect(toasts.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
   await expect(screen.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeHidden();
 
-  // Each retry goes through the toast; the second failure shows the same retry toast.
-  await toasts.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(toasts.getByRole('button', 'إعادة المحاولة')).toBeVisible();
-  await toasts.getByRole('button', 'إعادة المحاولة').tap();
+  // Each resend is a tap on the failed message; the second failure informs the same way.
+  await drawer.getByRole('button', AR_RESEND).tap();
+  await expect(drawer.getByRole('button', AR_RESEND)).toBeVisible();
+  await expect(toasts.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toBeVisible();
+  await drawer.getByRole('button', AR_RESEND).tap();
 
-  // #252 round 2 (owner): after the third failure the toast becomes «الخدمة غير متاحة»,
-  // which replaces the in-drawer banner and offers no retry.
   await expect(toasts.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toBeVisible();
   await expect(screen.getByText('تعذّر الوصول إلى المساعد. حاول مجدداً.')).toHaveCount(0);
-  await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  await expect(toasts.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
   await expect(drawer.getByText('الخدمة غير متاحة حالياً، يرجى المحاولة لاحقاً')).toHaveCount(0);
-  await expect(drawer.getByText('لم تُرسل')).toBeVisible();
+  await expect(drawer.getByText(AR_NOT_SENT)).toBeVisible();
+  await expect(drawer.getByRole('button', AR_RESEND)).toBeVisible();
   // The header must not promise round-the-clock service while the service is down.
   await expect(drawer.getByText('متاح لخدمتك على مدار الساعة')).toHaveCount(0);
+});
+
+test('going offline shows a toast until the connection returns, not a bar in the drawer', async ({ app, browser, screen }) => {
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/');
+  const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
+
+  await browser.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    window.dispatchEvent(new Event('offline'));
+  });
+  await expect(screen.getByRole('alert').getByText('أنت غير متصل بالإنترنت')).toBeVisible();
+  await expect(drawer.getByText('أنت غير متصل بالإنترنت')).toHaveCount(0);
+
+  await browser.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(screen.getByText('أنت غير متصل بالإنترنت')).toHaveCount(0);
+});
+
+test('a reply slower than 10 seconds shows the slow notice until it arrives', async ({ app, browser, screen }) => {
+  await usePreferences(browser, { language: 'ar', theme: 'light' });
+  await app.open('/');
+  const drawer = await openChat(screen, 'المساعد الذكي، Damascene Art', 'نافذة المساعد الذكي');
+  const slow = /^يستغرق الرد وقتاً أطول من المعتاد/;
+
+  await send(drawer, 'رسالة إلى المساعد الذكي', '[slow] مرحبا');
+  await expect(drawer.getByText(slow)).toBeHidden();
+  await expect(drawer.getByText(slow)).toBeVisible({ timeout: 12_000 });
+  await expect(drawer.getByText('رد عربي 0: [slow] مرحبا')).toBeVisible({ timeout: 10_000 });
+  await expect(drawer.getByText(slow)).toHaveCount(0);
 });
 
 test('an English conversation stays English on a phone in dark mode, with digits 0-9', async ({ app, browser, screen }) => {
@@ -131,8 +170,9 @@ test('an English conversation stays English on a phone in dark mode, with digits
   await expect(drawer.getByText('English reply 2: OK')).toBeVisible();
   await send(drawer, 'Message to the smart assistant', '[provider-down] 1');
   await expect(screen.getByRole('alert').getByText('The assistant could not be reached. Please try again.')).toBeVisible();
-  await expect(screen.getByRole('alert').getByRole('button', 'Try again')).toBeVisible();
-  await expect(drawer.getByText('Not sent')).toBeVisible();
+  await expect(screen.getByRole('button', 'Try again')).toHaveCount(0);
+  await expect(drawer.getByText('Not sent · Tap to resend')).toBeVisible();
+  await expect(drawer.getByRole('button', /^Resend the unsent message: /)).toBeVisible();
 
   const layout = await browser.evaluate(() => {
     const node = document.getElementById('chatbot-drawer');

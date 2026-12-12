@@ -8,7 +8,6 @@
  *
  * Composition (top → bottom):
  *   ChatbotHeader
- *   [ChatbotErrorBanner]                  — when offline (service_down is a toast, #252 round 2)
  *   ChatbotEmptyState | ChatbotMessageList — empty state when messages.length === 0
  *   ChatbotComposer
  *
@@ -38,7 +37,6 @@ import { ChatbotHeader } from './ChatbotHeader.jsx';
 import { ChatbotMessageList } from './ChatbotMessageList.jsx';
 import { ChatbotEmptyState } from './ChatbotEmptyState.jsx';
 import { ChatbotComposer } from './ChatbotComposer.jsx';
-import { ChatbotErrorBanner } from './ChatbotErrorBanner.jsx';
 import styles from './ChatbotDrawer.module.css';
 
 const TABLET_BREAKPOINT = 1024; // ≥ this → desktop floating, no backdrop, no aria-modal, no trap.
@@ -103,7 +101,7 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
     setInputDraft,
     sendMessage,
     stop,
-    retryLast,
+    resendMessage,
     clearChat,
   } = useChatbot();
 
@@ -122,11 +120,12 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
 
   const isAwaitingResponse = status === 'sending' || status === 'streaming';
 
-  // #252 round 2 (owner): a failed send is a toast, not a bubble in the thread. The toast
-  // offers «إعادة المحاولة» (retryLast resends that message); after 3 failed attempts
-  // (ADR 0025's service_down) it becomes «الخدمة غير متاحة», also a toast, replacing the
-  // in-drawer banner. The failed message stays in the thread marked not sent
-  // (ChatbotMessageList). ADR 0025's bubble and banner contract changes at implementation.
+  // #252 (owner): a failed send is a toast, not a bubble in the thread, and the toast only
+  // informs (round 3: no chat toast has a button). The failed message stays in the thread
+  // marked not sent and is itself the resend button (ChatbotMessageList, resendMessage).
+  // After 3 failed attempts (ADR 0025's service_down) the toast says «الخدمة غير متاحة»;
+  // being offline is a toast too, until the connection returns. Both replace the in-drawer
+  // banner. ADR 0025's bubble and banner contract changes at implementation.
   const { showToast, dismissToast } = useToast();
   const serviceDown = status === 'service_down';
   const lastMessage = messages[messages.length - 1];
@@ -138,13 +137,7 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
     : serviceDown
       ? copy.banners.service_down
       : copy.errors[failure] || copy.fallbackError;
-  // Retrying cannot fix a message that is too long, and «الخدمة غير متاحة» asks for later.
-  const failureRetry = failure && failure !== 'too_long' && !serviceDown ? copy.retry : null;
   const toastLang = english ? 'en' : 'ar';
-  const retryLastRef = useRef(retryLast);
-  useEffect(() => {
-    retryLastRef.current = retryLast;
-  }, [retryLast]);
   useEffect(() => {
     if (!failureKey) return undefined;
     const id = showToast({
@@ -154,11 +147,24 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
       duration: 0,
       dismissLabel: copy.dismiss,
       lang: toastLang,
-      action: failureRetry ? { label: failureRetry, onClick: () => retryLastRef.current() } : undefined,
     });
-    // A new send, a retry, clearing the chat or closing the drawer takes the toast away.
+    // A new send, a resend, clearing the chat or closing the drawer takes the toast away.
     return () => dismissToast(id);
-  }, [failureKey, failureMessage, failureRetry, copy.dismiss, toastLang, showToast, dismissToast]);
+  }, [failureKey, failureMessage, copy.dismiss, toastLang, showToast, dismissToast]);
+
+  const offlineMessage = open && isOffline ? copy.banners.offline : null;
+  useEffect(() => {
+    if (!offlineMessage) return undefined;
+    const id = showToast({
+      message: offlineMessage,
+      type: 'warning',
+      placement: 'top',
+      duration: 0,
+      dismissLabel: copy.dismiss,
+      lang: toastLang,
+    });
+    return () => dismissToast(id);
+  }, [offlineMessage, copy.dismiss, toastLang, showToast, dismissToast]);
 
   // ── Esc closes ────────────────────────────────────────────────
   useEffect(() => {
@@ -267,9 +273,6 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
   // are short and there's no expensive sub-tree to recreate.
   if (!open) return null;
 
-  // The in-drawer banner now only says the visitor is offline; service_down is the toast above.
-  const bannerVariant = !serviceDown && (isOffline || status === 'offline') ? 'offline' : null;
-
   return (
     <>
       {isMobileOrTablet ? (
@@ -295,19 +298,16 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
           onClose={onClose}
           onClearChat={handleClear}
           hasMessages={hasMessages}
-          showAvailability={!bannerVariant && !serviceDown}
+          showAvailability={!isOffline && !serviceDown}
           copy={copy}
         />
-
-        {bannerVariant ? (
-          <ChatbotErrorBanner variant={bannerVariant} copy={copy} />
-        ) : null}
 
         {hasMessages ? (
           <ChatbotMessageList
             messages={messages}
             isAwaitingResponse={isAwaitingResponse}
             streamingMessageId={streamingMessageId}
+            onResend={resendMessage}
             copy={copy}
           />
         ) : (

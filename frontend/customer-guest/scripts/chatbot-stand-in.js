@@ -5,6 +5,7 @@
 //   message contains "[markdown]"       → 200 with a Markdown-formatted Arabic reply
 //   message contains "[provider-down]"  → 503 {detail: {code: "provider_unavailable"}}
 //   message contains "[fail-once:<id>]" → 503 the first time for <id>, then 200
+//   message contains "[slow]"           → the reply waits 11 s (the drawer's slow notice, #252)
 //   anything else                       → 200 echo in the message's script with
 //                                         the number of history turns received
 //
@@ -50,6 +51,8 @@ export async function startChatbotStandIn(port) {
       }));
       return;
     }
+
+    if (message.includes('[slow]')) await new Promise((resolve) => setTimeout(resolve, 11_000));
 
     const english = !/[؀-ۿ]/.test(message);
     const reply = message.includes('[markdown]')

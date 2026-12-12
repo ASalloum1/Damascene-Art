@@ -115,6 +115,58 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* #252 round 3: the not-sent message is the resend button (bubble + hint). */
+.resend {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 78%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.resend .bubble {
+  display: block;
+  max-width: 100%;
+  transition: box-shadow var(--transition-fast), transform var(--transition-fast), filter var(--transition-fast);
+}
+
+.resend:hover:not(:disabled) .bubble {
+  border-style: solid;
+  box-shadow: 0 0 0 3px var(--color-error-bg), var(--shadow-sm);
+}
+
+.resend:active:not(:disabled) .bubble {
+  transform: scale(0.98);
+  filter: brightness(0.94);
+}
+
+.resend:focus-visible {
+  outline: none;
+}
+
+.resend:focus-visible .bubble {
+  outline: 2px solid var(--color-error);
+  outline-offset: 2px;
+}
+
+.resend:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resend:active:not(:disabled) .bubble {
+    transform: none;
+  }
+}
+
 .content {
   white-space: pre-wrap;
   word-break: break-word;
@@ -198,6 +250,10 @@
 }
 
 @media (max-width: 767px) {
+  .resend {
+    max-width: 86%;
+  }
+
   .bubble {
     max-width: 86%;
     font-size: var(--font-size-sm);

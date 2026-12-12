@@ -10,8 +10,10 @@
  *     error?: { kind: 'network'|'server'|'too_long'|'rate_limited', message: string } | null
  *   }
  *   isStreaming?: boolean        — true while assistant content is still arriving
- *   notSent?: boolean            — the user message whose reply failed (#252 round 2: the
- *                                  failure is a toast with retry, so the thread only marks it)
+ *   notSent?: boolean            — the user message whose reply failed (#252 round 3: the
+ *                                  failure toast only informs; this message is the resend)
+ *   onResend?: (id) => void      — makes a not-sent message a button that resends it
+ *   resendDisabled?: boolean     — while a reply is pending
  *   copy?: object                — chatbotCopy dictionary (Arabic by default)
  *
  * Behaviour:
@@ -113,7 +115,7 @@ function renderPlain(text) {
   return <p className={styles.paragraph}>{renderLines((text || '').split('\n').map(linkifyLine))}</p>;
 }
 
-function ChatbotMessageBubbleImpl({ message, isStreaming = false, notSent = false, copy = CHATBOT_COPY_AR }) {
+function ChatbotMessageBubbleImpl({ message, isStreaming = false, notSent = false, onResend, resendDisabled = false, copy = CHATBOT_COPY_AR }) {
   const role = message?.role || 'assistant';
   const isUser = role === 'user';
   const isSystem = role === 'system';
@@ -133,6 +135,30 @@ function ChatbotMessageBubbleImpl({ message, isStreaming = false, notSent = fals
     : isSystem
       ? styles.system
       : styles.assistant;
+
+  // #252 round 3 (owner): as in WhatsApp, the failed message itself resends it. The whole
+  // bubble and its hint are one real button; the plain text avoids links inside a button.
+  if (notSent && onResend) {
+    return (
+      <div className={`${styles.row} ${styles.rowUser}`}>
+        <button
+          type="button"
+          className={styles.resend}
+          onClick={() => onResend(message.id)}
+          disabled={resendDisabled}
+          aria-label={copy.resendLabel(text)}
+        >
+          <span className={`${styles.bubble} ${variantClass} ${styles.notSentBubble}`} dir={dir}>
+            <span className={`${styles.content} ${styles.paragraph}`}>{text}</span>
+          </span>
+          <span className={styles.notSent} aria-hidden="true">
+            <CircleAlert size={13} strokeWidth={2} />
+            {copy.notSent}
+          </span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
