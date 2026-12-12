@@ -4,7 +4,8 @@ import { credentials, expect } from 'e2e';
 import { toast } from './support/toast.ts';
 
 // #243 round 2. The register 422 carries `error_codes` (backend CustomerRegisterRequest):
-// a taken email is a Toast with «تسجيل الدخول» plus a mark under the field that stays;
+// a taken email is a Toast plus a mark under the field that stays. A Toast only informs: its one
+// button is the close X (owner, 2026-12-13, ADR 0034); the page's own «سجّل الدخول» leads to sign-in.
 // a too long or invalid email is a field error; a 429 or a server failure is a Toast.
 // Real submits reach the customer-register limiter (backend/config/auth.php), per IP, and
 // every E2E request comes from 127.0.0.1; the default-path stack keeps its cache between
@@ -27,7 +28,18 @@ async function fillForm(screen: Screen, email: string, english = false) {
   await main.getByLabel(english ? 'Confirm password' : 'تأكيد كلمة المرور').fill('Register-243-r2');
 }
 
-test('a taken email shows a Toast with sign-in for about 8 seconds and a field mark that stays', async ({ app, browser, screen }) => {
+/** The close X draws no box of its own: no border and no background (owner, 2026-12-13). */
+async function closeButtonLook(browser, text: string) {
+  return browser.evaluate((wanted: string) => {
+    const item = [...document.querySelectorAll('[role="alert"]')].find((node) => (node.textContent ?? '').includes(wanted));
+    const close = item?.querySelector('button');
+    if (!close) return 'missing';
+    const style = getComputedStyle(close);
+    return `${style.borderTopStyle} ${style.backgroundColor}`;
+  }, text);
+}
+
+test('a taken email shows a Toast with no action for about 8 seconds and a field mark that stays', async ({ app, browser, screen }) => {
   const taken = credentials.user('customer').username;
   const main = screen.getByRole('main');
   const email = main.getByLabel('البريد الإلكتروني');
@@ -38,8 +50,10 @@ test('a taken email shows a Toast with sign-in for about 8 seconds and a field m
 
   const arToast = toast(screen, TAKEN_TOAST.ar);
   await expect(arToast).toBeVisible({ timeout: 10_000 });
-  await expect(arToast.getByRole('button', 'تسجيل الدخول')).toBeVisible();
+  // Only the close X, drawn without a box.
+  await expect(arToast.getByRole('button')).toHaveCount(1);
   await expect(arToast.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  expect(await closeButtonLook(browser, TAKEN_TOAST.ar)).toBe('none rgba(0, 0, 0, 0)');
   await expect(main.getByText(TAKEN_TOAST.ar)).toHaveCount(0);
   await expect(main.getByText('مسجّل مسبقاً', { exact: true })).toBeVisible();
   await expect(email).toHaveAttribute('aria-invalid', 'true');
@@ -57,15 +71,20 @@ test('a taken email shows a Toast with sign-in for about 8 seconds and a field m
   await expect(main.getByText('مسجّل مسبقاً', { exact: true })).toHaveCount(0);
   await expect(email).toHaveAttribute('aria-invalid', 'false');
 
-  // English: the same Toast and mark; its action opens sign-in.
+  // English: the same Toast and mark; the X closes the Toast at once, the mark stays, and the
+  // page's own «Sign in» leads to sign-in.
   await main.getByLabel('اللغة').selectOption({ value: 'en' });
   await main.getByLabel('Email address').fill(taken);
   await main.getByRole('button', 'Create account').tap();
   const enToast = toast(screen, TAKEN_TOAST.en);
   await expect(enToast).toBeVisible({ timeout: 10_000 });
-  await expect(enToast.getByRole('button', 'Close')).toBeVisible();
+  await expect(enToast.getByRole('button')).toHaveCount(1);
   await expect(main.getByText('Already registered', { exact: true })).toBeVisible();
-  await enToast.getByRole('button', 'Sign in').tap();
+  // Well under the Toast's 8 s, so only the X can hide it in time.
+  await enToast.getByRole('button', 'Close').tap();
+  await expect(enToast).toBeHidden({ timeout: 2_000 });
+  await expect(main.getByText('Already registered', { exact: true })).toBeVisible();
+  await main.getByRole('button', 'Sign in').tap();
   await expect(browser).toHaveURL('/login');
 });
 
