@@ -197,7 +197,7 @@ function RequestSent({ t, request, onReset, onNavigate }) {
       </dl>
       <p className={styles.sentNext}>{t.sentInOrders}</p>
       <div className={styles.sentActions}>
-        {/* «طلباتي» lists the requests once #261 lands; today it opens the orders page. */}
+        {/* «طلباتي» lists the request at the top, «بانتظار الموافقة» (#261). */}
         <Button variant="primary" onClick={() => onNavigate?.('my-orders')}>{t.goToOrders}</Button>
         <Button variant="outline" className={styles.readableOutline} onClick={onReset}>{t.newRequest}</Button>
         <Button variant="ghost" onClick={() => onNavigate?.('shop')}>{t.keepShopping}</Button>

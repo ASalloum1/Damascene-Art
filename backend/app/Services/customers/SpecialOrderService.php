@@ -7,9 +7,11 @@ use App\Models\Product;
 use App\Models\SpecialOrder;
 use App\Services\shared\NotificationService;
 use App\Support\SpecialOrderPresenter;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 class SpecialOrderService
@@ -95,5 +97,33 @@ class SpecialOrderService
             'budget_basis' => $hasBudget ? ($data['budget_basis'] ?? 'total') : null,
             'customizations' => array_values($data['customizations'] ?? []),
         ];
+    }
+
+    /**
+     * The customer's own custom orders and wholesale requests, newest first («طلباتي», #261).
+     *
+     * @return Collection<int, SpecialOrder>
+     */
+    public function listFor(Customer $customer): Collection
+    {
+        return $this->ownedBy($customer)->latest()->latest('id')->get();
+    }
+
+    /** One of the customer's own requests; another customer's reads as missing (404). */
+    public function findFor(Customer $customer, int $id): SpecialOrder
+    {
+        $order = $this->ownedBy($customer)->whereKey($id)->first();
+        if (! $order) {
+            throw new HttpException(404, 'Special order not found for your account.');
+        }
+
+        return $order;
+    }
+
+    private function ownedBy(Customer $customer)
+    {
+        return SpecialOrder::query()
+            ->where('customer_id', $customer->id)
+            ->with(SpecialOrderPresenter::RELATIONS);
     }
 }
