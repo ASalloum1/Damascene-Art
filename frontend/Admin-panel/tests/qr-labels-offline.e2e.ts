@@ -33,8 +33,11 @@ test('QR label download and print work with Google Fonts blocked', { session: 'a
     return `${text.startsWith('%PDF') ? 'pdf' : 'not a pdf'} ${/Tajawal/.test(text) ? 'with Tajawal' : 'without Tajawal'}`;
   }, href);
 
-  await main.getByRole('button', 'تحديد ملصق QR للصنف Mosaic Mirror').tap();
-  await main.getByRole('button', 'تحديد ملصق QR للصنف Wooden Box').tap();
+  // Any two products will do: earlier tests in the same run add products that sort first.
+  const qrPicks = main.getByRole('button', /^تحديد ملصق QR للصنف /);
+  await expect(qrPicks.first()).toBeVisible({ timeout: 15_000 });
+  await qrPicks.nth(0).tap();
+  await qrPicks.nth(1).tap();
   const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
   await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
   const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (2 ملصق)');
