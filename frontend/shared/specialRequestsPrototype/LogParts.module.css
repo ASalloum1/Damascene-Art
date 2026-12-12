@@ -48,44 +48,6 @@
 
 .textBtn:hover { background: var(--rq-gold-soft); }
 
-/* Figures */
-.figures {
-  display: grid;
-  grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-
-.figures > div {
-  min-inline-size: 0;
-  padding: 12px 14px;
-  border: 1px solid var(--rq-border);
-  border-radius: 12px;
-  background: var(--rq-surface);
-}
-
-.figures dt { color: var(--rq-muted); font-size: 12px; font-weight: 700; }
-
-.figures dd {
-  margin: 4px 0 0;
-  color: var(--rq-heading);
-  font-size: 20px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.figures > div[data-lead] { border-color: var(--rq-gold); background: var(--rq-selected); }
-.figures > div[data-lead] dd { font-size: 26px; }
-.figures dd[data-tone='success'] { color: var(--rq-success-text); }
-.figures dd[data-tone='danger'] { color: var(--rq-danger-text); }
-
-.figures[data-layout='inline'] { display: flex; flex-wrap: wrap; gap: 6px 20px; }
-.figures[data-layout='inline'] > div { padding: 0; border: 0; background: transparent; }
-.figures[data-layout='inline'] dd { font-size: 16px; }
-.figures[data-layout='inline'] > div[data-lead] { background: transparent; }
-.figures[data-layout='inline'] > div[data-lead] dd { font-size: 22px; color: var(--rq-accent-text); }
-
 /* Empty period */
 .emptyPeriod {
   display: flex;
@@ -102,30 +64,3 @@
 .emptyPeriod svg { color: var(--rq-gold); }
 .emptyPeriod h3 { margin: 4px 0 0; color: var(--rq-heading); font-size: 16px; font-weight: 800; }
 .emptyPeriod p { max-inline-size: 46ch; margin: 0; font-size: 14px; line-height: 1.7; }
-
-/* Row pieces */
-.requestLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 4px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--rq-heading);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.requestLink:hover > span:last-child { text-decoration: underline; text-underline-offset: 3px; }
-
-@media (max-width: 760px) {
-  .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .figures > div { padding: 10px; }
-  .figures dd { font-size: 17px; }
-  .figures > div[data-lead] { grid-column: 1 / -1; }
-}

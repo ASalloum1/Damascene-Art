@@ -1,13 +1,36 @@
 // PROTOTYPE ONLY (#244, round 2). Periods for the admin's log («السجلّ»): weeks that start
 // on Saturday (the Syrian week, CLDR firstDay for ar-SY) and calendar months, both in
-// Damascus time (UTC+3 all year since 2022). The log lists the custom and wholesale
-// requests decided in a period (accepted, rejected or closed), with the amounts collected.
+// Damascus time (UTC+3 all year since 2022).
 //
-// A request belongs to the period of its decision; its collected amount is everything
-// recorded for it so far, and the period total is the sum of its rows. (Counting the
-// period total by payment date instead is an open question for the owner.)
+// Round 3 (owner, 57): a row is an event, not a request. A request appears in every period
+// where something happened to it: its acceptance in the acceptance period, the amount
+// received in the period it was received (at «تم التسليم», #263), and its rejection, closing
+// or cancelling in that period. So each period's figures are the sums of its own rows.
 
-import { PROTOTYPE_NOW, collectedAmount } from './requestsModel.js';
+import { PROTOTYPE_NOW } from './requestsModel.js';
+
+/** Money events (acceptance, amount received) and endings (rejected, closed, cancelled). */
+export const MONEY_EVENTS = ['collected', 'accepted'];
+export const ENDING_EVENTS = ['rejected', 'closed', 'cancelled'];
+
+/**
+ * Everything that happened to one request that the log shows.
+ * @returns {{ key: string, kind: string, at: string, amount: number | null, reason: string | null, request: object }[]}
+ */
+export function requestEvents(request) {
+  const events = [];
+  const add = (kind, at, fields = {}) => {
+    if (at) events.push({ key: `${request.key}:${kind}:${at}`, kind, at, amount: null, reason: null, request, ...fields });
+  };
+  const { decision } = request;
+  if (decision?.kind === 'accepted') add('accepted', decision.at, { amount: decision.price });
+  if (decision?.kind === 'rejected' || decision?.kind === 'closed') add(decision.kind, decision.at, { reason: decision.reason ?? null });
+  for (const payment of request.payments ?? []) add('collected', payment.at, { amount: payment.amount });
+  if (request.status === 'cancelled') add('cancelled', request.cancellation?.at, { reason: request.cancellation?.reason ?? null });
+  return events;
+}
+
+export const allEvents = (requests) => requests.flatMap(requestEvents);
 
 const OFFSET = 3 * 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -53,12 +76,10 @@ export function switchUnit(period, unit) {
 export const currentPeriod = (unit) => periodOf(PROTOTYPE_NOW.getTime(), unit);
 export const isCurrent = (period) => period.key === currentPeriod(period.unit).key;
 
-/** The earliest period with a decision, so the log does not step back into nothing. */
+/** The earliest period with an event, so the log does not step back into nothing. */
 export function firstPeriod(requests, unit) {
   let first = PROTOTYPE_NOW.getTime();
-  for (const request of requests) {
-    if (request.decision) first = Math.min(first, Date.parse(request.decision.at));
-  }
+  for (const event of allEvents(requests)) first = Math.min(first, Date.parse(event.at));
   return periodOf(first, unit);
 }
 
@@ -90,28 +111,45 @@ export const inPeriod = (iso, period) => {
   return ms >= period.start && ms < period.end;
 };
 
-/** The requests decided in this period, newest decision first, with the period's figures. */
+/**
+ * The period's events, newest first, and its figures, each the sum of its rows:
+ * `collected` (amounts received), `accepted` and `agreed` (acceptances and their prices),
+ * `rejected`, `closed`, `cancelled`. `money` and `endings` split the rows for the log.
+ */
 export function periodLog(requests, period) {
-  const rows = requests
-    .filter((request) => request.decision && inPeriod(request.decision.at, period))
-    .sort((a, b) => Date.parse(b.decision.at) - Date.parse(a.decision.at));
-  let accepted = 0;
-  let rejected = 0;
-  let closed = 0;
-  let agreed = 0;
-  let collected = 0;
-  for (const request of rows) {
-    if (request.decision.kind === 'accepted') {
-      accepted += 1;
-      agreed += request.decision.price;
-      collected += collectedAmount(request);
-    } else if (request.decision.kind === 'closed') {
-      closed += 1;
+  const rows = allEvents(requests)
+    .filter((event) => inPeriod(event.at, period))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const figures = { collected: 0, accepted: 0, agreed: 0, rejected: 0, closed: 0, cancelled: 0, received: 0 };
+  for (const event of rows) {
+    if (event.kind === 'collected') {
+      figures.collected += event.amount;
+      figures.received += 1;
+    } else if (event.kind === 'accepted') {
+      figures.accepted += 1;
+      figures.agreed += event.amount;
     } else {
-      rejected += 1;
+      figures[event.kind] += 1;
     }
   }
-  return { period, rows, accepted, rejected, closed, agreed, collected };
+  return {
+    period,
+    rows,
+    money: rows.filter((event) => MONEY_EVENTS.includes(event.kind)),
+    endings: rows.filter((event) => ENDING_EVENTS.includes(event.kind)),
+    ...figures,
+  };
+}
+
+/** Groups events by their Damascus calendar day, newest day first (rows are already sorted). */
+export function byDay(events) {
+  const groups = new Map();
+  for (const event of events) {
+    const key = dayKey(event.at);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(event);
+  }
+  return [...groups];
 }
 
 /** Local calendar day of an instant, for grouping a period's rows by day. */
