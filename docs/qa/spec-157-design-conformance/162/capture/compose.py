@@ -16,7 +16,7 @@ def pairs():
         elif name.startswith('transfer-shortage-branch-'):
             # The prototype's partial receipt is seen by the receiving branch; the app's receiver is the online store.
             cell = name[len('transfer-shortage-branch-'):]
-            yield ref, src / f'app-transfers-online-{cell}.png', f'transfer-shortage-{cell}'
+            yield ref, src / f'app-transfer-shortage-online-{cell}.png', f'transfer-shortage-{cell}'
         else:
             yield ref, src / f'app-{name}.png', name
 

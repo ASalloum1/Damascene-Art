@@ -88,6 +88,21 @@ test('#162 capture admin', { session: 'admin', timeout: 900_000 }, async ({ app,
     await expect(screen.getByRole('dialog')).toBeVisible();
     await settle(browser);
     await save(app, `app-grant-batch-${tag}`);
+    if ((process.env.CAPTURE_EXTRA ?? 'AL-D,ED-P').split(',').includes(cell.id)) {
+      // R-130 §3: a changed quantity enables the preview; an amount above the warehouse stock errors inline.
+      await screen.getByRole('dialog').getByRole('button', /^(زيادة منحة|Increase )/).first().tap();
+      await settle(browser);
+      await save(app, `app-grant-changed-${tag}`);
+      await browser.locator('[role="dialog"] input[inputmode="numeric"]').first().fill('999');
+      await settle(browser);
+      await save(app, `app-grant-error-${tag}`);
+      await openApp(app, browser, '/products?tab=warehouse', cell);
+      await main.getByRole('button', BATCH_GRANT).tap();
+      await screen.getByRole('dialog').getByRole('button', /^(زيادة منحة|Increase )/).first().tap();
+      await screen.getByRole('button', /^(معاينة|Preview) \(\d+\)$/).tap();
+      await settle(browser);
+      await save(app, `app-grant-preview-${tag}`);
+    }
     // «إضافة دفعة» from the product details (DirectAddStock), with its QR card.
     await openApp(app, browser, '/products?tab=warehouse', cell);
     await main.getByRole('button', /^Mosaic Mirror/).tap();

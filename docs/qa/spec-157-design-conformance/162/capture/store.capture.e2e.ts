@@ -84,6 +84,56 @@ const ADD = /^(إضافة للطلب|Add to Request)$/;
 const REVIEW = /مراجعة وإرسال طلب التعبئة|Review & Send Restock/;
 const TRANSFER = /^(نقل بضاعة|Transfer Stock)$/;
 
+// Criteria-named states, in AL-D and one dark phone cell by default (CAPTURE_EXTRA).
+const EXTRA = (process.env.CAPTURE_EXTRA ?? 'AL-D,ED-P').split(',');
+const SEARCH = /بحث في أرصدة الأصناف|Search stock items/;
+const SEND = /^(إرسال إلى مدير المتاجر|Send to Stores Manager)$/;
+
+async function captureStates(app: any, browser: any, screen: any, role: 'branch' | 'online', cell: Cell, tag: string) {
+  for (const side of ['ref', 'app'] as const) {
+    const open = async () => {
+      if (side === 'ref') await openPrototype(app, browser, screen, role, INVENTORY_TAB, cell);
+      else {
+        await openApp(app, browser, '/store/?page=products&tab=inventory', cell);
+        await expect(screen.getByRole('button', ADD).first()).toBeVisible({ timeout: 15_000 });
+      }
+    };
+    // B162-01/02: instant search with its single ×, then no match.
+    await open();
+    await screen.getByLabel(SEARCH).fill(side === 'ref' ? 'DA-5' : 'DA-00');
+    await settle(browser);
+    await save(app, `${side}-search-${tag}`);
+    await screen.getByLabel(SEARCH).fill('zzzz');
+    await settle(browser);
+    await save(app, `${side}-search-empty-${tag}`);
+    // B162-05: a quantity of 0 is refused with role="alert"; a blank quantity sends, then «فتح «طلباتي»».
+    await open();
+    await screen.getByRole('button', ADD).first().tap();
+    await screen.getByRole('button', ADD).first().tap();
+    await screen.getByRole('button', REVIEW).tap();
+    await browser.locator('[role="dialog"] input').first().fill('0');
+    await screen.getByRole('button', SEND).tap();
+    await expect(screen.getByRole('dialog').getByRole('alert')).toBeVisible();
+    await settle(browser);
+    await save(app, `${side}-restock-error-${tag}`);
+    await browser.locator('[role="dialog"] input').first().fill('');
+    await screen.getByRole('button', SEND).tap();
+    await expect(screen.getByRole('button', /فتح «طلباتي»|Open My Requests/)).toBeVisible({ timeout: 15_000 });
+    await settle(browser);
+    await save(app, `${side}-restock-sent-${tag}`);
+    // B162-09: «نقل بضاعة» from a product's details.
+    await open();
+    // The app side uses a product this place holds a stock row for (the window stays closed for one it does not).
+    const rows = browser.locator('section[aria-label="أرصدة الأصناف"] tbody button[class*="productName"], section[aria-label="Product stock levels"] tbody button[class*="productName"]');
+    await (side === 'ref' ? rows.first() : rows.filter({ hasText: 'Stock Transfer Test Tray' }).first()).tap();
+    await screen.getByRole('dialog').getByRole('button', /^(نقل بضاعة|Transfer Stock)$/).tap();
+    if (side === 'app') await expect(screen.getByRole('region', /أرصدة الصنف المختار|Selected product balances/)).toContainText('Stock Transfer Test Tray', { timeout: 15_000 });
+    else await expect(screen.getByRole('dialog')).toBeVisible();
+    await settle(browser);
+    await save(app, `${side}-transfer-from-product-${tag}`);
+  }
+}
+
 for (const [role, session] of [['branch', 'store-manager'], ['online', 'online-manager']] as const) {
   test(`#162 capture ${role}`, { session, timeout: 900_000 }, async ({ app, browser, screen }) => {
     const main = screen.getByRole('main');
@@ -144,6 +194,11 @@ for (const [role, session] of [['branch', 'store-manager'], ['online', 'online-m
         await main.getByRole('article').filter({ hasText: /بالطريق|In Transit/ }).first().scrollIntoView();
         await save(app, `app-transfer-in-transit-${tag}`);
       }
+      if (role === 'online') {
+        // Receiver view of transfer A after 1 of 2 was received (TR-0001, created first).
+        await main.getByRole('article').filter({ hasText: 'TR-0001' }).scrollIntoView();
+        await save(app, `app-transfer-shortage-${tag}`);
+      }
       await main.getByRole('button', TRANSFER).tap();
       const appDialog = screen.getByRole('dialog');
       await appDialog.getByLabel(/ابحث عن الصنف|Search/).fill('a');
@@ -154,6 +209,8 @@ for (const [role, session] of [['branch', 'store-manager'], ['online', 'online-m
       // B162-10: daily log (reference captured by the R-INV script).
       await openApp(app, browser, '/store/daily-log', cell);
       await save(app, `app-daily-log-${tag}`);
+
+      if (EXTRA.includes(cell.id)) await captureStates(app, browser, screen, role, cell, tag);
     }
   });
 }
