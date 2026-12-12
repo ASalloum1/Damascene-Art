@@ -11,13 +11,26 @@
 }
 
 .rowUser {
-  /* User bubbles trail toward the speaker side; a column so the not-sent mark sits under the bubble. */
+  /* A column so the not-sent mark sits under the bubble. */
   flex-direction: column;
   align-items: flex-end;
 }
 
 .rowAssistant {
   justify-content: flex-start;
+}
+
+/* #252 round 6 (owner): as in WhatsApp, the customer on the right and the assistant on the left
+   in Arabic and English alike. Physical auto margins place each bubble; the text inside keeps
+   its own direction. */
+.rowUser > * {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.rowAssistant > * {
+  margin-left: 0;
+  margin-right: auto;
 }
 
 @keyframes bubbleEnter {
@@ -50,13 +63,8 @@
   background: var(--color-gold-light);
   color: var(--color-navy-deep);
   border-color: var(--color-gold);
-  /* Asymmetric: flatten the corner that points at the speaker (bottom-end in LTR/RTL alike). */
+  /* The tail: the flat corner is the bottom right, the customer's side, in both languages. */
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
-}
-
-/* In RTL the speaker is on the right; flip the flattened corner accordingly. */
-[dir='rtl'] .user {
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
 }
 
 /* Dark appearance: full gold on the navy drawer, with navy ink. */
@@ -80,11 +88,8 @@
   background: var(--color-white);
   color: var(--color-navy);
   border-color: var(--color-gold-alpha-25);
+  /* The tail: the flat corner is the bottom left, the assistant's side, in both languages. */
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
-}
-
-[dir='rtl'] .assistant {
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
 }
 
 /* ── System (e.g. error notice) ───────────────────────────────── */
@@ -129,6 +134,12 @@
   text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The bubble and its hint keep to the customer's (right) side in both languages. */
+.resend > * {
+  margin-left: auto;
+  margin-right: 0;
 }
 
 .resend .bubble {

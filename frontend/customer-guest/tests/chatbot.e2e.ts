@@ -63,6 +63,51 @@ test('an Arabic Markdown reply renders formatted, without raw markers or HTML', 
   expect(ARABIC_INDIC_DIGITS.test(formatting.text)).toBe(false);
 });
 
+// #252 round 6 (owner): as in WhatsApp, the customer's messages sit on the right and the
+// assistant's on the left in Arabic and English alike, each with its flat corner (the tail) at
+// the bottom on its own side.
+for (const language of ['ar', 'en'] as const) {
+  test(`in ${language} the customer's bubble sits right and the assistant's left, tails on their sides`, async ({ app, browser, screen }) => {
+    await usePreferences(browser, { language, theme: 'light' });
+    await app.open('/');
+    const ar = language === 'ar';
+    const drawer = await openChat(
+      screen,
+      ar ? 'المساعد الذكي، Damascene Art' : 'Smart assistant, Damascene Art',
+      ar ? 'نافذة المساعد الذكي' : 'Smart assistant window',
+    );
+    await send(drawer, ar ? 'رسالة إلى المساعد الذكي' : 'Message to the smart assistant', ar ? 'مرحبا' : 'Hello');
+    await expect.poll(() => browser.evaluate(() => document.querySelectorAll('#chatbot-drawer [class*="rowAssistant"] [class*="bubble"]').length)).toBeGreaterThan(0);
+
+    const sides = await browser.evaluate(() => {
+      const drawerNode = document.getElementById('chatbot-drawer');
+      const look = (selector: string) => {
+        const bubble = drawerNode?.querySelector(selector);
+        const row = bubble?.closest('[class*="row"]');
+        if (!bubble || !row) return null;
+        const box = bubble.getBoundingClientRect();
+        const lane = row.getBoundingClientRect();
+        const style = getComputedStyle(bubble);
+        return {
+          gapRight: Math.round(lane.right - box.right),
+          gapLeft: Math.round(box.left - lane.left),
+          bottomRight: parseFloat(style.borderBottomRightRadius),
+          bottomLeft: parseFloat(style.borderBottomLeftRadius),
+        };
+      };
+      return {
+        user: look('[class*="rowUser"] [class*="bubble"]'),
+        assistant: look('[class*="rowAssistant"] [class*="bubble"]'),
+      };
+    });
+    expect(sides.user?.gapRight).toBeLessThanOrEqual(1);
+    expect(sides.user?.gapLeft).toBeGreaterThan(20);
+    expect(sides.user!.bottomRight).toBeLessThan(sides.user!.bottomLeft);
+    expect(sides.assistant?.gapLeft).toBeLessThanOrEqual(1);
+    expect(sides.assistant!.bottomLeft).toBeLessThan(sides.assistant!.bottomRight);
+  });
+}
+
 // #252 round 3 (owner): a failure is a toast that only informs (no chat toast has a button);
 // the failed message stays in the thread and is itself the resend button, as in WhatsApp.
 const AR_NOT_SENT = 'لم تُرسل · اضغط لإعادة الإرسال';
