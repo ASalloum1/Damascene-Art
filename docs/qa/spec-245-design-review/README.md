@@ -4,6 +4,8 @@ A review agent that did not implement #258 compared the app with the approved
 prototype on 2026-12-11, on the owner's Linux laptop. The standard is the
 owner's: the concept must match, small visual differences do not block.
 
+The board parts of this review are superseded by the owner's prototype round 3 (#244, 12 December 2026); the form parts still stand.
+
 ## What was compared
 
 - **Application:** branch `feat/258-custom-order-slice` at `936990e0`.
