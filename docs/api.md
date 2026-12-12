@@ -488,7 +488,13 @@ Validation failed `422`: `errors` holds Laravel's English messages and `error_co
 | `mismatch` | `password_confirmation` differs |
 | `taken` | the email already has an account |
 
-Possible errors: `419` missing or stale CSRF token, `422` validation failed, `500` `Unable to register customer right now.`
+Rate limit (`customer-register` limiter): per IP, failed attempts included, `CUSTOMER_REGISTER_PER_MINUTE` (default 10) a minute and `CUSTOMER_REGISTER_PER_HOUR` (default 60) an hour (`backend/config/auth.php`). It slows checking which emails have accounts (OWASP Authentication Cheat Sheet). Over either limit, with a `Retry-After` header:
+
+```json
+{ "error_code": "rate_limited", "message": "Too many registration attempts. Try again later." }
+```
+
+Possible errors: `419` missing or stale CSRF token, `422` validation failed, `429` too many attempts, `500` `Unable to register customer right now.`
 
 ## Chatbot
 
