@@ -300,8 +300,11 @@ test('the edit window says in Arabic that the last photo stays when another wind
   ]);
   expect(deletion.status).toBe(422);
   expect((await deletion.json()).errors.image).toEqual(['A product must keep at least one image.']);
-  await expect(gallery.getByRole('alert')).toContainText('لا يمكن حذف الصورة الوحيدة المتبقية: يجب أن يحتفظ كل منتج بصورة واحدة على الأقل.');
-  await expect(gallery.getByRole('alert')).not.toContainText('A product must keep');
+  // A failed save is an operation error: the app's toast says it, the window shows no alert of its own (#243, ADR 0034).
+  const refusal = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'لا يمكن حذف الصورة الوحيدة المتبقية: يجب أن يحتفظ كل منتج بصورة واحدة على الأقل.' });
+  await expect(refusal).toBeVisible();
+  await expect(refusal).not.toContainText('A product must keep');
+  await expect(gallery.getByRole('alert')).toHaveCount(0);
   // The window reloads the saved gallery: the one photo the server kept.
   await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
   expect((await readGallery(browser, productId)).images).toHaveLength(1);
@@ -330,8 +333,10 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
     gallery.getByRole('button', 'تقديم الصورة 2').tap(),
   ]);
   expect(reorder.status).toBe(422);
-  await expect(gallery.getByRole('alert')).toContainText('تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.');
-  await expect(gallery.getByRole('alert')).not.toContainText(serverText);
+  const changed = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.' });
+  await expect(changed).toBeVisible();
+  await expect(changed).not.toContainText(serverText);
+  await expect(gallery.getByRole('alert')).toHaveCount(0);
   await browser.unroute(reorderRoute);
   // The window reloads the saved gallery, which kept its order.
   await expect(gallery.getByRole('article')).toHaveCount(2);

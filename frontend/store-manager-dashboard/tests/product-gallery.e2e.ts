@@ -151,8 +151,11 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
     gallery.getByRole('button', `تقديم الصورة ${count}`).tap(),
   ]);
   expect(reorder.status).toBe(422);
-  await expect(gallery.getByRole('alert')).toContainText('تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.');
-  await expect(gallery.getByRole('alert')).not.toContainText(serverText);
+  // A failed save is an operation error: the app's toast says it, the window shows no alert of its own (#243, ADR 0034).
+  const changed = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.' });
+  await expect(changed).toBeVisible();
+  await expect(changed).not.toContainText(serverText);
+  await expect(gallery.getByRole('alert')).toHaveCount(0);
   await browser.unroute(reorderRoute);
   await expect(gallery.getByRole('article')).toHaveCount(count);
 });
