@@ -23,8 +23,14 @@ async function openIn(language: 'ar' | 'en', { app, browser }, path = '/special-
 
 const uniqueText = (label: string) => `${label} ${Date.now()}-${Math.round(Math.random() * 1e6)}`;
 
-async function customerApi(baseUrl: string) {
-  return signInCustomer(baseUrl, credentials.user('customer').username, CUSTOMER_PASSWORD);
+// One customer sign-in for the whole file: the login limiter counts every sign-in, and the
+// suites after this one sign the same customer in again.
+const customerSessions = new Map<string, ReturnType<typeof signInCustomer>>();
+function customerApi(baseUrl: string) {
+  if (!customerSessions.has(baseUrl)) {
+    customerSessions.set(baseUrl, signInCustomer(baseUrl, credentials.user('customer').username, CUSTOMER_PASSWORD));
+  }
+  return customerSessions.get(baseUrl)!;
 }
 
 async function sendCustomOrder(baseUrl: string, description: string) {
