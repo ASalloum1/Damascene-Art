@@ -3083,7 +3083,7 @@ Routes (admin only; the online and branch managers get `403`):
 - `POST /admin/special-requests/{specialOrder}/advance` with `{ "status": "shipped" | "completed" }`
 - `POST /admin/special-requests/{specialOrder}/cancel` with `{ "reason"? }`
 
-Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0033](../decisions/0033-accepted-special-requests-stay-with-the-admin.md)).
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed. A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0035](../decisions/0035-accepted-special-requests-stay-with-the-admin.md)).
 
 Stage moves (#260):
 

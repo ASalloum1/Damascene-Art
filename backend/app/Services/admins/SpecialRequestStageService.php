@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * prototype; an execution step leaves it as it is.
  *
  * The accepted request stays a special order handled by the admin; it never becomes a
- * Cart and no branch takes part (ADR 0033). A refused move throws
+ * Cart and no branch takes part (ADR 0035). A refused move throws
  * SpecialOrderTransitionRefused (409 with a code). Each move locks the row, so two tabs
  * cannot both apply a step.
  */
