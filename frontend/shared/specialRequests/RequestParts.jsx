@@ -1,21 +1,17 @@
-// Pieces of the admin's request board (spec #245), ported from the approved prototype
-// (#244, 59788eac): the type and status tags, the request's facts, its product lines,
-// photo, contact block, status picker, money summary, the list states, and the actions
-// with their busy and error state.
-//
-// An action whose handler is missing renders disabled. #260 supplies the stage changes,
-// accept, reject, close, the execution steps and cancel.
-// SEAM(#263) collected amounts. SEAM(#262) the site messages with the customer.
+// Pieces of the admin's request board (spec #245): the type and status tags, the request's
+// facts, its product lines, photo, contact block, the list states, and the actions with
+// their busy and error state. An action whose handler is missing renders disabled.
+// Round 4 (#244): no stage picker; the follow-up stages move by themselves on the server.
 
 import { useCallback, useState } from 'react';
 import {
-  AlertTriangle, Boxes, CalendarClock, Check, ImageOff, Mail, MessageSquareText,
+  AlertTriangle, Boxes, CalendarClock, ImageOff, Mail, MessageSquareText,
   MessagesSquare, Phone, RefreshCw, Sparkles, ZoomIn,
 } from 'lucide-react';
 import ImageLightbox from '../ImageLightbox.jsx';
 import {
-  STATUSES, TYPE_META, collectedAmount, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney,
-  formatNumber, isOpen, productName, saveErrorText, shortStatusLabel, statusLabel, totalQuantity,
+  TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
+  requestReference, saveErrorText, shortStatusLabel, statusLabel, totalQuantity,
 } from './requestsModel.js';
 import { customizationLabel, organizationTypeLabel } from './wholesaleFields.js';
 import s from './RequestParts.module.css';
@@ -287,42 +283,6 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
   );
 }
 
-/** The stages before the decision as one radio group; the change saves at once. Decided requests have none. */
-export function StatusPicker({ request, english, actions, label = true }) {
-  if (!isOpen(request)) return null;
-  const pending = actions.busyKey === `status:${request.key}`;
-  const error = actions.errorKey === request.key;
-  const disabled = pending || !actions.changeStatus;
-  return (
-    <div className={s.statusPicker}>
-      <div role="radiogroup" aria-label={pick(english, 'حالة الطلب', 'Request status')} className={s.segments} aria-busy={pending}>
-        {label ? <span className={s.segmentsLabel} aria-hidden="true">{pick(english, 'الحالة', 'Status')}</span> : null}
-        {STATUSES.map((status) => (
-          <button
-            key={status}
-            type="button"
-            role="radio"
-            aria-checked={request.status === status}
-            data-status={status}
-            disabled={disabled}
-            onClick={() => (request.status === status ? null : actions.changeStatus?.(request, status))}
-          >
-            {request.status === status ? <Check size={13} aria-hidden="true" /> : null}
-            {shortStatusLabel(status, english)}
-          </button>
-        ))}
-      </div>
-      {pending ? <span className={s.saving} role="status">{pick(english, 'جارٍ الحفظ...', 'Saving...')}</span> : null}
-      {error ? (
-        <p className={s.inlineError} role="alert">
-          <AlertTriangle size={14} aria-hidden="true" />
-          {actions.errorText}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 export function ReplyNote({ request, english }) {
   if (!request.reply) return null;
   return (
@@ -381,46 +341,17 @@ export function NoMatches({ english, onClear }) {
   );
 }
 
-/** The agreed price, what was collected so far and what is left, with every collected amount. */
-export function MoneySummary({ request, english, compact = false }) {
-  const price = request.decision?.price ?? 0;
-  const collected = collectedAmount(request);
-  const left = Math.max(0, price - collected);
-  const payments = request.payments ?? [];
-  return (
-    <div className={s.money} data-compact={compact ? '' : undefined}>
-      <dl className={s.moneyFigures}>
-        <div><dt>{pick(english, 'السعر المتفق عليه', 'Agreed price')}</dt><dd>{formatMoney(price, english)}</dd></div>
-        <div><dt>{pick(english, 'المحصّل', 'Collected')}</dt><dd data-tone="success">{formatMoney(collected, english)}</dd></div>
-        <div><dt>{pick(english, 'المتبقي', 'Left to collect')}</dt><dd data-tone={left ? 'warning' : undefined}>{formatMoney(left, english)}</dd></div>
-      </dl>
-      {!compact && payments.length ? (
-        <ul className={s.payments}>
-          {payments.map((payment) => (
-            <li key={payment.at}>
-              <span>{formatDate(payment.at, english, true)}</span>
-              <strong>{formatMoney(payment.amount, english)}</strong>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {!compact && !payments.length ? <p className={s.none}>{pick(english, 'لم يُسجَّل أي مبلغ بعد.', 'No amount recorded yet.')}</p> : null}
-    </div>
-  );
-}
-
 /**
  * Every action on a request, with its busy and error state: `busyKey` is
  * `<kind>:<request key>` while saving, `errorKey` the request whose last save failed and
  * `errorText` the board's own text for that failure (`saveErrorText`, never the server's).
- * The save actions resolve to true on success, so a dialog knows when to close.
- * `handlers` holds the saves the server supports; an action without one is left out,
- * and its button renders disabled: `setStatus(request, status)`, `accept(request, price)`,
- * `reject(request, reason)`, `close(request, note)`, `advance(request, next)`,
- * `cancel(request, reason)` (#260). SEAM(#263): `recordPayment(request, amount)`, and the
- * collected amount on `advance` to «تم التسليم». SEAM(#262): `openConversation(request)`,
- * `startConversation(request)`.
- * `notify` is the host app's toast.
+ * The save actions resolve to true on success, so a dialog knows when to close; each success
+ * notice says where the request went (no card leaves the screen unannounced).
+ * `handlers` holds the saves the server supports; an action without one is left out, and its
+ * button renders disabled: `quote(request, price, message)`, `accept(request, price)`,
+ * `reject(request, reason)`, `close(request, note)`, `advance(request, next, amount?)`
+ * (`amount` at «تم التسليم»), `cancel(request, reason)`, `openConversation(request)`,
+ * `startConversation(request)`. `notify` is the host app's toast.
  */
 export function useRequestActions({ handlers = {}, notify, english }) {
   const [busyKey, setBusyKey] = useState(null);
@@ -431,7 +362,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
     setFailure(null);
     try {
       await save();
-      notify?.({ type: 'success', message: success });
+      notify?.({ type: 'success', message: success, duration: 6000 });
       return true;
     } catch (error) {
       console.error('useRequestActions.run: save failed', { kind, requestId: request.id, status: error?.status, code: error?.body?.code });
@@ -444,15 +375,20 @@ export function useRequestActions({ handlers = {}, notify, english }) {
     }
   }, [notify, english]);
 
-  const { setStatus, accept, reject, close, advance, cancel, recordPayment, openConversation, startConversation } = handlers;
+  const { quote, accept, reject, close, advance, cancel, openConversation, startConversation } = handlers;
   const actions = { busyKey, errorKey: failure?.key ?? null, errorText: failure?.text ?? null };
+  const ref = (request, inEnglish) => requestReference(request, inEnglish);
 
-  if (setStatus) {
-    actions.changeStatus = (request, status) => run(
-      'status',
+  if (quote) {
+    actions.quote = (request, price, message) => run(
+      'decision',
       request,
-      () => setStatus(request, status),
-      pick(english, `أصبحت حالة الطلب: ${statusLabel(status, false)}`, `Status changed to ${statusLabel(status, true)}`),
+      () => quote(request, price, message),
+      pick(
+        english,
+        `أُرسل السعر ${formatMoney(price, false)} إلى الزبون في رسائل ${ref(request, false)}. انتقل الطلب إلى «بانتظار الزبون».`,
+        `${formatMoney(price, true)} was sent to the customer in the messages of ${ref(request, true)}. It moved to “Customer’s turn”.`,
+      ),
     );
   }
   if (accept) {
@@ -460,7 +396,11 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => accept(request, price),
-      pick(english, `قُبل الطلب بسعر ${formatMoney(price, false)}، وأصبح «قيد التجهيز».`, `Accepted at ${formatMoney(price, true)}; the request is now Preparing.`),
+      pick(
+        english,
+        `قُبل ${ref(request, false)} بسعر ${formatMoney(price, false)}، وانتقل إلى «قيد التنفيذ» بمرحلة «قيد التجهيز».`,
+        `${ref(request, true)} was accepted at ${formatMoney(price, true)} and moved to “Being made”, at Preparing.`,
+      ),
     );
   }
   if (reject) {
@@ -468,7 +408,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => reject(request, reason),
-      pick(english, 'رُفض الطلب، وانتقل إلى السجلّ.', 'Rejected; the request moved to the log.'),
+      pick(english, `رُفض ${ref(request, false)}، وانتقل من اللوحة إلى السجلّ.`, `${ref(request, true)} was rejected and moved from the board to the log.`),
     );
   }
   if (close) {
@@ -476,17 +416,25 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => close(request, note),
-      pick(english, 'أُغلق الطلب، وانتقل إلى السجلّ.', 'Closed; the request moved to the log.'),
+      pick(english, `أُغلق ${ref(request, false)}، وانتقل من اللوحة إلى السجلّ.`, `${ref(request, true)} was closed and moved from the board to the log.`),
     );
   }
   if (advance) {
-    actions.advance = (request, next) => run(
+    actions.advance = (request, next, amount) => run(
       'status',
       request,
-      () => advance(request, next),
+      () => advance(request, next, amount),
       next === 'completed'
-        ? pick(english, 'سُلّم الطلب، وانتقل إلى السجلّ.', 'Delivered; the request moved to the log.')
-        : pick(english, `أصبحت حالة الطلب: ${statusLabel(next, false)}`, `Status changed to ${statusLabel(next, true)}`),
+        ? pick(
+          english,
+          `سُلّم ${ref(request, false)} وسُجّل المبلغ المقبوض ${formatMoney(amount, false)}. انتقل من اللوحة إلى السجلّ.`,
+          `${ref(request, true)} was delivered and ${formatMoney(amount, true)} received was recorded. It moved from the board to the log.`,
+        )
+        : pick(
+          english,
+          `أصبح ${ref(request, false)} «${statusLabel(next, false)}»، ويبقى في «قيد التنفيذ».`,
+          `${ref(request, true)} is now ${statusLabel(next, true)} and stays in “Being made”.`,
+        ),
     );
   }
   if (cancel) {
@@ -494,21 +442,12 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => cancel(request, reason),
-      pick(english, 'أُلغي الطلب، وانتقل إلى السجلّ.', 'Cancelled; the request moved to the log.'),
-    );
-  }
-  if (recordPayment) {
-    actions.recordPayment = (request, amount) => run(
-      'payment',
-      request,
-      () => recordPayment(request, amount),
-      pick(english, `سُجّل مبلغ محصّل: ${formatMoney(amount, false)}`, `Collected amount recorded: ${formatMoney(amount, true)}`),
+      pick(english, `أُلغي ${ref(request, false)}، وانتقل من اللوحة إلى السجلّ.`, `${ref(request, true)} was cancelled and moved from the board to the log.`),
     );
   }
   if (openConversation) actions.openConversation = openConversation;
   if (startConversation) actions.startConversation = startConversation;
   /** «الرسائل»: opens the linked conversation, or starts one. */
-  const messages = (request) => (request.support_conversation ? actions.openConversation : actions.startConversation);
-  actions.messagesFor = messages;
+  actions.messagesFor = (request) => (request.support_conversation ? actions.openConversation : actions.startConversation);
   return actions;
 }

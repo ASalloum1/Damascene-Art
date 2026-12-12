@@ -1,29 +1,24 @@
-// The admin's custom and wholesale requests (spec #245): the shared board over the admin API.
-// `?request=<id>` opens one request; a notification link carries it.
-// `STAGE_HANDLERS` saves the stage changes, the decision, the execution steps and cancel (#260).
-// SEAM(#263): «تم التسليم» sends the agreed price as the collected amount until the board's
-// amount dialog lands (prefilled with the agreed price, editable); the server requires one.
-// «الرسائل» opens the request's site conversation in Messages, or the start form for one (#262).
+// The admin's custom and wholesale requests (spec #245): the shared board and log over the
+// admin API. `?request=<id>` opens one request (a notification link carries it); `?view=log`
+// shows the log, `&period=` one of its weeks or months.
+// «أرسل السعر للزبون» posts the price in the request's support conversation (#262); «تم التسليم»
+// sends the amount received (#263). «الرسائل» opens the request's site conversation in
+// Messages, or the start form for one.
 import { useCallback, useMemo } from 'react';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   acceptSpecialRequest, advanceSpecialRequest, cancelSpecialRequest, closeSpecialRequest, fetchSpecialRequests,
-  rejectSpecialRequest, setSpecialRequestRead, setSpecialRequestStatus,
+  fetchSpecialRequestsLog, quoteSpecialRequest, rejectSpecialRequest, setSpecialRequestRead,
 } from '../../api/adminApi.js';
 import SpecialRequestsPage from '../../../../shared/specialRequests/SpecialRequestsPage.jsx';
 
-const API = { list: fetchSpecialRequests, setRead: setSpecialRequestRead };
+const API = { list: fetchSpecialRequests, setRead: setSpecialRequestRead, log: fetchSpecialRequestsLog };
 const STAGE_HANDLERS = {
-  setStatus: (request, status) => setSpecialRequestStatus(request.id, status),
+  quote: (request, price, message) => quoteSpecialRequest(request.id, price, message),
   accept: (request, price) => acceptSpecialRequest(request.id, price),
   reject: (request, reason) => rejectSpecialRequest(request.id, reason),
   close: (request, note) => closeSpecialRequest(request.id, note),
-  // SEAM(#263) stand-in: no amount field yet, so delivery records the agreed price.
-  advance: (request, next) => advanceSpecialRequest(
-    request.id,
-    next,
-    next === 'completed' ? { amount: request.agreed_price } : {},
-  ),
+  advance: (request, next, amount) => advanceSpecialRequest(request.id, next, next === 'completed' ? { amount } : {}),
   cancel: (request, reason) => cancelSpecialRequest(request.id, reason),
 };
 
@@ -32,12 +27,22 @@ const positiveId = (value) => {
   return Number.isInteger(id) && id > 0 ? id : null;
 };
 
+const PERIOD_KEY = /^(\d{4}-\d{2}|w\d{4}-\d{2}-\d{2})$/;
+
 export default function SpecialRequests({ onNavigate, navigationOptions }) {
   const { showToast } = useToast();
   const selectedId = positiveId(navigationOptions?.request);
-  const onOpen = useCallback((id) => {
-    onNavigate('special-requests', id ? { request: id } : {});
+  const view = navigationOptions?.view === 'log' ? 'log' : 'board';
+  const period = PERIOD_KEY.test(navigationOptions?.period ?? '') ? navigationOptions.period : null;
+
+  const navigate = useCallback(({ view: nextView, period: nextPeriod, request }) => {
+    onNavigate('special-requests', {
+      ...(nextView === 'log' ? { view: 'log' } : {}),
+      ...(nextView === 'log' && nextPeriod ? { period: nextPeriod } : {}),
+      ...(request ? { request } : {}),
+    });
   }, [onNavigate]);
+
   const handlers = useMemo(() => ({
     ...STAGE_HANDLERS,
     openConversation: (request) => onNavigate('messages', { tab: 'support', conversationId: request.support_conversation.id }),
@@ -52,8 +57,10 @@ export default function SpecialRequests({ onNavigate, navigationOptions }) {
   return (
     <SpecialRequestsPage
       api={API}
+      view={view}
+      periodKey={period}
       selectedId={selectedId}
-      onOpen={onOpen}
+      onNavigate={navigate}
       notify={showToast}
       handlers={handlers}
     />

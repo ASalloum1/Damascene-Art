@@ -348,59 +348,6 @@
 
 /* Money: agreed price, collected, left */
 
-.money { display: grid; gap: 10px; }
-
-.moneyFigures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-
-.moneyFigures > div {
-  min-inline-size: 0;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--rq-subtle);
-}
-
-.moneyFigures dt { color: var(--rq-muted); font-size: 11px; font-weight: 700; }
-
-.moneyFigures dd {
-  margin: 2px 0 0;
-  color: var(--rq-heading);
-  font-size: 15px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.moneyFigures dd[data-tone='success'] { color: var(--rq-success-text); }
-.moneyFigures dd[data-tone='warning'] { color: var(--rq-warning-text); }
-
-.money[data-compact] .moneyFigures > div { padding: 4px 8px; }
-.money[data-compact] .moneyFigures dd { font-size: 13px; }
-
-.payments {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-}
-
-.payments li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding-block: 4px;
-  border-block-end: 1px dashed var(--rq-border);
-  color: var(--rq-muted);
-}
-
-.payments strong { color: var(--rq-text); font-variant-numeric: tabular-nums; }
-
 /* Photo */
 
 .photo {
@@ -556,68 +503,6 @@
 
 /* Status picker */
 
-.statusPicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.segments {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--rq-border);
-  border-radius: 10px;
-  background: var(--rq-subtle);
-}
-
-.segmentsLabel {
-  padding-inline: 8px 4px;
-  color: var(--rq-muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.segments button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-block-size: 32px;
-  padding: 5px 11px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--rq-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.segments button:hover:not([aria-checked='true']):not(:disabled) { background: var(--rq-sunk); color: var(--rq-text); }
-.segments button:disabled { cursor: progress; }
-.segments button[aria-checked='true'][data-status='new'] { background: var(--rq-info-bg); color: var(--rq-info-text); }
-.segments button[aria-checked='true'][data-status='in_progress'] { background: var(--rq-warning-bg); color: var(--rq-warning-text); }
-.segments button[aria-checked='true'][data-status='replied'] { background: var(--rq-success-bg); color: var(--rq-success-text); }
-.segments button[aria-checked='true'][data-status='awaiting_quote'] { background: var(--rq-special-bg); color: var(--rq-special-text); }
-.segments button[aria-checked='true'][data-status='awaiting_customer'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
-
-.saving { color: var(--rq-muted); font-size: 12px; }
-
-.inlineError {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  inline-size: 100%;
-  margin: 0;
-  color: var(--rq-danger-text);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .replyNote {
   margin: 0;
   padding: 10px 12px;
@@ -686,7 +571,6 @@
 
 .stateIcon { color: var(--rq-gold); }
 .stateIconDanger { color: var(--rq-danger-text); }
-
 
 .srOnly {
   position: absolute;

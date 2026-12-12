@@ -61,6 +61,7 @@ export const ENDPOINTS = {
   specialRequests: '/api/admin/special-requests',
   specialRequestRead: (requestId) => `/api/admin/special-requests/${requestId}/read`,
   specialRequestMove: (requestId, move) => `/api/admin/special-requests/${requestId}/${move}`,
+  specialRequestsLog: '/api/admin/special-requests/log',
   products: '/api/admin/products',
   productRequests: '/api/admin/product-requests',
   productRequestLocations: '/api/admin/product-requests/locations',
@@ -513,9 +514,17 @@ export function setSpecialRequestRead(requestId, read) {
 // #260: stage moves. Each answers { request }; a move the stage does not allow throws
 // ApiError 409 with `body.code` (request_decided, request_not_in_execution, stage_skipped).
 
-/** PATCH …/status { status }: a follow-up stage before the decision. */
-export function setSpecialRequestStatus(requestId, status) {
-  return request(ENDPOINTS.specialRequestMove(requestId, 'status'), { method: 'PATCH', body: { status } });
+/**
+ * POST …/quote { price, message? }: sends the price to the customer in the request's support
+ * conversation (started when it has none) and moves it to awaiting_customer (#245 round 4).
+ */
+export function quoteSpecialRequest(requestId, price, message) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'quote'), { method: 'POST', body: { price, message: message || null } });
+}
+
+/** GET …/log?period= → one week or month of the requests log (#263); no period: the current month. */
+export function fetchSpecialRequestsLog(period, options = {}) {
+  return request(ENDPOINTS.specialRequestsLog, { ...options, query: period ? { period } : undefined });
 }
 
 /** POST …/accept { price }: the price agreed with the customer, in USD, above 0. */
@@ -535,7 +544,7 @@ export function closeSpecialRequest(requestId, note) {
 
 /**
  * POST …/advance { status }: the next execution step, 'shipped' or 'completed'.
- * SEAM(#263): `details` carries the collected amount on the step to 'completed'.
+ * `details` carries `amount`, the amount received, on the step to 'completed' (#263).
  */
 export function advanceSpecialRequest(requestId, status, details = {}) {
   return request(ENDPOINTS.specialRequestMove(requestId, 'advance'), { method: 'POST', body: { ...details, status } });

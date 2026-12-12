@@ -1,14 +1,15 @@
-// The admin's «الطلبات المخصصة وطلبات الجملة» page (spec #245), ported from the approved
-// prototype (#244, 59788eac): the navy header approved in #86 (shared ProductsHubChrome)
-// over the request board (variant C). It loads every request, opens the one in
+// The admin's «الطلبات المخصصة وطلبات الجملة» page (spec #245): the navy header approved in
+// #86 (shared ProductsHubChrome) with «اللوحة» and «السجلّ», over the board (by whose turn it
+// is, prototype round 4) or the log (L1). It loads every request, opens the one in
 // `?request=` on its own page, and marks it read on opening.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PackagePlus } from 'lucide-react';
+import { History, LayoutGrid, PackagePlus } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import RequestsBoard from './RequestsBoard.jsx';
+import RequestsLog from './RequestsLog.jsx';
 import { scopeClass } from './RequestParts.jsx';
-import { attentionCount, fromApi, isRefusedMove } from './requestsModel.js';
+import { attentionCount, countRequests, formatNumber, fromApi, isRefusedMove, onBoard } from './requestsModel.js';
 import { SPECIAL_REQUESTS_REFRESH, SPECIAL_REQUESTS_UPDATED } from './events.js';
 import '../approvedRestockTheme.css';
 import s from './SpecialRequestsPage.module.css';
@@ -18,19 +19,24 @@ function announce(requests) {
 }
 
 /**
- * @param api `{ list({ signal }) → { requests }, setRead(id, read) → { request } }`
+ * @param api `{ list({ signal }), setRead(id, read), log(period, { signal }) }`
+ * @param view 'board' | 'log'
+ * @param periodKey the log's period (`?period=`), or null for the current month
  * @param selectedId the request in `?request=`, or null
- * @param onOpen `(id | null)` puts a request in the URL, or clears it
+ * @param onNavigate `({ view, period, request })` puts the page's place in the URL
  * @param notify the host app's toast
- * @param handlers the saves the board can make (see useRequestActions). A stage save resolves to
+ * @param handlers the saves the board can make (see useRequestActions). A save resolves to
  *   `{ request }`, which replaces the request on the board; a refused move reloads the list.
  */
-export default function SpecialRequestsPage({ api, selectedId = null, onOpen, notify, handlers }) {
+export default function SpecialRequestsPage({
+  api, view = 'board', periodKey = null, selectedId = null, onNavigate, notify, handlers,
+}) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const [requests, setRequests] = useState([]);
   const [status, setStatus] = useState('loading');
   const [reloadKey, setReloadKey] = useState(0);
+  const inLog = view === 'log';
 
   const active = selectedId ? requests.find((request) => request.id === selectedId) : null;
   // A notification can name a request sent after the list loaded: that id makes the list load once more.
@@ -41,8 +47,7 @@ export default function SpecialRequestsPage({ api, selectedId = null, onOpen, no
     api.list({ signal: controller.signal })
       .then((data) => {
         if (controller.signal.aborted) return;
-        const list = (data?.requests ?? []).map(fromApi);
-        setRequests(list);
+        setRequests((data?.requests ?? []).map(fromApi));
         setStatus('ready');
       })
       .catch((error) => {
@@ -73,7 +78,7 @@ export default function SpecialRequestsPage({ api, selectedId = null, onOpen, no
     setRequests((list) => list.map((item) => (item.id === id ? { ...item, ...updated } : item)));
   }, []);
 
-  // Opening a request marks it read.
+  // Opening a request marks it read (and, on the server, a new one moves to «قيد المعالجة»).
   const activeId = active?.id ?? null;
   const activeUnread = Boolean(active?.unread);
   useEffect(() => {
@@ -105,15 +110,27 @@ export default function SpecialRequestsPage({ api, selectedId = null, onOpen, no
     return wrapped;
   }, [handlers, replaceRequest, reload]);
 
+  const showBoard = useCallback(() => onNavigate({ view: 'board' }), [onNavigate]);
+  const showLog = useCallback((period = null) => onNavigate({ view: 'log', period }), [onNavigate]);
+  const openRequest = useCallback((id) => {
+    onNavigate(inLog ? { view: 'log', period: periodKey, request: id } : { view: 'board', request: id });
+  }, [onNavigate, inLog, periodKey]);
+
   const markUnread = useCallback(async (request) => {
     try {
       replaceRequest(request.id, await api.setRead(request.id, false), { unread: true });
-      onOpen(null);
+      onNavigate({ view: 'board' });
     } catch (error) {
       console.error('SpecialRequestsPage.markUnread: failed to mark the request unread', { requestId: request.id, status: error?.status });
       notify?.({ type: 'error', message: english ? 'The request was not marked unread. Try again.' : 'لم يُحدَّد الطلب كغير مقروء. أعد المحاولة.' });
     }
-  }, [api, replaceRequest, onOpen, notify, english]);
+  }, [api, replaceRequest, onNavigate, notify, english]);
+
+  const onBoardCount = useMemo(() => countRequests(requests.filter(onBoard)).all, [requests]);
+  const messages = useCallback((request) => {
+    if (request.support_conversation) savingHandlers?.openConversation?.(request);
+    else savingHandlers?.startConversation?.(request);
+  }, [savingHandlers]);
 
   return (
     <div className={`${scopeClass} ${s.page} page-enter`} data-approved-theme="" dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
@@ -129,19 +146,43 @@ export default function SpecialRequestsPage({ api, selectedId = null, onOpen, no
             </p>
           </div>
         </div>
+        <div className={s.viewSwitch} role="group" aria-label={english ? 'View' : 'العرض'}>
+          <button type="button" aria-pressed={!inLog} onClick={showBoard}>
+            <LayoutGrid size={16} aria-hidden="true" />
+            {english ? 'Board' : 'اللوحة'}
+            {status === 'ready' ? <span className={s.viewCount}>{formatNumber(onBoardCount, english)}</span> : null}
+          </button>
+          <button type="button" aria-pressed={inLog} onClick={() => showLog()}>
+            <History size={16} aria-hidden="true" />
+            {english ? 'Log' : 'السجلّ'}
+          </button>
+        </div>
       </header>
 
-      <RequestsBoard
-        requests={requests}
-        status={status}
-        onRetry={retry}
-        selectedId={status === 'ready' ? selectedId : null}
-        onOpen={onOpen}
-        onMarkUnread={markUnread}
-        english={english}
-        notify={notify}
-        handlers={savingHandlers}
-      />
+      {inLog && !selectedId ? (
+        <RequestsLog
+          api={api}
+          periodKey={periodKey}
+          onPeriod={(key) => showLog(key)}
+          onOpen={openRequest}
+          onMessages={messages}
+          english={english}
+        />
+      ) : (
+        <RequestsBoard
+          requests={requests}
+          status={status}
+          onRetry={retry}
+          selectedId={status === 'ready' ? selectedId : null}
+          onOpen={(id) => (id ? openRequest(id) : onNavigate(inLog ? { view: 'log', period: periodKey } : { view: 'board' }))}
+          onMarkUnread={markUnread}
+          onShowLog={() => showLog()}
+          backLabel={inLog ? (english ? 'Back to the log' : 'العودة إلى السجلّ') : (english ? 'Back to the board' : 'العودة إلى اللوحة')}
+          english={english}
+          notify={notify}
+          handlers={savingHandlers}
+        />
+      )}
     </div>
   );
 }
