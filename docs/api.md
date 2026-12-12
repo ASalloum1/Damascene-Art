@@ -739,7 +739,7 @@ Possible errors: `401`, `403`, `422`, `429`, `503`.
 
 ### POST `/staff/scene/marketing/{draft}/save`
 
-Approve and publish a pending marketing draft created by the signed-in admin or online manager. Repeating a successful save is idempotent. A product-less add-window draft returns `422` (`product_id` error); reference it from the add submission instead. The route also retries an add-window scene whose publication after a direct addition was left pending.
+Approve and publish a pending marketing draft created by the signed-in admin or online manager. Repeating a successful save is idempotent while the scene's gallery copy exists. The draft keeps its private image after publication, so its signed preview stays viewable when its gallery copy or the photo it came from is deleted, and saving it again after its gallery copy was deleted returns the scene to the end of the gallery once (#243, owner decision 16.16). A draft published before that change has no private image left; saving it again then returns `409`. A product-less add-window draft returns `422` (`product_id` error); reference it from the add submission instead. The route also retries an add-window scene whose publication after a direct addition was left pending.
 
 Auth: staff cookie session for the draft's creator (admin or online manager).
 
