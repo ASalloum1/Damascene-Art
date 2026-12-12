@@ -131,7 +131,28 @@
   }
 }
 
-/* The actions moved onto the image, so the panel hugs the result instead of keeping A's 320px floor. */
-div.resultPanelFit {
+/* Round 7: the two cards share one height. The preview keeps the owner's size (660 × 505 at
+   1440, a 4:3 picture inside the panel's padding) in every state, so nothing jumps; the
+   controls card stretches to it. */
+div.workArea {
+  align-items: stretch;
+}
+
+div.previewPanel {
+  box-sizing: border-box;
   min-height: 0;
+  height: auto;
+  aspect-ratio: 660 / 505;
+  flex: 1 1 auto;
+}
+
+.previewPanel .resultFrame {
+  flex: 1;
+  min-height: 0;
+}
+
+.previewPanel .resultFrame img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
 }

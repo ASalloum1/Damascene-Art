@@ -76,7 +76,7 @@ export default function SceneEditorA2(props) {
 
         <SectionHeader title={t.title} subtitle={t.subtitle} />
 
-        <div className={a.workArea}>
+        <div className={`${a.workArea} ${styles.workArea}`}>
           <section className={a.controlsColumn} aria-label={t.controls}>
             <div className={a.sourcePicker} role="group" aria-label={t.sourceGroup}>
               {view.source ? (
@@ -155,13 +155,13 @@ export default function SceneEditorA2(props) {
 
           <section className={a.previewColumn} aria-label={t.preview}>
             {view.generating ? (
-              <div className={`${a.resultPanel} ${a.resultPanelLoading}`} role="status">
+              <div className={`${a.resultPanel} ${a.resultPanelLoading} ${styles.previewPanel}`} role="status">
                 <Loader2 size={36} className={a.spinIcon} aria-hidden="true" />
                 <p className={a.resultLoadingText}>{t.resultLoading}</p>
                 <p className={a.resultLoadingSub}>{t.resultLoadingSub}</p>
               </div>
             ) : resultUrl ? (
-              <div className={`${a.resultPanel} ${styles.resultPanelFit}`}>
+              <div className={`${a.resultPanel} ${styles.previewPanel}`}>
                 <div className={`${a.resultImageWrap} ${styles.resultFrame}`}>
                   <img src={resultUrl} alt={t.resultAlt} className={a.resultImage} />
                   <div className={styles.overlay}>
@@ -182,7 +182,7 @@ export default function SceneEditorA2(props) {
                 </div>
               </div>
             ) : (
-              <div className={`${a.resultPanel} ${a.resultPanelEmpty}`}>
+              <div className={`${a.resultPanel} ${a.resultPanelEmpty} ${styles.previewPanel}`}>
                 <ImageIcon size={48} className={a.resultEmptyIcon} aria-hidden="true" />
                 <p className={a.resultEmptyText}>{extra.resultEmptyIcon}</p>
               </div>
