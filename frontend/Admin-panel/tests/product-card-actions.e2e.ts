@@ -80,10 +80,12 @@ test('deleting a product card reports success only when the server deleted it, a
   const transferToast = await expectToast(screen, browser, OPEN_TRANSFER);
   await expect(transferToast).toHaveText(OPEN_TRANSFER);
   // The refusal stays 8 s, and its progress bar runs for those 8 s, not the default 4 s.
-  expect(await browser.evaluate(() => {
-    const node = document.querySelector('[role="region"] [role="alert"]');
+  // Read this toast by its text: an earlier 4 s toast can still be on screen above it.
+  expect(await browser.evaluate((text: string) => {
+    const node = [...document.querySelectorAll('[role="region"] [role="alert"]')]
+      .find((candidate) => (candidate.textContent ?? '').includes(text));
     return node ? getComputedStyle(node, '::after').animationDuration : 'missing';
-  })).toBe('8s');
+  }, OPEN_TRANSFER)).toBe('8s');
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await expect(rowOf(held)).toBeVisible();
 
