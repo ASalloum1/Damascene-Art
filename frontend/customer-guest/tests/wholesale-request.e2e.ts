@@ -118,3 +118,46 @@ test('a wholesale line with 1 of its product is refused in Arabic, next to the m
   await setQuantity(main, 1, '2');
   await next(main, 'الجهة والتسليم');
 });
+
+// #245 (owner, 58; ported from the approved prototype form C at 98790447): step 3's
+// «ملاحظات على الطلب» offers «أخرى», which opens «ملاحظتك». The note is required while
+// «أخرى» is ticked, shows on the review, and is sent as the request's `notes`.
+test('«أخرى» under «ملاحظات على الطلب» asks for a note, which the review shows and the request keeps', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const note = 'نريد تغليف كل قطعتين معاً\nوكتابة اسم الضيف على البطاقة';
+
+  await app.open('/custom-order');
+  await chooseWholesaleRequest(main);
+  await pickProduct(screen, main, 1, 'Copper Tray');
+  await next(main, 'الجهة والتسليم');
+
+  await main.getByLabel('اسم الجهة').fill('مقهى الياسمين');
+  await main.getByLabel('نوع الجهة').selectOption({ value: 'restaurant' });
+  await main.getByLabel('رقم الهاتف للتواصل').fill('0944123456');
+  await main.getByLabel('مدينة التسليم').fill('حلب');
+
+  const notes = main.getByRole('group', 'ملاحظات على الطلب');
+  await expect(main.getByLabel('ملاحظتك')).toHaveCount(0);
+  await notes.getByText('أخرى').tap();
+  await expect(notes.getByLabel('أخرى')).toBeChecked();
+  await expect(main.getByLabel('ملاحظتك')).toBeVisible();
+
+  // An empty note keeps the step open.
+  await main.getByRole('button', 'التالي').tap();
+  await expect(main.getByText('اكتب ملاحظتك، أو ألغِ اختيار «أخرى»')).toBeVisible();
+  await expect(stepHeading(main, 'الجهة والتسليم')).toBeVisible();
+
+  await main.getByLabel('ملاحظتك').fill(note);
+  await next(main, 'مراجعة وإرسال');
+  await expect(main.getByText('أخرى', { exact: true })).toBeVisible();
+  await expect(main.getByText('ملاحظتك', { exact: true })).toBeVisible();
+  await expect(main.getByText(/نريد تغليف كل قطعتين معاً/)).toBeVisible();
+
+  const [response] = await Promise.all([
+    browser.waitForResponse('**/api/customers/special-orders', { timeout: 60_000 }),
+    main.getByRole('button', 'إرسال طلب الجملة').tap(),
+  ]);
+  expect(response.status).toBe(201);
+  const sent = (await response.json()).data.special_order;
+  expect(sent).toMatchObject({ type: 'wholesale', customizations: ['other'], notes: note });
+});

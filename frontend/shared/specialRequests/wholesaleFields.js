@@ -16,15 +16,14 @@ export const CUSTOMIZATIONS = [
   { value: 'logo', ar: 'شعار الجهة على المنتجات', en: 'Organization logo on the products' },
   { value: 'gift_wrap', ar: 'تغليف هدايا', en: 'Gift wrapping' },
   { value: 'card', ar: 'بطاقة إهداء مطبوعة', en: 'Printed gift card' },
+  // Round 3 (owner, 58): «أخرى» opens a text box; its text is the request's `notes`,
+  // which the admin reads under «ملاحظات الزبون».
+  { value: 'other', ar: 'أخرى', en: 'Other' },
 ];
-
-// «أخرى» comes with the customer's note (owner, 58). The board labels it; the form's own
-// «أخرى» and its note box come with the round-3 port, so it is not offered from this list yet.
-const OTHER_CUSTOMIZATION = { value: 'other', ar: 'أخرى', en: 'Other' };
 
 const byValue = (list) => new Map(list.map((item) => [item.value, item]));
 const ORGANIZATION_BY_VALUE = byValue(ORGANIZATION_TYPES);
-const CUSTOMIZATION_BY_VALUE = byValue([...CUSTOMIZATIONS, OTHER_CUSTOMIZATION]);
+const CUSTOMIZATION_BY_VALUE = byValue(CUSTOMIZATIONS);
 
 export const organizationTypeLabel = (value, english) => ORGANIZATION_BY_VALUE.get(value)?.[english ? 'en' : 'ar'] ?? value;
 export const customizationLabel = (value, english) => CUSTOMIZATION_BY_VALUE.get(value)?.[english ? 'en' : 'ar'] ?? value;

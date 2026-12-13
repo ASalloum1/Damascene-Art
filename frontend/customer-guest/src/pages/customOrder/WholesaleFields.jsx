@@ -2,11 +2,39 @@
 // #259), ported from the approved prototype (#244, 59788eac; PrototypeFields.jsx
 // WholesaleField) with the fields form C asks for.
 
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { InputField } from '../../components/InputField.jsx';
 import { CUSTOMIZATIONS, ORGANIZATION_TYPES } from '../../../../shared/specialRequests/wholesaleFields.js';
 import { CheckboxGroup, ChoiceGroup, PhotoPicker } from './FormParts.jsx';
 import { earliestDelivery } from './requestLines.js';
 import styles from './customOrder.module.css';
+
+/**
+ * A note box that starts one line high and grows a line at a time with its text (owner,
+ * 12 Dec 2026), as #252's scene prompt does; the stylesheet caps it at 8 lines, past
+ * which it scrolls. Keyed on the value, so a note restored by «السابق» sizes too.
+ */
+function fitNote(box) {
+  if (!box) return;
+  box.style.height = 'auto';
+  const border = box.offsetHeight - box.clientHeight;
+  box.style.height = `${box.scrollHeight + border}px`;
+  box.style.overflowY = box.scrollHeight > box.clientHeight ? 'auto' : 'hidden';
+}
+
+function GrowingNote(props) {
+  const ref = useRef(null);
+  useLayoutEffect(() => fitNote(ref.current), [props.value]);
+  // A line's height changes when the web font arrives; fit again then.
+  useEffect(() => {
+    document.fonts?.ready.then(() => fitNote(ref.current));
+  }, []);
+  return (
+    <div className={styles.growingNote}>
+      <InputField {...props} ref={ref} textarea rows={1} />
+    </div>
+  );
+}
 
 const localized = (list, english) => list.map((item) => ({ value: item.value, label: english ? item.en : item.ar }));
 
@@ -75,14 +103,30 @@ export function WholesaleField({ name, t, english, values, errors, onField, disa
         </div>
       );
     case 'customizations':
+      // Round 3 (owner, 58): «ملاحظات على الطلب», whose «أخرى» opens a note box. The note is
+      // the request's `notes`, which the admin reads under «ملاحظات الزبون».
       return (
-        <CheckboxGroup
-          legend={t.customizations}
-          options={localized(CUSTOMIZATIONS, english)}
-          values={values.customizations}
-          onChange={(next) => onField('customizations', next)}
-          disabled={disabled}
-        />
+        <div className={styles.form}>
+          <CheckboxGroup
+            legend={t.customizations}
+            options={localized(CUSTOMIZATIONS, english)}
+            values={values.customizations}
+            onChange={(next) => onField('customizations', next)}
+            disabled={disabled}
+          />
+          {values.customizations.includes('other') ? (
+            <GrowingNote
+              name="notes"
+              value={values.notes}
+              onChange={(event) => onField('notes', event.target.value)}
+              disabled={disabled}
+              error={errors.notes}
+              label={t.customizationOtherNote}
+              placeholder={t.customizationOtherPlaceholder}
+              required
+            />
+          ) : null}
+        </div>
       );
     case 'photo':
       return <PhotoPicker t={t} file={values.photo} onChange={(file) => onField('photo', file)} disabled={disabled} error={errors.photo} />;

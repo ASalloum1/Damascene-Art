@@ -49,7 +49,11 @@ const COPY = {
     basisUnit: 'للمنتج الواحد',
     basisSuffixTotal: 'للطلب كاملاً',
     basisSuffixUnit: 'للمنتج الواحد',
-    customizations: 'إضافات على الطلب',
+    // Step 3 of the wholesale form (owner, 58).
+    customizations: 'ملاحظات على الطلب',
+    customizationOtherNote: 'ملاحظتك',
+    customizationOtherPlaceholder: 'اكتب ما تريد أن يعرفه الفريق عن طلبك',
+    customizationOtherRequired: 'اكتب ملاحظتك، أو ألغِ اختيار «أخرى»',
     none: 'لا شيء',
 
     quantityInvalid: 'أدخل عدداً صحيحاً',
@@ -172,7 +176,10 @@ const COPY = {
     basisUnit: 'Per product',
     basisSuffixTotal: 'for the whole order',
     basisSuffixUnit: 'per product',
-    customizations: 'Extras on the order',
+    customizations: 'Notes on the order',
+    customizationOtherNote: 'Your note',
+    customizationOtherPlaceholder: 'Write what you want the team to know about your request',
+    customizationOtherRequired: 'Write your note, or untick Other',
     none: 'None',
 
     quantityInvalid: 'Enter a whole number',

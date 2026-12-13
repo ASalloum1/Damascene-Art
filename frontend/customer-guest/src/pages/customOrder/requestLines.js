@@ -54,6 +54,7 @@ export const emptyWholesaleRequest = () => ({
   budget: '',
   basis: 'total',
   customizations: [],
+  notes: '',
   photo: null,
 });
 
@@ -120,7 +121,7 @@ function checkLines(lines, type, t, errors) {
 
 /**
  * Checks one step's fields: `lines`, `budget` (required), `optionalBudget`, `photo`, and
- * the wholesale `orgName`, `orgType`, `phone`, `city` and `date`. Sets `form` to the
+ * the wholesale `orgName`, `orgType`, `phone`, `city`, `date` and `otherNote`. Sets `form` to the
  * summary message when anything fails.
  */
 export function checkRequestStep(values, names, t, type = 'custom') {
@@ -149,6 +150,10 @@ export function checkRequestStep(values, names, t, type = 'custom') {
         break;
       case 'optionalBudget':
         if (String(values.budget).trim() && !positiveAmount(values.budget)) errors.budget = t.budgetInvalid;
+        break;
+      case 'otherNote':
+        // Round 3 (owner, 58): «أخرى» under «ملاحظات على الطلب» opens a note box.
+        if (values.customizations?.includes('other') && !String(values.notes).trim()) errors.notes = t.customizationOtherRequired;
         break;
       case 'photo':
         if (photoProblem(values.photo)) errors.photo = t.photoError;
@@ -192,6 +197,8 @@ export function toRequestBody(values, type = 'custom') {
     if (values.date) body.append('delivery[date]', values.date);
     if (budget) body.append('budget_basis', values.basis);
     values.customizations.forEach((value) => body.append('customizations[]', value));
+    // The «أخرى» note (58); the server keeps it only with «أخرى» ticked.
+    if (values.customizations.includes('other')) body.append('notes', values.notes.trim());
   }
   if (values.photo) body.append('photo', values.photo, values.photo.name);
   return body;

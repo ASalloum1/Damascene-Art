@@ -496,3 +496,11 @@ a.readableOutline {
 .sceneNotice svg {
   flex-shrink: 0;
 }
+
+/* «ملاحظتك» grows with its text up to 8 lines, then scrolls (owner, 12 Dec 2026). The cap
+   is 8 lines plus InputField's padding (10px top and bottom) and border (1px each). */
+.growingNote textarea {
+  resize: none;
+  overflow-y: hidden;
+  max-block-size: calc(8lh + 22px);
+}

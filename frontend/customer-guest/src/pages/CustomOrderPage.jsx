@@ -72,7 +72,7 @@ const deriveSceneFilename = (url) => {
 // Step 1 is the type, step 4 the review: only steps 2 and 3 have fields to check.
 const STEP_CHECKS = {
   custom: [[], ['lines'], ['budget', 'photo'], []],
-  wholesale: [[], ['lines'], ['orgName', 'orgType', 'phone', 'city', 'date', 'optionalBudget', 'photo'], []],
+  wholesale: [[], ['lines'], ['orgName', 'orgType', 'phone', 'city', 'date', 'optionalBudget', 'otherNote', 'photo'], []],
 };
 
 const stepLabels = (t, type) => (type === 'wholesale'
@@ -450,6 +450,9 @@ export function CustomOrderPage({ onNavigate }) {
                             ? values.customizations.map((value) => customizationLabel(value, english)).join(english ? ', ' : '، ')
                             : t.none}
                         />
+                        {values.customizations.includes('other') ? (
+                          <ReviewRow label={t.customizationOtherNote} value={<bdi>{values.notes}</bdi>} />
+                        ) : null}
                         <ReviewRow label={t.photoLabel} value={values.photo ? values.photo.name : notProvided} />
                       </dl>
                     ) : (
