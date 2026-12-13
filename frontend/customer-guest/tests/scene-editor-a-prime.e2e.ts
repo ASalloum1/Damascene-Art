@@ -95,6 +95,12 @@ test('A′: the scene description is the assistant composer, grows with the text
 
   await field.fill('');
   expect((await shape()).height).toBe(one.height);
+
+  // The placeholder is only the example, with no «مثلاً:» / "For example:" before it.
+  await expect(field).toHaveAttribute('placeholder', 'ضع المنتج على طاولة رخامية مع إضاءة الصباح');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
+  await app.open(URL_A);
+  await expect(main.getByLabel('Scene description')).toHaveAttribute('placeholder', 'Put the product on a marble table in morning light', { timeout: 10_000 });
 });
 
 test('A′: the preview keeps one size in every state and the controls card matches it', { session: 'customer' }, async ({ app, browser, screen }) => {
