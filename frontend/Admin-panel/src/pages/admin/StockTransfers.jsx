@@ -1,12 +1,13 @@
 // Stores manager's transfers tab, ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983,
 // "stores" role) over the real transfer API. History, found/lost resolution and the balance table stay.
 import { useEffect, useMemo, useState } from 'react';
-import { TransferNotice, TransferRoute, TransferSummary, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion } from '../../../../shared/StockTransferParts.jsx';
+import { TransferNotice, TransferRoute, TransferSummary, transferQty, transferStyles as t, useTransferMotion } from '../../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { cancellationMessage, transferFailure } from '../../../../shared/transferFeedback.js';
 import Button from '../../components/ui/Button.jsx';
 import TransferActions from '../../../../shared/TransferActions.jsx';
 import TransferList from '../../../../shared/TransferList.jsx';
+import { TransferHistoryButton, TransferHistoryDialog } from '../../../../shared/TransferHistory.jsx';
 import TransferCreateDialog from '../../../../shared/TransferCreateDialog.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -37,6 +38,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   const [busyAction, setBusyAction] = useState('');
   const [notice, setNotice] = useState(null);
   const [formError, setFormError] = useState('');
+  const [historyId, setHistoryId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
   // «نقل بضاعة» chosen on a product (#243) opens the window on that product once the balances are in.
   const [pendingProductId, setPendingProductId] = useState(transferProductId);
@@ -242,7 +244,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
                   {canResolveFound ? <div className={styles.actionGroup}><label htmlFor={`admin-found-${transfer.id}`}>{tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}</label><input id={`admin-found-${transfer.id}`} type="number" min="1" max={pendingFound} value={resolution.found || ''} placeholder={String(pendingFound)} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], found: event.target.value } }))} /><Button variant="success" loading={busy} onClick={() => runAction(transfer, 'resolve-found', resolution.found || pendingFound)}>{tx('اعتماد فك الحجز', 'Approve Release')}</Button></div> : null}
                   {canResolveLost ? <div className={styles.actionGroup}><label htmlFor={`admin-lost-${transfer.id}`}>{tx('الكمية المفقودة وسببها', 'Lost quantity and reason')}</label><div className={styles.lostInputs}><input id={`admin-lost-${transfer.id}`} type="number" min="1" max={unclaimedShortage} value={resolution.lost || ''} placeholder="1" onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], lost: event.target.value } }))} /><input aria-label={tx(`سبب الفاقد ${transfer.reference}`, `Loss reason ${transfer.reference}`)} type="text" maxLength="2000" value={resolution.reason || ''} placeholder={tx('سبب الفاقد', 'Loss reason')} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], reason: event.target.value } }))} /><Button variant="danger" loading={busy} disabled={!resolution.reason?.trim()} onClick={() => runAction(transfer, 'resolve-lost', resolution.lost || 1, resolution.reason || '')}>{tx('تسجيل فاقد', 'Record Loss')}</Button></div></div> : null}
                 </TransferActions>
-                {transfer.events?.length ? <details className={styles.history}><summary>{tx('سجل الحركة', 'Movement history')} ({transfer.events.length})</summary><ul>{transfer.events.map((event, index) => <li key={`${event.type}:${index}`}><strong>{event.actor_name || tx('المستخدم', 'User')}</strong><span>{transferEventText(event, english)}</span><time>{transferTime(event.at, english)}</time></li>)}</ul></details> : null}
+                <TransferHistoryButton Button={Button} transfer={transfer} english={english} onOpen={setHistoryId} />
               </article>
               {notice?.transfer.id === transfer.id ? <TransferNotice notice={notice} english={english} /> : null}
             </div>
@@ -254,6 +256,11 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         <summary>{tx('عرض أرصدة المواقع', 'Show location balances')}</summary>
         <div className={styles.tableWrap}><table><thead><tr><th>{tx('الموقع', 'Location')}</th><th>{tx('المنتج', 'Product')}</th><th>{tx('فعلي', 'On hand')}</th><th>{tx('محجوز', 'Reserved')}</th><th>{tx('متاح', 'Available')}</th></tr></thead><tbody>{balances.map((balance) => <tr key={`${balance.store_id}:${balance.product_id}`}><th scope="row">{balance.store_name}</th><td>{balance.product_name}</td><td>{quantity(balance.quantity)}</td><td>{quantity(balance.reserved_quantity)}</td><td><strong>{quantity(balance.available_quantity)}</strong></td></tr>)}</tbody></table></div>
       </details>
+
+      <TransferHistoryDialog
+        Modal={Modal} transfer={transfers.find((transfer) => transfer.id === historyId)}
+        english={english} onClose={() => setHistoryId(null)}
+      />
 
       <ConfirmModal
         isOpen={cancelTarget !== null}

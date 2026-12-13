@@ -289,42 +289,6 @@
 .waiting svg { color: var(--color-gold-dark); }
 .state { padding: var(--space-4); }
 
-.history {
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--color-cream-dark);
-  color: var(--color-stone-dark);
-  font-size: var(--font-size-sm);
-}
-
-.history summary {
-  width: fit-content;
-  cursor: pointer;
-  color: var(--color-navy);
-  font-weight: var(--font-weight-semibold);
-  text-underline-offset: 3px;
-}
-
-.history ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  padding-inline-start: var(--space-5);
-}
-
-.history li {
-  display: grid;
-  grid-template-columns: minmax(100px, 0.6fr) minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  align-items: start;
-  line-height: 1.6;
-}
-
-.history time {
-  color: var(--color-stone-dark);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
 .notice,
 .error {
   margin: 0;
@@ -386,7 +350,6 @@
   .stop { gap: 6px; }
   .stop strong { font-size: var(--font-size-sm); }
   .stop small { font-size: 10px; }
-  .history li { grid-template-columns: 1fr; gap: 2px; }
   .modalFooter > button { width: 100%; }
 }
 

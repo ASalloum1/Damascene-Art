@@ -169,9 +169,14 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await expect(transfer.getByRole('button', 'تسجيل فاقد')).toHaveCount(0);
   await transfer.getByRole('button', 'اعتماد فك الحجز').tap();
   await expect(transfer).toContainText('أُغلقت المتابعة', { timeout: 10_000 });
-  await transfer.getByText(/^سجل الحركة/).click();
-  await expect(transfer).toContainText('أبلغ عن العثور على 2 قطعة');
-  await expect(transfer).toContainText('اعتمد فك 2 قطعة');
+  const historyButton = transfer.getByRole('button', /^سجل الحركة/);
+  await historyButton.tap();
+  const history = screen.getByRole('dialog', /سجل الحركة/);
+  await expect(history).toBeFocused();
+  await expect(history).toContainText('أبلغ عن العثور على 2 قطعة');
+  await expect(history).toContainText('اعتمد فك 2 قطعة');
+  await history.press('Escape');
+  await expect(historyButton).toBeFocused();
 });
 
 // #243: a transfer still awaiting its sender can be cancelled, which unblocks deleting its product.
@@ -225,8 +230,8 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
 
   await app.open('/products?tab=transfers');
   await expect(transfer).toContainText('أُلغي التحويل', { timeout: 15_000 });
-  await transfer.getByText(/^سجل الحركة/).click();
-  await expect(transfer).toContainText('ألغى التحويل');
+  await transfer.getByRole('button', /^سجل الحركة/).tap();
+  await expect(screen.getByRole('dialog', /سجل الحركة/)).toContainText('ألغى التحويل');
   expect(await deleteProduct(browser, planned.productId)).toBe(200);
 });
 

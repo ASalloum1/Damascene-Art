@@ -2,7 +2,7 @@
 // transfer API. Movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Package } from 'lucide-react';
-import { TransferNotice, TransferRoute, TransferSummary, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion } from '../../../shared/StockTransferParts.jsx';
+import { TransferNotice, TransferRoute, TransferSummary, transferQty, transferStyles as t, useTransferMotion } from '../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { cancellationMessage, transferFailure } from '../../../shared/transferFeedback.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -13,6 +13,7 @@ import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import Button from '../components/ui/Button.jsx';
 import TransferActions from '../../../shared/TransferActions.jsx';
 import TransferList from '../../../shared/TransferList.jsx';
+import { TransferHistoryButton, TransferHistoryDialog } from '../../../shared/TransferHistory.jsx';
 import TransferCreateDialog from '../../../shared/TransferCreateDialog.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
@@ -42,6 +43,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   const [busyAction, setBusyAction] = useState('');
   const [notice, setNotice] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [historyId, setHistoryId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
 
   useEffect(() => {
@@ -243,12 +245,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
                     </div>
                   ) : null}
                 </TransferActions>
-                {transfer.events?.length ? (
-                  <details className={styles.history}>
-                    <summary>{tx('سجل الحركة', 'Movement history')} ({transfer.events.length})</summary>
-                    <ul>{transfer.events.map((event, index) => <li key={`${event.type}:${index}`}><span>{event.actor_name || tx('المستخدم', 'User')}</span><span>{transferEventText(event, english)}</span><time>{transferTime(event.at, english)}</time></li>)}</ul>
-                  </details>
-                ) : null}
+                <TransferHistoryButton Button={Button} transfer={transfer} english={english} onOpen={setHistoryId} />
               </article>
               {notice?.transfer.id === transfer.id ? <TransferNotice notice={notice} english={english} /> : null}
             </div>
@@ -278,6 +275,11 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
           </div>
         ) : <p className={styles.state}>{tx('لا توجد أرصدة مسجلة في هذا الموقع.', 'No balances recorded at this location.')}</p>}
       </section>
+
+      <TransferHistoryDialog
+        Modal={Modal} transfer={transfers.find((transfer) => transfer.id === historyId)}
+        english={english} onClose={() => setHistoryId(null)}
+      />
 
       <ConfirmModal
         isOpen={cancelTarget !== null}

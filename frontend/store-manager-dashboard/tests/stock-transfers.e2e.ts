@@ -80,6 +80,13 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(trayBalance).toContainText('3 قطعة');
   await expect(trayBalance).toContainText('2 قطعة');
   await expect(trayBalance).toContainText('1 قطعة');
+  const historyButton = transfer.getByRole('button', /^سجل الحركة/);
+  await historyButton.tap();
+  const history = screen.getByRole('dialog', /سجل الحركة/);
+  await expect(history).toBeFocused();
+  await expect(history).toContainText('أكد الإرسال');
+  await history.press('Escape');
+  await expect(historyButton).toBeFocused();
 
   await app.open('/store/?page=products&tab=transfers');
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
