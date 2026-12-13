@@ -1,7 +1,7 @@
 // Transfers tab ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983) over the real
 // transfer API. Notifications, movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, CircleAlert, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
 import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
@@ -224,11 +224,6 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
           <p>{tx('كل حركة إلها منشئ، ومرسل فعلي، ومستلم فعلي. الرصيد بيتغيّر بعد العدّ.', 'Every movement tracks creator, actual sender, and counted receiver. Stock changes only after count.')}</p>
         </div>
       </header>
-      <div className={t.roleRow}>
-        <span>{tx('الموقع الذي تديره', 'Managed location')}</span>
-        <strong>{currentLocation?.name}</strong>
-        <span className={t.permission}><CircleAlert size={15} aria-hidden="true" />{tx('ما بتشوف إلا رصيد موقعك', 'Only your site balance is visible')}</span>
-      </div>
 
       {error ? <div className={styles.loadError} role="alert"><span>{tx('تعذّر تحميل التحويلات والأرصدة.', 'Could not load transfers and balances.')}</span><button type="button" className={t.reset} onClick={refresh}>{tx('إعادة المحاولة', 'Retry')}</button></div> : null}
       {actionError && !createOpen ? <p className={styles.error} role="alert">{actionError}</p> : null}

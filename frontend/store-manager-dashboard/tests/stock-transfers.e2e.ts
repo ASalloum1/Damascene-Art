@@ -12,6 +12,8 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await main.getByRole('tablist', 'أقسام إدارة المنتجات').getByRole('tab', 'التحويلات', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
+  await expect(main).not.toContainText('الموقع الذي تديره');
+  await expect(main).not.toContainText('ما بتشوف إلا رصيد موقعك');
 
   const workspace = main.getByRole('region', 'الأرصدة حسب الصلاحية');
   const trayBalance = workspace.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' });
@@ -79,6 +81,14 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(await browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="transfers-heading"]')).direction)).toBe('ltr');
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('stock-transfers-branch-mobile-en');
+});
+
+test('online transfers omit the managed location row', { session: 'online-manager' }, async ({ app, screen }) => {
+  await app.open('/store/products?tab=transfers');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
+  await expect(main).not.toContainText('الموقع الذي تديره');
+  await expect(main).not.toContainText('ما بتشوف إلا رصيد موقعك');
 });
 
 // #162 (B162-09, #86 at 24c50983): «نقل بضاعة» from a product's details opens the window with that product chosen.

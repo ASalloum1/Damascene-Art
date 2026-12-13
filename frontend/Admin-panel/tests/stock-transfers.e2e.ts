@@ -43,6 +43,8 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'التحويلات').tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
+  await expect(main).not.toContainText('الموقع الذي تديره');
+  await expect(main).not.toContainText('صلاحية مدير المتاجر: كل الأرصدة');
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');

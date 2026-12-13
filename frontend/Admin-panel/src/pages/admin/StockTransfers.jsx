@@ -1,7 +1,7 @@
 // Stores manager's transfers tab, ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983,
 // "stores" role) over the real transfer API. Notifications, history, found/lost resolution and the balance table stay.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, CircleAlert, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
 import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
@@ -217,11 +217,6 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
           <p>{tx('كل حركة إلها منشئ، ومرسل فعلي، ومستلم فعلي. الرصيد بيتغيّر بعد العدّ.', 'Every movement tracks creator, actual sender, and counted receiver. Stock changes only after count.')}</p>
         </div>
       </header>
-      <div className={t.roleRow}>
-        <span>{tx('الموقع الذي تديره', 'Managed location')}</span>
-        <strong>{tx('كل المواقع والمستودع', 'All Sites & Warehouse')}</strong>
-        <span className={t.permission}><CircleAlert size={15} aria-hidden="true" />{tx('صلاحية مدير المتاجر: كل الأرصدة', 'Stores Manager: all balances visible')}</span>
-      </div>
 
       {loadError ? <div className={styles.loadError} role="alert"><span>{describeApiError(loadError, tx('تعذّر تحميل التحويلات.', 'Could not load transfers.'))}</span><Button variant="outline" size="sm" onClick={refresh}>{tx('إعادة المحاولة', 'Retry')}</Button></div> : null}
       {formError && !createOpen ? <p className={styles.alert} role="alert">{formError}</p> : null}
