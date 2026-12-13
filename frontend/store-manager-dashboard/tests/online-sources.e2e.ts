@@ -29,11 +29,35 @@ test('an online manager controls global and per-product sales sources', { sessio
   await expect(storeSection.getByRole('heading', 'ظهور منتجات المتاجر أونلاين', { level: 2 })).toBeVisible({ timeout: 10_000 });
   await expectRtlViewport(browser, 1440);
 
-  const warehouseMoveDown = storeSection.getByRole('button', 'خفض منحة المستودع في ترتيب المصادر');
-  await expect(warehouseMoveDown).toBeEnabled();
-  await warehouseMoveDown.tap();
-  await warehouseMoveDown.tap();
-  await expect(warehouseMoveDown).toBeDisabled();
+  // #66: the position badge travels with each handle. Reload after each write
+  // so an optimistic reorder cannot masquerade as saved server priority.
+  const order = () => browser.evaluate(() => Array.from(document.querySelectorAll('button[aria-label^="أولوية "]'))
+    .map((node) => node.getAttribute('aria-label')!.split('،')[0]));
+  const before = await order();
+  const warehouse = storeSection.getByRole('button', /^أولوية منحة المستودع،/);
+  await expect(warehouse).toHaveText('1');
+  await warehouse.press('ArrowDown');
+  await expect(warehouse).toHaveText('2');
+  await browser.reload();
+  await expect(warehouse).toHaveText('2');
+  expect(await order()).toEqual([before[1], before[0], before[2]]);
+  // Cross the pointer sensor's activation distance before moving onto the target.
+  await warehouse.scrollIntoView();
+  const [start, end] = await browser.evaluate(() => Array.from(document.querySelectorAll('button[aria-label^="أولوية "]'))
+    .slice(1).map((button) => {
+      const rect = button.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }));
+  await browser.mouse.move(start.x, start.y);
+  await browser.mouse.down();
+  for (let step = 1; step <= 10; step += 1) {
+    await browser.mouse.move(start.x + (end.x - start.x) * step / 10, start.y + (end.y - start.y) * step / 10);
+  }
+  await browser.mouse.up();
+  await expect(warehouse).toHaveText('3');
+  await browser.reload();
+  await expect(warehouse).toHaveText('3');
+  expect(await order()).toEqual([before[1], before[2], before[0]]);
 
   // The approved catalog pages ten rows at a time (#86); search narrows it to the product under test.
   const search = main.getByLabel('بحث عن منتج أو رمز QR...');
@@ -75,10 +99,10 @@ test('an online manager controls global and per-product sales sources', { sessio
 
   // The Online Manager edits the card directly (#59 comment 7133833478), with no review request.
   await productRow.getByRole('button', 'خيارات').tap();
-  await productRow.getByRole('menuitem', 'تعديل البطاقة').tap();
-  const edit = screen.getByRole('dialog', 'تعديل بطاقة الصنف');
+  await productRow.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  const edit = screen.getByRole('dialog', 'تعديل المنتج وصوره: Mosaic Mirror');
   await edit.getByLabel('المادة والمواصفات').fill('مرآة فسيفساء بإطار خشبي');
-  await edit.getByRole('button', 'حفظ التغييرات').tap();
+  await edit.getByRole('button', 'حفظ التعديلات').tap();
   await expect(edit).toHaveCount(0, { timeout: 10_000 });
   await openDetails();
   await expect(screen.getByRole('dialog', 'Mosaic Mirror')).toContainText('مرآة فسيفساء بإطار خشبي');
@@ -97,7 +121,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   await screen.getByRole('navigation', 'القائمة الرئيسية')
     .getByRole('button', 'إدارة المنتجات').tap();
   await expect(storeSection).toBeVisible();
-  await expect(warehouseMoveDown).toBeDisabled();
+  await expect(warehouse).toHaveText('3');
   await search.fill('Mosaic Mirror');
   await expect(productRow).toContainText('5 قطعة');
   await expectRtlViewport(browser, 390);
