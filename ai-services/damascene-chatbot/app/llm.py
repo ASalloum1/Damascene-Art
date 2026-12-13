@@ -12,6 +12,7 @@ from app.errors import (
     ProviderRequestError,
     ProviderTimeoutError,
     ProviderUnavailableError,
+    TranslationUnusableError,
 )
 from app.prompts import PRODUCT_NAME_TRANSLATION_PROMPT, get_system_prompt
 
@@ -91,17 +92,23 @@ class LLMService:
         messages = self.build_messages(user_message, contexts, conversation_history, language)
         return self._complete(messages, self.temperature, "generate_response")
 
-    async def translate_product_name(self, name: str) -> str:
-        """The English name of a product from its Arabic one (#264, ADR 0038)."""
+    def translate_product_name(self, name: str) -> str:
+        """The English name of a product from its Arabic one (#264, ADR 0038).
+
+        Synchronous, like the provider client: the route runs it in FastAPI's thread pool,
+        so a translation never holds up /chat.
+        """
         messages = [
             {"role": "system", "content": PRODUCT_NAME_TRANSLATION_PROMPT},
             {"role": "user", "content": name},
         ]
         answer = self._complete(messages, 0.0, "translate_product_name")
-        # One line, without the quotes a model sometimes adds; Laravel checks the rest.
-        english = answer.splitlines()[0].strip().strip('"\'“”').strip()
+        # One line, without the quotes a model sometimes adds. Any other line ("Here is the
+        # name:") means the answer is not a name. Laravel checks the rest.
+        lines = [line.strip() for line in answer.splitlines() if line.strip()]
+        english = lines[0].strip('"\'“”').strip() if len(lines) == 1 else ""
         if not english:
-            raise self._logged(ProviderEmptyResponseError(), None, "translate_product_name")
+            raise self._logged(TranslationUnusableError(), None, "translate_product_name")
         return english
 
     def _complete(self, messages: list[dict], temperature: float, caller: str) -> str:

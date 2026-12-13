@@ -133,12 +133,13 @@ def create_app(warmup: bool = True) -> FastAPI:
         return ChatResponse(response=response_text, session_id=request.session_id)
 
     @app.post("/translate/product-name", response_model=ProductNameResponse, dependencies=[Depends(require_api_key)])
-    async def translate_product_name(request: ProductNameRequest, llm: LLMService = Depends(get_llm_service)):
+    def translate_product_name(request: ProductNameRequest, llm: LLMService = Depends(get_llm_service)):
         """The English name of a product whose staff wrote only the Arabic one (#264).
 
         Laravel calls it from its queue (TranslateProductName), never from a page request.
+        A plain `def`, so FastAPI runs the blocking model call in its thread pool.
         """
-        return ProductNameResponse(name=await llm.translate_product_name(request.name))
+        return ProductNameResponse(name=llm.translate_product_name(request.name))
 
     @app.get("/health", response_model=HealthResponse)
     async def health():

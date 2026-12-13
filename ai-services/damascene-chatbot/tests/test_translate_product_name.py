@@ -33,10 +33,20 @@ def test_the_translation_is_returned(make_client):
     assert call["messages"][-1] == {"role": "user", "content": NAME["name"]}
 
 
-def test_quotes_and_a_trailing_line_are_dropped(make_client):
-    client = make_client(llm_client=FakeLLMClient(reply_parts=['"Copper Tray, Round, 40 cm"\n']))
+def test_quotes_and_blank_lines_are_dropped(make_client):
+    client = make_client(llm_client=FakeLLMClient(reply_parts=['\n"Copper Tray, Round, 40 cm"\n']))
 
     assert client.post("/translate/product-name", json=NAME).json() == {"name": "Copper Tray, Round, 40 cm"}
+
+
+@pytest.mark.parametrize("reply", ["Here is the English name:\nEngraved Copper Tray", "Copper Tray\nA lovely gift"])
+def test_an_answer_of_more_than_one_line_is_not_a_name(make_client, reply):
+    client = make_client(llm_client=FakeLLMClient(reply_parts=[reply]))
+
+    response = client.post("/translate/product-name", json=NAME)
+
+    assert response.status_code == 502
+    assert response.json()["detail"]["code"] == "translation_unusable"
 
 
 @pytest.mark.parametrize("body", [{}, {"name": ""}, {"name": "ن" * 256}])
