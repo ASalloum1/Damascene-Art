@@ -82,7 +82,7 @@
 .step[data-state='done'] .stepMarker {
   border-color: var(--color-gold);
   background: var(--color-gold);
-  color: #111528;
+  color: var(--color-text-on-gold, var(--color-navy-deep));
 }
 
 .stepLabel {
@@ -213,7 +213,7 @@
   block-size: 24px;
   border-radius: var(--radius-full);
   background: var(--color-gold);
-  color: #111528;
+  color: var(--color-text-on-gold, var(--color-navy-deep));
   opacity: 0;
   transform: scale(0.6);
   transition: opacity var(--transition-fast), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);

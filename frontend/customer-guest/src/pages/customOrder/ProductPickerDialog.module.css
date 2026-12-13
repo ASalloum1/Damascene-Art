@@ -201,7 +201,7 @@
   block-size: 22px;
   border-radius: var(--radius-full);
   background: var(--color-gold);
-  color: #111528;
+  color: var(--color-text-on-gold, var(--color-navy-deep));
 }
 
 .empty {
