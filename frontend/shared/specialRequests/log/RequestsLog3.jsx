@@ -191,9 +191,9 @@ function CardRow({ event, english, onOpen }) {
       <span className={s.cardIcon} aria-hidden="true"><Icon size={18} /></span>
       <span className={s.cardMain}>
         <span className={s.cardTop}>
-          <TypeTag type={event.request.type_key} english={english} compact />
-          <span className={s.ref}>#{event.request.id}</span>
           <strong className={s.cardWho}>{who(event.request)}</strong>
+          <span className={s.ref}>#{event.request.id}</span>
+          <TypeTag type={event.request.type_key} english={english} compact />
           <span className={s.cardTime}>{timeOf(event.at, english)}</span>
         </span>
         <span className={s.cardWhat}>{whatLine(event.request, english)}</span>
