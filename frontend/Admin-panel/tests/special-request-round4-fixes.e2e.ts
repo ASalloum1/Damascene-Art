@@ -307,3 +307,47 @@ test('a request page says where back leads, and before pricing the staff line sa
   await main.getByRole('button', 'العودة إلى السجلّ').tap();
   await expect(log).toBeVisible({ timeout: 15_000 });
 });
+
+// Round 5 (owner, 13 Dec 2026): no repeated account phone, a bigger product picture that
+// opens larger, the email and phone always left to right on the left, and no route line on
+// the board.
+
+/** A custom order for the seeded «Damascus Lantern», which has a picture. */
+async function sendLanternOrder(baseUrl: string, browser) {
+  const productId = await browser.evaluate(async () => {
+    const body = await (await fetch('/api/admin/products', { headers: { Accept: 'application/json' } })).json();
+    const find = (value) => {
+      if (Array.isArray(value)) for (const item of value) { const hit = find(item); if (hit) return hit; }
+      else if (value && typeof value === 'object') {
+        if (value.name === 'Damascus Lantern' && value.id) return value.id;
+        for (const item of Object.values(value)) { const hit = find(item); if (hit) return hit; }
+      }
+      return null;
+    };
+    return find(body);
+  });
+  expect(productId).toBeTruthy();
+  const api = await customerApi(baseUrl);
+  const body = new FormData();
+  body.set('type', 'custom');
+  body.set('lines[0][product_id]', String(productId));
+  body.set('lines[0][quantity]', '1');
+  body.set('lines[0][description]', uniqueText('With a brass finish'));
+  body.set('budget', '200');
+  const response = await api('/api/customers/special-orders', { method: 'POST', body });
+  expect(response.status).toBe(201);
+  return (await response.json()).data.special_order.id as number;
+}
+
+test('a request page shows the account phone once, in the contact block', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  await openIn('ar', { app, browser });
+  const id = await sendLanternOrder(app.baseUrl, browser);
+  await app.open(`/special-requests?request=${id}`);
+  const details = main.getByRole('region', 'تفاصيل الطلب');
+  await expect(details).toContainText('الميزانية', { timeout: 15_000 });
+  // The contact block has the phone; the facts no longer repeat it.
+  await expect(details).not.toContainText('هاتف الحساب');
+  await expect(main.getByRole('region', 'التواصل مع الزبون').getByRole('link', /^\d{10}$/)).toBeVisible();
+});

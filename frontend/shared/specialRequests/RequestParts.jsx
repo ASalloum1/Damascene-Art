@@ -170,15 +170,11 @@ export function RequestFacts({ request, english }) {
     );
   }
   // The custom order form sends product lines, a budget and a photo. A request sent with
-  // the old single-field form also keeps its category and variants.
+  // the old single-field form also keeps its category and variants. The account phone is in
+  // the contact block, not repeated here (owner, round 5).
   return (
     <dl className={s.facts}>
       <Fact label={pick(english, 'الميزانية', 'Budget')}>{budgetText(request, english) ?? none}</Fact>
-      <Fact label={pick(english, 'هاتف الحساب', 'Account phone')}>
-        {request.customer.phone ? (
-          <a className={s.factLink} href={telHref(request.customer.phone)} dir="ltr">{request.customer.phone}</a>
-        ) : none}
-      </Fact>
       {request.legacy?.category ? (
         <Fact label={pick(english, 'الفئة', 'Category')}><bdi>{request.legacy.category}</bdi></Fact>
       ) : null}
