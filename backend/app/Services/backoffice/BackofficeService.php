@@ -23,6 +23,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
+use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
@@ -39,6 +40,7 @@ class BackofficeService
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly ProductImageGalleryService $galleryService,
+        private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
     ) {}
 
     /**
@@ -209,9 +211,10 @@ class BackofficeService
             $user->forceFill([
                 'first_name' => $data['first_name'] ?? $user->first_name,
                 'last_name' => $data['last_name'] ?? $user->last_name,
-                'phone' => $data['phone'] ?? $user->phone,
+                // A nullable field sent empty is cleared; a field left out keeps its value.
+                'phone' => array_key_exists('phone', $data) ? $data['phone'] : $user->phone,
                 'email' => $data['email'] ?? $user->email,
-                'address' => $data['address'] ?? $user->address,
+                'address' => array_key_exists('address', $data) ? $data['address'] : $user->address,
                 'type' => $type,
                 'status' => $status,
             ])->save();
@@ -222,10 +225,8 @@ class BackofficeService
 
             $this->ensureActorRelation($user, $type, $status);
 
-            if ($type === 'store-manager' && ! empty($data['store_id']) && $user->storeManager) {
-                Store::query()->whereKey($data['store_id'])->update([
-                    'store_manager_id' => $user->storeManager->id,
-                ]);
+            if ($type === 'store-manager' && array_key_exists('store_id', $data) && $user->storeManager) {
+                $this->assignManagerStore($user->storeManager, $data['store_id'] === null ? null : (int) $data['store_id']);
             }
 
             if ($previousType === 'online-manager' && $type !== 'online-manager') {
@@ -354,12 +355,14 @@ class BackofficeService
             $store->store_manager_id = $manager->id;
         }
 
+        // A nullable field sent empty is cleared; a field left out (the status toggle) keeps its value.
+        $nullable = fn (string $field): mixed => array_key_exists($field, $data) ? $data[$field] : $store->{$field};
         $store->forceFill([
             'name' => $data['name'] ?? $store->name,
-            'description' => $data['description'] ?? $store->description,
-            'email' => $data['email'] ?? $store->email,
-            'phone' => $data['phone'] ?? $store->phone,
-            'address' => $data['address'] ?? $store->address,
+            'description' => $nullable('description'),
+            'email' => $nullable('email'),
+            'phone' => $nullable('phone'),
+            'address' => $nullable('address'),
             'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
         ])->save();
 
@@ -372,6 +375,22 @@ class BackofficeService
     public function updateStoreStatus(int $storeId, string $status): array
     {
         return $this->updateStore($storeId, ['status' => $status]);
+    }
+
+    /**
+     * Gives a branch manager exactly one physical store, or none («بدون متجر»): the stores it
+     * managed before are released, so the old store cannot come back on the next read.
+     */
+    private function assignManagerStore(StoreManager $storeManager, ?int $storeId): void
+    {
+        Store::query()
+            ->where('store_manager_id', $storeManager->id)
+            ->when($storeId !== null, fn ($query) => $query->whereKeyNot($storeId))
+            ->update(['store_manager_id' => null]);
+
+        if ($storeId !== null) {
+            Store::query()->whereKey($storeId)->update(['store_manager_id' => $storeManager->id]);
+        }
     }
 
     /**
@@ -590,7 +609,8 @@ class BackofficeService
         $oldStatus = ApiPresenter::normalizeOrderStatus($cart->status);
         $newStatus = ApiPresenter::normalizeOrderStatus($status);
 
-        DB::transaction(function () use ($cart, $oldStatus, $newStatus): void {
+        $completedAllocatedOrder = false;
+        DB::transaction(function () use ($cart, $oldStatus, $newStatus, &$completedAllocatedOrder): void {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
             if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
@@ -601,6 +621,7 @@ class BackofficeService
                     throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
                 }
                 $lockedCart->update(['status' => 'completed']);
+                $completedAllocatedOrder = true;
 
                 return;
             }
@@ -642,6 +663,11 @@ class BackofficeService
                 'status' => $newStatus,
             ])->save();
         });
+
+        // 16.19: completing a shipped online order updates its open online order page.
+        if ($completedAllocatedOrder) {
+            $this->fulfillmentStatusAnnouncer->announce($cart->id, 'BackofficeService.updateOrderStatus');
+        }
 
         return $this->mapOrder($cart->fresh(['productCarts.product.category.store', 'shipping', 'customer.user']), $store);
     }

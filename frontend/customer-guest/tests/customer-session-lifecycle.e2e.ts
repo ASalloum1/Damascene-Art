@@ -317,7 +317,7 @@ test('private confirmation portals stay hidden and release the focus trap while 
   await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
-  await main.getByRole('button', /^عناويني\s*١$/).tap();
+  await main.getByRole('button', /^عناويني\s*1$/).tap();
   await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'حذف العنوان').tap();

@@ -37,10 +37,15 @@ export function buildNavigationOptions(routeState, navNonce = 0) {
   const conversationId = parsePositiveIntParam(query.conversationId) ?? parsePositiveIntParam(query.conversation);
   const orderId = parsePositiveIntParam(query.orderId) ?? parsePositiveIntParam(query.order);
   const allocationId = parsePositiveIntParam(query.allocationId) ?? parsePositiveIntParam(query.allocation);
+  // Server links name the record `settlement=` and `product=`; the pages read the `…Id` options.
+  const settlementId = parsePositiveIntParam(query.settlementId) ?? parsePositiveIntParam(query.settlement);
+  const productId = parsePositiveIntParam(query.productId) ?? parsePositiveIntParam(query.product);
 
   delete query.conversationId;
   delete query.orderId;
   delete query.allocationId;
+  delete query.settlementId;
+  delete query.productId;
   delete query.navNonce;
 
   return {
@@ -49,8 +54,73 @@ export function buildNavigationOptions(routeState, navNonce = 0) {
     ...(conversationId !== null ? { conversationId } : {}),
     ...(orderId !== null ? { orderId } : {}),
     ...(allocationId !== null ? { allocationId } : {}),
+    ...(settlementId !== null ? { settlementId } : {}),
+    ...(productId !== null ? { productId } : {}),
     navNonce,
   };
+}
+
+// Notification links stored before #243 named a record by path (`/admin/orders/5`,
+// `/store/products/9`), which no route matches. Each becomes its page with the record in
+// the query, per role; the server now writes these query forms itself.
+const RECORD_PATH = /^\/(orders|products)\/([1-9]\d*)\/?$/;
+const RECORD_PAGES = {
+  admin: {
+    orders: (id) => ({ slug: 'orders', query: { tab: 'all-orders', order: id } }),
+    products: (id) => ({ slug: 'products', query: { tab: 'warehouse', product: id } }),
+  },
+  // A branch manager has no orders page; its order work is the fulfillment tasks page.
+  'store-manager': {
+    orders: (id) => ({ slug: 'fulfillment-tasks', query: { order: id } }),
+    products: (id) => ({ slug: 'products', query: { tab: 'inventory', product: id } }),
+  },
+  'online-manager': {
+    orders: (id) => ({ slug: 'orders', query: { tab: 'orders', order: id } }),
+    products: (id) => ({ slug: 'products', query: { tab: 'inventory', product: id } }),
+  },
+};
+
+/**
+ * Where a staff notification's `link` points in this portal, as the `{ pathname, search }`
+ * the app's route resolver reads, or null for a missing, malformed or cross-origin link.
+ * Server links carry the portal prefix (`/admin/...`, `/store/...`); an app served at `/`
+ * drops it.
+ *
+ * @param link the notification's `link`
+ * @param origin the page's origin
+ * @param basePath the app's base path (`/`, `/admin/`, `/store/`)
+ * @param portalPrefix `/admin` or `/store`
+ * @param role the signed-in staff role, which picks the page of a path-form record link
+ */
+export function notificationLocation(link, { origin, basePath = '/', portalPrefix, role }) {
+  if (typeof link !== 'string' || !link.trim()) return null;
+  let parsed;
+  try {
+    parsed = new URL(link, origin);
+    if (parsed.origin !== new URL(origin).origin) return null;
+  } catch {
+    return null;
+  }
+
+  const inPortal = parsed.pathname === portalPrefix || parsed.pathname.startsWith(`${portalPrefix}/`);
+  if (!inPortal) return { pathname: parsed.pathname, search: parsed.search };
+
+  let portalPath = parsed.pathname.slice(portalPrefix.length) || '/';
+  let search = parsed.search;
+  const record = RECORD_PATH.exec(portalPath);
+  const page = record ? RECORD_PAGES[role]?.[record[1]]?.(record[2]) : null;
+  if (page) {
+    const params = new URLSearchParams(parsed.search);
+    for (const [key, value] of Object.entries(page.query)) {
+      if (!params.has(key)) params.set(key, value);
+    }
+    portalPath = `/${page.slug}`;
+    search = `?${params.toString()}`;
+  }
+
+  const base = normalizeBasePath(basePath);
+  const pathname = base === '/' ? portalPath : `${base}${portalPath.replace(/^\/+/, '')}`;
+  return { pathname, search };
 }
 
 export function pushRoute(url) {

@@ -11,6 +11,7 @@ use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\User;
 use App\Services\Auth\RevokeUserCredentials;
+use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\online\OnlineInventoryService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
@@ -39,6 +40,7 @@ class CustomerPortalService
         private readonly OrderRefundPriceAllocator $orderRefundPriceAllocator,
         private readonly ProductShapeRanking $productShapeRanking,
         private readonly OrderTotals $orderTotals,
+        private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
     ) {}
 
     /**
@@ -450,6 +452,10 @@ class CustomerPortalService
         }, attempts: 5);
 
         $this->notificationService->notifyNewOrder($cart);
+        // 16.19: a new fulfillment task shows on the source's open task page without a refresh.
+        if ($cart->productCarts->contains(fn ($line): bool => $line->allocations->isNotEmpty())) {
+            $this->fulfillmentStatusAnnouncer->announce($cart->id, 'CustomerPortalService.checkout');
+        }
 
         return $this->mapOrder($cart);
     }

@@ -33,6 +33,8 @@
 /* App additions (the Admin app names its status tokens --color-green/red/blue, hence the fallbacks above): the busy state of the prototype buttons and the closed follow-up. */
 .openTransfer:disabled,.actionBlock>button:disabled{opacity:.48;cursor:not-allowed}
 .statusResolved{background:var(--color-success-bg, var(--color-green-bg))}.statusResolved .statusDot{background:var(--color-success, var(--color-green))}
+/* #243: a cancelled transfer reads as closed and neutral, from tokens both apps and the approved dark theme define. */
+.statusCancelled{background:var(--color-cream-dark)}.statusCancelled .statusDot{background:var(--color-text-secondary)}
 
 /* Dark theme (prototype lines 33-94) through the approved theme tokens: gold actions and marker. */
 :global(body[data-auth-theme="dark"]) :is(.openTransfer,.submitTransfer,.actionBlock>button,.locationMarker){background:var(--color-gold-solid);color:var(--color-on-gold)}

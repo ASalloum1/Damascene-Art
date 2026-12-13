@@ -1,3 +1,15 @@
+const STORE_LABEL = /^QR-DA-\d{3,}$/;
+
+/** True for a Damascene Art product label such as `QR-DA-001` (any letter case). */
+export function isStoreLabel(code) {
+  return STORE_LABEL.test(String(code).trim().toUpperCase());
+}
+
+/** The warning the desktop and phone cameras show for a QR code that is not a product label. */
+export function notStoreLabelMessage(english) {
+  return english ? 'This code is not a Damascene Art product label.' : 'هذا الرمز ليس ملصق صنف من الفن الدمشقي.';
+}
+
 // ZXing's default callback interval is 500 ms. Three consecutive absence
 // observations spanning a second avoid rearming on a single blurred frame.
 export function createScanPresentation() {
@@ -11,10 +23,12 @@ export function createScanPresentation() {
     observe(code, error, now) {
       if (code) {
         resetAbsence();
-        const normalized = code.trim().toUpperCase();
-        if (!/^QR-DA-\d{3,}$/.test(normalized) || normalized === visible) return null;
+        const trimmed = code.trim();
+        const normalized = trimmed.toUpperCase();
+        if (!normalized || normalized === visible) return null;
         visible = normalized;
-        return normalized;
+        // A code that is not a store label is reported too, once, so the page can warn about it.
+        return STORE_LABEL.test(normalized) ? normalized : trimmed;
       }
       if (error !== 'NotFoundException') { resetAbsence(); return null; }
       if (absenceLast !== null && now - absenceLast > 1500) resetAbsence();

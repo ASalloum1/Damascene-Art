@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
 
 function deferred() {
   let resolve!: () => void;
@@ -49,3 +49,111 @@ test('an admin hands off only the warehouse allocation for an online order', { s
     return Boolean(focused && focused.id.startsWith('dashboard-allocation-') && focused.textContent?.includes('DA-E2E-70-001'));
   }), { message: 'the task card opened from Messages was not marked as focused' }).toBe(true);
 });
+
+// #243: allocations the online store received, or that were cancelled after it, show the server's
+// Arabic `status_label`, never the raw status key.
+test('warehouse fulfillment shows the server status label instead of a raw status key', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const task = (id: number, orderNumber: string, status: string, statusLabel: string) => ({
+    id, order_number: orderNumber, order_status: status === 'received' ? 'shipped' : 'cancelled', order_cancelled: status !== 'received',
+    product_name: 'Fulfillment Label Bowl', quantity: 1, source_name: 'المستودع المركزي', destination: { name: 'المتجر الإلكتروني' },
+    status, status_label: statusLabel, shortage_note: null, messages: [],
+  });
+  await browser.route('**/api/admin/order-fulfillment-tasks', async (route) => {
+    if (route.request.method !== 'GET') {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({ status: 200, json: { message: 'Tasks', data: { tasks: [
+      task(990001, 'DA-E2E-243-RCV', 'received', 'مستلم لدى الأونلاين'),
+      task(990002, 'DA-E2E-243-CRV', 'cancelled_received', 'أُلغي وأعيد إلى رصيد الأونلاين'),
+      task(990003, 'DA-E2E-243-CSH', 'cancelled_shortage', 'أُلغي بعد الإبلاغ عن النقص'),
+    ] } } });
+  });
+
+  await app.open('/orders');
+  await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const card = (orderNumber: string) => main.getByRole('article').filter({ hasText: orderNumber });
+  await expect(card('DA-E2E-243-RCV')).toContainText('مستلم لدى الأونلاين');
+  await expect(card('DA-E2E-243-CRV')).toContainText('أُلغي وأعيد إلى رصيد الأونلاين');
+  await expect(card('DA-E2E-243-CSH')).toContainText('أُلغي بعد الإبلاغ عن النقص');
+  await expect(main.getByRole('region', 'حصص تجهيز المستودع')).not.toContainText(/received|cancelled_/);
+});
+
+// #243 (16.19): a change made in another session reaches the open page over Reverb, without a reload.
+// The seeded warehouse task is still reserved when this test runs alone and on its way after the
+// hand-off test above, so the other session moves it one step further either way.
+test('a warehouse task changed in another session updates the open page without a reload', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/orders');
+  await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const task = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
+  await expect(task).toContainText('Fulfillment Test Bowl', { timeout: 10_000 });
+  await browser.evaluate(() => { (window as unknown as { __noReload?: boolean }).__noReload = true; });
+  expect(await waitForChannel(browser, 'private-fulfillment-status.')).toBe(true);
+
+  const tasks = await browser.evaluate(async () => (await (await fetch('/api/admin/order-fulfillment-tasks', { headers: { Accept: 'application/json' } })).json()).data.tasks);
+  const warehouseTask = tasks.find((item: { order_number: string }) => item.order_number === 'DA-E2E-70-001');
+  let expected: string;
+  if (warehouseTask.status === 'reserved') {
+    const admin = await signInStaffApi(app.baseUrl, credentials.user('admin').username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
+    expect((await admin(`/api/admin/order-fulfillment-tasks/${warehouseTask.id}/handoff`, { method: 'POST' })).status).toBe(200);
+    expected = 'بالطريق إلى الأونلاين';
+  } else {
+    expect(warehouseTask.status).toBe('in_transit');
+    // The seed's online manager, whose password is the seed's public one.
+    const online = await signInStaffApi(app.baseUrl, 'online.manager@example.com', 'password123');
+    const orders = (await (await online('/api/online-manager/orders')).json()).data.orders;
+    const order = orders.find((item: { order_number: string }) => item.order_number === 'DA-E2E-70-001');
+    expect((await online(`/api/online-manager/orders/${order.id}/allocations/${warehouseTask.id}/receive`, { method: 'POST' })).status).toBe(200);
+    expected = 'مستلم لدى الأونلاين';
+  }
+
+  await expect(task).toContainText(expected, { timeout: 10_000 });
+  expect(await browser.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
+});
+
+/** Waits until this page has joined a private channel whose name starts with `prefix`. */
+async function waitForChannel(browser, prefix: string) {
+  return browser.evaluate(async (channelPrefix: string) => {
+    type PusherChannel = { name: string; subscribed: boolean };
+    const start = Date.now();
+    while (Date.now() - start < 10_000) {
+      const pusher = (window as unknown as { Pusher?: { instances?: Array<{ allChannels(): PusherChannel[] }> } }).Pusher;
+      if ((pusher?.instances ?? []).some((client) => client.allChannels()
+        .some((channel) => channel.name.startsWith(channelPrefix) && channel.subscribed))) return true;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return false;
+  }, prefix);
+}
+
+// A signed-in staff API client in the test process: carries the staff session cookie and its scoped CSRF token.
+async function signInStaffApi(baseUrl: string, email: string, password: string) {
+  const origin = new URL(baseUrl).origin;
+  const cookies = new Map<string, string>();
+  const send = async (apiPath: string, init: RequestInit = {}) => {
+    const headers = new Headers(init.headers);
+    headers.set('Accept', 'application/json');
+    headers.set('Origin', origin);
+    headers.set('Cookie', [...cookies].map(([name, value]) => `${name}=${value}`).join('; '));
+    if (init.body) headers.set('Content-Type', 'application/json');
+    const csrf = cookies.get('XSRF-STAFF');
+    if (csrf && (init.method ?? 'GET').toUpperCase() !== 'GET') headers.set('X-XSRF-TOKEN', decodeURIComponent(csrf));
+    const response = await fetch(new URL(apiPath, origin), { ...init, headers, redirect: 'manual' });
+    for (const value of response.headers.getSetCookie()) {
+      const [pair] = value.split(';');
+      const separator = pair.indexOf('=');
+      if (separator > 0) cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+    }
+    return response;
+  };
+
+  const bootstrap = await send('/sanctum/staff/csrf-cookie');
+  if (!bootstrap.ok) throw new Error(`Staff CSRF bootstrap failed (${bootstrap.status}).`);
+  const login = await send('/api/staff/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+  if (!login.ok) throw new Error(`Staff login failed (${login.status}).`);
+  return send;
+}

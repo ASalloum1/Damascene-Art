@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useEchoNotification } from '@laravel/echo-react';
 import { ToastProvider } from './components/ui/Toast.jsx';
+import { useToast } from './components/ui/toastContext.js';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { StoreManagerProvider, useStoreManager } from './context/StoreManagerContext.jsx';
 import Sidebar from './components/Sidebar';
@@ -24,6 +25,7 @@ import {
   buildRouteUrl,
   formatDocumentTitle,
   normalizeBasePath,
+  notificationLocation,
   pushRoute,
   replaceRoute,
   resolveStaffRoute,
@@ -197,6 +199,8 @@ function Dashboard() {
   const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
   const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
   const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
+  const { showToast } = useToast();
+  const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
 
   const {
     notifications,
@@ -212,6 +216,7 @@ function Dashboard() {
     loadNotifications,
     markNotificationRead,
     markAllNotificationsRead,
+    onReadFailed: reportReadFailure,
   });
 
   const refreshMessagesUnread = useCallback(async (signal) => {
@@ -273,21 +278,24 @@ function Dashboard() {
     };
   }, [isOnlineManager, refreshMessagesUnread]);
 
+  // Opens the page a notification names; `false` when no page matches, so the header says so (#243).
   const handleSelectNotification = useCallback((notification) => {
-    if (!notification?.link) return;
-    try {
-      const parsed = new URL(notification.link, window.location.origin);
-      let pathname = parsed.pathname;
-      if (basePath === '/' && (pathname === '/store' || pathname.startsWith('/store/'))) {
-        pathname = pathname.slice('/store'.length) || '/';
-      }
-      const searchParams = new URLSearchParams(parsed.search);
+    if (!notification?.link) return true;
+    const location = notificationLocation(notification.link, {
+      origin: window.location.origin,
+      basePath,
+      portalPrefix: '/store',
+      role,
+    });
+    let resolved = null;
+    if (location) {
+      const searchParams = new URLSearchParams(location.search);
       if (searchParams.has('countId') && !searchParams.has('tab')) {
         searchParams.set('tab', 'treasury');
       }
       const normalizedSearch = searchParams.toString() ? `?${searchParams.toString()}` : '';
-      const resolved = resolveStaffRoute({
-        pathname,
+      resolved = resolveStaffRoute({
+        pathname: location.pathname,
         search: normalizedSearch,
         basePath,
         role,
@@ -296,13 +304,14 @@ function Dashboard() {
         foreignPrefixes: ['/admin'],
         legacyAliases: getStoreLegacyAliases(isOnlineManager),
       });
-      if (resolved.status === 'ok') {
-        pushRoute(resolved.canonicalUrl);
-        setLocationTick((tick) => tick + 1);
-      }
-    } catch {
-      // Ignore malformed notification link.
     }
+    if (resolved?.status !== 'ok') {
+      console.error('Dashboard.handleSelectNotification: the link names no page', { notificationId: notification.id });
+      return false;
+    }
+    pushRoute(resolved.canonicalUrl);
+    setLocationTick((tick) => tick + 1);
+    return true;
   }, [basePath, role, isOnlineManager]);
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;

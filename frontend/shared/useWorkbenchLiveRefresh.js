@@ -17,7 +17,10 @@ export function useWorkbenchLiveRefresh({
   intervalMs = DEFAULT_INTERVAL_MS,
 }) {
   const refreshRef = useRef(onRefresh);
-  refreshRef.current = onRefresh;
+
+  useEffect(() => {
+    refreshRef.current = onRefresh;
+  }, [onRefresh]);
 
   useEffect(() => {
     if (!enabled || !scopeKey) return undefined;

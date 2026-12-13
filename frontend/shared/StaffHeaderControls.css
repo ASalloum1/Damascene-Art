@@ -221,6 +221,17 @@
   color: var(--color-red, #C0392B);
 }
 
+/* #243: a failed action reported inside the open popover or menu, in the error text's colour. */
+.staff-header-controls__notice {
+  padding: 8px 14px;
+  border-block-end: 1px solid var(--color-cream-mid, #EDE3D4);
+}
+
+.staff-header-controls__popover--account .staff-header-controls__notice {
+  padding: 4px 10px;
+  border-block-end: none;
+}
+
 .staff-header-controls__retryBtn {
   min-height: 34px;
   padding: 6px 14px;

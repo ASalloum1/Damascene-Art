@@ -5,6 +5,7 @@ namespace App\Services\inventory;
 use App\Models\Product;
 use App\Models\ProductRequest;
 use App\Models\RestockRequestAllocation;
+use App\Models\RestockRequestEvent;
 use App\Models\StockTransfer;
 use App\Models\StockTransferEvent;
 use App\Models\Store;
@@ -12,7 +13,9 @@ use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Support\ApiPresenter;
+use App\Support\RestockProgress;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -329,6 +332,38 @@ class StockTransferService
         }, attempts: 5);
     }
 
+    /**
+     * Cancels a transfer still awaiting its sender (#243). Nothing is reserved before shipment, so
+     * only the plan goes: its quantity stops counting against the sender's planning capacity, and
+     * the closed transfer no longer blocks deleting its product. A transfer allocated to a restock
+     * line reopens that line for the quantity that will not arrive (16.7).
+     */
+    public function cancel(User $actor, int $transferId, string $idempotencyKey): array
+    {
+        return DB::transaction(function () use ($actor, $transferId, $idempotencyKey): array {
+            $transfer = $this->lockTransfer($transferId);
+            $this->authorizeCancel($actor, $transfer);
+
+            if ($this->hasEventKey($transfer, $idempotencyKey)) {
+                return $this->mapTransfer($transfer->fresh());
+            }
+
+            if ($transfer->status !== 'awaiting_sender') {
+                $this->refuse(409, 'transfer.not_cancellable', 'Only a transfer awaiting its sender can be cancelled.');
+            }
+
+            $transfer->forceFill([
+                'status' => 'cancelled',
+                'completed_at' => now(),
+            ])->save();
+            $this->recordEvent($transfer, $actor, 'cancelled', null, null, $idempotencyKey);
+            $this->reopenRestockLine($transfer, $actor);
+            $this->notifyCancelled($transfer, $actor);
+
+            return $this->mapTransfer($transfer->fresh());
+        }, attempts: 5);
+    }
+
     private function create(User $actor, Store $source, int $destinationId, int $productId, int $quantity): array
     {
         $destination = $this->activeLocation($destinationId);
@@ -421,6 +456,59 @@ class StockTransferService
         }
     }
 
+    /**
+     * 16.7: the restock line of a cancelled transfer opens again for the quantity that will not
+     * arrive, so the admin can fill it from another source. A line awaiting purchase keeps that
+     * state; a line that already has what it asked for stays fulfilled. Reopening a closed line
+     * drops its closed remainder: the whole unmet quantity is open again.
+     */
+    private function reopenRestockLine(StockTransfer $transfer, User $actor): void
+    {
+        $allocation = RestockRequestAllocation::query()
+            ->where('stock_transfer_id', $transfer->id)
+            ->first();
+        if (! $allocation) {
+            return;
+        }
+
+        $line = ProductRequest::query()
+            ->whereKey($allocation->product_request_id)
+            ->lockForUpdate()
+            ->first();
+        if (! $line) {
+            return;
+        }
+
+        $allocations = $line->restockAllocations()->with('transfer')->get();
+        $progress = RestockProgress::fromAllocations($allocations);
+        $unmet = $line->quantity === null ? null : (int) $line->quantity - $progress['received'] - $progress['outstanding'];
+        $reopen = match ($line->status) {
+            'pending', 'partially_fulfilled' => true,
+            'fulfilled', 'closed' => $unmet === null || $unmet > 0,
+            default => false,
+        };
+
+        if ($reopen) {
+            $wasClosed = in_array($line->status, ['fulfilled', 'closed'], true);
+            $line->forceFill([
+                'status' => RestockProgress::live($allocations)->isNotEmpty() ? 'partially_fulfilled' : 'pending',
+                'decision' => $wasClosed ? 'reopened' : $line->decision,
+                'restock_close_reason' => $line->status === 'closed' ? null : $line->restock_close_reason,
+                'restock_closed_quantity' => $line->status === 'closed' ? null : $line->restock_closed_quantity,
+            ])->save();
+        }
+
+        // The cancel's own key is the transfer's; one transfer is cancelled once.
+        RestockRequestEvent::query()->create([
+            'product_request_id' => $line->id,
+            'actor_user_id' => $actor->id,
+            'allocation_id' => $allocation->id,
+            'actor_name' => trim($actor->first_name.' '.$actor->last_name),
+            'action' => 'transfer_cancelled',
+            'idempotency_key' => 'transfer-cancelled:'.$transfer->id,
+        ]);
+    }
+
     private function lockTransfer(int $transferId): StockTransfer
     {
         return StockTransfer::query()
@@ -505,6 +593,35 @@ class StockTransferService
         if ($action === 'send' && $location->system_key === 'central-warehouse') {
             throw new HttpException(403, 'Only an admin can send stock from the warehouse.');
         }
+    }
+
+    /**
+     * The admin cancels any transfer awaiting its sender. A location manager cancels only a
+     * transfer its own location planned to send; one the admin directed stays the admin's call.
+     */
+    private function authorizeCancel(User $actor, StockTransfer $transfer): void
+    {
+        if ($actor->type === 'admin') {
+            return;
+        }
+
+        $assigned = $this->assignedLocation($actor);
+        if ($assigned->id !== $transfer->from_store_id) {
+            throw new HttpException(403, 'Only the sending location can cancel this transfer.');
+        }
+
+        if (! $transfer->creator || $transfer->creator->type === 'admin') {
+            throw new HttpException(403, 'Only an admin can cancel a transfer the admin directed.');
+        }
+    }
+
+    /** A refusal the UI tells apart by `error_code`. */
+    private function refuse(int $status, string $code, string $message): never
+    {
+        throw new HttpResponseException(response()->json([
+            'message' => $message,
+            'error_code' => $code,
+        ], $status));
     }
 
     private function ensureAdmin(User $actor): void
@@ -629,6 +746,8 @@ class StockTransferService
             'outstanding_quantity' => $transfer->outstandingQuantity(),
             'receivable_quantity' => $transfer->receivableQuantity(),
             'creator_name' => ApiPresenter::fullName($transfer->creator?->first_name, $transfer->creator?->last_name),
+            'created_by_admin' => $transfer->creator?->type === 'admin',
+            'restock_allocated' => $transfer->restockAllocation !== null,
             'request_number' => $transfer->restockAllocation?->requestLine?->restockRequest?->request_number,
             'status' => $transfer->status,
             'created_at' => $transfer->created_at?->toIso8601String(),
@@ -702,6 +821,26 @@ class StockTransferService
         $this->notifyLocation($transfer->fromStore, $senderTitle, $description);
         $this->notifyLocation($transfer->toStore, $this->incomingTitle($transfer), $description);
         $this->notifyLocation($this->adminLocation(), $this->adminFollowUpTitle($transfer), $description);
+    }
+
+    /** Tells every location on the transfer except the one that cancelled it. */
+    private function notifyCancelled(StockTransfer $transfer, User $actor): void
+    {
+        $actorLocationId = $actor->type === 'admin'
+            ? $this->adminLocation()->id
+            : $this->assignedLocation($actor)->id;
+        $description = sprintf(
+            'أُلغي التحويل %s قبل إرساله: %s، الكمية %d. لم تتحرك أي كمية.',
+            $transfer->reference(),
+            $transfer->product_name,
+            $transfer->quantity,
+        );
+
+        foreach ([$transfer->fromStore, $transfer->toStore] as $location) {
+            if ($location->id !== $actorLocationId) {
+                $this->notifyLocation($location, 'إلغاء التحويل '.$transfer->reference(), $description);
+            }
+        }
     }
 
     private function notifyRecipientReceipt(StockTransfer $transfer): void

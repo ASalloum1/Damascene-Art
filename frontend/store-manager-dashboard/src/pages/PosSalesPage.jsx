@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
-import { Camera, Check, Minus, Package, Plus, Printer, Search, Store, Trash2 } from 'lucide-react';
+import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, Search, Store, Trash2 } from 'lucide-react';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { formatDate, formatTime } from '../utils/formatters.js';
+import { formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
@@ -23,17 +24,13 @@ function lineSubtotal(line) {
   return Math.round(unitPrice * line.quantity * 100) / 100;
 }
 
-function westernDigits(value) {
-  return String(value).replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
-}
-
 function displayCurrency(amount) {
   if (amount === null || amount === undefined || Number.isNaN(Number(amount))) return '—';
-  return `${westernDigits(Number(amount).toLocaleString('en-US'))} $`;
+  return `${Number(amount).toLocaleString('en-US')} $`;
 }
 
 function displayNumber(value) {
-  return westernDigits(value);
+  return toLatinNum(value);
 }
 
 function ProductPhoto({ product }) {
@@ -54,7 +51,6 @@ function ReviewDialog({
   subtotal,
   total,
   isConfirming,
-  error,
   onConfirm,
   english,
   theme,
@@ -135,7 +131,6 @@ function ReviewDialog({
             <strong>{displayCurrency(total)}</strong>
           </div>
         </section>
-        {error ? <p className={styles.errorMessage} role="alert">{error}</p> : null}
       </div>
     </Modal>
   );
@@ -188,7 +183,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
           <div className={styles.receiptMeta}>
             <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>
             <span>{english ? `Number ${sale.sale_number}` : `رقم ${sale.sale_number}`}</span>
-            <span>{english ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(sale.confirmed_at)) : westernDigits(`${formatDate(sale.confirmed_at)} · ${formatTime(sale.confirmed_at)}`)}</span>
+            <span>{english ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(sale.confirmed_at)) : `${formatDate(sale.confirmed_at)} · ${formatTime(sale.confirmed_at)}`}</span>
           </div>
         </header>
 
@@ -232,7 +227,6 @@ export default function PosSalesPage({ onNavigate }) {
   const [manualTotal, setManualTotal] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
-  const [confirmationError, setConfirmationError] = useState('');
   const [sale, setSale] = useState(null);
   const [currentConfirmationKey, setCurrentConfirmationKey] = useState(confirmationKey);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -248,6 +242,9 @@ export default function PosSalesPage({ onNavigate }) {
   // Set from pagehide until a back/forward-cache restore: the lease was released.
   const leaseReleasedRef = useRef(false);
   const [draftReady, setDraftReady] = useState(false);
+  // HTTP status of the last failed lease renewal (409: the draft is open in another tab or
+  // device), or null while this tab holds the lease.
+  const [leaseFailure, setLeaseFailure] = useState(null);
   searchValueRef.current = search;
   cartRef.current = cart;
 
@@ -264,6 +261,7 @@ export default function PosSalesPage({ onNavigate }) {
     if (leaseReleasedRef.current) return null;
     const snapshot = await request('posLease', { tab_id: tabIdRef.current, realtime_ready: realtimeRef.current && !document.hidden });
     if (!activeRef.current) return snapshot;
+    setLeaseFailure(null);
     revisionRef.current = snapshot.revision;
     setDraftReady(snapshot.state === 'editing');
     setReviewOpen(snapshot.state === 'review');
@@ -282,14 +280,17 @@ export default function PosSalesPage({ onNavigate }) {
     return snapshot;
   }, [english, request]);
 
+  const refreshDraft = useCallback(() => enqueueDraft(syncDraft).catch((error) => {
+    if (!activeRef.current) return;
+    setDraftReady(false);
+    setLeaseFailure(error?.status ?? 0);
+    console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
+  }), [enqueueDraft, syncDraft]);
+
   useEffect(() => {
     activeRef.current = true;
     const tabId = tabIdRef.current;
-    const refresh = () => enqueueDraft(syncDraft).catch((error) => {
-      if (!activeRef.current) return;
-      setDraftReady(false);
-      console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
-    });
+    const refresh = refreshDraft;
     refresh();
     const timer = window.setInterval(refresh, 5000);
     const onPageHide = () => {
@@ -312,7 +313,7 @@ export default function PosSalesPage({ onNavigate }) {
       window.removeEventListener('pageshow', onPageShow);
       enqueueDraft(() => request('posRelease', { tab_id: tabId })).catch(() => {});
     };
-  }, [enqueueDraft, request, syncDraft]);
+  }, [enqueueDraft, refreshDraft, request]);
 
   useEffect(() => {
     if (!user?.id || !user?.broadcastChannelKey) return undefined;
@@ -485,7 +486,6 @@ export default function PosSalesPage({ onNavigate }) {
   async function confirmSale() {
     if (!cart.length || isConfirming) return;
     setIsConfirming(true);
-    setConfirmationError('');
 
     const payload = {
       tab_id: tabIdRef.current,
@@ -506,11 +506,12 @@ export default function PosSalesPage({ onNavigate }) {
     } catch (error) {
       console.error('PosSalesPage.confirmSale: failed', { status: error?.status });
       const message = error?.status === 409
-        ? error.body?.message || (english ? 'Available stock changed. Review the quantity and try again.' : 'تغير الرصيد المتاح؛ راجع الكمية ثم حاول مرة أخرى.')
+        ? (english ? 'Available stock changed. Review the quantity and try again.' : 'تغير الرصيد المتاح؛ راجع الكمية ثم حاول مرة أخرى.')
         : error?.status === 422
           ? (english ? 'Check the entered prices and quantities, then try again.' : 'تحقق من الأسعار والكمية المدخلة ثم حاول مرة أخرى.')
           : (english ? 'Could not confirm the sale. Try again.' : 'تعذّر تثبيت البيع، حاول مرة أخرى.');
-      setConfirmationError(message);
+      // A refused sale is an operation error: the app's toast; the review stays open (#243, 17.3 and Q52).
+      showToast({ message, type: 'error' });
     } finally {
       setIsConfirming(false);
     }
@@ -522,6 +523,7 @@ export default function PosSalesPage({ onNavigate }) {
       await enqueueDraft(syncDraft);
     } catch (error) {
       console.error('PosSalesPage.startNewSale: failed', { status: error?.status });
+      showToast({ message: english ? 'Could not start a new sale. Try again.' : 'تعذّر بدء بيع جديد، أعد المحاولة.', type: 'error' });
       return;
     }
     setSale(null);
@@ -529,7 +531,6 @@ export default function PosSalesPage({ onNavigate }) {
     setSearch('');
     setManualTotal('');
     setReviewOpen(false);
-    setConfirmationError('');
     setCurrentConfirmationKey(confirmationKey());
   }
 
@@ -537,7 +538,6 @@ export default function PosSalesPage({ onNavigate }) {
     try {
       await enqueueDraft(() => request('posReview', { tab_id: tabIdRef.current, revision: revisionRef.current }));
       setDraftReady(false);
-      setConfirmationError('');
       setReviewOpen(true);
     } catch (error) {
       console.error('PosSalesPage.openReview: failed', { status: error?.status });
@@ -553,6 +553,7 @@ export default function PosSalesPage({ onNavigate }) {
       setReviewOpen(false);
     } catch (error) {
       console.error('PosSalesPage.closeReview: failed', { status: error?.status });
+      showToast({ message: english ? 'Could not return to editing. Try again.' : 'تعذّر العودة إلى تعديل الفاتورة، أعد المحاولة.', type: 'error' });
     }
   }
 
@@ -587,6 +588,20 @@ export default function PosSalesPage({ onNavigate }) {
           </div>
         </div>
       </header>
+
+      {leaseFailure !== null ? (
+        <div className={`${styles.errorMessage} ${styles.leaseAlert}`} role="alert">
+          <span>{apiErrorMessage({ status: leaseFailure }, {
+            lang: english ? 'en' : 'ar',
+            byStatus: {
+              409: english
+                ? 'The POS is open in another tab or device. Close it there or wait a moment, then try again.'
+                : 'نقطة البيع مفتوحة في تبويب أو جهاز آخر. أغلقها هناك أو انتظر قليلاً ثم أعد المحاولة.',
+            },
+          })}</span>
+          <Button size="sm" variant="outline" icon={RotateCcw} onClick={refreshDraft}>{english ? 'Try again' : 'إعادة المحاولة'}</Button>
+        </div>
+      ) : null}
 
       {sale ? (
         <SaleReceipt sale={sale} onNewSale={startNewSale} english={english} />
@@ -706,7 +721,6 @@ export default function PosSalesPage({ onNavigate }) {
         subtotal={subtotal}
         total={total}
         isConfirming={isConfirming}
-        error={confirmationError}
         onConfirm={confirmSale}
         english={english}
         theme={preferences.theme}

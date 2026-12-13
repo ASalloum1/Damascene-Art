@@ -9,6 +9,7 @@
 // reviews from CustomerReviewService, which returns visible reviews only (ADR 0031).
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { readJson } from '../utils/customerApi.js';
+import { AR_LOCALE } from '../utils/locale.js';
 
 const JSON_HEADERS = {
   Accept: 'application/json',
@@ -149,7 +150,7 @@ export async function fetchStoreHighlights(baseUrl, signal) {
   return (Array.isArray(data.reviews) ? data.reviews : []).map(mapPublicReview);
 }
 
-/** Formats a count with Arabic-Indic digits, as the rest of the site's Arabic copy does. */
+/** Formats a count in 0-9 with "," grouping (ADR 0037). */
 export function formatCount(value) {
-  return Number(value).toLocaleString('ar-SY');
+  return Number(value).toLocaleString(AR_LOCALE);
 }

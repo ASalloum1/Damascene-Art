@@ -1,16 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useEcho } from '@laravel/echo-react';
 import { AlertTriangle, Boxes, MessageSquare, PackageCheck, RefreshCw, Truck } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { toArabicNum } from '../utils/formatters.js';
+import { toLatinNum } from '../utils/formatters.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
+import { ensureStaffEcho } from '../utils/staffEcho.js';
+import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
 import styles from './OrderFulfillmentTasksPage.module.css';
 
 export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
   const { request } = useStoreManager();
+  const { user } = useAuth();
+  const broadcastChannelKey = user?.broadcastChannelKey ?? null;
+  const echoReady = ensureStaffEcho(
+    user?.id && broadcastChannelKey ? `${user.role || 'store-manager'}:${user.id}:${broadcastChannelKey}` : null,
+  );
   const { data, error, isLoading, refresh } = useStoreResource('orderFulfillmentTasks');
+  const focusedRef = useRef(null);
   const [savingId, setSavingId] = useState(null);
   const [shortageTaskId, setShortageTaskId] = useState(null);
   const [shortageNote, setShortageNote] = useState('');
@@ -20,7 +30,13 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
 
   useEffect(() => {
     if (!isLoading && data && navigationOptions.allocationId) {
-      focusDashboardRecord(`dashboard-allocation-${navigationOptions.allocationId}`);
+      // Focus once per navigation, once the card is on screen: a live status reload must not pull
+      // the page back to the card.
+      const targetId = `dashboard-allocation-${navigationOptions.allocationId}`;
+      const key = `${navigationOptions.allocationId}:${navigationOptions.navNonce ?? 0}`;
+      if (focusedRef.current === key || !document.getElementById(targetId)) return;
+      focusedRef.current = key;
+      focusDashboardRecord(targetId);
     }
   }, [data, isLoading, navigationOptions.allocationId, navigationOptions.navNonce]);
 
@@ -73,6 +89,9 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
 
   return (
     <div className={styles.page}>
+      {echoReady && broadcastChannelKey ? (
+        <FulfillmentStatusSubscriber broadcastChannelKey={broadcastChannelKey} useEcho={useEcho} onChange={refresh} />
+      ) : null}
       <header className={styles.header}>
         <div className={styles.headerMark} aria-hidden="true"><Boxes size={24} /></div>
         <div>
@@ -112,7 +131,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
               </div>
 
               <dl className={styles.facts}>
-                <div><dt>الكمية المطلوبة</dt><dd>{toArabicNum(task.quantity)} قطعة</dd></div>
+                <div><dt>الكمية المطلوبة</dt><dd>{toLatinNum(task.quantity)} قطعة</dd></div>
                 <div><dt>المصدر</dt><dd>{task.source_name}</dd></div>
                 <div><dt>وجهة التسليم</dt><dd>{task.destination.name}</dd></div>
               </dl>

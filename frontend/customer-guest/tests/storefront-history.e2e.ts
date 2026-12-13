@@ -121,9 +121,17 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
 });
 
-test('scene-editor tabs use replaceState and survive reload', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('choosing a scene photo keeps the URL and history unchanged, and a reload opens the editor cleanly', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
+  // Every page load records its uncaught errors and console errors, so the reload below is checked too.
+  await browser.addInitScript(`(() => {
+    window.__sceneErrors = [];
+    window.addEventListener('error', (event) => window.__sceneErrors.push(String(event.message)));
+    window.addEventListener('unhandledrejection', (event) => window.__sceneErrors.push(String(event.reason)));
+    const consoleError = console.error.bind(console);
+    console.error = (...args) => { window.__sceneErrors.push(args.map(String).join(' ')); consoleError(...args); };
+  })()`);
 
   await app.open('/');
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
@@ -131,14 +139,21 @@ test('scene-editor tabs use replaceState and survive reload', { session: 'custom
   await expect(browser).toHaveURL('/scene-editor');
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
 
-  const historyLenBeforeTab = await browser.evaluate(() => window.history.length);
-  await main.getByRole('tab', 'من الكتالوج').tap();
-  await expect(main.getByRole('tab', 'من الكتالوج')).toHaveAttribute('aria-selected', 'true');
-  expect(await browser.evaluate(() => window.location.search)).toBe('?tab=catalog');
-  expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeTab);
+  // A′ (#255): the page has no source tabs, so the chosen photo is page state, not URL state.
+  // Picking a catalog product writes nothing to the URL and adds no history entry.
+  const historyLenBeforeSource = await browser.evaluate(() => window.history.length);
+  await main.getByRole('button', 'اختيار من الكتالوج').tap();
+  await screen.getByRole('dialog', 'اختر منتجاً من الكتالوج').getByRole('option', PRODUCT_NAME).tap();
+  await expect(main.getByRole('img', PRODUCT_NAME)).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => window.location.pathname + window.location.search)).toBe('/scene-editor');
+  expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeSource);
 
+  // A reload keeps the route and opens the editor without errors.
   await browser.reload();
-  await expect(main.getByRole('tab', 'من الكتالوج')).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => window.location.pathname + window.location.search)).toBe('/scene-editor');
+  await expect(main.getByRole('button', 'اختيار من الكتالوج')).toBeEnabled();
+  expect(await browser.evaluate(() => window.__sceneErrors)).toEqual([]);
 
   await browser.back();
   await expect(browser).toHaveURL('/');

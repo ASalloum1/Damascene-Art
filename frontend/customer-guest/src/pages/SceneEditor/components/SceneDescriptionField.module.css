@@ -1,0 +1,98 @@
+/* #252 A′ (round 7): the well, the textarea and the gold button come from the
+   assistant's composer (components/chatbot/ChatbotComposer.module.css, imported by the JSX).
+   This file keeps only what the scene editor adds: the label, the status line, the 8-line
+   growth and the generate button's waiting and generating faces. */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-navy-light);
+}
+
+/* The composer caps its text at 160px (5 lines); the scene description grows to 8 (JS). */
+.wrap .input {
+  min-width: 0;
+  max-height: none;
+}
+
+/* The well shows focus (:focus-within); the text inside draws no second ring, also against
+   the smart surface's own :focus-visible rule (styles/smartSurface.css). */
+.wrap .input:focus,
+.wrap .input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Waiting: the seconds left, gold on the well, fully legible (not the composer's half-opacity). */
+.generate.generateWaiting:disabled {
+  opacity: 1;
+  border-color: var(--color-gold);
+  background: transparent;
+  color: var(--color-gold-dark);
+}
+
+/* Generating: the gold button with a turning spinner. */
+.generate.generateBusy:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.seconds {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 18px;
+  font-size: var(--font-size-xs);
+  color: var(--color-stone);
+}
+
+.status:empty {
+  display: none;
+}
+
+.statusBusy {
+  color: var(--color-gold-dark);
+  font-weight: var(--font-weight-semibold);
+}
+
+.counter {
+  margin-inline-start: auto;
+}
+
+.counterWarn {
+  color: var(--color-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation-duration: 2400ms;
+  }
+
+  .generate {
+    transition: none;
+  }
+}

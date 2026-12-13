@@ -5,6 +5,7 @@
 // Currently exposes a single endpoint — `replyToReview` — used by the
 // Reply-by-Email modal in ReviewsManagement.jsx.
 
+import { createApiError } from '../../../shared/apiErrorMessages.mjs';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 export class ApiError extends Error {
@@ -44,15 +45,21 @@ async function request(path, opts = {}) {
     ...(opts.headers || {}),
   };
   const init = { ...opts, headers };
-  const response = await staffSession.request(path, init);
+  let response;
+  try {
+    response = await staffSession.request(path, init);
+  } catch (error) {
+    if (error?.name === 'AbortError' || opts.signal?.aborted) throw error;
+    const failure = createApiError(0, null, {}, ApiError);
+    failure.cause = error;
+    throw failure;
+  }
 
   const body = await parseBody(response);
 
   if (!response.ok) {
-    const message =
-      (body && typeof body === 'object' && body.message) ||
-      `Request failed with status ${response.status}`;
-    throw new ApiError(message, response.status, body);
+    // The page's copy (#243); the server's text stays on `serverMessage`.
+    throw createApiError(response.status, body, {}, ApiError);
   }
 
   return body;

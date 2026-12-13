@@ -350,6 +350,16 @@
     "translate": true
   },
   {
+    "action": "App\\Http\\Controllers\\customers\\CartController@removeCoupon",
+    "service": "App\\Services\\customers\\CartService",
+    "method": "removeCoupon",
+    "verb": "POST",
+    "uri": "api/customers/carts/remove-coupon",
+    "fallback": "Unable to remove coupon right now.",
+    "label": "Cart coupon removal failed.",
+    "translate": false
+  },
+  {
     "action": "App\\Http\\Controllers\\customers\\CartController@indexRateFeedbacks",
     "service": "App\\Services\\customers\\CartService",
     "method": "customerRateFeedbacks",

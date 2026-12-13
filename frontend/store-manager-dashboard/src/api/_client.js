@@ -8,7 +8,14 @@
 //     query: { from, to },
 //     signal,
 //   });
+//
+// A failure throws ApiError with `status` (0 when the server was not reached)
+// and the parsed `body`. Its `message` is the page's own copy from
+// `apiErrorMessages.mjs` (#243), never the server's text, which stays on
+// `serverMessage` for logs; pass `errorMessages` (`byStatus`, `byField`,
+// `byCode`, `fallback`) to name a call's own copy.
 
+import { createApiError } from '../../../shared/apiErrorMessages.mjs';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 export class ApiError extends Error {
@@ -62,10 +69,11 @@ async function parseBody(response) {
  *   body?: any,
  *   headers?: Record<string, string>,
  *   signal?: AbortSignal,
+ *   errorMessages?: { byStatus?: Record<number, string>, byField?: Record<string, string>, byCode?: Record<string, string>, fallback?: string },
  * }} [opts]
  */
 export async function apiFetch(path, opts = {}) {
-  const { method = 'GET', query, body, headers = {}, signal } = opts;
+  const { method = 'GET', query, body, headers = {}, signal, errorMessages } = opts;
 
   const finalHeaders = {
     Accept: 'application/json',
@@ -86,14 +94,19 @@ export async function apiFetch(path, opts = {}) {
     }
   }
 
-  const response = await staffSession.request(buildPath(path, query), init);
+  let response;
+  try {
+    response = await staffSession.request(buildPath(path, query), init);
+  } catch (error) {
+    if (error?.name === 'AbortError' || signal?.aborted) throw error;
+    const failure = createApiError(0, null, errorMessages, ApiError);
+    failure.cause = error;
+    throw failure;
+  }
   const parsed = await parseBody(response);
 
   if (!response.ok) {
-    const message =
-      (parsed && typeof parsed === 'object' && parsed.message) ||
-      `Request failed with status ${response.status}`;
-    throw new ApiError(message, response.status, parsed);
+    throw createApiError(response.status, parsed, errorMessages, ApiError);
   }
 
   return unwrap(parsed);

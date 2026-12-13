@@ -20,7 +20,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
 Route::post('customers/register', [CustomerRegisterController::class, 'store'])
-    ->middleware(CustomerRegistrationGate::class);
+    ->middleware([CustomerRegistrationGate::class, 'throttle:customer-register']);
 
 foreach (['customers' => 'customer', 'staff' => 'staff'] as $path => $scope) {
     Route::prefix($path)->middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, BootstrapPortalSession::class.':'.$scope])->group(function () use ($scope): void {

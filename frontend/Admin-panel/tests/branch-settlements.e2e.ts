@@ -43,7 +43,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(settlement).toContainText('فرق قيد التحقق');
   await settlement.getByLabel('المبلغ المستلم للدفعة BS-0001').fill('0');
   await settlement.getByRole('button', 'تأكيد الاستلام').tap();
-  await expect(settlement).toContainText('استلام ٠');
+  await expect(settlement).toContainText('استلام 0');
   await settlement.getByLabel('مبلغ الفرق المحرر للدفعة BS-0001').fill('20');
   await settlement.getByLabel('سبب الحسم الموثق').fill('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
   const failedReleaseResponse = browser.waitForResponse(/\/api\/admin\/branch-settlements\/\d+\/shortfall-release(?:\?|$)/);
@@ -57,7 +57,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await settlement.getByRole('button', 'تحرير المبلغ لدفعة جديدة').tap();
   await expect(settlement).toContainText('حُسم النقص', { timeout: 10_000 });
   await expect(settlement).toContainText('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
-  await expect(main.getByRole('region', 'أرصدة الفروع').getByText('١٢٠ $', { exact: true })).toHaveCount(2);
+  await expect(main.getByRole('region', 'أرصدة الفروع').getByText('120 $', { exact: true })).toHaveCount(2);
   await expectRtlViewport(browser, 1440);
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'admin-branch-settlements-desktop');

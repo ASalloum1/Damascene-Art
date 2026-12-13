@@ -86,6 +86,30 @@ class CartController extends Controller
         }, 'Unable to apply coupon right now.', 'Cart coupon apply failed.', translateHttpExceptions: true);
     }
 
+    public function removeCoupon(Request $request): JsonResponse
+    {
+        return $this->handleRequestFailure(function () use ($request): JsonResponse {
+            /** @var Customer $customer */
+            $customer = $request->user()->customer;
+
+            $cart = $this->cartService->removeCoupon($customer);
+
+            if (! $cart) {
+                return response()->json([
+                    'message' => 'No in progress cart found.',
+                ], 404);
+            }
+
+            return response()->json([
+                'message' => 'Coupon removed successfully.',
+                'data' => [
+                    'cart' => $cart,
+                    'product_carts' => $cart->productCarts,
+                ],
+            ]);
+        }, 'Unable to remove coupon right now.', 'Cart coupon removal failed.');
+    }
+
     public function indexRateFeedbacks(Request $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {

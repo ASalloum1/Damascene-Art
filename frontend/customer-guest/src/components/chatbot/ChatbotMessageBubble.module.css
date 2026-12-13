@@ -11,12 +11,26 @@
 }
 
 .rowUser {
-  /* User bubbles trail toward the speaker side. */
-  justify-content: flex-end;
+  /* A column so the not-sent mark sits under the bubble. */
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 .rowAssistant {
   justify-content: flex-start;
+}
+
+/* #252 round 6 (owner): as in WhatsApp, the customer on the right and the assistant on the left
+   in Arabic and English alike. Physical auto margins place each bubble; the text inside keeps
+   its own direction. */
+.rowUser > * {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.rowAssistant > * {
+  margin-left: 0;
+  margin-right: auto;
 }
 
 @keyframes bubbleEnter {
@@ -43,46 +57,39 @@
   position: relative;
 }
 
-/* ── User: warm gold-tinted "carved gold" tablet ──────────────── */
+/* ── User: a solid gold tablet (#252 round 2: the old cream-to-gold/10
+   gradient read washed out, on navy most of all) ───────────────── */
 .user {
-  background:
-    linear-gradient(
-      180deg,
-      var(--color-cream) 0%,
-      var(--color-gold-bg) 100%
-    );
+  background: var(--color-gold-light);
   color: var(--color-navy-deep);
-  border-color: var(--color-gold-alpha-25);
-  /* Asymmetric: flatten the corner that points at the speaker (bottom-end in LTR/RTL alike). */
+  border-color: var(--color-gold);
+  /* The tail: the flat corner is the bottom right, the customer's side, in both languages. */
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
 }
 
-/* In RTL the speaker is on the right; flip the flattened corner accordingly. */
-[dir='rtl'] .user {
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
-}
-
-/* Dark appearance: the drawer remaps the cream tokens, so user text needs light ink. */
+/* Dark appearance: full gold on the navy drawer, with navy ink. */
 [data-auth-theme='dark'] .user {
-  color: var(--color-ivory);
+  background: var(--color-gold);
+  color: var(--color-navy-deep);
+  border-color: var(--color-gold-light);
 }
 
 @media (prefers-color-scheme: dark) {
   [data-auth-theme='system'] .user {
-    color: var(--color-ivory);
+    background: var(--color-gold);
+    color: var(--color-navy-deep);
+    border-color: var(--color-gold-light);
   }
 }
 
 /* ── Assistant: cool cream/glass tablet ───────────────────────── */
 .assistant {
-  background: var(--color-cream);
+  /* White on the cream drawer; the dark drawer remaps it to navy-mid on navy-deep. */
+  background: var(--color-white);
   color: var(--color-navy);
-  border-color: var(--color-gold-alpha-15);
+  border-color: var(--color-gold-alpha-25);
+  /* The tail: the flat corner is the bottom left, the assistant's side, in both languages. */
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
-}
-
-[dir='rtl'] .assistant {
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
 }
 
 /* ── System (e.g. error notice) ───────────────────────────────── */
@@ -96,10 +103,79 @@
   margin-inline: auto;
 }
 
-/* When the bubble itself is errored (failed user send), tint accordingly. */
-.errored {
+/* #252 round 2: a user message whose reply failed stays in the thread, marked not sent;
+   the failure itself and its retry are a toast. */
+.notSentBubble {
+  border-style: dashed;
   border-color: var(--color-error);
-  box-shadow: 0 0 0 1px var(--color-error-bg);
+}
+
+.notSent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+/* #252 round 3: the not-sent message is the resend button (bubble + hint). */
+.resend {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 78%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The bubble and its hint keep to the customer's (right) side in both languages. */
+.resend > * {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.resend .bubble {
+  display: block;
+  max-width: 100%;
+  transition: box-shadow var(--transition-fast), transform var(--transition-fast), filter var(--transition-fast);
+}
+
+.resend:hover:not(:disabled) .bubble {
+  border-style: solid;
+  box-shadow: 0 0 0 3px var(--color-error-bg), var(--shadow-sm);
+}
+
+.resend:active:not(:disabled) .bubble {
+  transform: scale(0.98);
+  filter: brightness(0.94);
+}
+
+.resend:focus-visible {
+  outline: none;
+}
+
+.resend:focus-visible .bubble {
+  outline: 2px solid var(--color-error);
+  outline-offset: 2px;
+}
+
+.resend:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resend:active:not(:disabled) .bubble {
+    transform: none;
+  }
 }
 
 .content {
@@ -184,53 +260,11 @@
   50.01%, 100% { opacity: 0; }
 }
 
-/* ── Error row (retry button) ─────────────────────────────────── */
-.errorRow {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px dashed var(--color-error);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.errorMsg {
-  color: var(--color-error);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.retryBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 4px 10px;
-  background: var(--color-cream);
-  color: var(--color-error);
-  border: 1px solid var(--color-error);
-  border-radius: var(--radius-full);
-  font-family: var(--font-arabic);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.retryBtn:hover {
-  background: var(--color-error);
-  color: var(--color-cream);
-}
-
-.retryBtn:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-error);
-}
-
 @media (max-width: 767px) {
+  .resend {
+    max-width: 86%;
+  }
+
   .bubble {
     max-width: 86%;
     font-size: var(--font-size-sm);
