@@ -4,6 +4,10 @@
 // disabling a card, which the prototype menu does not show, stay in the row menu so no working action is lost.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, Eye, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
+import ProductEditDialog from '../../../../shared/ProductEditDialog.jsx';
+import { FieldError } from '../../../../shared/ProductIntakeDialog.jsx';
+import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
+import formStyles from '../../../../shared/ProductForm.module.css';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { CatalogControls, CatalogLoadError } from '../../../../shared/CatalogControls.jsx';
@@ -15,7 +19,6 @@ import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import FilterBar from '../../components/ui/FilterBar.jsx';
-import Modal from '../../components/ui/Modal.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   deleteProduct,
@@ -82,7 +85,8 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
     category_id: product.category?.id ? String(product.category.id) : '',
   });
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
+  const { showToast } = useToast();
   const galleryChangedRef = useRef(false);
   const markGalleryChanged = useCallback(() => { galleryChangedRef.current = true; }, []);
   // Photo edits are saved as they happen, so the catalog refreshes its primary photo even without «حفظ».
@@ -90,8 +94,8 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
     if (galleryChangedRef.current) onSaved();
     onClose();
   };
-  const change = (field) => (event) => {
-    const { value } = event.target;
+  const change = (field, value) => {
+    setErrors((current) => ({ ...current, [field]: null }));
     setForm((current) => ({ ...current, [field]: value, ...(field === 'store_id' ? { category_id: '' } : null) }));
   };
   const storeCategories = categories.filter((category) => String(category.store_id) === form.store_id);
@@ -99,7 +103,7 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
   async function save(event) {
     event.preventDefault();
     setBusy(true);
-    setError('');
+    setErrors({});
     try {
       await updateProduct(product.id, {
         name: form.name.trim(),
@@ -112,38 +116,27 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
       onClose();
     } catch (saveError) {
       console.error('EditCardDialog.save: product update failed', { productId: product.id, status: saveError?.status });
-      setError(describeApiError(saveError, english ? 'The card could not be saved.' : 'تعذّر حفظ البطاقة.'));
+      const invalid = productFieldErrors(saveError, english);
+      setErrors(invalid);
+      if (!Object.keys(invalid).length) showToast({ type: 'error', message: describeApiError(saveError, english ? 'The card could not be saved.' : 'تعذّر حفظ البطاقة.') });
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Modal
-      variant="approved-restock"
-      isOpen
-      onClose={busy ? undefined : close}
-      title={`${english ? 'Edit Card' : 'تعديل البطاقة'}: ${product.name}`}
-      closeLabel={english ? 'Close' : 'إغلاق'}
-      dir={english ? 'ltr' : 'rtl'}
-      size="lg"
-      footer={(
-        <div className={styles.modalFooter}>
-          <span>{english ? 'Direct edit saves immediately to the shared product card and its photos.' : 'التعديل المباشر يحدّث بطاقة الصنف المشتركة وصوره فوراً.'}</span>
-          <div><Button type="submit" form="admin-edit-card" icon={Pencil} loading={busy}>{english ? 'Save Changes' : 'حفظ التغييرات'}</Button></div>
-        </div>
+    <ProductEditDialog
+      ui={labelUi} english={english} selected={product} draft={form}
+      change={change} errors={errors} onClose={close} onSubmit={save} busy={busy}
+      metadata={(
+        <>
+          <label className={formStyles.field}>{english ? 'Store' : 'المتجر'}<select value={form.store_id} onChange={(event) => change('store_id', event.target.value)}><option value="">{english ? 'Choose a store' : 'اختر المتجر'}</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select><FieldError message={errors.store_id} /></label>
+          <label className={formStyles.field}>{english ? 'Category' : 'التصنيف'}<select value={form.category_id} onChange={(event) => change('category_id', event.target.value)}><option value="">{english ? 'Choose a category' : 'اختر التصنيف'}</option>{storeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select><FieldError message={errors.category_id} /></label>
+        </>
       )}
     >
-      <form id="admin-edit-card" className={styles.directForm} onSubmit={save}>
-        <div className={styles.wideField}><AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} /></div>
-        <label>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={change('name')} /></label>
-        <label>{english ? 'Price' : 'السعر'}<input required type="number" min="0" step="0.01" value={form.price} onChange={change('price')} /></label>
-        <label className={styles.wideField}>{english ? 'Material and specifications' : 'المادة والمواصفات'}<textarea rows={3} value={form.details} onChange={change('details')} /></label>
-        <label>{english ? 'Store' : 'المتجر'}<select value={form.store_id} onChange={change('store_id')}><option value="">{english ? 'Choose a store' : 'اختر المتجر'}</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>
-        <label>{english ? 'Category' : 'التصنيف'}<select value={form.category_id} onChange={change('category_id')}><option value="">{english ? 'Choose a category' : 'اختر التصنيف'}</option>{storeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-        {error ? <p className={`${styles.error} ${styles.wideField}`} role="alert">{error}</p> : null}
-      </form>
-    </Modal>
+      <AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} />
+    </ProductEditDialog>
   );
 }
 
@@ -191,7 +184,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
     { label: english ? 'View Product' : 'عرض الصنف', icon: Eye, onClick: () => setDetailsId(product.id) },
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => setSingleQrId(product.id) },
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => setAddFor(product) },
-    { label: english ? 'Edit Card' : 'تعديل البطاقة', icon: Pencil, onClick: () => setEditId(product.id) },
+    { label: english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره', icon: Pencil, onClick: () => setEditId(product.id) },
     { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
     {
       label: product.status === 'hidden' ? (english ? 'Enable Card' : 'تفعيل البطاقة') : (english ? 'Disable Card' : 'تعطيل البطاقة'),

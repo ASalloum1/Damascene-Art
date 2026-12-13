@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpDown, Boxes, ClipboardList, ExternalLink, Eye, Package, Pencil, Plus, QrCode, RefreshCw, Search, Store, Truck } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpDown, Boxes, ClipboardList, ExternalLink, Eye, Package, Pencil, Plus, QrCode, RefreshCw, Search, Store, Truck } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { QrBatchDialog, QrSelectionBar, QrSingleDialog } from '../../../shared/ProductQrLabels.jsx';
 import { useLabelQueue } from '../../../shared/useLabelQueue.js';
@@ -34,7 +34,8 @@ import ProductCatalog from './ProductCatalog.jsx';
 import ProductDetailsHost from './ProductDetailsHost.jsx';
 import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
 import '../../../shared/approvedRestockTheme.css';
-import intakeFrame from '../../../shared/productIntake.module.css';
+import ProductEditDialog from '../../../shared/ProductEditDialog.jsx';
+import formStyles from '../../../shared/ProductForm.module.css';
 import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
@@ -91,6 +92,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [form, setForm] = useState(INITIAL_FORM);
   const [gallerySnapshot, setGallerySnapshot] = useState(null);
   const [galleryDraft, setGalleryDraft] = useState(null);
+  const galleryLoad = useRef(null);
+  useEffect(() => () => galleryLoad.current?.abort(), []);
   const [galleryLoading, setGalleryLoading] = useState(false);
   // Online add (direct-add): the approved #98 draft gallery; sent as `images[]` + `primary_index`.
   const [draftImages, setDraftImages] = useState([]);
@@ -139,7 +142,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     { label: english ? 'Print QR Labels' : 'طباعة ملصقات QR', icon: QrCode, disabled: !product.qr_code, onClick: () => openSingleQrModal(product) },
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => openIntake(product) },
     ...(onRequestRefill ? [{ label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => onRequestRefill(product.id) }] : []),
-    { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => openModification(product) },
+    { label: onlineManager ? (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => openModification(product) },
     ...(onTabChange ? [{ label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onTabChange('transfers') }] : []),
   ];
 
@@ -181,6 +184,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
   // Every window opens and closes with an empty gallery state (draft, proposal and its saved base).
   function resetImages() {
+    galleryLoad.current?.abort();
     setGallerySnapshot(null);
     setGalleryDraft(null);
     setDraftImages([]);
@@ -232,17 +236,28 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setModalOpen(true);
     // The online card edit mounts the live gallery itself; branch edit requests load the saved gallery as their proposal base.
     if (onlineManager) return;
-    request('productImages', product.id)
-      .then((result) => setGallerySnapshot({
+    loadProposalGallery(product.id);
+  }
+
+  async function loadProposalGallery(productId) {
+    galleryLoad.current?.abort();
+    const controller = new AbortController();
+    galleryLoad.current = controller;
+    setGalleryLoading(true);
+    try {
+      const result = await request('productImages', productId, controller.signal);
+      if (controller.signal.aborted) return;
+      setGallerySnapshot({
         fingerprint: result.fingerprint,
         images: (result.images ?? []).map((image) => ({ ...image, product_image_id: image.id })),
-      }))
-      .catch((error) => {
-        console.error('ProductsPage.openModification: gallery load failed', { productId: product.id, status: error?.status });
-        setGallerySnapshot(null);
-        setActionError(english ? 'Could not load the current product gallery. Close and reopen the request.' : 'تعذّر تحميل معرض الصنف الحالي. أغلق الطلب ثم افتحه مجددًا.');
-      })
-      .finally(() => setGalleryLoading(false));
+      });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      console.error('ProductsPage.loadProposalGallery: gallery load failed', { productId, status: error?.status });
+      setGallerySnapshot(null);
+    } finally {
+      if (!controller.signal.aborted) setGalleryLoading(false);
+    }
   }
 
   function updateField(field, value) {
@@ -349,7 +364,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         message: error?.message,
       });
       const invalid = productFieldErrors(error, english);
-      if (requestType === 'addition' && Object.keys(invalid).length) {
+      if (Object.keys(invalid).length) {
         setErrors(invalid);
         return;
       }
@@ -368,17 +383,12 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     if (product.qr_code) setSingleQrId(product.id);
   }
 
-  const modalTitle = requestType === 'modification'
-    ? (onlineManager ? (english ? 'Edit product card' : 'تعديل بطاقة الصنف') : (english ? 'Request product card change' : 'طلب تعديل بطاقة الصنف'))
-    : kind === 'new' ? (english ? 'Add New Product' : 'إضافة صنف جديد') : (english ? 'Add Batch to Existing Product' : 'إضافة دفعة لصنف موجود');
-  const intakeNote = requestType === 'modification'
-    ? onlineManager ? (english ? 'Changes apply to the shared card at once.' : 'يُطبّق التعديل على البطاقة المشتركة فوراً.') : (english ? 'The shared product card changes after approval.' : 'تتغير البطاقة المشتركة بعد الاعتماد.')
-    : onlineManager
-      ? (english ? 'Direct addition to the Online store' : 'إضافة مباشرة إلى المتجر الإلكتروني')
-      : (english ? 'Pending review; stock updates after approval' : 'طلب للمراجعة، الرصيد يتغيّر بعد الاعتماد');
-  const intakeSubmit = requestType === 'modification'
-    ? onlineManager ? (english ? 'Save Changes' : 'حفظ التغييرات') : (english ? 'Send change request' : 'إرسال طلب التعديل')
-    : onlineManager ? (english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة') : (english ? 'Submit Add Request' : 'إرسال طلب الإضافة');
+  const intakeNote = onlineManager
+    ? (english ? 'Direct addition to the Online store' : 'إضافة مباشرة إلى المتجر الإلكتروني')
+    : (english ? 'Pending review, stock updates after approval' : 'طلب للمراجعة، الرصيد يتغيّر بعد الاعتماد');
+  const intakeSubmit = onlineManager
+    ? (english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة')
+    : (english ? 'Submit Add Request' : 'إرسال طلب الإضافة');
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
@@ -526,37 +536,41 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             api={sceneMarketingApi} english={english} busy={submitting} />
         </ProductIntakeDialog>
       )}
-      <Modal isOpen={modalOpen && requestType === 'modification'} onClose={closeModal} title={modalTitle} size="lg" variant="approved-restock" theme={preferences.theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} closeOnBackdrop={!submitting} footer={(
-        <div className={styles.modalFooter}>
-          <span>{intakeNote}</span>
-          <div><Button type="submit" form="intake-form" icon={english ? ArrowRight : ArrowLeft} iconPosition="end" loading={submitting}>{intakeSubmit}</Button></div>
-        </div>
-      )}>
-        <form id="intake-form" className={`${styles.form} ${intakeFrame.intakeWindow}`} onSubmit={submitRequest}>
-          {selectedProduct ? <div className={styles.selectedProduct}><ProductImage image={selectedProduct.image} name={selectedProduct.name} className={styles.selectedImage} english={english} /><div><strong>{selectedProduct.name}</strong><p>{selectedProduct.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p><span>{displayCurrency(selectedProduct.price, true) /* 0–9 digits in both languages, as the reference window */}</span></div></div> : null}
-          {kind === 'new' || requestType === 'modification' ? <>
-            {/* #131: the approved #98 gallery replaces #130's temporary photo card in every add and edit window. */}
-            {onlineManager && requestType === 'modification' && selectedProduct ? (
-              <LiveCardGallery
-                key={selectedProduct.id}
-                productId={selectedProduct.id}
-                productName={form.name || selectedProduct.name}
-                imagesApi={productImagesApi}
-                sceneApi={sceneMarketingApi}
-                english={english}
-                notify={showToast}
-              />
-            ) : null}
-            {!onlineManager && requestType === 'modification' ? (galleryLoading ? <p role="status">{english ? 'Loading current gallery…' : 'جارٍ تحميل المعرض الحالي…'}</p> : gallerySnapshot ? <ProposalGalleryEditor key={`product-gallery-${selectedProduct?.id}`} heading={english ? 'Proposed Product Photos' : 'صور المنتج المقترحة'} productName={form.name || selectedProduct?.name} baseFingerprint={gallerySnapshot.fingerprint} baseRevision={0} initialEntries={gallerySnapshot.images} onChange={handleProposalChange} appendImages={sceneHandover} /> : null) : null}
-            {/* The scene section stays under the gallery while it loads (or fails to): it then shows the prototype's waiting-for-a-photo state. */}
-            {!onlineManager && requestType === 'modification' ? <DraftMarketingScene images={branchGalleryImages} onAddScene={addDraftScene} api={sceneMarketingApi} english={english} busy={submitting} /> : null}
-            <label className={styles.field}>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={(event) => updateField('name', event.target.value)} /></label>
-            <label className={styles.field}>{english ? 'Material and details' : 'المادة والمواصفات'}<textarea required maxLength={10000} rows={3} value={form.details} onChange={(event) => updateField('details', event.target.value)} /></label>
-            <label className={styles.field}>{onlineManager && requestType === 'modification' ? (english ? 'Price' : 'السعر') : (english ? 'Suggested price' : 'السعر المقترح')}<input required type="number" min="0" step="0.01" value={form.price} onChange={(event) => updateField('price', event.target.value)} /></label>
-          </> : null}
-          {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
-        </form>
-      </Modal>
+      {modalOpen && requestType === 'modification' && selectedProduct && (
+        <ProductEditDialog
+          ui={labelUi} english={english} theme={preferences.theme} branch={!onlineManager}
+          selected={selectedProduct} imageSrc={resolveImageUrl(selectedProduct.image) || ''}
+          draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest}
+          busy={submitting} disabled={!onlineManager && !gallerySnapshot}
+          includesScene={Boolean(gallerySceneDraftId(proposalImages))}
+        >
+          {onlineManager ? (
+            <LiveCardGallery
+              key={selectedProduct.id} productId={selectedProduct.id} productName={form.name || selectedProduct.name}
+              imagesApi={productImagesApi} sceneApi={sceneMarketingApi} english={english} notify={showToast}
+            />
+          ) : (
+            <>
+              {galleryLoading ? (
+                <p role="status">{english ? 'Loading current gallery…' : 'جارٍ تحميل المعرض الحالي…'}</p>
+              ) : gallerySnapshot ? (
+                <ProposalGalleryEditor
+                  key={selectedProduct.id} heading={english ? 'Proposed Product Photos' : 'صور المنتج المقترحة'}
+                  productName={form.name || selectedProduct.name} baseFingerprint={gallerySnapshot.fingerprint}
+                  baseRevision={0} initialEntries={gallerySnapshot.images} onChange={handleProposalChange} appendImages={sceneHandover}
+                />
+              ) : (
+                <div role="alert" className={formStyles.retry}>
+                  {english ? 'Could not load the current product gallery.' : 'تعذّر تحميل معرض الصنف الحالي.'}
+                  <Button size="sm" variant="outline" onClick={() => loadProposalGallery(selectedProduct.id)}>{english ? 'Retry' : 'إعادة المحاولة'}</Button>
+                </div>
+              )}
+              <DraftMarketingScene images={branchGalleryImages} onAddScene={addDraftScene}
+                api={sceneMarketingApi} english={english} busy={submitting} />
+            </>
+          )}
+        </ProductEditDialog>
+      )}
       {singleQrProduct ? <QrSingleDialog ui={labelUi} theme={preferences.theme} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen ? <QrBatchDialog ui={labelUi} theme={preferences.theme} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
     </div>
