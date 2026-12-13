@@ -159,5 +159,7 @@ test('«أخرى» under «ملاحظات على الطلب» asks for a note, w
   ]);
   expect(response.status).toBe(201);
   const sent = (await response.json()).data.special_order;
-  expect(sent).toMatchObject({ type: 'wholesale', customizations: ['other'], notes: note });
+  expect(sent).toMatchObject({ type: 'wholesale', customizations: ['other'] });
+  // The HTML Standard's multipart/form-data encoding sends a text box's line breaks as CRLF.
+  expect(sent.notes.replace(/\r\n/g, '\n')).toBe(note);
 });
