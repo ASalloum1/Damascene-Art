@@ -1,6 +1,7 @@
 import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+import { toast } from './support/toast.ts';
 import { chooseCustomOrder, fillOtherLineAndContinue, next } from './support/customOrderForm.ts';
 
 // Real-size photos are up to 10 MB each; remove them when each test ends.
@@ -57,16 +58,20 @@ const PHOTO_ERROR = 'لم تُقبل الصورة المرجعية: يجب أن 
 
 // The custom order with a photo at the size limit is in custom-order.e2e.ts (#258).
 
+// ADR 0034 (owner, 13 Dec 2026): the refusal is a Toast that only informs; the review step keeps no
+// alert box, and «تعديل» beside «الميزانية والصورة» is the way to change the photo.
 test('a custom order explains a reference photo the server rejects', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = await sendRejectedCustomOrder({ app, browser, screen });
-  await expect(main.getByRole('alert')).toHaveText(PHOTO_ERROR);
+  await expect(toast(screen, PHOTO_ERROR)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('alert')).toHaveCount(0);
+  await expect(main.getByText(PHOTO_ERROR)).toHaveCount(0);
   await expect(main.getByRole('heading', 'أُرسل طلبك المخصص')).toHaveCount(0);
 });
 
 // ADR 0027: a judgment a locator cannot state. CI has no model, so it runs with --exclude-tag live-model.
 test('a custom order rejection tells the customer what to fix', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
   const main = await sendRejectedCustomOrder({ app, browser, screen });
-  await expect(main.getByText(PHOTO_ERROR)).toBeVisible();
+  await expect(toast(screen, PHOTO_ERROR)).toBeVisible({ timeout: 10_000 });
   await agent.assert('The custom order form tells the customer that their reference photo was not accepted.', { timeout: 120_000 });
 });
 

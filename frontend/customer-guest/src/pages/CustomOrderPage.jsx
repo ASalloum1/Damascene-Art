@@ -278,9 +278,9 @@ export function CustomOrderPage({ onNavigate }) {
 
   // A send that failed is an operation error: a Toast that only informs (ADR 0034). The form keeps
   // its values, and «إرسال الطلب» sends again. The browser's or server's own text never shows.
-  const sendFailed = () => {
+  const sendFailed = (message = t.sendError) => {
     setSend({ status: 'idle', sent: null, error: null });
-    showToast({ message: t.sendError, type: 'error', dismissLabel: t.closeNotice, lang: english ? 'en' : 'ar' });
+    showToast({ message, type: 'error', dismissLabel: t.closeNotice, lang: english ? 'en' : 'ar' });
   };
 
   const sendRequest = async () => {
@@ -298,11 +298,14 @@ export function CustomOrderPage({ onNavigate }) {
           status: response.status,
           fields: Object.keys(payload?.errors ?? {}),
         });
-        // The server's message is never shown: a refused photo gets its own copy, anything else the send error.
+        // The server's message is never shown. A refused photo is a Toast with its own copy (owner,
+        // 13 Dec 2026): «تعديل» beside «الميزانية والصورة» changes it. Other refused fields keep the
+        // review's alert; anything else is the send error.
         const photoRefused = response.status === 422 && Boolean(payload?.errors?.photo);
-        const invalid = response.status === 422 && !photoRefused;
-        if (photoRefused || invalid) {
-          setSend({ status: 'invalid', sent: null, error: photoRefused ? t.photoError : t.reviewFields });
+        if (photoRefused) {
+          sendFailed(t.photoError);
+        } else if (response.status === 422) {
+          setSend({ status: 'invalid', sent: null, error: t.reviewFields });
         } else {
           sendFailed();
         }
