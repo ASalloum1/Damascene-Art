@@ -184,3 +184,138 @@ During implementation run lint and build only. No integration or final QA until 
 2. **Decided.** Both successful PDF downloads close their window. A failed export stays open. Reopen for a different format.
 
 No open design questions. The #157 runner reserved test updates, red-first demonstrations, captures and serve instructions for unit 10.
+
+## Final QA (unit 10)
+
+The child agent ran the suites and captures. It stopped on an out-of-credits error before writing this section, so the #157 runner wrote it from the run reports on disk: the Admin reports in `frontend/Admin-panel/.e2e/runs/hub-*`, the Store reports in `frontend/store-manager-dashboard/.e2e/runs/hub-*`, and the slot logs under `~/.cache/damascene-art/spec157/tmp/products-hub/`.
+
+Each E2E command ran from its app through `~/.local/share/damascene-art/e2e-slot.sh timeout 45m`, with `--exclude-tag live-model`, `--retries 0` and a fresh `E2E_DATABASE_PATH`. Every report shows **0 model tokens and 0 model calls**, and no paid generation ran.
+
+The backend is unchanged: `git diff --name-only 4c919766..HEAD -- backend/` is empty at `2c967c0c`, so PHPUnit was not needed.
+
+### Test commits
+
+| Commit | Assertions updated for the port |
+| --- | --- |
+| `d93e3431` | Store `online-sources`: numbered source priority, reordered with the keyboard and the pointer, and the saved order after reload |
+| `ae6126a6` | Store `products` and both `catalog-conformance` suites, plus Admin `admin` and `qr-labels-offline`: no QR sample on new products, the `qr_enabled` payload, label copy defaults and the 1,000 cap, and the dialog closing after a successful download. The Q62 cut-line checks now print one copy, so they inspect a single sticker. |
+| `3cff8b9d` | Gallery, `gallery-window-states` and `real-size-uploads`: the approved edit titles and fields («تعديل المنتج وصوره», «طلب تعديل») |
+| `864aa517` | Admin `product-requests`: the direct warehouse add checks the «تفعيل QR» toggle instead of the retired sample image |
+| `2c967c0c` | Admin `qr-labels-offline`: selects only QR-enabled rows. The ported catalog disables the QR select button on rows without QR. |
+
+### Red-first evidence
+
+Each changed assertion was run against the code before the port, with the new assertions in a scratch file `tests/zz-hub-red.e2e.ts` and the guarded code restored to its pre-port form. The failures:
+
+| Run | Assertion | Failure shown |
+| --- | --- | --- |
+| Store `hub-red1` | Single label copies start at stock; the dialog closes after download | `{stock:1, increment:2, open:1}` instead of `{stock:3, increment:4, open:0}` |
+| Store `hub-red1` | Batch labels start at 2 per product, the queue persists, the dialog closes | `{start:1, next:2, openCount:1, retained:2, total:0}` instead of `{start:2, next:3, openCount:0, retained:3, total:1}` |
+| Store `hub-red1` | No QR sample and no separate batch QR section | `{sample:1, img:1, section:2}` instead of `{sample:0, img:0, section:0}` |
+| Store `hub-red1`, `hub-red2` | The «تفعيل QR» toggle reaches the multipart request both ways | `["0","1"]` instead of `["1","0"]` |
+| Store `hub-red1` | Priority numbers, keyboard and drag order, persistence | the badges read `0↑↓` (the old arrow buttons) instead of the numbered priority |
+| Store `hub-red1` | Approved edit names and save action | `{menu:0, title:0, save:0}` instead of `{menu:1, title:1, save:1}` |
+| Store `hub-red3` | Single labels use 2 copies without positive stock, and the cap is 1,000 | `[1,1,200,false]` instead of `[2,2,1000,true]` |
+| Store `hub-red3` | Batch labels carry the real QR | `[0,0]` instead of `[1,1]` |
+| Admin `hub-ared` | The direct warehouse add has no sample and sends the toggle | `{images:1, placeholders:1, enabled:"1"}` instead of `{images:0, placeholders:0, enabled:"0"}` |
+
+Two scratch cases failed for harness reasons, not on an assertion: a dynamic-import error in `hub-red1` («red missing, zero, capping») and an undefined `route.fulfill` body in `hub-red2`. They do not count as red evidence. Their assertions were rerun in `hub-red3`, which shows real failures (rows 7 and 8 above). The scratch file was removed from `tests/` before committing.
+
+The green runs on the same assertions passed:
+
+| Run | Result |
+| --- | --- |
+| Admin `hub-agreen` | 3/0 |
+| Admin `hub-ao` | 4/0 |
+| Admin `hub-aa2` | 4/0 |
+| Store `hub-sa3` | `add-window-scenes` 4, `gallery-window-states` 4, `online-sources` 2, `product-gallery` 4, `products` 5, `real-size-uploads` 4, all 0 failed |
+
+### Failures fixed during QA
+
+None of these needed a product-code change. Each failing test still expected the pre-port design, and each fix updates the test to the ported design.
+
+| Run (commit) | Result | First failure | Fix |
+| --- | --- | --- | --- |
+| Admin affected `hub-aa1` (`d2f8fd60` plus test edits) | 29/1 | `catalog-conformance` English label windows: the Q62 cut-line check counted 52 dashed edges instead of 4, because the label dialog now starts at the product's stock, so the sheet held many stickers | `ae6126a6` prints one copy for that check (`hub-aa2` 4/0) |
+| Store affected `hub-sa1`, `hub-sa2` | 1/1 each | `online-sources`: first the old priority text, then the old edit field label | `d93e3431`, `3cff8b9d` (`hub-sa3` green) |
+| Admin full `hub-admin-full` (`3cff8b9d`) | 104/1 | `product-requests` direct warehouse add: no node for the retired «مثال رمز QR للملصق» sample image | `864aa517` |
+| Admin full `hub-admin-final` (`864aa517`) | 104/1 | `qr-labels-offline`: the first row's «تحديد ملصق QR» button is disabled for a product without QR | `2c967c0c` |
+
+### Final results at `2c967c0c`
+
+| Check | Result |
+| --- | --- |
+| Admin full suite (`hub-admin3`) | **105/105 passed**, 0 failed, 1 live-model test excluded |
+| Store isolated runner `npm run test:e2e:ci` (`hub-store-full`) | **137/137 passed in 38 isolated groups**, setups included, 0 failed |
+| Digit guard `node --test frontend/tests/western-digits.test.mjs` | 5/5 passed |
+| `npm run verify:zxing-patch` (store-manager-dashboard) | exit 0 |
+| Lint and build (Admin, Store, shared) | passed at `d2f8fd60`. The test-only commits after it changed no app code. |
+
+### Comparison pairs
+
+Six pairs, reference on the left and app on the right, Arabic light at 1440×900. The pairs were captured by [capture-admin.e2e.ts](products-hub/capture-admin.e2e.ts) at `2c967c0c` (`hub-capture1`, 3/0) and composed with [compose.py](products-hub/compose.py). Each file was checked only for rendering (2896×928, both sides nonblank). **The visual verdict is the owner's.**
+
+| Pair | Reference | App state (Admin) |
+| --- | --- | --- |
+| [01 catalog priority](products-hub/comparison/01-catalog-priority.jpg) | R-IMG `e13c4f18`, role `stores` | Catalog with the drag handles and numbered priority in «ظهور منتجات المتاجر أونلاين» |
+| [02 batch labels](products-hub/comparison/02-batch-labels.jpg) | R-RS `24c50983`, role `stores` | Batch label window after selecting two QR rows |
+| [03 existing batch](products-hub/comparison/03-existing-batch.jpg) | R-IMG `e13c4f18` | «إضافة دفعة» with no QR section and the larger product block |
+| [04 new product](products-hub/comparison/04-new-product.jpg) | R-IMG `e13c4f18` | New product window with no QR sample; the «تفعيل QR» toggle kept |
+| [05 gallery](products-hub/comparison/05-gallery.jpg) | R-IMG `e13c4f18` | Edit window gallery |
+| [06 request row](products-hub/comparison/06-request-row.jpg) | Before: `44252af6`, from an archived tree whose queue stylesheet matches that commit | After: `952c5284` and later. Same two request cards (long store name, two-line title) in one row |
+
+**Unverified.** Everything outside these six cells, including:
+- branch and online roles in every hub window;
+- English, dark mode and the 390 px phone layout;
+- the single-product label window and the R-QR sheet as printed;
+- decoding the PDF output, and physical printing;
+- the edit-request flow, and the details and lightbox navigation;
+- real scene generation;
+- the «طلباتي» side of the #163 fix.
+
+**Coverage gap:** two additions have neither an E2E assertion nor a capture. They are the Admin row menu «تعطيل/تفعيل البطاقة» and the new «طباعة ملصقات QR» entry in Admin inventory details. Both stay unverified.
+
+### How to serve for the owner's comparison
+
+The coordinator serves both sides on loopback. Don't use the fixed-port development gateway.
+
+**References.** All three use `frontend/store-manager-dashboard` from their pinned commits, with no sign-in. Define the function, then run one reference per terminal:
+
+```bash
+serveHubReference() (
+  set -e -o pipefail
+  tmp="$HOME/.cache/damascene-art/spec157/tmp/products-hub"
+  mkdir -p "$tmp"
+  dir=$(mktemp -d "$tmp/ref-XXXXXX")
+  git archive "$1" frontend/store-manager-dashboard | tar -x -C "$dir"
+  cd "$dir/frontend/store-manager-dashboard"
+  npm ci --ignore-scripts
+  exec node node_modules/vite/bin/vite.js --configLoader runner --host 127.0.0.1 --port "$2" --strictPort
+)
+```
+
+| Reference | Command | Open |
+| --- | --- | --- |
+| R-IMG | `serveHubReference e13c4f18 47170` | `http://127.0.0.1:47170/?prototype=product-management&section=products` (choose the role in «الدور الحالي»). New product with gallery: `/?prototype=product-multi-images` |
+| R-RS | `serveHubReference 24c50983 47171` | `http://127.0.0.1:47171/?prototype=product-management&section=products`. Select two QR icons, then «مراجعة وطباعة». Request review is in the same hub. |
+| R-QR | `serveHubReference fc183b12 47172` | `http://127.0.0.1:47172/?prototype=product-management&section=products`. Print or download from a label dialog to see the sheet. |
+
+**Built hub.** Use `feat/157-products-hub-port` at the commit that adds this section (worktree `/home/asalloum1/worktrees/Damascene-Art/t3-7e5fbd2e-0028e9af446e918a`, with dependencies already installed). Choose another free port if 47174 is in use.
+
+```bash
+cd frontend/store-manager-dashboard
+tmp="$HOME/.cache/damascene-art/spec157/tmp/products-hub"
+mkdir -p "$tmp"
+dir=$(mktemp -d "$tmp/owner-XXXXXX")
+PORT=47174 E2E_DATABASE_PATH="$dir/owner.sqlite" \
+  ~/.local/share/damascene-art/e2e-slot.sh timeout 45m node scripts/e2e-stack.js
+```
+
+Open `http://127.0.0.1:47174/staff/login` and use a separate browser profile per role. The seeded accounts are Admin (`admin@example.com`) and branch manager Store Manager One (`manager1@example.com`) from `backend/database/seeders/UserRoleSeeder.php`, and the online manager (`online.manager@example.com`) from `backend/database/seeders/E2EOnlineManagerSeeder.php`. Passwords are in those seeders; they are not reproduced here.
+
+| Screen | Route and role |
+| --- | --- |
+| Catalog, details, source priority, labels | Admin `/admin/products?tab=catalog`. Branch or online `/store/products?tab=catalog`. |
+| New product, «إضافة دفعة», edit and gallery | The catalog header «إضافة منتج», or the row menu and details actions, in each role |
+| Admin inventory «طباعة ملصقات QR» | Admin warehouse inventory, then a product's details |
+| Request review (#163 card fix) | Admin `/admin/products?tab=requests`. Branch or online «طلباتي» from the products hub. |
