@@ -11,7 +11,10 @@ import type { App, Screen } from 'e2e';
 // their image paths rather than counting the strip from zero.
 
 const REFERENCE_IMAGE = 'tests/fixtures/reference.png';
-const RESTORE = 'استعادة هذه النتيجة';
+// A′ (#255): each ledger entry is a button named after its prompt, and the scene on show is
+// marked «معروض الآن» (aria-pressed).
+const RESTORE = /^إعادة فتح المشهد: /;
+const LEDGER_ENTRY = 'section[aria-label="سجل التوليدات"] li button';
 
 type Generation = { id: number; path: string; prompt: string };
 type SavedEdit = { id: number; image_url: string; prompt: string };
@@ -26,8 +29,11 @@ function imagePaths(browser: Browser, selector: string) {
   ), selector);
 }
 
-/** The strip's thumbnails, in order, as same-origin paths. */
-const stripImagePaths = (browser: Browser) => imagePaths(browser, `button[aria-label="${RESTORE}"] img`);
+/** The ledger's pictures, in order, as same-origin paths. */
+const stripImagePaths = (browser: Browser) => imagePaths(browser, `${LEDGER_ENTRY} img`);
+
+/** The ledger entry marked as on show, as its picture's path, or null. */
+const currentEntryPath = async (browser: Browser) => (await imagePaths(browser, `${LEDGER_ENTRY}[aria-pressed="true"] img`))[0] ?? null;
 
 const resultImagePath = async (browser: Browser) => (await imagePaths(browser, 'img[alt="المشهد المُولَّد"]'))[0] ?? null;
 
@@ -112,6 +118,8 @@ test('a scene that finishes after the customer left the editor shows in my previ
 
   await main.getByRole('button', RESTORE).first().tap();
   await expect.poll(() => resultImagePath(browser)).toBe(new URL(saved!.image_url).pathname);
+  await expect.poll(() => currentEntryPath(browser)).toBe(new URL(saved!.image_url).pathname);
+  await expect(region.getByText('معروض الآن')).toBeVisible();
 });
 
 test('my previous generations keep the last 3 after a reload, and a fourth pushes out the oldest', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -148,6 +156,7 @@ test('a previous generation chosen after a reload continues to a custom order an
     .toEqual([newer.path, older.path]);
   await main.getByRole('button', RESTORE).nth(1).tap();
   await expect.poll(() => resultImagePath(browser)).toBe(older.path);
+  await expect.poll(() => currentEntryPath(browser)).toBe(older.path);
 
   // The keepalive mark outlives the page change, so the backend answer is read through the route.
   const marks: { path: string; status: number; body: unknown }[] = [];
@@ -157,7 +166,7 @@ test('a previous generation chosen after a reload continues to a custom order an
     marks.push({ path: new URL(route.request.url).pathname, status: response.status, body });
     await route.fulfill({ status: response.status, json: body });
   });
-  await main.getByRole('button', 'استخدم للطلب الخاص').tap();
+  await main.getByRole('button', 'استخدم في طلب مخصص').tap();
   await expect.poll(() => marks.length).toBe(1);
   expect(marks[0]).toEqual({
     path: `/api/customers/scene/customer-edit/${older.id}/used-in-order`,
