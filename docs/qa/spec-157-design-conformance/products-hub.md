@@ -347,9 +347,9 @@ R-RS uses a 48 px outer frame with a 1 px border. Its sample has a one-module ma
 
 | Spot | Visible choice | Source |
 | --- | --- | --- |
-| Catalog table | `DA-001` | R-IMG line 681 and R-RS line 543 showed both. Owner's one-code rule, universal row identifier. |
+| Catalog table row | `DA-001` only | **owner override of R-IMG** line 681. R-RS line 543 also showed both codes. |
 | Catalog grid | No code next to the name. Keep the QR selection control. | R-IMG grid at line 957 |
-| Product details, including the shared inventory dialog | `DA-001` under the photo | R-IMG line 1287 and R-RS line 1100 showed both. Keep the universal product identifier outside printing. |
+| Product details header, including the shared inventory dialog | `DA-001` only under the photo | **owner override of R-IMG** line 1287. R-RS line 1100 also showed both codes. |
 | New product | No code before creation. Keep the toggle. | #161 owner exception, accepted pair 04 |
 | Existing batch and the shared selected-product summary in edit | `QR-DA-001` beside the actual symbol. Fall back to `DA-001` beside the price when QR is disabled. | R-IMG `ProductIntakeDialogPrototype.jsx` lines 115 and 250, #161 summary override and owner's QR-context rule |
 | Single label dialog | `QR-DA-001` | R-IMG line 1126, R-RS line 983 |
