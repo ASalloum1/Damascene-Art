@@ -49,7 +49,8 @@
   height: 2px;
   background-color: currentColor;
   opacity: 0.2;
-  animation: progressShrink 4s linear forwards;
+  /* The toast's own display time (set per toast in Toast.jsx); 4 s is the default. */
+  animation: progressShrink var(--toast-duration, 4s) linear forwards;
 }
 
 @keyframes progressShrink {

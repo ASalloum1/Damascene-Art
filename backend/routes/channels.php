@@ -53,3 +53,22 @@ Broadcast::channel('customer-support-inbox.{channelKey}', function (User $user, 
 
     return app(BroadcastChannelGrantService::class)->matchesCurrentRequest(request(), $user, 'customer', $channelKey);
 });
+
+Broadcast::channel('fulfillment-messages.{channelKey}', function (User $user, string $channelKey): bool {
+    $grants = app(BroadcastChannelGrantService::class);
+    if (! $grants->matchesCurrentRequest(request(), $user, 'staff', $channelKey)) {
+        return false;
+    }
+
+    return $grants->canReceiveFulfillmentMessages($user);
+});
+
+// 16.19: fulfillment status changes, announced by order id to the same staff as task messages.
+Broadcast::channel('fulfillment-status.{channelKey}', function (User $user, string $channelKey): bool {
+    $grants = app(BroadcastChannelGrantService::class);
+    if (! $grants->matchesCurrentRequest(request(), $user, 'staff', $channelKey)) {
+        return false;
+    }
+
+    return $grants->canReceiveFulfillmentMessages($user);
+});

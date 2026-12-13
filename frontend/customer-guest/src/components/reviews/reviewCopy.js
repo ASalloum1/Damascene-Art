@@ -1,5 +1,6 @@
 // Shared copy and formatting for the review surfaces (product reviews, store rating,
 // my reviews). Customer-facing copy: no em dashes.
+import { AR_LOCALE } from '../../utils/locale.js';
 
 export const DISCLOSURE = {
   // Verbatim owner wording (decision on #96).
@@ -38,7 +39,7 @@ export function pick(english, pair) {
 }
 
 export function formatNumber(english, value, options) {
-  return new Intl.NumberFormat(english ? 'en' : 'ar-EG', options).format(value);
+  return new Intl.NumberFormat(english ? 'en' : AR_LOCALE, options).format(value);
 }
 
 export function formatAverage(english, value) {
@@ -49,7 +50,7 @@ export function formatDate(english, iso) {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-EG', {
+  return new Intl.DateTimeFormat(english ? 'en-GB' : AR_LOCALE, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -68,7 +69,7 @@ export function reviewCountLabel(english, count) {
 export function starsLabel(english, rating) {
   return english
     ? `${formatNumber(true, rating, { maximumFractionDigits: 1 })} out of 5 stars`
-    : `${formatNumber(false, rating, { maximumFractionDigits: 1 })} من ٥ نجوم`;
+    : `${formatNumber(false, rating, { maximumFractionDigits: 1 })} من 5 نجوم`;
 }
 
 export const COPY = {
@@ -108,7 +109,7 @@ export const COPY = {
   emptyTitle: { ar: 'لا تقييمات لهذا المنتج بعد', en: 'No reviews for this product yet' },
   emptyBody: { ar: 'أول تقييم يكتبه زبون استلم هذا المنتج.', en: 'The first review will come from a customer who received this product.' },
   noRatingsYet: { ar: 'لم تُقيَّم بعد', en: 'Not rated yet' },
-  outOfFive: { ar: 'من ٥', en: 'out of 5' },
+  outOfFive: { ar: 'من 5', en: 'out of 5' },
   allStars: { ar: 'الكل', en: 'All' },
   starsN: { ar: '{n} نجوم', en: '{n} stars' },
   starOne: { ar: 'نجمة واحدة', en: '1 star' },

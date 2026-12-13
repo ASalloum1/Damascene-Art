@@ -28,7 +28,7 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   const coastInvoice = main.getByRole('button', /E2E Cedar Supplier.*Damascene Art Coast/);
   await expect(downtownInvoice).toBeVisible();
   await expect(coastInvoice).toBeVisible();
-  await expect(main.getByText('١,٢٠٠,٠٠٠ $', { exact: true })).toBeVisible();
+  await expect(main.getByText('1,200,000 $', { exact: true })).toBeVisible();
   await expectRtlViewport(browser, 1440);
   await app.screenshot('admin-expenses-vendors-desktop');
 
@@ -81,9 +81,9 @@ test('an admin reviews and corrects expenses and vendor ledgers across stores', 
   await main.getByRole('tab', 'حركة الخزينة').tap();
   const paymentMovement = main.getByRole('row').filter({ hasText: 'F-000001' });
   const expenseMovement = main.getByRole('row').filter({ hasText: 'E2E packing corrected' });
-  await expect(paymentMovement.getByText('٢٥٠,٠٠٠ $', { exact: true })).toBeVisible();
-  await expect(expenseMovement.getByText('٨٠,٠٠٠ $', { exact: true })).toBeVisible();
-  await expect(main.getByText(/١ حركة فقط لكل قيد/)).toBeVisible();
+  await expect(paymentMovement.getByText('250,000 $', { exact: true })).toBeVisible();
+  await expect(expenseMovement.getByText('80,000 $', { exact: true })).toBeVisible();
+  await expect(main.getByText(/1 حركة فقط لكل قيد/)).toBeVisible();
 
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);

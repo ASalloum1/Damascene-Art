@@ -6,7 +6,7 @@ import styles from './PhonePairing.module.css';
 import './EmployeePhoneScannerPage.css';
 import { usePairingTheme } from './usePairingTheme.js';
 import { playScanTone } from '../utils/scanSound.js';
-import { createScanPresentation } from '../utils/scanPresentation.js';
+import { createScanPresentation, isStoreLabel, notStoreLabelMessage } from '../utils/scanPresentation.js';
 import { getCameraSource, openScannerCamera, rememberSuccessfulCamera } from '../utils/scannerCamera.js';
 
 const TOKEN_KEY = 'damascene-phone-scanner-token';
@@ -43,7 +43,9 @@ export default function EmployeePhoneScannerPage() {
   const [visible, setVisible] = useState(!document.hidden);
   const [sound, setSound] = useState(true);
   const [confirm, setConfirm] = useState(false);
-  const [feedback, setFeedback] = useState(null);
+  const [scanFeedback, setFeedback] = useState(null);
+  // Set while heartbeats fail and cleared by the next one that succeeds; shown instead of scan feedback.
+  const [pairingError, setPairingError] = useState('');
   const [stockAlert, setStockAlert] = useState('');
   const [cameraError, setCameraError] = useState('');
   const videoRef = useRef(null);
@@ -92,9 +94,15 @@ export default function EmployeePhoneScannerPage() {
     if (!token) return;
     const refresh = () => {
       if (document.hidden) return;
-      phoneRequest('phone/heartbeat', token, { method: 'POST' }).then(setDevice).catch((error) => {
-      if (error.status === 401) { localStorage.removeItem(TOKEN_KEY); setToken(null); }
-      setFeedback(note('error', english ? 'Phone pairing is unavailable.' : 'الربط غير متاح حالياً.'));
+      phoneRequest('phone/heartbeat', token, { method: 'POST' }).then((data) => { setDevice(data); setPairingError(''); }).catch((error) => {
+        console.error('EmployeePhoneScannerPage.heartbeat: failed', { status: error?.status });
+        if (error.status === 401) {
+          // The grant was revoked or expired: back to the pairing step.
+          localStorage.removeItem(TOKEN_KEY); setToken(null); setDevice(null); setFeedback(null);
+          setPairingError(english ? 'This phone is no longer paired.' : 'انتهى ربط هذا الهاتف.');
+          return;
+        }
+        setPairingError(english ? 'Phone pairing is unavailable.' : 'الربط غير متاح حالياً.');
       });
     };
     refresh();
@@ -112,10 +120,13 @@ export default function EmployeePhoneScannerPage() {
 
   const scan = useCallback(async (code) => {
     const normalized = code.trim().toUpperCase();
-    if (!/^QR-DA-\d{3,}$/.test(normalized)) return;
     const generation = readerGenerationRef.current;
     const sequence = ++feedbackSequenceRef.current;
     setStockAlert('');
+    if (!isStoreLabel(normalized)) {
+      setFeedback(notStoreLabelMessage(english));
+      return;
+    }
     const requestId = crypto.randomUUID();
     try {
       await phoneRequest('phone/scans', token, { method: 'POST', body: { request_id: requestId, code: normalized } });
@@ -202,6 +213,7 @@ export default function EmployeePhoneScannerPage() {
   }
 
   const resume = () => { setCameraError(''); setPaused(false); };
+  const feedback = pairingError ? note('error', pairingError) : scanFeedback;
   const FeedbackIcon = feedback ? FEEDBACK_ICON[feedback.kind] : null;
   return <section className={`${styles.phoneViewport} ${styles.phoneViewportStandalone} employeePhoneViewport`} dir={english ? 'ltr' : 'rtl'} data-staff-theme={preferences.theme}>
     <header className={styles.phoneHeader}><div className={styles.phoneHeaderPrimary}><h1 className={styles.phoneTitle}>{device?.label || (english ? 'Employee QR Scanner' : 'قارئ QR على هاتف الموظف')}</h1><span className={styles.phoneBranchSub}><Store size={12} />{device?.store_name}</span></div>{device ? <div className={styles.phoneHeaderTools}><span className={`${styles.phoneHeaderStatus} ${!device.ready ? styles.phoneHeaderStatusWarn : paused ? styles.phoneHeaderStatusPaused : ''}`}><span className={styles.phoneHeaderStatusDot} />{!device.ready ? (english ? 'Waiting' : 'بانتظار اللابتوب') : paused ? (english ? 'Paused' : 'متوقف') : (english ? 'Connected' : 'متصل')}</span><button type="button" className={styles.phoneIconBtn} onClick={toggleSound} aria-pressed={!sound} aria-label={sound ? (english ? 'Mute scan sound' : 'كتم صوت المسح') : (english ? 'Enable scan sound' : 'تفعيل صوت المسح')}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div> : null}</header>

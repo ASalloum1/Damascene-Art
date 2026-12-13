@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import styles from './TextArea.module.css';
-import { toArabicNum } from '../../utils/formatters.js';
+import { toLatinNum } from '../../utils/formatters.js';
 
 /**
  * TextArea — multi-line text input with optional character counter
@@ -70,7 +70,7 @@ export default function TextArea({
               .filter(Boolean)
               .join(' ')}
           >
-            {toArabicNum(currentLength)}/{toArabicNum(maxLength)}
+            {toLatinNum(currentLength)}/{toLatinNum(maxLength)}
           </span>
         ) : null}
       </div>

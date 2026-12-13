@@ -6,12 +6,16 @@
 //
 // Every backend response is `{ message, data }`. `request` returns `data`
 // and throws ApiError (with `status` and the parsed `body`) on non-2xx or
-// when the server cannot be reached (`status` 0).
+// when the server cannot be reached (`status` 0). The error's `message` is the
+// page's own copy from `apiErrorMessages.mjs` (#243), never the server's text,
+// which stays on `serverMessage` for logs; a caller passes `errorMessages`
+// (`byStatus`, `byField`, `byCode`, `fallback`) to name its own.
 //
 // Authenticated requests use the staff cookie session. Public requests such
 // as category lookup bypass the staff session wrapper.
 
 import { apiBaseUrl } from '../config/index.js';
+import { createApiError } from '../../../shared/apiErrorMessages.mjs';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 export class ApiError extends Error {
@@ -108,7 +112,7 @@ async function parseBody(response) {
  * @param {{ method?: string, body?: object, signal?: AbortSignal, auth?: boolean }} [options]
  *   `auth: false` skips the staff session wrapper for a public endpoint.
  */
-async function request(path, { method = 'GET', body, signal, auth = true, query } = {}) {
+async function request(path, { method = 'GET', body, signal, auth = true, query, errorMessages } = {}) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) {
     if (!(body instanceof FormData)) headers['Content-Type'] = 'application/json';
@@ -126,18 +130,16 @@ async function request(path, { method = 'GET', body, signal, auth = true, query 
       ? await staffSession.request(`${new URL(url).pathname}${new URL(url).search}`, init)
       : await fetch(url, init);
   } catch (error) {
-    if (error?.name === 'AbortError') throw error;
-    throw new ApiError('Network request failed', 0, null);
+    if (error?.name === 'AbortError' || signal?.aborted) throw error;
+    const failure = createApiError(0, null, errorMessages, ApiError);
+    failure.cause = error;
+    throw failure;
   }
 
   const payload = await parseBody(response);
 
   if (!response.ok) {
-    throw new ApiError(
-      payload?.message || `Request failed with status ${response.status}`,
-      response.status,
-      payload,
-    );
+    throw createApiError(response.status, payload, errorMessages, ApiError);
   }
 
   return payload?.data ?? null;

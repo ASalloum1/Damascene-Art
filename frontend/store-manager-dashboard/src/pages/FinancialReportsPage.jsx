@@ -31,12 +31,8 @@ function moneyCents(value) {
   return match[1] === '-' ? -cents : cents;
 }
 
-function asciiDigits(value) {
-  return String(value).replace(/[٠-٩]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0x0660 + 0x30));
-}
-
 function formatTreasuryCurrency(value) {
-  return asciiDigits(formatCurrency(value));
+  return formatCurrency(value);
 }
 
 function formatCents(cents) {
@@ -51,7 +47,7 @@ function formatWithdrawalCurrency(value) {
 }
 
 function formatTreasuryDateTime(value) {
-  return `${asciiDigits(formatDate(value))} · ${asciiDigits(formatTime(value))}`;
+  return `${formatDate(value)} · ${formatTime(value)}`;
 }
 
 function movementTypeLabel(type, english) {
@@ -268,7 +264,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               </p>
               <Button type="submit" loading={isSavingCount} disabled={!countDraft || variance === null}>حفظ العدّ</Button>
             </form>
-            <div className={styles.sectionHeader}><div><h3>حركات الموقع</h3><p>{treasury.store?.name} · {treasury.date} · {treasury.timezone}</p></div></div>
+            <div className={styles.sectionHeader}><div><h3>حركات الموقع</h3><p>{treasury.store?.name} · {treasury.date}</p></div></div>
             <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[
               { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
               { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },

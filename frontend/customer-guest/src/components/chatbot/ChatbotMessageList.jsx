@@ -5,8 +5,8 @@
  *   messages: ChatMessage[]
  *   isAwaitingResponse: boolean
  *   streamingMessageId?: string   — id of the assistant placeholder bubble currently streaming
- *   onRetry?: () => void          — optional retry handler attached to the most recent
- *                                    errored message (useChatbot.retryLast)
+ *   onResend?: (id) => void       — resends a not-sent message (useChatbot.resendMessage)
+ *   (errored messages are skipped; the drawer's toast only informs, the message resends)
  *
  * Behaviour:
  *   - Auto-scrolls to the bottom whenever the message count changes UNLESS the user
@@ -19,25 +19,43 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ChatbotMessageBubble } from './ChatbotMessageBubble.jsx';
+import { Timer } from 'lucide-react';
 import { ChatbotTypingIndicator } from './ChatbotTypingIndicator.jsx';
+import { useSlowFlag } from '../../hooks/useSlowFlag.js';
 import styles from './ChatbotMessageList.module.css';
 
 const NEAR_BOTTOM_THRESHOLD = 80;
+const CHAT_SLOW_MS = 10_000;
 
 export function ChatbotMessageList({
   messages = [],
   isAwaitingResponse = false,
   streamingMessageId,
-  onRetry,
+  onResend,
   copy,
 }) {
-  // Find the id of the most-recent errored message — only that bubble shows a retry button.
-  const lastErroredId = useMemo(() => {
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      if (messages[i]?.error) return messages[i].id;
-    }
-    return null;
-  }, [messages]);
+  // #252: a failed reply is a toast (ChatbotDrawer), not a bubble. Skip errored messages and
+  // mark the user message each one answered as not sent; pressing it resends it (round 3).
+  const { shown, notSentIds } = useMemo(() => {
+    const visible = [];
+    const marked = new Set();
+    messages.forEach((msg, index) => {
+      if (!msg?.error) {
+        // The reply placeholder stays hidden until text streams in: the typing dots stand for
+        // it (a slow reply, #252 round 3, used to show an empty bubble above them).
+        const waiting = msg.role === 'assistant' && !msg.content && msg.id !== streamingMessageId;
+        if (!waiting) visible.push(msg);
+        return;
+      }
+      const asked = messages[index - 1];
+      if (asked?.role === 'user') marked.add(asked.id);
+    });
+    return { shown: visible, notSentIds: marked };
+  }, [messages, streamingMessageId]);
+  const showTyping = isAwaitingResponse && !streamingMessageId;
+  // #252 round 3 (owner, Q73): after 10 s without a reply, say it is taking longer than usual,
+  // as visual search does at 6 s and the scene editor at 30 s.
+  const slow = useSlowFlag(showTyping, CHAT_SLOW_MS);
   const scrollRef = useRef(null);
   const nearBottomRef = useRef(true);
 
@@ -57,7 +75,7 @@ export function ChatbotMessageList({
     if (nearBottomRef.current) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [messages.length, isAwaitingResponse, streamingMessageId]);
+  }, [messages.length, isAwaitingResponse, streamingMessageId, slow]);
 
   // Also follow content updates while a single message is streaming (length grows).
   // We watch the streaming message's content length implicitly via messages reference.
@@ -68,7 +86,6 @@ export function ChatbotMessageList({
     el.scrollTop = el.scrollHeight;
   });
 
-  const showTyping = isAwaitingResponse && !streamingMessageId;
 
   return (
     <div
@@ -79,16 +96,24 @@ export function ChatbotMessageList({
       aria-relevant="additions"
     >
       <div className={styles.inner}>
-        {messages.map((msg) => (
+        {shown.map((msg) => (
           <ChatbotMessageBubble
             key={msg.id}
             message={msg}
             isStreaming={streamingMessageId === msg.id}
-            onRetry={msg.id === lastErroredId ? onRetry : undefined}
+            notSent={notSentIds.has(msg.id)}
+            onResend={onResend}
+            resendDisabled={isAwaitingResponse}
             copy={copy}
           />
         ))}
         {showTyping ? <ChatbotTypingIndicator copy={copy} /> : null}
+        {slow ? (
+          <p className={styles.slow} role="status">
+            <Timer size={15} strokeWidth={2} aria-hidden="true" />
+            {copy.slow}
+          </p>
+        ) : null}
       </div>
     </div>
   );

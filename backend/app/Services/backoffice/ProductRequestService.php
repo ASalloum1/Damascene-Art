@@ -981,8 +981,8 @@ class ProductRequestService
                 'reason' => $event->reason,
                 'at' => $event->created_at?->toIso8601String(),
             ])->values()->all();
-            $mapped['transferred_quantity'] = $line->restockAllocations->sum('quantity');
             $progress = RestockProgress::fromAllocations($line->restockAllocations);
+            $mapped['transferred_quantity'] = $progress['transferred'];
             $mapped['received_quantity'] = $progress['received'];
             $mapped['outstanding_quantity'] = $progress['outstanding'];
             $mapped['remaining_quantity'] = $line->quantity === null

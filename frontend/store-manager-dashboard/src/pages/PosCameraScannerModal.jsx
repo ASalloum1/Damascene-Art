@@ -3,6 +3,7 @@ import { Camera, CircleAlert, ScanLine } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import styles from './PosCameraScannerModal.module.css';
+import { isStoreLabel, notStoreLabelMessage } from '../utils/scanPresentation.js';
 
 const RETRYABLE_SCAN_ERRORS = new Set(['NotFoundException', 'ChecksumException', 'FormatException']);
 
@@ -64,8 +65,8 @@ export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, 
           const code = result.getText().trim();
           if (code === lastCodeRef.current) return;
           lastCodeRef.current = code;
-          if (!/^QR-DA-\d{3,}$/i.test(code)) {
-            setMessage(english ? 'This code is not a Damascene Art product label.' : 'هذا الرمز ليس ملصق صنف من الفن الدمشقي.');
+          if (!isStoreLabel(code)) {
+            setMessage(notStoreLabelMessage(english));
             return;
           }
           setMessage(english ? `Scanned ${code}` : `تم مسح ${code}`);

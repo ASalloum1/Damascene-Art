@@ -1,0 +1,184 @@
+/* Controls the smart-service pages share (#252, prototype c0410f6c): back link, messages,
+   buttons, shimmer and the page toast. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-6);
+  margin-inline-start: calc(var(--space-3) * -1);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-stone-mid);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.back:hover {
+  color: var(--color-gold-dark);
+  background: var(--color-gold-alpha-08);
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-full);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+
+.primary {
+  border: 1px solid var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-text-on-gold, var(--color-navy-deep));
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--color-gold-light);
+}
+
+.primary:active:not(:disabled),
+.secondary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.secondary {
+  border: 1px solid var(--color-stone-light);
+  background: transparent;
+  color: var(--color-navy);
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--color-gold);
+  color: var(--color-gold-dark);
+}
+
+/* A centred outcome: icon, heading, one line, actions. No card around it. */
+.message {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-width: 34rem;
+  margin-inline: auto;
+  padding-block: var(--space-10);
+  text-align: center;
+}
+
+.messageIcon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--color-gold-alpha-12);
+  color: var(--color-gold-dark);
+}
+
+.messageIconError {
+  background: color-mix(in srgb, var(--color-error) 12%, transparent);
+  color: var(--color-error);
+}
+
+.messageTitle {
+  margin: var(--space-2) 0 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  text-wrap: balance;
+}
+
+.messageHint {
+  margin: 0;
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-base);
+  line-height: 1.7;
+  text-wrap: pretty;
+}
+
+.messageActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+}
+
+.toast {
+  position: fixed;
+  inset-block-end: var(--space-6);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-full);
+  background: var(--color-navy-deep);
+  color: var(--color-ivory);
+  font-size: var(--font-size-sm);
+  box-shadow: var(--shadow-md);
+}
+
+[dir='rtl'] .toast {
+  transform: translateX(50%);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.slow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-gold-alpha-10);
+  color: var(--color-navy);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.slow svg {
+  flex: none;
+  margin-block-start: 2px;
+  color: var(--color-gold-dark);
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, var(--color-cream-mid) 25%, var(--color-cream-dark) 50%, var(--color-cream-mid) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+  }
+}

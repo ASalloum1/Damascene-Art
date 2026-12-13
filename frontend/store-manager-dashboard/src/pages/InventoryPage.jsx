@@ -32,7 +32,7 @@ const isInvalidQuantity = (value) => {
   return raw !== '' && (!Number.isInteger(Number(raw)) || Number(raw) < 1);
 };
 
-export default function InventoryPage({ onNavigate, onProductAction, initialProductId = null }) {
+export default function InventoryPage({ onNavigate, onProductAction, initialProductId = null, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const lang = english ? 'en' : 'ar';
@@ -51,6 +51,18 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
   const [actionError, setActionError] = useState('');
   const [sent, setSent] = useState(null);
   const [detailsId, setDetailsId] = useState(null);
+  // A notification link (`?product=`) opens that product's details once per navigation (#243).
+  const linkedProduct = navigationOptions.productId ? `${navigationOptions.productId}:${navigationOptions.navNonce}` : null;
+  const [openedLink, setOpenedLink] = useState(null);
+  if (linkedProduct !== openedLink) {
+    setOpenedLink(linkedProduct);
+    if (linkedProduct) setDetailsId(navigationOptions.productId);
+  }
+  // Closing drops the product from the address, so a reload does not reopen it.
+  const closeDetails = () => {
+    setDetailsId(null);
+    if (navigationOptions.productId) onFilterChange?.({ product: undefined, productId: undefined });
+  };
   const site = storeName || (onlineManager
     ? (english ? 'Online Store' : 'المتجر الإلكتروني')
     : (english ? 'Branch' : 'الفرع'));
@@ -309,7 +321,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
           onlineManager={onlineManager}
           visibility={visibility}
           actions={detailActions(details)}
-          onClose={() => setDetailsId(null)}
+          onClose={closeDetails}
         />
       ) : null}
 

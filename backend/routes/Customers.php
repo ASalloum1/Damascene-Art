@@ -52,6 +52,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('carts/in-progres', [CartController::class, 'showInProgress']);
     Route::get('carts/rate-feedbacks', [CartController::class, 'indexRateFeedbacks']);
     Route::post('carts/apply-coupon', [CartController::class, 'applyCoupon']);
+    Route::post('carts/remove-coupon', [CartController::class, 'removeCoupon']);
     Route::get('addresses', [AddressController::class, 'index']);
     Route::post('addresses', [AddressController::class, 'store']);
     Route::post('addresses/delete', [AddressController::class, 'destroy']);

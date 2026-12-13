@@ -1423,6 +1423,23 @@
   margin-block-start: 4px;
 }
 
+.railLoadFailure {
+  align-items: flex-start;
+  border-block-end: 0;
+}
+
+.railLoadFailureTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wb-ink);
+}
+
+.railLoadFailureIcon {
+  flex: none;
+  color: var(--wb-danger);
+}
+
 .railSubNote {
   margin: 0;
   font-size: 11px;

@@ -347,7 +347,8 @@ class ProductRequestMarketingSceneTest extends TestCase
 
         $this->assertDatabaseCount('product_images', 3);
         $this->assertSame(2, ProductImage::query()->where('source', 'marketing_scene')->count());
-        $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+        // 16.16: each published scene keeps its private original, so it survives losing its gallery copy.
+        $this->assertCount(2, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
     }
 
     public function test_an_existing_card_scene_is_appended_without_promotion_and_a_full_gallery_is_rejected(): void
@@ -440,7 +441,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         $this->postJson('/api/staff/scene/marketing/'.$sceneId.'/save')->assertOk()->assertJsonPath('ok', true);
         $this->assertDatabaseCount('product_images', 2);
         $this->assertNotNull(MarketingSceneDraft::query()->findOrFail($sceneId)->published_at);
-        $this->assertCount(0, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
+        $this->assertCount(1, Storage::disk('local')->allFiles('scenes/marketing-drafts'));
     }
 
     private function submitNewProductRequest(): ProductRequest

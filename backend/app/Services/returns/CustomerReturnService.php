@@ -37,7 +37,7 @@ class CustomerReturnService
 
             if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed') {
                 throw ValidationException::withMessages([
-                    'order_number' => 'Only delivered orders can be returned.',
+                    'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
 
@@ -48,6 +48,7 @@ class CustomerReturnService
                 'id' => (int) $order->id,
                 'order_number' => $order->order_number,
                 'status' => $order->status,
+                'status_label' => ApiPresenter::orderStatusLabel($order->status),
                 'payment_method' => $order->payment_method,
                 'shipping_fee' => $order->shipping?->shipping_fee === null ? null : (float) $order->shipping->shipping_fee,
                 'return_request' => $this->mapBranchRequest(CustomerReturnRequest::query()
@@ -90,7 +91,7 @@ class CustomerReturnService
 
             if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed') {
                 throw ValidationException::withMessages([
-                    'order_number' => 'Only delivered orders can be returned.',
+                    'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
 
@@ -259,6 +260,28 @@ class CustomerReturnService
             ->whereHas('visit', fn ($query) => $query->where('status', 'confirmed'))->exists())) {
             throw ValidationException::withMessages(['items' => 'The promised unit is no longer open for return.']);
         }
+    }
+
+    /**
+     * Delete an unconfirmed draft of this branch with its unit decisions. A draft never moved
+     * stock or cash, so nothing else changes; its units can be inspected again in a new draft.
+     */
+    public function deleteDraft(Store $store, int $visitId): int
+    {
+        return DB::transaction(function () use ($store, $visitId): int {
+            $visit = CustomerReturnVisit::query()->whereKey($visitId)->where('store_id', $store->id)->lockForUpdate()->first();
+            if (! $visit) {
+                throw new HttpException(404, 'The return draft was not found.');
+            }
+            if ($visit->status !== 'draft') {
+                throw new HttpException(409, 'Only a draft return can be deleted.');
+            }
+
+            CustomerReturnVisitItem::query()->where('customer_return_visit_id', $visit->id)->delete();
+            $visit->delete();
+
+            return (int) $visit->id;
+        });
     }
 
     /** @param array<string, mixed> $data @return array<string, mixed> */
