@@ -73,8 +73,11 @@ test('an in-stock product page states its shipping time with digits 0–9', asyn
     localStorage.setItem('damascene.auth.customer.theme.v1', 'light');
   });
   await app.open('/?shipping-copy=arabic-light');
-  await screen.getByRole('banner').getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
-  await main.getByRole('list', 'المنتجات').getByRole('button', 'Mosaic Mirror').tap();
+  // Find the seeded in-stock product regardless of its position in the newest-first shop.
+  await screen.getByRole('banner').getByRole('button', 'البحث').tap();
+  await main.getByLabel('ابحث عن منتج').fill('Mosaic Mirror');
+  await main.getByRole('button', 'بحث').tap();
+  await main.getByRole('button', 'Mosaic Mirror').tap();
   // The owner's rule (2026-12-11): digits 0–9 everywhere; customer copy uses no em dash.
   await expect(main).toContainText('متوفر، يُشحن خلال 3-5 أيام عمل');
   expect(await browser.evaluate(() => /[٠-٩]/.test(document.querySelector('main')?.textContent ?? ''))).toBe(false);
