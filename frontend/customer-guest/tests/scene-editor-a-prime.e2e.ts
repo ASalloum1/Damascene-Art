@@ -258,3 +258,30 @@ for (const shape of SHAPES) {
     expect(inside(boxes.use, boxes.picture)).toBe(true);
   });
 }
+
+test('A′: a photo dropped on the photo box is picked', { session: 'customer' }, async ({ app, browser, screen }) => {
+  await app.open('/');
+  await openA(browser, app, 'light');
+  const main = screen.getByRole('main');
+  const box = main.getByRole('button', /^اسحب صورة هنا أو انقر للاختيار/);
+  await expect(box).toBeVisible({ timeout: 10_000 });
+
+  // A real drag from the desktop: dragover marks the box, drop hands it the file.
+  const dragOver = (type: string) => browser.evaluate((eventType: string) => {
+    const target = [...document.querySelectorAll('main button')].find((el) => el.textContent?.includes('اسحب صورة هنا') || el.textContent?.includes('أفلت الصورة هنا'));
+    if (!target) throw new Error('photo box not found');
+    const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII='), (c) => c.charCodeAt(0));
+    const data = new DataTransfer();
+    data.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+    target.dispatchEvent(new DragEvent(eventType, { bubbles: true, cancelable: true, dataTransfer: data }));
+  }, type);
+
+  await dragOver('dragover');
+  // The box's name follows its text, so it is found again by the dragging label.
+  await expect(main.getByRole('button', /^أفلت الصورة هنا/)).toBeVisible();
+  await dragOver('drop');
+  await expect(main.getByRole('img', 'الصورة المختارة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', 'تغيير الصورة')).toBeVisible();
+  await main.getByLabel('وصف المشهد').fill('ضع المنتج في ركن مجلس دمشقي');
+  await expect(main.getByRole('button', 'توليد المشهد')).toBeEnabled();
+});
