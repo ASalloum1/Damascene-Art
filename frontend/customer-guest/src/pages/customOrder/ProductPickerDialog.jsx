@@ -51,7 +51,7 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
 
   const needle = normalize(deferredQuery);
   const products = needle
-    ? catalog.products.filter((product) => [product.name, product.cat].some((text) => normalize(text ?? '').includes(needle)))
+    ? catalog.products.filter((product) => [product.name, product.englishName, product.cat].some((text) => normalize(text ?? '').includes(needle)))
     : catalog.products;
   const ready = catalog.status === 'ready';
 
@@ -121,7 +121,7 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
                 >
                   <img className={styles.thumb} src={product.image} alt="" width="56" height="56" loading="lazy" />
                   <span className={styles.rowText}>
-                    <span className={styles.rowName}><bdi>{product.name}</bdi></span>
+                    <span className={styles.rowName}><bdi>{t.productName(product)}</bdi></span>
                     {meta ? <span className={styles.rowMeta}>{meta}</span> : null}
                   </span>
                   <span className={styles.rowEnd}>

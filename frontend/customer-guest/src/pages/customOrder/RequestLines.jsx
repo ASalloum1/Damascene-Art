@@ -15,8 +15,11 @@ import styles from './customOrder.module.css';
 import own from './RequestLines.module.css';
 
 const lineProduct = (line) => (line.choice === 'product' ? line.product : null);
-/** A line's product name: the catalog name, or «أخرى». */
-const lineName = (t, line) => lineProduct(line)?.name ?? t.otherProduct;
+/** A line's product name in the interface language, or «أخرى». */
+const lineName = (t, line) => {
+  const product = lineProduct(line);
+  return product ? t.productName(product) : t.otherProduct;
+};
 
 /** The line's product button: a prompt before a choice, then the choice and «تغيير». */
 function ProductButton({ t, line, labelId, error, disabled, onOpen }) {
@@ -27,7 +30,7 @@ function ProductButton({ t, line, labelId, error, disabled, onOpen }) {
   let meta = null;
   if (product) {
     thumb = <img className={own.thumb} src={product.image} alt="" width="44" height="44" />;
-    name = <bdi>{product.name}</bdi>;
+    name = <bdi>{t.productName(product)}</bdi>;
     meta = t.price(product.price);
   } else if (line.choice === 'other') {
     thumb = <span className={own.otherThumb} aria-hidden="true"><PenLine size={18} /></span>;

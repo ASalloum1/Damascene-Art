@@ -115,6 +115,8 @@ const COPY = {
     linesTotal: (total) => `مجموع الكميات: ${total}`,
     wholesaleMinNote: (min) => `اطلب ${min} على الأقل من كل منتج تختاره. يختلف الحد الأدنى للكمية حسب المنتج، وسيتواصل معك الفريق في أقرب وقت للاتفاق على التفاصيل.`,
     otherProduct: 'أخرى',
+    // The saved name (#264).
+    productName: (product) => product.name,
 
     pickerTitle: 'اختر منتجاً',
     pickerClose: 'إغلاق',
@@ -241,6 +243,8 @@ const COPY = {
     linesTotal: (total) => `Total quantity: ${total}`,
     wholesaleMinNote: (min) => `Order at least ${min} of each product you choose. The minimum quantity depends on the product, and the team will contact you soon to agree the details.`,
     otherProduct: 'Other',
+    // The staff's English name or its translation, else the saved name (#264, ADR 0038).
+    productName: (product) => product.englishName || product.name,
 
     pickerTitle: 'Choose a product',
     pickerClose: 'Close',
