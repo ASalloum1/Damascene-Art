@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Models\Coupon;
 use App\Services\backoffice\BackofficeService;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -17,9 +18,6 @@ use Illuminate\Validation\Rule;
  */
 trait ManagesCoupons
 {
-    /** The code customers type at checkout; frontend/shared/coupons.mjs checks the same pattern. */
-    private const COUPON_CODE_RULE = 'regex:/\A[A-Z0-9_-]{3,20}\z/i';
-
     public function coupons(): JsonResponse
     {
         return $this->respond(fn (): array => [
@@ -39,7 +37,7 @@ trait ManagesCoupons
         return $this->respond(function () use ($request): array {
             $data = $this->validateApiRequest($request, [
                 'name' => ['required', 'string', 'max:255'],
-                'code' => ['required', 'string', self::COUPON_CODE_RULE, $this->uniqueCouponCode()],
+                'code' => ['required', 'string', Coupon::CODE_RULE, $this->uniqueCouponCode()],
                 'type' => ['required', 'in:fixed,percentage'],
                 'value' => $this->couponValueRules($request->input('type')),
                 'audience' => ['required', 'in:public,vip'],
@@ -66,7 +64,7 @@ trait ManagesCoupons
 
             $data = $this->validateApiRequest($request, [
                 'name' => ['sometimes', 'string', 'max:255'],
-                'code' => ['sometimes', 'string', self::COUPON_CODE_RULE, $this->uniqueCouponCode($audience, $stored->id)],
+                'code' => ['sometimes', 'string', Coupon::CODE_RULE, $this->uniqueCouponCode($audience, $stored->id)],
                 'type' => ['sometimes', 'in:fixed,percentage'],
                 'value' => ['sometimes', ...$this->couponValueRules($request->input('type', $stored->type))],
                 'customer_ids' => $audience === 'vip' ? ['sometimes', 'array', 'size:1'] : ['exclude'],

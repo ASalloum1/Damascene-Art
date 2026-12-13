@@ -64,11 +64,11 @@ The saved portion of the order's net merchandise amount allocated to one purchas
 
 **Coupon**
 
-A code a customer types at checkout to take a fixed amount or a percentage off the order. Staff can switch it off without deleting it.
+A code that takes a fixed amount or a percentage off an online order or a walk-in sale. Staff can switch it off without deleting it.
 
 **Coupon audience**
 
-Who may use a **Coupon**: every customer (عام) or one named customer (خاص).
+Who may use a **Coupon**. A public code (عام) can include walk-in sales. A private code (خاص) belongs to one named customer.
 
 **VIP coupon**
 
@@ -272,7 +272,7 @@ Cash a store pays for operating purchases that are not recorded against a vendor
 
 **Paired phone**
 
-An employee phone authorized to scan product labels for a branch. It keeps its pairing while offline. The manager can change its short label independently of the automatically reported device name.
+An employee phone authorized to scan product labels and enter or remove a coupon code on a branch invoice. Only the manager can confirm the sale. It keeps its pairing while offline. The manager can change its short label independently of the automatically reported device name.
 
 **Connected phone**
 

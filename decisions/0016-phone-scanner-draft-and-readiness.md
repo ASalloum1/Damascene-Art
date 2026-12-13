@@ -20,6 +20,10 @@ The connected badge counts paired phones with a recent heartbeat. Counting every
 
 A scan rejected for lack of readiness returns the reason from the locked draft and current desktop grant. The phone can explain whether to open the POS, sign in, finish review, start a new sale or wait for reconnection. A heartbeat alone could describe an earlier state. Keep sale details and grant identifiers out of that response.
 
+### Invoice coupon codes (#160, Q66, 2026-12-13)
+
+The owner authorized coupon entry on the paired scanner. The dedicated phone grant can submit or clear a public code on the same editable draft as the laptop. Require the current branch, active phone, live desktop grant, lease generation and revision. A stale phone must not change a reviewed or subsequent invoice. The heartbeat shares the active code and version when ready. The phone receives no prices, discount values or confirmation rights. Applying a local-only discount on the phone would let the two devices disagree. The server owns the shared draft and [the sale transaction](0007-signed-treasury-movements.md) redeems the code.
+
 ## Alternatives
 
 - **Browser-only cart and acknowledgment:** smaller, but a crash between the cart change and acknowledgment leaves the outcome ambiguous and cannot recover the accepted quantity reliably.
