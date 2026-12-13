@@ -84,10 +84,10 @@ test('an admin opens a new wholesale request from its notification and sees the 
   await expect(details.getByText('شعار الجهة على المنتجات')).toBeVisible();
   await expect(details.getByText('بطاقة إهداء مطبوعة')).toBeVisible();
 
-  // Back on the board: the card sits in «جديد» with the wholesale tag.
+  // Back on the board: the card waits on us («بانتظارنا») with the wholesale tag.
   await main.getByRole('button', 'العودة إلى اللوحة').tap();
   await expect(browser).toHaveURL(/\/special-requests$/);
-  const card = main.getByRole('region', 'جديد').getByRole('button', new RegExp(`#${id}(?!\\d)`));
+  const card = main.getByRole('region', 'بانتظارنا').getByRole('button', new RegExp(`#${id}(?!\\d)`));
   await expect(card).toContainText(organization);
   await expect(card).toContainText('جملة');
 });
@@ -99,10 +99,10 @@ test('the board\'s type chips show the wholesale requests alone, then the custom
 
   await openArabic({ app, browser }, '/special-requests');
   const main = screen.getByRole('main');
-  const newColumn = main.getByRole('region', 'جديد');
-  const wholesaleCard = newColumn.getByRole('button', new RegExp(`#${id}(?!\\d)`));
+  const ours = main.getByRole('region', 'بانتظارنا');
+  const wholesaleCard = ours.getByRole('button', new RegExp(`#${id}(?!\\d)`));
   // A custom order sent before #258, in the seeded data.
-  const customCard = newColumn.getByRole('button', /Custom handcrafted mirror frame/);
+  const customCard = ours.getByRole('button', /Custom handcrafted mirror frame/);
   await expect(wholesaleCard).toBeVisible({ timeout: 15_000 });
   await expect(customCard).toBeVisible();
 

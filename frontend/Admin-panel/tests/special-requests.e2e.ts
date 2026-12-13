@@ -78,7 +78,7 @@ test('an admin opens a new custom order from its notification and sees every fie
 
   await expect(browser).toHaveURL(new RegExp(`/special-requests\\?request=${id}$`), { timeout: 15_000 });
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'الطلبات المخصصة وطلبات الجملة', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'الطلبات المخصصة والجملة', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('navigation', 'مسار الصفحة').getByText(`طلب مخصص #${id}`)).toBeVisible();
   await expect(main.getByRole('heading', CUSTOMER_NAME, { level: 2 })).toBeVisible();
 
@@ -90,7 +90,9 @@ test('an admin opens a new custom order from its notification and sees every fie
 
   const details = main.getByRole('region', 'تفاصيل الطلب');
   await expect(details.getByText('450 $')).toBeVisible();
-  await expect(details.getByRole('link', CUSTOMER_PHONE)).toHaveAttribute('href', `tel:${CUSTOMER_PHONE}`);
+  // The account phone shows once, in the contact block (owner, round 5).
+  await expect(details.getByRole('link', CUSTOMER_PHONE)).toHaveCount(0);
+  await expect(main.getByRole('region', 'التواصل مع الزبون').getByRole('link', CUSTOMER_PHONE)).toHaveAttribute('href', `tel:${CUSTOMER_PHONE}`);
 
   const photoAlt = `صورة مرجعية أرفقها ${CUSTOMER_NAME}`;
   await expect(main.getByRole('region', 'الصورة المرجعية').getByRole('img', photoAlt)).toBeVisible({ timeout: 15_000 });
@@ -105,12 +107,16 @@ test('an admin opens a new custom order from its notification and sees every fie
   }, id);
   expect(unread).toBe(false);
 
-  // Back on the board, the request sits in «جديد», with the custom orders sent before #258.
+  // Back on the board, the request waits on us («بانتظارنا»), with the custom orders sent before
+  // #258. Opening it moved it from «جديد» to «قيد المعالجة» (round 4's automatic rule).
   await main.getByRole('button', 'العودة إلى اللوحة').tap();
   await expect(browser).toHaveURL(/\/special-requests$/);
-  const newColumn = main.getByRole('region', 'جديد');
-  await expect(newColumn.getByRole('button', new RegExp(`#${id}`))).toContainText(CUSTOMER_NAME);
-  await expect(newColumn.getByRole('button', /Custom handcrafted mirror frame/)).toBeVisible();
+  const ours = main.getByRole('region', 'بانتظارنا');
+  const card = ours.getByRole('article').filter({ hasText: `#${id}` });
+  await expect(card).toContainText(CUSTOMER_NAME, { timeout: 15_000 });
+  await expect(card).toContainText('قيد المعالجة');
+  await expect(card).not.toContainText('جديد');
+  await expect(ours.getByRole('button', /Custom handcrafted mirror frame/)).toBeVisible();
 });
 
 test('the board is in the admin navigation and closed to a branch manager', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -162,82 +168,109 @@ test('«مغلق» and «مرفوض» are separate ends, off the board, in Arabi
   const ids = await endTwoRequests(browser);
   await openArabic({ app, browser }, '/special-requests');
   const main = screen.getByRole('main');
-  await expect(main.getByRole('region', 'جديد').getByRole('button', /Custom handcrafted mirror frame/)).toBeVisible({ timeout: 15_000 });
-  // Both ended: neither sits in a stage column.
+  await expect(main.getByRole('region', 'بانتظارنا').getByRole('button', /Custom handcrafted mirror frame/)).toBeVisible({ timeout: 15_000 });
+  // Both ended: neither is on the board.
   await expect(main.getByRole('button', /Custom engraved tray/)).toHaveCount(0);
   await expect(main.getByRole('button', /Holiday gift basket/)).toHaveCount(0);
   expect(ids.closed).toBeTruthy();
   expect(ids.rejected).toBeTruthy();
 
-  // An open request offers the three ends: قبول، رفض، إغلاق (special-request-stages.e2e.ts uses them).
-  await main.getByRole('region', 'جديد').getByRole('button', /Custom handcrafted mirror frame/).tap();
-  let decision = main.getByRole('region', 'القرار');
-  for (const name of ['قبول الطلب', 'رفض الطلب', 'إغلاق الطلب']) {
-    await expect(decision.getByRole('button', name)).toBeEnabled({ timeout: 15_000 });
+  // An open request's band offers the next step, and rejecting and closing as separate buttons
+  // (special-request-stages.e2e.ts uses them).
+  await main.getByRole('region', 'بانتظارنا').getByRole('button', /Custom handcrafted mirror frame/).tap();
+  let band = main.getByRole('region', 'حالة الطلب');
+  for (const name of ['أرسل السعر للزبون', 'رفض الطلب', 'إغلاق الطلب']) {
+    await expect(band.getByRole('button', name)).toBeEnabled({ timeout: 15_000 });
   }
 
-  // «مغلق»: ended before acceptance, in neutral grey, with its date and note; no stage track.
+  // «مغلق»: ended before a decision, in neutral grey, with its date and note, and in the log.
   await app.open(`/special-requests?request=${ids.closed}`);
-  let stage = main.getByRole('region', 'المرحلة');
-  decision = main.getByRole('region', 'القرار');
-  await expect(stage).toContainText('مغلق', { timeout: 15_000 });
-  await expect(stage.getByRole('list', 'المراحل')).toHaveCount(0);
-  await expect(decision.getByText(/^أُغلق في /)).toBeVisible();
-  await expect(decision).toContainText('ملاحظة: قررت الزبونة عدم المتابعة');
-  await expect(decision.getByRole('button', 'قبول الطلب')).toHaveCount(0);
-  await expect(decision).toContainText('يراه الزبون في «طلباتي»: مغلق');
-  await expect(decision).not.toContainText('رُفض');
+  await expect(band).toContainText('أُغلق الطلب', { timeout: 15_000 });
+  await expect(band).toContainText('أُغلق قبل القرار في');
+  await expect(band).toContainText('قررت الزبونة عدم المتابعة');
+  await expect(band).toContainText('يراه الزبون «مغلق»');
+  await expect(band).toContainText('في السجلّ');
+  await expect(band.getByRole('button', 'أرسل السعر للزبون')).toHaveCount(0);
+  await expect(band).not.toContainText('رُفض');
 
-  // «مرفوض»: the store declined it.
+  // «مرفوض»: the store declined it; this one has no date and no reason.
   await app.open(`/special-requests?request=${ids.rejected}`);
-  await expect(stage).toContainText('مرفوض', { timeout: 15_000 });
-  await expect(decision.getByText('رُفض.')).toBeVisible();
-  await expect(decision).toContainText('يراه الزبون في «طلباتي»: مرفوض');
-  await expect(decision).not.toContainText('أُغلق');
+  await expect(band).toContainText('رُفض الطلب', { timeout: 15_000 });
+  await expect(band).toContainText('لم يُكتب سبب للرفض.');
+  await expect(band).toContainText('يراه الزبون «مرفوض» في «طلباتي».');
+  await expect(band).not.toContainText('أُغلق');
 
   await openIn('en', { app, browser }, `/special-requests?request=${ids.closed}`);
-  stage = main.getByRole('region', 'Stage');
-  decision = main.getByRole('region', 'Decision');
-  await expect(stage).toContainText('Closed', { timeout: 15_000 });
-  await expect(decision.getByText(/^Closed on /)).toBeVisible();
-  await expect(decision).toContainText('Note: قررت الزبونة عدم المتابعة');
-  await expect(decision).toContainText('The customer sees in My orders: Closed');
+  band = main.getByRole('region', 'Request status');
+  await expect(band).toContainText('Request closed', { timeout: 15_000 });
+  await expect(band).toContainText('Closed before a decision on');
+  await expect(band).toContainText('قررت الزبونة عدم المتابعة');
+  await expect(band).toContainText('The customer sees Closed');
   await app.open(`/special-requests?request=${ids.rejected}`);
-  await expect(stage).toContainText('Rejected', { timeout: 15_000 });
-  await expect(decision.getByText('Rejected.')).toBeVisible();
+  await expect(band).toContainText('Request rejected', { timeout: 15_000 });
+  await expect(band).toContainText('No reason was written.');
 });
 
-/** The board's stage columns as laid out: how many, their row tops, widths, and sideways scroll. */
+/**
+ * The board's three columns as laid out, measured against the board container (not the
+ * viewport): their row tops, edges and widths, the container's inner edges, the width of
+ * the page's content area (`main`), and any sideways scroll.
+ */
 async function boardLayout(browser) {
   return browser.evaluate(() => {
-    const columns = Array.from(document.querySelectorAll('main section[data-status]'))
-      .filter((column) => getComputedStyle(column).display !== 'none')
-      .map((column) => column.getBoundingClientRect());
+    const board = document.querySelector('main [data-board]');
+    if (!board) return null;
+    const style = getComputedStyle(board);
+    const box = board.getBoundingClientRect();
+    const lanes = Array.from(board.querySelectorAll(':scope > section'))
+      .filter((lane) => getComputedStyle(lane).display !== 'none')
+      .map((lane) => lane.getBoundingClientRect());
     return {
-      visible: columns.length,
-      rows: new Set(columns.map((rect) => Math.round(rect.top))).size,
-      widths: columns.map((rect) => Math.round(rect.width)),
+      content: Math.round(document.querySelector('main').getBoundingClientRect().width * 100) / 100,
+      inner: { left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight) },
+      lanes: lanes.map((rect) => ({ top: Math.round(rect.top), left: rect.left, right: rect.right, width: rect.width })),
       pageScrollsSideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
   });
 }
 
-// The owner rejected two rows of three on narrow screens (11 Dec 2026). Until a narrow
-// arrangement is approved, the six stages stay in one row; a phone shows one stage at a time.
-test('the six stage columns share one row at 1280 px, and a phone shows one stage at a time', { session: 'admin' }, async ({ app, browser, screen }) => {
-  await openArabic({ app, browser }, '/special-requests', { width: 1280, height: 900 });
+function expectLanesSpanTheBoard(layout, label: string) {
+  console.log(`special-requests board, ${label}:`, JSON.stringify(layout));
+  expect(layout).toBeTruthy();
+  expect(layout.lanes.length).toBe(3);
+  expect(new Set(layout.lanes.map((lane) => lane.top)).size).toBe(1);
+  const left = Math.min(...layout.lanes.map((lane) => lane.left));
+  const right = Math.max(...layout.lanes.map((lane) => lane.right));
+  expect(Math.abs(left - layout.inner.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(right - layout.inner.right)).toBeLessThanOrEqual(1);
+  const widths = layout.lanes.map((lane) => lane.width);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+  expect(layout.pageScrollsSideways).toBe(false);
+}
+
+// Round 4 (#245): «بانتظارنا», «بانتظار الزبون» and «قيد التنفيذ» fill the board's width at
+// every desktop width, including the owner's (a 1614 px content area); a phone shows one.
+test('the three columns span the board at 1280, 1440, 1920 and a 1614 px content area, and a phone shows one', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await expect(main.getByRole('region', 'جديد')).toBeVisible({ timeout: 15_000 });
-  const wide = await boardLayout(browser);
-  expect(wide.visible).toBe(6);
-  expect(wide.rows).toBe(1);
-  console.log('special-requests board at 1280:', JSON.stringify(wide));
-  await app.screenshot('special-requests-board-ar-1280');
+  for (const width of [1280, 1440, 1920]) {
+    await openArabic({ app, browser }, '/special-requests', { width, height: 900 });
+    await expect(main.getByRole('region', 'بانتظارنا')).toBeVisible({ timeout: 15_000 });
+    expectLanesSpanTheBoard(await boardLayout(browser), `viewport ${width}`);
+  }
+
+  // The viewport that leaves the owner's 1614 px content area beside the sidebar.
+  const at1920 = await boardLayout(browser);
+  const ownerWidth = Math.round(1920 - (at1920.content - 1614));
+  await openArabic({ app, browser }, '/special-requests', { width: ownerWidth, height: 1000 });
+  await expect(main.getByRole('region', 'بانتظارنا')).toBeVisible({ timeout: 15_000 });
+  const owner = await boardLayout(browser);
+  expect(Math.abs(owner.content - 1614)).toBeLessThanOrEqual(1);
+  expectLanesSpanTheBoard(owner, `viewport ${ownerWidth} (content ${owner.content})`);
 
   await openArabic({ app, browser }, '/special-requests', { width: 390, height: 844 });
-  await expect(main.getByRole('tablist', 'المرحلة')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('tablist', 'لمن الدور الآن؟')).toBeVisible({ timeout: 15_000 });
   const phone = await boardLayout(browser);
-  expect(phone.visible).toBe(1);
   console.log('special-requests board at 390:', JSON.stringify(phone));
-  await app.screenshot('special-requests-board-ar-390');
+  expect(phone.lanes.length).toBe(1);
+  expect(phone.pageScrollsSideways).toBe(false);
 });

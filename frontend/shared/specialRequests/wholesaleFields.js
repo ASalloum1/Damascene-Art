@@ -18,9 +18,13 @@ export const CUSTOMIZATIONS = [
   { value: 'card', ar: 'بطاقة إهداء مطبوعة', en: 'Printed gift card' },
 ];
 
+// «أخرى» comes with the customer's note (owner, 58). The board labels it; the form's own
+// «أخرى» and its note box come with the round-3 port, so it is not offered from this list yet.
+const OTHER_CUSTOMIZATION = { value: 'other', ar: 'أخرى', en: 'Other' };
+
 const byValue = (list) => new Map(list.map((item) => [item.value, item]));
 const ORGANIZATION_BY_VALUE = byValue(ORGANIZATION_TYPES);
-const CUSTOMIZATION_BY_VALUE = byValue(CUSTOMIZATIONS);
+const CUSTOMIZATION_BY_VALUE = byValue([...CUSTOMIZATIONS, OTHER_CUSTOMIZATION]);
 
 export const organizationTypeLabel = (value, english) => ORGANIZATION_BY_VALUE.get(value)?.[english ? 'en' : 'ar'] ?? value;
 export const customizationLabel = (value, english) => CUSTOMIZATION_BY_VALUE.get(value)?.[english ? 'en' : 'ar'] ?? value;

@@ -196,7 +196,12 @@
 }
 
 /* Within a week, or past due. */
-.deliveryUrgent {
+.deliveryFlag:not([data-tone]) {
+  background: var(--rq-neutral-bg);
+  color: var(--rq-neutral-text);
+}
+
+.deliveryFlag[data-tone="overdue"] {
   background: var(--rq-danger-bg);
   color: var(--rq-danger-text);
 }
@@ -331,6 +336,37 @@
   color: var(--rq-muted);
 }
 
+/* A product's picture: 72px, opens larger (round 5). */
+.itemPicture {
+  position: relative;
+  flex: none;
+  inline-size: 72px;
+  block-size: 72px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rq-border);
+  border-radius: 10px;
+  background: var(--rq-sunk);
+  cursor: zoom-in;
+}
+
+.itemPicture img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.itemPicture:hover { border-color: var(--rq-gold); }
+.itemPicture:focus-visible { outline: 2px solid var(--rq-gold); outline-offset: 2px; }
+
+.itemPictureZoom {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+  background: rgba(13, 17, 32, 0.72);
+  color: #FFFFFF;
+}
+
 .itemMeta {
   display: block;
   color: var(--rq-muted);
@@ -347,59 +383,6 @@
 }
 
 /* Money: agreed price, collected, left */
-
-.money { display: grid; gap: 10px; }
-
-.moneyFigures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-
-.moneyFigures > div {
-  min-inline-size: 0;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--rq-subtle);
-}
-
-.moneyFigures dt { color: var(--rq-muted); font-size: 11px; font-weight: 700; }
-
-.moneyFigures dd {
-  margin: 2px 0 0;
-  color: var(--rq-heading);
-  font-size: 15px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.moneyFigures dd[data-tone='success'] { color: var(--rq-success-text); }
-.moneyFigures dd[data-tone='warning'] { color: var(--rq-warning-text); }
-
-.money[data-compact] .moneyFigures > div { padding: 4px 8px; }
-.money[data-compact] .moneyFigures dd { font-size: 13px; }
-
-.payments {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-}
-
-.payments li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding-block: 4px;
-  border-block-end: 1px dashed var(--rq-border);
-  color: var(--rq-muted);
-}
-
-.payments strong { color: var(--rq-text); font-variant-numeric: tabular-nums; }
 
 /* Photo */
 
@@ -492,6 +475,12 @@
 
 .contactWho strong { color: var(--rq-heading); font-size: 14px; }
 
+/* The email and phone read left to right and sit on the left in both languages (owner,
+   round 5: «الايميل والرقم دائما خليهن على اليسار»). The block spans the card, and each
+   link aligns to its own start, which its dir="ltr" makes the left. */
+.contact:not([data-layout='row']) .contactWho { align-self: stretch; }
+.contactWho a[dir='ltr'] { align-self: self-start; }
+
 /* Buttons (same shape as the Messages and kit buttons) */
 
 .btn {
@@ -555,68 +544,6 @@
 }
 
 /* Status picker */
-
-.statusPicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-
-.segments {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--rq-border);
-  border-radius: 10px;
-  background: var(--rq-subtle);
-}
-
-.segmentsLabel {
-  padding-inline: 8px 4px;
-  color: var(--rq-muted);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.segments button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-block-size: 32px;
-  padding: 5px 11px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--rq-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.segments button:hover:not([aria-checked='true']):not(:disabled) { background: var(--rq-sunk); color: var(--rq-text); }
-.segments button:disabled { cursor: progress; }
-.segments button[aria-checked='true'][data-status='new'] { background: var(--rq-info-bg); color: var(--rq-info-text); }
-.segments button[aria-checked='true'][data-status='in_progress'] { background: var(--rq-warning-bg); color: var(--rq-warning-text); }
-.segments button[aria-checked='true'][data-status='replied'] { background: var(--rq-success-bg); color: var(--rq-success-text); }
-.segments button[aria-checked='true'][data-status='awaiting_quote'] { background: var(--rq-special-bg); color: var(--rq-special-text); }
-.segments button[aria-checked='true'][data-status='awaiting_customer'] { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
-
-.saving { color: var(--rq-muted); font-size: 12px; }
-
-.inlineError {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  inline-size: 100%;
-  margin: 0;
-  color: var(--rq-danger-text);
-  font-size: 13px;
-  font-weight: 600;
-}
 
 .replyNote {
   margin: 0;
@@ -686,7 +613,6 @@
 
 .stateIcon { color: var(--rq-gold); }
 .stateIconDanger { color: var(--rq-danger-text); }
-
 
 .srOnly {
   position: absolute;

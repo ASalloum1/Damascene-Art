@@ -1,21 +1,17 @@
-// Pieces of the admin's request board (spec #245), ported from the approved prototype
-// (#244, 59788eac): the type and status tags, the request's facts, its product lines,
-// photo, contact block, status picker, money summary, the list states, and the actions
-// with their busy and error state.
-//
-// An action whose handler is missing renders disabled. #260 supplies the stage changes,
-// accept, reject, close, the execution steps and cancel.
-// SEAM(#263) collected amounts. SEAM(#262) the site messages with the customer.
+// Pieces of the admin's request board (spec #245): the type and status tags, the request's
+// facts, its product lines, photo, contact block, the list states, and the actions with
+// their busy and error state. An action whose handler is missing renders disabled.
+// Round 4 (#244): no stage picker; the follow-up stages move by themselves on the server.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle, Boxes, CalendarClock, Check, ImageOff, Mail, MessageSquareText,
+  AlertTriangle, Boxes, CalendarClock, ImageOff, Mail, MessageSquareText,
   MessagesSquare, Phone, RefreshCw, Sparkles, ZoomIn,
 } from 'lucide-react';
 import ImageLightbox from '../ImageLightbox.jsx';
 import {
-  STATUSES, TYPE_META, collectedAmount, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney,
-  formatNumber, isOpen, productName, saveErrorText, shortStatusLabel, statusLabel, totalQuantity,
+  TYPE_META, customerStatusLabel, daysUntil, deliverySoon, formatDate, formatMoney, formatNumber, productName,
+  requestReference, saveErrorText, statusLabel, totalQuantity,
 } from './requestsModel.js';
 import { customizationLabel, organizationTypeLabel } from './wholesaleFields.js';
 import s from './RequestParts.module.css';
@@ -28,26 +24,55 @@ export function TypeTag({ type, english, compact = false }) {
   const Icon = type === 'wholesale' ? Boxes : Sparkles;
   const meta = TYPE_META[type] ?? TYPE_META.custom;
   return (
-    <span className={s.typeTag} data-type={type}>
+    // The pill's colours are keyed by round 3's type names: a custom order is `special_order`.
+    <span className={s.typeTag} data-type={type === 'wholesale' ? 'wholesale' : 'special_order'}>
       <Icon size={compact ? 12 : 14} aria-hidden="true" />
       {compact ? meta.short[english ? 'en' : 'ar'] : meta[english ? 'en' : 'ar']}
     </span>
   );
 }
 
-export function StatusPill({ status, english, short = false }) {
-  return <span className={s.statusPill} data-status={status}>{short ? shortStatusLabel(status, english) : statusLabel(status, english)}</span>;
+export function StatusPill({ status, english }) {
+  return <span className={s.statusPill} data-status={status}>{statusLabel(status, english)}</span>;
 }
 
 /** What the customer's «طلباتي» shows for this request, so the admin knows what they see. */
 export function CustomerSees({ request, english }) {
+  // The customer's label stays «بانتظار الموافقة» before and after the price (owner, 9.2);
+  // staff also see whether a price has reached them.
+  const priced = request.status === 'awaiting_customer' && request.quote;
+  const staffNote = priced
+    ? pick(english, '، وقد وصله السعر في الرسائل', ', and has the price in Messages')
+    : pick(english, ' (لم يصله سعر بعد)', ' (no price sent yet)');
   return (
     <span className={s.customerSees}>
       {pick(english, 'يراه الزبون في «طلباتي»:', 'The customer sees in My orders:')}
       {' '}
-      <strong>{customerStatusLabel(request, english)}</strong>
+      {/* One run of text, so the suffix's comma never starts a line of its own. */}
+      <span>
+        <strong>{customerStatusLabel(request, english)}</strong>
+        {staffNote}
+      </span>
     </span>
   );
+}
+
+/**
+ * Whether a press on a request's main button should count. When a stage change puts a
+ * different button in its place (`action`, from `mainAction`), the new one ignores presses for
+ * a moment, so a double click cannot run two stages (round-4 test, 13 Dec 2026). A stage
+ * change that keeps the same button (opening a «جديد» request) does not pause it.
+ */
+export function useSettledPress(action, quietMs = 1000) {
+  const changedAt = useRef(null);
+  // Compared with the button last seen, not "skip the first run": development runs effects twice.
+  const seen = useRef(action);
+  useLayoutEffect(() => {
+    if (seen.current === action) return;
+    seen.current = action;
+    changedAt.current = performance.now();
+  }, [action]);
+  return useCallback(() => changedAt.current === null || performance.now() - changedAt.current >= quietMs, [quietMs]);
 }
 
 export function UnreadDot({ english }) {
@@ -66,7 +91,8 @@ export function DeliveryFlag({ request, english }) {
     ? pick(english, 'فات موعد التسليم', 'Delivery date passed')
     : pick(english, arabic, `Delivery in ${days} day${days === 1 ? '' : 's'}`);
   return (
-    <span className={days <= 7 ? `${s.deliveryFlag} ${s.deliveryUrgent}` : s.deliveryFlag}>
+    // Red once overdue, amber within two days, plain before that (round-4 test, 13 Dec 2026).
+    <span className={s.deliveryFlag} data-tone={days < 0 ? 'overdue' : days <= 2 ? 'soon' : undefined}>
       <CalendarClock size={13} aria-hidden="true" />
       {text}
     </span>
@@ -130,7 +156,8 @@ export function RequestFacts({ request, english }) {
         <Fact label={pick(english, 'الميزانية التقريبية', 'Approximate budget')}>
           {budgetText(request, english) ?? none}
         </Fact>
-        <Fact label={pick(english, 'التخصيص', 'Customization')} wide>
+        {/* Named as the form's step 3 names it (round 4 default 11). */}
+        <Fact label={pick(english, 'ملاحظات على الطلب', 'Notes on the request')} wide>
           {request.customizations?.length ? (
             <span className={s.chips}>
               {request.customizations.map((value) => <span key={value} className={s.chip}>{customizationLabel(value, english)}</span>)}
@@ -144,15 +171,11 @@ export function RequestFacts({ request, english }) {
     );
   }
   // The custom order form sends product lines, a budget and a photo. A request sent with
-  // the old single-field form also keeps its category and variants.
+  // the old single-field form also keeps its category and variants. The account phone is in
+  // the contact block, not repeated here (owner, round 5).
   return (
     <dl className={s.facts}>
       <Fact label={pick(english, 'الميزانية', 'Budget')}>{budgetText(request, english) ?? none}</Fact>
-      <Fact label={pick(english, 'هاتف الحساب', 'Account phone')}>
-        {request.customer.phone ? (
-          <a className={s.factLink} href={telHref(request.customer.phone)} dir="ltr">{request.customer.phone}</a>
-        ) : none}
-      </Fact>
       {request.legacy?.category ? (
         <Fact label={pick(english, 'الفئة', 'Category')}><bdi>{request.legacy.category}</bdi></Fact>
       ) : null}
@@ -187,7 +210,9 @@ export function RequestItems({ request, english }) {
               <tr key={item.position}>
                 <td>
                   <span className={s.itemName}>
-                    {image ? <img src={image} alt="" className={s.itemThumb} loading="lazy" /> : <span className={s.itemThumb} data-empty="" aria-hidden="true"><Boxes size={14} /></span>}
+                    {image
+                      ? <ItemPicture src={image} name={productName(item, english)} english={english} />
+                      : <span className={s.itemThumb} data-empty="" aria-hidden="true"><Boxes size={14} /></span>}
                     <span>
                       <strong>{fromCatalog ? <bdi>{productName(item, english)}</bdi> : productName(item, english)}</strong>
                       <span className={s.itemMeta}>{origin}</span>
@@ -210,6 +235,28 @@ export function RequestItems({ request, english }) {
         ) : null}
       </table>
     </div>
+  );
+}
+
+/**
+ * A requested product's picture, big enough to see, that opens larger (owner, round 5:
+ * «صورة لمنتج صغيرة كتير كبرها وحط امكانية الضغط عليها»).
+ */
+function ItemPicture({ src, name, english }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={s.itemPicture}
+        onClick={() => setOpen(true)}
+        aria-label={pick(english, `تكبير صورة ${name}`, `Enlarge the picture of ${name}`)}
+      >
+        <img src={src} alt="" loading="lazy" />
+        <span className={s.itemPictureZoom} aria-hidden="true"><ZoomIn size={13} /></span>
+      </button>
+      {open ? <ImageLightbox src={src} alt={name} title={name} english={english} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 
@@ -273,7 +320,7 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
       {conversation ? (
         <button type="button" className={s.btn} data-tone="secondary" disabled={!actions.openConversation} onClick={() => actions.openConversation?.(request)}>
           <MessagesSquare size={15} aria-hidden="true" />
-          {pick(english, `فتح الرسائل مع الزبون (#${conversation.id})`, `Open messages with the customer (#${conversation.id})`)}
+          {pick(english, 'فتح الرسائل مع الزبون', 'Open messages with the customer')}
           {conversation.unread ? <span className={s.countBadge}>{conversation.unread}</span> : null}
         </button>
       ) : (
@@ -282,42 +329,6 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
           {busy ? pick(english, 'جارٍ البدء...', 'Starting...') : pick(english, 'مراسلة الزبون من رسائل الموقع', 'Message the customer on the site')}
         </button>
       )}
-    </div>
-  );
-}
-
-/** The stages before the decision as one radio group; the change saves at once. Decided requests have none. */
-export function StatusPicker({ request, english, actions, label = true }) {
-  if (!isOpen(request)) return null;
-  const pending = actions.busyKey === `status:${request.key}`;
-  const error = actions.errorKey === request.key;
-  const disabled = pending || !actions.changeStatus;
-  return (
-    <div className={s.statusPicker}>
-      <div role="radiogroup" aria-label={pick(english, 'حالة الطلب', 'Request status')} className={s.segments} aria-busy={pending}>
-        {label ? <span className={s.segmentsLabel} aria-hidden="true">{pick(english, 'الحالة', 'Status')}</span> : null}
-        {STATUSES.map((status) => (
-          <button
-            key={status}
-            type="button"
-            role="radio"
-            aria-checked={request.status === status}
-            data-status={status}
-            disabled={disabled}
-            onClick={() => (request.status === status ? null : actions.changeStatus?.(request, status))}
-          >
-            {request.status === status ? <Check size={13} aria-hidden="true" /> : null}
-            {shortStatusLabel(status, english)}
-          </button>
-        ))}
-      </div>
-      {pending ? <span className={s.saving} role="status">{pick(english, 'جارٍ الحفظ...', 'Saving...')}</span> : null}
-      {error ? (
-        <p className={s.inlineError} role="alert">
-          <AlertTriangle size={14} aria-hidden="true" />
-          {actions.errorText}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -380,46 +391,17 @@ export function NoMatches({ english, onClear }) {
   );
 }
 
-/** The agreed price, what was collected so far and what is left, with every collected amount. */
-export function MoneySummary({ request, english, compact = false }) {
-  const price = request.decision?.price ?? 0;
-  const collected = collectedAmount(request);
-  const left = Math.max(0, price - collected);
-  const payments = request.payments ?? [];
-  return (
-    <div className={s.money} data-compact={compact ? '' : undefined}>
-      <dl className={s.moneyFigures}>
-        <div><dt>{pick(english, 'السعر المتفق عليه', 'Agreed price')}</dt><dd>{formatMoney(price, english)}</dd></div>
-        <div><dt>{pick(english, 'المحصّل', 'Collected')}</dt><dd data-tone="success">{formatMoney(collected, english)}</dd></div>
-        <div><dt>{pick(english, 'المتبقي', 'Left to collect')}</dt><dd data-tone={left ? 'warning' : undefined}>{formatMoney(left, english)}</dd></div>
-      </dl>
-      {!compact && payments.length ? (
-        <ul className={s.payments}>
-          {payments.map((payment) => (
-            <li key={payment.at}>
-              <span>{formatDate(payment.at, english, true)}</span>
-              <strong>{formatMoney(payment.amount, english)}</strong>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {!compact && !payments.length ? <p className={s.none}>{pick(english, 'لم يُسجَّل أي مبلغ بعد.', 'No amount recorded yet.')}</p> : null}
-    </div>
-  );
-}
-
 /**
  * Every action on a request, with its busy and error state: `busyKey` is
  * `<kind>:<request key>` while saving, `errorKey` the request whose last save failed and
  * `errorText` the board's own text for that failure (`saveErrorText`, never the server's).
- * The save actions resolve to true on success, so a dialog knows when to close.
- * `handlers` holds the saves the server supports; an action without one is left out,
- * and its button renders disabled: `setStatus(request, status)`, `accept(request, price)`,
- * `reject(request, reason)`, `close(request, note)`, `advance(request, next)`,
- * `cancel(request, reason)` (#260). SEAM(#263): `recordPayment(request, amount)`, and the
- * collected amount on `advance` to «تم التسليم». SEAM(#262): `openConversation(request)`,
- * `startConversation(request)`.
- * `notify` is the host app's toast.
+ * The save actions resolve to true on success, so a dialog knows when to close; each success
+ * notice says where the request went (no card leaves the screen unannounced).
+ * `handlers` holds the saves the server supports; an action without one is left out, and its
+ * button renders disabled: `quote(request, price, message)`, `accept(request, price)`,
+ * `reject(request, reason)`, `close(request, note)`, `advance(request, next, amount?)`
+ * (`amount` at «تم التسليم»), `cancel(request, reason)`, `openConversation(request)`,
+ * `startConversation(request)`. `notify` is the host app's toast.
  */
 export function useRequestActions({ handlers = {}, notify, english }) {
   const [busyKey, setBusyKey] = useState(null);
@@ -430,7 +412,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
     setFailure(null);
     try {
       await save();
-      notify?.({ type: 'success', message: success });
+      notify?.({ type: 'success', message: success, duration: 6000 });
       return true;
     } catch (error) {
       console.error('useRequestActions.run: save failed', { kind, requestId: request.id, status: error?.status, code: error?.body?.code });
@@ -443,15 +425,20 @@ export function useRequestActions({ handlers = {}, notify, english }) {
     }
   }, [notify, english]);
 
-  const { setStatus, accept, reject, close, advance, cancel, recordPayment, openConversation, startConversation } = handlers;
+  const { quote, accept, reject, close, advance, cancel, openConversation, startConversation } = handlers;
   const actions = { busyKey, errorKey: failure?.key ?? null, errorText: failure?.text ?? null };
+  const ref = (request, inEnglish) => requestReference(request, inEnglish);
 
-  if (setStatus) {
-    actions.changeStatus = (request, status) => run(
-      'status',
+  if (quote) {
+    actions.quote = (request, price, message) => run(
+      'decision',
       request,
-      () => setStatus(request, status),
-      pick(english, `أصبحت حالة الطلب: ${statusLabel(status, false)}`, `Status changed to ${statusLabel(status, true)}`),
+      () => quote(request, price, message),
+      pick(
+        english,
+        `أُرسل السعر ${formatMoney(price, false)} إلى الزبون في رسائل ${ref(request, false)}. انتقل الطلب إلى «بانتظار الزبون».`,
+        `${formatMoney(price, true)} was sent to the customer in the messages of ${ref(request, true)}. It moved to “Customer’s turn”.`,
+      ),
     );
   }
   if (accept) {
@@ -459,7 +446,11 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => accept(request, price),
-      pick(english, `قُبل الطلب بسعر ${formatMoney(price, false)}، وأصبح «قيد التجهيز».`, `Accepted at ${formatMoney(price, true)}; the request is now Preparing.`),
+      pick(
+        english,
+        `قُبل ${ref(request, false)} بسعر ${formatMoney(price, false)}، وانتقل إلى «قيد التنفيذ» بمرحلة «قيد التجهيز».`,
+        `${ref(request, true)} was accepted at ${formatMoney(price, true)} and moved to “Being made”, at Preparing.`,
+      ),
     );
   }
   if (reject) {
@@ -467,7 +458,7 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => reject(request, reason),
-      pick(english, 'رُفض الطلب، وانتقل إلى السجلّ.', 'Rejected; the request moved to the log.'),
+      pick(english, `رُفض ${ref(request, false)} وخرج من اللوحة. يظهر الرفض في السجلّ.`, `${ref(request, true)} was rejected and left the board. The rejection shows in the log.`),
     );
   }
   if (close) {
@@ -475,17 +466,25 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => close(request, note),
-      pick(english, 'أُغلق الطلب، وانتقل إلى السجلّ.', 'Closed; the request moved to the log.'),
+      pick(english, `أُغلق ${ref(request, false)} وخرج من اللوحة. يظهر الإغلاق في السجلّ.`, `${ref(request, true)} was closed and left the board. The closing shows in the log.`),
     );
   }
   if (advance) {
-    actions.advance = (request, next) => run(
+    actions.advance = (request, next, amount) => run(
       'status',
       request,
-      () => advance(request, next),
+      () => advance(request, next, amount),
       next === 'completed'
-        ? pick(english, 'سُلّم الطلب، وانتقل إلى السجلّ.', 'Delivered; the request moved to the log.')
-        : pick(english, `أصبحت حالة الطلب: ${statusLabel(next, false)}`, `Status changed to ${statusLabel(next, true)}`),
+        ? pick(
+          english,
+          `سُلّم ${ref(request, false)} وسُجّل المبلغ المقبوض ${formatMoney(amount, false)}. خرج من اللوحة، ويظهر قبض المبلغ في السجلّ.`,
+          `${ref(request, true)} was delivered and ${formatMoney(amount, true)} received was recorded. It left the board; the payment shows in the log.`,
+        )
+        : pick(
+          english,
+          `أصبح ${ref(request, false)} «${statusLabel(next, false)}»، ويبقى في «قيد التنفيذ».`,
+          `${ref(request, true)} is now ${statusLabel(next, true)} and stays in “Being made”.`,
+        ),
     );
   }
   if (cancel) {
@@ -493,21 +492,12 @@ export function useRequestActions({ handlers = {}, notify, english }) {
       'decision',
       request,
       () => cancel(request, reason),
-      pick(english, 'أُلغي الطلب، وانتقل إلى السجلّ.', 'Cancelled; the request moved to the log.'),
-    );
-  }
-  if (recordPayment) {
-    actions.recordPayment = (request, amount) => run(
-      'payment',
-      request,
-      () => recordPayment(request, amount),
-      pick(english, `سُجّل مبلغ محصّل: ${formatMoney(amount, false)}`, `Collected amount recorded: ${formatMoney(amount, true)}`),
+      pick(english, `أُلغي ${ref(request, false)} وخرج من اللوحة. يظهر الإلغاء في السجلّ.`, `${ref(request, true)} was cancelled and left the board. The cancellation shows in the log.`),
     );
   }
   if (openConversation) actions.openConversation = openConversation;
   if (startConversation) actions.startConversation = startConversation;
   /** «الرسائل»: opens the linked conversation, or starts one. */
-  const messages = (request) => (request.support_conversation ? actions.openConversation : actions.startConversation);
-  actions.messagesFor = messages;
+  actions.messagesFor = (request) => (request.support_conversation ? actions.openConversation : actions.startConversation);
   return actions;
 }
