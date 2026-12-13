@@ -72,9 +72,6 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   const card = (name: string) => lane(name).getByRole('article').filter({ hasText: description });
   const dialog = screen.getByRole('dialog');
 
-  // The route the board follows, above the columns.
-  await expect(main.getByRole('list', 'طريق الطلب')).toHaveText(/جديد.*نتواصل ونسعّر.*موافقة الزبون.*تجهيز.*شحن.*تسليم/, { timeout: 15_000 });
-
   // «بانتظارنا»: a new request, badged «جديد».
   await expect(card('بانتظارنا')).toBeVisible({ timeout: 15_000 });
   await expect(card('بانتظارنا')).toContainText('جديد');

@@ -2,7 +2,7 @@
 // 12 Dec 2026): it answers «الدور عند مين؟», whose turn is it. Three columns fill the board
 // at every desktop width: «بانتظارنا» (new first, badged «جديد»; then the requests we are
 // talking about and pricing), «بانتظار الزبون» (we sent the price) and «قيد التنفيذ»
-// (preparing, shipped). The route a request follows runs above them.
+// (preparing, shipped). No route line above them (owner, round 5).
 // Each card has one button, and it does exactly what it says: «أرسل السعر للزبون»,
 // «الزبون وافق», «تم الشحن», then «تم التسليم» (asks for the amount received). Reject, close
 // and cancel are on the request's own page. A card that changes column says where it went
@@ -10,12 +10,12 @@
 // Phones show one column at a time. Opening a card replaces the board with the request page.
 
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, History, MessageSquareText, PackageCheck, Search, Send, ThumbsUp, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, History, MessageSquareText, PackageCheck, Search, Send, ThumbsUp, Truck, X } from 'lucide-react';
 import { ListState, NoMatches, StatusPill, TypeTag, UnreadDot, budgetText, useRequestActions, useSettledPress, whatLine } from './RequestParts.jsx';
 import RequestDialog from './RequestDialogs.jsx';
 import RequestPage from './RequestPage.jsx';
 import {
-  LANES, LANE_META, ROUTE, countRequests, filterRequests, formatAge, formatMoney, formatNumber, laneLabel,
+  LANES, LANE_META, countRequests, filterRequests, formatAge, formatMoney, formatNumber, laneLabel,
   laneRequests, mainAction, onBoard, totalQuantity,
 } from './requestsModel.js';
 import s from './RequestsBoard.module.css';
@@ -119,8 +119,6 @@ export default function RequestsBoard({
 
   return (
     <div className={s.wrap}>
-      <RouteLine english={english} />
-
       <div className={s.toolbar}>
         <label className={s.searchField}>
           <Search size={16} aria-hidden="true" />
@@ -211,21 +209,6 @@ export default function RequestsBoard({
       )}
       {dialogs}
     </div>
-  );
-}
-
-/** جديد ← نتواصل ونسعّر ← موافقة الزبون ← تجهيز ← شحن ← تسليم, coloured by whose turn each step is. */
-function RouteLine({ english }) {
-  const Arrow = english ? ChevronRight : ChevronLeft;
-  return (
-    <ol className={s.route} aria-label={pick(english, 'طريق الطلب', 'A request’s route')}>
-      {ROUTE.map((step, index) => (
-        <li key={step.en} data-lane={step.lane}>
-          {index > 0 ? <Arrow size={14} className={s.routeArrow} aria-hidden="true" /> : null}
-          <span className={s.routeStep}>{step[english ? 'en' : 'ar']}</span>
-        </li>
-      ))}
-    </ol>
   );
 }
 

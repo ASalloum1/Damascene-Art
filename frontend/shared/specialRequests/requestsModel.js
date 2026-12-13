@@ -34,7 +34,7 @@ export const LANE_META = {
   },
 };
 
-/** The route a request follows, as the line above the board shows it; `lane` colours each step. */
+/** The route a request follows, as the request page's stepper shows it; `lane` is whose turn each step is. */
 export const ROUTE = [
   { lane: 'ours', ar: 'جديد', en: 'New' },
   { lane: 'ours', ar: 'نتواصل ونسعّر', en: 'Talk and price' },

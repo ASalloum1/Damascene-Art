@@ -2,35 +2,6 @@
 
 .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
-/* The route a request follows, coloured by whose turn each step is. */
-.route {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 4px;
-  margin: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--rq-border);
-  border-radius: 12px;
-  background: var(--rq-surface);
-  list-style: none;
-}
-
-.route li { display: inline-flex; align-items: center; gap: 4px; }
-.routeArrow { flex: none; color: var(--rq-muted); }
-
-.routeStep {
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.route li[data-lane='ours'] .routeStep { background: var(--rq-gold-soft); color: var(--rq-accent-text); }
-.route li[data-lane='customer'] .routeStep { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
-.route li[data-lane='execution'] .routeStep { background: var(--rq-success-bg); color: var(--rq-success-text); }
-
 /* Search and the type chips share one row. */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
@@ -408,8 +379,6 @@
 }
 
 @media (max-width: 760px) {
-  .route { padding: 8px 10px; }
-  .routeStep { padding: 2px 8px; font-size: 12px; }
   .searchField { flex-basis: 100%; max-inline-size: none; }
 
   .phoneLanes {

@@ -404,3 +404,11 @@ test('the email and phone read left to right on the left, in Arabic and English'
     }
   }
 });
+
+test('the board has no route line', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await openIn('ar', { app, browser });
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('region', 'بانتظارنا')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('list', 'طريق الطلب')).toHaveCount(0);
+  await expect(main).not.toContainText('جديد › نتواصل');
+});
