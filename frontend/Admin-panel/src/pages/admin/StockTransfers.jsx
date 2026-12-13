@@ -2,7 +2,7 @@
 // "stores" role) over the real transfer API. Notifications, history, found/lost resolution and the balance table stay.
 import { useEffect, useMemo, useState } from 'react';
 import { Ban, Check, CheckCircle2, Clock3, Truck } from 'lucide-react';
-import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../../shared/StockTransferParts.jsx';
+import { TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import Button from '../../components/ui/Button.jsx';
@@ -108,7 +108,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   function updateDraft(field, value) {
     setDraft((current) => {
       const next = { ...current, [field]: value };
-      if (field === 'sourceId') {
+      if (field === 'sourceId' && current.destinationId === value) {
         const destination = locations.find((location) => String(location.id) !== String(value));
         next.destinationId = String(destination?.id || '');
       }
@@ -295,30 +295,12 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       <TransferCreateDialog
         Modal={Modal} isOpen={createOpen} onClose={() => { if (!busyAction) setCreateOpen(false); }} english={english}
         products={products} imageFor={resolveImageUrl} selectedProduct={selectedProduct}
-        onSelect={(id) => updateDraft('productId', String(id))}
+        draft={draft} onChange={updateDraft}
+        source={sourceLocation} sources={locations} destinations={destinationOptions}
+        available={available} balances={productBalances}
         formId="admin-transfer-form" onSubmit={submitCreate} busy={busyAction === 'create'}
-        disabled={!selectedProduct || !available || !sourceLocation || !destinationLocation || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > available}
         error={formError ? <p className={styles.alert} role="alert">{formError}</p> : null}
-        balances={<TransferBalances productName={selectedProduct?.name} rows={productBalances} allLocations english={english} />}
-      >
-        <div className={t.transferFields}>
-          <label>
-            {tx('من موقع', 'From location')}
-            <select value={sourceLocation?.id || ''} onChange={(event) => updateDraft('sourceId', event.target.value)}>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
-          </label>
-          <label>
-            {tx('إلى موقع', 'To location')}
-            <select value={destinationLocation?.id || ''} onChange={(event) => updateDraft('destinationId', event.target.value)}>{destinationOptions.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
-          </label>
-        </div>
-        <label>
-          {tx('الكمية', 'Quantity')}
-          <input type="number" min="1" max={selectedProduct ? available : undefined} step="1" value={draft.quantity} onChange={(event) => updateDraft('quantity', event.target.value)} />
-        </label>
-        {selectedProduct ? <p className={t.transferAvailability}>{english
-          ? `Available at ${sourceLocation?.name || 'the source'}: ${quantity(available)}. Destination name is shown while its stock remains private.`
-          : `المتاح من ${sourceLocation?.name || 'المصدر'}: ${quantity(available)}. اسم الوجهة ظاهر، ورصيدها مخفي حسب الصلاحية.`}</p> : null}
-      </TransferCreateDialog>
+      />
     </section>
   );
 }

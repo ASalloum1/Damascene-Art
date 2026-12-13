@@ -1,8 +1,9 @@
 // The staff transfer picker from #130 (StockTransfersPrototype, 24c50983), shared by
 // both transfer screens. Only the products in the actor's transfer response belong here.
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Package, Search } from 'lucide-react';
 import { productCode } from './productCode.mjs';
+import { TransferBalances, transferQty } from './StockTransferParts.jsx';
 import t from './stockTransfers.module.css';
 
 function ProductSummary({ product, imageFor }) {
@@ -24,9 +25,14 @@ function TransferProductPicker({ products, selectedProduct, imageFor, english, o
   const search = useRef(null);
   const results = useRef(null);
   const needle = query.trim().toLocaleLowerCase();
-  const matches = needle ? products.filter((product) =>
+  // Sort just the picker, leaving the page's initial product choice intact.
+  const sorted = useMemo(() => {
+    const collator = new Intl.Collator(english ? 'en' : 'ar', { numeric: true, sensitivity: 'base' });
+    return [...products].sort((a, b) => collator.compare(a.name, b.name));
+  }, [products, english]);
+  const matches = needle ? sorted.filter((product) =>
     `${product.name} ${product.id} QR-${productCode(product.id)}`.toLocaleLowerCase().includes(needle)
-  ) : products;
+  ) : sorted;
   const BackArrow = english ? ArrowLeft : ArrowRight;
 
   function navigate(event) {
@@ -71,11 +77,15 @@ function TransferProductPicker({ products, selectedProduct, imageFor, english, o
 }
 
 export default function TransferCreateDialog({
-  Modal, isOpen, onClose, english, products, imageFor, selectedProduct, onSelect,
-  formId, onSubmit, busy, disabled, error, children, balances,
+  Modal, isOpen, onClose, english, products, imageFor, selectedProduct, draft, onChange,
+  source, sources, destinations, available, balances, formId, onSubmit, busy, error,
 }) {
   const [picking, setPicking] = useState(false);
   const productButton = useRef(null);
+  const tx = (ar, en) => (english ? en : ar);
+  const count = Number(draft.quantity);
+  const disabled = !source || !selectedProduct || !destinations.some((site) => String(site.id) === draft.destinationId)
+    || !Number.isInteger(count) || count < 1 || count > available;
   const ForwardArrow = english ? ArrowRight : ArrowLeft;
 
   useLayoutEffect(() => {
@@ -115,7 +125,7 @@ export default function TransferCreateDialog({
         <TransferProductPicker
           products={products} selectedProduct={selectedProduct} imageFor={imageFor} english={english}
           onBack={() => setPicking(false)}
-          onPick={(product) => { onSelect(product.id); setPicking(false); }}
+          onPick={(product) => { onChange('productId', String(product.id)); setPicking(false); }}
         />
       ) : (
         <>
@@ -132,9 +142,34 @@ export default function TransferCreateDialog({
                 <Search size={18} aria-hidden="true" />
               </button>
             </div>
-            {children}
+            <div className={t.transferFields}>
+              <label>
+                {tx('من موقع', 'From location')}
+                <select value={source?.id ?? ''} disabled={!sources} onChange={(event) => onChange('sourceId', event.target.value)}>
+                  {(sources ?? (source ? [source] : [])).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+                </select>
+              </label>
+              <label>
+                {tx('إلى موقع', 'To location')}
+                <select value={draft.destinationId} onChange={(event) => onChange('destinationId', event.target.value)}>
+                  {destinations.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <label>
+              {tx('الكمية', 'Quantity')}
+              <input type="number" min="1" max={selectedProduct ? available : undefined} step="1" value={draft.quantity} onChange={(event) => onChange('quantity', event.target.value)} />
+            </label>
+            {selectedProduct && source ? (
+              <p className={t.transferAvailability}>
+                {tx('المتاح من', 'Available at')} {source.name}: {transferQty(available, english)}.
+                {!sources && tx(' اسم الوجهة ظاهر، ورصيدها مخفي حسب الصلاحية.', ' Destination name is shown while its stock remains private.')}
+              </p>
+            ) : null}
           </form>
-          {selectedProduct ? <div className={t.modalBalances}>{balances}</div> : null}
+          {selectedProduct ? <div className={t.modalBalances}>
+            <TransferBalances productName={selectedProduct.name} rows={balances} allLocations={Boolean(sources)} english={english} />
+          </div> : null}
         </>
       )}
     </Modal>

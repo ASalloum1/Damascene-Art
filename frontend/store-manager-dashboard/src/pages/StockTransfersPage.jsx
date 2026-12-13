@@ -2,7 +2,7 @@
 // transfer API. Notifications, movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, Check, CheckCircle2, Clock3, Package, Truck } from 'lucide-react';
-import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../shared/StockTransferParts.jsx';
+import { TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -332,33 +332,12 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       <TransferCreateDialog
         Modal={Modal} isOpen={createOpen} onClose={closeCreate} english={english}
         products={products} imageFor={resolveImageUrl} selectedProduct={selectedProduct}
-        onSelect={(id) => updateDraft('productId', String(id))}
+        draft={draft} onChange={updateDraft}
+        source={currentLocation} destinations={destinations}
+        available={availableToTransfer} balances={selectedBalances}
         formId="transfer-create-form" onSubmit={createTransfer} busy={busyAction === 'create'}
-        disabled={!selectedProduct || !selectedDestination || !availableToTransfer || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > availableToTransfer}
         error={actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
-        balances={<TransferBalances productName={selectedProduct?.name} rows={selectedBalances} allLocations={false} english={english} />}
-      >
-        <div className={t.transferFields}>
-          <label>
-            {tx('من موقع', 'From location')}
-            <select value={currentLocation?.id || ''} disabled><option value={currentLocation?.id || ''}>{currentLocation?.name}</option></select>
-          </label>
-          <label>
-            {tx('إلى موقع', 'To location')}
-            <select value={selectedDestination?.id || ''} onChange={(event) => updateDraft('destinationId', event.target.value)}>
-              {destinations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}
-            </select>
-          </label>
-        </div>
-        <label>
-          {tx('الكمية', 'Quantity')}
-          <input type="number" min="1" max={availableToTransfer} step="1" value={draft.quantity} onChange={(event) => updateDraft('quantity', event.target.value)} />
-        </label>
-        <p className={t.transferAvailability}>{english
-          ? `Available at ${currentLocation?.name}: ${quantity(availableToTransfer)}. Destination name is shown while its stock remains private.`
-          : `المتاح من ${currentLocation?.name}: ${quantity(availableToTransfer)}. اسم الوجهة ظاهر، ورصيدها مخفي حسب الصلاحية.`}</p>
-        <input type="submit" tabIndex="-1" aria-hidden="true" className={styles.hiddenSubmit} />
-      </TransferCreateDialog>
+      />
     </section>
   );
 }

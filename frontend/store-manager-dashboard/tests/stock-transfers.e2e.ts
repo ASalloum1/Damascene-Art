@@ -35,6 +35,9 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
   await expect(search).toBeFocused();
   await expect(screen.getByRole('dialog')).toHaveCount(1);
+  const names = await browser.evaluate(() => Array.from(document.querySelectorAll('[role="option"] strong'), (node) => node.textContent));
+  expect(names.length).toBeGreaterThan(1);
+  expect(names).toEqual([...names].sort(new Intl.Collator('ar', { numeric: true, sensitivity: 'base' }).compare));
   await search.fill('Stock Transfer Test Tray');
   // #162: the list shows the DA- product code, as the approved window does.
   const tray = picker.getByRole('option', /Stock Transfer Test Tray/);

@@ -385,7 +385,6 @@
 
 .availability strong { color: var(--color-navy); }
 .modalFooter p { max-width: 42ch; font-size: var(--font-size-sm); }
-.hiddenSubmit { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 .page :focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
 .transfer:focus { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }

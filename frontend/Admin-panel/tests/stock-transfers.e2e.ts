@@ -83,6 +83,9 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(selected).toBeFocused();
   await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
   await dialog.getByLabel('إلى موقع').selectOption({ label: 'Damascene Art Downtown' });
+  await dialog.getByLabel('من موقع').selectOption({ label: 'Damascene Art Coast' });
+  await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
+  expect(await browser.evaluate(() => document.querySelectorAll<HTMLSelectElement>('[role="dialog"] select')[1].selectedOptions[0].textContent)).toBe('Damascene Art Downtown');
   await dialog.getByLabel('الكمية').fill('1');
   await selected.tap();
   await search.fill('Tray');
