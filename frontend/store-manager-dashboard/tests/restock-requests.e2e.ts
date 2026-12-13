@@ -415,6 +415,11 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await navigation.getByRole('button', 'Products').tap();
   await main.getByRole('tab', 'Inventory', { exact: true }).tap();
   await expect(main.getByRole('tab', 'Inventory', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+  await expect(main.getByRole('region', 'Product stock levels').getByRole('table')).toBeVisible();
+  const ids = await browser.evaluate(() => Array.from(document.querySelectorAll('main tbody button small'))
+    .map((node) => Number(node.textContent?.match(/^DA-(\d+)$/)?.[1])).filter(Number.isFinite));
+  expect(ids.length).toBeGreaterThan(1);
+  expect(ids).toEqual([...ids].sort((a, b) => b - a));
   await main.getByLabel('Search stock items').fill('Mosaic Mirror');
   const mirror = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   // The Online Manager never sees warehouse or other stores' stock here (ADR 0006).

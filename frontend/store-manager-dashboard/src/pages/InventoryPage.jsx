@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, ClipboardList, Package, Pencil, Plus, QrCode, Search, Send, Trash2, Truck, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, ClipboardList, Package, Pencil, Plus, QrCode, Send, Trash2, Truck, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { countWords } from '../../../shared/countWords.mjs';
 import '../../../shared/approvedRestockTheme.css';
@@ -15,15 +15,8 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from '../../../shared/inventoryTable.module.css';
 import ProductDetailsHost from './ProductDetailsHost.jsx';
 import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
+import InventoryTable, { ProductImage } from '../../../shared/InventoryTable.jsx';
 import { productCode } from '../../../shared/productCode.mjs';
-
-function ProductImage({ product }) {
-  const [failed, setFailed] = useState(false);
-  const src = resolveImageUrl(product.image);
-  return src && !failed
-    ? <img className={styles.image} src={src} alt={product.name} onError={() => setFailed(true)} />
-    : <span className={styles.imagePlaceholder} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
-}
 
 const balanceFor = (product) => Number(product.stock ?? product.own_stock ?? 0);
 const stockVariant = (balance) => (balance === 0 ? 'danger' : balance <= 3 ? 'warning' : 'success');
@@ -35,15 +28,12 @@ const isInvalidQuantity = (value) => {
 export default function InventoryPage({ onNavigate, onProductAction, initialProductId = null, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const lang = english ? 'en' : 'ar';
   const { user, storeName } = useAuth();
   const onlineManager = user?.role === 'online-manager';
   const { request } = useStoreManager();
   const productsResource = useStoreResource('products');
   const requestsResource = useStoreResource(onlineManager ? 'myProductRequests' : 'productRequests');
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
-  const [search, setSearch] = useState('');
-  const [inventoryFilter, setInventoryFilter] = useState('all');
   const [selectedIds, setSelectedIds] = useState(() => new Set(initialProductId ? [initialProductId] : []));
   const [quantities, setQuantities] = useState({});
   const [modalOpen, setModalOpen] = useState(() => Boolean(initialProductId));
@@ -68,12 +58,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
     : (english ? 'Branch' : 'الفرع'));
   const label = english
     ? {
-        indicators: 'Inventory indicators', siteProducts: 'Site Products', lowStock: 'Low Stock', outOfStock: 'Out of Stock',
-        out: 'Out of stock', low: 'Low stock', inStock: 'In stock',
-        stockLevels: 'Product stock levels', heading: `${site} Stock`, hint: 'Alert at 3 units or less. Select products then click Review & Send Restock.',
-        search: 'Search stock items', placeholder: 'Search by name or code...', clearSearch: 'Clear search', showAll: 'Show all products',
-        noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
-        product: 'Product', balance: 'Physical Stock', status: 'Status', restock: 'Restock', add: 'Add to Request', added: 'Selected',
+        restock: 'Restock', add: 'Add to Request', added: 'Selected',
         selectionBar: 'Restock selection bar', review: 'Review & Send Restock', clearSelection: 'Clear selection',
         dialog: 'Multi-Item Restock Request', current: 'Current stock', qty: 'Qty', qtyFor: 'Quantity for', placeholderQty: 'Optional (Manager decides)', remove: 'Remove',
         footerHint: 'Leave quantity blank to let Stores Manager decide (not treated as zero).', close: 'Close', submit: 'Send to Stores Manager',
@@ -82,12 +67,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
         submitError: 'The restock request could not be submitted. Check your connection and try again.',
       }
     : {
-        indicators: 'مؤشرات المخزون', siteProducts: 'أصناف الموقع', lowStock: 'مخزون منخفض', outOfStock: 'نافد المخزون',
-        out: 'نافد', low: 'منخفض', inStock: 'متوفر',
-        stockLevels: 'أرصدة الأصناف', heading: `أرصدة ${site}`, hint: 'تنبيه عند 3 قطع أو أقل. حدّد الأصناف المطلوبة ثم اضغط «مراجعة وإرسال طلب التعبئة».',
-        search: 'بحث في أرصدة الأصناف', placeholder: 'بحث بالاسم أو الكود...', clearSearch: 'مسح البحث', showAll: 'عرض كل الأصناف',
-        noMatch: 'لا توجد أصناف مطابقة للبحث', noEmpty: 'لا توجد أصناف نافدة المخزون', noLow: 'لا توجد أصناف منخفضة المخزون', noProducts: 'لا توجد أصناف متوفرة',
-        product: 'الصنف', balance: 'الرصيد الفعلي', status: 'الحالة', restock: 'طلب تعبئة', add: 'إضافة للطلب', added: 'مضاف للطلب',
+        restock: 'طلب تعبئة', add: 'إضافة للطلب', added: 'مضاف للطلب',
         selectionBar: 'شريط طلب التعبئة', review: 'مراجعة وإرسال طلب التعبئة', clearSelection: 'إلغاء تحديد الكل',
         dialog: 'طلب تعبئة متعدد الأصناف', current: 'الرصيد الحالي', qty: 'الكمية', qtyFor: 'كمية', placeholderQty: 'اختياري (تقدير المدير)', remove: 'حذف',
         footerHint: 'اترك خانة الكمية فارغة لترك تقدير الكمية لمدير المتاجر (لا تُعامل كصفر).', close: 'إغلاق', submit: 'إرسال إلى مدير المتاجر',
@@ -96,20 +76,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
         submitError: 'تعذّر إرسال طلب التعبئة. تحقق من الاتصال ثم أعد المحاولة.',
       };
 
-  const inventoryCounts = useMemo(() => products.reduce((counts, product) => {
-    const balance = balanceFor(product);
-    if (balance === 0) counts.outOfStock += 1;
-    else if (balance <= 3) counts.lowStock += 1;
-    return counts;
-  }, { lowStock: 0, outOfStock: 0 }), [products]);
-  const query = search.trim().toLocaleLowerCase(lang);
-  const visibleProducts = useMemo(() => products
-    .map((product) => ({ ...product, stock: balanceFor(product) }))
-    .filter((product) => (inventoryFilter === 'low'
-      ? product.stock > 0 && product.stock <= 3
-      : inventoryFilter === 'empty' ? product.stock === 0 : true))
-    .filter((product) => !query || `${product.name} ${product.id} QR-${productCode(product.id)} ${product.code ?? ''} ${product.sku ?? ''} ${product.details ?? ''}`
-      .toLocaleLowerCase(lang).includes(query)), [inventoryFilter, lang, products, query]);
+  const inventory = useMemo(() => products.map((product) => ({ ...product, stock: balanceFor(product) })), [products]);
   // Selection order, as in the approved modal.
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const selectedProducts = [...selectedIds].map((id) => productsById.get(id)).filter(Boolean);
@@ -124,10 +91,6 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
     { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => onProductAction?.('edit', product.id) },
     { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
   ];
-
-  const stockBadge = (balance) => (
-    <Badge text={balance === 0 ? label.out : balance <= 3 ? label.low : label.inStock} variant={stockVariant(balance)} />
-  );
 
   function toggleProduct(id) {
     setSent(null);
@@ -208,111 +171,47 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
-      <div className={styles.metrics} role="group" aria-label={label.indicators}>
-        {[
-          ['all', label.siteProducts, products.length, Package, 'blue'],
-          ['low', label.lowStock, inventoryCounts.lowStock, AlertTriangle, 'orange'],
-          ['empty', label.outOfStock, inventoryCounts.outOfStock, XCircle, 'red'],
-        ].map(([key, title, value, icon, color]) => (
-          <button
-            key={key}
-            type="button"
-            className={styles.metricButton}
-            aria-label={`${title} ${toLatinNum(value)}`}
-            aria-pressed={inventoryFilter === key}
-            onClick={() => setInventoryFilter(key)}
-          >
-            <StatCard icon={icon} label={title} value={toLatinNum(value)} color={color} />
-          </button>
-        ))}
-      </div>
+      <InventoryTable
+        products={inventory} site={site} english={english} loaded={loaded}
+        components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
+        toLatinNum={toLatinNum} onDetails={setDetailsId}
+        actionColumn={{
+          key: 'action', label: label.restock, render: (_, product) => {
+            const added = selectedIds.has(product.id);
+            return <Button size="sm" variant={added ? 'primary' : 'outline'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.added : label.add}</Button>;
+          },
+        }}
+      >
+        {productsResource.error ? <p className={styles.error} role="alert">{label.error}</p> : null}
+        {productsResource.isLoading ? <p className={styles.loading} role="status">{label.loading}</p> : null}
 
-      {productsResource.error ? <p className={styles.error} role="alert">{label.error}</p> : null}
-      {productsResource.isLoading ? <p className={styles.loading} role="status">{label.loading}</p> : null}
-
-      {sent ? (
-        <div className={styles.notice} role="status">
-          <span>
-            {english
-              ? `Restock request ${sent.number} (${countWords('item', sent.count, 'en')}) sent to Stores Manager. Track it in My Requests.`
-              : `تم إرسال طلب التعبئة ${sent.number} (${countWords('item', sent.count)}) إلى مدير المتاجر. يمكنك متابعته في «طلباتي».`}
-          </span>
-          <Button size="sm" variant="outline" icon={ClipboardList} onClick={() => onNavigate?.('my-requests')}>{label.openMine}</Button>
-        </div>
-      ) : null}
-
-      {selectedProducts.length > 0 ? (
-        <div className={styles.selectionBar} role="region" aria-label={label.selectionBar}>
-          <span className={styles.selectionSummary}>
-            {english
-              ? `${countWords('product', selectedProducts.length, 'en')} selected for restock`
-              : `تم تحديد ${countWords('product', selectedProducts.length)} لطلب التعبئة`}
-          </span>
-          <div className={styles.selectionActions}>
-            <Button size="sm" icon={Send} onClick={() => { setActionError(''); setModalOpen(true); }}>
-              {`${label.review} (${toLatinNum(selectedProducts.length)})`}
-            </Button>
-            <button type="button" aria-label={label.clearSelection} onClick={clearSelection} className={styles.selectionClearBtn}><X size={16} aria-hidden="true" /></button>
-          </div>
-        </div>
-      ) : null}
-
-      <section className={styles.panel} aria-label={label.stockLevels}>
-        <div className={styles.tableHeading}>
-          <div>
-            <h2>{label.heading}</h2>
-            <p>{label.hint}</p>
-          </div>
-          <div className={styles.searchField}>
-            <Search size={15} aria-hidden="true" className={styles.searchIcon} />
-            <input
-              type="text"
-              className={`${styles.searchInput} ${search ? styles.searchInputHasValue : ''}`}
-              aria-label={label.search}
-              placeholder={label.placeholder}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            {search ? <button type="button" aria-label={label.clearSearch} onClick={() => setSearch('')} className={styles.searchClearBtn}><X size={14} aria-hidden="true" /></button> : null}
-          </div>
-        </div>
-
-        {loaded ? (
-          <div className={styles.stockTable}>
-            <DataTable
-              rows={visibleProducts}
-              emptyState={(
-                <div className={styles.empty}>
-                  {query ? <Search size={28} aria-hidden="true" /> : <Package size={28} aria-hidden="true" />}
-                  <strong>{query ? label.noMatch : inventoryFilter === 'empty' ? label.noEmpty : inventoryFilter === 'low' ? label.noLow : label.noProducts}</strong>
-                  {query
-                    ? <Button size="sm" variant="outline" onClick={() => setSearch('')}>{label.clearSearch}</Button>
-                    : inventoryFilter !== 'all'
-                      ? <Button size="sm" variant="outline" onClick={() => setInventoryFilter('all')}>{label.showAll}</Button>
-                      : null}
-                </div>
-              )}
-              headers={[
-                { key: 'name', label: label.product, render: (_, product) => (
-                  <div className={styles.productCell}>
-                    <ProductImage product={product} />
-                    <div>
-                      <button type="button" className={styles.productName} onClick={() => setDetailsId(product.id)}><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></button>
-                      <span className={styles.mobileStatus}>{stockBadge(product.stock)}</span>
-                    </div>
-                  </div>
-                ) },
-                { key: 'stock', label: label.balance, render: (stock) => <strong className={styles.balance}>{toLatinNum(stock)}</strong> },
-                { key: 'status', label: label.status, render: (_, product) => stockBadge(product.stock) },
-                { key: 'action', label: label.restock, render: (_, product) => {
-                  const added = selectedIds.has(product.id);
-                  return <Button size="sm" variant={added ? 'primary' : 'outline'} icon={added ? Check : Plus} onClick={() => toggleProduct(product.id)}>{added ? label.added : label.add}</Button>;
-                } },
-              ]}
-            />
+        {sent ? (
+          <div className={styles.notice} role="status">
+            <span>
+              {english
+                ? `Restock request ${sent.number} (${countWords('item', sent.count, 'en')}) sent to Stores Manager. Track it in My Requests.`
+                : `تم إرسال طلب التعبئة ${sent.number} (${countWords('item', sent.count)}) إلى مدير المتاجر. يمكنك متابعته في «طلباتي».`}
+            </span>
+            <Button size="sm" variant="outline" icon={ClipboardList} onClick={() => onNavigate?.('my-requests')}>{label.openMine}</Button>
           </div>
         ) : null}
-      </section>
+
+        {selectedProducts.length > 0 ? (
+          <div className={styles.selectionBar} role="region" aria-label={label.selectionBar}>
+            <span className={styles.selectionSummary}>
+              {english
+                ? `${countWords('product', selectedProducts.length, 'en')} selected for restock`
+                : `تم تحديد ${countWords('product', selectedProducts.length)} لطلب التعبئة`}
+            </span>
+            <div className={styles.selectionActions}>
+              <Button size="sm" icon={Send} onClick={() => { setActionError(''); setModalOpen(true); }}>
+                {`${label.review} (${toLatinNum(selectedProducts.length)})`}
+              </Button>
+              <button type="button" aria-label={label.clearSelection} onClick={clearSelection} className={styles.selectionClearBtn}><X size={16} aria-hidden="true" /></button>
+            </div>
+          </div>
+        ) : null}
+      </InventoryTable>
 
       {details ? (
         <ProductDetailsHost
@@ -357,7 +256,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
             return (
               <article className={styles.modalItemRow} key={product.id}>
                 <div className={styles.productCell}>
-                  <ProductImage product={product} />
+                  <ProductImage product={product} imageFor={resolveImageUrl} />
                   <div>
                     <strong>{product.name}</strong>
                     <div className={styles.modalProductMeta}>
