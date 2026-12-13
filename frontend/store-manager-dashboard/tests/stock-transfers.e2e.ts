@@ -37,7 +37,9 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
-  await dialog.getByRole('button', /المنتج/).tap();
+  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
+  await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
+  await dialog.getByRole('button', 'اختر المنتج').tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
   const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
   await expect(search).toBeFocused();
@@ -139,7 +141,10 @@ test('online transfers omit the managed location row and pick from online stock'
   await expect(main).not.toContainText('ما بتشوف إلا رصيد موقعك');
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
+  await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
   const product = dialog.getByRole('button', /المنتج/);
+  await expect(product).toContainText('اختر المنتج');
   await product.tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
   const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
@@ -153,6 +158,9 @@ test('online transfers omit the managed location row and pick from online stock'
   await expect(dialog.getByLabel('من موقع')).toBeDisabled();
   await product.press('Escape');
   await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await main.getByRole('button', 'نقل بضاعة').tap();
+  await expect(product).toContainText('اختر المنتج');
+  await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
 });
 
 // #162 (B162-09, #86 at 24c50983): «نقل بضاعة» from a product's details opens the window with that product chosen.

@@ -59,7 +59,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   const { scope, captureJourney, forgetJourney } = useTransferMotion(transfers);
   const productBalances = useMemo(() => new Map(balances.map((balance) => [balance.product_id, balance])), [balances]);
   const destinations = locations.filter((location) => location.id !== currentLocation?.id);
-  const selectedProduct = products.find((product) => String(product.id) === String(draft.productId)) || products[0];
+  const selectedProduct = products.find((product) => String(product.id) === String(draft.productId));
   const selectedBalance = selectedProduct ? productBalances.get(selectedProduct.id) : null;
   const availableToTransfer = Number(selectedBalance?.available_quantity || 0);
   const selectedDestination = destinations.find((location) => String(location.id) === String(draft.destinationId));
@@ -80,10 +80,9 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
     setActionError('');
   }
 
-  function openCreate(productId) {
-    const chosen = products.find((product) => product.id === productId) || products[0];
+  function openCreate(productId = null) {
     setDraft({
-      productId: String(chosen?.id || ''),
+      productId: String(productId ?? ''),
       destinationId: String(destinations[0]?.id || ''),
       quantity: '1',
     });
