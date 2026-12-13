@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 // Mirrors the store-manager label sheet (#129 design); Admin registers Tajawal through its own fonts module.
 import { ensureFontsRegistered } from './fonts.js';
@@ -56,13 +55,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     height: 1.2,
     backgroundColor: '#c8a45a',
-  },
-  a4CutGuide: {
-    position: 'absolute',
-    borderWidth: 0.48,
-    borderColor: '#c5b8a5',
-    borderStyle: 'dashed',
-    borderRadius: 3,
   },
   label: {
     position: 'absolute',
@@ -162,7 +154,6 @@ function A4Header({ labelCount, pageNumber, pageCount, language }) {
 
 function Label({ item, scaleX, scaleY, x, y, width, height, isThermal, language }) {
   const isEnglish = language === 'en';
-  const isEnglishA4 = !isThermal && isEnglish;
   const textDirection = isEnglish ? 'ltr' : 'rtl';
   const innerPad = (isThermal ? 36 : 26) * scaleX;
   const qrSize = (isThermal ? 370 : Math.min(height / scaleY - 96, 256)) * scaleX;
@@ -196,8 +187,8 @@ function Label({ item, scaleX, scaleY, x, y, width, height, isThermal, language 
         width,
         height,
         borderWidth: (isThermal ? 4 : 2.5) * scaleX,
-        borderColor: isThermal || isEnglishA4 ? '#1a1f3a' : '#c5b8a5',
-        borderStyle: isThermal || isEnglishA4 ? 'solid' : 'dashed',
+        borderColor: isThermal ? '#1a1f3a' : '#c5b8a5',
+        borderStyle: isThermal ? 'solid' : 'dashed',
         borderRadius: (isThermal ? 22 : 16) * scaleX,
       }}
     >
@@ -282,25 +273,6 @@ export default function QrLabelsDocument({ labels, format, language = 'ar' }) {
             const y = marginTop + row * (cellHeight + gapY);
 
             const labelKey = `${item.id}-${pageIndex}-${labelIndex}`;
-
-            if (language === 'en') {
-              const artworkInset = 1.5;
-              return (
-                <Fragment key={labelKey}>
-                  <View style={{ ...styles.a4CutGuide, left: x, top: y, width: cellWidth, height: cellHeight }} />
-                  <Label
-                    item={item}
-                    scaleX={A4_SCALE_X}
-                    scaleY={A4_SCALE_Y}
-                    x={x + artworkInset}
-                    y={y + artworkInset}
-                    width={cellWidth - artworkInset * 2}
-                    height={cellHeight - artworkInset * 2}
-                    language={language}
-                  />
-                </Fragment>
-              );
-            }
 
             return (
               <Label

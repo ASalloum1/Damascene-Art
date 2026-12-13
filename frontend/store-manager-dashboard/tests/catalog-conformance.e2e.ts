@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { labelCutLine } from '../../tests/support/qrLabelCutLine.mjs';
 
 // #160 (spec #157): the branch «المنتجات» tab against design A for product images
 // (`prototype/product-multi-images` @ e13c4f18), which carries the #85 QR decision (fc183b12) and the
@@ -73,6 +74,9 @@ test('the branch\'s English label windows mirror the reference layout and the da
   await row.getByRole('menuitem', 'Print QR Labels').tap();
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(single.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
+  await single.getByRole('button', 'A4').tap();
+  const sheet = await browser.waitForDownload(() => single.getByRole('button', 'Download PDF').tap());
+  expect(labelCutLine(sheet.absolutePath)).toEqual({ dashed: 4, light: true, navy: false });
   // LTR: the label count leads the toolbar and the format pills close it; Print and Download end the footer.
   expect(await browser.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
