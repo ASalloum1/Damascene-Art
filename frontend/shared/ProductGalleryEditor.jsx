@@ -31,6 +31,8 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const [images, setImages] = useState([]);
+  const [attempt, setAttempt] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -55,6 +57,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setLoadFailed(false);
     setError('');
     api.list(productId, { signal: controller.signal })
       .then((result) => {
@@ -67,13 +70,13 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
           status: loadError?.status,
           serverMessage: serverMessageOf(loadError),
         });
-        setError(englishRef.current ? 'Could not load the product gallery.' : 'تعذّر تحميل معرض المنتج.');
+        setLoadFailed(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [api, productId, reloadKey, applySaved]);
+  }, [api, productId, reloadKey, attempt, applySaved]);
 
   const save = useCallback(async (optimistic, request, operation, files = []) => {
     setImages(optimistic);
@@ -99,6 +102,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
         const rows = galleryRows(await api.list(productId));
         if (rows) applySaved(rows);
       } catch (reloadError) {
+        setLoadFailed(true);
         console.error(`ProductGalleryEditor.${operation}: gallery reload failed`, { productId, status: reloadError?.status });
       }
     } finally {
@@ -130,6 +134,17 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
         break;
     }
   }, [api, productId, save]);
+
+  if (loadFailed) {
+    return (
+      <div className={styles.retry} role="alert">
+        {english ? 'Could not load the product gallery.' : 'تعذّر تحميل معرض المنتج.'}
+        <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+          {english ? 'Retry' : 'إعادة المحاولة'}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.editor}>

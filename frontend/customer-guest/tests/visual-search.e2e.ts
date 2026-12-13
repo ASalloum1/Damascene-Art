@@ -1,8 +1,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { test } from '@e2e-dev/web';
+import { afterEach, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+
+// Real-size photos are up to 10 MB each; remove them when each test ends.
+afterEach(removeRealSizePhotos);
 
 // The stack's visual-search stand-in (scripts/visual-search-stand-in.js) indexes
 // the seeded gallery through the real sync command. reference.png has the bytes
@@ -25,7 +28,7 @@ function generatedPhoto(name: string, bytes: Buffer): string {
 const noMatchPng = readFileSync('tests/fixtures/visual-search-no-match.png');
 // The largest photo VisualSearchController::MAX_FILE_KILOBYTES (10240) accepts (#203): far above
 // PHP's 2 MB default, so it only passes with the stack's php/uploads.ini.
-const LARGE_NO_MATCH_PHOTO = realSizePhoto('tests/fixtures/visual-search-no-match.png', 'large-no-match.png', laravelMaxBytes(10240));
+const largeNoMatchPhoto = () => realSizePhoto('tests/fixtures/visual-search-no-match.png', 'large-no-match.png', laravelMaxBytes(10240));
 const TOO_LARGE_PHOTO = generatedPhoto('too-large.png', Buffer.concat([noMatchPng, Buffer.alloc(10 * 1024 * 1024)]));
 const BROKEN_PHOTO = generatedPhoto('not-really.png', Buffer.from('plain text pretending to be a photo'));
 
@@ -87,7 +90,7 @@ test('a photo with no match shows the empty state and leads to text search', asy
 
   const [searchResponse] = await Promise.all([
     browser.waitForResponse('**/api/visual-search'),
-    main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(LARGE_NO_MATCH_PHOTO),
+    main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(largeNoMatchPhoto()),
   ]);
   expect(searchResponse.status).toBe(200);
   expect((await searchResponse.json()).results).toEqual([]);
@@ -171,7 +174,7 @@ test('an English customer on a dark phone screen gets every visual-search state 
   const fitsPhone = await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fitsPhone).toBe(true);
 
-  await searchAgain({ browser, main }, LARGE_NO_MATCH_PHOTO);
+  await searchAgain({ browser, main }, largeNoMatchPhoto());
   await expect(main.getByRole('heading', 'No matching products found')).toBeVisible();
   await expect(main.getByRole('button', 'Search our products by name')).toBeVisible();
 

@@ -30,7 +30,7 @@ class OnlineInventoryService
     public function managerProducts(): array
     {
         $products = Product::query()
-            ->with('category')
+            ->with(['category', 'productImages'])
             ->orderBy('id')
             ->get();
 
@@ -46,6 +46,7 @@ class OnlineInventoryService
                 'name' => $product->name,
                 'details' => $product->details,
                 'image' => $product->image,
+                'images' => $product->images,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                 'category' => $product->category?->name,
                 'qr_code' => $product->qr_code,

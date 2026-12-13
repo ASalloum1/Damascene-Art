@@ -96,7 +96,7 @@ export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={english ? 'Scan products with your camera' : 'مسح الأصناف بكاميرا الهاتف'}
+      title={english ? 'Continuous Mobile Camera Scan' : 'مسح QR المتتالي بكاميرا الهاتف'}
       size="md"
       theme={theme}
       variant="approved-qr"
@@ -110,7 +110,7 @@ export default function PosCameraScannerModal({ isOpen, onClose, onCode, total, 
               : `الفاتورة الحالية: ${Number(totalUnits).toLocaleString('en-US')} قطعة`}</span>
             <strong>{formatCameraCurrency(total, english)}</strong>
           </div>
-          <Button fullWidth onClick={onClose}>{english ? 'Finish scanning and return to invoice' : 'إنهاء المسح والعودة للفاتورة'}</Button>
+          <Button fullWidth onClick={onClose}>{english ? 'Done Scanning, Return to Invoice' : 'إنهاء المسح والعودة للفاتورة'}</Button>
         </footer>
       )}
     >

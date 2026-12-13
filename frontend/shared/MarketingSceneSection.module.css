@@ -496,3 +496,12 @@
 @media (prefers-color-scheme: dark) {
   :global(body[data-auth-theme='system']) .scene { --gallery-ink: var(--color-text-primary); }
 }
+
+.sceneNotice {
+  margin:0;
+  padding:8px 12px;
+  border-radius:var(--radius-sm);
+  background:var(--color-gold-bg);
+  border:1px solid var(--color-gold);
+  font-size:var(--font-size-xs);
+}

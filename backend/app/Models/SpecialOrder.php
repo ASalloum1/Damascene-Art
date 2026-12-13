@@ -5,13 +5,36 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * A custom order («طلب مخصص») or a wholesale request («طلب جملة»): spec #245.
+ * Both types share one id space. `pudget` is the customer's approximate budget
+ * (the column name predates the spec). Rows sent before #258 have no lines and
+ * keep their single category/variants/description fields.
+ */
 class SpecialOrder extends Model
 {
     use HasFactory;
 
+    public const TYPE_CUSTOM = 'custom';
+
+    public const TYPE_WHOLESALE = 'wholesale';
+
+    /** A wholesale request asks for at least this many of each product (owner, 11 Dec 2026). */
+    public const WHOLESALE_MIN_PER_PRODUCT = 2;
+
+    /** The organization types and extras of a wholesale request (frontend/shared/specialRequests/wholesaleFields.js). */
+    public const ORGANIZATION_TYPES = ['hotel', 'restaurant', 'company', 'retailer', 'public', 'other'];
+
+    /** «ملاحظات على الطلب»: `other` («أخرى») comes with the customer's note in `notes` (owner, 58). */
+    public const CUSTOMIZATIONS = ['logo', 'gift_wrap', 'card', 'other'];
+
+    public const BUDGET_BASES = ['total', 'unit'];
+
     protected $fillable = [
         'customer_id',
+        'type',
         'store_id',
         'category',
         'variants',
@@ -21,11 +44,53 @@ class SpecialOrder extends Model
         'status',
         'is_read',
         'reply',
+        'agreed_price',
+        'decided_at',
+        'decided_by',
+        'decision_reason',
+        'cancelled_at',
+        'cancelled_by',
+        'cancellation_reason',
+        'organization_name',
+        'organization_type',
+        'contact_phone',
+        'delivery_city',
+        'delivery_date',
+        'budget_basis',
+        'customizations',
+        'notes',
+        'collected_amount',
+        'collected_at',
+        'collected_by',
+        'quoted_price',
+        'quoted_at',
+        'quoted_by',
+    ];
+
+    protected $attributes = [
+        'type' => self::TYPE_CUSTOM,
     ];
 
     protected $casts = [
         'is_read' => 'boolean',
+        'decided_at' => 'datetime',
+        'cancelled_at' => 'datetime',
+        'delivery_date' => 'date:Y-m-d',
+        'customizations' => 'array',
+        'collected_at' => 'datetime',
+        'quoted_at' => 'datetime',
     ];
+
+    /** «طلب مخصص» or «طلب جملة», by the request's type; no type is a custom order. */
+    public static function typeLabel(?string $type): string
+    {
+        return $type === self::TYPE_WHOLESALE ? 'طلب جملة' : 'طلب مخصص';
+    }
+
+    public function isWholesale(): bool
+    {
+        return $this->type === self::TYPE_WHOLESALE;
+    }
 
     public function customer(): BelongsTo
     {
@@ -35,5 +100,32 @@ class SpecialOrder extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function lines(): HasMany
+    {
+        return $this->hasMany(SpecialOrderLine::class)->orderBy('position');
+    }
+
+    public function decidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'decided_by');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /** The admin who recorded the collected amount at «تم التسليم» (#263). */
+    public function collectedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'collected_by');
+    }
+
+    /** The admin who last sent the customer a price («أرسل السعر للزبون», #245 round 4). */
+    public function quotedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'quoted_by');
     }
 }

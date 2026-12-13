@@ -25,6 +25,8 @@ export function InputField({
   const errorId = `${fieldId}-error`;
   const hintId = `${fieldId}-hint`;
   const describedBy = error ? errorId : hint ? hintId : undefined;
+  // A phone number reads left to right in Arabic too (owner, 12 Dec 2026, 11هـ).
+  const ltr = type === 'tel';
 
   return (
     <div className={styles.wrapper}>
@@ -92,8 +94,10 @@ export function InputField({
             name={name}
             type={type}
             placeholder={placeholder}
+            dir={ltr ? 'ltr' : undefined}
             className={[
               styles.field,
+              ltr ? styles.ltrValue : '',
               error ? styles.inputError : '',
               suffix ? styles.hasSuffix : '',
             ].filter(Boolean).join(' ')}

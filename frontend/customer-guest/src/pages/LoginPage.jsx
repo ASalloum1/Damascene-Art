@@ -18,7 +18,7 @@ const PAGE_LABEL = {
   'my-orders': 'لعرض طلباتك',
   'my-reviews': 'لعرض تقييماتك',
   product: 'لتقييم المنتج',
-  custom: 'لطلب منتج مخصّص',
+  custom: 'لإرسال طلب مخصص',
 };
 
 export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {

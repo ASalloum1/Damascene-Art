@@ -69,7 +69,7 @@ function dedupeMessages(list) {
 const LINKED_LABELS = {
   order: ['طلب', 'Order'],
   return_request: ['طلب إرجاع', 'Return'],
-  special_order: ['طلب خاص', 'Special order'],
+  special_order: ['طلب مخصص', 'Custom order'],
   product_review: ['تقييمك للمنتج', 'Your review of'],
 };
 
@@ -77,7 +77,10 @@ function linkedLabel(record, english) {
   if (!record) return null;
   // A store rating has no reference the customer would recognise.
   if (record.type === 'store_rating') return english ? 'Your rating of our service' : 'تقييمك لخدمة المتجر';
-  const labels = LINKED_LABELS[record.type] ?? LINKED_LABELS.special_order;
+  // A custom order and a wholesale request share `special_order`; `order_type` tells them apart.
+  const labels = record.type === 'special_order' && record.order_type === 'wholesale'
+    ? ['طلب جملة', 'Wholesale request']
+    : LINKED_LABELS[record.type] ?? LINKED_LABELS.special_order;
   return `${labels[english ? 1 : 0]} ${record.reference}`;
 }
 
@@ -705,10 +708,10 @@ export function ContactPage({ onNavigate }) {
                       </optgroup>
                     ) : null}
                     {linkables.special_orders.length > 0 ? (
-                      <optgroup label={english ? 'My Special Orders' : 'الطلبات الخاصة'}>
+                      <optgroup label={english ? 'My Custom and Wholesale Orders' : 'الطلبات المخصصة وطلبات الجملة'}>
                         {linkables.special_orders.map((s) => (
                           <option key={`special_order:${s.id}`} value={`special_order:${s.id}`}>
-                            {english ? `Special order ${s.reference}` : `طلب خاص ${s.reference}`}
+                            {linkedLabel(s, english)}
                           </option>
                         ))}
                       </optgroup>
@@ -1074,11 +1077,11 @@ function ContactInfoColumn({ english }) {
         </div>
         <div className={styles.contactRow}>
           <Phone size={18} className={styles.contactIcon} />
-          <span>+963 11 000 0000</span>
+          <span><bdi dir="ltr">+963 11 000 0000</bdi></span>
         </div>
         <div className={styles.contactRow}>
           <Smartphone size={18} className={styles.contactIcon} />
-          <span>{english ? 'WhatsApp: +963 900 000 000' : 'واتساب: +963 900 000 000'}</span>
+          <span>{english ? 'WhatsApp: ' : 'واتساب: '}<bdi dir="ltr">+963 900 000 000</bdi></span>
         </div>
         <div className={styles.contactRow}>
           <MapPin size={18} className={styles.contactIcon} />

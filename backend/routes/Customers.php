@@ -64,6 +64,8 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('wish-lists', [WishListController::class, 'store']);
     Route::delete('wish-lists/{wishList}', [WishListController::class, 'destroy'])->whereNumber('wishList');
     Route::post('contact-us', [ContactUsController::class, 'store']);
+    Route::get('special-orders', [SpecialOrderController::class, 'index']);
+    Route::get('special-orders/{specialOrder}', [SpecialOrderController::class, 'show'])->whereNumber('specialOrder');
     Route::post('special-orders', [SpecialOrderController::class, 'store']);
 
     Route::post('broadcasting/auth', [CustomerBroadcastAuthController::class, 'authenticate']);

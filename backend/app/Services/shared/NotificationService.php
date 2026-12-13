@@ -80,22 +80,29 @@ class NotificationService
         $this->createNotification('admin', null, 'message', 'رسالة جديدة من العملاء', $description, '/admin/messages');
     }
 
+    /** The admin alone; the link opens this request on the board (#258). */
     public function notifyNewSpecialOrder(SpecialOrder $specialOrder): void
     {
-        $specialOrder->loadMissing('customer.user', 'store');
+        $specialOrder->loadMissing('customer.user');
 
         $customerName = ApiPresenter::fullName(
             $specialOrder->customer?->user?->first_name,
             $specialOrder->customer?->user?->last_name,
         );
 
-        $description = sprintf(
-            'طلب مخصص جديد من %s في تصنيف %s.',
-            $customerName ?: 'عميل',
-            $specialOrder->category ?: 'غير محدد',
-        );
+        $wholesale = $specialOrder->isWholesale();
+        $title = SpecialOrder::typeLabel($specialOrder->type).' جديد';
+        $description = sprintf('%s #%d من %s', $title, $specialOrder->id, $customerName ?: 'زبون')
+            .($wholesale ? ': '.$specialOrder->organization_name.'.' : '.');
 
-        $this->createNotification('admin', null, 'message', 'طلب مخصص جديد', $description, '/admin/messages');
+        $this->createNotification(
+            'admin',
+            null,
+            'message',
+            $title,
+            $description,
+            '/admin/special-requests?request='.$specialOrder->id,
+        );
     }
 
     public function notifyLowStock(Product $product): void

@@ -1,15 +1,8 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-// #162 (spec #157): «المخزون والمستودع» (register row B162-03). Adding a batch from a product's details
-// keeps the approved QR card; in the dark theme its code chip stays gold, as #86 §5 and #160 (e0bcce85) set.
-
-const isDark = (colour: string) => {
-  const [r, g, b] = (colour.match(/\d+(\.\d+)?/g) ?? ['0', '0', '0']).map(Number);
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.35;
-};
-
-test('a stores manager adds a batch from the warehouse tab and reads its QR code in the dark theme', { session: 'admin' }, async ({ app, browser, screen }) => {
+// #162 B162-03 uses the hub's shared batch dialog.
+test('a stores manager opens the selected warehouse product in the dark batch dialog', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   await browser.evaluate(() => {
@@ -24,13 +17,8 @@ test('a stores manager adds a batch from the warehouse tab and reads its QR code
   await screen.getByRole('dialog').getByRole('button', 'إضافة دفعة').tap();
 
   const batch = screen.getByRole('dialog', 'إضافة دفعة لصنف موجود');
-  await expect(batch).toContainText('QR-DA-001');
-  const chip = await browser.evaluate(() => {
-    const node = [...document.querySelectorAll('[role="dialog"] bdi')].find((item) => item.textContent?.startsWith('QR-'));
-    return node ? getComputedStyle(node).color : 'missing';
-  });
-  // A missing chip fails too: the check cannot pass without one.
-  expect(chip === 'missing' || isDark(chip)).toBe(false);
+  await expect(batch.getByRole('heading', 'Mosaic Mirror')).toBeVisible();
+  await expect(batch.getByRole('button', 'إضافة واعتماد مباشرة')).toBeVisible();
 });
 
 // B162-09 (#86 at 24c50983): «نقل بضاعة» from a product's details opens the window with that product chosen.

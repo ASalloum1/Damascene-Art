@@ -54,7 +54,7 @@ import {
 import './approvedRestockTheme.css';
 import styles from './ProductGalleryGrid.module.css';
 
-const GalleryCard = memo(function GalleryCard({
+const VariantACard = memo(function VariantACard({
   image,
   index,
   total,
@@ -68,7 +68,7 @@ const GalleryCard = memo(function GalleryCard({
   onDelete,
   onZoom,
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
     id: image.id,
     disabled: readOnly || busy,
   });
@@ -142,6 +142,7 @@ const GalleryCard = memo(function GalleryCard({
         {!readOnly ? (
           <button
             type="button"
+            ref={setActivatorNodeRef}
             className={styles.dragChip}
             aria-label={english ? `Drag to reorder photo ${index + 1}` : `اسحب لإعادة ترتيب الصورة ${index + 1}`}
             disabled={busy}
@@ -290,6 +291,108 @@ const GalleryCard = memo(function GalleryCard({
   );
 });
 
+function VariantAEditorialGrid({
+  images,
+  activeCount,
+  maxImages,
+  lang,
+  busy,
+  ids,
+  readOnly,
+  isDropOver,
+  dropDisabled,
+  onOpenPicker,
+  dropHandlers,
+  onSetPrimary,
+  onRestore,
+  onMove,
+  onDelete,
+  onZoom,
+  sensors,
+  onDragEnd,
+}) {
+  const isEn = lang === 'en';
+  const remaining = Math.max(0, maxImages - activeCount);
+  const galleryFull = activeCount >= maxImages;
+
+  return (
+    <div className={styles.variantRoot}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={ids} strategy={rectSortingStrategy}>
+          <div className={styles.aGrid}>
+            {images.map((image, idx) => (
+              <VariantACard
+                key={image.id}
+                image={image}
+                index={idx}
+                total={images.length}
+                activeTotal={activeCount}
+                english={isEn}
+                busy={busy}
+                readOnly={readOnly}
+                onSetPrimary={onSetPrimary}
+                onRestore={onRestore}
+                onMove={onMove}
+                onDelete={onDelete}
+                onZoom={onZoom}
+              />
+            ))}
+            {!readOnly && (
+              <div
+                className={[
+                  styles.aDropZone,
+                  isDropOver ? styles.dropZoneOver : '',
+                  dropDisabled ? styles.dropZoneDisabled : '',
+                  busy ? styles.dropZoneBusy : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                role="button"
+                tabIndex={dropDisabled ? -1 : 0}
+                aria-disabled={dropDisabled}
+                aria-busy={busy || undefined}
+                aria-label={isEn ? 'Upload product photos by dragging or clicking' : 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار'}
+                onClick={() => !dropDisabled && onOpenPicker()}
+                onKeyDown={(e) => {
+                  if (dropDisabled) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenPicker();
+                  }
+                }}
+                {...dropHandlers}
+              >
+                <span className={styles.aDropIcon}>
+                  <Upload size={22} aria-hidden="true" />
+                </span>
+                <strong className={styles.aDropTitle}>
+                  {galleryFull
+                    ? (isEn ? `Gallery full (${maxImages} of ${maxImages})` : `اكتمل الحد الأقصى للصور (${maxImages} من ${maxImages})`)
+                    : busy
+                      ? (isEn ? 'Saving photos…' : 'جارٍ حفظ الصور…')
+                      : (isEn ? 'Drag photos here or click to upload' : 'اسحب الصور هنا أو انقر للاختيار')}
+                </strong>
+                <small className={styles.aDropMeta}>
+                  {isEn
+                    ? `JPEG, PNG, WebP · max 5 MB each · ${remaining} of ${maxImages} slots left`
+                    : `JPEG · PNG · WebP · حد أقصى 5 MB · متبقّي ${remaining} من ${maxImages}`}
+                </small>
+                {!dropDisabled && (
+                  <span className={styles.aDropCta} aria-hidden="true">
+                    <Plus size={14} />
+                    <span>{isEn ? 'Choose Photos' : 'اختيار ملفات'}</span>
+                  </span>
+                )}
+              </div>
+            )}
+
+          </div>
+        </SortableContext>
+      </DndContext>
+    </div>
+  );
+}
+
 /**
  * Controlled gallery manager. Every edit is computed with `productGallery.mjs` and reported
  * as `onChange(nextImages, action)`, where `action` is one of
@@ -346,7 +449,6 @@ export default function ProductGalleryGrid({
   const activeCount = activeImagesCount(images);
   const galleryFull = activeCount >= maxImages;
   const dropDisabled = readOnly || busy || galleryFull;
-  const remaining = Math.max(0, maxImages - activeCount);
   const resolvedTitle = title || (english ? 'Product Photos' : 'صور المنتج');
   const ids = useMemo(() => images.map((image) => image.id), [images]);
   const shownErrors = error ? [error, ...errors] : errors;
@@ -553,77 +655,13 @@ export default function ProductGalleryGrid({
         aria-label={english ? 'Choose gallery images' : 'اختيار صور المعرض'}
       />
 
-      <div className={styles.variantRoot}>
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={ids} strategy={rectSortingStrategy}>
-            <div className={styles.aGrid}>
-              {images.map((image, index) => (
-                <GalleryCard
-                  key={image.id}
-                  image={image}
-                  index={index}
-                  total={images.length}
-                  activeTotal={activeCount}
-                  english={english}
-                  readOnly={readOnly}
-                  busy={busy}
-                  onSetPrimary={handleSetPrimary}
-                  onRestore={handleRestore}
-                  onMove={handleMove}
-                  onDelete={handleDelete}
-                  onZoom={setZoomIndex}
-                />
-              ))}
-              {!readOnly ? (
-                <div
-                  className={[
-                    styles.aDropZone,
-                    isDropOver ? styles.dropZoneOver : '',
-                    dropDisabled ? styles.dropZoneDisabled : '',
-                    busy ? styles.dropZoneBusy : '',
-                  ].filter(Boolean).join(' ')}
-                  role="button"
-                  tabIndex={dropDisabled ? -1 : 0}
-                  aria-disabled={dropDisabled}
-                  aria-busy={busy || undefined}
-                  aria-label={english ? 'Upload product photos by dragging or clicking' : 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار'}
-                  onClick={handleOpenPicker}
-                  onKeyDown={(event) => {
-                    if (dropDisabled) return;
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      handleOpenPicker();
-                    }
-                  }}
-                  {...dropHandlers}
-                >
-                  <span className={styles.aDropIcon}>
-                    <Upload size={22} aria-hidden="true" />
-                  </span>
-                  <strong className={styles.aDropTitle}>
-                    {galleryFull
-                      ? (english ? `Gallery full (${maxImages} of ${maxImages})` : `اكتمل الحد الأقصى للصور (${maxImages} من ${maxImages})`)
-                      : busy
-                        ? (english ? 'Saving photos…' : 'جارٍ حفظ الصور…')
-                        : (english ? 'Drag photos here or click to upload' : 'اسحب الصور هنا أو انقر للاختيار')}
-                  </strong>
-                  <small className={styles.aDropMeta}>
-                    {english
-                      ? `JPEG, PNG, WebP · max 5 MB each · ${remaining} of ${maxImages} slots left`
-                      : `JPEG · PNG · WebP · حد أقصى 5 MB · متبقّي ${remaining} من ${maxImages}`}
-                  </small>
-                  {!dropDisabled ? (
-                    <span className={styles.aDropCta} aria-hidden="true">
-                      <Plus size={14} />
-                      <span>{english ? 'Choose Photos' : 'اختيار ملفات'}</span>
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          </SortableContext>
-        </DndContext>
-      </div>
+      <VariantAEditorialGrid
+        images={images} ids={ids} activeCount={activeCount} maxImages={maxImages}
+        lang={lang} readOnly={readOnly} busy={busy} sensors={sensors}
+        isDropOver={isDropOver} dropDisabled={dropDisabled} dropHandlers={dropHandlers}
+        onOpenPicker={handleOpenPicker} onDragEnd={handleDragEnd} onZoom={setZoomIndex}
+        onSetPrimary={handleSetPrimary} onRestore={handleRestore} onMove={handleMove} onDelete={handleDelete}
+      />
 
       {lightboxIndex !== null ? (
         <ImageLightbox
