@@ -90,8 +90,8 @@ class NotificationService
             $specialOrder->customer?->user?->last_name,
         );
 
-        $wholesale = $specialOrder->type === SpecialOrder::TYPE_WHOLESALE;
-        $title = $wholesale ? 'طلب جملة جديد' : 'طلب مخصص جديد';
+        $wholesale = $specialOrder->isWholesale();
+        $title = SpecialOrder::typeLabel($specialOrder->type).' جديد';
         $description = sprintf('%s #%d من %s', $title, $specialOrder->id, $customerName ?: 'زبون')
             .($wholesale ? ': '.$specialOrder->organization_name.'.' : '.');
 

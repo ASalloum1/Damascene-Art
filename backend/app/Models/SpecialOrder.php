@@ -81,6 +81,17 @@ class SpecialOrder extends Model
         'quoted_at' => 'datetime',
     ];
 
+    /** «طلب مخصص» or «طلب جملة», by the request's type; no type is a custom order. */
+    public static function typeLabel(?string $type): string
+    {
+        return $type === self::TYPE_WHOLESALE ? 'طلب جملة' : 'طلب مخصص';
+    }
+
+    public function isWholesale(): bool
+    {
+        return $this->type === self::TYPE_WHOLESALE;
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

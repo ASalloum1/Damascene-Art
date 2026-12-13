@@ -1387,7 +1387,7 @@ class SupportConversationService
     {
         $type = SpecialOrder::query()->whereKey($specialOrderId)->value('type');
 
-        return ($type === SpecialOrder::TYPE_WHOLESALE ? 'طلب جملة' : 'طلب مخصص').' #'.$specialOrderId;
+        return SpecialOrder::typeLabel($type).' #'.$specialOrderId;
     }
 
     /**
