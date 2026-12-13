@@ -1,0 +1,160 @@
+/* The #252 A′ design's own pieces (prototype c0410f6c). Everything else is the page's
+   SceneEditor.module.css. */
+
+/* The chosen photo stays the upload target: click it to replace, or drop a new one on it. */
+.photo {
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.photoButton {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.photoButton:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+.photoButton:disabled {
+  cursor: default;
+}
+
+.dragging {
+  border-color: var(--color-gold) !important;
+  background: var(--color-gold-alpha-08) !important;
+}
+
+/* «اختيار من الكتالوج»: A's outline button, full width under the photo box. */
+.catalogButton {
+  width: 100%;
+  min-width: 0;
+}
+
+.catalogButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The result's actions inside the image, as round 1 C: the order button as a gold pill and
+   download as a round button at the end corner. */
+.resultFrame {
+  position: relative;
+}
+
+.overlay {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: calc(100% - 2 * var(--space-4));
+}
+
+.useButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+  color: var(--color-navy-deep);
+  font-family: var(--font-arabic);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.useButton:hover {
+  background: var(--color-gold-light);
+}
+
+.downloadButton {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  /* Ivory and navy keep their light values on the dark surface, so the button reads the same
+     on the photo in both themes, beside the gold order pill. */
+  background: var(--color-ivory);
+  color: var(--color-navy-deep);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.downloadButton:hover {
+  background: var(--color-gold-light);
+}
+
+.useButton:focus-visible,
+.downloadButton:focus-visible {
+  outline: 2px solid var(--color-white);
+  outline-offset: 2px;
+  box-shadow: var(--glow-gold);
+}
+
+@media (max-width: 480px) {
+  .overlay {
+    inset-block-end: var(--space-3);
+    inset-inline-end: var(--space-3);
+  }
+
+  .useButton {
+    padding: 10px 16px;
+  }
+}
+
+/* Round 7: the two cards share one height. The preview keeps the owner's size (660 × 505 at
+   1440, a 4:3 picture inside the panel's padding) in every state, so nothing jumps; the
+   controls card stretches to it. History sits full width under both. */
+div.workArea {
+  align-items: stretch;
+}
+
+div.previewPanel {
+  box-sizing: border-box;
+  min-height: 0;
+  height: auto;
+  aspect-ratio: 660 / 505;
+  flex: 1 1 auto;
+}
+
+.previewPanel .resultFrame {
+  flex: 1;
+  min-height: 0;
+}
+
+.previewPanel .resultFrame img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+.history {
+  margin-block-start: var(--space-8);
+}
+
+@media (max-width: 1023px) {
+  .history {
+    margin-block-start: var(--space-6);
+  }
+}
