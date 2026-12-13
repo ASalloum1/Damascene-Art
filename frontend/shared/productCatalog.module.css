@@ -243,7 +243,7 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 .siteList b { font-size:var(--font-size-xs); font-weight:500; color:var(--color-text-secondary); white-space:nowrap; }
 .publicationHeading { display:flex; align-items:center; justify-content:space-between; gap:20px; }
 .publicationHeading>svg { color:var(--color-gold-dark); flex-shrink:0; }
-.storeSwitches { display:flex; flex-wrap:wrap; gap:10px; }
+.storeSwitches { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px; }
 .cardPublication { border-block-start:1px solid var(--color-cream-deep); padding-block-start:12px; margin-block-start:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .cardPublication h4 { font-size:var(--font-size-sm); margin:0; }
 .cardPublication .visibilityList { grid-template-columns:1fr; min-width:0; }
@@ -261,10 +261,13 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 .storeVisibilityGrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:8px; }
 .storeVisibilityGrid .visibilitySwitch { width:100%; justify-content:space-between; }
 .storeVisibilityGrid .visibilitySwitch > span { text-align:start; }
-.storeOrder { display:inline-flex; gap:4px; }
-.storeOrder button { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border:1px solid var(--color-cream-deep); border-radius:6px; background:var(--color-white); color:var(--color-navy); cursor:pointer; }
-.storeOrder button:disabled { opacity:.45; cursor:not-allowed; }
-.storeSwitchRow { display:inline-flex; align-items:center; gap:6px; }
+.storeSwitchRow { display:inline-flex; align-items:center; gap:6px; min-inline-size:0; max-inline-size:100%; }
+.storeSwitchRow[data-dragging="true"] { position:relative; z-index:1; background:var(--color-white); box-shadow:var(--shadow-card); }
+.storeOrder { display:inline-flex; align-items:center; padding:6px 3px; border:0; background:transparent; color:var(--color-navy); cursor:grab; touch-action:none; }
+.storeOrder:active { cursor:grabbing; }
+.storeOrder[aria-disabled="true"] { cursor:progress; }
+.storeOrder:focus-visible { outline:2px solid var(--color-focus-ring); border-radius:var(--radius-sm); }
+.storeOrder span { display:grid; place-items:center; min-inline-size:24px; block-size:24px; border-radius:50%; background:var(--color-gold); color:var(--color-text-on-gold); font-weight:700; }
 
 /* From QrPosLabelsPrototype.module.css (.prototypeRoot): auto table layout and the compact icon-only reset button. */
 .catalogTable table { table-layout:auto; }

@@ -58,7 +58,8 @@ export function useAdminOnlineVisibility({ english, reload }) {
       const ids = sources.map((source) => source.store_id);
       const target = index + offset;
       if (target < 0 || target >= ids.length) return;
-      [ids[index], ids[target]] = [ids[target], ids[index]];
+      const [moved] = ids.splice(index, 1);
+      ids.splice(target, 0, moved);
       run('source-order', () => updateOnlineSourceOrder(ids), english ? 'The source order could not be saved.' : 'تعذّر حفظ ترتيب المصادر.');
     },
   };

@@ -157,7 +157,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [handledAction, setHandledAction] = useState(null);
   const onlineStoreName = english ? 'Online Store' : 'المتجر الإلكتروني';
   const { rows: catalogRows, sources: storeSources } = useCatalogRows(productsResource.data, { onlineManager, storeName });
-  const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources });
+  const visibility = useOnlineVisibility({ english, refresh: productsResource.refresh, sources: storeSources, onError: (message) => showToast({ message, type: 'error' }) });
   const detailsProduct = catalogRows.find((product) => product.id === detailsId) ?? null;
 
   // An action chosen in the inventory tab's details window runs here once the catalog has loaded.
@@ -494,7 +494,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       {tab === 'catalog' ? (
         <section className={styles.section} aria-label={english ? 'Products' : 'المنتجات'} data-approved-theme="">
           {productsResource.error && <CatalogLoadError Button={Button} english={english} retry={productsResource.refresh} />}
-          {visibility.error ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
           {productsResource.isLoading && !productsResource.data ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : productsResource.error && !productsResource.data ? null : (
           <ProductCatalog
             english={english}

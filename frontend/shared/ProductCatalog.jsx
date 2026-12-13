@@ -1,6 +1,7 @@
 // R-IMG Hub (e13c4f18) with real site balances, product codes and shared role adapters.
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Eye, Package, QrCode, RotateCcw } from 'lucide-react';
+import { Eye, Package, QrCode, RotateCcw } from 'lucide-react';
+import SalesSourceOrder from './SalesSourceOrder.jsx';
 import VisibilitySwitch from './VisibilitySwitch.jsx';
 import { productCode } from './productCode.mjs';
 import catalog from './productCatalog.module.css';
@@ -266,25 +267,7 @@ export default function ProductCatalog({ english, products, view, selectedQrIds 
             </div>
             <Eye size={22} aria-hidden="true" />
           </div>
-          <div className={catalog.storeSwitches}>
-            {publication.sources.map((source, index) => (
-              <span className={catalog.storeSwitchRow} key={source.store_id}>
-                <VisibilitySwitch
-                  english={english}
-                  label={english ? source.nameEn : source.name}
-                  name={english ? `Online visibility for all ${source.nameEn} products` : `ظهور كل منتجات ${source.name} أونلاين`}
-                  checked={source.enabled}
-                  busy={publication.busyKey === `source-${source.store_id}`}
-                  onChange={() => publication.onToggleStore(source)}
-                />
-                {/* Sales-source priority (#66): the order in which online orders draw from each store. */}
-                <span className={catalog.storeOrder}>
-                  <button type="button" aria-label={english ? `Move ${source.nameEn} up the source order` : `رفع ${source.name} في ترتيب المصادر`} disabled={index === 0 || Boolean(publication.busyKey)} onClick={() => publication.onMoveStore(index, -1)}><ArrowUp size={14} aria-hidden="true" /></button>
-                  <button type="button" aria-label={english ? `Move ${source.nameEn} down the source order` : `خفض ${source.name} في ترتيب المصادر`} disabled={index === publication.sources.length - 1 || Boolean(publication.busyKey)} onClick={() => publication.onMoveStore(index, 1)}><ArrowDown size={14} aria-hidden="true" /></button>
-                </span>
-              </span>
-            ))}
-          </div>
+          <SalesSourceOrder english={english} publication={publication} />
         </section>
       ) : null}
     </>
