@@ -20,20 +20,29 @@ Before the fields were settled, the owner and the coordinator looked at how larg
   - **Not in a name:** the price, promotional words, the store's name, capital letters for emphasis, symbols, or the word «قطع». Write «طقم من 3 شموع».
 - **The fields.**
   - The Arabic name (`name`) is required, and staff write it.
-  - The English name (`name_en`) is optional, at most 70 characters. Only the Admin's add window («إضافة صنف جديد», `POST /api/admin/product-requests/direct-add`) and edit window («تعديل البطاقة», `PUT /api/admin/products/{id}`) take it. The fields live in `ProductNameFields.jsx`, so a re-ported product form can take them as they are.
+  - The English name (`name_en`) is optional, at most 70 characters, in Latin letters with digits 0-9 and a name's punctuation.
+  - Only the Admin's routes take it: the add window («إضافة صنف جديد», `POST /api/admin/product-requests/direct-add`), the edit window («تعديل البطاقة», `PUT /api/admin/products/{id}`) and `POST /api/admin/products`.
+  - The fields live in `ProductNameFields.jsx`, so a re-ported product form can take them as they are.
   - The 70-character limit is enforced on the English name only. The Arabic name keeps its 255-character limit, so existing names stay valid.
 - **Customers get the name to show, not the fields.** Product JSON carries `english_name`: the staff's English name, else the translation of the current Arabic name, else null. `name_en` and the stored translation stay hidden. A request line's product carries the same `english_name`. The English interface shows `english_name` and falls back to `name`.
 - **The chatbot service translates, on the queue.**
   - Saving a product whose name contains Arabic letters and has no English name queues `TranslateProductName`, after the save commits. The job runs again when the Arabic name or the English name changes.
+  - The service's URL and the shared key must both be set (`CHATBOT_URL`, `CHATBOT_API_KEY`); otherwise nothing is queued.
   - The job sends the Arabic name to the chatbot service's `POST /translate/product-name`, with the shared `CHATBOT_API_KEY`. The service holds the model key (`LLM_API_KEY`) and model (`LLM_MODEL`), and sends the naming rule as the prompt.
+  - The job waits 90 s for the service, longer than the service's provider timeout with its one retry.
+  - The route runs the model call in the service's thread pool, so `/chat` does not wait for it.
   - A model call can take longer than the 2 s that the owner's rule in #227 allows a request. The product save therefore never waits for it and answers as before; only the queue calls the model.
 - **What is kept.**
-  - Laravel keeps an answer only if all of these hold: it is one line, at most 70 characters, has no Arabic letters, and uses digits 0-9 only (ADR 0037).
+  - The service refuses an answer of more than one line, such as "Here is the name:" followed by the name.
+  - Laravel keeps an answer only if it is at most 70 characters, in Latin letters, with digits 0-9 (ADR 0037) and a name's punctuation.
   - The answer goes into `name_en_auto`, with the Arabic name it translated in `name_en_auto_source`. It is written only while the product still has that Arabic name and no staff English name.
   - A translation of an older name is never shown, and renaming a product clears it.
-- **A failure shows the saved name.** When the service is down, unconfigured, refuses the request or returns an unusable answer, the job logs a warning and keeps nothing. `php artisan products:translate-names` queues every Arabic name that is still untranslated. The scheduler runs it hourly while `CHATBOT_URL` is set, so it also queues the existing products after a deploy. The next change to either name queues it again, even while an older translation is running.
+- **A failure shows the saved name.** When the service is down, unconfigured or refuses the request, the job logs a warning and keeps nothing. It is retried in two ways:
+  - `php artisan products:translate-names` queues every Arabic name that is still untranslated. The scheduler runs it hourly while the service is configured, so it also queues the existing products after a deploy.
+  - The next change to either name queues it again, even while an older translation is running.
+- **An answer that is not a name is not asked again.** The model translates at temperature 0, so asking again would cost another call for the same answer. `name_en_auto_failed_source` records the Arabic name, and the product is skipped until its name changes.
 - **No translation for names without Arabic letters.** The demo catalog's names are already English («Mosaic Mirror»). The owner keeps them as they are, because the demo products will be deleted later.
-- **A queue worker is required.** `npm run dev` runs one, but no scheduler. Without `CHATBOT_URL`, nothing is queued. The E2E stacks run no worker, so their English interface shows the saved name of a product with no English name.
+- **A queue worker is required.** `npm run dev` runs one, but no scheduler: run `php artisan products:translate-names` by hand there, or `php artisan schedule:work`. Without `CHATBOT_URL`, nothing is queued. The E2E stacks run no worker, so their English interface shows the saved name of a product with no English name.
 
 ## Consequences
 

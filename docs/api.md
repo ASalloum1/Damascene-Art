@@ -182,9 +182,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/product-requests/restock/{productRequest}/reopen` | Reopen an awaiting-purchase line. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/complete` | Explicitly complete a partially fulfilled manager-estimate line. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/close` | Close an unfulfilled remainder with an optional requester-visible reason. |
-| `POST` | `/admin/products` | Admin create-product form. Optional `name_en`, the English name, at most 70 characters ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). |
+| `POST` | `/admin/products` | Admin create-product form. Optional `name_en`, the English name, at most 70 characters in Latin letters, digits 0-9 and a name's punctuation ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
-| `PUT` | `/admin/products/{product}` | Admin product edit form («تعديل البطاقة»). Optional `name_en`, at most 70 characters; an empty value removes it, and the queue then translates the Arabic name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The product's JSON returns the staff's `name_en`. |
+| `PUT` | `/admin/products/{product}` | Admin product edit form («تعديل البطاقة»). Optional `name_en`, at most 70 characters in Latin letters, digits 0-9 and a name's punctuation; an empty value removes it, and the queue then translates the Arabic name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The product's JSON returns the staff's `name_en`. |
 | `DELETE` | `/admin/products/{product}` | Admin delete-product action. |
 | `POST` | `/admin/products/{product}/status` | Admin quick product visibility/stock state action. |
 | `GET` | `/admin/orders` | Admin order list page with search, payment, and status filtering. |
