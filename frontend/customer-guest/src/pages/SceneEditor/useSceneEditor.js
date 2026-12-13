@@ -19,7 +19,6 @@ import { customerKeepalive, primeCustomerCsrf } from '../../api/customerAuth.js'
 import { useGenerateThrottle } from '../../utils/throttle.js';
 import { API_CONFIG } from '../../config/api.config.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
-import { buildStorefrontUrl } from '../../router/storefrontRoutes.js';
 import { describeSceneError, sceneEditorCopy } from './sceneEditorCopy.js';
 
 // Allowlist scrub — the server is supposed to strip telemetry at the
@@ -49,12 +48,13 @@ function scrubResult(payload, allowed = GENERATION_FIELDS) {
   return scrubbed;
 }
 
-export function useSceneEditor({ onNavigate, onReplaceUrl, params }) {
+export function useSceneEditor({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = sceneEditorCopy(english);
   // ─── Source selection ─────────────────────────────────────────────────
-  const sourceType = params?.tab === 'catalog' ? 'catalog' : 'upload'; // 'upload' | 'catalog'
+  // Page state, not URL state: A′ (#255) has no source tabs to link to.
+  const [sourceType, setSourceType] = useState('upload'); // 'upload' | 'catalog'
   const [uploadFile, setUploadFile] = useState(null);
   const [catalogProductId, setCatalogProductId] = useState(null);
   // The chosen catalog product ({ id, name, image }), shown in the photo box.
@@ -117,16 +117,16 @@ export function useSceneEditor({ onNavigate, onReplaceUrl, params }) {
     return () => previousGenerationsRequestRef.current?.abort();
   }, [loadPreviousGenerations]);
 
-  // Switching tabs also clears the other side's selection so source state
-  // is never ambiguous when handleGenerate runs.
+  // Switching the source also clears the other side's selection so source
+  // state is never ambiguous when handleGenerate runs.
   const handleSourceTypeChange = useCallback((next) => {
-    onReplaceUrl?.(buildStorefrontUrl('scene-editor', { tab: next }));
+    setSourceType(next === 'catalog' ? 'catalog' : 'upload');
     if (next === 'upload') {
       setCatalogProductId(null);
       setCatalogProduct(null);
     }
     if (next === 'catalog') setUploadFile(null);
-  }, [onReplaceUrl]);
+  }, []);
 
   const promptLen = prompt?.length ?? 0;
   const hasSource =
