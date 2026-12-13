@@ -1,0 +1,142 @@
+// The staff transfer picker from #130 (StockTransfersPrototype, 24c50983), shared by
+// both transfer screens. Only the products in the actor's transfer response belong here.
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Package, Search } from 'lucide-react';
+import { productCode } from './productCode.mjs';
+import t from './stockTransfers.module.css';
+
+function ProductSummary({ product, imageFor }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const src = imageFor(product.image);
+  return (
+    <>
+      {src && failedSrc !== src
+        ? <img src={src} alt="" loading="lazy" onError={() => setFailedSrc(src)} />
+        : <Package size={24} aria-hidden="true" />}
+      <span><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></span>
+    </>
+  );
+}
+
+function TransferProductPicker({ products, selectedProduct, imageFor, english, onPick, onBack }) {
+  const [query, setQuery] = useState('');
+  const searchId = useId();
+  const search = useRef(null);
+  const results = useRef(null);
+  const needle = query.trim().toLocaleLowerCase();
+  const matches = needle ? products.filter((product) =>
+    `${product.name} ${product.id} QR-${productCode(product.id)}`.toLocaleLowerCase().includes(needle)
+  ) : products;
+  const BackArrow = english ? ArrowLeft : ArrowRight;
+
+  function navigate(event) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const options = results.current.querySelectorAll('button');
+    const index = Array.prototype.indexOf.call(options, event.target);
+    if (index < 0 && event.target !== search.current) return;
+    event.preventDefault();
+    if (event.key === 'ArrowDown') options[index + 1]?.focus();
+    else if (index === 0) search.current.focus();
+    else options[index < 0 ? options.length - 1 : index - 1]?.focus();
+  }
+
+  return (
+    <div className={t.createForm} onKeyDown={navigate}>
+      <button type="button" className={t.pickerBack} onClick={onBack}>
+        <BackArrow size={17} aria-hidden="true" />
+        {english ? 'Back' : 'رجوع'}
+      </button>
+      <div className={t.productPicker}>
+        <label htmlFor={searchId}>{english ? 'Search product by name or SKU' : 'ابحث عن الصنف بالاسم أو الرقم'}</label>
+        <div className={t.productSearch}>
+          <Search size={18} aria-hidden="true" />
+          <input
+            ref={search} id={searchId} type="search" autoFocus autoComplete="off"
+            placeholder={english ? 'e.g. Mosaic Box or DA-518' : 'مثال: صندوق موزاييك أو DA-518'}
+            value={query} onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        <div ref={results} className={t.productResults} role="listbox" aria-label={english ? 'Product search results' : 'نتائج البحث عن الأصناف'}>
+          {matches.map((product) => (
+            <button key={product.id} type="button" role="option" aria-selected={selectedProduct?.id === product.id} onClick={() => onPick(product)}>
+              <ProductSummary product={product} imageFor={imageFor} />
+              {selectedProduct?.id === product.id ? <Check size={17} aria-hidden="true" /> : null}
+            </button>
+          ))}
+        </div>
+        {!matches.length ? <p role="status">{english ? 'No matching product found.' : 'ما لقينا صنف بهالاسم أو الرقم.'}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+export default function TransferCreateDialog({
+  Modal, isOpen, onClose, english, products, imageFor, selectedProduct, onSelect,
+  formId, onSubmit, busy, disabled, error, children, balances,
+}) {
+  const [picking, setPicking] = useState(false);
+  const productButton = useRef(null);
+  const ForwardArrow = english ? ArrowRight : ArrowLeft;
+
+  useLayoutEffect(() => {
+    if (!picking) productButton.current?.focus();
+  }, [picking]);
+
+  useEffect(() => {
+    if (!picking) return;
+    // Handle Escape before the modal's document listener, even on its header button.
+    function back(event) {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPicking(false);
+    }
+    document.addEventListener('keydown', back, true);
+    return () => document.removeEventListener('keydown', back, true);
+  }, [picking]);
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={() => { setPicking(false); onClose(); }}
+      title={picking ? (english ? 'Choose Product' : 'اختيار المنتج') : (english ? 'Transfer Stock' : 'نقل بضاعة')}
+      size="lg" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}
+      footer={!picking && (
+        <div className={t.transferFooter}>
+          <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'الكمية بتنحجز بعد تأكيد المرسل الفعلي.'}</span>
+          <button className={t.submitTransfer} type="submit" form={formId} aria-busy={busy} disabled={busy || disabled}>
+            {english ? 'Create Transfer' : 'إنشاء تحويل'}
+            <ForwardArrow size={17} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+    >
+      {picking ? (
+        <TransferProductPicker
+          products={products} selectedProduct={selectedProduct} imageFor={imageFor} english={english}
+          onBack={() => setPicking(false)}
+          onPick={(product) => { onSelect(product.id); setPicking(false); }}
+        />
+      ) : (
+        <>
+          <form id={formId} className={t.createForm} onSubmit={onSubmit}>
+            {error}
+            <div className={t.productPicker}>
+              <button ref={productButton} className={t.selectedProduct} type="button" disabled={busy} onClick={() => setPicking(true)}>
+                {selectedProduct ? (
+                  <>
+                    <ProductSummary product={selectedProduct} imageFor={imageFor} />
+                    {english ? 'Change product' : 'تغيير المنتج'}
+                  </>
+                ) : (english ? 'Choose product' : 'اختر المنتج')}
+                <Search size={18} aria-hidden="true" />
+              </button>
+            </div>
+            {children}
+          </form>
+          {selectedProduct ? <div className={t.modalBalances}>{balances}</div> : null}
+        </>
+      )}
+    </Modal>
+  );
+}

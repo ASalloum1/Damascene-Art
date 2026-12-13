@@ -30,14 +30,30 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
-  await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Stock Transfer Test Tray');
+  await dialog.getByRole('button', /المنتج/).tap();
+  const picker = screen.getByRole('dialog', 'اختيار المنتج');
+  const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
+  await expect(search).toBeFocused();
+  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  await search.fill('Stock Transfer Test Tray');
   // #162: the list shows the DA- product code, as the approved window does.
-  await expect(dialog.getByRole('option', /Stock Transfer Test Tray/)).toContainText(/DA-\d{3}/);
+  const tray = picker.getByRole('option', /Stock Transfer Test Tray/);
+  await expect(tray).toContainText(/DA-\d{3}/);
+  await expect.poll(() => browser.evaluate(() =>
+    [...document.querySelectorAll<HTMLImageElement>('[role="option"] img')].some((img) =>
+      img.closest('[role="option"]')?.textContent?.includes('Stock Transfer Test Tray') && img.naturalWidth > 0 && img.clientWidth > 0)
+  )).toBe(true);
   await app.screenshot('stock-transfers-product-picker');
-  await dialog.getByRole('option', /Stock Transfer Test Tray/).tap();
-  await expect(dialog).toContainText(/DA-\d{3}/);
+  await tray.tap();
+  const selected = dialog.getByRole('button', /Stock Transfer Test Tray/);
+  await expect(selected).toBeFocused();
+  await expect(selected).toContainText(/DA-\d{3}/);
   await dialog.getByLabel('إلى موقع').selectOption({ label: 'المتجر الإلكتروني' });
   await dialog.getByLabel('الكمية').fill('2');
+  await selected.tap();
+  await picker.getByRole('button', 'رجوع').tap();
+  await expect(selected).toBeFocused();
+  await expect(dialog.getByLabel('الكمية')).toHaveValue('2');
   await expect(dialog.getByText(/المتاح من Damascene Art Downtown/)).toBeVisible();
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
 
@@ -91,12 +107,28 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await app.screenshot('stock-transfers-branch-mobile-en');
 });
 
-test('online transfers omit the managed location row', { session: 'online-manager' }, async ({ app, screen }) => {
-  await app.open('/store/products?tab=transfers');
+test('online transfers omit the managed location row and pick from online stock', { session: 'online-manager' }, async ({ app, screen }) => {
+  await app.open('/store/?page=products&tab=transfers');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
   await expect(main).not.toContainText('الموقع الذي تديره');
   await expect(main).not.toContainText('ما بتشوف إلا رصيد موقعك');
+  await main.getByRole('button', 'نقل بضاعة').tap();
+  const dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  const product = dialog.getByRole('button', /المنتج/);
+  await product.tap();
+  const picker = screen.getByRole('dialog', 'اختيار المنتج');
+  const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
+  await expect(search).toBeFocused();
+  await search.press('Escape');
+  await expect(product).toBeFocused();
+  await product.tap();
+  await search.fill('Stock Transfer Test Tray');
+  await picker.getByRole('option', /Stock Transfer Test Tray/).tap();
+  await expect(product).toContainText('Stock Transfer Test Tray');
+  await expect(dialog.getByLabel('من موقع')).toBeDisabled();
+  await product.press('Escape');
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
 });
 
 // #162 (B162-09, #86 at 24c50983): «نقل بضاعة» from a product's details opens the window with that product chosen.
@@ -110,6 +142,7 @@ test('a branch manager opens the transfer window for a product from its inventor
 
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Stock Transfer Test Tray', { timeout: 15_000 });
+  await expect(dialog.getByRole('button', /المنتج/)).toContainText('Stock Transfer Test Tray');
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
 });
 
@@ -125,8 +158,10 @@ test('a branch manager cancels a transfer its branch created before sending it',
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
-  await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Stock Transfer Test Tray');
-  await dialog.getByRole('option', /Stock Transfer Test Tray/).tap();
+  await dialog.getByRole('button', /المنتج/).tap();
+  const picker = screen.getByRole('dialog', 'اختيار المنتج');
+  await picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Stock Transfer Test Tray');
+  await picker.getByRole('option', /Stock Transfer Test Tray/).tap();
   await dialog.getByLabel('إلى موقع').selectOption({ label: 'المتجر الإلكتروني' });
   await dialog.getByLabel('الكمية').fill('1');
   await dialog.getByRole('button', 'إنشاء تحويل').tap();

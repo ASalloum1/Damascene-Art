@@ -1,12 +1,12 @@
 // Stores manager's transfers tab, ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983,
 // "stores" role) over the real transfer API. Notifications, history, found/lost resolution and the balance table stay.
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Ban, Check, CheckCircle2, Clock3, Package, Plus, Search, Truck } from 'lucide-react';
+import { Ban, Check, CheckCircle2, Clock3, Plus, Truck } from 'lucide-react';
 import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import Button from '../../components/ui/Button.jsx';
-import { productCode } from '../../../../shared/productCode.mjs';
+import TransferCreateDialog from '../../../../shared/TransferCreateDialog.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import Modal from '../../components/ui/Modal.jsx';
@@ -15,12 +15,6 @@ import { useToast } from '../../components/ui/Toast.jsx';
 import { focusDashboardRecord } from '../../utils/dashboardNavigation.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import styles from './StockTransfers.module.css';
-
-function ProductPhoto({ product }) {
-  const [failed, setFailed] = useState(false);
-  const src = resolveImageUrl(product.image);
-  return src && !failed ? <img src={src} alt="" onError={() => setFailed(true)} /> : <Package size={24} aria-hidden="true" />;
-}
 
 function actionKey() {
   return window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -42,7 +36,6 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   const [resolutionDrafts, setResolutionDrafts] = useState({});
   const [busyAction, setBusyAction] = useState('');
   const [formError, setFormError] = useState('');
-  const [productSearch, setProductSearch] = useState('');
   const [cancelTarget, setCancelTarget] = useState(null);
   // «نقل بضاعة» chosen on a product (#243) opens the window on that product once the balances are in.
   const [pendingProductId, setPendingProductId] = useState(transferProductId);
@@ -84,7 +77,6 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   const selectedProduct = products.find((product) => String(product.id) === draft.productId);
   const sourceBalance = balances.find((balance) => balance.store_id === sourceLocation?.id && balance.product_id === selectedProduct?.id);
   const available = Number(sourceBalance?.available_quantity || 0);
-  const matchingProducts = products.filter((product) => `${product.name} ${product.id} QR-${productCode(product.id)}`.toLocaleLowerCase().includes(productSearch.trim().toLocaleLowerCase()));
   const productBalances = balances.filter((balance) => balance.product_id === selectedProduct?.id);
 
   function refresh() {
@@ -315,63 +307,33 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         loading={Boolean(cancelTarget && busyAction === `${cancelTarget.id}:cancel`)}
       />
 
-      <Modal isOpen={createOpen} onClose={() => { if (busyAction) return; setCreateOpen(false); setProductSearch(''); }} title={tx('نقل بضاعة', 'Transfer Stock')} size="lg" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={tx('إغلاق', 'Close')} footer={(
-        <div className={t.transferFooter}>
-          <span>{tx('الكمية بتنحجز بعد تأكيد المرسل الفعلي.', 'Quantity is reserved after the actual sender confirms.')}</span>
-          <button className={t.submitTransfer} type="submit" form="admin-transfer-form" aria-busy={busyAction === 'create'} disabled={busyAction === 'create' || !selectedProduct || !available || !sourceLocation || !destinationLocation || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > available}>
-            {tx('إنشاء تحويل', 'Create Transfer')}
-            {english ? <ArrowRight size={17} aria-hidden="true" /> : <ArrowLeft size={17} aria-hidden="true" />}
-          </button>
-        </div>
-      )}>
-        <form id="admin-transfer-form" className={t.createForm} dir={english ? 'ltr' : 'rtl'} onSubmit={submitCreate}>
-          {formError ? <p className={styles.alert} role="alert">{formError}</p> : null}
-          <div className={t.productPicker}>
-            <label htmlFor="transfer-product-search">{tx('ابحث عن الصنف بالاسم أو الرقم', 'Search product by name or SKU')}</label>
-            <div className={t.productSearch}>
-              <Search size={18} aria-hidden="true" />
-              <input id="transfer-product-search" type="search" placeholder={tx('مثال: صندوق موزاييك أو DA-518', 'e.g. Mosaic Box or DA-518')} value={productSearch} onChange={(event) => setProductSearch(event.target.value)} autoComplete="off" />
-            </div>
-            {productSearch.trim() ? (
-              <div className={t.productResults} role="listbox" aria-label={tx('نتائج البحث عن الأصناف', 'Product search results')}>
-                {matchingProducts.map((product) => (
-                  <button key={product.id} type="button" role="option" aria-selected={selectedProduct?.id === product.id} onClick={() => { updateDraft('productId', String(product.id)); setProductSearch(''); }}>
-                    <ProductPhoto product={product} />
-                    <span><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></span>
-                    {selectedProduct?.id === product.id ? <Check size={17} aria-hidden="true" /> : null}
-                  </button>
-                ))}
-                {!matchingProducts.length ? <p>{tx('ما لقينا صنف بهالاسم أو الرقم.', 'No matching product found.')}</p> : null}
-              </div>
-            ) : null}
-            {selectedProduct ? (
-              <div className={t.selectedProduct}>
-                <ProductPhoto key={selectedProduct.id} product={selectedProduct} />
-                <span><strong>{selectedProduct.name}</strong><small dir="ltr">{productCode(selectedProduct.id)}</small></span>
-                <Check size={17} aria-hidden="true" />
-              </div>
-            ) : null}
-          </div>
-          <div className={t.transferFields}>
-            <label>
-              {tx('من موقع', 'From location')}
-              <select value={sourceLocation?.id || ''} onChange={(event) => updateDraft('sourceId', event.target.value)}>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
-            </label>
-            <label>
-              {tx('إلى موقع', 'To location')}
-              <select value={destinationLocation?.id || ''} onChange={(event) => updateDraft('destinationId', event.target.value)}>{destinationOptions.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
-            </label>
-          </div>
+      <TransferCreateDialog
+        Modal={Modal} isOpen={createOpen} onClose={() => { if (!busyAction) setCreateOpen(false); }} english={english}
+        products={products} imageFor={resolveImageUrl} selectedProduct={selectedProduct}
+        onSelect={(id) => updateDraft('productId', String(id))}
+        formId="admin-transfer-form" onSubmit={submitCreate} busy={busyAction === 'create'}
+        disabled={!selectedProduct || !available || !sourceLocation || !destinationLocation || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > available}
+        error={formError ? <p className={styles.alert} role="alert">{formError}</p> : null}
+        balances={<TransferBalances productName={selectedProduct?.name} rows={productBalances} allLocations english={english} />}
+      >
+        <div className={t.transferFields}>
           <label>
-            {tx('الكمية', 'Quantity')}
-            <input type="number" min="1" max={selectedProduct ? available : undefined} step="1" value={draft.quantity} onChange={(event) => updateDraft('quantity', event.target.value)} />
+            {tx('من موقع', 'From location')}
+            <select value={sourceLocation?.id || ''} onChange={(event) => updateDraft('sourceId', event.target.value)}>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
           </label>
-          {selectedProduct ? <p className={t.transferAvailability}>{english
-            ? `Available at ${sourceLocation?.name || 'the source'}: ${quantity(available)}. Destination name is shown while its stock remains private.`
-            : `المتاح من ${sourceLocation?.name || 'المصدر'}: ${quantity(available)}. اسم الوجهة ظاهر، ورصيدها مخفي حسب الصلاحية.`}</p> : null}
-        </form>
-        {selectedProduct ? <div className={t.modalBalances}><TransferBalances productName={selectedProduct.name} rows={productBalances} allLocations english={english} /></div> : null}
-      </Modal>
+          <label>
+            {tx('إلى موقع', 'To location')}
+            <select value={destinationLocation?.id || ''} onChange={(event) => updateDraft('destinationId', event.target.value)}>{destinationOptions.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select>
+          </label>
+        </div>
+        <label>
+          {tx('الكمية', 'Quantity')}
+          <input type="number" min="1" max={selectedProduct ? available : undefined} step="1" value={draft.quantity} onChange={(event) => updateDraft('quantity', event.target.value)} />
+        </label>
+        {selectedProduct ? <p className={t.transferAvailability}>{english
+          ? `Available at ${sourceLocation?.name || 'the source'}: ${quantity(available)}. Destination name is shown while its stock remains private.`
+          : `المتاح من ${sourceLocation?.name || 'المصدر'}: ${quantity(available)}. اسم الوجهة ظاهر، ورصيدها مخفي حسب الصلاحية.`}</p> : null}
+      </TransferCreateDialog>
     </section>
   );
 }

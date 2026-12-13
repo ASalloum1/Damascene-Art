@@ -52,16 +52,40 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
-  // The approved window (#130): product search with photos, from/to, quantity and every location's balance.
-  // #162: the list shows and searches the DA- product code, as the approved window does.
-  await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('DA-001');
-  await expect(dialog.getByRole('option', /Mosaic Mirror/)).toContainText('DA-001');
-  await expect(dialog.getByRole('option', /Mosaic Mirror/)).toHaveAttribute('aria-selected', 'false');
-  await dialog.getByRole('option', /Mosaic Mirror/).tap();
-  await expect(dialog).toContainText('DA-001');
+  const field = dialog.getByRole('button', /اختر المنتج/);
+  await field.tap();
+  const picker = screen.getByRole('dialog', 'اختيار المنتج');
+  const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
+  await expect(search).toBeFocused();
+  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  await expect(picker.getByRole('button', 'إنشاء تحويل')).toHaveCount(0);
+  await search.fill('no-such-product');
+  await expect(picker.getByRole('status')).toContainText('ما لقينا صنف');
+  await search.fill('DA-001');
+  const mirror = picker.getByRole('option', /Mosaic Mirror/);
+  await expect(mirror).toContainText('DA-001');
+  await expect(mirror).toHaveAttribute('aria-selected', 'false');
+  await expect.poll(() => browser.evaluate(() =>
+    [...document.querySelectorAll<HTMLImageElement>('[role="option"] img')].some((img) =>
+      img.closest('[role="option"]')?.textContent?.includes('Mosaic Mirror') && img.naturalWidth > 0 && img.clientWidth > 0)
+  )).toBe(true);
+  await search.press('ArrowDown');
+  await expect(mirror).toBeFocused();
+  await mirror.press('Enter');
+  const selected = dialog.getByRole('button', /Mosaic Mirror/);
+  await expect(selected).toBeFocused();
+  await expect(selected).toContainText('DA-001');
+  await selected.tap();
+  await expect(mirror).toHaveAttribute('aria-selected', 'true');
+  await picker.getByRole('button', 'رجوع').tap();
+  await expect(selected).toBeFocused();
   await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
   await dialog.getByLabel('إلى موقع').selectOption({ label: 'Damascene Art Downtown' });
   await dialog.getByLabel('الكمية').fill('1');
+  await selected.tap();
+  await search.fill('Tray');
+  await search.press('Escape');
+  await expect(selected).toBeFocused();
   await expect(dialog.getByText(/المتاح من المستودع المركزي: 7 قطعة/)).toBeVisible();
   await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Damascene Art Downtown');
   await dialog.getByRole('button', 'إنشاء تحويل').tap();

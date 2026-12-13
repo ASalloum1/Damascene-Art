@@ -44,4 +44,5 @@ test('a stores manager opens the transfer window for a product from its warehous
 
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Fulfillment Test Bowl', { timeout: 15_000 });
+  await expect(dialog.getByRole('button', /المنتج/)).toContainText('Fulfillment Test Bowl');
 });
