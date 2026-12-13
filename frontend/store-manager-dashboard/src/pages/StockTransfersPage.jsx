@@ -1,10 +1,10 @@
 // Transfers tab ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983) over the real
 // transfer API. Notifications, movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Package } from 'lucide-react';
-import { TransferRoute, TransferSummary, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion } from '../../../shared/StockTransferParts.jsx';
+import { Package } from 'lucide-react';
+import { TransferNotice, TransferRoute, TransferSummary, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion } from '../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { cancellationMessage, transferFailure } from '../../../shared/transferFeedback.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
@@ -99,6 +99,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       return;
     }
 
+    setNotice(null);
     setBusyAction('create');
     setActionError('');
     try {
@@ -107,7 +108,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         product_id: selectedProduct.id,
         quantity: count,
       });
-      setNotice({ text: tx(`أُنشئ التحويل ${result.transfer.reference}. المرسل الفعلي يؤكد الإرسال قبل حجز الكمية.`, `Transfer ${result.transfer.reference} created. The actual sender confirms dispatch before the quantity is reserved.`), transferId: result.transfer.id });
+      setNotice({ action: 'create', transfer: result.transfer });
       setCreateOpen(false);
       refresh();
     } catch (requestError) {
@@ -115,9 +116,9 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         status: requestError?.status,
         message: requestError?.message,
       });
-      setActionError(requestError?.status === 422
-        ? tx('تغيّر الرصيد أو بيانات التحويل غير صالحة. راجع الكمية والوجهة.', 'Stock changed or the transfer details are invalid. Check the quantity and destination.')
-        : tx('تعذّر إنشاء التحويل. أعد المحاولة.', 'Could not create the transfer. Try again.'));
+      const message = transferFailure(requestError, english, 'create');
+      if (requestError?.status === 422 || requestError?.status === 409) setActionError(message);
+      else showToast({ type: 'error', message });
     } finally {
       setBusyAction('');
     }
@@ -125,18 +126,19 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
 
   async function runAction(transfer, action, receivedCount) {
     const key = `${transfer.id}:${action}`;
+    setNotice(null);
     setBusyAction(key);
     setActionError('');
     try {
       if (action === 'ship') {
         captureJourney(transfer.id);
         await request('shipTransfer', transfer.id, actionKey());
-        setNotice({ text: tx(`تأكد إرسال ${transfer.reference}. الكمية بقيت محجوزة خارج المتاح للبيع.`, `Dispatch confirmed for ${transfer.reference}. The quantity stays reserved outside available stock.`), transferId: transfer.id });
+        setNotice({ action: 'ship', transfer });
       } else if (action === 'receive') {
         const count = receivedCount;
         captureJourney(transfer.id);
-        await request('receiveTransfer', transfer.id, count, actionKey());
-        setNotice({ text: tx(`سُجل استلام ${quantity(count)} من ${transfer.reference}.`, `Receipt of ${quantity(count)} recorded for ${transfer.reference}.`), transferId: transfer.id });
+        const result = await request('receiveTransfer', transfer.id, count, actionKey());
+        setNotice({ action: 'receipt', transfer: result.transfer, amount: count });
       } else if (action === 'found') {
         const count = Number(foundDrafts[transfer.id] || 1);
         const pendingFound = Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity);
@@ -147,7 +149,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         }
         await request('reportFoundTransfer', transfer.id, count, actionKey());
         setFoundDrafts((current) => ({ ...current, [transfer.id]: '' }));
-        setNotice({ text: tx(`أُبلغ عن العثور على ${quantity(count)}. يعتمد المشرف فك حجزها.`, `Reported ${quantity(count)} as found. The supervisor approves releasing it.`), transferId: transfer.id });
+        setNotice({ text: tx(`أُبلغ عن العثور على ${quantity(count)}. يعتمد المشرف فك حجزها.`, `Reported ${quantity(count)} as found. The supervisor approves releasing it.`), transfer });
       }
       refresh();
       return true;
@@ -158,9 +160,13 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         status: requestError?.status,
         message: requestError?.message,
       });
-      setActionError(requestError?.status === 422 || requestError?.status === 409
-        ? tx('تغيّر التحويل أو الرصيد. حدّث الصفحة وراجع الكمية.', 'The transfer or stock changed. Refresh the page and check the quantity.')
-        : tx('تعذّر تحديث التحويل. أعد المحاولة.', 'Could not update the transfer. Try again.'));
+      if (action === 'ship' || action === 'receive') {
+        showToast({ type: 'error', message: transferFailure(requestError, english, action) });
+      } else {
+        setActionError(requestError?.status === 422 || requestError?.status === 409
+          ? tx('تغيّر التحويل أو الرصيد. حدّث الصفحة وراجع الكمية.', 'The transfer or stock changed. Refresh the page and check the quantity.')
+          : tx('تعذّر تحديث التحويل. أعد المحاولة.', 'Could not update the transfer. Try again.'));
+      }
     } finally {
       setBusyAction('');
     }
@@ -168,27 +174,17 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
 
   async function confirmCancel() {
     const transfer = cancelTarget;
+    setActionError('');
+    setNotice(null);
     setBusyAction(`${transfer.id}:cancel`);
     try {
       await request('cancelTransfer', transfer.id, actionKey());
-      setNotice({ text: tx(`أُلغي التحويل ${transfer.reference}. لم تتحرك أي كمية.`, `Transfer ${transfer.reference} cancelled. No stock moved.`), transferId: transfer.id });
+      setNotice({ action: 'cancel', transfer });
       refresh();
     } catch (requestError) {
       console.error('StockTransfersPage.confirmCancel: request failed', { transferId: transfer.id, status: requestError?.status });
       // #243: an operation error is a Toast, not a line inside the page.
-      showToast({
-        type: 'error',
-        message: apiErrorMessage(requestError, {
-          lang: english ? 'en' : 'ar',
-          byCode: {
-            'transfer.not_cancellable': tx('غادر هذا التحويل موقعك أو أُلغي من قبل، فلم يعد ممكنًا إلغاؤه. حدّث الصفحة.', 'This transfer has left your location or was already cancelled, so it can no longer be cancelled. Refresh the page.'),
-          },
-          byStatus: {
-            403: tx('هذا التحويل وجّهه مدير المتاجر، فيلغيه هو وحده.', 'The stores manager directed this transfer, so only they can cancel it.'),
-          },
-          fallback: tx('تعذّر إلغاء التحويل. أعد المحاولة.', 'Could not cancel the transfer. Try again.'),
-        }),
-      });
+      showToast({ type: 'error', message: transferFailure(requestError, english, 'cancel') });
     } finally {
       setCancelTarget(null);
       setBusyAction('');
@@ -265,12 +261,12 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
                   </details>
                 ) : null}
               </article>
-              {notice?.transferId === transfer.id ? <p className={t.notice} role="status"><Check size={17} aria-hidden="true" />{notice.text}</p> : null}
+              {notice?.transfer.id === transfer.id ? <TransferNotice notice={notice} english={english} /> : null}
             </div>
           );
         })}
       </TransferList>
-      {notice && !transfers.some((transfer) => transfer.id === notice.transferId) ? <p className={t.notice} role="status"><Check size={17} aria-hidden="true" />{notice.text}</p> : null}
+      {notice && !transfers.some((transfer) => transfer.id === notice.transfer.id) ? <TransferNotice notice={notice} english={english} /> : null}
 
       <section className={styles.balanceSection} aria-label={tx('الأرصدة حسب الصلاحية', 'Balances by permission')}>
         <div className={styles.sectionHeading}>
@@ -299,7 +295,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         onClose={() => { if (!busyAction) setCancelTarget(null); }}
         onConfirm={confirmCancel}
         title={tx('إلغاء التحويل', 'Cancel Transfer')}
-        message={cancelTarget ? tx(`سيُلغى التحويل ${cancelTarget.reference} (${cancelTarget.product_name}، ${quantity(cancelTarget.quantity)}) قبل إرساله، ولن تتحرك أي كمية. لا يمكن التراجع عن الإلغاء.`, `Transfer ${cancelTarget.reference} (${cancelTarget.product_name}, ${quantity(cancelTarget.quantity)}) will be cancelled before dispatch, and no stock will move. This cannot be undone.`) : ''}
+        message={cancellationMessage(cancelTarget, english)}
         confirmLabel={tx('إلغاء التحويل', 'Cancel Transfer')}
         cancelLabel={tx('تراجع', 'Keep Transfer')}
         loading={Boolean(cancelTarget && busyAction === `${cancelTarget.id}:cancel`)}

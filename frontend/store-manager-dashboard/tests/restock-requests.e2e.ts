@@ -328,6 +328,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
       await expect(transferCard).toContainText('نقص قيد التحقق');
       await expect(receipt).toHaveValue('1');
       await expect(receipt).toHaveAttribute('max', '1');
+      await expect(main.getByRole('status').filter({ hasText: 'الباقي 1 قطعة محجوز' })).toBeVisible();
     } else {
       await receipt.fill('2');
     }
