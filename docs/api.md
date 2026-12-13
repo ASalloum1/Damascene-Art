@@ -182,9 +182,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/product-requests/restock/{productRequest}/reopen` | Reopen an awaiting-purchase line. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/complete` | Explicitly complete a partially fulfilled manager-estimate line. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/close` | Close an unfulfilled remainder with an optional requester-visible reason. |
-| `POST` | `/admin/products` | Admin create-product form. |
+| `POST` | `/admin/products` | Admin create-product form. Optional `name_en`, the English name, at most 70 characters ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
-| `PUT` | `/admin/products/{product}` | Admin product edit form. |
+| `PUT` | `/admin/products/{product}` | Admin product edit form («تعديل البطاقة»). Optional `name_en`, at most 70 characters; an empty value removes it, and the queue then translates the Arabic name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The product's JSON returns the staff's `name_en`. |
 | `DELETE` | `/admin/products/{product}` | Admin delete-product action. |
 | `POST` | `/admin/products/{product}/status` | Admin quick product visibility/stock state action. |
 | `GET` | `/admin/orders` | Admin order list page with search, payment, and status filtering. |
@@ -1026,6 +1026,8 @@ Success `200`:
 
 List all products with their category relation.
 
+Each product carries `english_name`, the name the English interface shows: the staff's English name, else the queued translation of the current Arabic `name`, else `null` for the saved name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The staff field and the stored translation are not sent.
+
 For a product with at least one `store_stock_balances` row, `amount` is calculated from the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. When a product has no location balance rows, `amount` falls back to its legacy `products.amount` value.
 
 Auth: none
@@ -1042,7 +1044,8 @@ Success `200`:
       {
         "id": 1,
         "category_id": 1,
-        "name": "Handmade Table",
+        "name": "طاولة خشب مطعّمة بالصدف",
+        "english_name": "Mother-of-Pearl Inlaid Wooden Table",
         "old_price": "120.00",
         "new_price": "95.00",
         "amount": 10,
@@ -1925,8 +1928,8 @@ Success `201`:
       "items": [
         {
           "position": 1,
-          "product": { "id": 3, "name": "Copper Tray", "image_url": "/storage/copper-tray.jpg" },
-          "product_name": "Copper Tray",
+          "product": { "id": 3, "name": "صينية نحاس", "english_name": "Copper Tray", "image_url": "/storage/copper-tray.jpg" },
+          "product_name": "صينية نحاس",
           "quantity": 2,
           "description": "Engrave the family name in the middle."
         },
@@ -1957,6 +1960,7 @@ The shape (`SpecialOrderPresenter`):
 - A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` , `customizations` and `notes` (the note of `other`, else `null`). A custom order has `null` in each, and `[]` in `customizations`
 - `rejection_reason` (customer shape only): the admin's reason on a `rejected` request, else `null` (owner, 12 Dec 2026). The closing note, the cancellation reason and the reply never reach the customer
 - `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
+- `product.english_name` is the name the English interface shows, else `null` for `product.name` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). `product_name` keeps the Arabic name only
 - A request sent with the single-field form before #258 has no lines: it reads as one «أخرى» line (its description, or its category) with quantity 1, and `legacy` keeps `{ category, variants }`
 
 ### GET `/customers/special-orders`
@@ -3010,6 +3014,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `product_id` | existing product id; adds stock only. Cannot be combined with `images`. |
 | `quantity` | required integer, at least 1 |
 | `name`, `details`, `price` | required without `product_id` |
+| `name_en` | Admin only: optional English name of a new card, at most 70 characters. Cannot be combined with `product_id` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)) |
 | `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
 | `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
 | `scene_draft_id` | optional UUID of the actor's own pending product-less draft from `POST /staff/scene/marketing`. Cannot be combined with `product_id`. The scene counts toward the five-image limit (`422` on `images` when uploads plus the scene exceed five) |
