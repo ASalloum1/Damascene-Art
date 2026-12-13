@@ -262,3 +262,31 @@ div.filters.ownSiteFilters { grid-template-columns:minmax(300px,2.4fr) repeat(3,
 .filters > div:last-child > button [class*="badge"] { position:absolute; inset-block-start:-6px; inset-inline-end:-6px; margin:0; pointer-events:none; }
 .filters > div:last-child > button svg { width:18px; height:18px; margin:0; flex-shrink:0; }
 .rowActions { display:inline-flex; align-items:center; gap:8px; }
+
+/* R-IMG QrPosLabelsPrototype.module.css, scoped to the catalog in both staff apps. */
+:global(body[data-auth-theme="dark"]) {
+  .filters > div:last-child > button { color: #F3EDE2; }
+  .catalogTable [role="menu"] {
+    background: rgba(24, 30, 52, 0.97);
+    border: 1px solid rgba(212, 176, 98, 0.32);
+    color: #F3EDE2;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
+  .catalogTable [role="menu"] button { color: #F3EDE2; }
+  .catalogTable [role="menu"] button:is(:hover, :focus-visible) { background: #252E52; }
+  .catalogTable [role="menu"] button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; }
+}
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme="system"]) {
+    .filters > div:last-child > button { color: #F3EDE2; }
+    .catalogTable [role="menu"] {
+      background: rgba(24, 30, 52, 0.97);
+      border: 1px solid rgba(212, 176, 98, 0.32);
+      color: #F3EDE2;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+    .catalogTable [role="menu"] button { color: #F3EDE2; }
+    .catalogTable [role="menu"] button:is(:hover, :focus-visible) { background: #252E52; }
+    .catalogTable [role="menu"] button:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; }
+  }
+}

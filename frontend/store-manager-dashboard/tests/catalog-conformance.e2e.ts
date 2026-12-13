@@ -67,6 +67,9 @@ test('the branch\'s English label windows mirror the reference layout and the da
   await findProduct(main, 'Mosaic Mirror', true);
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await row.getByRole('button', 'Options').tap();
+  await expect(screen.getByRole('menu')).toBeVisible();
+  expect(isDark(await effectiveBackground(browser, 'main [role="menu"]'))).toBe(true);
+  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('main [role="menuitem"]')!).color))).toBe(false);
   await row.getByRole('menuitem', 'Print QR Labels').tap();
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(single.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
@@ -149,4 +152,12 @@ test('a multi-photo product shows its photo count in the online manager\'s table
 
   await findProduct(main, 'Copper Tray', true);
   await expect(main.getByRole('row').filter({ hasText: 'Copper Tray' }).getByLabel(`${count} photos`)).toBeVisible();
+});
+
+test('a failed catalog request does not report an empty catalog', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.route('**/api/store-manager/products', route => route.fulfill({ status: 500, json: {} }));
+  const main = await openCatalog({ app, browser, screen }, 'en', 'dark');
+  await expect(main.getByRole('alert').filter({ hasText: 'Could not load products' })).toBeVisible();
+  await expect(main.getByRole('table')).toHaveCount(0);
+  await expect(main.getByText(/No product cards yet|No data/)).toHaveCount(0);
 });

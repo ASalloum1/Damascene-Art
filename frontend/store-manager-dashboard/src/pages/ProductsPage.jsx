@@ -502,7 +502,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
         <section className={styles.section} aria-label={english ? 'Products' : 'المنتجات'} data-approved-theme="">
           {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Could not load products. Refresh the page or check the connection.' : 'تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.'}</p> : null}
           {visibility.error ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
-          {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : (
+          {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : productsResource.error && !productsResource.data ? null : (
           <ProductCatalog
             english={english}
             products={catalogRows}
@@ -512,7 +512,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             actions={productActions}
             onOpenDetails={(product) => setDetailsId(product.id)}
             publication={onlineManager ? { sources: storeSources, busyKey: visibility.savingKey, onToggleStore: visibility.toggleStore, onMoveStore: visibility.moveStore, onToggleProduct: visibility.toggleProduct } : null}
-            emptyState={<EmptyState icon={Boxes} title={products.length ? (english ? 'No matching results' : 'لا توجد نتائج مطابقة') : (english ? 'No product cards yet' : 'لا توجد بطاقات أصناف بعد')} description={products.length ? (english ? 'Try another search.' : 'جرّب كلمة بحث أخرى.') : (english ? 'Approved cards appear here after they are added to the catalog.' : 'تظهر البطاقات المعتمدة هنا عند إضافتها إلى الكتالوج.')} />}
+            emptyState={<EmptyState icon={Package} title={english ? 'No data' : 'لا توجد بيانات'} description={english ? 'No results match the current search or filters.' : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'} />}
             selectionBar={selectedQrProducts.length ? (
             <div className={styles.qrSelectionBar} role="region" aria-label={english ? 'QR label selection' : 'تحديد ملصقات QR'}>
               <span className={styles.qrSelectionSummary}><QrCode size={17} aria-hidden="true" /><span>{english ? `${countWords('product', selectedQrProducts.length, 'en')} selected for QR labels` : `محدّد ${countWords('product', selectedQrProducts.length)} لطباعة ملصقات QR`}</span></span>

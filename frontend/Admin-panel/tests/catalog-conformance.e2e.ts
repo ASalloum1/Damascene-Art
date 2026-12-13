@@ -97,6 +97,9 @@ test('the English label windows mirror the reference layout and the dark catalog
   await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
   const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await row.getByRole('button', 'Options').tap();
+  await expect(screen.getByRole('menu')).toBeVisible();
+  expect(isDark(await effectiveBackground(browser, 'main [role="menu"]'))).toBe(true);
+  expect(isDark(await browser.evaluate(() => getComputedStyle(document.querySelector('main [role="menuitem"]')!).color))).toBe(false);
   await screen.getByRole('menuitem', 'Print QR Labels').tap();
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(single.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();

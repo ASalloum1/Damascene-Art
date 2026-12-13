@@ -3,7 +3,7 @@
 // (#59 comment 7133954258), the row menu, the details window and the store visibility section. Deleting and
 // disabling a card, which the prototype menu does not show, stay in the row menu so no working action is lost.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, Boxes, Eye, Grid2X2, List, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
+import { Ban, Eye, Grid2X2, List, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
@@ -264,7 +264,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
           selectionBar={selectedQrProducts.length ? <QrSelectionBar count={selectedQrProducts.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={() => setSelectedQrIds([])} /> : null}
           onOpenDetails={(product) => setDetailsId(product.id)}
           publication={{ sources: storeSources, busyKey, onToggleStore: visibility.toggleStore, onMoveStore: (index, offset) => visibility.moveStore(storeSources, index, offset), onToggleProduct: visibility.toggleProduct }}
-          emptyState={<EmptyState icon={Boxes} title={english ? 'No matching products' : 'لا توجد منتجات مطابقة'} description={english ? 'Try another search.' : 'جرّب بحثاً آخر.'} />}
+          emptyState={<EmptyState icon={Package} title={english ? 'No data' : 'لا توجد بيانات'} description={english ? 'No results match the current search or filters.' : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'} />}
           ui={UI}
           resolveImage={resolveImageUrl}
         />

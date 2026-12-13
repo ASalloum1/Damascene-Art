@@ -23,7 +23,7 @@ export function adminCatalogRows(products, stock, online) {
       categoryName: product.category?.name ?? '',
       stock: allSites.reduce((sum, site) => sum + site.quantity, 0),
       allSites,
-      locations: allSites.filter((site) => site.quantity > 0),
+      locations: allSites,
       onlineVisible: visibility.get(product.id)?.online_visible !== false,
       sources: visibility.get(product.id)?.sources ?? [],
     };

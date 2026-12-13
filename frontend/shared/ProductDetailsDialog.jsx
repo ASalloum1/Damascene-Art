@@ -67,7 +67,7 @@ export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, 
           {visibility ? (
             <section className={styles.detailStock}>
               <h3>{english ? 'Online Visibility by Store' : 'ظهور المنتج أونلاين حسب المتجر'}</h3>
-              <div className={catalog.storeVisibilityGrid}>
+              <div className={catalog.visibilityList}>
                 {visibility.map((item) => <VisibilitySwitch key={item.id} english={english} {...item} />)}
               </div>
             </section>
