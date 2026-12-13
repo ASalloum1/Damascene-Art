@@ -3,16 +3,17 @@
 namespace App\Jobs;
 
 use App\Services\shared\ProductNameTranslator;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Translates a product's Arabic name into English in the background (ADR 0038).
- * A failure keeps nothing: the next save of the name, or `products:translate-names`,
- * queues it again.
+ * A failure keeps nothing: the next save of the name, or `products:translate-names`
+ * (hourly), queues it again. The lock ends when the job starts, so a rename during a
+ * translation queues the new name instead of being dropped.
  */
-class TranslateProductName implements ShouldBeUnique, ShouldQueue
+class TranslateProductName implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
     use Queueable;
 
