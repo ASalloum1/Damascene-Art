@@ -2,6 +2,7 @@ import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { signInCustomer } from './support/customerApi.ts';
 import { staffXsrfToken } from './support/staffSignIn';
+import { logCountOffsets } from './support/logCountCentres.js';
 
 // #245, prototype round 4, after a «new employee» walked the board in a browser (13 Dec 2026):
 // the route ticks «شحن» once shipped, a press on the button that appears after a stage change
@@ -491,3 +492,24 @@ test('the log shows what the period collected, what is still to collect as of to
   await expect.poll(async () => (await logFigures(browser))['المقبوض في الفترة']?.value, { timeout: 15_000 }).toBe(money(week.totals.collected));
   expect((await logFigures(browser))['بانتظار القبض']).toEqual({ value: money(api.pending.amount), note: 'يُقبض عند التسليم' });
 });
+
+// The count boxes (owner, 13 Dec 2026): each label, icon and word, centred across at the top;
+// each number in the middle of the space below its label, across and down.
+for (const width of [1866, 1440]) {
+  test(`the log's count boxes centre their labels at the top and their numbers below them, at ${width}`, { session: 'admin' }, async ({ app, browser, screen }) => {
+    if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+    await openIn('ar', { app, browser }, '/special-requests?view=log', width);
+    await expect(screen.getByRole('main').getByRole('region', 'السجلّ').getByRole('term').filter({ hasText: 'مقبولة' })).toBeVisible({ timeout: 15_000 });
+    await browser.evaluate(() => document.fonts.ready.then(() => true));
+    const boxes = await browser.evaluate(logCountOffsets);
+    expect(boxes.map((box) => box.label)).toEqual(['مقبولة', 'مرفوضة', 'مغلقة', 'ملغاة']);
+    for (const box of boxes) {
+      expect(Math.abs(box.labelAcross), `${box.label}: label across ${box.labelAcross}`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(box.numberAcross), `${box.label}: number across ${box.numberAcross}`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(box.numberDown), `${box.label}: number down ${box.numberDown}`).toBeLessThanOrEqual(0.5);
+    }
+    // The labels stay at the top, all at the same height.
+    expect(new Set(boxes.map((box) => box.labelTop)).size).toBe(1);
+    expect(boxes[0].labelTop).toBeLessThanOrEqual(12);
+  });
+}

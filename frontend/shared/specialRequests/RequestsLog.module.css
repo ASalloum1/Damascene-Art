@@ -178,6 +178,16 @@
 .figCounts > div[data-kind='closed'] dt svg { color: var(--rq-neutral-text); }
 .figNote { margin: 0; color: var(--rq-muted); font-size: 12px; }
 
+/* The four count boxes (owner, 13 Dec 2026): the label, icon and word, centred across at the
+   top; the number in the middle of the space below it. One number per box, so default figures
+   (nothing to line up), which also lets tests/support/logCountCentres.js measure the glyphs. */
+.figCounts > div { grid-template-rows: auto 1fr; gap: 0; padding-block-end: 0; }
+.figCounts dt { justify-self: center; }
+/* The font draws its figures high in their line and a little before their middle: the shift
+   moves the drawn number's middle onto the space's middle (tuned for Tajawal at 20px, as the
+   custom order form's step digits are; tests/support/logCountCentres.js measures it). */
+.figCounts dd { position: relative; top: 0.1625em; left: 0.0125em; display: grid; place-items: center; line-height: 1; font-variant-numeric: normal; }
+
 .ledgerTotal {
   display: flex;
   justify-content: space-between;
