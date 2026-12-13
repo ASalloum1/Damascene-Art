@@ -316,7 +316,21 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   for (const transfer of transfers) {
     const transferCard = main.getByRole('article', { name: `التحويل ${transfer.reference}` });
     await expect(transferCard.getByRole('button', 'تأكيد استلام الكمية')).toBeVisible();
-    await transferCard.getByLabel(`الكمية المستلمة الآن ${transfer.reference}`).fill('2');
+    const receipt = transferCard.getByLabel(`الكمية المستلمة الآن ${transfer.reference}`);
+    const confirm = transferCard.getByRole('button', 'تأكيد استلام الكمية');
+    await expect(receipt).toHaveValue('1');
+    await receipt.fill('3');
+    await expect(confirm).toBeDisabled();
+    await expect(transferCard.getByRole('alert')).toContainText('بين 1 و2');
+    if (transfer.reference === warehouseTransfer.reference) {
+      await receipt.fill('1');
+      await confirm.tap();
+      await expect(transferCard).toContainText('نقص قيد التحقق');
+      await expect(receipt).toHaveValue('1');
+      await expect(receipt).toHaveAttribute('max', '1');
+    } else {
+      await receipt.fill('2');
+    }
     await transferCard.getByRole('button', 'تأكيد استلام الكمية').tap();
     await expect(transferCard).toContainText('اكتمل الاستلام');
   }

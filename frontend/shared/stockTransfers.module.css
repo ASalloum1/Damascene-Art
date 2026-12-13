@@ -26,6 +26,7 @@
 .receiptControls{align-items:flex-end;justify-content:space-between;gap:20px}
 .receiptEntry{display:flex;flex-direction:column;gap:10px;min-width:0}
 .receiptEntry h4{margin:0;font-size:14px;font-weight:700;line-height:1.5}
+.receiptError{color:var(--color-danger-text);font-size:var(--font-size-sm)}
 .receiptEntry h4 label{font:inherit}
 .receiptQuantity{display:flex;align-items:center;gap:12px}
 .receiptQuantity input{width:116px;min-height:42px;flex:none}
