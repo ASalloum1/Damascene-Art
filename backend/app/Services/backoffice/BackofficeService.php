@@ -1483,6 +1483,7 @@ class BackofficeService
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
+            ...($inventoryStore ? ['has_site_balance' => $product->stockBalances->isNotEmpty()] : []),
             'stock' => $inventoryStore
                 ? (int) ($product->stockBalances->first()?->quantity ?? 0)
                 : (int) $product->amount,

@@ -3424,6 +3424,8 @@ Routes:
 
 Integration note: use on the store manager catalog page. Branch managers change products through product requests, not directly.
 
+Both manager product lists include the full catalog. Filter inventory by `has_site_balance`, which is true when the manager’s own location has a balance row, even at 0. Products without a row are still eligible for restock requests.
+
 Query params for `GET /store-manager/products`:
 
 - `search` optional product-name search
@@ -3442,6 +3444,7 @@ Success shape:
         "name": "Copper Tray",
         "price": 90,
         "stock": 8,
+        "has_site_balance": true,
         "status": "active",
         "store": {
           "id": 1,
@@ -3778,6 +3781,7 @@ Success `200` contains `sources` for global source status and `products` with a 
         "qr_code": "QR-DA-011",
         "online_visible": true,
         "own_stock": 0,
+        "has_site_balance": true,
         "available_quantity": 8,
         "sources": [
           {

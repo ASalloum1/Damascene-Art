@@ -51,6 +51,7 @@ class OnlineInventoryService
                 'qr_code' => $product->qr_code,
                 'online_visible' => ! $product->online_hidden,
                 'own_stock' => $snapshot['own_stock'],
+                'has_site_balance' => $snapshot['has_site_balance'],
                 'available_quantity' => $snapshot['available_quantity'],
                 'sources' => $snapshot['sources'],
             ];
@@ -371,7 +372,7 @@ class OnlineInventoryService
     /**
      * @param  Collection<int, Product>  $products
      * @param  Collection<int, Store>  $sources
-     * @return array<int, array{own_stock:int,available_quantity:int,has_location_stock:bool,sources:array<int,array<string,mixed>>}>
+     * @return array<int, array{own_stock:int,has_site_balance:bool,available_quantity:int,has_location_stock:bool,sources:array<int,array<string,mixed>>}>
      */
     private function snapshots(Collection $products, Store $onlineStore, Collection $sources): array
     {
@@ -443,6 +444,7 @@ class OnlineInventoryService
 
             $snapshots[$product->id] = [
                 'own_stock' => $ownStock,
+                'has_site_balance' => $ownBalance !== null,
                 'available_quantity' => $availableQuantity,
                 'has_location_stock' => $hasLocationStock,
                 'sources' => $mappedSources,

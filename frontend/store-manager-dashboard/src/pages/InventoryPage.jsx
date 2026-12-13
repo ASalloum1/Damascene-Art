@@ -75,7 +75,10 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
         submitError: 'تعذّر إرسال طلب التعبئة. تحقق من الاتصال ثم أعد المحاولة.',
       };
 
-  const inventory = useMemo(() => products.map((product) => ({ ...product, stock: balanceFor(product) })), [products]);
+  // A zero balance still belongs to the site. Keep the full catalog for refill requests.
+  const inventory = useMemo(() => products
+    .filter((product) => product.has_site_balance)
+    .map((product) => ({ ...product, stock: balanceFor(product) })), [products]);
   // Selection order, as in the approved modal.
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products]);
   const selectedProducts = [...selectedIds].map((id) => productsById.get(id)).filter(Boolean);
