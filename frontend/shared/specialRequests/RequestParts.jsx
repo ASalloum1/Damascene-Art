@@ -38,8 +38,11 @@ export function StatusPill({ status, english }) {
 /** What the customer's «طلباتي» shows for this request, so the admin knows what they see. */
 export function CustomerSees({ request, english }) {
   // The customer's label stays «بانتظار الموافقة» before and after the price (owner, 9.2);
-  // staff see that the price reached them.
+  // staff also see whether a price has reached them.
   const priced = request.status === 'awaiting_customer' && request.quote;
+  const staffNote = priced
+    ? pick(english, '، وقد وصله السعر في الرسائل', ', and has the price in Messages')
+    : pick(english, ' (لم يصله سعر بعد)', ' (no price sent yet)');
   return (
     <span className={s.customerSees}>
       {pick(english, 'يراه الزبون في «طلباتي»:', 'The customer sees in My orders:')}
@@ -47,7 +50,7 @@ export function CustomerSees({ request, english }) {
       {/* One run of text, so the suffix's comma never starts a line of its own. */}
       <span>
         <strong>{customerStatusLabel(request, english)}</strong>
-        {priced ? pick(english, '، وقد وصله السعر في الرسائل', ', and has the price in Messages') : null}
+        {staffNote}
       </span>
     </span>
   );

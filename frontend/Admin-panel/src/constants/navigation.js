@@ -25,7 +25,7 @@ export const NAV_ITEMS = [
   { id: 'stores', slug: 'stores', label: 'إدارة المتاجر', labelEn: 'Stores', icon: Store },
   { id: 'products', slug: 'products', label: 'إدارة المنتجات', labelEn: 'Products', icon: Package },
   { id: 'orders', slug: 'orders', label: 'طلبات الزبائن', labelEn: 'Customer Orders', icon: ShoppingCart },
-  { id: 'special-requests', slug: 'special-requests', label: 'الطلبات المخصصة والجملة', labelEn: 'Custom & Wholesale', icon: PackagePlus, badge: 'specialRequests', badgeHint: 'جديدة أو غير مقروءة', badgeHintEn: 'New or unread' },
+  { id: 'special-requests', slug: 'special-requests', label: 'الطلبات المخصصة والجملة', labelEn: 'Custom & Wholesale Requests', icon: PackagePlus, badge: 'specialRequests', badgeHint: 'جديدة أو غير مقروءة', badgeHintEn: 'New or unread' },
   { id: 'daily-log', slug: 'daily-log', label: 'السجل اليومي', labelEn: 'Daily Log', icon: ClipboardList },
   { id: 'expenses-vendors', slug: 'expenses-vendors', label: 'المصاريف والدفعات', labelEn: 'Expenses & Payments', icon: ReceiptText },
   { id: 'reports', slug: 'reports', label: 'التقارير والإحصائيات', labelEn: 'Reports & Statistics', icon: BarChart2 },

@@ -1,4 +1,4 @@
-// The admin's «الطلبات المخصصة وطلبات الجملة» page (spec #245): the navy header approved in
+// The admin's «الطلبات المخصصة والجملة» page (spec #245): the navy header approved in
 // #86 (shared ProductsHubChrome) with «اللوحة» and «السجلّ», over the board (by whose turn it
 // is, prototype round 4) or the log (L1). It loads every request, opens the one in
 // `?request=` on its own page, and marks it read on opening.
@@ -127,6 +127,12 @@ export default function SpecialRequestsPage({
   }, [api, replaceRequest, onNavigate, notify, english]);
 
   const onBoardCount = useMemo(() => countRequests(requests.filter(onBoard)).all, [requests]);
+  // Back from a request leads where it was opened from. One that has left the board, opened
+  // from the board's address (a notification, or after its last step there), gets a neutral
+  // «رجوع» rather than a promise to find it on the board.
+  let backLabel = english ? 'Back to the board' : 'العودة إلى اللوحة';
+  if (inLog) backLabel = english ? 'Back to the log' : 'العودة إلى السجلّ';
+  else if (active && !onBoard(active)) backLabel = english ? 'Back' : 'رجوع';
   const messages = useCallback((request) => {
     if (request.support_conversation) savingHandlers?.openConversation?.(request);
     else savingHandlers?.startConversation?.(request);
@@ -138,7 +144,7 @@ export default function SpecialRequestsPage({
         <div className={s.titleBlock}>
           <div className={s.headerIcon}><PackagePlus size={30} aria-hidden="true" /></div>
           <div>
-            <h1 className={s.pageTitle}>{english ? 'Custom & Wholesale Requests' : 'الطلبات المخصصة وطلبات الجملة'}</h1>
+            <h1 className={s.pageTitle}>{english ? 'Custom & Wholesale Requests' : 'الطلبات المخصصة والجملة'}</h1>
             <p className={s.pageSubtitle}>
               {english
                 ? 'Requests customers send from the site: custom orders, and quantities for organizations.'
@@ -176,8 +182,9 @@ export default function SpecialRequestsPage({
           selectedId={status === 'ready' ? selectedId : null}
           onOpen={(id) => (id ? openRequest(id) : onNavigate(inLog ? { view: 'log', period: periodKey } : { view: 'board' }))}
           onMarkUnread={markUnread}
-          onShowLog={() => showLog()}
-          backLabel={inLog ? (english ? 'Back to the log' : 'العودة إلى السجلّ') : (english ? 'Back to the board' : 'العودة إلى اللوحة')}
+          // A page opened from the log has «العودة إلى السجلّ»; it does not offer the log again.
+          onShowLog={inLog ? undefined : () => showLog()}
+          backLabel={backLabel}
           english={english}
           notify={notify}
           handlers={savingHandlers}

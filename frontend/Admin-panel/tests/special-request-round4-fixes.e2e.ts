@@ -275,3 +275,35 @@ test('the phone lanes are named formally, and the sidebar badge says what it cou
   expect(badge.description).toMatch(/^جديدة أو غير مقروءة: \d+$/);
   expect(badge.title).toBe(badge.description);
 });
+
+// Second employee test (13 Dec 2026): «العودة إلى اللوحة» on a request that had left the board,
+// «فتح السجلّ» on a page opened from the log, and a staff line that read as if a price was sent.
+test('a request page says where back leads, and before pricing the staff line says no price was sent', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  const band = main.getByRole('region', 'حالة الطلب');
+  const id = await sendCustomOrder(app.baseUrl, uniqueText('A carved cedar box'));
+
+  // On the board, before any price: back leads to the board, and the customer's label says
+  // no price reached them yet.
+  await openIn('ar', { app, browser }, `/special-requests?request=${id}`);
+  await expect(band).toContainText('يراه الزبون في «طلباتي»: بانتظار الموافقة (لم يصله سعر بعد)', { timeout: 15_000 });
+  await expect(main.getByRole('button', 'العودة إلى اللوحة')).toBeVisible();
+
+  // Rejected, it has left the board: back is neutral, and the page links to the log.
+  await moveOnServer(browser, id, 'reject');
+  await browser.reload();
+  await expect(band).toContainText('انتهت دون تنفيذ', { timeout: 15_000 });
+  await expect(main.getByRole('button', 'رجوع')).toBeVisible();
+  await expect(main.getByRole('button', 'العودة إلى اللوحة')).toHaveCount(0);
+  await band.getByRole('button', 'فتح السجلّ').tap();
+
+  // Opened from the log: back leads to the log, and the page does not offer the log again.
+  const log = main.getByRole('region', 'السجلّ');
+  await log.getByRole('listitem').filter({ hasText: `#${id}` }).getByRole('button', new RegExp(`#${id}`)).tap({ timeout: 15_000 });
+  await expect(band).toContainText('انتهت دون تنفيذ', { timeout: 15_000 });
+  await expect(main.getByRole('button', 'العودة إلى السجلّ')).toBeVisible();
+  await expect(band.getByRole('button', 'فتح السجلّ')).toHaveCount(0);
+  await main.getByRole('button', 'العودة إلى السجلّ').tap();
+  await expect(log).toBeVisible({ timeout: 15_000 });
+});

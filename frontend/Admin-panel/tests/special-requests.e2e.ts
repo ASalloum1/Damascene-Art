@@ -78,7 +78,7 @@ test('an admin opens a new custom order from its notification and sees every fie
 
   await expect(browser).toHaveURL(new RegExp(`/special-requests\\?request=${id}$`), { timeout: 15_000 });
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'الطلبات المخصصة وطلبات الجملة', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'الطلبات المخصصة والجملة', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('navigation', 'مسار الصفحة').getByText(`طلب مخصص #${id}`)).toBeVisible();
   await expect(main.getByRole('heading', CUSTOMER_NAME, { level: 2 })).toBeVisible();
 
