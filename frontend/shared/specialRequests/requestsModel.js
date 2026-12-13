@@ -133,7 +133,7 @@ export const collectedAmount = (request) => request.collection?.amount ?? null;
 export function quoteMessage(request, price) {
   const reference = request.type === 'wholesale' ? 'طلب الجملة' : 'طلبك المخصص';
   const amount = price === null || price === undefined ? '…' : formatMoney(price, false);
-  return `السعر المقترح لـ${reference} #${request.id}: ${amount}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.`;
+  return `السعر المقترح ل${reference} #${request.id}: ${amount}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.`;
 }
 
 // A move the request's current stage no longer allows (409 from the server, #260), keyed by its

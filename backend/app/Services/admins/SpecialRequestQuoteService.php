@@ -69,6 +69,6 @@ class SpecialRequestQuoteService
         $reference = $order->type === SpecialOrder::TYPE_WHOLESALE ? 'طلب الجملة' : 'طلبك المخصص';
         $amount = number_format($price, floor($price) === $price ? 0 : 2, '.', ',');
 
-        return "السعر المقترح لـ{$reference} #{$order->id}: {$amount} $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.";
+        return "السعر المقترح ل{$reference} #{$order->id}: {$amount} $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.";
     }
 }

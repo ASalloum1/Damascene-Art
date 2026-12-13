@@ -110,6 +110,20 @@ class SpecialRequestQuoteTest extends TestCase
         $this->assertStringContainsString("#{$order->id}", $bodies[1]);
     }
 
+    /** docs/api.md: «لطلبك», with no tatweel, in the sentence the server writes. */
+    public function test_the_default_message_reads_exactly_as_documented(): void
+    {
+        $custom = $this->order();
+        $this->postJson("/api/admin/special-requests/{$custom->id}/quote", ['price' => 450])->assertOk();
+        $wholesale = $this->order('in_progress', ['type' => SpecialOrder::TYPE_WHOLESALE]);
+        $this->postJson("/api/admin/special-requests/{$wholesale->id}/quote", ['price' => 1250.5])->assertOk();
+
+        $this->assertSame([
+            "السعر المقترح لطلبك المخصص #{$custom->id}: 450 $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.",
+            "السعر المقترح لطلب الجملة #{$wholesale->id}: 1,250.50 $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.",
+        ], ConversationMessage::query()->orderBy('id')->pluck('body')->all());
+    }
+
     public function test_a_closed_conversation_gets_a_new_one_for_the_price(): void
     {
         $order = $this->order();
