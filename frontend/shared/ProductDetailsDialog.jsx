@@ -1,4 +1,4 @@
-// "Product Details Modal" from the approved #86 prototype (commit 24c50983), opened from an inventory row's name.
+// R-IMG Hub (e13c4f18), shared by inventory and catalog.
 import { useState } from 'react';
 import { Package } from 'lucide-react';
 import { productCode } from './productCode.mjs';
@@ -33,6 +33,7 @@ export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, 
       <div className={styles.detail} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
         <div className={styles.detailPhoto}>
           <ProductGalleryViewer
+            key={product.id}
             images={images}
             fallbackImage={imageSrc}
             approvedScene={approvedScene}
@@ -64,14 +65,14 @@ export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, 
               </dl>
             ) : null}
           </section>
-          {visibility ? (
-            <section className={styles.detailStock}>
+          {visibility && (
+            <section className={styles.detailPublication}>
               <h3>{english ? 'Online Visibility by Store' : 'ظهور المنتج أونلاين حسب المتجر'}</h3>
               <div className={catalog.visibilityList}>
                 {visibility.map((item) => <VisibilitySwitch key={item.id} english={english} {...item} />)}
               </div>
             </section>
-          ) : null}
+          )}
         </div>
       </div>
       {actions || productSwitch ? (

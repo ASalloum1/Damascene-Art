@@ -43,7 +43,7 @@ export default function ProductGalleryViewer({ images = [], fallbackImage = '', 
   );
   const [selection, setSelection] = useState({ key: '', index: 0 });
   const [zoomOpen, setZoomOpen] = useState(false);
-  const galleryKey = gallery.map((image) => image.id).join('|');
+  const galleryKey = gallery.map((image) => image.url).join('|');
   const activeIndex = selection.key === galleryKey ? Math.min(selection.index, Math.max(0, gallery.length - 1)) : 0;
   const active = gallery[activeIndex];
   const select = (index) => setSelection({ key: galleryKey, index });
@@ -58,26 +58,29 @@ export default function ProductGalleryViewer({ images = [], fallbackImage = '', 
         onClick={() => setZoomOpen(true)}
         aria-label={english ? 'Zoom product photo' : 'تكبير صورة الصنف'}
       >
-        <img src={active.url} alt={productName || active.label} />
-        {active.isPrimary ? (
+        <img
+          src={active.url}
+          alt={active.label || productName}
+        />
+        {active.isPrimary && (
           <span className={styles.detailPrimaryChip}>
             <Crown size={11} aria-hidden="true" />
             {english ? 'Primary' : 'الأساسية'}
           </span>
-        ) : null}
-        {active.source === 'marketing_scene' ? (
+        )}
+        {active.source === 'marketing_scene' && (
           <span className={styles.detailSceneChip}>
             <Sparkles size={11} aria-hidden="true" />
             {english ? 'Marketing Scene' : 'مشهد تسويقي'}
           </span>
-        ) : null}
+        )}
         <span className={styles.detailZoomHint}>
           <Maximize2 size={12} aria-hidden="true" />
           <span>{english ? 'Zoom' : 'تكبير'}</span>
         </span>
       </button>
-      {gallery.length > 1 ? (
-        <div className={styles.detailThumbStrip} aria-label={english ? 'Product photo gallery' : 'معرض صور الصنف'}>
+      {gallery.length > 1 && (
+        <div className={styles.detailThumbStrip} role="group" aria-label={english ? 'Product photo gallery' : 'معرض صور الصنف'}>
           {gallery.map((image, index) => (
             <button
               key={image.id || index}
@@ -89,16 +92,20 @@ export default function ProductGalleryViewer({ images = [], fallbackImage = '', 
               onClick={() => select(index)}
             >
               <img src={image.url} alt={image.label} />
-              {image.isPrimary ? (
-                <span className={styles.detailThumbCrown} aria-hidden="true"><Crown size={9} /></span>
-              ) : null}
-              {image.source === 'marketing_scene' ? (
-                <span className={styles.detailThumbScene} aria-hidden="true"><Sparkles size={9} /></span>
-              ) : null}
+              {image.isPrimary && (
+                <span className={styles.detailThumbCrown} aria-hidden="true">
+                  <Crown size={9} />
+                </span>
+              )}
+              {image.source === 'marketing_scene' && (
+                <span className={styles.detailThumbScene} aria-hidden="true">
+                  <Sparkles size={9} />
+                </span>
+              )}
             </button>
           ))}
         </div>
-      ) : null}
+      )}
       {zoomOpen ? (
         <ImageLightbox
           english={english}
