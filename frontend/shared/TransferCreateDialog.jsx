@@ -2,6 +2,7 @@
 // both transfer screens. Only the products in the actor's transfer response belong here.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Package, Search } from 'lucide-react';
+import { storeDisplayName } from './storeDisplayName.mjs';
 import { productCode } from './productCode.mjs';
 import { TransferBalances, transferQty } from './StockTransferParts.jsx';
 import t from './stockTransfers.module.css';
@@ -14,7 +15,7 @@ function ProductSummary({ product, imageFor }) {
       {src && failedSrc !== src
         ? <img src={src} alt="" loading="lazy" onError={() => setFailedSrc(src)} />
         : <Package size={24} aria-hidden="true" />}
-      <span><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></span>
+      <span><strong><bdi>{product.name}</bdi></strong><small dir="ltr">{productCode(product.id)}</small></span>
     </>
   );
 }
@@ -83,6 +84,8 @@ export default function TransferCreateDialog({
   const [picking, setPicking] = useState(false);
   const productButton = useRef(null);
   const tx = (ar, en) => (english ? en : ar);
+  const senderOptions = sources ?? (source ? [source] : []);
+  const siteOption = (site) => <option dir="auto" key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>;
   const count = Number(draft.quantity);
   const disabled = !source || !selectedProduct || !destinations.some((site) => String(site.id) === draft.destinationId)
     || !Number.isInteger(count) || count < 1 || count > available;
@@ -146,13 +149,13 @@ export default function TransferCreateDialog({
               <label>
                 {tx('من موقع', 'From location')}
                 <select value={source?.id ?? ''} disabled={!sources} onChange={(event) => onChange('sourceId', event.target.value)}>
-                  {(sources ?? (source ? [source] : [])).map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+                  {senderOptions.map(siteOption)}
                 </select>
               </label>
               <label>
                 {tx('إلى موقع', 'To location')}
                 <select value={draft.destinationId} onChange={(event) => onChange('destinationId', event.target.value)}>
-                  {destinations.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}
+                  {destinations.map(siteOption)}
                 </select>
               </label>
             </div>
@@ -162,13 +165,13 @@ export default function TransferCreateDialog({
             </label>
             {selectedProduct && source ? (
               <p className={t.transferAvailability}>
-                {tx('المتاح من', 'Available at')} {source.name}: {transferQty(available, english)}.
+                {tx('المتاح من', 'Available at')} <bdi>{storeDisplayName(source, english)}</bdi>: {transferQty(available, english)}.
                 {!sources && tx(' اسم الوجهة ظاهر، ورصيدها مخفي حسب الصلاحية.', ' Destination name is shown while its stock remains private.')}
               </p>
             ) : null}
           </form>
           {selectedProduct ? <div className={t.modalBalances}>
-            <TransferBalances productName={selectedProduct.name} rows={balances} allLocations={Boolean(sources)} english={english} />
+            <TransferBalances productName={selectedProduct.name} rows={balances} locations={senderOptions} allLocations={Boolean(sources)} english={english} />
           </div> : null}
         </>
       )}

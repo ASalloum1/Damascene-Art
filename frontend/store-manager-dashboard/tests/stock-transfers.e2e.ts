@@ -104,7 +104,10 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   const englishTransfer = main.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(englishTransfer).toContainText('In Transit');
   await expect(englishTransfer).toContainText('Qty: 2 pcs');
-  await expect(englishTransfer.getByLabel('Route for Stock Transfer Test Tray')).toBeVisible();
+  const route = englishTransfer.getByLabel('Route for Stock Transfer Test Tray');
+  await expect(route).toBeVisible();
+  await expect(route).toContainText('Online Store');
+  await expect(route).toContainText('Damascene Art Downtown');
   await expect(await browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="transfers-heading"]')).direction)).toBe('ltr');
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('stock-transfers-branch-mobile-en');

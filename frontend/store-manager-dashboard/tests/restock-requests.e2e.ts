@@ -431,6 +431,7 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await main.getByRole('tab', 'Inventory', { exact: true }).tap();
   await expect(main.getByRole('tab', 'Inventory', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(main.getByRole('region', 'Product stock levels').getByRole('table')).toBeVisible();
+  await expect(main.getByRole('heading', 'Online Store Stock')).toBeVisible();
   const ids = await browser.evaluate(() => Array.from(document.querySelectorAll('main tbody button small'))
     .map((node) => Number(node.textContent?.match(/^DA-(\d+)$/)?.[1])).filter(Number.isFinite));
   expect(ids.length).toBeGreaterThan(1);

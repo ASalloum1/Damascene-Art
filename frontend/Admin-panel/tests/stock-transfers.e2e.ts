@@ -124,7 +124,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   const englishTransfer = main.getByRole('article', `Transfer ${reference}`);
   await expect(englishTransfer).toContainText('In Transit');
   await expect(englishTransfer).toContainText('Qty: 1 pcs');
-  await expect(englishTransfer).toContainText('From المستودع المركزي');
+  await expect(englishTransfer).toContainText('From Central Warehouse');
   await expect(await browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="stock-transfers-heading"]')).direction)).toBe('ltr');
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

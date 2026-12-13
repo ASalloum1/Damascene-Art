@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, ClipboardList, Package, Pencil, Plus, QrCode, Send, Trash2, Truck, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
 import '../../../shared/approvedRestockTheme.css';
 import Badge from '../components/ui/Badge.jsx';
@@ -168,7 +169,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
       <InventoryTable
-        products={inventory} site={site} english={english} loaded={Boolean(productsResource.data)}
+        products={inventory} site={storeDisplayName({ name: site, kind: onlineManager ? 'online' : 'branch' }, english)} english={english} loaded={Boolean(productsResource.data)}
         error={productsResource.error} onRetry={productsResource.refresh}
         components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={setDetailsId}
@@ -252,7 +253,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
                 <div className={styles.productCell}>
                   <ProductImage product={product} imageFor={resolveImageUrl} />
                   <div>
-                    <strong>{product.name}</strong>
+                    <strong><bdi>{product.name}</bdi></strong>
                     <div className={styles.modalProductMeta}>
                       <small dir="ltr">{productCode(product.id)}</small>
                       <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={stockVariant(balance)} />

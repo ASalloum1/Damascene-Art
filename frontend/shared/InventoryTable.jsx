@@ -27,7 +27,7 @@ export default function InventoryTable({
     ? {
         indicators: 'Inventory indicators', all: site ? 'Site Products' : 'All Products', low: 'Low Stock', empty: 'Out of Stock',
         out: 'Out of stock', lowBadge: 'Low stock', inStock: 'In stock',
-        levels: 'Product stock levels', heading: site ? `${site} Stock` : 'Warehouse & Branch Stock',
+        levels: 'Product stock levels', heading: site ? <><bdi>{site}</bdi> Stock</> : 'Warehouse & Branch Stock',
         hint: site ? 'Alert at 3 units or less. Select products then click Review & Send Restock.' : 'Alert at 3 units or less.',
         search: 'Search stock items', placeholder: 'Search by name or code...', clear: 'Clear search', showAll: 'Show all products',
         noMatch: 'No products match your search', noEmpty: 'No out-of-stock products', noLow: 'No low-stock products', noProducts: 'No products available',
@@ -36,7 +36,7 @@ export default function InventoryTable({
     : {
         indicators: 'مؤشرات المخزون', all: site ? 'أصناف الموقع' : 'كل الأصناف', low: 'مخزون منخفض', empty: 'نافد المخزون',
         out: 'نافد', lowBadge: 'منخفض', inStock: 'متوفر',
-        levels: 'أرصدة الأصناف', heading: site ? `أرصدة ${site}` : 'أرصدة المستودع والفروع',
+        levels: 'أرصدة الأصناف', heading: site ? <>أرصدة <bdi>{site}</bdi></> : 'أرصدة المستودع والفروع',
         hint: site ? 'تنبيه عند 3 قطع أو أقل. حدّد الأصناف المطلوبة ثم اضغط «مراجعة وإرسال طلب التعبئة».' : 'تنبيه عند 3 قطع أو أقل.',
         search: 'بحث في أرصدة الأصناف', placeholder: 'بحث بالاسم أو الكود...', clear: 'مسح البحث', showAll: 'عرض كل الأصناف',
         noMatch: 'لا توجد أصناف مطابقة للبحث', noEmpty: 'لا توجد أصناف نافدة المخزون', noLow: 'لا توجد أصناف منخفضة المخزون', noProducts: 'لا توجد أصناف متوفرة',
@@ -102,7 +102,7 @@ export default function InventoryTable({
                   <div className={styles.productCell}>
                     <ProductImage product={product} imageFor={imageFor} />
                     <div>
-                      <button type="button" className={styles.productName} onClick={() => onDetails(product.id)}><strong>{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></button>
+                      <button type="button" className={styles.productName} onClick={() => onDetails(product.id)}><strong><bdi>{product.name}</bdi></strong><small dir="ltr">{productCode(product.id)}</small></button>
                       <span className={styles.mobileStatus}>{stockBadge(product.stock)}</span>
                     </div>
                   </div>
