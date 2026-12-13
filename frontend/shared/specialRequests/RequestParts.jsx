@@ -24,7 +24,8 @@ export function TypeTag({ type, english, compact = false }) {
   const Icon = type === 'wholesale' ? Boxes : Sparkles;
   const meta = TYPE_META[type] ?? TYPE_META.custom;
   return (
-    <span className={s.typeTag} data-type={type}>
+    // The pill's colours are keyed by round 3's type names: a custom order is `special_order`.
+    <span className={s.typeTag} data-type={type === 'wholesale' ? 'wholesale' : 'special_order'}>
       <Icon size={compact ? 12 : 14} aria-hidden="true" />
       {compact ? meta.short[english ? 'en' : 'ar'] : meta[english ? 'en' : 'ar']}
     </span>
