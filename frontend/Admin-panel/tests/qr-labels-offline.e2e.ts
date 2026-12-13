@@ -33,8 +33,8 @@ test('QR label download and print work with Google Fonts blocked', { session: 'a
     return `${text.startsWith('%PDF') ? 'pdf' : 'not a pdf'} ${/Tajawal/.test(text) ? 'with Tajawal' : 'without Tajawal'}`;
   }, href);
 
-  // Any two products will do: earlier tests in the same run add products that sort first.
-  const qrPicks = main.getByRole('button', /^تحديد ملصق QR للصنف /);
+  // Earlier flows can add products without a QR code at the top of the catalog.
+  const qrPicks = main.getByRole('button', /^تحديد ملصق QR للصنف /, { disabled: false });
   await expect(qrPicks.first()).toBeVisible({ timeout: 15_000 });
   await qrPicks.nth(0).tap();
   await qrPicks.nth(1).tap();
