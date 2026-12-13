@@ -22,6 +22,16 @@ test('assistant replies show 0-9 before the Markdown is parsed', () => {
   assert.equal(paragraph.lines.map(textOf).join('\n'), '3 قطع بسعر 120$');
 });
 
+test('Arabic thousands and decimal separators inside a number become "," and "."', () => {
+  const [paragraph] = parseMarkdown('السعر ١٢٬٥٠٠٫٧٥ $ أو 2٬400 $');
+  assert.equal(paragraph.lines.map(textOf).join('\n'), 'السعر 12,500.75 $ أو 2,400 $');
+});
+
+test('the Arabic separators stay as typed when they are not between two digits', () => {
+  const [paragraph] = parseMarkdown('أ٬ب ٫ ٣٬ ٤');
+  assert.equal(paragraph.lines.map(textOf).join('\n'), 'أ٬ب ٫ 3٬ 4');
+});
+
 test('digits inside bold text and list markers become 0-9 as well', () => {
   const [list] = parseMarkdown('١. **السعر ٤٥$**\n٢. التوصيل خلال ٣-٥ أيام');
   assert.equal(list.type, 'list');

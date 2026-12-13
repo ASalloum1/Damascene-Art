@@ -20,6 +20,7 @@ The apps mixed two digit sets. The Admin and store-manager formatters turned eve
 ## Consequences
 
 - **The assistant's chat replies show 0-9.** The model may answer with Eastern Arabic or Persian digits, so the storefront's chat formatter (`parseMarkdown` in `frontend/customer-guest/src/components/chatbot/chatbotMarkdown.js`) maps them to 0-9 with `toLatinDigits` (`src/utils/locale.js`) before it parses the Markdown; `tests/chatbot-digits.test.mjs` covers it. The chatbot's prompt is unchanged, and its knowledge base already uses 0-9.
+- **Chat replies normalise the Arabic number separators too.** The same formatter turns the Arabic thousands separator «٬» into "," and the decimal separator «٫» into ".", only between two digits, so a number in a reply matches the formatters' output. Elsewhere in the reply the characters stay as written.
 - Free text that people type (notes, reviews, messages, the customer's own chat messages) still shows as typed.
 - A new Arabic formatter must use the app's constant or formatter. The guard catches literal tags, but not a locale tag built at runtime.
 
