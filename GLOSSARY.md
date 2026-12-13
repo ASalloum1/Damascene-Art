@@ -144,6 +144,10 @@ The human-readable product identifier, DA- followed by the product number padded
 
 A location-specific request to add incoming stock, propose a shared product card, or change an existing card. A pending request changes neither shared product information nor location stock until a reviewer decides it.
 
+**طلب تعبئة** (Restock request)
+
+A branch or **Online manager** asks the **Stores Manager** to supply one or more catalog **Products** to their own store. Any catalog product is eligible, even if the store has never held it.
+
 **Stock transfer**
 
 A movement of a specified product quantity from one named location to another. The sender confirms shipment, then the recipient records the actual count. A partial count leaves the remainder reserved for follow-up.
