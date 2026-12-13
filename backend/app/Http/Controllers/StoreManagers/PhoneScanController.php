@@ -12,6 +12,12 @@ use Illuminate\Support\Facades\DB;
 
 class PhoneScanController extends Controller
 {
+    private function rejectScan(string $reason): never
+    {
+        abort(response()->json(['message' => 'POS is not ready.', 'readiness' => $reason], 409)
+            ->header('Cache-Control', 'no-store'));
+    }
+
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -47,13 +53,26 @@ class PhoneScanController extends Controller
                 return [$previous, false];
             }
             $draft = DB::table('pos_drafts')->where('store_id', $device->store_id)->lockForUpdate()->first();
-            abort_unless($draft && $draft->state === 'editing' && $draft->phone_ready && now()->lt($draft->lease_expires_at), 409, 'POS is not ready.');
+            if (! $draft) {
+                $this->rejectScan('away');
+            }
             $grant = DB::table(config('session.table'))->where('id', $draft->session_id)->where('scope', 'staff')
                 ->where('user_id', $draft->user_id)->where('auth_version', $draft->auth_version)->where('expires_at', '>', now())
                 ->where(fn ($query) => $query->whereNull('absolute_expires_at')->orWhere('absolute_expires_at', '>', now()))->exists();
             $user = DB::table('users')->where('id', $draft->user_id)->where('session_version', $draft->auth_version)
                 ->where('type', 'store-manager')->whereRaw('LOWER(TRIM(status)) IN (?, ?, ?, ?)', PortalActorAccess::ACTIVE_STATUSES)->exists();
-            abort_unless($grant && $user, 409, 'POS is not ready.');
+            $reason = match (true) {
+                ! $grant || ! $user => 'logged_out',
+                ! now()->lt($draft->lease_expires_at) => 'away',
+                $draft->state === 'review' => 'review',
+                $draft->state === 'receipt' => 'receipt',
+                $draft->state !== 'editing' => 'away',
+                ! $draft->phone_ready => 'offline',
+                default => null,
+            };
+            if ($reason !== null) {
+                $this->rejectScan($reason);
+            }
             $id = DB::table('pos_phone_scans')->insertGetId([
                 'request_id' => $data['request_id'], 'device_id' => $device->id, 'draft_id' => $draft->id,
                 'generation' => $draft->generation, 'code' => strtoupper($data['code']), 'status' => 'pending',

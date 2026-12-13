@@ -14,6 +14,12 @@ Phone pairing secrets are stored as hashes, expire after 120 seconds, and are co
 
 A phone submits an idempotency key and product code. The server admits it only with a live staff grant and ready lease, then sends a grant-scoped Reverb notification to the receiving desktop. The desktop acknowledges through the authenticated API; that transaction checks the lease, generation, device, deadline and stock before changing the draft. The phone polls only its own result, which excludes prices and financial data. A timed-out request is never replayed automatically. A heartbeat is evidence of recent readiness, not proof of instantaneous physical presence; an acknowledgment is required before reporting an addition.
 
+### Phone identification and feedback (#160, owner decisions Q63–Q65, 2026-12-13)
+
+The connected badge counts paired phones with a recent heartbeat. Counting every valid pairing would include phones left offline for days. Keep an automatically reported model or device family alongside the manager's editable label so renaming a phone preserves the identification visible to the branch. Store only this short description with the pairing. It is an untrusted display hint and grants no access. Avoid persisting the full user agent or inferring a specific model when the browser withholds it.
+
+A scan rejected for lack of readiness returns the reason from the locked draft and current desktop grant. The phone can explain whether to open the POS, sign in, finish review, start a new sale or wait for reconnection. A heartbeat alone could describe an earlier state. Keep sale details and grant identifiers out of that response.
+
 ## Alternatives
 
 - **Browser-only cart and acknowledgment:** smaller, but a crash between the cart change and acknowledgment leaves the outcome ambiguous and cannot recover the accepted quantity reliably.

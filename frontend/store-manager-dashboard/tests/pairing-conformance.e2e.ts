@@ -152,6 +152,7 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
   await app.open('/store/phone-scanner');
   expect((await scan).status).toBe(409);
   await expect(screen.getByRole('alert')).toContainText('Laptop POS is not ready');
+  await expect.soft(screen.getByRole('alert')).toContainText('is not open on the laptop');
   await expect(screen.getByRole('list', 'Recent scans from this phone')).toContainText('Laptop not ready');
   await screen.getByRole('button', 'End pairing').tap();
   await screen.getByRole('button', 'Confirm end pairing').tap();

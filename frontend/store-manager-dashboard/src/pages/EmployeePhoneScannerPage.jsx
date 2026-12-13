@@ -20,6 +20,38 @@ const FEEDBACK_ICON = { success: CheckCircle2, warning: AlertTriangle, error: XC
 /** R-PH (#90) phone banner: a kind-coloured title with one line of detail. */
 const note = (kind, title, detail = '') => ({ kind, title, detail });
 
+function readinessReasonMessage(readiness, lang = 'ar') {
+  const isEn = lang === 'en';
+  switch (readiness) {
+    case 'review':
+      return isEn
+        ? 'Laptop POS is currently reviewing invoice prices. Finish or return to the invoice before scanning.'
+        : 'شاشة البيع الحضوري في مرحلة مراجعة الأسعار حالياً. رُفض المسح بأمان حتى تعود للفاتورة.';
+    case 'receipt':
+      return isEn
+        ? 'Laptop POS is displaying a printed receipt. Start a new sale on the laptop before scanning.'
+        : 'شاشة اللابتوب تعرض إيصال الفاتورة حالياً. ابدأ بيعاً جديداً على اللابتوب قبل المسح.';
+    case 'confirmed':
+      return isEn
+        ? 'The previous sale is already confirmed. Start a new sale on the laptop to continue scanning.'
+        : 'تم تثبيت الفاتورة السابقة على اللابتوب. اضغط «بيع جديد» هناك قبل مسح أصناف جديدة.';
+    case 'away':
+      return isEn
+        ? 'In-Store Sale is not open on the laptop. Open it before scanning.'
+        : 'شاشة «البيع الحضوري» غير مفتوحة على اللابتوب حالياً. افتح شاشة البيع أولاً ثم أعد المسح.';
+    case 'logged_out':
+      return isEn
+        ? 'Laptop session is signed out. Your 7-day pairing stays saved, and scanning resumes once the manager signs in and opens POS.'
+        : 'جلسة اللابتوب مسجّلة خروجاً حالياً. يبقى ربطك الأسبوعي محفوظاً، ويُقبل المسح فور عودة المدير وفتح «البيع الحضوري».';
+    case 'offline':
+      return isEn
+        ? 'The laptop has lost its live connection. Wait for it to reconnect before scanning.'
+        : 'انقطع الاتصال المباشر على اللابتوب. انتظر عودة الاتصال قبل المسح.';
+    default:
+      return isEn ? 'Waiting for the laptop POS.' : 'بانتظار شاشة البيع على اللابتوب.';
+  }
+}
+
 function formatClockTime(ts, lang = 'ar') {
   if (!ts) return lang === 'en' ? 'No scans yet' : 'لم يمسح بعد';
   const date = new Date(ts);
@@ -93,7 +125,9 @@ async function phoneRequest(path, token, options = {}) {
   if (!response.ok) {
     const error = new Error('Phone scanner request failed');
     error.status = response.status;
-    error.posNotReady = path === 'phone/scans' && response.status === 409 && body?.message === 'POS is not ready.';
+    if (path === 'phone/scans' && response.status === 409 && (body?.readiness || body?.message === 'POS is not ready.')) {
+      error.readiness = body.readiness || 'unknown';
+    }
     throw error;
   }
   return body;
@@ -202,10 +236,10 @@ export default function EmployeePhoneScannerPage() {
       setScanHistory((previous) => [{ id: requestId, sequence, at, name: normalized, ...entry }, ...previous]
         .sort((a, b) => b.sequence - a.sequence).slice(0, 5));
     };
-    const notReady = () => {
+    const notReady = (reason) => {
       record({ status: 'rejected', note: english ? 'Laptop not ready' : 'اللابتوب غير جاهز' });
       if (sequence === feedbackSequenceRef.current) {
-        setFeedback(note('error', english ? 'Laptop POS is not ready' : 'شاشة البيع الحضوري غير جاهزة', english ? 'Waiting for the laptop POS.' : 'بانتظار شاشة البيع على اللابتوب.'));
+        setFeedback(note('error', english ? 'Laptop POS is not ready' : 'شاشة البيع الحضوري غير جاهزة', readinessReasonMessage(reason, english ? 'en' : 'ar')));
       }
     };
     try {
@@ -242,7 +276,7 @@ export default function EmployeePhoneScannerPage() {
       }
     } catch (error) {
       if (generation !== readerGenerationRef.current) return;
-      if (error.posNotReady) return notReady();
+      if (error.readiness) return notReady(error.readiness);
       if (sequence !== feedbackSequenceRef.current) return;
       if (error.status === 401) { localStorage.removeItem(TOKEN_KEY); setToken(null); setDevice(null); setScanHistory([]); }
       setFeedback(note('error', english ? 'Scan could not be accepted' : 'تعذّر قبول المسح', english ? 'Check the laptop POS.' : 'تحقق من شاشة البيع على اللابتوب.'));

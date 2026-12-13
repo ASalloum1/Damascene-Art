@@ -54,10 +54,11 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   expect(result.result.price).toBeUndefined();
   await main.getByRole('button', 'Review invoice').tap();
   const rejected = await fetch(new URL('/api/pos/phone/scans', app.baseUrl), {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ request_id: crypto.randomUUID(), code: 'QR-DA-001' }),
   });
   expect(rejected.status).toBe(409);
+  expect.soft((await rejected.json()).readiness).toBe('review');
   await screen.getByRole('dialog', 'Review invoice prices').getByRole('button', 'Back to editing').tap();
   await browser.evaluate((phoneToken) => localStorage.setItem('damascene-phone-scanner-token', phoneToken), token);
   await browser.setViewport({ width: 390, height: 844 });
