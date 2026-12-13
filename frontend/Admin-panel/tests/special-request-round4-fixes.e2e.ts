@@ -376,3 +376,31 @@ test('a requested product\'s picture is bigger and opens larger', { session: 'ad
   await browser.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);
 });
+
+test('the email and phone read left to right on the left, in Arabic and English', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const id = await sendCustomOrder(app.baseUrl, uniqueText('A small inlaid mirror'));
+  /** Each contact link's direction, and how far its text starts from the contact section's left content edge. */
+  const links = () => browser.evaluate(() => {
+    const links = Array.from(document.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]'))
+      .filter((link) => link.parentElement?.querySelector('strong'));
+    return links.map((link) => {
+      const section = link.closest('section');
+      const style = getComputedStyle(section);
+      const contentLeft = section.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      const text = document.createRange();
+      text.selectNodeContents(link);
+      return { direction: getComputedStyle(link).direction, fromLeft: Math.round(text.getBoundingClientRect().left - contentLeft) };
+    });
+  });
+  for (const language of ['ar', 'en'] as const) {
+    await openIn(language, { app, browser }, `/special-requests?request=${id}`);
+    await expect(screen.getByRole('main').getByRole('region', language === 'ar' ? 'حالة الطلب' : 'Request status')).toBeVisible({ timeout: 15_000 });
+    const found = await links();
+    expect(found.length).toBe(2);
+    for (const link of found) {
+      expect(link.direction).toBe('ltr');
+      expect(link.fromLeft).toBeLessThanOrEqual(1);
+    }
+  }
+});
