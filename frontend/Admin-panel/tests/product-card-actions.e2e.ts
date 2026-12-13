@@ -263,3 +263,28 @@ test('Admin can edit a warehouse card without assigning a store or category', { 
   await expect(dialog).toHaveCount(0);
   expect(await readCard()).toEqual({ ...original, price: 235 });
 });
+
+test('Admin hides and restores a stocked card from the row menu', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const name = `E2E Status Lamp ${Date.now()}`;
+  await app.open('/products');
+  const id = await directAdd({ browser, screen, main }, name, [PHOTO]);
+  const row = main.getByRole('row').filter({ hasText: name });
+  const search = main.getByLabel('بحث عن منتج أو رمز QR...');
+  await search.fill(name);
+  await expect(row.getByRole('cell', 'نشط')).toBeVisible();
+
+  for (const [action, status, label] of [['تعطيل البطاقة', 'hidden', 'مخفي'], ['تفعيل البطاقة', 'active', 'نشط']]) {
+    await row.getByRole('button', 'خيارات').tap();
+    const [response] = await Promise.all([
+      browser.waitForResponse(`**/api/admin/products/${id}/status`),
+      row.getByRole('menuitem', action).tap(),
+    ]);
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.product.status).toBe(status);
+    await browser.reload();
+    await search.fill(name);
+    await expect(row.getByRole('cell', label)).toBeVisible();
+    await expect(row).toContainText('2 قطعة');
+  }
+});

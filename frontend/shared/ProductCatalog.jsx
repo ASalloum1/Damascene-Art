@@ -68,11 +68,11 @@ function RowActions({ product, english, qrSelected, onToggleQr, actions, ui, qrC
 const stockAt = (product, location) => (location ? product.locations.find((site) => String(site.key) === location)?.quantity ?? 0 : product.stock);
 
 /**
- * @param products rows `{ id, name, details, image, price, categoryName, qr_code, stock, locations, onlineVisible }`
+ * @param products rows `{ id, name, details, image, price, categoryName, qr_code, stock, status, locations, onlineVisible }`
  * @param publication roles that manage online visibility: `{ sources, onToggleStore, onMoveStore, onToggleProduct, busyKey }`
  * @param ui the app's `{ ActionMenu, Badge, DataTable, FilterBar }`; `onToggleQr` with `qrClasses` adds the #129 QR row button
  */
-export default function ProductCatalog({ english, products, view, location, setLocation, selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
+export default function ProductCatalog({ english, products, managesCardStatus = false, view, location, setLocation, selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
   const { Badge, DataTable, FilterBar } = ui;
   const [selectedId, setSelectedId] = useState(null);
   function openDetails(product) {
@@ -104,6 +104,17 @@ export default function ProductCatalog({ english, products, view, location, setL
     return [...seen.values()];
   }, [products]);
 
+  // Card visibility is independent of the quantity available at a location.
+  const statuses = {
+    active: { value: 'active', label: english ? 'Active' : 'نشط', variant: 'success' },
+    empty: { value: 'empty', label: english ? 'Out of stock' : 'نافد المخزون', variant: 'danger' },
+    hidden: { value: 'hidden', label: english ? 'Hidden' : 'مخفي', variant: 'default' },
+  };
+  function cardStatus(product, stock) {
+    if (managesCardStatus && product.status === 'hidden') return statuses.hidden;
+    return stock > 0 ? statuses.active : statuses.empty;
+  }
+
   const query = search.trim().toLocaleLowerCase(lang);
   const filtered = products.filter((product) => {
     const stock = stockAt(product, location);
@@ -112,16 +123,17 @@ export default function ProductCatalog({ english, products, view, location, setL
     return member
       && (!query || haystack.includes(query))
       && (!category || product.categoryName === category)
-      && (!status || (status === 'active' ? stock > 0 : stock === 0))
+      && (!status || status === cardStatus(product, stock).value)
       && (!price || (price === 'low' ? Number(product.price) < LOW_PRICE : Number(product.price) >= LOW_PRICE));
   });
   const lastPage = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, lastPage);
   const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const selected = new Set(selectedQrIds);
-  const statusBadge = (stock) => (
-    <Badge text={stock > 0 ? (english ? 'Active' : 'نشط') : (english ? 'Out of stock' : 'نافد المخزون')} variant={stock > 0 ? 'success' : 'danger'} />
-  );
+  function statusBadge(product) {
+    const { label, variant } = cardStatus(product, stockAt(product, location));
+    return <Badge text={label} variant={variant} />;
+  }
   const productSwitch = (product, iconOnly) => (
     <VisibilitySwitch
       english={english}
@@ -169,7 +181,7 @@ export default function ProductCatalog({ english, products, view, location, setL
     { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName || (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
     { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => money(product.price, english) },
     { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => pieces(stockAt(product, location), english) },
-    { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => statusBadge(stockAt(product, location)) },
+    { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => statusBadge(product) },
     ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', render: (_, product) => productSwitch(product, true) }] : []),
     {
       key: 'actions',
@@ -208,10 +220,7 @@ export default function ProductCatalog({ english, products, view, location, setL
             label: english ? 'Status' : 'الحالة',
             value: status,
             onChange: filterChange(setStatus),
-            options: [
-              { value: 'active', label: english ? 'Active' : 'نشط' },
-              { value: 'empty', label: english ? 'Out of stock' : 'نافد المخزون' },
-            ],
+            options: managesCardStatus ? Object.values(statuses) : [statuses.active, statuses.empty],
           },
           {
             type: 'select',
@@ -246,7 +255,7 @@ export default function ProductCatalog({ english, products, view, location, setL
               <article className={`${catalog.productCard} ${selectedId === card.id ? catalog.selectedCard : ''}`} key={card.id}>
                 <button type="button" className={catalog.cardPhoto} aria-label={card.name} onClick={() => openDetails(card)}>
                   <CatalogImage product={card} resolveImage={resolveImage} />
-                  {statusBadge(stockAt(card, location))}
+                  {statusBadge(card)}
                   {photoCount(card) > 1 && (
                     <span className={catalog.cardPhotoCount}>{photoLabel(photoCount(card), english)}</span>
                   )}

@@ -237,6 +237,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
       {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products...' : 'جاري تحميل المنتجات...'}</div> : null}
       {data ? (
         <ProductCatalog
+          managesCardStatus
           english={english}
           products={rows}
           view={view}
