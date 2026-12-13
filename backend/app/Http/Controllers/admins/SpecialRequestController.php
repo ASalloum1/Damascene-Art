@@ -9,7 +9,6 @@ use App\Services\admins\SpecialRequestQuoteService;
 use App\Services\admins\SpecialRequestStageService;
 use App\Services\messaging\SupportConversationService;
 use App\Support\SpecialOrderPresenter;
-use App\Support\SpecialOrderStatus;
 use App\Support\SpecialRequestLogPeriod;
 use App\Support\SupportConversationRules;
 use Illuminate\Http\JsonResponse;
@@ -100,14 +99,6 @@ class SpecialRequestController extends Controller
 
             return $this->respondWith($request, $this->stages->open($specialOrder));
         }, 'Unable to update the special request right now.', 'Special request read update failed.');
-    }
-
-    /** `{status}`: one of the follow-up stages before the decision. */
-    public function setStatus(Request $request, SpecialOrder $specialOrder): JsonResponse
-    {
-        $data = $request->validate(['status' => ['required', 'string', Rule::in(SpecialOrderStatus::OPEN)]]);
-
-        return $this->transition($request, fn (): SpecialOrder => $this->stages->setFollowUpStage($specialOrder, $data['status']), 'Special request status update failed.');
     }
 
     /**

@@ -3117,7 +3117,6 @@ Routes (admin only; the online and branch managers get `403`):
 - `GET /admin/special-requests/log?period=` (#263, see below)
 - `GET /admin/special-requests/{specialOrder}`
 - `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
-- `PATCH /admin/special-requests/{specialOrder}/status` with `{ "status" }`: a follow-up stage
 - `POST /admin/special-requests/{specialOrder}/quote` with `{ "price", "message"? }`: «أرسل السعر للزبون» (round 4, see below)
 - `POST /admin/special-requests/{specialOrder}/accept` with `{ "price" }`
 - `POST /admin/special-requests/{specialOrder}/reject` with `{ "reason"? }`
@@ -3131,7 +3130,6 @@ Stage moves (#260):
 
 | From | Route | To |
 | --- | --- | --- |
-| `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer` | `status` | any of those five (`422` on `status` for any other value) |
 | any of the five | `quote` | `awaiting_customer`; see «Sending the price» below |
 | any of the five | `accept` | `processing`; `price` is required, in USD, above 0, at most two decimals (`422` on `price`) |
 | any of the five | `reject` | `rejected` (the store declined the order) |
@@ -3140,9 +3138,9 @@ Stage moves (#260):
 | `shipped` | `advance` `completed` | `completed` (the end: nothing moves after delivery, and there are no returns); `amount` is required: the USD actually collected, above 0, at most two decimals (`422` on `amount`). The `shipped` step ignores `amount` |
 | `processing`, `shipped` | `cancel` | `cancelled`; the acceptance record stays |
 
-`status`, `accept`, `reject` and `close` also mark the request read (`unread: false`); `advance` and `cancel` leave it. `accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. `advance` to `completed` stores the collected amount with its time and admin. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
+`accept`, `reject` and `close` also mark the request read (`unread: false`); `advance` and `cancel` leave it. `accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. `advance` to `completed` stores the collected amount with its time and admin. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
 
-- `request_decided`: `status`, `accept`, `reject` or `close` on a request no longer in a follow-up stage
+- `request_decided`: `quote`, `accept`, `reject` or `close` on a request no longer in a follow-up stage
 - `request_not_in_execution`: `advance` or `cancel` on a request not at `processing` or `shipped`
 - `stage_skipped`: `advance` to anything but the next step, including a step already made
 
@@ -3153,7 +3151,7 @@ Sending the price (#245, prototype round 4): `POST …/quote` with `{ "price", "
 - `409` `request_decided` when the request is past the follow-up stages; nothing is sent. `422` when the request's customer has no account to message
 - The answer is the request, with `support_conversation` and `quote: { "price", "at", "by" }`. `quote` is admin only (the customer reads the price in the conversation) and stays apart from `agreed_price`, which only `accept` sets
 
-Stages that move by themselves (#245, prototype round 4): the board has no stage picker, so the follow-up stages follow what the admin and the customer do. Each rule moves a request forward only; `PATCH status` stays for other clients.
+Stages that move by themselves (#245, prototype round 4): the board has no stage picker, so the follow-up stages follow what the admin and the customer do; no route sets one by hand. Each rule moves a request forward only.
 
 - `PATCH read` with `{ "read": true }` (the admin opens the request) moves `new` to `in_progress`. `{ "read": false }` leaves the stage
 - A message from the admin in a support conversation linked to the request (`POST /staff/support-conversations` or its `/messages`) moves `new` and `in_progress` to `replied` («تم الرد»)

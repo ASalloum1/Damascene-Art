@@ -56,27 +56,6 @@ class SpecialRequestTransitionsTest extends TestCase
         $response->assertStatus(409)->assertJsonPath('code', $code);
     }
 
-    public function test_the_admin_moves_a_request_between_the_follow_up_stages(): void
-    {
-        $order = $this->order();
-        $url = "/api/admin/special-requests/{$order->id}/status";
-
-        // One step at a time on the card, and the request page's picker may set any of them.
-        foreach (['in_progress', 'replied', 'awaiting_quote', 'awaiting_customer', 'awaiting_quote', 'new'] as $status) {
-            $this->patchJson($url, ['status' => $status])
-                ->assertOk()
-                ->assertJsonPath('data.request.status', $status)
-                ->assertJsonPath('data.request.customer_status', 'pending')
-                ->assertJsonPath('data.request.decision', null);
-        }
-
-        // The follow-up route sets follow-up stages only.
-        foreach (['processing', 'completed', 'rejected', 'closed', 'cancelled', 'bogus', ''] as $status) {
-            $this->patchJson($url, ['status' => $status])->assertStatus(422)->assertJsonValidationErrors('status');
-        }
-        $this->assertSame('new', $order->fresh()->status);
-    }
-
     public function test_accepting_needs_an_agreed_price_above_zero_and_records_the_decision(): void
     {
         $order = $this->order('awaiting_customer');
@@ -155,13 +134,12 @@ class SpecialRequestTransitionsTest extends TestCase
             ->assertJsonPath('data.request.decision.reason', null);
     }
 
-    public function test_a_decided_request_takes_no_follow_up_stage_or_second_decision(): void
+    public function test_a_decided_request_takes_no_second_decision(): void
     {
         foreach (['processing', 'shipped', 'completed', 'cancelled', 'rejected', 'closed'] as $status) {
             $order = in_array($status, ['rejected', 'closed'], true) ? $this->order($status) : $this->accepted($status);
             $base = "/api/admin/special-requests/{$order->id}";
 
-            $this->assertRefused($this->patchJson("{$base}/status", ['status' => 'replied']), 'request_decided');
             $this->assertRefused($this->postJson("{$base}/accept", ['price' => 10]), 'request_decided');
             $this->assertRefused($this->postJson("{$base}/reject"), 'request_decided');
             $this->assertRefused($this->postJson("{$base}/close"), 'request_decided');
@@ -239,11 +217,10 @@ class SpecialRequestTransitionsTest extends TestCase
             ->assertJsonPath('data.request.cancellation', null);
     }
 
-    /** Moving a request reads it, as in the prototype: the card loses its unread dot. */
-    public function test_a_follow_up_move_or_decision_marks_the_request_read(): void
+    /** Deciding a request reads it, as in the prototype: the card loses its unread dot. */
+    public function test_a_decision_marks_the_request_read(): void
     {
         $moves = [
-            ['patch', 'status', ['status' => 'replied']],
             ['post', 'accept', ['price' => 80]],
             ['post', 'reject', []],
             ['post', 'close', []],
@@ -263,7 +240,7 @@ class SpecialRequestTransitionsTest extends TestCase
         $this->unencryptedCookies = [];
         auth()->forgetGuards();
 
-        foreach ([['patch', 'status', ['status' => 'replied']], ['post', 'accept', ['price' => 100]], ['post', 'reject', []],
+        foreach ([['post', 'accept', ['price' => 100]], ['post', 'reject', []],
             ['post', 'close', []], ['post', 'advance', ['status' => 'shipped']], ['post', 'cancel', []]] as [$method, $action, $body]) {
             $this->json($method, "/api/admin/special-requests/{$order->id}/{$action}", $body)->assertUnauthorized();
         }
@@ -276,7 +253,6 @@ class SpecialRequestTransitionsTest extends TestCase
         $executing = $this->accepted();
         [$branchManager] = $this->createStoreManagerWithStore('branch-stages@example.com');
         $routes = [
-            ['patch', "/api/admin/special-requests/{$open->id}/status", ['status' => 'replied']],
             ['post', "/api/admin/special-requests/{$open->id}/accept", ['price' => 100]],
             ['post', "/api/admin/special-requests/{$open->id}/reject", []],
             ['post', "/api/admin/special-requests/{$open->id}/close", []],

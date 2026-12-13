@@ -11,13 +11,14 @@ use Illuminate\Support\Facades\DB;
 /**
  * The admin moves a custom order or wholesale request through its stages (spec #245, #260).
  *
- * - Follow-up stages (SpecialOrderStatus::OPEN) move freely among themselves.
+ * - Follow-up stages (SpecialOrderStatus::OPEN) move by themselves (round 4): opening a new
+ *   request here, and the request's conversation in SupportConversationService.
  * - From any follow-up stage: accept at the agreed price («قيد التجهيز»), reject («مرفوض»)
  *   or close («مغلق»). Each records when and by whom.
  * - After acceptance: «قيد التجهيز» → «تم الشحن» → «تم التسليم», one step at a time, or
  *   cancel («ملغي») before delivery. Delivery is the end: no return.
  *
- * A follow-up move or a decision also reads the request (its unread dot goes), as in the
+ * A decision also reads the request (its unread dot goes), as in the
  * prototype; an execution step leaves it as it is.
  *
  * The accepted request stays a special order handled by the admin; it never becomes a
@@ -36,14 +37,6 @@ class SpecialRequestStageService
         return $this->locked($order, function (SpecialOrder $order): void {
             $isNew = SpecialOrderStatus::normalize($order->status) === 'new';
             $order->forceFill(['is_read' => true] + ($isNew ? ['status' => 'in_progress'] : []))->save();
-        });
-    }
-
-    public function setFollowUpStage(SpecialOrder $order, string $status): SpecialOrder
-    {
-        return $this->locked($order, function (SpecialOrder $order) use ($status): void {
-            $this->assertOpen($order);
-            $order->forceFill(['status' => $status, 'is_read' => true])->save();
         });
     }
 
