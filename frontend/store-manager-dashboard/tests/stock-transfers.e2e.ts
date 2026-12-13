@@ -49,6 +49,12 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
   await expect(search).toBeFocused();
   await expect(screen.getByRole('dialog')).toHaveCount(1);
+  expect(await browser.evaluate(() => {
+    const grid = document.querySelector('[role="listbox"]')!;
+    const photo = grid.querySelector('[role="option"] > span')!;
+    const rect = photo.getBoundingClientRect();
+    return getComputedStyle(grid).display === 'grid' && rect.width > 100 && Math.abs(rect.width - rect.height) < 1;
+  })).toBe(true);
   const names = await browser.evaluate(() => Array.from(document.querySelectorAll('[role="option"] strong'), (node) => node.textContent));
   expect(names.length).toBeGreaterThan(1);
   expect(names).toEqual([...names].sort(new Intl.Collator('ar', { numeric: true, sensitivity: 'base' }).compare));
