@@ -189,9 +189,12 @@ export function saveErrorText(error, english) {
 /** «طلب مخصص #12»: both types share one table, so the id alone is unique. */
 export const requestReference = (request, english) => `${typeLabel(request.type, english)} #${request.id}`;
 
-/** A line's product name: the catalog name, the name kept when it was sent, or «أخرى». */
+/**
+ * A line's product name in the interface language: the catalog name (in English the
+ * staff's English name or its translation, #264), the name kept when it was sent, or «أخرى».
+ */
 export function productName(item, english) {
-  const name = item?.product?.name ?? item?.product_name;
+  const name = (english ? item?.product?.english_name : null) || item?.product?.name || item?.product_name;
   if (name) return name;
   return english ? OTHER_PRODUCT.en : OTHER_PRODUCT.ar;
 }
@@ -233,7 +236,7 @@ export function searchText(request) {
     request.customer?.email,
     request.organization?.name,
     request.notes,
-    ...(request.items ?? []).flatMap((item) => [item.description, item.product?.name, item.product_name]),
+    ...(request.items ?? []).flatMap((item) => [item.description, item.product?.name, item.product?.english_name, item.product_name]),
     `#${request.id}`,
   ].filter(Boolean).join(' ').toLowerCase();
 }
