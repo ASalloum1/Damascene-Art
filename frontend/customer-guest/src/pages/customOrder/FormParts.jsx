@@ -31,20 +31,6 @@ export function FormAlert({ children }) {
   );
 }
 
-/** The send failed: the form keeps its values and offers a retry. */
-export function SendFailed({ t, onRetry }) {
-  return (
-    <div className={`${styles.alert} ${styles.alertError}`} role="alert">
-      <AlertCircle size={20} aria-hidden="true" />
-      <div className={styles.alertBody}>
-        <strong>{t.sendErrorTitle}</strong>
-        <p>{t.sendErrorBody}</p>
-        <Button variant="outline" size="sm" className={styles.readableOutline} onClick={onRetry}>{t.retry}</Button>
-      </div>
-    </div>
-  );
-}
-
 /** Optional reference photo. The native input stays focusable inside the drop zone. */
 export function PhotoPicker({ t, file, onChange, disabled, error, fromScene = false }) {
   const inputRef = useRef(null);

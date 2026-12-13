@@ -168,22 +168,6 @@ a.readableOutline {
   color: var(--color-error);
 }
 
-.alertBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  align-items: flex-start;
-}
-
-.alertBody strong {
-  font-size: var(--font-size-base);
-}
-
-.alertBody p {
-  margin: 0;
-  color: var(--color-navy-light);
-}
-
 @keyframes alertIn {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }

@@ -1,6 +1,7 @@
 import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+import { toast } from './support/toast.ts';
 import { chooseCustomOrder, describeLine, fillOtherLineAndContinue, next, pickProduct, requestLine, stepHeading } from './support/customOrderForm.ts';
 
 // Real-size photos are up to 10 MB each; remove them when each test ends.
@@ -117,11 +118,13 @@ test('a line description is optional for a catalog product and required for «أ
   }
 });
 
-// #243: a request that never reaches the server shows the page's copy, not the browser's «Failed to fetch».
-// The stepped form (#258, approved #244 design C) keeps what was typed and offers a retry in place.
-test('a custom order that cannot reach the server says so in Arabic', { session: 'customer' }, async ({ app, browser, screen }) => {
+// #243, ADR 0034: a send that never reaches the server is an operation error, so it shows as a
+// Toast with the page's copy, never the browser's «Failed to fetch». The form keeps what was typed,
+// and «إرسال الطلب» sends it again (owner, 13 Dec 2026).
+test('a custom order that cannot reach the server says so in a Toast and sends again from the kept form', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await browser.route('**/api/customers/special-orders', (route) => route.abort());
+  let offline = true;
+  await browser.route('**/api/customers/special-orders', (route) => (offline ? route.abort() : route.continue()));
 
   await app.open('/custom-order');
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible({ timeout: 10_000 });
@@ -131,8 +134,20 @@ test('a custom order that cannot reach the server says so in Arabic', { session:
   await next(main, 'مراجعة وإرسال');
   await main.getByRole('button', 'إرسال الطلب').tap();
 
-  const failed = main.getByRole('alert').filter({ hasText: 'تعذّر إرسال الطلب' });
-  await expect(failed).toBeVisible({ timeout: 10_000 });
-  await expect(failed.getByRole('button', 'أعد المحاولة')).toBeVisible();
+  const kept = 'ما كتبته محفوظ في النموذج. تحقق من اتصالك بالإنترنت، ثم أعد المحاولة.';
+  await expect(toast(screen, kept)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText(kept)).toHaveCount(0);
+  await expect(main.getByRole('button', 'أعد المحاولة')).toHaveCount(0);
+  await expect(screen.getByText('Failed to fetch')).toHaveCount(0);
+  await expect(main.getByText('صندوق مجوهرات صغير مطعّم بالصدف')).toBeVisible();
+  await expect(main.getByText('500 $')).toBeVisible();
+
+  offline = false;
+  const [response] = await Promise.all([
+    browser.waitForResponse('**/api/customers/special-orders', { timeout: 60_000 }),
+    main.getByRole('button', 'إرسال الطلب').tap(),
+  ]);
+  expect(response.status).toBe(201);
+  await expect(main.getByRole('button', 'عرض طلباتي')).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByText('Failed to fetch')).toHaveCount(0);
 });

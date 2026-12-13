@@ -15,6 +15,7 @@ import { SectionHeader } from '../components/SectionHeader.jsx';
 import { Button } from '../components/Button.jsx';
 import { Badge } from '../components/Badge.jsx';
 import { InputField } from '../components/InputField.jsx';
+import { useToast } from '../components/toastContext.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { customizationLabel, organizationTypeLabel } from '../../../shared/specialRequests/wholesaleFields.js';
@@ -29,7 +30,7 @@ import {
   useCatalogProducts,
   useRequestForm,
 } from './customOrder/requestLines.js';
-import { FormAlert, FormSurface, PhotoPicker, SendFailed } from './customOrder/FormParts.jsx';
+import { FormAlert, FormSurface, PhotoPicker } from './customOrder/FormParts.jsx';
 import { RequestLinesEditor, ReviewLines } from './customOrder/RequestLines.jsx';
 import { WholesaleField } from './customOrder/WholesaleFields.jsx';
 import styles from './customOrder/customOrder.module.css';
@@ -210,6 +211,7 @@ export function CustomOrderPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = requestCopyFor(english);
+  const { showToast } = useToast();
   const { baseUrl, endpoints } = useApi();
   const catalog = useCatalogProducts(baseUrl, endpoints.products);
   // Read once, on the first render: a scene from the editor opens the form on the product step.
@@ -274,6 +276,13 @@ export function CustomOrderPage({ onNavigate }) {
     goTo(1);
   };
 
+  // A send that failed is an operation error: a Toast that only informs (ADR 0034). The form keeps
+  // its values, and «إرسال الطلب» sends again. The browser's or server's own text never shows.
+  const sendFailed = () => {
+    setSend({ status: 'idle', sent: null, error: null });
+    showToast({ message: t.sendError, type: 'error', dismissLabel: t.closeNotice, lang: english ? 'en' : 'ar' });
+  };
+
   const sendRequest = async () => {
     setSend({ status: 'sending', sent: null, error: null });
     try {
@@ -292,7 +301,11 @@ export function CustomOrderPage({ onNavigate }) {
         // The server's message is never shown: a refused photo gets its own copy, anything else the send error.
         const photoRefused = response.status === 422 && Boolean(payload?.errors?.photo);
         const invalid = response.status === 422 && !photoRefused;
-        setSend({ status: photoRefused || invalid ? 'invalid' : 'error', sent: null, error: photoRefused ? t.photoError : t.reviewFields });
+        if (photoRefused || invalid) {
+          setSend({ status: 'invalid', sent: null, error: photoRefused ? t.photoError : t.reviewFields });
+        } else {
+          sendFailed();
+        }
         return;
       }
       const payload = await response.json();
@@ -300,7 +313,7 @@ export function CustomOrderPage({ onNavigate }) {
       setFromScene(false);
     } catch (error) {
       console.error('CustomOrderPage.sendRequest: the request could not be sent', { type, message: error?.message });
-      setSend({ status: 'error', sent: null, error: null });
+      sendFailed();
     }
   };
 
@@ -466,7 +479,6 @@ export function CustomOrderPage({ onNavigate }) {
               ) : null}
 
               {send.status === 'invalid' ? <FormAlert>{send.error}</FormAlert> : null}
-              {send.status === 'error' ? <SendFailed t={t} onRetry={sendRequest} /> : null}
 
               {step === 0 ? (
                 <p className={own.account}>
