@@ -273,7 +273,7 @@ Six pairs, reference on the left and app on the right, Arabic light at 1440×900
 - real scene generation;
 - the «طلباتي» side of the #163 fix.
 
-**Coverage gap:** two additions have neither an E2E assertion nor a capture. They are the Admin row menu «تعطيل/تفعيل البطاقة» and the new «طباعة ملصقات QR» entry in Admin inventory details. Both stay unverified.
+**Coverage gap closed for functional checks.** Admin «تعطيل/تفعيل البطاقة» and inventory details «طباعة ملصقات QR» now have red-first E2E coverage in `product-card-actions`. Both remain visually unverified. See the follow-up below.
 
 ### How to serve for the owner's comparison
 
@@ -319,3 +319,18 @@ Open `http://127.0.0.1:47174/staff/login` and use a separate browser profile per
 | New product, «إضافة دفعة», edit and gallery | The catalog header «إضافة منتج», or the row menu and details actions, in each role |
 | Admin inventory «طباعة ملصقات QR» | Admin warehouse inventory, then a product's details |
 | Request review (#163 card fix) | Admin `/admin/products?tab=requests`. Branch or online «طلباتي» from the products hub. |
+
+### Follow-up · Warehouse edits and Admin actions
+
+The full results above apply to `2c967c0c`. These follow-up changes are on top of `e40187ed`. The app and tests with all three changes are at `652b5be3`. Use that revision for the warehouse and status checks with the same serve commands.
+
+| Change | Red evidence | Fix and green evidence |
+| --- | --- | --- |
+| Warehouse card edit · `538732ec` | Admin `hub-held-editred` added a card with two units to the central warehouse, verified null store and category, opened «تعديل البطاقة» from inventory details, changed only price from 210 to 235 and saved. PUT returned 422 “A valid store is required.” instead of 200. The new `AdminOnlineVisibilityTest` case independently failed on the same 422. | Intake stores balances by location and creates a shared card without a category. Admin `BackofficeService::updateProduct` always tried to resolve a store through a category. It now skips resolution only for an unscoped, uncategorized card without assignment input. A metadata edit keeps status despite the zero legacy amount. Scoped and assigned cards keep store validation. The test rejects a mismatched category and a named category without a store, then verifies a valid assignment. `hub-held-editgreen` passed both warehouse and store-assignment flows plus setup. |
+| Admin disable and enable · `ffc04f8a` | In `hub-held-actionsred` the real status write returned `hidden` but the reloaded two-unit card still showed «نشط». In `hub-held-restorered` a deliberately broken enable operation returned `hidden` instead of `active`. | Admin opts into a hidden state in the shared catalog. Table, grid and status filter use the same rule, with hidden taking precedence over positive stock. The row test verifies both responses, «مخفي» and «نشط» after the respective reloads, and unchanged two-unit stock. |
+| Admin inventory QR · `652b5be3` | Disabling the dialog transition in `hub-held-actionsred` left no single-label dialog. Substituting another product in `hub-held-restorered` failed the named QR image check. | Restored the original component. The test opens inventory details for Mosaic Mirror and checks the single-label dialog, its product-specific QR image and `QR-DA-001`. |
+
+- Full backend `php artisan test` passed **744 tests, 9,640 assertions, 0 failures**. `composer lint` and the backend pre-commit Pint check passed.
+- Affected Admin `hub-held-admin` passed **13 business cases and 1 setup, 0 failures** across `admin`, `catalog-conformance` and `product-card-actions`. Store `hub-held-store` passed **6 catalog-conformance cases and 1 setup, 0 failures**. The warehouse fix affects only the Admin update and status paths. Online Manager calls `updateCard` separately. The shared badge adjustment belongs to the Admin action follow-up and defaults off for both manager roles. The full E2E suites were not repeated.
+- All six follow-up reports used the shared slot, a 45-minute timeout, a fresh products-hub SQLite path and `--strict-cache --exclude-tag live-model --retries 0`. There were 0 retries, agent steps, cache replays, model calls, model tokens or paid generations.
+- Admin and Store lint and build passed, as did direct ESLint on `ProductCatalog.jsx`. The same three lint warnings and Vite chunk warnings remain. No new captures or visual review. The hidden grid badge and filter have no dedicated interaction check.
