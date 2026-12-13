@@ -46,6 +46,13 @@ return new class extends Migration
         DB::table('special_orders')->whereNull('status')->update(['status' => 'new']);
     }
 
+    /**
+     * The status rewrites (`مغلق` to `closed`, NULL to `new`) stay: the rewritten rows cannot be
+     * told apart from rows that already held `closed` or `new`, which the code before this
+     * migration also wrote (BackofficeService through ApiPresenter::normalizeMessageStatus, and
+     * the column's `new` default). That code reads `closed` as `مغلق` and `new` as no status,
+     * so the rolled-back app shows the same stages.
+     */
     public function down(): void
     {
         Schema::dropIfExists('special_order_lines');
