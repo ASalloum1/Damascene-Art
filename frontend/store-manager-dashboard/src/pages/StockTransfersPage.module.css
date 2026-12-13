@@ -7,7 +7,6 @@
 }
 
 .header,
-.sectionHeading,
 .listHeading,
 .transferHeader,
 .productTitle,
@@ -37,7 +36,6 @@
 }
 
 .header p,
-.sectionHeading p,
 .listHeading p,
 .modalFooter p {
   margin: 0;
@@ -46,7 +44,6 @@
   line-height: 1.7;
 }
 
-.balanceSection,
 .transfer {
   padding: var(--space-5);
   border: 1px solid var(--color-cream-deep);
@@ -55,66 +52,11 @@
   box-shadow: var(--shadow-card);
 }
 
-.sectionHeading {
-  justify-content: space-between;
-  margin-block-end: var(--space-4);
-  color: var(--color-gold-dark);
-}
-
-.sectionHeading h3,
 .listHeading h3 {
   margin: 0 0 var(--space-1);
   color: var(--color-navy);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
-}
-
-.balanceTableWrap {
-  overflow-x: auto;
-}
-
-.balanceTable {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: start;
-  font-variant-numeric: tabular-nums;
-}
-
-.balanceTable th,
-.balanceTable td {
-  padding: var(--space-3) var(--space-2);
-  border-block-start: 1px solid var(--color-cream-dark);
-  white-space: nowrap;
-}
-
-.balanceTable thead th {
-  color: var(--color-stone-dark);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.balanceTable tbody th {
-  color: var(--color-navy);
-  font-weight: var(--font-weight-semibold);
-}
-
-.balanceTable tbody td:last-child {
-  color: var(--color-navy);
-}
-
-.balanceTable[data-role='store-manager'] {
-  table-layout: fixed;
-  min-inline-size: 26rem;
-}
-
-.balanceTable[data-role='store-manager'] thead th:first-child {
-  width: 40%;
-}
-
-.balanceTable[data-role='store-manager'] :is(th, td) {
-  text-align: center;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 .listHeading {
@@ -344,7 +286,6 @@
   .loadError { align-items: stretch; flex-direction: column; }
   .transferHeader { gap: var(--space-3); }
   .status { align-self: flex-start; }
-  .balanceSection,
   .transfer { padding: var(--space-4); }
   .route { gap: var(--space-2); }
   .stop { gap: 6px; }

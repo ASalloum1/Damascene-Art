@@ -15,17 +15,24 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(main).not.toContainText('الموقع الذي تديره');
   await expect(main).not.toContainText('ما بتشوف إلا رصيد موقعك');
 
-  const workspace = main.getByRole('region', 'الأرصدة حسب الصلاحية');
+  const showBalances = main.getByRole('button', 'عرض أرصدة المواقع');
+  const workspace = screen.getByRole('dialog', 'أرصدة المواقع');
+  await expect(workspace).toHaveCount(0);
+  await showBalances.tap();
+  await expect(workspace).toBeFocused();
+  await expect(workspace.getByRole('columnheader')).toHaveCount(4);
   const trayBalance = workspace.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(trayBalance).toContainText('3 قطعة');
   const layout = await browser.evaluate(() => {
-    const table = document.querySelector<HTMLTableElement>('section[aria-label="الأرصدة حسب الصلاحية"] table')!;
+    const table = document.querySelector<HTMLTableElement>('[role="dialog"] table')!;
     return {
       columns: getComputedStyle(table).tableLayout,
       centered: [...table.querySelectorAll('th, td')].every((cell) => getComputedStyle(cell).textAlign === 'center'),
     };
   });
   expect(layout).toEqual({ columns: 'fixed', centered: true });
+  await workspace.press('Escape');
+  await expect(showBalances).toBeFocused();
   await app.screenshot('stock-transfers-branch-desktop');
 
   await main.getByRole('button', 'نقل بضاعة').tap();
@@ -77,9 +84,12 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(main.getByRole('status')).toContainText('بقيت محجوزة خارج المتاح');
   await expect(transfer).toContainText('بالطريق');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
+  await showBalances.tap();
   await expect(trayBalance).toContainText('3 قطعة');
   await expect(trayBalance).toContainText('2 قطعة');
   await expect(trayBalance).toContainText('1 قطعة');
+  await workspace.getByRole('button', 'إغلاق').tap();
+  await expect(showBalances).toBeFocused();
   const historyButton = transfer.getByRole('button', /^سجل الحركة/);
   await historyButton.tap();
   const history = screen.getByRole('dialog', /سجل الحركة/);

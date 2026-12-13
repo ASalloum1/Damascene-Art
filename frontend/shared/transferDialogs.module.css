@@ -29,3 +29,29 @@
 @media (max-width: 720px) {
   .history li { grid-template-columns: 1fr; gap: 2px; }
 }
+
+.site { margin-block-end: var(--space-4); }
+.site h3 { margin: 0 0 var(--space-1); color: var(--color-navy); font-size: var(--font-size-lg); }
+.site p { margin: 0; color: var(--color-stone-dark); line-height: 1.7; }
+.tableWrap { overflow-x: auto; }
+
+.balanceTable {
+  width: 100%;
+  min-inline-size: 26rem;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.balanceTable thead th:first-child { width: 40%; }
+.balanceTable[data-all="true"] { min-inline-size: 36rem; }
+.balanceTable[data-all="true"] thead th:first-child { width: 22%; }
+.balanceTable[data-all="true"] thead th:nth-child(2) { width: 30%; }
+.balanceTable :is(th, td) {
+  padding: var(--space-3) var(--space-2);
+  border-block-start: 1px solid var(--color-cream-dark);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.balanceTable thead th { color: var(--color-stone-dark); font-size: var(--font-size-sm); }
+.balanceTable tbody th { color: var(--color-navy); font-weight: var(--font-weight-semibold); }

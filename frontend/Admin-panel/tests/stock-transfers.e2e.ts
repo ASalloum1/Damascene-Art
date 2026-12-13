@@ -108,11 +108,17 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(transfer).toContainText('بالطريق');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
 
-  await main.getByText('عرض أرصدة المواقع').click();
-  const warehouseRow = main.getByRole('row').filter({ hasText: 'المستودع المركزي' }).filter({ hasText: 'Mosaic Mirror' });
+  const showBalances = main.getByRole('button', 'عرض أرصدة المواقع');
+  await showBalances.tap();
+  const balances = screen.getByRole('dialog', 'أرصدة المواقع');
+  await expect(balances).toBeFocused();
+  await expect(balances.getByRole('columnheader')).toHaveCount(5);
+  const warehouseRow = balances.getByRole('row').filter({ hasText: 'المستودع المركزي' }).filter({ hasText: 'Mosaic Mirror' });
   await expect(warehouseRow).toContainText('7 قطعة');
   await expect(warehouseRow).toContainText('1 قطعة');
   await expect(warehouseRow).toContainText('6 قطعة');
+  await balances.press('Escape');
+  await expect(showBalances).toBeFocused();
 
   await browser.setViewport({ width: 390, height: 844 });
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

@@ -1,7 +1,6 @@
 // Transfers tab ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983) over the real
 // transfer API. Movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Package } from 'lucide-react';
 import { TransferNotice, TransferRoute, TransferSummary, transferQty, transferStyles as t, useTransferMotion } from '../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { cancellationMessage, transferFailure } from '../../../shared/transferFeedback.js';
@@ -203,6 +202,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
     <section ref={scope} className={t.workspace} aria-labelledby="transfers-heading" data-approved-theme="" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <TransferList
         headingId="transfers-heading" english={english} online={isOnlineManager}
+        Modal={Modal} balances={balances} currentLocation={currentLocation}
         Button={Button} EmptyState={EmptyState} loaded={Boolean(data)} error={error} onRetry={refresh}
         onCreate={() => openCreate()} canCreate={Boolean(products.length && destinations.length)}
         beforeTools={actionError && !createOpen ? <p className={styles.error} role="alert">{actionError}</p> : null}
@@ -253,28 +253,6 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         })}
       </TransferList>
       {notice && !transfers.some((transfer) => transfer.id === notice.transfer.id) ? <TransferNotice notice={notice} english={english} /> : null}
-
-      <section className={styles.balanceSection} aria-label={tx('الأرصدة حسب الصلاحية', 'Balances by permission')}>
-        <div className={styles.sectionHeading}>
-          <div><h3>{english ? `${currentLocation?.name || 'Your site'} Stock` : `رصيد ${currentLocation?.name || 'موقعك'}`}</h3><p>{tx('المتاح للبيع أو للتحويل يخصم الكمية المحجوزة.', 'Available to sell or transfer excludes the reserved quantity.')}</p></div>
-          <Package size={20} aria-hidden="true" />
-        </div>
-        {isLoading ? <p className={styles.state} role="status">{tx('جارٍ تحميل الأرصدة...', 'Loading balances...')}</p> : balances.length ? (
-          <div className={styles.balanceTableWrap}>
-            <table className={styles.balanceTable} data-role={user?.role}>
-              <thead><tr><th scope="col">{tx('المنتج', 'Product')}</th><th scope="col">{tx('الرصيد الفعلي', 'On hand')}</th><th scope="col">{tx('محجوز', 'Reserved')}</th><th scope="col">{tx('متاح', 'Available')}</th></tr></thead>
-              <tbody>{balances.map((balance) => (
-                <tr key={`${balance.store_id}:${balance.product_id}`}>
-                  <th scope="row">{balance.product_name}</th>
-                  <td>{quantity(balance.quantity)}</td>
-                  <td>{quantity(balance.reserved_quantity)}</td>
-                  <td><strong>{quantity(balance.available_quantity)}</strong></td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-        ) : <p className={styles.state}>{tx('لا توجد أرصدة مسجلة في هذا الموقع.', 'No balances recorded at this location.')}</p>}
-      </section>
 
       <TransferHistoryDialog
         Modal={Modal} transfer={transfers.find((transfer) => transfer.id === historyId)}

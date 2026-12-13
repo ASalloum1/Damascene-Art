@@ -209,6 +209,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
     <section ref={scope} className={t.workspace} aria-labelledby="stock-transfers-heading" data-approved-theme="" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
       <TransferList
         headingId="stock-transfers-heading" english={english} allLocations
+        Modal={Modal} balances={balances} locations={locations}
         Button={Button} EmptyState={EmptyState} loaded={Boolean(data)} error={loadError} onRetry={refresh}
         onCreate={() => openCreate()} canCreate={Boolean(products.length && locations.length)}
         beforeTools={formError && !createOpen ? <p className={styles.alert} role="alert">{formError}</p> : null}
@@ -252,10 +253,6 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         })}
       </TransferList>
       {notice && !transfers.some((transfer) => transfer.id === notice.transfer.id) ? <TransferNotice notice={notice} english={english} /> : null}
-      <details className={styles.balanceDetails}>
-        <summary>{tx('عرض أرصدة المواقع', 'Show location balances')}</summary>
-        <div className={styles.tableWrap}><table><thead><tr><th>{tx('الموقع', 'Location')}</th><th>{tx('المنتج', 'Product')}</th><th>{tx('فعلي', 'On hand')}</th><th>{tx('محجوز', 'Reserved')}</th><th>{tx('متاح', 'Available')}</th></tr></thead><tbody>{balances.map((balance) => <tr key={`${balance.store_id}:${balance.product_id}`}><th scope="row">{balance.store_name}</th><td>{balance.product_name}</td><td>{quantity(balance.quantity)}</td><td>{quantity(balance.reserved_quantity)}</td><td><strong>{quantity(balance.available_quantity)}</strong></td></tr>)}</tbody></table></div>
-      </details>
 
       <TransferHistoryDialog
         Modal={Modal} transfer={transfers.find((transfer) => transfer.id === historyId)}

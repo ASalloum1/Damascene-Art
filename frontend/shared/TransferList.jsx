@@ -2,12 +2,13 @@
 // The pages supply their own role-specific alerts and actions.
 import { Children } from 'react';
 import { Plus, Truck } from 'lucide-react';
+import LocationBalances from './LocationBalances.jsx';
 import StockLoadState from './StockLoadState.jsx';
 import t from './stockTransfers.module.css';
 
 export default function TransferList({
   headingId, english, allLocations = false, online = false, Button, EmptyState,
-  loaded, error, onRetry, onCreate, canCreate, beforeTools, children,
+  Modal, balances, locations, currentLocation, loaded, error, onRetry, onCreate, canCreate, beforeTools, children,
 }) {
   const tx = (ar, en) => (english ? en : ar);
   const scopeText = allLocations
@@ -31,6 +32,10 @@ export default function TransferList({
           <h3>{tx('التحويلات', 'Transfers')}</h3>
           <p>{scopeText}</p>
         </div>
+        <LocationBalances
+          Button={Button} Modal={Modal} english={english} loaded={loaded} allLocations={allLocations}
+          balances={balances} locations={locations} currentLocation={currentLocation}
+        />
         <button className={t.openTransfer} type="button" onClick={onCreate} disabled={!canCreate}>
           <Plus size={17} aria-hidden="true" />
           {tx('نقل بضاعة', 'Transfer Stock')}
