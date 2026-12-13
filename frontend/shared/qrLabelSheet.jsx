@@ -55,7 +55,8 @@ function renderLabelPages({ items, format = 'a4', lang = 'ar' }) {
 }
 
 // Each app supplies its own lazy renderer and registers its bundled fonts.
-export function createQrLabelsDocument({ Document, Image, Page, StyleSheet, Text, View }) {
+export function createQrLabelsDocument(props) {
+  const { Document, Image, Page, StyleSheet, Text, View } = props;
   const styles = StyleSheet.create({
     a4Page: {
       width: A4_PAGE.width,

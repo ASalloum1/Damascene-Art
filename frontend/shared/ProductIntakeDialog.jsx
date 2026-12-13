@@ -10,7 +10,8 @@ export function FieldError({ message }) {
   return message ? <span role="alert" className={styles.error}>{message}</span> : null;
 }
 
-export function ProductSummary({ selected, english, imageSrc, QrCodePreview }) {
+export function ProductSummary(props) {
+  const { selected, english, imageSrc, QrCodePreview } = props;
   const [failed, setFailed] = useState(false);
   return (
     <div className={styles.summary}>

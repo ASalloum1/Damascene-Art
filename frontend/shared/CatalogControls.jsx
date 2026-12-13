@@ -2,7 +2,8 @@
 import { Grid2X2, List, Plus } from 'lucide-react';
 import catalog from './productCatalog.module.css';
 
-export function CatalogControls({ Button, english, view, setView, onAdd }) {
+export function CatalogControls(props) {
+  const { Button, english, view, setView, onAdd } = props;
   return (
     <>
       <div className={catalog.viewToggle} role="group" aria-label={english ? 'Product view' : 'طريقة عرض المنتجات'}>
@@ -16,7 +17,8 @@ export function CatalogControls({ Button, english, view, setView, onAdd }) {
   );
 }
 
-export function CatalogLoadError({ Button, english, retry }) {
+export function CatalogLoadError(props) {
+  const { Button, english, retry } = props;
   return (
     <div role="alert" className={catalog.loadError}>
       {english ? 'Could not load products.' : 'تعذّر تحميل المنتجات.'}

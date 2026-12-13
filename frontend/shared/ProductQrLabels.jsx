@@ -81,7 +81,8 @@ function useLabelExport({ english, format, logName, onClose, ui }) {
   return { creating, exportLabels };
 }
 
-export function QrSelectionBar({ count, english, onReview, onClear, Button }) {
+export function QrSelectionBar(props) {
+  const { count, english, onReview, onClear, Button } = props;
   return (
     <div className={styles.qrSelectionBar} role="region" aria-label={english ? 'QR label selection' : 'تحديد ملصقات QR'}>
       <span className={styles.qrSelectionSummary}><QrCode size={17} aria-hidden="true" /><span>{english ? `${countWords('product', count, 'en')} selected for QR labels` : `محدّد ${countWords('product', count)} لطباعة ملصقات QR`}</span></span>

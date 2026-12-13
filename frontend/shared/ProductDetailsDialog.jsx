@@ -24,7 +24,8 @@ function Photo({ src, alt }) {
  *   shown with the approved #98 details gallery, primary first, falling back to `imageSrc`
  * @param approvedScene optional legacy approved marketing-scene URL shown as a scene thumbnail
  */
-export default function ProductDetailsDialog({ Modal, Badge, product, imageSrc, images = null, approvedScene = '', english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose }) {
+export default function ProductDetailsDialog(props) {
+  const { Modal, Badge, product, imageSrc, images = null, approvedScene = '', english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose } = props;
   const category = product.category?.name ?? product.category;
   const code = [productCode(product.id), product.qr_code].filter(Boolean).join(' · ');
 
