@@ -76,7 +76,7 @@ Existing implementation commits are evidence of behavior, not separate design ap
 | Addition or exception | Source | Placement and acceptance check |
 | --- | --- | --- |
 | Role-specific tabs and phone wrapping | #59, [#130 §§4–5](https://github.com/ASalloum1/Damascene-Art/issues/130#issuecomment-7437574873) | Header action slot above the tabs. Branch 4, online 5, Admin 4. At 390 Admin shows 3 then the last centered. Keep direct add in the products header. |
-| Product identity independent of QR | #130 §2, ADR 0015 product QR | Name, details and selected batch show DA code. Only enabled cards show their actual QR-DA value. Search name, details, numeric ID and both codes. |
+| Product identity independent of QR | #130 §2, ADR 0015 product QR and owner follow-up | Show DA on catalog rows and details. Selected summaries show the real QR identifier beside a symbol when available. Search name, details, numeric ID and both codes. |
 | Live filters and paging | #130, `c29c32bd`, `3598d11b` | Derive options from data, keep the 200 price boundary, reset the page on filtering and retain table page size. All filtered products must be reachable in grid view. |
 | Missing data fallbacks | #130, `32504e76`, `8733111a` | Package placeholder, uncategorized and missing-description copy. Keep the primary mirror while loading the saved gallery and the existing legacy scene fallback. |
 | Correct failed-load and empty states | #160 V2–V3, `a97b7df6` | Loading, retryable first failure, cached refresh failure and package-icon no-results hint remain distinct. |
@@ -253,7 +253,7 @@ None of these needed a product-code change. Each failing test still expected the
 
 ### Comparison pairs
 
-Six pairs, reference on the left and app on the right, Arabic light at 1440×900. The pairs were captured by [capture-admin.e2e.ts](products-hub/capture-admin.e2e.ts) at `2c967c0c` (`hub-capture1`, 3/0) and composed with [compose.py](products-hub/compose.py). Each file was checked only for rendering (2896×928, both sides nonblank). **The visual verdict is the owner's.**
+The original six pairs show the reference on the left and app on the right, Arabic light at 1440×900. The QR follow-up below replaces 02 and adds 07. The originals were captured by [capture-admin.e2e.ts](products-hub/capture-admin.e2e.ts) at `2c967c0c` (`hub-capture1`, 3/0) and composed with [compose.py](products-hub/compose.py). Each file was checked only for rendering (2896×928, both sides nonblank). **The visual verdict is the owner's.**
 
 | Pair | Reference | App state (Admin) |
 | --- | --- | --- |
@@ -334,3 +334,38 @@ The full results above apply to `2c967c0c`. These follow-up changes are on top o
 - Affected Admin `hub-held-admin` passed **13 business cases and 1 setup, 0 failures** across `admin`, `catalog-conformance` and `product-card-actions`. Store `hub-held-store` passed **6 catalog-conformance cases and 1 setup, 0 failures**. The warehouse fix affects only the Admin update and status paths. Online Manager calls `updateCard` separately. The shared badge adjustment belongs to the Admin action follow-up and defaults off for both manager roles. The full E2E suites were not repeated.
 - All six follow-up reports used the shared slot, a 45-minute timeout, a fresh products-hub SQLite path and `--strict-cache --exclude-tag live-model --retries 0`. There were 0 retries, agent steps, cache replays, model calls, model tokens or paid generations.
 - Admin and Store lint and build passed, as did direct ESLint on `ProductCatalog.jsx`. The same three lint warnings and Vite chunk warnings remain. No new captures or visual review. The hidden grid badge and filter have no dedicated interaction check.
+
+### Owner comparison follow-up · QR labels and product identifiers
+
+The owner accepted 04 (new product) and 06 (#163 row). The decision on 02 was acceptance with the corrections below. Pairs 01, 03 and 05 remain pending. Only [02 · batch labels](products-hub/comparison/02-batch-labels.jpg) was replaced. [07 · catalog identifiers](products-hub/comparison/07-dedup-catalog.jpg) is new. The other files retain their original revision. The owner judges visual fidelity.
+
+**Label controls · `43350504`.** The R-RS `24c50983` `stores` window was opened at 1440×900 in Arabic light. Its badge has a 6 px radius, no border, 11 px monospace type, gold text and a 15% gold fill. The shared dialogs take the `inlineQrMeta`, `inlineQrTitleRow`, `qrCodeBadge` and `qrSvg` rules from `QrPosLabelsPrototype.module.css`, using the project theme and type scale. R-IMG uses the same badge in its single window. Both use Lucide Download.
+
+R-RS uses a 48 px outer frame with a 1 px border. Its 23×23 view box fits 21 symbol modules and a one-module margin, leaving a 42 px pattern. To keep that pattern and #160 V8, the live batch preview uses 42 px plus 8 px of quiet zone on each side and two 1 px borders, or 60 px overall. The modules remain real black-on-white Q-level QR. The label PDF and its physical dimensions are unchanged.
+
+**One visible identifier · `63a05d9e`.** The owner removed duplicate pairs where the prototypes showed both. Search still indexes the product code and the real QR string.
+
+| Spot | Visible choice | Source |
+| --- | --- | --- |
+| Catalog table | `DA-001` | R-IMG line 681 and R-RS line 543 showed both. Owner's one-code rule, universal row identifier. |
+| Catalog grid | No code next to the name. Keep the QR selection control. | R-IMG grid at line 957 |
+| Product details, including the shared inventory dialog | `DA-001` under the photo | R-IMG line 1287 and R-RS line 1100 showed both. Keep the universal product identifier outside printing. |
+| New product | No code before creation. Keep the toggle. | #161 owner exception, accepted pair 04 |
+| Existing batch and the shared selected-product summary in edit | `QR-DA-001` beside the actual symbol. Fall back to `DA-001` beside the price when QR is disabled. | R-IMG `ProductIntakeDialogPrototype.jsx` lines 115 and 250, #161 summary override and owner's QR-context rule |
+| Single label dialog | `QR-DA-001` | R-IMG line 1126, R-RS line 983 |
+| Batch label rows | `QR-DA-001` | R-RS line 1054 |
+| A4 and thermal sheet, print and downloaded PDF | `QR-DA-001` only | R-QR `fc183b12` `qrLabelPrototypeUtils.jsx` lines 342 and 390. Both apps use `qrLabelSheet.jsx` for the printed string. |
+
+#### Red-first evidence and targeted checks at `63a05d9e`
+
+| Check | Observed failure | Passing evidence |
+| --- | --- | --- |
+| Admin chip, frame and download | `hub-held-qrred` failed the dark chip lookup against the old `bdi`. In light mode the old chip had a 1 px outline and navy text, the 48 px preview lacked a frame and the Download icon was absent. | `hub-held-qrgreen` passed both chip cases. The batch check measures computed badge colors and border, monospace font, frame geometry and the Lucide icon. |
+| Admin identifiers | The third failure in `hub-held-qrred` returned both codes in all three locations for Mosaic Mirror. | `hub-held-qradmin` searched for `QR-DA-001` and found only `DA-001` on the row and in details, then only `QR-DA-001` in the selected batch. |
+| Store QR decode | In `hub-held-decRed`, substituting another payload and restoring the old size gave `QR-DA-002` and 7 px of clearance at the top and leading edge. | After removing the mutation, `hub-held-decGreen` decoded `QR-DA-001` at displayed size with 8 px of clearance on both measured edges. |
+
+- Admin `hub-held-qradmin` passed **16 cases + 1 setup, 0 failures** across `admin`, `catalog-conformance`, `product-card-actions` and `qr-labels-offline`.
+- Store `hub-held-qrcatalog` passed **7 cases + 1 setup** and `hub-held-qrproducts` passed **4 cases + 1 setup**, **0 failures**. Total across the affected files was **27 cases + 3 setups**. No full-suite repeat or backend changes in this round.
+- Admin and Store lint and build passed. Direct ESLint on changed shared components passed. The existing Admin Toast Fast Refresh warning, both MarketingScenePage ref-cleanup warnings and Vite chunk warnings remain.
+- The prototype measurement (`hub-held-qrref`) and capture (`hub-held-labelcaptures`) each passed 1 check plus setup. All nine reports used the shared slot, a 45-minute timeout, separate fresh products-hub databases and `--strict-cache --exclude-tag live-model --retries 0`. There were 0 retries, agent steps, cache replays, model calls, model tokens or paid generations. Live-model judgment was untested.
+- To reproduce just 02 and 07, serve R-RS on 48262 and R-IMG on 48261 using the prototype commands above. Run a temporary Admin test copy of [capture-admin.e2e.ts](products-hub/capture-admin.e2e.ts) with `HUB_LABELS_ONLY=1` through the same slot and flags, then run `python3 -I docs/qa/spec-157-design-conformance/products-hub/compose.py --labels-only <run-output-dir>` from the repo root. Both pairs rendered at 2896×928 with nonblank 1440×900 Arabic light panels. Only rendering was checked. The updated pairs await the owner’s comparison. All other states remain visually unverified in this round, including phone, English, dark, single labels, physical printing and the QR-disabled summary.

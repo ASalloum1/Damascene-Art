@@ -1,6 +1,6 @@
 """Join #157 capture pairs side by side (reference left, app right) into comparison/*.jpg.
 
-Usage: python3 -I compose.py <run-output-dir> [<run-output-dir> ...]
+Usage: python3 -I compose.py [--labels-only] <run-output-dir> [<run-output-dir> ...]
 Finds `<pair>--ref.png` and `<pair>--app.png` anywhere under the given folders; the runner's
 `NNN-` sequence prefix is dropped.
 """
@@ -12,10 +12,14 @@ from PIL import Image, ImageDraw
 
 OUT = pathlib.Path(__file__).resolve().parent / 'comparison'
 OUT.mkdir(exist_ok=True)
+labels_only = sys.argv[1:2] == ['--labels-only']
+labels = {'02-batch-labels', '07-dedup-catalog'}
 shots = {}
-for root in sys.argv[1:]:
+for root in sys.argv[2 if labels_only else 1:]:
     for path in pathlib.Path(root).rglob('*--*.png'):
         pair, side = re.sub(r'^\d+-', '', path.stem).rsplit('--', 1)
+        if labels_only and pair not in labels:
+            continue
         shots.setdefault(pair, {})[side] = path
 
 made = 0
@@ -34,5 +38,5 @@ for pair, sides in sorted(shots.items()):
     draw.text((ref.width + 24, 8), 'after' if review else 'app', fill='black')
     canvas.save(OUT / f'{pair}.jpg', quality=70, optimize=True)
     made += 1
-assert made == 6
+assert made == (len(labels) if labels_only else 6)
 print(f'{made} pairs written to {OUT}')

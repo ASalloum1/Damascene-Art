@@ -4,6 +4,7 @@ import { expect } from 'e2e';
 // Copy into tests/ only for this comparison. Both sides use the same seeded
 // responses with controlled text for the wrapping case. No request is modified.
 const before = process.env.HUB_BEFORE === '1';
+const labelsOnly = process.env.HUB_LABELS_ONLY === '1';
 const IMG = process.env.HUB_IMG ?? 'http://127.0.0.1:48261';
 const RS = process.env.HUB_RS ?? 'http://127.0.0.1:48262';
 type Lang = 'ar' | 'en';
@@ -58,7 +59,7 @@ async function openApp({ app, browser, screen }, lang: Lang, theme: Theme, navIt
 
 const PRODUCTS = { ar: 'إدارة المنتجات', en: 'Products' };
 
-test('capture the same request list before and after the alignment fix', { session: 'admin' }, async (ctx) => {
+if (!labelsOnly) test('capture the same request list before and after the alignment fix', { session: 'admin' }, async (ctx) => {
   const { app, browser, screen } = ctx;
   await browser.setViewport({ width: 1440, height: 900 });
   const title = 'صندوق دمشقي من خشب الجوز المطعّم بالصدف الطبيعي';
@@ -111,31 +112,37 @@ if (!before) test('capture approved hub prototypes and Admin windows', { session
   await dialog.getByRole('button', /زيادة عدد الملصقات/).last().tap();
   await shot(ctx, '02-batch-labels--ref');
   await openPrototype(ctx, IMG + route, 'ar', 'light', 'stores');
-  await shot(ctx, '01-catalog-priority--ref', source);
-  const ref = screen.getByRole('main');
-  const first = ref.getByRole('button', 'خيارات').first();
-  await menu(first, 'إضافة دفعة');
-  await shot(ctx, '03-existing-batch--ref');
-  await dismiss();
-  await ref.getByRole('button', 'إضافة منتج', { exact: true }).tap();
-  await expect(dialog).toBeVisible();
-  await shot(ctx, '04-new-product--ref', '[role="dialog"] form section:last-child');
-  await dismiss();
-  await menu(first, 'تعديل المنتج وصوره');
-  await shot(ctx, '05-gallery--ref');
+  if (labelsOnly) {
+    await shot(ctx, '07-dedup-catalog--ref', 'main table tbody tr');
+  } else {
+    await shot(ctx, '01-catalog-priority--ref', source);
+    const ref = screen.getByRole('main');
+    const first = ref.getByRole('button', 'خيارات').first();
+    await menu(first, 'إضافة دفعة');
+    await shot(ctx, '03-existing-batch--ref');
+    await dismiss();
+    await ref.getByRole('button', 'إضافة منتج', { exact: true }).tap();
+    await expect(dialog).toBeVisible();
+    await shot(ctx, '04-new-product--ref', '[role="dialog"] form section:last-child');
+    await dismiss();
+    await menu(first, 'تعديل المنتج وصوره');
+    await shot(ctx, '05-gallery--ref');
+  }
 
   const main = await openApp(ctx, 'ar', 'light', PRODUCTS);
   await expect(main.getByRole('button', /^أولوية /).first()).toBeVisible();
-  await shot(ctx, '01-catalog-priority--app', source);
+  if (!labelsOnly) await shot(ctx, '01-catalog-priority--app', source);
   const search = main.getByLabel('بحث عن منتج أو رمز QR...');
   for (const product of ['Mosaic Mirror', 'Wooden Box']) {
     await search.fill(product);
     await main.getByRole('button', 'تحديد ملصق QR للصنف ' + product).tap();
   }
   await search.fill('');
+  if (labelsOnly) await shot(ctx, '07-dedup-catalog--app', 'main table tbody tr');
   await main.getByRole('button', /مراجعة وطباعة/).tap();
   await expect(dialog.getByRole('listitem')).toHaveCount(2);
   await shot(ctx, '02-batch-labels--app');
+  if (labelsOnly) return;
   await dismiss();
   await main.getByRole('button', 'إلغاء تحديد الكل').tap();
   await search.fill('Mosaic Mirror');
