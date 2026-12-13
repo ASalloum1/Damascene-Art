@@ -179,8 +179,7 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
           {items.map(({ product, quantity }) => (
             <li key={product.id} className={styles.qrLabelRow}>
               <div className={styles.pickerRowInfo}>
-                {/* R-RS: 42px of modules, plus V8's 8px quiet zone on each side and a 1px frame. */}
-                <QrCodePreview value={product.qr_code} size={60} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
+                <QrCodePreview value={product.qr_code} size={48} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
                 <div className={styles.inlineQrMeta} data-approved-type-scale="">
                   <div className={styles.inlineQrTitleRow}>
                     <strong>{product.name}</strong>

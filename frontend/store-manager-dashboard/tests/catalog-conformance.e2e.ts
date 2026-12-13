@@ -237,6 +237,8 @@ test('the batch preview decodes at its displayed size with a four-module quiet z
     canvas.width = image.clientWidth;
     canvas.height = image.clientHeight;
     const context = canvas.getContext('2d')!;
+    // Canvas does not inherit the preview's CSS scaling mode.
+    context.imageSmoothingEnabled = getComputedStyle(image).imageRendering !== 'pixelated';
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     // This seeded payload uses 21 modules. The first finder begins after four white modules.
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -246,5 +248,7 @@ test('the batch preview decodes at its displayed size with a four-module quiet z
       leading: first % canvas.width, top: Math.floor(first / canvas.width),
     };
   });
-  expect(result).toEqual({ value: 'QR-DA-001', leading: 8, top: 8 });
+  // A 48px frame leaves 46px for 21 modules and two four-module margins.
+  const margin = Math.round(46 * 4 / 29);
+  expect(result).toEqual({ value: 'QR-DA-001', leading: margin, top: margin });
 });

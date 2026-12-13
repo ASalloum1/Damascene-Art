@@ -28,6 +28,8 @@
   border: 1px solid var(--color-cream-deep);
   background: var(--color-on-media);
 }
+/* Keep the real modules distinct inside the 48px R-RS batch frame. */
+.qrLabelRow .qrSvg { image-rendering: pixelated; }
 
 .inlineQrMeta {
   min-inline-size: 0;

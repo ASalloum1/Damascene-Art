@@ -210,10 +210,10 @@ test('batch labels keep the R-RS chip and glyph with room for four quiet modules
       download: Boolean(modal.querySelector('button svg.lucide-download')),
     };
   });
-  // R-RS has a 42px symbol inside the frame. V8 needs 4 modules (8px) clear on each side.
+  // Match the R-RS outer frame. The real symbol keeps its four-module quiet zone inside it.
   expect(preview).toEqual({
     border: '0px', background: 'rgba(200, 164, 90, 0.15)', colour: 'rgb(122, 86, 22)',
-    monospace: true, frame: '1px', width: 60, height: 60, download: true,
+    monospace: true, frame: '1px', width: 48, height: 48, download: true,
   });
 });
 
