@@ -19,6 +19,7 @@
 .detailActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-block-start: 20px; padding-block-start: 20px; border-block-start: 1px solid var(--color-cream-deep); }
 
 .disabledAction { display: grid; gap: var(--space-1); text-align: center; }
+.disabledAction > button:disabled { color: var(--color-text-primary); border-color: var(--color-cream-deep); }
 .disabledAction small { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 
 @media (max-width: 768px) {
