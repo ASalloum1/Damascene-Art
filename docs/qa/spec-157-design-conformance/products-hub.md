@@ -1,8 +1,8 @@
-# Staff products hub · #157 port plan
+# Staff products hub · #157 implementation and QA
 
 Phase 1, 2026-12-13. Source inventory at `4c919766` on `feat/157-products-hub-port`.
 The comparison baseline for integration is `origin/sandbox` (`a87bcdf0` when inspected).
-No integration, application changes or visual sign-off in this phase.
+Phase 2 covers units 1–9 and the isolated #163 alignment adjustment. Final QA and owner comparison are pending.
 
 ## Scope and approvals
 
@@ -11,8 +11,8 @@ B161-10 to these staff flows. B160-14 belongs to the separate customer gallery
 work. Preserve the completed POS, coupon, pairing and scanner paths from
 [the previous batch](160.md), including Q63–Q66. No changes to category
 management, the daily log, treasury, expenses, inventory or transfer screens,
-standalone scene pages or product naming policy. #163 is on hold pending the
-owner's decision. No work on its screens or behavior.
+standalone scene pages or product naming policy. The owner accepted #163 as built
+from R-RS (`0ec5f580`, `112af6e4`). Only its shared list card alignment changes.
 
 The [port rule](https://github.com/ASalloum1/Damascene-Art/issues/157#issuecomment-7446800294)
 and the December 13 decisions for [catalog and labels](https://github.com/ASalloum1/Damascene-Art/issues/160#issuecomment-7669442943)
@@ -92,7 +92,10 @@ Existing implementation commits are evidence of behavior, not separate design ap
 | Source priority | #66, #160 owner | In «ظهور منتجات المتاجر أونلاين» add a numbered badge and drag handle per configurable source in both roles. Focused arrow keys reorder. Persist the full ordered ID list, support non-adjacent moves, retain focus and recover from refusal. No arrow buttons. |
 | Contextual navigation | #243 `a890adf7`, #130 | Keep inventory-to-editor entry repeatable, clear stale linked IDs, close details before actions and carry the selected ID to refill or transfer where authorized. |
 | Real QR eligibility | #108, #129, ADR 0015 | Start with no seeded selections. Disable selection and printing without a code, including Admin single print from both menu and details. Keep selection across filters and views. |
-| Copy counts and repeated export | #108 `cfe2ca50`, `89a23356`, #160 tests | Retain the production 1,000-copy capacity above the prototype stepper's 200. See questions 1–2 for conflicting defaults and dismissal. |
+| Inventory details label action | R-RS, #157 runner decision, 2026-12-13 | `AdminProductDetails.jsx` opens the same single dialog from catalog and warehouse details. Disable without a real code. No inventory or transfer file changed. |
+| Copy defaults and capacity | #59, #108, R-IMG and R-RS, owner decision 1 | Single starts at the displayed stock with fallback 2 for unknown or zero stock. Batch starts at 2 per selected product. Both keep the 1,000-copy maximum. |
+| PDF dismissal | R-IMG and R-RS, owner decision 2 | Close on successful download. Printing and failed exports leave the dialog open. Preserve the batch queue outside the dialog. |
+| Equal-height request cards | #163 owner decision, 2026-12-13 | `ProductRequestQueue.module.css` stretches each grid row, stacks cards vertically and pushes the price and review action to the bottom. Also applies to «طلباتي». Compare a long store name and two-line title side by side before (`44252af6`) and after (`952c5284`). |
 | Store dialog heading | #160 `db17b968` | Keep title at reading start and close at end in both languages without changing the shared camera dialog. |
 | Mirroring and dark QR contrast | #160 `9f79ee79`, `2c539b3d`, `e0bcce85` | One DOM order follows direction for metadata, steppers, A4 then thermal, print then download. Gold dark-theme code chip. |
 | Scannable labels | #85, #108, #160 V8 | Replace the prototype hash matrix with real Q-level encoding, 4-module quiet zone and high-resolution black-on-white output. Preserve physical sheet dimensions. |
@@ -119,18 +122,18 @@ Existing implementation commits are evidence of behavior, not separate design ap
 
 ## Concept audit before implementation
 
-These are source findings. No fixes or comparison verdicts yet.
+These findings describe the starting point at `4c919766`. The implementation table below maps each change. Rendered comparisons are still pending.
 
 | Reference | Gap to check and close |
 | --- | --- |
-| R-IMG catalog and details | The shared catalog identifies #86 as its base. The grid maps only `pageRows` without grid paging and lacks the selected-card outline. R-IMG maps all filtered cards. Restore the selected state after a real interaction, keep gold QR selection separate and preserve filters on return. Store «نقل بضاعة» currently switches tab without the product ID. Coordinate that handoff with #162. |
+| R-IMG catalog and details | The shared catalog identifies #86 as its base. The grid maps only `pageRows` without grid paging and lacks the selected-card outline. R-IMG maps all filtered cards. Restore the selected state after a real interaction, keep gold QR selection separate and preserve filters on return. Store «نقل بضاعة» currently switches tab without the product ID. The #162 branch owns that handoff (`9d4aeb13`, `20202e03`). It remains unchanged here. |
 | R-IMG single and R-RS batch | Separate app implementations reset counts on open. The live batch stepper cannot decrement the last copy to remove a row. Port R-RS removal through zero, retained queue and empty state with disabled print/download. Check actual row order, preview, total, format and dismissal in each role. |
 | R-QR sheet | The apps use React PDF instead of the prototype canvas. Move the reference layout calculations into the real render path. Check 21/22 labels, mirrored columns, two-line name, category, brand, navy price pill, quiet zone, cut guides and thermal 50×30 mm. Keep actual QR, embedded fonts and vector output. |
 | R-IMG intake and R-QR toggle | Admin currently pairs name with price ahead of details. Both apps show a sample on new products and a separate batch QR block. Restore gallery → scene → name → specifications → price → quantity and location → new-card toggle. Batch uses the reference summary (120 px image on desktop) and field pair with the owner exceptions above. |
 | R-IMG edit | Replace the generic edit label and mixed intake layout with «طلب تعديل» or «تعديل المنتج وصوره» across menu, details, title and related guidance. Preserve the Store selected-product information and Admin metadata. Keep draft and direct saves separate. |
 | R-IMG gallery A and scene | Reuse the pinned card, upload-last grid, source picker, full previews and lightbox. Verify 1–5 active JPEG/PNG/WebP images up to 5 MB each, keyboard and drag ordering, phone move controls, primary independent of order, promotion on delete, last-photo guard, source removal, scene inserted once, save and reopen. Keep the picker in the form, without prototype sandbox tools. |
 
-## Atomic implementation order after go
+## Atomic implementation order
 
 1. Port the R-IMG catalog header, controls, table and grid into the staff routes. Wire role data, paging and filters.
 2. Port details and the read-only viewer. Restore role balances, visibility, navigation, Admin status and delete protections.
@@ -144,21 +147,40 @@ These are source findings. No fixes or comparison verdicts yet.
 10. Record the final evidence and remaining gaps separately when authorized.
 
 For each UI unit, trace copied blocks to the pinned file and selector, retain only
-the chosen variant and add focused assertions with the change. Keep independent
+the chosen variant and update assertions in authorized final QA. Keep independent
 reads parallel, modal-only dependencies lazy and interaction writes in handlers.
 During implementation run lint and build only. No integration or final QA until directed.
+
+## Phase 2 concept audit against pinned source
+
+| Unit and commit | Source port and production integration | Remaining verification |
+| --- | --- | --- |
+| #163 · `952c5284` | Only the four shared queue selectors changed. No request review, photo or fulfilment logic changed. | One before/after pair using the same two cards and viewport. |
+| 1 · `5fe5f929`, `a494783f` | R-IMG Hub header actions, photo/name cells and grid in `CatalogControls` and `ProductCatalog`. Reuse the ported Hub, filters, table and styles. Grid uses the complete filtered set. Menu and detail actions remember the card. Retry first load without discarding cached rows. | More than one table page, switch views, filter, reopen, zero balances, phone and cached failure. |
+| 2 · `61c64beb` | R-IMG detail photo, thumbnail buttons, chips and publication section in `ProductGalleryViewer` and `ProductDetailsDialog`. Preserve the two role hosts, permissions, fallback primary, site pills and Admin status/delete menu. | Gallery navigation, modal focus, language, disabled and hidden states. |
+| 3 · `f9de1c6d`, `a494783f` | The #66 addition uses `SalesSourceOrder` in the Hub switch group. Handle-only drag and arrow keys use the same insertion operation in each API adapter. | Drag between nonadjacent positions, focus, RTL, persistence and rejection. |
+| 4 · `e76be280`, `96baac13` | R-IMG selection and preview, R-RS queue helpers, picker rows and empty state in `useLabelQueue.js`, `ProductQrLabels.jsx` and matching CSS. App adapters supply real QR, PDF, modal and toast implementations. Admin details host owns the single overlay. | Menu and inventory entry, count boundaries, decrement through zero, empty queue, successful download, failed export, print and reopen. |
+| 5 · `dd9dd16a` | `qrLabelSheet.jsx` takes R-QR page slicing, scale, cell geometry and mirrored positions into both PDF documents. Use exact page dimensions, two-line titles, fixed print colors, bundled fonts, real QR and Q62 guides. | Decode both outputs, check 21/22 labels, English and Arabic, offline fonts and physical sizes. |
+| 6 · `a367d02f`, `b06aa6bc` | `ProductIntakeDialog` and `ProductForm.module.css` take R-IMG fields, summary and footer, plus R-QR's toggle. Each app keeps its gallery and submission adapters. The QR sample is gone. Batches show real codes within the 120 px photo summary. | Toggle payload, disabled codes, all destinations, draft photos and validation. |
+| 7 · `32153245` | R-IMG edit title, footer and form in `ProductEditDialog`. Keep Admin metadata, Store summary, immediate direct photo saves and separate branch proposal fingerprint. Ignore aborted proposal loads and offer retry. | Edit, cancel, save, reopen, proposal isolation, retry and prior inventory entry points. |
+| 8 · `37df06af` | R-IMG Variant A grid and lightbox in `ProductGalleryGrid` and `ImageLightbox`. Retain existing tokenized card CSS, permanent deletion confirmation, active count, mobile moves and draft ordering. `ProductGalleryEditor` adds load recovery. | Drag, keyboard, phone, focus return, maximum files, promotion, last-photo refusal and failed saves. |
+| 9 · `c491d38b` | R-IMG comparison and source states in `MarketingSceneSection`. `useSceneDraft` tracks the actual generation source. Removing it clears the draft preview. A published or pending scene keeps its retry or re-add path. | Source changes, removal while generating, full gallery, adding once, pending publication and re-add via test stand-ins. |
+
+`af23ee86` binds injected JSX components inside the shared functions so the app lint configuration can check these files directly. The code at `96baac13` passed both apps' `npm run lint` and `npm run build` and direct ESLint on changed shared modules. Existing warnings remain for Admin Toast fast refresh, the two standalone MarketingScenePage effect cleanups and large Vite chunks. No backend changes. No E2E, screenshots, live model calls or paid generations in phase 2.
 
 ## Evidence and remaining work
 
 - Phase 1 setup passed. Composer install, npm ci in all three apps and Store ZXing verification completed. npm reported 11, 13 and 12 vulnerabilities in customer, Admin and Store respectively, including one critical in each. Dependencies were left at locked versions.
 - Each archived prototype installed and served its catalog entry and Hub module with HTTP 200 on loopback (R-IMG 41953, R-RS 36519, R-QR 37597). Each Vite process exited. Each historical install reported 12 vulnerabilities including one critical. This checks startup only. No browser comparisons or app tests ran. No E2E cache use, live model calls or paid generations.
-- Final QA only on runner instruction. Exercise both `catalog-conformance` suites, Admin `product-card-actions` and `qr-labels-offline`, Store `products`, `online-sources` and `add-window-scenes`, both apps' `product-gallery`, `gallery-window-states` and `real-size-uploads`. Replace assertions for the retired sample and arrow buttons with checks for absence, payload, keyboard/drag order and persistence. Record deliberate red evidence for each changed check. Use runtime maximum-size inputs.
+- Final QA only on runner instruction. Exercise both `catalog-conformance` suites, Admin `product-card-actions` and `qr-labels-offline`, Store `products`, `online-sources` and `add-window-scenes`, both apps' `product-gallery`, `gallery-window-states` and `real-size-uploads`. Update assertions for label defaults, successful download dismissal, edit titles, the retired sample and arrow buttons with checks for absence, payload, keyboard/drag order and persistence. Record deliberate red evidence for each changed check. Use runtime maximum-size inputs.
 - Run full Admin without live-model and Store's isolated `npm run test:e2e:ci` with no live cases. Use the shared slot wrapper with a 45-minute timeout from each app, fresh database paths under the dedicated products-hub cache, no retries and preserved replay cache. Run the digit guard and ZXing verification, plus PHPUnit if backend changes. Record attempts, cache and model counts.
-- Adapt the [#160 capture workflow](160/README.md) for six proposed reference-left pairs. Prioritize Admin catalog with priority controls, branch details, Admin batch intake, branch new product, online direct edit/gallery on a 390×844 English dark phone and R-RS batch labels. Default to Arabic light at 1440×900. Record the exact served commit, commands, ports, seeded roles and routes for owner review without publishing passwords.
+- Adapt the [#160 capture workflow](160/README.md) for six proposed reference-left pairs. Prioritize Admin catalog with priority controls, branch details, Admin batch intake, branch new product, online direct edit/gallery on a 390×844 English dark phone and R-RS batch labels. Also capture the #163 before/after pair using the revisions in the decisions table. Default to Arabic light at 1440×900. Record the exact served commit, commands, ports, seeded roles and routes for owner review without publishing passwords.
 - **Unverified** across all roles and states, Arabic and English, light and dark, desktop and phone, including actual PDF output, physical printing and real scene generation. No acceptance row closed. Later list every uncaptured cell and each deviation alongside the owner's verdict.
 - **#179** retains long site-name wrapping, English casing and Arabic plural polish. **#243** protections are listed above. No new prototype handoff identified.
 
-## Open owner questions
+## Owner decisions, 2026-12-13
 
-1. Should label dialogs start at the current one copy per product or use the prototype defaults (single uses stock, falling back to 2, batch starts at 2)? See R-IMG Hub line 394 and R-RS Hub line 329 against [Admin](../../../frontend/Admin-panel/tests/catalog-conformance.e2e.ts#L66-L69) and [Store](../../../frontend/store-manager-dashboard/tests/products.e2e.ts#L265-L270). The current 1,000-copy capacity can remain in either case.
-2. Should a successful PDF download keep the window open for repeated exports as the current tests require, or close it as both approved dialogs do? The [Store test](../../../frontend/store-manager-dashboard/tests/products.e2e.ts#L341-L372) switches sizes and prints again from the same window.
+1. **Decided.** Use R-IMG stock for single printing. The prototype's `physical(card) || 2` uses the selected store's balance when filtered, otherwise the role total. Unknown and zero stock both start at 2. Start R-RS batch items at 2. Limit each to 1,000. Decrementing a batch entry to zero removes it.
+2. **Decided.** Both successful PDF downloads close their window. A failed export stays open. Reopen for a different format.
+
+No open design questions. The #157 runner reserved test updates, red-first demonstrations, captures and serve instructions for unit 10.
