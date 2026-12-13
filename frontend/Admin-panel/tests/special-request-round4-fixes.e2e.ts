@@ -513,3 +513,22 @@ for (const width of [1866, 1440]) {
     expect(boxes[0].labelTop).toBeLessThanOrEqual(12);
   });
 }
+
+// The board's type filter (owner, 13 Dec 2026): round 3's segmented look again, where it is
+// now, beside the search field, and exactly as tall as it.
+for (const width of [1866, 1440]) {
+  test(`the type filter is as tall as the search field beside it, at ${width}`, { session: 'admin' }, async ({ app, browser, screen }) => {
+    if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+    await openIn('ar', { app, browser }, '/special-requests', width);
+    const types = screen.getByRole('main').getByRole('group', 'نوع الطلب');
+    await expect(types.getByRole('button', /^كل الطلبات/)).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+    const boxes = await browser.evaluate(() => {
+      const filter = document.querySelector('[role="group"][aria-label="نوع الطلب"]').getBoundingClientRect();
+      const search = document.querySelector('input[type="search"][aria-label="بحث في الطلبات"]').getBoundingClientRect();
+      return { filter: filter.height, search: search.height, filterMiddle: filter.top + filter.height / 2, searchMiddle: search.top + search.height / 2 };
+    });
+    expect(Math.abs(boxes.filter - boxes.search), `filter ${boxes.filter} px, search ${boxes.search} px`).toBeLessThanOrEqual(1);
+    // Side by side, on one line.
+    expect(Math.abs(boxes.filterMiddle - boxes.searchMiddle)).toBeLessThanOrEqual(1);
+  });
+}

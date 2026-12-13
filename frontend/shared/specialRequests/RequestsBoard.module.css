@@ -3,7 +3,8 @@
 .wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
 /* Search and the type chips share one row. */
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* The search field and the type filter share one height (owner, 13 Dec 2026). */
+.toolbar { --toolbar-control: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
 .searchField {
   position: relative;
@@ -18,7 +19,7 @@
 
 .searchField input {
   inline-size: 100%;
-  block-size: 40px;
+  block-size: var(--toolbar-control);
   padding-block: 0;
   padding-inline: 36px 12px;
   border: 1px solid var(--rq-border);
@@ -31,27 +32,37 @@
 
 .searchField input:focus-visible { outline: 2px solid var(--rq-focus); outline-offset: 1px; }
 
-.typeChips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+/* The type filter: round 3's segmented control (owner, 13 Dec 2026), beside the search and as
+   tall as it, so its buttons take what the frame leaves. */
+.typeSwitch {
+  display: inline-flex;
+  box-sizing: border-box;
+  block-size: var(--toolbar-control);
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--rq-border);
+  border-radius: 12px;
+  background: var(--rq-surface);
+}
 
-.typeChips button {
+.typeSwitch button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-block-size: 34px;
-  padding: 4px 12px;
-  border: 1px solid var(--rq-border);
-  border-radius: 999px;
-  background: var(--rq-surface);
-  color: var(--rq-text);
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--rq-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.typeChips button:hover:not([aria-pressed='true']) { border-color: var(--rq-gold); }
-.typeChips button[aria-pressed='true'] { border-color: var(--rq-navy); background: var(--rq-navy); color: var(--rq-on-navy); }
+.typeSwitch button:hover:not([aria-pressed='true']) { background: var(--rq-subtle); color: var(--rq-text); }
+.typeSwitch button[aria-pressed='true'] { background: var(--rq-navy); color: var(--rq-on-navy); }
 
 .count {
   min-inline-size: 20px;
@@ -66,7 +77,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.typeChips button[aria-pressed='true'] .count,
+.typeSwitch button[aria-pressed='true'] .count,
 .phoneLanes button[aria-selected='true'] .count { background: rgba(255, 255, 255, 0.16); color: inherit; }
 
 .statePanel {
@@ -380,6 +391,8 @@
 
 @media (max-width: 760px) {
   .searchField { flex-basis: 100%; max-inline-size: none; }
+  .typeSwitch { display: grid; flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .typeSwitch button { justify-content: center; padding-inline: 6px; font-size: 13px; }
 
   .phoneLanes {
     display: grid;

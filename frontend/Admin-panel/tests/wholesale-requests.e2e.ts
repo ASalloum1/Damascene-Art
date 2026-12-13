@@ -116,7 +116,7 @@ test('the board\'s type chips show the wholesale requests alone, then the custom
   await expect(customCard).toBeVisible();
   await expect(wholesaleCard).toHaveCount(0);
 
-  await types.getByRole('button', /^الكل/).tap();
+  await types.getByRole('button', /^كل الطلبات/).tap();
   await expect(wholesaleCard).toBeVisible();
   await expect(customCard).toBeVisible();
 });

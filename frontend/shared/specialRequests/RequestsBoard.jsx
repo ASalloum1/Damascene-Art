@@ -130,9 +130,9 @@ export default function RequestsBoard({
             aria-label={t('بحث في الطلبات', 'Search requests')}
           />
         </label>
-        <div className={s.typeChips} role="group" aria-label={t('نوع الطلب', 'Request type')}>
+        <div className={s.typeSwitch} role="group" aria-label={t('نوع الطلب', 'Request type')}>
           {[
-            ['all', t('الكل', 'All'), counts.all],
+            ['all', t('كل الطلبات', 'All requests'), counts.all],
             ['custom', t('المخصصة', 'Custom'), counts.custom],
             ['wholesale', t('الجملة', 'Wholesale'), counts.wholesale],
           ].map(([key, label, count]) => (
