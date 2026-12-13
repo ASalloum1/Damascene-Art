@@ -56,25 +56,19 @@
   gap: var(--space-4);
 }
 
-.pageHeading h1 {
+.pageHeading h2 {
   margin: 0;
   color: var(--color-navy);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
 }
 
-.pageHeading p,
 .sectionHeading p {
   margin-block-start: var(--space-1);
   color: var(--color-text-secondary);
 }
 
-.pageHeadingActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+.pageHeading { flex-wrap: wrap; }
 
 .storeBadge {
   display: inline-flex;
@@ -198,7 +192,6 @@
 }
 
 .productInfo,
-.cartLineInfo,
 .reviewProduct {
   display: flex;
   flex-direction: column;
@@ -703,12 +696,24 @@
   .mobileCart summary { cursor: pointer; color: var(--color-navy); font-weight: var(--font-weight-semibold); }
   .productRow { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
-.phonePairingControl {
-  display: flex;
-}
 
-@media (max-width: 760px) {
-  .phonePairingControl {
-    display: none;
-  }
+.cartLineInfo { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.cartLineInfo .productPhoto { flex: none; }
+.cartLineDetails { min-width: 0; }
+.cartLineDetails p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.qrCodeText {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  letter-spacing: 0.03em;
+  margin-inline-start: 6px;
 }

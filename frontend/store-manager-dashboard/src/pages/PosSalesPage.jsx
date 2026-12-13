@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
-import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, Search, Smartphone, Store, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Store, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
@@ -13,6 +13,7 @@ import { formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
+import hub from '../../../shared/ProductsHubChrome.module.css';
 import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
 
@@ -586,7 +587,16 @@ export default function PosSalesPage({ onNavigate }) {
   const cartList = <ul className={styles.cartLines} aria-label={english ? 'Products in invoice' : 'المنتجات المضافة للفاتورة'}>
     {cart.map((line) => (
       <li className={`${styles.cartLine} ${highlightedId === line.product.id ? styles.lineHighlighted : ''}`} key={line.product.id}>
-        <div className={styles.cartLineInfo}><strong>{line.product.name}</strong><span>{line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : `${displayCurrency(line.product.price)} ${english ? 'each' : 'للوحدة'}`}</span></div>
+        <div className={styles.cartLineInfo}>
+          <ProductPhoto product={line.product} />
+          <div className={styles.cartLineDetails}>
+            <strong>{line.product.name}</strong>
+            <p>
+              {line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : <>{displayNumber(line.quantity)} × {displayCurrency(line.product.price)}</>}
+              {line.product.qr_code ? <small className={styles.qrCodeText} dir="ltr">{line.product.qr_code}</small> : null}
+            </p>
+          </div>
+        </div>
         <div className={styles.cartLineActions}>
           <QuantityControl line={line} english={english} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
           <strong>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
@@ -598,22 +608,32 @@ export default function PosSalesPage({ onNavigate }) {
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      <header className={styles.pageHeading}>
-        <div>
-          <h1>{english ? 'In-store sale' : 'البيع الحضوري'}</h1>
-          <p>{english ? 'Add branch products, review prices, then confirm the invoice.' : 'اجمع منتجات الفرع، راجع السعر، ثم ثبّت الفاتورة.'}</p>
-        </div>
-        <div className={styles.pageHeadingActions}>
-          {onNavigate ? (
-            <Button variant="outline" onClick={() => onNavigate('returns')}>الإرجاعات والتالف</Button>
-          ) : null}
-          <div className={styles.phonePairingControl}><PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} /></div>
+      <div className={hub.chrome} data-approved-theme="">
+        <header className={hub.pageHeader}>
+          <div className={hub.headerTitleBlock}>
+            <div className={hub.headerIcon}><ScanLine size={32} aria-hidden="true" /></div>
+            <div>
+              <h1 className={hub.pageTitle}>{english ? 'In-Store Sale (POS)' : 'البيع الحضوري'}</h1>
+              <p className={hub.pageSubtitle}>{english ? 'In-store cash sale, physical QR scanner & mobile camera' : 'تسجيل البيع الحضوري ومسح QR وإصدار الفاتورة'}</p>
+            </div>
+          </div>
+          <div className={hub.headerActions}>
+            <Button variant="outline" icon={english ? ArrowLeft : ArrowRight} onClick={() => onNavigate('products')}>
+              {english ? 'Back to Products' : 'رجوع للمنتجات'}
+            </Button>
+          </div>
+        </header>
+      </div>
+      <div className={styles.pageHeading}>
+        <h2>{english ? 'In-Store Sale' : 'البيع الحضوري'}</h2>
+        <div className={pairStyles.headerMetaGroup}>
+          <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
           <div className={styles.storeBadge}>
             <Store size={17} aria-hidden="true" />
             <span>{storeName}</span>
           </div>
         </div>
-      </header>
+      </div>
 
       {phoneToast ? (
         <div className={`${pairStyles.phoneScanToast} ${phoneToast.kind === 'warn' ? pairStyles.phoneScanToastWarn : ''}`} role="status">
@@ -642,7 +662,7 @@ export default function PosSalesPage({ onNavigate }) {
           <section className={styles.catalogPanel} aria-labelledby="pos-catalog-title">
             <div className={styles.sectionHeading}>
               <div>
-                <h2 id="pos-catalog-title">{english ? 'Branch products' : 'منتجات الفرع'}</h2>
+                <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>
                 <p>{english ? 'Search by product name, then add the available quantity.' : 'ابحث باسم الصنف، واختر الكمية المتاحة.'}</p>
               </div>
               <span className={styles.countLabel}>{english ? `${displayNumber(products.length)} products` : `${displayNumber(products.length)} صنف`}</span>
@@ -678,7 +698,11 @@ export default function PosSalesPage({ onNavigate }) {
                     <ProductPhoto product={product} />
                     <div className={styles.productInfo}>
                       <strong>{product.name}</strong>
-                      <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
+                      <span>
+                        {product.category ? <>{product.category} · </> : null}
+                        <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
+                        {product.qr_code ? <> · <code dir="ltr">{product.qr_code}</code></> : null}
+                      </span>
                     </div>
                     <strong className={styles.productPrice}>{displayCurrency(product.price)}</strong>
                     <Button
@@ -708,7 +732,7 @@ export default function PosSalesPage({ onNavigate }) {
             </section>
             <div className={styles.sectionHeading}>
               <div>
-                <h2 id="pos-ticket-title">{english ? 'Current invoice' : 'الفاتورة الحالية'}</h2>
+                <h2 id="pos-ticket-title">{english ? 'Current Invoice' : 'الفاتورة الحالية'}</h2>
                 <p>{english ? `${displayNumber(itemCount)} items` : `${displayNumber(itemCount)} قطعة`}</p>
               </div>
               {showCameraButton ? <Button size="sm" variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
@@ -742,6 +766,10 @@ export default function PosSalesPage({ onNavigate }) {
           </section>
         </div>
       )}
+
+      <div>
+        <Button variant="outline" onClick={() => onNavigate('returns')}>{english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}</Button>
+      </div>
 
       <ReviewDialog
         isOpen={reviewOpen}

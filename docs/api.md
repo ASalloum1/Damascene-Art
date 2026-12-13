@@ -3334,6 +3334,9 @@ Success `200`:
       {
         "id": 5,
         "name": "Mosaic Mirror",
+        "category": "Handmade Decor",
+        "qr_enabled": true,
+        "qr_code": "QR-DA-005",
         "image": "mosaic-mirror.jpg",
         "price": 120,
         "available_quantity": 3
