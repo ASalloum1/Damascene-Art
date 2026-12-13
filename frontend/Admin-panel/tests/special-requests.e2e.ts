@@ -90,7 +90,9 @@ test('an admin opens a new custom order from its notification and sees every fie
 
   const details = main.getByRole('region', 'تفاصيل الطلب');
   await expect(details.getByText('450 $')).toBeVisible();
-  await expect(details.getByRole('link', CUSTOMER_PHONE)).toHaveAttribute('href', `tel:${CUSTOMER_PHONE}`);
+  // The account phone shows once, in the contact block (owner, round 5).
+  await expect(details.getByRole('link', CUSTOMER_PHONE)).toHaveCount(0);
+  await expect(main.getByRole('region', 'التواصل مع الزبون').getByRole('link', CUSTOMER_PHONE)).toHaveAttribute('href', `tel:${CUSTOMER_PHONE}`);
 
   const photoAlt = `صورة مرجعية أرفقها ${CUSTOMER_NAME}`;
   await expect(main.getByRole('region', 'الصورة المرجعية').getByRole('img', photoAlt)).toBeVisible({ timeout: 15_000 });
