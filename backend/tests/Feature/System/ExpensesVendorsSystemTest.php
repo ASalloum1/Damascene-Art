@@ -21,7 +21,7 @@ class ExpensesVendorsSystemTest extends TestCase
             'request_key' => (string) Str::uuid(),
             'vendor_name' => 'ورشة الياسمين',
             'total_amount' => 1_000_000,
-            'received_note' => 'استلمت ٢٠ صندوقاً من أصل ٤٠',
+            'received_note' => 'استلمت 20 صندوقاً من أصل 40',
         ])
             ->assertCreated()
             ->assertJsonPath('data.invoice.vendor.name', 'ورشة الياسمين')

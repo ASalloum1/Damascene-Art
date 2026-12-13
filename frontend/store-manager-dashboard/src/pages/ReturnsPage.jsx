@@ -6,7 +6,7 @@ import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import styles from './ReturnsPage.module.css';
 
 const DECISIONS = [
@@ -69,12 +69,12 @@ function ReturnInvoice({ visit, items, dirty = false, savingKey, actualPaid, onA
   return (
     <div className={styles.invoice}>
       <div>
-        <h3>تفاصيل الفاتورة · {toArabicNum(items.length)} وحدات مفحوصة</h3>
+        <h3>تفاصيل الفاتورة · {toLatinNum(items.length)} وحدات مفحوصة</h3>
         <table className={styles.invoiceLines} aria-label="بنود فاتورة الإرجاع">
           <thead><tr><th scope="col">القطعة وقرار الفحص</th><th scope="col">قيمة الاسترداد</th></tr></thead>
           <tbody>{items.map((item) => (
             <tr key={unitKey(item.product_cart_id, item.unit_ordinal)}>
-              <td>{item.name}، القطعة {toArabicNum(item.unit_ordinal)}<br /><small>{decisionLabel(item.decision)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</small></td>
+              <td>{item.name}، القطعة {toLatinNum(item.unit_ordinal)}<br /><small>{decisionLabel(item.decision)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</small></td>
               <td>{formatCurrency(item.refundable_amount ?? 0)}</td>
             </tr>
           ))}</tbody>
@@ -448,7 +448,7 @@ export default function ReturnsPage() {
           <div className={styles.requestBanner}>
             <strong>طلب إرجاع مرتبط</strong>
             <span>المرجع <bdi>{order.return_request.reference_code}</bdi></span>
-            <span>{toArabicNum(order.return_request.items.length)} قطع محددة من الزبون</span>
+            <span>{toLatinNum(order.return_request.items.length)} قطع محددة من الزبون</span>
           </div>
         ) : null}
 
@@ -474,7 +474,7 @@ export default function ReturnsPage() {
                       {line.snapshot.image ? <img src={line.snapshot.image} alt={line.snapshot.name ?? ''} /> : <div className={styles.imageFallback} aria-hidden="true"><PackageCheck size={22} /></div>}
                       <div className={styles.unitIdentity}>
                         <h3>{line.snapshot.name || 'قطعة من الطلب'}</h3>
-                        <p>القطعة {toArabicNum(unit.unit_ordinal)} · من لقطة الشراء المحفوظة</p>
+                        <p>القطعة {toLatinNum(unit.unit_ordinal)} · من لقطة الشراء المحفوظة</p>
                         <p>سعر الشراء {formatCurrency(unit.gross_unit_amount)} · قيمة الاسترداد {formatCurrency(unit.refundable_amount)}</p>
                         {requestItem ? <small>سبب الزبون: {REQUEST_REASONS[requestItem.reason] ?? requestItem.reason} · {requestItem.status === 'promised' ? 'موعد إحضار لاحق' : 'طلب اختياري'}</small> : null}
                         {unit.open_promise_item_id ? <small className={styles.promiseNote}>هذه قطعة موعودة. اربط الفحص الحالي بالوعد المفتوح.</small> : null}
@@ -538,16 +538,16 @@ export default function ReturnsPage() {
             </div>
             <aside id="return-summary" className={styles.summary} aria-labelledby="return-summary-heading">
               <h3 id="return-summary-heading">ملخّص الاستلام</h3>
-              <div className={styles.summaryCount}><span>القطع المحددة</span><strong>{toArabicNum(selectedItems.length)}</strong></div>
+              <div className={styles.summaryCount}><span>القطع المحددة</span><strong>{toLatinNum(selectedItems.length)}</strong></div>
               {selectedItems.length ? <ul>{selectedItems.map((item) => {
                 const line = orderItemsByKey.linesByProductCartId.get(item.product_cart_id);
-                return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}><strong>{line?.snapshot.name}، القطعة {toArabicNum(item.unit_ordinal)}</strong><span>{item.decision === 'accepted' ? 'اختر حالة القطعة' : decisionLabel(item.decision) || 'اختر قرار الفحص'}</span></li>;
+                return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}><strong>{line?.snapshot.name}، القطعة {toLatinNum(item.unit_ordinal)}</strong><span>{item.decision === 'accepted' ? 'اختر حالة القطعة' : decisionLabel(item.decision) || 'اختر قرار الفحص'}</span></li>;
               })}</ul> : <p>اختر قطعة أو أكثر من الطلب للفحص.</p>}
               {!currentVisit ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== '' || !selectedItems.length || selectedItems.some((item) => !DECISIONS.some(([decision]) => decision === item.decision))} onClick={saveDraft}>حفظ مسودة الفحص</Button> : null}
               <small>لا تتغير الأرصدة حتى تأكيد الاستلام والصرف.</small>
             </aside>
             </div>
-            {!currentVisit && selectedItems.length ? <nav className={styles.mobileReview} aria-label="مراجعة الاختيارات"><span>{toArabicNum(selectedItems.length)} قطع مختارة</span><a href="#return-summary">مراجعة الاختيارات</a></nav> : null}
+            {!currentVisit && selectedItems.length ? <nav className={styles.mobileReview} aria-label="مراجعة الاختيارات"><span>{toLatinNum(selectedItems.length)} قطع مختارة</span><a href="#return-summary">مراجعة الاختيارات</a></nav> : null}
 
             {!currentVisit || currentVisit.status !== 'confirmed' ? (
               <div className={styles.returnActions}>
@@ -572,10 +572,10 @@ export default function ReturnsPage() {
 
       {drafts.length ? (
         <section className={styles.drafts} aria-labelledby="drafts-heading">
-          <div className={styles.sectionTitle}><div><h2 id="drafts-heading">مسودات بانتظار التأكيد</h2><p>يمكن استكمال الفاتورة هنا بعد حفظ المسودة.</p></div><span>{toArabicNum(drafts.length)}</span></div>
+          <div className={styles.sectionTitle}><div><h2 id="drafts-heading">مسودات بانتظار التأكيد</h2><p>يمكن استكمال الفاتورة هنا بعد حفظ المسودة.</p></div><span>{toLatinNum(drafts.length)}</span></div>
           {drafts.map((draft) => (
             <article className={styles.draftRow} key={draft.id}>
-              <div><strong>{draft.order_number}</strong><span>{toArabicNum(draft.items.length)} وحدات · {formatDate(draft.created_at)}</span></div>
+              <div><strong>{draft.order_number}</strong><span>{toLatinNum(draft.items.length)} وحدات · {formatDate(draft.created_at)}</span></div>
               <div className={styles.draftActions}>
                 <Button size="sm" variant="outline" disabled={savingKey !== ''} onClick={() => { setOrder(null); setCurrentVisit(draft); setActualPaid(''); }}>فتح الفاتورة</Button>
                 <Button size="sm" variant="ghost" icon={Trash2} disabled={savingKey !== ''} onClick={() => setDraftToDelete(draft)}>حذف المسودة</Button>

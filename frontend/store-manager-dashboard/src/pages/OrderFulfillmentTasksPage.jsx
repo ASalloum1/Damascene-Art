@@ -6,7 +6,7 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { toArabicNum } from '../utils/formatters.js';
+import { toLatinNum } from '../utils/formatters.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import { ensureStaffEcho } from '../utils/staffEcho.js';
 import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
@@ -131,7 +131,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
               </div>
 
               <dl className={styles.facts}>
-                <div><dt>الكمية المطلوبة</dt><dd>{toArabicNum(task.quantity)} قطعة</dd></div>
+                <div><dt>الكمية المطلوبة</dt><dd>{toLatinNum(task.quantity)} قطعة</dd></div>
                 <div><dt>المصدر</dt><dd>{task.source_name}</dd></div>
                 <div><dt>وجهة التسليم</dt><dd>{task.destination.name}</dd></div>
               </dl>

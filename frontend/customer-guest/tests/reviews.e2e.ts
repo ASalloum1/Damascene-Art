@@ -13,7 +13,7 @@ import type { Screen } from 'e2e';
 //   data, under a store reply written before it was hidden, and her Ceramic Vase
 //   is not reviewed yet; Sami has not rated the store
 //   for his delivered order, so the store rating prompt asks him.
-const MIRROR = { name: 'Mosaic Mirror', page: 'الصفحة ٢' };
+const MIRROR = { name: 'Mosaic Mirror', page: 'الصفحة 2' };
 const RAMA_REVIEW = 'المرآة أجمل من الصور، والتغليف محكم ووصلت سليمة.';
 const RAMA_REPLY = 'سعدنا بأن المرآة وصلتك سليمة، شكراً لثقتك بنا.';
 const RAMA_STORE_RATING = 'Excellent quality and packaging.';
@@ -101,7 +101,7 @@ test('a product page lists its published reviews, and its header and summary sho
   // The header and the summary read the same load: one review, average 5.0.
   await expect(main.getByRole('link', 'تقييم واحد')).toBeVisible();
   await expect(reviews.getByText('تقييم واحد', { exact: true })).toBeVisible();
-  await expect(main.getByText('٥٫٠', { exact: true })).toHaveCount(2);
+  await expect(main.getByText('5.0', { exact: true })).toHaveCount(2);
   await expect(main.getByText('(48)', { exact: true })).toHaveCount(0);
   await expect(reviews.getByText('التقييمات من زبائن استلموا طلباتهم فقط، ونراجع كل تقييم وننشر الإيجابي والسلبي على السواء')).toBeVisible();
 
@@ -111,7 +111,7 @@ test('a product page lists its published reviews, and its header and summary sho
   await expect(ramaReview.getByText(RAMA_REPLY)).toBeVisible();
 
   // A star count with no reviews offers nothing to filter by.
-  await expect(reviews.getByRole('button', 'نجمة واحدة: ٠')).toBeDisabled();
+  await expect(reviews.getByRole('button', 'نجمة واحدة: 0')).toBeDisabled();
 });
 
 test('the distribution asks the server for one star count, past the reviews the page lists', async ({ app, browser, screen }) => {
@@ -144,12 +144,12 @@ test('the distribution asks the server for one star count, past the reviews the 
   await expect(reviews.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
   await expect(reviews.getByText('جميلة لكن التوصيل تأخر.')).toHaveCount(0);
 
-  await reviews.getByRole('button', '٣ نجوم: ١').tap();
-  await expect(reviews.getByText(/تقييمات ٣ نجوم فقط/)).toBeVisible();
+  await reviews.getByRole('button', '3 نجوم: 1').tap();
+  await expect(reviews.getByText(/تقييمات 3 نجوم فقط/)).toBeVisible();
   await expect(reviews.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
   await expect(reviews.getByText('جميلة لكن التوصيل تأخر.')).toBeVisible();
 
-  await reviews.getByRole('button', '٥ نجوم: ٢').tap();
+  await reviews.getByRole('button', '5 نجوم: 2').tap();
   await expect(reviews.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
   await expect(reviews.getByText('جميلة لكن التوصيل تأخر.')).toHaveCount(0);
 
@@ -224,7 +224,7 @@ test('a customer who received the product sends a review, and it waits for moder
   await form.getByRole('radio').first().focus();
   for (let press = 0; press < 5; press += 1) await browser.keyboard.press('ArrowLeft');
   await browser.keyboard.press('ArrowRight');
-  const fourStars = form.getByRole('radio', '٤ نجوم, جيد جداً');
+  const fourStars = form.getByRole('radio', '4 نجوم, جيد جداً');
   await expect(fourStars).toBeChecked();
   await expect(fourStars).toBeFocused();
   await form.getByLabel('رأيك في المنتج (اختياري)').fill('المزهرية أنيقة ولونها هادئ.');
@@ -291,7 +291,7 @@ test('a customer who received the product edits her review and it goes back to m
   await expect(own.getByText('منشور', { exact: true })).toBeVisible({ timeout: 10_000 });
   await own.getByRole('button', 'تعديل تقييمك').tap();
   await expect(own.getByLabel('رأيك في المنتج (اختياري)')).toHaveValue(EDITED_REVIEW);
-  await own.getByRole('radio', '٤ نجوم, جيد جداً').tap();
+  await own.getByRole('radio', '4 نجوم, جيد جداً').tap();
   await own.getByLabel('رأيك في المنتج (اختياري)').fill('بعد أسبوع ظهر خدش صغير في الإطار.');
   await own.getByRole('button', 'إرسال التعديل').tap();
   await expect(own.getByText('وصلنا تقييمك، شكراً لك')).toBeVisible({ timeout: 10_000 });
@@ -400,7 +400,7 @@ test('the store rating prompt asks on any page but the cart, confirmation and pr
   // The order's row opens the same prompt.
   await rateAction.tap();
   await expect(prompt).toBeVisible();
-  await prompt.getByRole('radio', '٥ نجوم, ممتاز').tap();
+  await prompt.getByRole('radio', '5 نجوم, ممتاز').tap();
   await prompt.getByLabel('كلمة سريعة (اختياري)').fill('تغليف أنيق وتوصيل في موعده.');
   await prompt.getByRole('button', 'إرسال').tap();
   await expect(prompt.getByText('شكراً لك! وصلنا تقييمك وننشره بعد المراجعة.')).toBeVisible({ timeout: 10_000 });
@@ -440,7 +440,7 @@ test('«تقييماتي» says so when a customer has no reviews yet', async ({
 
   await app.open('/');
   await signIn(screen, 'stockCheckout');
-  await main.getByRole('button', /^تقييماتي\s*٠$/).tap();
+  await main.getByRole('button', /^تقييماتي\s*0$/).tap();
   await expect(main.getByText('لا تقييمات بعد', { exact: true })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'طلباتي')).toBeVisible();
 });
@@ -463,7 +463,7 @@ test('the review screens take their text limits and moderation periods from the 
   const prompt = screen.getByRole('complementary', 'تقييم المتجر لهذا الطلب');
   // Stand-ins unlike the real rules (2000 and 500 characters, 72 hours, 7 days).
   const rules = { product_text_max: 20, store_text_max: 10, decision_hours: 48, auto_publish_days: 9 };
-  const pendingNote = 'نراجع تقييمك خلال ٤٨ ساعة، وإن لم نبتّ فيه خلال ٩ أيام يُنشر تلقائياً. تعديله يعيده إلى المراجعة من جديد.';
+  const pendingNote = 'نراجع تقييمك خلال 48 ساعة، وإن لم نبتّ فيه خلال 9 أيام يُنشر تلقائياً. تعديله يعيده إلى المراجعة من جديد.';
   // Rama's mirror review is published, so the stand-ins mark it pending to show its note.
   await browser.route('**/api/customers/reviews/mine', async (route) => {
     const body = await (await route.fetch()).json();
@@ -485,7 +485,7 @@ test('the review screens take their text limits and moderation periods from the 
 
   await app.open('/reviews');
   await expect(prompt).toBeVisible({ timeout: 10_000 });
-  await prompt.getByRole('radio', '٥ نجوم, ممتاز').tap();
+  await prompt.getByRole('radio', '5 نجوم, ممتاز').tap();
   const note = prompt.getByLabel('كلمة سريعة (اختياري)');
   await note.fill('تغليف أنيق وتوصيل في موعده.');
   await expect(note).toHaveValue('تغليف أنيق');
@@ -501,5 +501,5 @@ test('the review screens take their text limits and moderation periods from the 
   const text = own.getByLabel('رأيك في المنتج (اختياري)');
   await text.fill(RAMA_REVIEW);
   await expect(text).toHaveValue('المرآة أجمل من الصور');
-  await expect(own.getByText('٢٠ / ٢٠')).toBeVisible();
+  await expect(own.getByText('20 / 20')).toBeVisible();
 });

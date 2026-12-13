@@ -29,7 +29,7 @@ import {
   updateStore,
   updateStoreStatus,
 } from '../../api/adminApi.js';
-import { formatCurrency, toArabicNum } from '../../utils/formatters.js';
+import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import styles from './StoresManagement.module.css';
 
 // ApiPresenter::normalizeStoreStatus keys; labels come from the API.
@@ -305,17 +305,17 @@ export default function StoresManagementPage() {
               <div className={styles.statItem}>
                 <Package size={14} strokeWidth={1.8} className={styles.statIcon} />
                 <span className={styles.statLabel}>المنتجات</span>
-                <span className={styles.statValue}>{toArabicNum(store.products_count ?? 0)}</span>
+                <span className={styles.statValue}>{toLatinNum(store.products_count ?? 0)}</span>
               </div>
               <div className={styles.statItem}>
                 <ShoppingCart size={14} strokeWidth={1.8} className={styles.statIcon} />
                 <span className={styles.statLabel}>الطلبات</span>
-                <span className={styles.statValue}>{toArabicNum(store.orders_count ?? 0)}</span>
+                <span className={styles.statValue}>{toLatinNum(store.orders_count ?? 0)}</span>
               </div>
               <div className={styles.statItem}>
                 <Users size={14} strokeWidth={1.8} className={styles.statIcon} />
                 <span className={styles.statLabel}>الموظفين</span>
-                <span className={styles.statValue}>{toArabicNum(store.employees_count ?? 0)}</span>
+                <span className={styles.statValue}>{toLatinNum(store.employees_count ?? 0)}</span>
               </div>
             </div>
 

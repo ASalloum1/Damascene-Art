@@ -1,6 +1,6 @@
 import { Package, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import EmptyState from './EmptyState.jsx';
-import { toArabicNum, toLatinNum } from '../../utils/formatters.js';
+import { toLatinNum } from '../../utils/formatters.js';
 import styles from './DataTable.module.css';
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
@@ -35,8 +35,6 @@ export default function DataTable({
   lang,
 }) {
   const isEn = lang === 'en';
-  // Pages that pass a language are the approved #130 surfaces, which use Western digits in both languages.
-  const num = lang ? toLatinNum : toArabicNum;
   const selectedSet = new Set(selected);
 
   const allPageSelected =
@@ -185,7 +183,7 @@ export default function DataTable({
                           className={styles.checkbox}
                           checked={isSelected}
                           onChange={(e) => handleSelectRow(row.id, e.target.checked)}
-                          aria-label={isEn ? `Select row ${rowIndex + 1}` : `تحديد الصف ${num(rowIndex + 1)}`}
+                          aria-label={isEn ? `Select row ${rowIndex + 1}` : `تحديد الصف ${toLatinNum(rowIndex + 1)}`}
                         />
                       </td>
                     ) : null}
@@ -210,18 +208,18 @@ export default function DataTable({
           <div className={styles.paginationInfo}>
             <span className={styles.infoText}>
               {isEn ? 'Showing ' : 'عرض '}
-              <strong>{num(
+              <strong>{toLatinNum(
                 Math.min(
                   (pagination.page - 1) * pagination.pageSize + 1,
                   pagination.total
                 )
               )}</strong>{' '}
               —{' '}
-              <strong>{num(
+              <strong>{toLatinNum(
                 Math.min(pagination.page * pagination.pageSize, pagination.total)
               )}</strong>{' '}
               {isEn ? 'of ' : 'من '}
-              <strong>{num(pagination.total)}</strong>
+              <strong>{toLatinNum(pagination.total)}</strong>
             </span>
           </div>
 
@@ -235,7 +233,7 @@ export default function DataTable({
             >
               {PAGE_SIZE_OPTIONS.map((size) => (
                 <option key={size} value={size}>
-                  {num(size)}
+                  {toLatinNum(size)}
                 </option>
               ))}
             </select>
@@ -260,7 +258,7 @@ export default function DataTable({
                 ‹
               </button>
               <span className={styles.pageIndicator}>
-                {num(pagination.page)} / {num(Math.ceil(pagination.total / pagination.pageSize) || 1)}
+                {toLatinNum(pagination.page)} / {toLatinNum(Math.ceil(pagination.total / pagination.pageSize) || 1)}
               </span>
               <button
                 type="button"

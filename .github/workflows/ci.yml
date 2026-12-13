@@ -42,9 +42,10 @@ jobs:
         if: matrix.app == 'store-manager-dashboard'
         run: npm run verify:zxing-patch
 
-      # Scanner unit tests, including the ZXing pairing decoder corpus.
-      - name: Scanner unit tests
-        if: matrix.app == 'store-manager-dashboard'
+      # Unit tests: the shared Western-digits guard and formatter tests in
+      # every app, plus the store manager's scanner tests, including the ZXing
+      # pairing decoder corpus.
+      - name: Unit tests
         run: npm run test:unit
 
       # The request tools' error copy (#243); in the Admin panel also its session and upload clients.

@@ -17,9 +17,9 @@ export const navLinks = [
 ];
 
 export const trackingSteps = [
-  { label: "تم استلام الطلب", date: "٠٣/٠٤ — ١٠:٣٠ ص", status: 'done' },
-  { label: "قيد التجهيز والتغليف", date: "٠٣/٠٤ — ٠٢:٠٠ م", status: 'done' },
-  { label: "تم التغليف الخاص", date: "٠٤/٠٤", status: 'active' },
+  { label: "تم استلام الطلب", date: "03/04 — 10:30 ص", status: 'done' },
+  { label: "قيد التجهيز والتغليف", date: "03/04 — 02:00 م", status: 'done' },
+  { label: "تم التغليف الخاص", date: "04/04", status: 'active' },
   { label: "تم الشحن", date: "—", status: 'pending' },
   { label: "في الطريق", date: "—", status: 'pending' },
   { label: "تم التسليم", date: "—", status: 'pending' },

@@ -27,7 +27,7 @@ import {
   serverFieldErrors,
   updateOrderStatus,
 } from '../../api/adminApi.js';
-import { formatCurrency, formatDate, toArabicNum } from '../../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../../utils/formatters.js';
 import styles from './OrdersManagement.module.css';
 
 // Backend status keys (ApiPresenter::normalizeOrderStatus) and their labels.
@@ -292,7 +292,7 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
     {
       key: 'productsCount',
       label: 'المنتجات',
-      render: (val) => `${toArabicNum(val)} منتج`,
+      render: (val) => `${toLatinNum(val)} منتج`,
     },
     {
       key: 'amount',
@@ -612,7 +612,7 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
                   return (
                     <div key={`${item.product_id}-${idx}`} className={styles.tableRow}>
                       <span className={styles.colProduct}>{item.product_name || 'منتج محذوف'}</span>
-                      <span className={styles.colQuantity}>{toArabicNum(quantity)}</span>
+                      <span className={styles.colQuantity}>{toLatinNum(quantity)}</span>
                       <span className={styles.colPrice}>
                         {quantity > 0 ? formatCurrency(lineTotal / quantity) : '—'}
                       </span>

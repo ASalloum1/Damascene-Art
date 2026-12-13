@@ -1,4 +1,4 @@
-import { toArabicNum } from '../../utils/formatters.js';
+import { toLatinNum } from '../../utils/formatters.js';
 import styles from './Tabs.module.css';
 
 /**
@@ -38,7 +38,7 @@ export default function Tabs({
             <span className={styles.tabLabel}>{tab.label}</span>
             {tab.count !== undefined && tab.count !== null ? (
               <span className={[styles.count, isActive ? styles.countActive : ''].filter(Boolean).join(' ')}>
-                {toArabicNum(tab.count)}
+                {toLatinNum(tab.count)}
               </span>
             ) : null}
           </button>

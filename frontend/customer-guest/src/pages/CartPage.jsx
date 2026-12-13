@@ -1,3 +1,4 @@
+import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useCallback, useState, useEffect, useRef } from 'react';
 import { Trash2, ImageIcon, ShoppingCart, ArrowRight } from 'lucide-react';
@@ -315,7 +316,7 @@ export function CartPage({ onNavigate, onCartChange }) {
   const formatPrice = (price) => {
     return (Number(price) || 0).toFixed(2);
   };
-  const formatQuantity = (quantity) => Number(quantity || 0).toLocaleString('ar');
+  const formatQuantity = (quantity) => Number(quantity || 0).toLocaleString(AR_LOCALE);
 
   // Calculate totals
   const calculateTotals = () => {
