@@ -1,7 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpDown, Boxes, ClipboardList, ExternalLink, Eye, FileDown, Minus, Package, Pencil, Plus, Printer, QrCode, RefreshCw, Search, Store, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpDown, Boxes, ClipboardList, ExternalLink, Eye, Package, Pencil, Plus, QrCode, RefreshCw, Search, Store, Truck } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { countWords } from '../../../shared/countWords.mjs';
+import { QrBatchDialog, QrSelectionBar, QrSingleDialog } from '../../../shared/ProductQrLabels.jsx';
+import { useLabelQueue } from '../../../shared/useLabelQueue.js';
+import { labelUi } from './StoreQrLabels.jsx';
 import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
 import ProductRequestReviewDialog from '../../../shared/ProductRequestReviewDialog.jsx';
 import RestockLineSummary, { RestockRequestFooter, RestockRequestHead } from '../../../shared/RestockLineSummary.jsx';
@@ -49,48 +51,12 @@ function displayCurrency(value, english) {
   return `${Number(value).toLocaleString('en-US')} $`;
 }
 
-function displayQrCurrency(value, english) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  const formatted = Number(value).toLocaleString('en-US');
-  return english ? `$${formatted}` : `${formatted} $`;
-}
-
 function ProductImage({ image, name, className, english }) {
   const [failed, setFailed] = useState(false);
   const src = resolveImageUrl(image);
   return src && !failed
     ? <img className={className} src={src} alt={name} onError={() => setFailed(true)} />
     : <div className={className} aria-label={`${english ? 'No image for' : 'لا توجد صورة لـ'} ${name}`}><Package size={22} aria-hidden="true" /></div>;
-}
-
-// One DOM order (decrease, count, increase) in both languages: `dir` mirrors it, as in the prototype.
-function LabelQuantityStepper({ value, onChange, label, english, max = 1000 }) {
-  return (
-    <div className={styles.qrStepper} role="group" aria-label={label} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      <button type="button" aria-label={english ? 'Decrease label count' : 'تقليل عدد الملصقات'} disabled={value <= 1} onClick={() => onChange(Math.max(1, value - 1))}>
-        <Minus size={14} aria-hidden="true" />
-      </button>
-      <span aria-live="polite"><bdi>{displayNumber(value, english)}</bdi></span>
-      <button type="button" aria-label={english ? 'Increase label count' : 'زيادة عدد الملصقات'} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}>
-        <Plus size={14} aria-hidden="true" />
-      </button>
-    </div>
-  );
-}
-
-function QrFormatPills({ format, onChange, english, showDimensions = false }) {
-  const formats = ['a4', 'thermal'];
-  const labels = {
-    a4: 'A4',
-    thermal: english ? (showDimensions ? 'Thermal 50×30' : 'Thermal') : (showDimensions ? 'حراري 50×30' : 'حراري'),
-  };
-  return (
-    <div className={styles.qrFormatPills} role="group" aria-label={english ? 'Label format' : 'مقاس الملصق'} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      {formats.map((value) => (
-        <button key={value} type="button" aria-pressed={format === value} onClick={() => onChange(value)}>{labels[value]}</button>
-      ))}
-    </div>
-  );
 }
 
 export default function ProductsPage({ navigationOptions = {}, embedded = false, onTabChange, onRequestRefill, productAction = null }) {
@@ -135,13 +101,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
   const [qrEnabled, setQrEnabled] = useState(true);
-  const [selectedQrIds, setSelectedQrIds] = useState([]);
-  const [singleQrProductId, setSingleQrProductId] = useState(null);
-  const [singleLabelQuantity, setSingleLabelQuantity] = useState(1);
-  const [qrModalOpen, setQrModalOpen] = useState(false);
-  const [qrFormat, setQrFormat] = useState('a4');
-  const [labelQuantities, setLabelQuantities] = useState({});
-  const [creatingLabels, setCreatingLabels] = useState(false);
+  const [singleQrId, setSingleQrId] = useState(null);
+  const [qrReviewOpen, setQrReviewOpen] = useState(false);
 
   const filteredProducts = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase(english ? 'en' : 'ar');
@@ -389,80 +350,11 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     }
   }
 
-  function toggleQrSelection(product) {
-    if (!product.qr_code) return;
-    setSelectedQrIds((current) => current.includes(product.id)
-      ? current.filter((id) => id !== product.id)
-      : [...current, product.id]);
-  }
-
-  const selectedQrProducts = useMemo(() => {
-    const selected = new Set(selectedQrIds);
-    return products.filter((product) => selected.has(product.id) && product.qr_code);
-  }, [products, selectedQrIds]);
-
-  const singleQrProduct = products.find((product) => product.id === singleQrProductId && product.qr_code) ?? null;
+  const queue = useLabelQueue(catalogRows);
+  const singleQrProduct = catalogRows.find((product) => product.id === singleQrId && product.qr_code);
 
   function openSingleQrModal(product) {
-    if (!product.qr_code) return;
-    setQrFormat('a4');
-    setSingleLabelQuantity(1);
-    setSingleQrProductId(product.id);
-  }
-
-  function openQrModal() {
-    setLabelQuantities(Object.fromEntries(selectedQrProducts.map((product) => [product.id, 1])));
-    setQrFormat('a4');
-    setQrModalOpen(true);
-  }
-
-  async function exportLabels(action, productsToPrint = selectedQrProducts, quantitiesById = labelQuantities) {
-    if (!productsToPrint.length || creatingLabels) return;
-    setCreatingLabels(true);
-    try {
-      const { generateQrCodeImage } = await import('../utils/qrCodeImage.js');
-      const labels = await Promise.all(productsToPrint.map(async (product) => ({
-        ...product,
-        quantity: Math.max(1, Math.min(1000, Number(quantitiesById[product.id]) || 1)),
-        qrImage: (await generateQrCodeImage(product.qr_code)).dataUrl,
-      })));
-      const { loadPdfRenderer } = await import('../utils/pdf/loadPdfRenderer.js');
-      const { pdf } = await loadPdfRenderer();
-      const { default: QrLabelsDocument } = await import('../utils/pdf/QrLabelsDocument.jsx');
-      const blob = await pdf(<QrLabelsDocument labels={labels} format={qrFormat} language={english ? 'en' : 'ar'} />).toBlob();
-      const url = URL.createObjectURL(blob);
-
-      if (action === 'download') {
-        const link = window.document.createElement('a');
-        link.href = url;
-        link.download = `damascene-art-qr-labels-${qrFormat}.pdf`;
-        window.document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      } else {
-        const frame = window.document.createElement('iframe');
-        frame.title = english ? 'QR label print preview' : 'معاينة طباعة ملصقات QR';
-        frame.setAttribute('aria-hidden', 'true');
-        frame.className = styles.printFrame;
-        frame.onload = () => {
-          frame.contentWindow?.focus();
-          frame.contentWindow?.print();
-          window.setTimeout(() => {
-            frame.remove();
-            URL.revokeObjectURL(url);
-          }, 60_000);
-        };
-        frame.src = url;
-        window.document.body.appendChild(frame);
-      }
-      showToast({ message: english ? 'QR labels are ready.' : 'جهزت ملصقات QR.', type: 'success' });
-    } catch (error) {
-      console.error('ProductsPage.exportLabels: PDF generation failed', { message: error?.message });
-      showToast({ message: english ? 'Could not create the label PDF. Try again.' : 'تعذّر إنشاء ملف الملصقات، حاول مرة أخرى.', type: 'error' });
-    } finally {
-      setCreatingLabels(false);
-    }
+    if (product.qr_code) setSingleQrId(product.id);
   }
 
   const modalTitle = requestType === 'modification'
@@ -476,7 +368,6 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const intakeSubmit = requestType === 'modification'
     ? onlineManager ? (english ? 'Save Changes' : 'حفظ التغييرات') : (english ? 'Send change request' : 'إرسال طلب التعديل')
     : onlineManager ? (english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة') : (english ? 'Submit Add Request' : 'إرسال طلب الإضافة');
-  const selectedLabelCount = selectedQrProducts.reduce((count, product) => count + Math.max(1, Math.min(1000, Number(labelQuantities[product.id]) || 1)), 0);
 
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
@@ -499,23 +390,13 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             english={english}
             products={catalogRows}
             view={view}
-            selectedQrIds={selectedQrIds}
-            onToggleQr={toggleQrSelection}
+            selectedQrIds={queue.ids}
+            onToggleQr={queue.toggle}
             actions={productActions}
             onOpenDetails={(product) => setDetailsId(product.id)}
             publication={onlineManager ? { sources: storeSources, busyKey: visibility.savingKey, onToggleStore: visibility.toggleStore, onMoveStore: visibility.moveStore, onToggleProduct: visibility.toggleProduct } : null}
             emptyState={<EmptyState icon={Package} title={english ? 'No data' : 'لا توجد بيانات'} description={english ? 'No results match the current search or filters.' : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'} />}
-            selectionBar={selectedQrProducts.length ? (
-            <div className={styles.qrSelectionBar} role="region" aria-label={english ? 'QR label selection' : 'تحديد ملصقات QR'}>
-              <span className={styles.qrSelectionSummary}><QrCode size={17} aria-hidden="true" /><span>{english ? `${countWords('product', selectedQrProducts.length, 'en')} selected for QR labels` : `محدّد ${countWords('product', selectedQrProducts.length)} لطباعة ملصقات QR`}</span></span>
-              <div className={styles.qrSelectionActions}>
-                <Button size="sm" icon={Printer} onClick={openQrModal}>
-                  {english ? `Review & Print (${toLatinNum(selectedQrProducts.length)})` : `مراجعة وطباعة (${toLatinNum(selectedQrProducts.length)})`}
-                </Button>
-                <button type="button" className={styles.clearQrSelection} aria-label={english ? 'Clear selection' : 'إلغاء تحديد الكل'} title={english ? 'Clear all selected products' : 'إلغاء تحديد جميع الأصناف'} onClick={() => setSelectedQrIds([])}><X size={16} aria-hidden="true" /></button>
-              </div>
-            </div>
-            ) : null}
+            selectionBar={queue.items.length ? <QrSelectionBar Button={Button} count={queue.items.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={queue.clear} /> : null}
           />
           )}
         </section>
@@ -674,83 +555,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           {actionError ? <p className={styles.error} role="alert">{actionError}</p> : null}
         </form>
       </Modal>
-      <Modal
-        isOpen={Boolean(singleQrProduct)}
-        onClose={() => { if (!creatingLabels) setSingleQrProductId(null); }}
-        title={english ? 'Print Single-Product QR Labels' : 'طباعة ملصقات QR لصنف واحد'}
-        size="md"
-        theme={preferences.theme}
-        variant="approved-qr"
-        dir={english ? 'ltr' : 'rtl'}
-        closeLabel={english ? 'Close' : 'إغلاق'}
-        closeOnBackdrop={!creatingLabels}
-        footer={singleQrProduct ? (
-          <div className={styles.qrModalFooter} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-            <Button variant="outline" icon={Printer} onClick={() => exportLabels('print', [singleQrProduct], { [singleQrProduct.id]: singleLabelQuantity })} loading={creatingLabels}>{english ? 'Print' : 'طباعة'}</Button>
-            <Button icon={FileDown} onClick={() => exportLabels('download', [singleQrProduct], { [singleQrProduct.id]: singleLabelQuantity })} loading={creatingLabels}>{english ? 'Download PDF' : 'تنزيل PDF للمطبعة'}</Button>
-          </div>
-        ) : null}
-      >
-        {singleQrProduct ? (
-          <div className={styles.qrModalContent} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-            <div className={styles.singleQrPreviewCard} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-              <div className={styles.singleQrMeta} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-                <div className={styles.qrLabelTitleRow}>
-                  <strong>{singleQrProduct.name}</strong><bdi className={styles.qrCodeBadgeLarge}>{singleQrProduct.qr_code}</bdi>
-                </div>
-                <strong className={styles.singleQrPrice}>{displayQrCurrency(singleQrProduct.price, english)}</strong>
-                <small>{english ? 'Shared QR across all units of this product.' : 'رمز QR واحد مشترك لكل وحدات هذا الصنف.'}</small>
-              </div>
-              <QrCodePreview value={singleQrProduct.qr_code} size={86} className={styles.singleQrPreview} label={english ? `QR code for ${singleQrProduct.name}` : `رمز QR للصنف ${singleQrProduct.name}`} />
-            </div>
-            <div className={styles.qrSheetToolbar} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-              <div className={styles.qrQuantityBlock} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-                <span>{english ? 'Number of labels:' : 'عدد الملصقات:'}</span>
-                <LabelQuantityStepper value={singleLabelQuantity} onChange={setSingleLabelQuantity} label={english ? 'Label quantity' : 'عدد الملصقات'} english={english} />
-              </div>
-              <QrFormatPills format={qrFormat} onChange={setQrFormat} english={english} />
-            </div>
-          </div>
-        ) : null}
-      </Modal>
-
-      <Modal
-        isOpen={qrModalOpen}
-        onClose={() => setQrModalOpen(false)}
-        title={english ? `Print Batch QR Labels (${toLatinNum(selectedLabelCount)})` : `طباعة ملصقات QR لعدة أصناف (${toLatinNum(selectedLabelCount)} ملصق)`}
-        size="md"
-        theme={preferences.theme}
-        variant="approved-qr"
-        dir={english ? 'ltr' : 'rtl'}
-        closeLabel={english ? 'Close' : 'إغلاق'}
-        footer={(
-          <div className={`${styles.qrModalFooter} ${styles.qrBatchModalFooter}`} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-            <QrFormatPills format={qrFormat} onChange={setQrFormat} english={english} showDimensions />
-            <div className={styles.qrModalFooterActions} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-              <Button variant="outline" icon={Printer} onClick={() => exportLabels('print')} loading={creatingLabels}>{english ? 'Print' : 'طباعة'}</Button>
-              <Button icon={FileDown} onClick={() => exportLabels('download')} loading={creatingLabels}>{english ? 'Download print PDF' : 'تنزيل PDF للمطبعة'}</Button>
-            </div>
-          </div>
-        )}
-      >
-        <div className={styles.qrModalContent} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-          <ul className={styles.qrLabelList} aria-label={english ? 'Selected products' : 'الأصناف المحددة'}>
-            {selectedQrProducts.map((product) => (
-              <li className={styles.qrLabelRow} key={product.id} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-                <span className={styles.qrLabelInfo} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-                  <span className={styles.qrLabelTitleRow}>
-                    <strong>{product.name}</strong><bdi className={styles.qrCodeBadge}>{product.qr_code}</bdi>
-                  </span>
-                  <small>{displayQrCurrency(product.price, english)}</small>
-                </span>
-                <QrCodePreview value={product.qr_code} size={48} className={styles.qrLabelPreview} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
-                <LabelQuantityStepper value={Math.max(1, Math.min(1000, Number(labelQuantities[product.id]) || 1))} onChange={(value) => setLabelQuantities((current) => ({ ...current, [product.id]: value }))} label={english ? `Labels for ${product.name}` : `ملصقات ${product.name}`} english={english} />
-              </li>
-            ))}
-          </ul>
-          {creatingLabels ? <p role="status">{english ? 'Preparing the print file…' : 'جارٍ تجهيز ملف الطباعة…'}</p> : null}
-        </div>
-      </Modal>
+      {singleQrProduct ? <QrSingleDialog ui={labelUi} theme={preferences.theme} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
+      {qrReviewOpen ? <QrBatchDialog ui={labelUi} theme={preferences.theme} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
     </div>
   );
 }

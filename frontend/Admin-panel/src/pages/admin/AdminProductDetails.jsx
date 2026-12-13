@@ -1,6 +1,10 @@
 // The approved #86 product details window for the stores manager: every location's stock, per-store and
 // product-wide online visibility (#59 comment 7133954258) and the card's actions, the same from the catalog and
 // the inventory tab. The photo block is the read-only #98 gallery viewer over the card's saved gallery.
+import { useState } from 'react';
+import { QrCode } from 'lucide-react';
+import { QrSingleDialog } from '../../../../shared/ProductQrLabels.jsx';
+import { labelUi } from './AdminQrLabels.jsx';
 import ProductDetailsDialog from '../../../../shared/ProductDetailsDialog.jsx';
 import VisibilitySwitch from '../../../../shared/VisibilitySwitch.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -21,6 +25,11 @@ const loadGallery = (productId, signal) => listProductImages(productId, { signal
 export default function AdminProductDetails({ product, english, visibility, actions, onClose }) {
   // The viewer falls back to the card's mirrored primary photo until (or unless) the gallery loads.
   const images = useProductGallery(product.id, loadGallery, 'AdminProductDetails.loadGallery');
+
+  const [printing, setPrinting] = useState(false);
+  if (printing && product.qr_code) {
+    return <QrSingleDialog ui={labelUi} product={product} english={english} onClose={onClose} />;
+  }
 
   return (
     <ProductDetailsDialog
@@ -56,9 +65,14 @@ export default function AdminProductDetails({ product, english, visibility, acti
           onChange={() => visibility.toggleProduct(product)}
         />
       )}
-      actions={actions.map((action) => (
-        <Button key={action.label} variant="outline" icon={action.icon} disabled={action.disabled} onClick={() => { onClose(); action.onClick(); }}>{action.label}</Button>
-      ))}
+      actions={(
+        <>
+          <Button variant="outline" icon={QrCode} disabled={!product.qr_code} onClick={() => setPrinting(true)}>{english ? 'Print QR Labels' : 'طباعة ملصقات QR'}</Button>
+          {actions.map((action) => (
+            <Button key={action.label} variant="outline" icon={action.icon} disabled={action.disabled} onClick={() => { onClose(); action.onClick(); }}>{action.label}</Button>
+          ))}
+        </>
+      )}
       onClose={onClose}
     />
   );

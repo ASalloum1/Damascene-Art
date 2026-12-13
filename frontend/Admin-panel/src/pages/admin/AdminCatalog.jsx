@@ -30,7 +30,9 @@ import {
 } from '../../api/adminApi.js';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
-import { QrBatchDialog, QrSelectionBar, QrSingleDialog } from './AdminQrLabels.jsx';
+import { QrBatchDialog, QrSelectionBar, QrSingleDialog } from '../../../../shared/ProductQrLabels.jsx';
+import { useLabelQueue } from '../../../../shared/useLabelQueue.js';
+import { labelUi } from './AdminQrLabels.jsx';
 import qrStyles from './AdminQrLabels.module.css';
 import '../../../../shared/approvedRestockTheme.css';
 import AdminCardGallery from './AdminCardGallery.jsx';
@@ -159,7 +161,6 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
   const [editId, setEditId] = useState(() => (productAction?.action === 'edit' ? productAction.id : null));
   const [deleteId, setDeleteId] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const [selectedQrIds, setSelectedQrIds] = useState([]);
   const [qrReviewOpen, setQrReviewOpen] = useState(false);
   const [singleQrId, setSingleQrId] = useState(null);
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
@@ -200,16 +201,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
     { label: english ? 'Delete' : 'حذف', icon: Trash2, danger: true, onClick: () => setDeleteId(product.id) },
   ];
 
-  const selectedQrProducts = useMemo(() => {
-    const selected = new Set(selectedQrIds);
-    return rows.filter((product) => selected.has(product.id) && product.qr_code);
-  }, [rows, selectedQrIds]);
-
-  function toggleQrSelection(product) {
-    if (!product.qr_code) return;
-    setSelectedQrIds((current) => (current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id]));
-  }
-
+  const queue = useLabelQueue(rows);
   const details = rows.find((product) => product.id === detailsId) ?? null;
   const editing = rows.find((product) => product.id === editId) ?? null;
   const deleting = rows.find((product) => product.id === deleteId) ?? null;
@@ -255,10 +247,10 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
           products={rows}
           view={view}
           actions={actions}
-          selectedQrIds={selectedQrIds}
-          onToggleQr={toggleQrSelection}
+          selectedQrIds={queue.ids}
+          onToggleQr={queue.toggle}
           qrClasses={QR_CLASSES}
-          selectionBar={selectedQrProducts.length ? <QrSelectionBar count={selectedQrProducts.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={() => setSelectedQrIds([])} /> : null}
+          selectionBar={queue.items.length ? <QrSelectionBar Button={Button} count={queue.items.length} english={english} onReview={() => setQrReviewOpen(true)} onClear={queue.clear} /> : null}
           onOpenDetails={(product) => setDetailsId(product.id)}
           publication={{ sources: storeSources, busyKey, onToggleStore: visibility.toggleStore, onMoveStore: (index, offset) => visibility.moveStore(storeSources, index, offset), onToggleProduct: visibility.toggleProduct }}
           emptyState={<EmptyState icon={Package} title={english ? 'No data' : 'لا توجد بيانات'} description={english ? 'No results match the current search or filters.' : 'لا توجد نتائج تطابق معايير البحث أو التصفية.'} />}
@@ -268,11 +260,11 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
       ) : null}
 
       {details ? (
-        <AdminProductDetails product={details} english={english} visibility={visibility} actions={actions(details).slice(1, 5)} onClose={() => setDetailsId(null)} />
+        <AdminProductDetails product={details} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
       ) : null}
 
-      {singleQrProduct ? <QrSingleDialog key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
-      {qrReviewOpen && selectedQrProducts.length ? <QrBatchDialog products={selectedQrProducts} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
+      {singleQrProduct ? <QrSingleDialog ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
+      {qrReviewOpen ? <QrBatchDialog ui={labelUi} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
       {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
       {editing ? <EditCardDialog key={editing.id} product={editing} stores={data.stores} categories={data.categories} english={english} onClose={() => setEditId(null)} onSaved={reload} /> : null}
       <ConfirmModal
