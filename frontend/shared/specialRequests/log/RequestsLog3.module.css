@@ -152,6 +152,9 @@
 .cardTime { margin-inline-start: auto; color: var(--rq-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .cardWhat { overflow: hidden; color: var(--rq-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .cardNote { color: var(--rq-text); font-size: 13px; line-height: 1.6; }
+/* Owner edit: the amount sits in the middle of the card, centred, with its word under it. */
+.cardRow .amount { align-self: center; justify-items: center; text-align: center; }
+.cardRow .amount strong { font-size: 17px; }
 
 /* Figures, L2: two groups ---------------------------------------------------- */
 .figGroups { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; }
