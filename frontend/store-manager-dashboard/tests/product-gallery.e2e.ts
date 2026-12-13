@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
 // #131 mounts the approved #98 design A gallery (prototype/product-multi-images @ e13c4f18) in the
-// online manager's add and «تعديل البطاقة» windows. Staff order is kept as arranged; the primary
+// online manager's add and «تعديل المنتج وصوره» windows. Staff order is kept as arranged; the primary
 // flag is independent of position; deleting the primary promotes the first remaining photo.
 const PHOTO = 'tests/fixtures/product-request.png';
 
@@ -125,8 +125,8 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
   });
 
   await productRow.getByRole('button', 'خيارات').tap();
-  await productRow.getByRole('menuitem', 'تعديل البطاقة').tap();
-  const gallery = screen.getByRole('dialog', 'تعديل بطاقة الصنف').getByRole('region', 'إدارة صور المنتج');
+  await productRow.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  const gallery = screen.getByRole('dialog', 'تعديل المنتج وصوره: Mosaic Mirror').getByRole('region', 'إدارة صور المنتج');
   const initial = await savedGallery(browser, productId);
   await expect(gallery.getByRole('article')).toHaveCount(initial.length, { timeout: 10_000 });
   // Moving a photo needs two of them.
@@ -178,8 +178,8 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   expect(initial.length).toBeLessThanOrEqual(2);
 
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Edit Card').tap();
-  const dialog = screen.getByRole('dialog', 'Edit product card');
+  await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();
+  const dialog = screen.getByRole('dialog', 'Edit Product & Photos: Mosaic Mirror');
   const gallery = dialog.getByRole('region', 'Manage Product Photos');
   const card = (position: number) => gallery.getByRole('article', `Product photo ${position}`);
   await expect(gallery).toHaveAttribute('lang', 'en');

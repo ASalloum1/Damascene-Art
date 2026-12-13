@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\StoreManagers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Auth\EnsurePortalGrant;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\backoffice\PointOfSaleService;
+use App\Services\backoffice\PosCouponService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,10 +34,32 @@ class PosDraftController extends Controller
             $revision = $draft->revision + (int) ($draft->state === 'receipt');
             DB::table('pos_drafts')->where('id', $draft->id)->update([
                 'state' => 'editing', 'generation' => $draft->generation + 1, 'revision' => $revision,
+                'coupon' => $draft->state === 'receipt' ? null : $draft->coupon,
                 'lines' => json_encode($lines), 'confirmation_key' => null, 'updated_at' => now(),
             ]);
 
             return ['state' => 'editing', 'revision' => $revision, 'lines' => $lines];
+        });
+
+        return response()->json($result);
+    }
+
+    public function coupon(Request $request, PosCouponService $coupons): JsonResponse
+    {
+        $data = $request->validate([
+            'tab_id' => ['required', 'uuid'], 'revision' => ['required', 'integer', 'min:0'],
+            'coupon_code' => ['present', 'nullable', 'string', Coupon::CODE_RULE],
+        ]);
+        $storeId = $request->user()->storeManager?->store?->id;
+        abort_unless($storeId, 403);
+        $result = DB::transaction(function () use ($request, $data, $storeId, $coupons): array {
+            app(EnsurePortalGrant::class)->insideTransaction($request);
+            $this->lockStore($storeId);
+            $draft = DB::table('pos_drafts')->where('store_id', $storeId)->first();
+            abort_unless($draft && $draft->session_id === $request->session()->getId() && $draft->tab_id === $data['tab_id']
+                && $draft->state === 'editing' && now()->lt($draft->lease_expires_at), 409);
+
+            return $coupons->updateDraft($draft, $data['revision'], $data['coupon_code']);
         });
 
         return response()->json($result);
@@ -48,6 +72,7 @@ class PosDraftController extends Controller
             'confirmation_key' => ['required', 'uuid'], 'prices' => ['present', 'array'],
             'prices.*.product_id' => ['required', 'integer', 'distinct'], 'prices.*.unit_price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
             'final_total' => ['nullable', 'numeric', 'min:0', 'decimal:0,2'],
+            'coupon_code' => ['nullable', 'string', Coupon::CODE_RULE],
         ]);
         $store = $request->user()->storeManager?->store;
         abort_unless($store instanceof Store, 403);
@@ -68,6 +93,13 @@ class PosDraftController extends Controller
                 return $price ? [...$line, 'unit_price' => $price['unit_price']] : $line;
             }, $lines);
             $payload = ['confirmation_key' => $data['confirmation_key'], 'items' => $items];
+            $terms = json_decode($draft->coupon ?? 'null', true);
+            $code = isset($data['coupon_code']) ? strtoupper(trim($data['coupon_code'])) : null;
+            abort_if($terms && $code !== $terms['code'], 409);
+            if ($code !== null) {
+                $payload['coupon_code'] = $code;
+                $payload['coupon_terms'] = $terms;
+            }
             if (isset($data['final_total'])) {
                 $payload['final_total'] = $data['final_total'];
             }
@@ -235,7 +267,7 @@ class PosDraftController extends Controller
             ? app(PointOfSaleService::class)->savedSale($request->user()->storeManager->store, $draft->confirmation_key)
             : null;
 
-        return response()->json(['state' => $draft->state, 'generation' => $draft->generation, 'revision' => $draft->revision, 'lines' => $lines, 'products' => $products, 'sale' => $sale]);
+        return response()->json(['state' => $draft->state, 'generation' => $draft->generation, 'revision' => $draft->revision, 'lines' => $lines, 'products' => $products, 'sale' => $sale, 'coupon' => json_decode($draft->coupon ?? 'null', true)]);
     }
 
     public function release(Request $request): Response

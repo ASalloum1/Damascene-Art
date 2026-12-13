@@ -7,9 +7,9 @@ import { useCallback, useRef, useState } from 'react';
 import MarketingSceneSection from './MarketingSceneSection.jsx';
 import ProductGalleryEditor from './ProductGalleryEditor.jsx';
 import { isPublicationPending } from './marketingSceneCopy.mjs';
+import { useSceneDraft } from './useSceneDraft.js';
 import { sceneSourceFile } from './sceneSource.mjs';
 
-const EMPTY_SCENE = { id: null, url: '' };
 
 /**
  * @param productId the saved card
@@ -23,13 +23,12 @@ const EMPTY_SCENE = { id: null, url: '' };
 export default function LiveCardGallery({ productId, productName, imagesApi, sceneApi, english = false, onGalleryChanged, notify }) {
   const [images, setImages] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
-  const [sourceImageId, setSourceImageId] = useState(null);
-  const [scene, setScene] = useState(EMPTY_SCENE);
   const [sceneAdded, setSceneAdded] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [sceneError, setSceneError] = useState('');
   // ADR 0011: the scene was approved but not yet copied to the gallery; the same save retries it.
   const [publicationPending, setPublicationPending] = useState(false);
+  const { scene, generated: setGenerated, sourceImageId, select, cleared } = useSceneDraft(images, sceneAdded || publicationPending);
   const loadsRef = useRef(0);
   const themeIdRef = useRef(null);
   // #243: the gallery photo the added scene became, found on the first reload after the save.
@@ -61,7 +60,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
       if (!themeId) throw Object.assign(new Error('No scene themes are available.'), { status: 503 });
       themeIdRef.current = themeId;
       const generated = await sceneApi.generateMarketingScene({ imageFile, themeId, productId });
-      setScene({ id: generated.id, url: generated.image_url });
+      setGenerated({ id: generated.id, url: generated.image_url }, sourceImage);
       setSceneAdded(false);
       setSceneImageId(null);
       setPublicationPending(false);
@@ -79,7 +78,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
   const sceneInGallery = sceneAdded && !sceneRemoved;
 
   async function addSceneToGallery() {
-    if (!scene.id || sceneInGallery) return;
+    if (!scene?.id || sceneInGallery) return;
     // Shown as added (and disabled) while the save runs; a failed save restores the button.
     setSceneAdded(true);
     setSceneImageId(null);
@@ -119,8 +118,10 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
       <MarketingSceneSection
         images={images}
         sourceImageId={sourceImageId}
-        onSourceImageIdChange={setSourceImageId}
-        sceneImage={scene.url}
+        onSourceImageIdChange={select}
+        generatedFrom={scene?.generatedFrom}
+        cleared={cleared}
+        sceneImage={scene?.url ?? ''}
         generating={generating}
         error={sceneError}
         onGenerate={generate}

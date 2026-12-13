@@ -39,10 +39,6 @@
   border-block-end-color: var(--color-navy-mid);
 }
 
-.dialog[data-variant='approved-qr'][dir='ltr'] .header {
-  flex-direction: row-reverse;
-}
-
 .dialog[data-variant='phone-pairing'] {
   border-block-start-width: 6px;
 }
@@ -58,7 +54,7 @@
 
 .dialog[data-variant='approved-qr'] .title {
   color: var(--color-white-alpha-85);
-  text-align: end;
+  text-align: start;
 }
 
 .dialog[data-variant='approved-qr'] .closeBtn {

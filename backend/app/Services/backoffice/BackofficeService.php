@@ -485,7 +485,13 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        [$resolvedStore, $categoryId] = $this->resolveStoreAndCategory($data, $store, $product);
+        // Direct intake records stock by location without assigning the shared card a category.
+        // An edit to that card must not invent a store or infer status from the legacy amount.
+        $categoryId = null;
+        $assigningCategory = isset($data['store_id']) || isset($data['category_id']) || isset($data['category_name']);
+        if ($store || $product->category_id !== null || $assigningCategory) {
+            [, $categoryId] = $this->resolveStoreAndCategory($data, $store, $product);
+        }
 
         $price = (float) ($data['price'] ?? $data['new_price'] ?? $product->new_price ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? $product->amount);
@@ -499,14 +505,16 @@ class BackofficeService
                 DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
             }
             $lockedProduct = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+            $usesLegacyQuantity = $categoryId !== null || isset($data['quantity']) || isset($data['amount']);
+            $defaultStatus = $usesLegacyQuantity && $quantity <= 0 ? 'out_of_stock' : $lockedProduct->status;
             $lockedProduct->forceFill([
-                'category_id' => $categoryId,
+                'category_id' => $categoryId ?? $lockedProduct->category_id,
                 'name' => $data['name'] ?? $lockedProduct->name,
                 'details' => array_key_exists('details', $data) ? $data['details'] : $lockedProduct->details,
                 'old_price' => $data['old_price'] ?? $lockedProduct->old_price ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
                 'amount' => $quantity,
-                'status' => ApiPresenter::normalizeProductStatus((string) ($requestedStatus ?? ($quantity > 0 ? $lockedProduct->status : 'out_of_stock'))),
+                'status' => ApiPresenter::normalizeProductStatus((string) ($requestedStatus ?? $defaultStatus)),
                 'average_rate' => $data['average_rate'] ?? $lockedProduct->average_rate,
             ])->save();
 
@@ -518,7 +526,6 @@ class BackofficeService
             }
         });
 
-        unset($resolvedStore);
         $product = $product->fresh();
 
         $this->notificationService->notifyLowStock($product->fresh('category.store'));

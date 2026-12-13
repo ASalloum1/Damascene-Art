@@ -28,6 +28,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::delete('pos/phones/{id}', [PhonePairingController::class, 'revoke'])->whereNumber('id');
     Route::post('pos/draft/lease', [PosDraftController::class, 'lease']);
     Route::delete('pos/draft/lease', [PosDraftController::class, 'release']);
+    Route::put('pos/draft/coupon', [PosDraftController::class, 'coupon']);
     Route::put('pos/draft/line', [PosDraftController::class, 'updateLine']);
     Route::post('pos/draft/review', [PosDraftController::class, 'review']);
     Route::post('pos/draft/edit', [PosDraftController::class, 'edit']);

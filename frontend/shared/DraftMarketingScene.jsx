@@ -7,6 +7,7 @@
 import { useRef, useState } from 'react';
 import MarketingSceneSection from './MarketingSceneSection.jsx';
 import { draftSceneImage, galleryErrorMessage } from './productGallery.mjs';
+import { useSceneDraft } from './useSceneDraft.js';
 import { sceneSourceFile } from './sceneSource.mjs';
 
 /**
@@ -16,8 +17,7 @@ import { sceneSourceFile } from './sceneSource.mjs';
  * @param api `{ fetchSceneThemes, generateMarketingScene }` from the app's `sceneMarketingApi.js`
  */
 export default function DraftMarketingScene({ images = [], onAddScene, api, english = false, busy = false }) {
-  const [sourceImageId, setSourceImageId] = useState(null);
-  const [scene, setScene] = useState(null);
+  const { scene, generated, sourceImageId, select, cleared } = useSceneDraft(images);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState('');
   const themeIdRef = useRef(null);
@@ -27,14 +27,14 @@ export default function DraftMarketingScene({ images = [], onAddScene, api, engl
     setGenerating(true);
     setError('');
     try {
-      if (!themeIdRef.current) {
-        const { themes } = await api.fetchSceneThemes();
-        themeIdRef.current = themes?.[0]?.id ?? null;
-        if (!themeIdRef.current) throw Object.assign(new Error('No scene themes are available.'), { status: 503 });
-      }
-      const imageFile = await sceneSourceFile(sourceImage, { origin: window.location.origin });
+      const [themeId, imageFile] = await Promise.all([
+        themeIdRef.current ?? api.fetchSceneThemes().then(({ themes }) => themes?.[0]?.id ?? null),
+        sceneSourceFile(sourceImage, { origin: window.location.origin }),
+      ]);
+      if (!themeId) throw Object.assign(new Error('No scene themes are available.'), { status: 503 });
+      themeIdRef.current = themeId;
       const draft = await api.generateMarketingScene({ imageFile, themeId: themeIdRef.current });
-      setScene(draftSceneImage(draft));
+      generated(draftSceneImage(draft), sourceImage);
     } catch (generateError) {
       console.error('DraftMarketingScene.generate: scene generation failed', { status: generateError?.status, errorCode: generateError?.errorCode });
       setError(english ? 'The marketing scene could not be generated. Try again.' : 'تعذّر توليد المشهد التسويقي. حاول مجدداً.');
@@ -53,7 +53,9 @@ export default function DraftMarketingScene({ images = [], onAddScene, api, engl
     <MarketingSceneSection
       images={images}
       sourceImageId={sourceImageId}
-      onSourceImageIdChange={setSourceImageId}
+      onSourceImageIdChange={select}
+      generatedFrom={scene?.generatedFrom}
+      cleared={cleared}
       sceneImage={scene?.url ?? ''}
       generating={generating || busy}
       error={error}

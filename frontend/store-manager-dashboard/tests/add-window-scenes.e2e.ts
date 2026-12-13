@@ -114,7 +114,7 @@ test('a branch manager proposes a generated scene in an English dark edit reques
   const row = main.getByRole('row').filter({ hasText: productName });
   await row.getByRole('button', 'Options').tap();
   await row.getByRole('menuitem', 'Request Edit').tap();
-  const dialog = screen.getByRole('dialog', 'Request product card change');
+  const dialog = screen.getByRole('dialog', `Request Edit: ${productName}`);
   // The window follows the English direction (LTR), not only its content.
   await expect(dialog).toHaveAttribute('dir', 'ltr');
   const gallery = dialog.getByRole('region', 'Proposed Product Photos');
@@ -139,7 +139,7 @@ test('a branch manager proposes a generated scene in an English dark edit reques
 
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
-    dialog.getByRole('button', 'Send change request').tap(),
+    dialog.getByRole('button', 'Submit Edit Request').tap(),
   ]);
   expect(response.status).toBe(201);
   const entries = (await response.json()).data.request.proposal.gallery.entries;

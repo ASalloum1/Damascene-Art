@@ -49,8 +49,8 @@ export function directAddResultToast(result, { english, success }) {
   if (result?.request?.scene_publication_pending) {
     return {
       message: english
-        ? 'The product was added, but its marketing scene could not be published yet. Add it again from «Edit Card».'
-        : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل البطاقة».',
+        ? 'The product was added, but its marketing scene could not be published yet. Add it again from «Edit Product & Photos».'
+        : 'أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل المنتج وصوره».',
       type: 'warning',
     };
   }

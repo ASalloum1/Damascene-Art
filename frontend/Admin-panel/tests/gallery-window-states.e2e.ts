@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-// #131 owner review: the Admin direct-add and «تعديل البطاقة» windows show «مشهد تسويقي» directly under
+// #131 owner review: the Admin direct-add and «تعديل المنتج وصوره» windows show «مشهد تسويقي» directly under
 // the gallery from the moment they open (approved #98 design A, prototype/product-multi-images @ e13c4f18),
 // and their toasts follow the window's language and direction.
 const FIXTURE = 'tests/fixtures/gallery-landscape.png';
@@ -67,12 +67,12 @@ test('the Admin add and edit windows show the scene section under the gallery an
   await expect(scene).toBeVisible();
   await expect(scene.getByText('Waiting for product photo')).toBeVisible();
   await expect(scene.getByRole('button', 'Generate Scene')).toBeDisabled();
-  await expectSceneUnderGallery(browser, 'Product Photos', 'Marketing Scene', 'Product name');
+  await expectSceneUnderGallery(browser, 'Product Photos', 'Marketing Scene', 'Product Name');
 
   // The submit error reads left to right in English.
-  await intake.getByLabel('Product name').fill(productName);
+  await intake.getByLabel('Product Name').fill(productName);
   await intake.getByLabel('Approved price').fill('70');
-  await intake.getByLabel('Material and specifications').fill('Damascene brass');
+  await intake.getByLabel('Material & Specifications').fill('Damascene brass');
   await intake.getByLabel('Quantity').fill('1');
   await intake.getByRole('button', 'Add & Approve Now').tap();
   await expect(intake.getByRole('alert').filter({ hasText: 'Add at least one photo to create this product.' }).first()).toBeVisible();
@@ -88,15 +88,15 @@ test('the Admin add and edit windows show the scene section under the gallery an
   expect(created.status).toBe(201);
   await expectToast(screen, browser, { english: true, text: 'The quantity was added to the selected location.' });
 
-  // «تعديل البطاقة»: live gallery, then the scene section, then the card fields.
+  // «تعديل المنتج وصوره»: live gallery, then the scene section, then the card fields.
   const row = main.getByRole('row').filter({ hasText: productName });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'Options').tap();
-  await screen.getByRole('menuitem', 'Edit Card').tap();
-  const edit = screen.getByRole('dialog', `Edit Card: ${productName}`);
+  await screen.getByRole('menuitem', 'Edit Product & Photos').tap();
+  const edit = screen.getByRole('dialog', `Edit Product & Photos: ${productName}`);
   await expect(edit.getByRole('region', 'Manage Product Photos').getByRole('article')).toHaveCount(1, { timeout: 10_000 });
   await expect(edit.getByRole('region', 'Marketing Scene').getByText('Source photo ready for scene generation')).toBeVisible();
-  await expectSceneUnderGallery(browser, 'Manage Product Photos', 'Marketing Scene', 'Product name');
+  await expectSceneUnderGallery(browser, 'Manage Product Photos', 'Marketing Scene', 'Product Name');
   await edit.getByRole('button', 'Close').tap();
   await expect(edit).toHaveCount(0);
 
