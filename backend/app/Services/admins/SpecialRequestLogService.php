@@ -57,6 +57,7 @@ class SpecialRequestLogService
                 'next' => $period->isCurrent() ? null : $period->shift(1)->key(),
             ],
             'totals' => $this->totals($inPeriod),
+            'pending' => $this->pending(),
             'rows' => $inPeriod->map(fn (array $event): array => [
                 'event' => $event['event'],
                 'at' => CarbonImmutable::instance($event['at'])->toISOString(),
@@ -128,16 +129,38 @@ class SpecialRequestLogService
     }
 
     /**
+     * Money still to collect, as of now and in no period (owner, round 5, 13 Dec 2026): the
+     * agreed prices of every accepted request not yet delivered and not cancelled, whenever it
+     * was accepted. It moves to a period's collected total on delivery.
+     *
+     * @return array{amount: int|float, count: int}
+     */
+    private function pending(): array
+    {
+        $open = SpecialOrder::query()
+            ->whereNotNull('decided_at')
+            ->get(['id', 'status', 'agreed_price'])
+            ->filter(fn (SpecialOrder $order): bool => SpecialOrderStatus::nextExecutionStep($order->status) !== null);
+
+        return ['amount' => self::money($open->sum(fn (SpecialOrder $order): float => (float) $order->agreed_price)), 'count' => $open->count()];
+    }
+
+    /**
+     * A period's figures. `collected` and `collected_count` are the sum and number of its
+     * `collected` rows.
+     *
      * @param  Collection<int, array<string, mixed>>  $events
-     * @return array{collected: int|float, accepted: int, rejected: int, closed: int, cancelled: int, agreed: int|float}
+     * @return array{collected: int|float, collected_count: int, accepted: int, rejected: int, closed: int, cancelled: int, agreed: int|float}
      */
     private function totals(Collection $events): array
     {
         $decided = $events->where('event', 'decided');
         $accepted = $decided->where('kind', 'accepted');
+        $collected = $events->where('event', 'collected');
 
         return [
-            'collected' => self::money($events->where('event', 'collected')->sum('amount')),
+            'collected' => self::money($collected->sum('amount')),
+            'collected_count' => $collected->count(),
             'accepted' => $accepted->count(),
             'rejected' => $decided->where('kind', 'rejected')->count(),
             'closed' => $decided->where('kind', 'closed')->count(),

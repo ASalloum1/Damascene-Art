@@ -174,6 +174,31 @@ class SpecialRequestLogTest extends TestCase
         $this->assertSame(["decided:{$fromNovember->id}"], $this->rows($response));
     }
 
+    /**
+     * Owner, round 5 (13 Dec 2026): money still to collect is one figure as of today, over every
+     * accepted request not yet delivered and not cancelled, from any month, whichever period is
+     * shown. A period's collected total stays tied to its collection rows, and says how many.
+     */
+    public function test_money_still_to_collect_is_one_figure_as_of_today_whatever_the_period(): void
+    {
+        $this->at('2026-12-20 10:00:00');
+        $this->accepted('2026-11-10 09:00:00', null, 600);
+        $shipped = $this->accepted('2026-12-02 09:00:00', null, 300);
+        $shipped->forceFill(['status' => 'shipped'])->save();
+        $this->accepted('2026-12-01 09:00:00', '2026-12-08 09:00:00', 250);
+        $this->accepted('2026-11-01 09:00:00', '2026-12-09 09:00:00', 120, 110);
+        $this->cancelled('2026-11-20 10:00:00', '2026-12-07 10:00:00', 900);
+        $this->ended('rejected', '2026-12-05 10:00:00');
+
+        foreach (['2026-12', '2026-11', 'w2026-12-19'] as $period) {
+            $this->log($period)->assertOk()->assertJsonPath('data.pending', ['amount' => 900, 'count' => 2]);
+        }
+        $this->log('2026-12')
+            ->assertJsonPath('data.totals.collected', 360)
+            ->assertJsonPath('data.totals.collected_count', 2);
+        $this->log('2026-11')->assertJsonPath('data.totals.collected_count', 0);
+    }
+
     /** Owner, 12 Dec 2026 (54ب): a request cancelled after acceptance leaves the board for the log. */
     public function test_rejected_closed_and_cancelled_requests_count_apart(): void
     {
@@ -183,7 +208,7 @@ class SpecialRequestLogTest extends TestCase
         $cancelled = $this->cancelled('2026-11-20 10:00:00', '2026-12-07 10:00:00');
 
         $response = $this->log('2026-12')->assertOk()
-            ->assertJsonPath('data.totals', ['collected' => 0, 'accepted' => 0, 'rejected' => 1, 'closed' => 1, 'cancelled' => 1, 'agreed' => 0])
+            ->assertJsonPath('data.totals', ['collected' => 0, 'collected_count' => 0, 'accepted' => 0, 'rejected' => 1, 'closed' => 1, 'cancelled' => 1, 'agreed' => 0])
             ->assertJsonPath('data.rows.0.amount', null)
             ->assertJsonPath('data.rows.1.amount', null)
             ->assertJsonPath('data.rows.2.amount', null)
@@ -194,7 +219,7 @@ class SpecialRequestLogTest extends TestCase
 
         // The acceptance stays in its own month, counted as accepted.
         $response = $this->log('2026-11')->assertOk()
-            ->assertJsonPath('data.totals', ['collected' => 0, 'accepted' => 1, 'rejected' => 0, 'closed' => 0, 'cancelled' => 0, 'agreed' => 400]);
+            ->assertJsonPath('data.totals', ['collected' => 0, 'collected_count' => 0, 'accepted' => 1, 'rejected' => 0, 'closed' => 0, 'cancelled' => 0, 'agreed' => 400]);
         $this->assertSame(["decided:{$cancelled->id}"], $this->rows($response));
     }
 

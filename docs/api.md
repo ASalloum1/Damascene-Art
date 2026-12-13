@@ -3210,15 +3210,17 @@ A request accepted in November and collected in December has a `decided` row in 
   "data": {
     "timezone": "Asia/Damascus",
     "period": { "unit": "month", "key": "2026-12", "start": "2026-12-01T00:00:00+03:00", "end": "2027-01-01T00:00:00+03:00", "current": true, "previous": "2026-11", "next": null },
-    "totals": { "collected": 630, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 },
+    "totals": { "collected": 630, "collected_count": 2, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 },
+    "pending": { "amount": 900, "count": 2 },
     "rows": [ { "event": "collected", "at": "2026-12-08T09:00:00.000000Z", "amount": 250, "request": { "id": 7, "...": "the admin shape above" } } ],
-    "periods": [ { "unit": "month", "key": "2026-12", "start": "…", "end": "…", "current": true, "rows": 4, "collected": 630, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 } ]
+    "periods": [ { "unit": "month", "key": "2026-12", "start": "…", "end": "…", "current": true, "rows": 4, "collected": 630, "collected_count": 2, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 } ]
   }
 }
 ```
 
 - `rows`: newest event first; on the same instant, cancelled, then collected, then decided
-- `totals`: `collected` sums the `collected` rows; `accepted`, `rejected` and `closed` count the `decided` rows by kind; `cancelled` counts the `cancelled` rows; `agreed` sums the agreed price of the accepted ones
+- `totals`: `collected` sums the `collected` rows and `collected_count` counts them; `accepted`, `rejected` and `closed` count the `decided` rows by kind; `cancelled` counts the `cancelled` rows; `agreed` sums the agreed price of the accepted ones
+- `pending`: money still to collect as of now, in no period (owner, round 5): the agreed prices (`amount`) and number (`count`) of every accepted request not yet delivered and not cancelled, whenever it was accepted. The same for every `period`
 - `periods`: the side rail, every period of the same unit from the one holding the earliest event to the current one, newest first, each with its totals; only the current one when nothing happened yet
 - `next` is `null` for the current period. A request without a decision date fits no period. No link to the management treasury yet (#256)
 - Each row's `request` is the admin shape above, with `support_conversation` (round 4), so a log row opens the request's conversation as a board card does
