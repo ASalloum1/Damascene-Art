@@ -19,7 +19,7 @@ import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
 import InventoryTable, { ProductImage } from '../../../shared/InventoryTable.jsx';
 import { productCode } from '../../../shared/productCode.mjs';
 
-const balanceFor = (product) => Number(product.stock ?? product.own_stock ?? 0);
+const balanceFor = (product) => Number(product.own_stock ?? product.stock ?? 0);
 const stockVariant = (balance) => (balance === 0 ? 'danger' : balance <= 3 ? 'warning' : 'success');
 const isInvalidQuantity = (value) => {
   const raw = String(value ?? '').trim();
@@ -91,7 +91,12 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
     { label: english ? 'Add Batch' : 'إضافة دفعة', icon: Plus, onClick: () => onProductAction?.('batch', product.id) },
     { label: english ? 'Refill Request' : 'طلب تعبئة', icon: Package, onClick: () => refill(product.id) },
     { label: onlineManager ? (english ? 'Edit Card' : 'تعديل البطاقة') : (english ? 'Request Edit' : 'طلب تعديل'), icon: Pencil, onClick: () => onProductAction?.('edit', product.id) },
-    { label: english ? 'Transfer Stock' : 'نقل بضاعة', icon: Truck, onClick: () => onProductAction?.('transfer', product.id) },
+    {
+      label: english ? 'Transfer Stock' : 'نقل بضاعة',
+      icon: Truck,
+      disabledReason: balanceFor(product) === 0 ? (english ? 'No stock at this site' : 'لا رصيد في هذا الموقع') : null,
+      onClick: () => onProductAction?.('transfer', product.id),
+    },
   ];
 
   function toggleProduct(id) {

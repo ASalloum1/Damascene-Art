@@ -73,6 +73,12 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(lowStockMetric).toHaveAttribute('aria-pressed', 'true');
   await outOfStockMetric.tap();
   await expect(outOfStockMetric).toHaveAttribute('aria-pressed', 'true');
+  await stockPanel.getByRole('button', /^Fulfillment Test Bowl/).tap();
+  const zeroDetails = screen.getByRole('dialog', 'Fulfillment Test Bowl');
+  await expect(zeroDetails.getByRole('button', 'نقل بضاعة')).toBeDisabled();
+  await expect(zeroDetails.getByText('لا رصيد في هذا الموقع')).toBeVisible();
+  await expect(zeroDetails.getByRole('button', 'طلب تعبئة')).toBeEnabled();
+  await zeroDetails.getByRole('button', 'إغلاق').tap();
   await main.getByRole('button', /أصناف الموقع/).tap();
   await expect(main.getByRole('button', /أصناف الموقع/)).toHaveAttribute('aria-pressed', 'true');
   await main.getByLabel('بحث في أرصدة الأصناف').fill('Mosaic Mirror');
@@ -456,7 +462,10 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await expect(mirrorDetails).toContainText('Warehouse allowance');
   await expect(mirrorDetails).not.toContainText('المستودع المركزي');
   await expect(mirrorDetails.getByRole('switch', 'Online visibility of Mosaic Mirror')).toBeVisible();
-  await expect(mirrorDetails.getByRole('button', 'Refill Request')).toBeVisible();
+  await expect(mirrorDetails.getByRole('button', 'Refill Request')).toBeEnabled();
+  // Selling sources can supply this product, but the online site's own balance is zero.
+  await expect(mirrorDetails.getByRole('button', 'Transfer Stock')).toBeDisabled();
+  await expect(mirrorDetails.getByText('No stock at this site')).toBeVisible();
   await mirrorDetails.getByRole('button', 'Close').tap();
   await mirror.getByRole('button', 'Add to Request').tap();
   await main.getByRole('button', 'Review & Send Restock (1)').tap();
