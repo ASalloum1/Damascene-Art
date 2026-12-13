@@ -79,6 +79,9 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(dialog.getByText(/المتاح من Damascene Art Downtown/)).toBeVisible();
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
 
+  const alerts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  await expect(alerts.filter({ hasText: 'أُنشئ التحويل' })).toBeVisible();
+  await expect(main).not.toContainText('أُنشئ التحويل');
   const transfer = main.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
   await expect(transfer).toContainText('المتجر الإلكتروني');
@@ -93,7 +96,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(transfer).toBeVisible();
   await transfer.getByRole('button', 'تأكيد إرسال 2 قطعة').tap();
-  await expect(main.getByRole('status')).toContainText('بقيت محجوزة خارج المتاح');
+  await expect(alerts.filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
   await expect(transfer).toContainText('بالطريق');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
   await showBalances.tap();
@@ -249,7 +252,7 @@ test('a branch manager cancels a transfer its branch created before sending it',
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
 
   await expect(transfer).toContainText('أُلغي التحويل', { timeout: 10_000 });
-  await expect(main.getByRole('status').filter({ hasText: `أُلغي التحويل ${reference}` })).toBeVisible();
+  await expect(toasts.getByRole('alert').filter({ hasText: `أُلغي التحويل ${reference}` })).toBeVisible();
   await expect(transfer.getByRole('button', /تأكيد إرسال/)).toHaveCount(0);
   await expect(transfer.getByRole('button', 'إلغاء التحويل')).toHaveCount(0);
 

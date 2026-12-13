@@ -1,6 +1,32 @@
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { transferQty } from './StockTransferParts.jsx';
 
+export function transferSuccess(english, action, transfer, amount) {
+  const { reference } = transfer;
+  const qty = (value) => transferQty(value, english);
+  if (action === 'create') {
+    return english
+      ? `Transfer ${reference} created. The actual sender confirms dispatch before the quantity is reserved.`
+      : `أُنشئ التحويل ${reference}. المرسل الفعلي يؤكد الإرسال قبل حجز الكمية.`;
+  }
+  if (action === 'ship') {
+    return english
+      ? `Dispatch confirmed for ${reference}. The quantity stays reserved outside available stock.`
+      : `تأكد إرسال ${reference}. الكمية بقيت محجوزة خارج المتاح للبيع.`;
+  }
+  if (action === 'receipt') {
+    return transfer.status === 'shortage'
+      ? (english
+        ? `Received ${qty(amount)} for ${reference}. Remaining ${qty(transfer.outstanding_quantity)} stays reserved under verification.`
+        : `استلمنا ${qty(amount)} من ${reference}. الباقي ${qty(transfer.outstanding_quantity)} محجوز وقيد التحقق.`)
+      : (english ? `Transfer ${reference} completed. Stock moved from source to destination once.` : `اكتمل استلام ${reference}. انخصمت الكمية المستلمة من المصدر وانضافت للوجهة مرة واحدة.`);
+  }
+  if (action === 'cancel') {
+    return english ? `Transfer ${reference} cancelled. No stock moved.` : `أُلغي التحويل ${reference}. لم تتحرك أي كمية.`;
+  }
+  return english ? `Transfer ${reference} updated` : `تم تحديث التحويل ${reference}`;
+}
+
 export function cancellationMessage(transfer, english) {
   if (!transfer) return '';
   const item = `${transfer.reference} (${transfer.product_name}${english ? ',' : '،'} ${transferQty(transfer.quantity, english)})`;

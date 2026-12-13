@@ -1,9 +1,9 @@
 // Transfers tab ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983) over the real
 // transfer API. Movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TransferNotice, TransferRoute, TransferSummary, transferQty, transferStyles as t, useTransferMotion } from '../../../shared/StockTransferParts.jsx';
+import { TransferRoute, TransferSummary, transferQty, transferStyles as t, useTransferMotion } from '../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { cancellationMessage, transferFailure } from '../../../shared/transferFeedback.js';
+import { cancellationMessage, transferFailure, transferSuccess } from '../../../shared/transferFeedback.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
@@ -40,7 +40,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   const [draft, setDraft] = useState({ productId: '', destinationId: '', quantity: '1' });
   const [foundDrafts, setFoundDrafts] = useState({});
   const [busyAction, setBusyAction] = useState('');
-  const [notice, setNotice] = useState(null);
+
   const [actionError, setActionError] = useState('');
   const [historyId, setHistoryId] = useState(null);
   const [cancelTarget, setCancelTarget] = useState(null);
@@ -98,7 +98,6 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       return;
     }
 
-    setNotice(null);
     setBusyAction('create');
     setActionError('');
     try {
@@ -107,7 +106,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         product_id: selectedProduct.id,
         quantity: count,
       });
-      setNotice({ action: 'create', transfer: result.transfer });
+      showToast({ type: 'success', message: transferSuccess(english, 'create', result.transfer) });
       setCreateOpen(false);
       refresh();
     } catch (requestError) {
@@ -125,19 +124,18 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
 
   async function runAction(transfer, action, receivedCount) {
     const key = `${transfer.id}:${action}`;
-    setNotice(null);
     setBusyAction(key);
     setActionError('');
     try {
       if (action === 'ship') {
         captureJourney(transfer.id);
         await request('shipTransfer', transfer.id, actionKey());
-        setNotice({ action: 'ship', transfer });
+        showToast({ type: 'success', message: transferSuccess(english, 'ship', transfer) });
       } else if (action === 'receive') {
         const count = receivedCount;
         captureJourney(transfer.id);
         const result = await request('receiveTransfer', transfer.id, count, actionKey());
-        setNotice({ action: 'receipt', transfer: result.transfer, amount: count });
+        showToast({ type: 'success', message: transferSuccess(english, 'receipt', result.transfer, count) });
       } else if (action === 'found') {
         const count = Number(foundDrafts[transfer.id] || 1);
         const pendingFound = Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity);
@@ -148,7 +146,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         }
         await request('reportFoundTransfer', transfer.id, count, actionKey());
         setFoundDrafts((current) => ({ ...current, [transfer.id]: '' }));
-        setNotice({ text: tx(`أُبلغ عن العثور على ${quantity(count)}. يعتمد المشرف فك حجزها.`, `Reported ${quantity(count)} as found. The supervisor approves releasing it.`), transfer });
+        showToast({ type: 'success', message: tx(`أُبلغ عن العثور على ${quantity(count)}. يعتمد المشرف فك حجزها.`, `Reported ${quantity(count)} as found. The supervisor approves releasing it.`) });
       }
       refresh();
       return true;
@@ -174,11 +172,10 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   async function confirmCancel() {
     const transfer = cancelTarget;
     setActionError('');
-    setNotice(null);
     setBusyAction(`${transfer.id}:cancel`);
     try {
       await request('cancelTransfer', transfer.id, actionKey());
-      setNotice({ action: 'cancel', transfer });
+      showToast({ type: 'success', message: transferSuccess(english, 'cancel', transfer) });
       refresh();
     } catch (requestError) {
       console.error('StockTransfersPage.confirmCancel: request failed', { transferId: transfer.id, status: requestError?.status });
@@ -219,39 +216,35 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
           const unreportedShortage = Math.max(0, transfer.outstanding_quantity - Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity));
 
           return (
-            <div className={t.movementGroup} key={transfer.id}>
-              <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} data-transfer-id={transfer.id} aria-label={tx(`التحويل ${transfer.reference}`, `Transfer ${transfer.reference}`)}>
-                <TransferSummary transfer={transfer} english={english} />
-                <TransferRoute transfer={transfer} english={english} />
-                <TransferActions
-                  transfer={transfer} english={english} busy={busy}
-                  canShip={canShip} canReceive={canReceive} canCancel={canCancel}
-                  hasShortageActions={canReportFound}
-                  onShip={() => runAction(transfer, 'ship')}
-                  onReceive={(count) => runAction(transfer, 'receive', count)}
-                  onCancel={() => setCancelTarget(transfer)}
-                >
-                  {canReportFound ? (
-                    <div className={`${t.actionBlock} ${t.receiptControls}`}>
-                      <div className={t.receiptEntry}>
-                        <h4><label htmlFor={`found-${transfer.id}`}>{tx('الكمية التي عُثر عليها', 'Quantity found')}</label></h4>
-                        <div className={t.receiptQuantity}>
-                          <input id={`found-${transfer.id}`} aria-label={tx(`الكمية التي عُثر عليها ${transfer.reference}`, `Quantity found ${transfer.reference}`)} type="number" min="1" max={unreportedShortage} value={foundDrafts[transfer.id] || ''} placeholder="1" onChange={(event) => setFoundDrafts((current) => ({ ...current, [transfer.id]: event.target.value }))} />
-                          <span className={t.remainder}>{tx('نقص مفتوح:', 'Open shortage:')} {quantity(unreportedShortage)}</span>
-                        </div>
+            <article key={transfer.id} id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} data-transfer-id={transfer.id} aria-label={tx(`التحويل ${transfer.reference}`, `Transfer ${transfer.reference}`)}>
+              <TransferSummary transfer={transfer} english={english} />
+              <TransferRoute transfer={transfer} english={english} />
+              <TransferActions
+                transfer={transfer} english={english} busy={busy}
+                canShip={canShip} canReceive={canReceive} canCancel={canCancel}
+                hasShortageActions={canReportFound}
+                onShip={() => runAction(transfer, 'ship')}
+                onReceive={(count) => runAction(transfer, 'receive', count)}
+                onCancel={() => setCancelTarget(transfer)}
+              >
+                {canReportFound ? (
+                  <div className={`${t.actionBlock} ${t.receiptControls}`}>
+                    <div className={t.receiptEntry}>
+                      <h4><label htmlFor={`found-${transfer.id}`}>{tx('الكمية التي عُثر عليها', 'Quantity found')}</label></h4>
+                      <div className={t.receiptQuantity}>
+                        <input id={`found-${transfer.id}`} aria-label={tx(`الكمية التي عُثر عليها ${transfer.reference}`, `Quantity found ${transfer.reference}`)} type="number" min="1" max={unreportedShortage} value={foundDrafts[transfer.id] || ''} placeholder="1" onChange={(event) => setFoundDrafts((current) => ({ ...current, [transfer.id]: event.target.value }))} />
+                        <span className={t.remainder}>{tx('نقص مفتوح:', 'Open shortage:')} {quantity(unreportedShortage)}</span>
                       </div>
-                      <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'found')}>{tx('إبلاغ عن كمية وُجدت', 'Report Found Quantity')}</button>
                     </div>
-                  ) : null}
-                </TransferActions>
-                <TransferHistoryButton Button={Button} transfer={transfer} english={english} onOpen={setHistoryId} />
-              </article>
-              {notice?.transfer.id === transfer.id ? <TransferNotice notice={notice} english={english} /> : null}
-            </div>
+                    <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'found')}>{tx('إبلاغ عن كمية وُجدت', 'Report Found Quantity')}</button>
+                  </div>
+                ) : null}
+              </TransferActions>
+              <TransferHistoryButton Button={Button} transfer={transfer} english={english} onOpen={setHistoryId} />
+            </article>
           );
         })}
       </TransferList>
-      {notice && !transfers.some((transfer) => transfer.id === notice.transfer.id) ? <TransferNotice notice={notice} english={english} /> : null}
 
       <TransferHistoryDialog
         Modal={Modal} transfer={transfers.find((transfer) => transfer.id === historyId)}

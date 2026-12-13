@@ -5,7 +5,7 @@ import { useRef } from 'react';
 import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { useGSAP } from '@gsap/react';
-import { Check, CheckCircle2, MapPin, Package, Truck } from 'lucide-react';
+import { CheckCircle2, MapPin, Package, Truck } from 'lucide-react';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import './approvedRestockTheme.css';
 import styles from './stockTransfers.module.css';
@@ -239,30 +239,4 @@ export function TransferBalances({ productName, rows, locations, allLocations, e
       </div>
     </section>
   );
-}
-
-// #86 places the result beside the movement, including a partial count's remaining hold.
-export function TransferNotice({ notice, english }) {
-  const { action, transfer, amount } = notice;
-  const reference = transfer?.reference;
-  const qty = (value) => transferQty(value, english);
-  let text = notice.text;
-  if (action === 'create') {
-    text = english
-      ? `Transfer ${reference} created. The actual sender confirms dispatch before the quantity is reserved.`
-      : `أُنشئ التحويل ${reference}. المرسل الفعلي يؤكد الإرسال قبل حجز الكمية.`;
-  } else if (action === 'ship') {
-    text = english
-      ? `Dispatch confirmed for ${reference}. The quantity stays reserved outside available stock.`
-      : `تأكد إرسال ${reference}. الكمية بقيت محجوزة خارج المتاح للبيع.`;
-  } else if (action === 'receipt') {
-    text = transfer.status === 'shortage'
-      ? (english
-        ? `Received ${qty(amount)} for ${reference}. Remaining ${qty(transfer.outstanding_quantity)} stays reserved under verification.`
-        : `استلمنا ${qty(amount)} من ${reference}. الباقي ${qty(transfer.outstanding_quantity)} محجوز وقيد التحقق.`)
-      : (english ? `Transfer ${reference} completed. Stock moved from source to destination once.` : `اكتمل استلام ${reference}. انخصمت الكمية المستلمة من المصدر وانضافت للوجهة مرة واحدة.`);
-  } else if (action === 'cancel') {
-    text = english ? `Transfer ${reference} cancelled. No stock moved.` : `أُلغي التحويل ${reference}. لم تتحرك أي كمية.`;
-  }
-  return <p className={styles.notice} role="status"><Check size={17} aria-hidden="true" />{text}</p>;
 }

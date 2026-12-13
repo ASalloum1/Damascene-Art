@@ -338,11 +338,12 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
       await expect(transferCard).toContainText('نقص قيد التحقق');
       await expect(receipt).toHaveValue('1');
       await expect(receipt).toHaveAttribute('max', '1');
-      await expect(main.getByRole('status').filter({ hasText: 'الباقي 1 قطعة محجوز' })).toBeVisible();
+      await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'الباقي 1 قطعة محجوز' })).toBeVisible();
     } else {
       await receipt.fill('2');
     }
     await transferCard.getByRole('button', 'تأكيد استلام الكمية').tap();
+    await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: `اكتمل استلام ${transfer.reference}` })).toBeVisible();
     await expect(transferCard).toContainText('اكتمل الاستلام');
   }
 

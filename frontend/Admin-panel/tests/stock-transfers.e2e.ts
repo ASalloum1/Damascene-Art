@@ -100,11 +100,16 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   const reference = await browser.evaluate(async () => (await (await fetch('/api/admin/transfers', { credentials: 'include', headers: { Accept: 'application/json' } })).json())
     .data.transfers.reduce((latest, item) => (item.id > latest.id ? item : latest)).reference);
   const transfer = main.getByRole('article', `التحويل ${reference}`);
+  const toasts = screen.getByRole('region', 'الإشعارات');
+  const created = toasts.getByRole('alert').filter({ hasText: `أُنشئ التحويل ${reference}` });
+  await expect(created).toBeVisible();
+  await expect(created.getByRole('button')).toHaveCount(1);
+  await expect(main).not.toContainText(`أُنشئ التحويل ${reference}`);
   await expect(transfer).toContainText('من المستودع المركزي');
   await expect(transfer.getByLabel('مسار Mosaic Mirror')).toContainText('Damascene Art Downtown');
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
   await transfer.getByRole('button', 'تأكيد إرسال 1 قطعة').tap();
-  await expect(main.getByRole('status').filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
+  await expect(toasts.getByRole('alert').filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
   await expect(transfer).toContainText('بالطريق');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
 
@@ -222,8 +227,8 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
   await screen.getByRole('dialog', 'إلغاء التحويل').getByRole('button', 'إلغاء التحويل').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   await expect(transfer).toContainText('أُلغي التحويل', { timeout: 10_000 });
-  await expect(main.getByRole('status').filter({ hasText: `أُلغي التحويل ${planned.reference}. لم تتحرك أي كمية.` })).toBeVisible();
-  await expect(screen.getByRole('region', 'الإشعارات')).not.toContainText(`أُلغي التحويل ${planned.reference}`);
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: `أُلغي التحويل ${planned.reference}. لم تتحرك أي كمية.` })).toBeVisible();
+  await expect(main).not.toContainText(`أُلغي التحويل ${planned.reference}`);
   // The badge's dot is painted from a token the Admin app defines (an undefined one leaves it blank).
   const dotColor = await browser.evaluate((id) => {
     const dot = document.querySelector(`[data-transfer-id="${id}"] [class*="statusDot"]`);
