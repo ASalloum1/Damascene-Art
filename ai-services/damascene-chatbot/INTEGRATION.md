@@ -126,6 +126,10 @@ Ingests the KB into ChromaDB; `POST /ingest?force=true` drops and rebuilds the i
 
 Returns the top-K KB hits for a query without calling the LLM. Useful when a particular customer question is getting irrelevant answers and you want to know what the retriever pulled. Requires `X-API-Key` when auth is on. Not part of the user-facing flow.
 
+### `POST /translate/product-name`: Laravel's queue only
+
+Body `{ "name": "<Arabic product name, 1-255 characters>" }`. Answers `200` with `{ "name": "<English name>" }`, written to the owner's naming rule (`PRODUCT_NAME_TRANSLATION_PROMPT` in `app/prompts.py`). Failures use the same typed `{ "detail": { "code", "message" } }` errors as `/chat`. Requires `X-API-Key`. Laravel's `TranslateProductName` job calls it, never a page request, because a model call can exceed the 2 s a request may take (#227). Laravel checks the answer before keeping it ([ADR 0038](../../decisions/0038-product-names-in-the-interface-language.md)).
+
 ---
 
 ## 5. Conversation history — important contract
