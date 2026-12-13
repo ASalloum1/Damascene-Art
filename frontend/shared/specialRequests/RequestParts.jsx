@@ -209,7 +209,9 @@ export function RequestItems({ request, english }) {
               <tr key={item.position}>
                 <td>
                   <span className={s.itemName}>
-                    {image ? <img src={image} alt="" className={s.itemThumb} loading="lazy" /> : <span className={s.itemThumb} data-empty="" aria-hidden="true"><Boxes size={14} /></span>}
+                    {image
+                      ? <ItemPicture src={image} name={productName(item, english)} english={english} />
+                      : <span className={s.itemThumb} data-empty="" aria-hidden="true"><Boxes size={14} /></span>}
                     <span>
                       <strong>{fromCatalog ? <bdi>{productName(item, english)}</bdi> : productName(item, english)}</strong>
                       <span className={s.itemMeta}>{origin}</span>
@@ -232,6 +234,28 @@ export function RequestItems({ request, english }) {
         ) : null}
       </table>
     </div>
+  );
+}
+
+/**
+ * A requested product's picture, big enough to see, that opens larger (owner, round 5:
+ * «صورة لمنتج صغيرة كتير كبرها وحط امكانية الضغط عليها»).
+ */
+function ItemPicture({ src, name, english }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className={s.itemPicture}
+        onClick={() => setOpen(true)}
+        aria-label={pick(english, `تكبير صورة ${name}`, `Enlarge the picture of ${name}`)}
+      >
+        <img src={src} alt="" loading="lazy" />
+        <span className={s.itemPictureZoom} aria-hidden="true"><ZoomIn size={13} /></span>
+      </button>
+      {open ? <ImageLightbox src={src} alt={name} title={name} english={english} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 

@@ -351,3 +351,28 @@ test('a request page shows the account phone once, in the contact block', { sess
   await expect(details).not.toContainText('هاتف الحساب');
   await expect(main.getByRole('region', 'التواصل مع الزبون').getByRole('link', /^\d{10}$/)).toBeVisible();
 });
+
+test('a requested product\'s picture is bigger and opens larger', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  await openIn('ar', { app, browser });
+  const id = await sendLanternOrder(app.baseUrl, browser);
+  await app.open(`/special-requests?request=${id}`);
+
+  // The product's picture is a button, clearly bigger than the old 36 px, and opens larger.
+  const products = main.getByRole('region', 'المنتجات المطلوبة');
+  const picture = products.getByRole('button', 'تكبير صورة Damascus Lantern');
+  await expect(picture).toBeVisible();
+  const size = await browser.evaluate(() => {
+    const button = Array.from(document.querySelectorAll('button')).find((el) => el.getAttribute('aria-label') === 'تكبير صورة Damascus Lantern');
+    const box = button?.getBoundingClientRect();
+    return box ? Math.min(box.width, box.height) : 0;
+  });
+  expect(size).toBeGreaterThanOrEqual(64);
+  await picture.tap();
+  const viewer = screen.getByRole('dialog');
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByRole('img', 'Damascus Lantern')).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
+});

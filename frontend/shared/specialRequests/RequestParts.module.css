@@ -336,6 +336,37 @@
   color: var(--rq-muted);
 }
 
+/* A product's picture: 72px, opens larger (round 5). */
+.itemPicture {
+  position: relative;
+  flex: none;
+  inline-size: 72px;
+  block-size: 72px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rq-border);
+  border-radius: 10px;
+  background: var(--rq-sunk);
+  cursor: zoom-in;
+}
+
+.itemPicture img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.itemPicture:hover { border-color: var(--rq-gold); }
+.itemPicture:focus-visible { outline: 2px solid var(--rq-gold); outline-offset: 2px; }
+
+.itemPictureZoom {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+  background: rgba(13, 17, 32, 0.72);
+  color: #FFFFFF;
+}
+
 .itemMeta {
   display: block;
   color: var(--rq-muted);
