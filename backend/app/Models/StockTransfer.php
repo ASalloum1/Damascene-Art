@@ -83,6 +83,11 @@ class StockTransfer extends Model
 
     public function outstandingQuantity(): int
     {
+        // A cancelled transfer never left its sender, so nothing on it is outstanding.
+        if ($this->status === 'cancelled') {
+            return 0;
+        }
+
         return max(0, (int) $this->quantity
             - (int) $this->received_quantity
             - (int) $this->found_resolved_quantity

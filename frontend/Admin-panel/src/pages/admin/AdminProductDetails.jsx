@@ -32,7 +32,7 @@ export default function AdminProductDetails({ product, english, visibility, acti
       english={english}
       size="xl"
       stockTitle={english ? 'Stock by Store' : 'الأرصدة حسب المتجر'}
-      rows={product.allSites.map((site) => ({ id: site.key, name: site.name, quantity: site.quantity }))}
+      rows={product.allSites.map((site) => ({ id: site.key, name: english ? site.nameEn : site.name, quantity: site.quantity }))}
       visibility={product.sources.map((source) => {
         const label = sourceName(source, english);
         return {

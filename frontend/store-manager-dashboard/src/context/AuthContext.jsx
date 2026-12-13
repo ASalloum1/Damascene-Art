@@ -68,10 +68,21 @@ function CookieAuthProvider({ children }) {
       .catch((error) => { if (!controller.signal.aborted) setProfileState({ identityKey, user: null, error }); });
     return () => controller.abort();
   }, [identity.user, identityKey, identity.status, hasCurrentProfile]);
+  // The live connection closes only once the server ended the session (#243). `false` tells the
+  // header the sign-out failed and the session, with its live updates, is still open.
   const logout = useCallback(async () => {
-    disconnectStaffEcho();
-    const response = await staffSession.logout();
-    if (response.ok || response.status === 401) window.location.replace('/staff/login');
+    try {
+      const response = await staffSession.logout();
+      if (response.ok || response.status === 401) {
+        disconnectStaffEcho();
+        window.location.replace('/staff/login');
+        return true;
+      }
+      console.error('CookieAuthProvider.logout: sign-out refused', { status: response.status });
+    } catch (error) {
+      console.error('CookieAuthProvider.logout: sign-out request failed', { status: error?.status });
+    }
+    return false;
   }, []);
   // A saved profile replaces the loaded one, so the header shows the new name at once.
   const replaceProfile = useCallback((profile) => {

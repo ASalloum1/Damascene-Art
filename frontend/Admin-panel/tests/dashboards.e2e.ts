@@ -9,6 +9,37 @@ async function assertWesternDigitsOnly(browser) {
   expect(hasArabicIndic).toBe(false);
 }
 
+// B165-04 (R-HOME §3): a centred popup traps focus, and Escape, × and a click outside it
+// each close it, returning focus to the button that opened it.
+async function assertPopupDismissals(browser, screen, opener) {
+  const dialog = screen.getByTestId('centered-popup-dialog');
+  const focusInsideDialog = () => browser.evaluate(() => Boolean(
+    document.querySelector('[data-testid="centered-popup-dialog"]')?.contains(document.activeElement),
+  ));
+  const focusOnOpener = (testId) => browser.evaluate((id) => document.activeElement?.getAttribute('data-testid') === id, testId);
+  const openerId = await opener.getAttribute('data-testid');
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await expect.poll(focusInsideDialog, { message: 'opening the popup moves focus into it' }).toBe(true);
+  // Shift+Tab from the first control (×) wraps to the popup's last control instead of leaving it.
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').press('Shift+Tab');
+  await expect.poll(focusInsideDialog, { message: 'focus stays trapped inside the popup' }).toBe(true);
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => focusOnOpener(openerId), { message: 'closing returns focus to the opener' }).toBe(true);
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await screen.getByTestId('centered-popup-backdrop').tap({ position: { x: 4, y: 4 } });
+  await expect(dialog).toHaveCount(0);
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await expect(dialog).toHaveCount(0);
+}
+
 test('admin dashboard renders Design B, excludes warehouse from sales sites, audits popups, and opens shortfall detail', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/');
@@ -36,6 +67,10 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(main.getByTestId('admin-sites-table').getByRole('columnheader', 'Store / Branch')).toBeVisible();
   await expect(main.getByRole('button', 'Audit a Store')).toBeVisible();
   await expect(workbench).not.toContainText(/Sales Locations|Audit a Location/);
+  // #243 (13b): the stored Arabic name of the online store reads "Online Store" in English; branches keep theirs.
+  const englishSites = main.getByTestId('admin-sites-table');
+  await expect(englishSites.getByRole('row').filter({ hasText: 'Online Store' })).toHaveCount(1);
+  await expect(englishSites).not.toContainText('المتجر الإلكتروني');
   await main.getByTestId('workbench-theme-toggle').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
   await main.getByTestId('workbench-theme-toggle').tap();
@@ -60,6 +95,8 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(sitesTable).toBeVisible();
   await expect(sitesTable).not.toContainText('Central Warehouse');
   await expect(sitesTable).not.toContainText('المستودع المركزي');
+
+  await assertPopupDismissals(browser, screen, main.getByTestId('open-treasury-popup'));
 
   // Open centered Site Audit popup, verify switcher excludes warehouse and collapsed chronological movements
   await main.getByTestId('open-treasury-popup').tap();
@@ -150,4 +187,25 @@ test('open admin workbench automatically reflects external financial movement wi
   // External movement arrives while workbench stays open; do NOT click Refresh.
   externalMovementPosted = true;
   await expect(sitesTable).toContainText('تغيّر الرصيد (+25 $)', { timeout: 12_000 });
+});
+
+// #243: a failed workbench action shows Arabic copy chosen by its status, never the server's English text.
+test('a failed workbench action on the Admin home explains itself in Arabic, never in the server text', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const serverText = 'Unable to record the settlement receipt right now.';
+  const receiptRoute = /\/api\/admin\/branch-settlements\/\d+\/receipts$/;
+  await browser.route(receiptRoute, (route) => route.fulfill({ status: 503, json: { message: serverText } }));
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const task = main.getByTestId('dashboard-task-settlements_with_shortfalls').filter({ hasText: 'BS-0002' });
+  await task.getByRole('button', /BS-0002/).tap();
+  const [receipt] = await Promise.all([
+    browser.waitForResponse(receiptRoute),
+    task.getByRole('button', /^تأكيد وصولها لاحقاً/).tap(),
+  ]);
+  expect(receipt.status).toBe(503);
+  await expect(main.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(main.getByText(serverText)).toHaveCount(0);
+  await browser.unroute(receiptRoute);
 });

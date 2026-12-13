@@ -34,7 +34,7 @@ function ProductImage({ product }) {
 
 const stockVariant = (stock) => (stock === 0 ? 'danger' : stock <= 3 ? 'warning' : 'success');
 
-export default function WarehouseInventory({ onProductAction }) {
+export default function WarehouseInventory({ onProductAction, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const lang = english ? 'en' : 'ar';
@@ -50,6 +50,18 @@ export default function WarehouseInventory({ onProductAction }) {
   const [online, setOnline] = useState(null);
   const [addFor, setAddFor] = useState(null);
   const [detailsId, setDetailsId] = useState(null);
+  // A notification link (`?product=`) opens that product's details once per navigation (#243).
+  const linkedProduct = navigationOptions.productId ? `${navigationOptions.productId}:${navigationOptions.navNonce}` : null;
+  const [openedLink, setOpenedLink] = useState(null);
+  if (linkedProduct !== openedLink) {
+    setOpenedLink(linkedProduct);
+    if (linkedProduct) setDetailsId(navigationOptions.productId);
+  }
+  // Closing drops the product from the address, so a reload does not reopen it.
+  const closeDetails = () => {
+    setDetailsId(null);
+    if (navigationOptions.productId) onFilterChange?.({ product: undefined, productId: undefined });
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -199,7 +211,7 @@ export default function WarehouseInventory({ onProductAction }) {
       </section>
 
       {detailsProduct ? (
-        <AdminProductDetails product={detailsProduct} english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={() => setDetailsId(null)} />
+        <AdminProductDetails product={detailsProduct} english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={closeDetails} />
       ) : null}
       {addFor ? <DirectAddStock key={addFor.id} product={addFor} onClose={() => setAddFor(null)} onAdded={reload} /> : null}
       {batchOpen ? (

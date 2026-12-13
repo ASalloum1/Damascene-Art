@@ -77,6 +77,7 @@
 .damageForm textarea:focus-visible,
 .repairAction input:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
 .searchForm small { color: var(--color-text-secondary); line-height: 1.6; }
+.fieldError { margin: 0; color: var(--color-error); font-size: var(--font-size-sm); line-height: 1.6; }
 
 .requestBanner { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--color-gold-bg); color: var(--color-navy); }
 .requestBanner bdi { color: var(--color-gold-dark); font-weight: var(--font-weight-bold); font-variant-numeric: tabular-nums; }
@@ -116,6 +117,7 @@
 .draftRow > div { display: grid; gap: var(--space-1); }
 .draftRow strong { color: var(--color-navy); font-variant-numeric: tabular-nums; }
 .draftRow span { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.draftRow > .draftActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
 .damageForm { display: grid; gap: var(--space-3); max-width: 50rem; padding-block-end: var(--space-5); border-block-end: 1px solid var(--color-cream-dark); }
 .damageForm h3 { margin: 0; color: var(--color-navy); font-size: var(--font-size-md); }

@@ -1,7 +1,7 @@
 import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
-import { chooseCustomOrder, describeLine, next, pickProduct, requestLine, stepHeading } from './support/customOrderForm.ts';
+import { chooseCustomOrder, describeLine, fillOtherLineAndContinue, next, pickProduct, requestLine, stepHeading } from './support/customOrderForm.ts';
 
 // Real-size photos are up to 10 MB each; remove them when each test ends.
 afterEach(removeRealSizePhotos);
@@ -115,4 +115,24 @@ test('a line description is optional for a catalog product and required for «أ
   } finally {
     await browser.evaluate(() => localStorage.removeItem('damascene.auth.customer.language.v1'));
   }
+});
+
+// #243: a request that never reaches the server shows the page's copy, not the browser's «Failed to fetch».
+// The stepped form (#258, approved #244 design C) keeps what was typed and offers a retry in place.
+test('a custom order that cannot reach the server says so in Arabic', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route('**/api/customers/special-orders', (route) => route.abort());
+
+  await app.open('/custom-order');
+  await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible({ timeout: 10_000 });
+  await chooseCustomOrder(main);
+  await fillOtherLineAndContinue(screen, main, 'صندوق مجوهرات صغير مطعّم بالصدف');
+  await main.getByLabel('الميزانية التقريبية ($)').fill('500');
+  await next(main, 'مراجعة وإرسال');
+  await main.getByRole('button', 'إرسال الطلب').tap();
+
+  const failed = main.getByRole('alert').filter({ hasText: 'تعذّر إرسال الطلب' });
+  await expect(failed).toBeVisible({ timeout: 10_000 });
+  await expect(failed.getByRole('button', 'أعد المحاولة')).toBeVisible();
+  await expect(screen.getByText('Failed to fetch')).toHaveCount(0);
 });

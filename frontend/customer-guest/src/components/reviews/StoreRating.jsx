@@ -155,7 +155,7 @@ export function StoreFeedbackPrompt({ hidden = false }) {
   return (
     <aside {...surfaceProps} className={`${surfaceProps.className} ${styles.toast}`} aria-label={pick(english, COPY.rateLabel)}>
       <button type="button" className={styles.toastClose} onClick={dismiss} aria-label={pick(english, COPY.notNow)}>
-        <X size={16} aria-hidden="true" />
+        <X size={16} strokeWidth={1.5} aria-hidden="true" />
       </button>
       <QuickRating
         key={order.id}

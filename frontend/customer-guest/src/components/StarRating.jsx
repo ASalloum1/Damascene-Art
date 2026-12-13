@@ -8,7 +8,7 @@ export function StarRating({ rating, reviewCount, size = 'md' }) {
     <div
       className={`${styles.container} ${styles[size]}`}
       role="img"
-      aria-label={`${rating} من ٥ نجوم`}
+      aria-label={`${rating} من 5 نجوم`}
     >
       {Array.from({ length: 5 }, (_, i) => (
         <Star

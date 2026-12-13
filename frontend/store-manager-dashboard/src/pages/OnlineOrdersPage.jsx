@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEcho } from '@laravel/echo-react';
 import { AlertTriangle, CheckCircle2, MapPin, PackageCheck, RefreshCw, Truck, XCircle } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
+import { ensureStaffEcho } from '../utils/staffEcho.js';
+import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
 import styles from './OnlineOrdersPage.module.css';
 
 function statusTone(status) {
@@ -16,7 +20,13 @@ function statusTone(status) {
 
 export default function OnlineOrdersPage({ navigationOptions = {} }) {
   const { request } = useStoreManager();
+  const { user } = useAuth();
+  const broadcastChannelKey = user?.broadcastChannelKey ?? null;
+  const echoReady = ensureStaffEcho(
+    user?.id && broadcastChannelKey ? `${user.role || 'store-manager'}:${user.id}:${broadcastChannelKey}` : null,
+  );
   const { data, error, isLoading, refresh } = useStoreResource('orders');
+  const focusedRef = useRef(null);
   const orders = useMemo(() => data?.orders ?? [], [data?.orders]);
   const [selectedId, setSelectedId] = useState(null);
   const [savingKey, setSavingKey] = useState('');
@@ -43,7 +53,13 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
         : navigationOptions.orderId
           ? `dashboard-order-${navigationOptions.orderId}`
           : null;
-      if (targetId) focusDashboardRecord(targetId);
+      // Focus once per navigation, once the record is on screen (the linked order may be selected a
+      // render later): a live status reload must not pull the page back to the record.
+      const key = `${targetId}:${navigationOptions.navNonce ?? 0}`;
+      if (targetId && focusedRef.current !== key && document.getElementById(targetId)) {
+        focusedRef.current = key;
+        focusDashboardRecord(targetId);
+      }
     }
   }, [isLoading, navigationOptions.allocationId, navigationOptions.orderId, navigationOptions.navNonce, selectedOrder]);
 
@@ -94,6 +110,9 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
 
   return (
     <div className={styles.page}>
+      {echoReady && broadcastChannelKey ? (
+        <FulfillmentStatusSubscriber broadcastChannelKey={broadcastChannelKey} useEcho={useEcho} onChange={refresh} />
+      ) : null}
       <header className={styles.header}>
         <div className={styles.headerMark} aria-hidden="true"><PackageCheck size={25} /></div>
         <div>
@@ -126,7 +145,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
           <aside className={styles.orderList} aria-label="قائمة الطلبات">
             <div className={styles.listHeading}>
               <h2>الطلبات</h2>
-              <span>{toArabicNum(orders.length)}</span>
+              <span>{toLatinNum(orders.length)}</span>
             </div>
             {orders.map((order) => (
               <button
@@ -178,14 +197,14 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
             <section className={styles.items} aria-label="حصص الطلب ومصادرها">
               <div className={styles.sectionHeading}>
                 <h3>المنتجات ومصادر المخزون</h3>
-                <span>{toArabicNum(selectedOrder.items.length)} منتجات</span>
+                <span>{toLatinNum(selectedOrder.items.length)} منتجات</span>
               </div>
               {selectedOrder.items.map((item) => (
                 <div className={styles.item} key={item.id}>
                   <div className={styles.itemHeading}>
                     <div>
                       <h4>{item.product_name}</h4>
-                      <p>{toArabicNum(item.quantity)} قطعة · {formatCurrency(item.line_total)}</p>
+                      <p>{toLatinNum(item.quantity)} قطعة · {formatCurrency(item.line_total)}</p>
                     </div>
                   </div>
                   {item.allocations.map((allocation) => (
@@ -193,7 +212,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                       <div className={styles.allocationHeader}>
                         <div>
                           <strong>{allocation.source.name}</strong>
-                          <span>{toArabicNum(allocation.quantity)} قطعة إلى {allocation.destination.name}</span>
+                          <span>{toLatinNum(allocation.quantity)} قطعة إلى {allocation.destination.name}</span>
                         </div>
                         <span className={styles.status} data-tone={statusTone(allocation.status)}>{allocation.status_label}</span>
                       </div>
@@ -238,7 +257,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                               <option value="">اختر مصدراً</option>
                               {allocation.alternatives.map((source) => (
                                 <option key={source.store_id} value={source.store_id}>
-                                  {source.name} · المتاح {toArabicNum(source.available_quantity)}
+                                  {source.name} · المتاح {toLatinNum(source.available_quantity)}
                                 </option>
                               ))}
                             </select>

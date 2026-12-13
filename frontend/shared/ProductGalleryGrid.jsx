@@ -80,6 +80,24 @@ const GalleryCard = memo(function GalleryCard({
   const canDelete = isRemoved ? !image.keepOnRemove : activeTotal > 1;
   const EarlierIcon = english ? ChevronLeft : ChevronRight;
   const LaterIcon = english ? ChevronRight : ChevronLeft;
+  // #243: deleting a saved photo of the live gallery is permanent, so the card asks first (inline,
+  // like the coupon cards). Draft photos and a proposal's saved photos stay one tap: they are
+  // reversible until the form is sent.
+  const asksBeforeDelete = image.productImageId != null && !image.keepOnRemove && !isRemoved;
+  const [confirming, setConfirming] = useState(false);
+  const returnFocusRef = useRef(false);
+  const focusOnMount = useCallback((node) => node?.focus(), []);
+  const deleteButtonRef = useCallback((node) => {
+    if (node && returnFocusRef.current) {
+      returnFocusRef.current = false;
+      node.focus();
+    }
+  }, []);
+
+  function cancelDelete() {
+    returnFocusRef.current = true;
+    setConfirming(false);
+  }
 
   let deleteLabel;
   let deleteTitle;
@@ -202,7 +220,41 @@ const GalleryCard = memo(function GalleryCard({
           ) : null}
         </div>
 
-        {!readOnly ? (
+        {!readOnly && confirming ? (
+          <div
+            className={styles.deleteConfirm}
+            role="group"
+            aria-label={english ? `Confirm deleting photo ${index + 1}` : `تأكيد حذف الصورة ${index + 1}`}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                // The confirmation closes, not the window around the gallery.
+                event.stopPropagation();
+                cancelDelete();
+              }
+            }}
+          >
+            <p className={styles.deleteConfirmText}>
+              {english ? 'Delete this photo from the gallery for good?' : 'حذف هذه الصورة من المعرض نهائياً؟'}
+            </p>
+            <div className={styles.deleteConfirmActions}>
+              <button
+                type="button"
+                className={styles.deleteConfirmBtn}
+                disabled={busy}
+                onClick={() => {
+                  setConfirming(false);
+                  onDelete(image.id);
+                }}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                <span>{english ? 'Delete' : 'حذف'}</span>
+              </button>
+              <button type="button" ref={focusOnMount} className={styles.deleteCancelBtn} onClick={cancelDelete}>
+                {english ? 'Cancel' : 'إلغاء'}
+              </button>
+            </div>
+          </div>
+        ) : !readOnly ? (
           <div className={styles.aActionsRow}>
             {isRemoved ? (
               <button type="button" className={styles.restoreBtn} disabled={busy} onClick={() => onRestore(image.id)}>
@@ -221,10 +273,11 @@ const GalleryCard = memo(function GalleryCard({
               </button>
             )}
             <button
+              ref={deleteButtonRef}
               type="button"
               className={styles.deleteIconBtn}
               disabled={busy || !canDelete}
-              onClick={() => onDelete(image.id)}
+              onClick={() => (asksBeforeDelete ? setConfirming(true) : onDelete(image.id))}
               aria-label={deleteLabel}
               title={deleteTitle}
             >

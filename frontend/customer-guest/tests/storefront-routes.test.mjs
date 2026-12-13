@@ -79,7 +79,7 @@ test('returns not-found for unknown paths and invalid dynamic identifiers', () =
   assert.equal(parseStorefrontLocation('/tracking/bad', '').pageId, 'not-found');
 });
 
-test('parses and serializes shop filters, search query, and scene-editor tab', () => {
+test('parses and serializes shop filters and search query; the scene editor keeps no URL state', () => {
   const shopParsed = parseStorefrontLocation(
     '/shop',
     '?store=2&category=5&min_price=10&max_price=200&min_rating=4&in_stock=1&sort=price-asc&page=2',
@@ -131,10 +131,11 @@ test('parses and serializes shop filters, search query, and scene-editor tab', (
     query: { q: 'Copper Tray' },
   });
 
+  // #255: A′ has no source tabs, so an old ?tab= link opens the editor and is not read.
   const sceneParsed = parseStorefrontLocation('/scene-editor', '?tab=catalog');
   assert.deepEqual(sceneParsed, {
     pageId: 'scene-editor',
-    params: { tab: 'catalog' },
+    params: null,
     query: { tab: 'catalog' },
   });
 });
@@ -150,8 +151,8 @@ test('builds clean URLs with Western digits and omits default query params', () 
   assert.equal(buildStorefrontUrl('my-orders', { requestId: 7 }), '/orders/requests/7');
   assert.equal(buildStorefrontUrl('tracking', { orderId: 19 }), '/tracking/19');
   assert.equal(buildStorefrontUrl('search', { query: 'Copper Tray' }), '/search?q=Copper+Tray');
-  assert.equal(buildStorefrontUrl('scene-editor', { tab: 'catalog' }), '/scene-editor?tab=catalog');
-  assert.equal(buildStorefrontUrl('scene-editor', { tab: 'upload' }), '/scene-editor');
+  assert.equal(buildStorefrontUrl('scene-editor', { tab: 'catalog' }), '/scene-editor');
+  assert.equal(buildStorefrontUrl('scene-editor'), '/scene-editor');
   assert.equal(buildStorefrontUrl('confirmation'), '/confirmation');
   assert.equal(buildStorefrontUrl('staff-login'), '/staff/login');
 });

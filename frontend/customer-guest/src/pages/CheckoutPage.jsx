@@ -1,4 +1,7 @@
+import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
+import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
 import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -8,6 +11,7 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
+import { useToast } from '../components/toastContext.js';
 import styles from './CheckoutPage.module.css';
 
 const StripeCheckout = lazy(() => import('./StripeCheckout.jsx'));
@@ -20,11 +24,11 @@ const OFFLINE_PAYMENT_METHOD = 'cash_on_delivery';
 
 const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
 const formatPrice = (value) => (Number(value) || 0).toFixed(2);
-const formatQuantity = (value) => Number(value ?? 0).toLocaleString('ar');
+const formatQuantity = (value) => Number(value ?? 0).toLocaleString(AR_LOCALE);
 
 const SHIPPING_OPTIONS = {
-  standard: { label: 'شحن عادي (٧-١٢ يوم)' },
-  express: { label: 'شحن سريع (٣-٥ أيام)' },
+  standard: { label: 'شحن عادي (7-12 يوم)' },
+  express: { label: 'شحن سريع (3-5 أيام)' },
 };
 
 // Arabic messages for the fields POST /api/customers/checkout validates.
@@ -65,6 +69,7 @@ const PRICE_REVIEW_CHECKBOX_LABEL = 'أوافق على الأسعار المحد
 
 export function CheckoutPage({ onNavigate, onCartChange }) {
   const { baseUrl, buildRequestInit } = useApi();
+  const { showToast } = useToast();
   const [addresses, setAddresses] = useState([]);
   const [selectedValue, setSelectedValue] = useState('');
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
@@ -294,8 +299,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           body: JSON.stringify({ street, city, zip_code, country }),
         }),
       );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || `خطأ: ${res.status}`);
+      const data = await readCustomerResponse(res, ADDRESS_SAVE_COPY);
       const created = data?.data?.address;
       if (created) {
         setAddresses((prev) => [...prev, created]);
@@ -318,7 +322,14 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       setShowAddForm(false);
       clearCheckoutError('address_id');
     } catch (err) {
-      setFormError(err.message || 'فشل إضافة العنوان');
+      // #243 round 2: a refused field is named under it; any other failure is a Toast.
+      const message = customerErrorMessage(err, ADDRESS_SAVE_COPY);
+      const field = refusedField(err, Object.keys(ADDRESS_SAVE_COPY.byField));
+      if (field) {
+        setFieldErrors((prev) => ({ ...prev, [field]: message }));
+      } else {
+        showToast({ message, type: 'error' });
+      }
     } finally {
       setIsSubmittingAddress(false);
     }
@@ -648,7 +659,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                     setOrderNotes(e.target.value);
                     clearCheckoutError('note');
                   }}
-                  placeholder="مثلاً: قطعة هدية، يرجى تغليفها بعناية..."
+                  placeholder="مثلاً: هدية، يرجى تغليفها بعناية..."
                   error={checkoutErrors.note}
                 />
                 {checkoutErrors.general ? (
@@ -676,7 +687,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 ) : null}
                 {priceReviewRequired ? (
                   <div className={styles.priceReview}>
-                    <p>راجع السعر الحالي لكل قطعة في الملخص قبل تأكيد الطلب.</p>
+                    <p>راجع السعر الحالي لكل منتج في الملخص قبل تأكيد الطلب.</p>
                     <label>
                       <input
                         type="checkbox"

@@ -18,6 +18,7 @@ import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { VarianceClosureFields } from './TreasuryCorrections.jsx';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { SPENDING_CATEGORIES, TREASURY_COPY, operationCopy } from './treasuryCopy.js';
 import { cents, decimal, money, newIdempotencyKey } from './treasuryMoney.js';
 import styles from './TreasuryManagement.module.css';
@@ -179,7 +180,7 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
     <Modal
       isOpen={Boolean(request)}
       onClose={close}
-      title={selectedSite ? `${copy.dialogPrefix} ${selectedSite.store.name}` : copy.withdrawalTitle}
+      title={selectedSite ? `${copy.dialogPrefix} ${storeDisplayName(selectedSite.store, english)}` : copy.withdrawalTitle}
       theme={theme}
       {...modalLocale(english)}
       size="md"
@@ -196,7 +197,7 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
           <span>{copy.store}</span>
           <select aria-label={copy.store} value={selectedSite?.store.id ?? ''} disabled={saveState.loading} onChange={(event) => selectSite(event.target.value)}>
             <option value="">{copy.chooseStore}</option>
-            {sites.map((site) => <option key={site.store.id} value={site.store.id}>{site.store.name} ({money(site.balance, currency)})</option>)}
+            {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({money(site.balance, currency)})</option>)}
           </select>
         </label>
         {selectedSite ? <>
@@ -263,7 +264,9 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
 
 /**
  * Records management treasury spending, a direct deposit, or store funding. Open it with a
- * request `{ type, site }`; the management balance it validates against is the one at opening.
+ * request `{ type, site }`. The balances it shows and sends as expected are the latest the page has:
+ * opened while the page is still reloading (for example right after a deposit), it takes the
+ * reloaded balances when they land instead of keeping the ones from before (#243, #165 review).
  */
 export function ManagementOperationDialog({ request, sites, managementBalance, english, theme, onClose, onPosted, onDataRefreshed }) {
   const copy = TREASURY_COPY[english ? 'en' : 'ar'];
@@ -277,6 +280,16 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
   const [draft, setDraft] = useState({ amount: '', category: 'salaries', note: '' });
   const [state, setState] = useState({ loading: false, error: '' });
   const key = useRef(newIdempotencyKey());
+  // Adjusting state while rendering when a prop changes (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [seen, setSeen] = useState({ managementBalance, sites });
+  if (seen.managementBalance !== managementBalance || seen.sites !== sites) {
+    setSeen({ managementBalance, sites });
+    setOperation((current) => {
+      if (!current) return current;
+      const site = current.site ? sites.find((candidate) => candidate.store.id === current.site.store.id) ?? current.site : null;
+      return { ...current, site, managementBalance: managementBalance ?? '0.00', siteBalance: site ? site.balance ?? current.siteBalance : current.siteBalance };
+    });
+  }
 
   const text = operation ? operationCopy(copy, operation.type) : null;
   const amountCents = cents(draft.amount);
@@ -360,7 +373,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
     <Modal
       isOpen={Boolean(operation)}
       onClose={close}
-      title={text ? (operation.type === 'funding' && operation.site ? `${text.title}: ${operation.site.store.name}` : text.title) : ''}
+      title={text ? (operation.type === 'funding' && operation.site ? `${text.title}: ${storeDisplayName(operation.site.store, english)}` : text.title) : ''}
       theme={theme}
       {...modalLocale(english)}
       size="md"
@@ -379,10 +392,10 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
             <span>{copy.store}</span>
             <select aria-label={copy.store} value={operation.site?.store.id ?? ''} onChange={(event) => selectFundingSite(event.target.value)}>
               <option value="">{copy.chooseStore}</option>
-              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{site.store.name} ({money(site.balance, currency)})</option>)}
+              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({money(site.balance, currency)})</option>)}
             </select>
           </label>
-          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: {operation.site.store.name}</span><strong>{money(operation.siteBalance, currency)}</strong></p> : null}
+          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: {storeDisplayName(operation.site.store, english)}</span><strong>{money(operation.siteBalance, currency)}</strong></p> : null}
         </> : null}
 
         {operation.type === 'spending' ? <label className={styles.field}>

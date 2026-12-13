@@ -3,6 +3,7 @@
 // replaced by the gallery the server returns; a failed save restores the saved gallery, then
 // reloads it from the server.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { serverMessageOf } from './apiErrorMessages.mjs';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
 import { gallerySaveErrorMessage, imagesFromProductGallery } from './productGallery.mjs';
@@ -22,8 +23,11 @@ function galleryRows(result) {
  *   shape) after every load or save, for example to feed the «مشهد تسويقي» section
  * @param reloadKey change it to reload, for example after a scene was published to the gallery
  * @param title / productName forwarded to the grid header and lightbox
+ * @param notify optional app toast (`({ message, type }) => void`): a failed save (upload, delete,
+ *   reorder, main photo) is an operation error and shows there (#243, owner decisions 17.3 and Q52);
+ *   without it the grid's alert shows it. A failed load and the grid's own file checks stay in the grid.
  */
-export default function ProductGalleryEditor({ productId, api, onChange, reloadKey = 0, title, productName }) {
+export default function ProductGalleryEditor({ productId, api, onChange, reloadKey = 0, title, productName, notify }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const [images, setImages] = useState([]);
@@ -33,11 +37,13 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
   const savedRef = useRef([]);
   const onChangeRef = useRef(onChange);
   const englishRef = useRef(english);
+  const notifyRef = useRef(notify);
 
   useEffect(() => {
     onChangeRef.current = onChange;
     englishRef.current = english;
-  }, [english, onChange]);
+    notifyRef.current = notify;
+  }, [english, notify, onChange]);
 
   const applySaved = useCallback((rows) => {
     const next = imagesFromProductGallery(rows);
@@ -59,7 +65,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
         console.error('ProductGalleryEditor.load: gallery load failed', {
           productId,
           status: loadError?.status,
-          message: loadError?.message,
+          serverMessage: serverMessageOf(loadError),
         });
         setError(englishRef.current ? 'Could not load the product gallery.' : 'تعذّر تحميل معرض المنتج.');
       })
@@ -81,11 +87,13 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
       console.error(`ProductGalleryEditor.${operation}: gallery save failed`, {
         productId,
         status: saveError?.status,
-        message: saveError?.message,
+        serverMessage: serverMessageOf(saveError),
       });
       setImages(savedRef.current);
       // The gallery's own copy in the staff language, never the server's English text.
-      setError(gallerySaveErrorMessage(saveError, files, englishRef.current ? 'en' : 'ar'));
+      const message = gallerySaveErrorMessage(saveError, files, englishRef.current ? 'en' : 'ar');
+      if (notifyRef.current) notifyRef.current({ message, type: 'error' });
+      else setError(message);
       // The gallery may have changed elsewhere (another window, a published request): show what is saved now.
       try {
         const rows = galleryRows(await api.list(productId));

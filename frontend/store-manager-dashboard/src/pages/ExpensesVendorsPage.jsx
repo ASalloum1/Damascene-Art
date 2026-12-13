@@ -8,7 +8,7 @@ import SelectField from '../components/ui/SelectField.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, formatTime, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
 import styles from './ExpensesVendorsPage.module.css';
 
 const SECTIONS = [
@@ -27,6 +27,9 @@ const CATEGORY_LABELS = {
   misc: 'متفرقات',
 };
 const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
+// The expense category starts empty for the branch and the online manager alike (owner decision
+// 16.13): the manager chooses one, so nothing is filed under «مستلزمات» by mistake.
+const CATEGORY_REQUIRED = 'اختر تصنيف المصروف.';
 const EMPTY_LIST = Object.freeze([]);
 
 function dateLabel(value) {
@@ -49,6 +52,7 @@ export default function ExpensesVendorsPage() {
   const [dialog, setDialog] = useState(null);
   const [form, setForm] = useState({});
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
   const invoices = data?.invoices ?? EMPTY_LIST;
@@ -82,6 +86,7 @@ export default function ExpensesVendorsPage() {
     setDialog(kind);
     setForm(defaults);
     setFormError('');
+    setFieldErrors({});
   }
 
   function closeDialog() {
@@ -89,16 +94,29 @@ export default function ExpensesVendorsPage() {
     setDialog(null);
     setForm({});
     setFormError('');
+    setFieldErrors({});
   }
 
   function setField(name, value) {
     setForm((previous) => ({ ...previous, [name]: value }));
     setFormError('');
+    setFieldErrors((previous) => (previous[name] ? { ...previous, [name]: '' } : previous));
+  }
+
+  // The browser's own check would block the save with its bubble; the field says why under itself instead.
+  function markInvalidField(event) {
+    if (event.target.name !== 'category') return;
+    event.preventDefault();
+    setFieldErrors((previous) => ({ ...previous, category: CATEGORY_REQUIRED }));
   }
 
   async function saveDialog(event) {
     event.preventDefault();
     if (!dialog || isSaving) return;
+    if (dialog === 'expense' && !form.category) {
+      setFieldErrors((previous) => ({ ...previous, category: CATEGORY_REQUIRED }));
+      return;
+    }
     setIsSaving(true);
     setFormError('');
 
@@ -232,7 +250,7 @@ export default function ExpensesVendorsPage() {
             >
               {createElement(icon, { size: 17, 'aria-hidden': true })}
               <span>{label}</span>
-              {count !== null ? <small>{toArabicNum(count)}</small> : null}
+              {count !== null ? <small>{toLatinNum(count)}</small> : null}
             </button>
           );
         })}
@@ -256,14 +274,14 @@ export default function ExpensesVendorsPage() {
             <div className={styles.statusFilters} aria-label="تصفية حسب الحالة">
               {[['all', 'الكل'], ['open', 'جارية'], ['on_hold', 'معلّقة'], ['closed', 'مغلقة']].map(([value, label]) => (
                 <button key={value} type="button" className={statusFilter === value ? styles.chosenFilter : ''} onClick={() => setStatusFilter(value)}>
-                  {label} <span>{toArabicNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length)}</span>
+                  {label} <span>{toLatinNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length)}</span>
                 </button>
               ))}
             </div>
             {isLoading && !data ? <LoadingState /> : filteredInvoices.length ? (
               <div className={styles.splitView}>
                 <div className={styles.invoiceList} aria-label="قائمة الفواتير">
-                  <div className={styles.listHeading}>الفواتير <span>{toArabicNum(filteredInvoices.length)}</span></div>
+                  <div className={styles.listHeading}>الفواتير <span>{toLatinNum(filteredInvoices.length)}</span></div>
                   {filteredInvoices.map((invoice) => (
                     <button
                       type="button"
@@ -310,7 +328,7 @@ export default function ExpensesVendorsPage() {
               <div className={`${styles.metricCard} ${styles.metricAccent}`}>
                 <span>إجمالي الخروج النقدي الظاهر</span>
                 <strong>{formatCurrency(treasuryTotal)}</strong>
-                <small>{toArabicNum(movements.length)} حركة مسجلة</small>
+                <small>{toLatinNum(movements.length)} حركة مسجلة</small>
               </div>
             </div>
             {isLoading && !data ? <LoadingState /> : movements.length ? (
@@ -343,7 +361,7 @@ export default function ExpensesVendorsPage() {
                 <section className={styles.vendorGroup} key={vendor.id} aria-label={`فواتير ${vendor.name}`}>
                   <div className={styles.vendorHeader}>
                     <h3>{vendor.name}</h3>
-                    <span>{toArabicNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
+                    <span>{toLatinNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
                   </div>
                   <div className={styles.invoiceList}>
                     {invoices.filter((invoice) => invoice.vendor.id === vendor.id).map((invoice) => (
@@ -371,6 +389,8 @@ export default function ExpensesVendorsPage() {
         dialog={dialog}
         form={form}
         formError={formError}
+        fieldErrors={fieldErrors}
+        onInvalidField={markInvalidField}
         isSaving={isSaving}
         onClose={closeDialog}
         onSave={saveDialog}
@@ -433,7 +453,7 @@ function InvoiceDetails({ invoice, onAction }) {
       </div>
       <div className={styles.ledgerHeading}>
         <div><h4>الدفعات والملاحظات</h4><span>يظهر تاريخ إضافة كل قيد، مع حفظ يوم الدفع الفعلي.</span></div>
-        <span>{toArabicNum(entries.length)}</span>
+        <span>{toLatinNum(entries.length)}</span>
       </div>
       {entries.length ? (
         <ol className={styles.ledgerList}>
@@ -457,7 +477,7 @@ function InvoiceDetails({ invoice, onAction }) {
   );
 }
 
-function LedgerDialog({ dialog, form, formError, isSaving, onClose, onSave, onChange }) {
+function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose, onSave, onChange, onInvalidField }) {
   const title = {
     invoice: 'فاتورة تاجر جديدة',
     expense: 'تسجيل مصروف',
@@ -472,7 +492,7 @@ function LedgerDialog({ dialog, form, formError, isSaving, onClose, onSave, onCh
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title || ''} size="md" closeOnBackdrop={!isSaving}>
       {dialog ? (
-        <form id="expenses-vendors-form" className={styles.form} onSubmit={onSave}>
+        <form id="expenses-vendors-form" className={styles.form} onSubmit={onSave} onInvalid={onInvalidField}>
           {dialog === 'invoice' ? <>
             <InputField label="اسم التاجر" value={form.vendor_name || ''} onChange={set('vendor_name')} required maxLength={255} />
             <InputField label="إجمالي الفاتورة" type="number" min="0.01" step="0.01" value={form.total_amount || ''} onChange={set('total_amount')} required />
@@ -481,7 +501,7 @@ function LedgerDialog({ dialog, form, formError, isSaving, onClose, onSave, onCh
           </> : null}
           {dialog === 'expense' ? <>
             <InputField label="وصف المصروف" value={form.description || ''} onChange={set('description')} required maxLength={255} />
-            <SelectField label="التصنيف" value={form.category || 'supplies'} onChange={set('category')} options={CATEGORY_OPTIONS} required />
+            <SelectField label="التصنيف" name="category" placeholder="اختر التصنيف" value={form.category || ''} onChange={set('category')} options={CATEGORY_OPTIONS} error={fieldErrors.category} required />
             <InputField label="المبلغ المدفوع" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
           </> : null}
           {dialog === 'payment' ? <>

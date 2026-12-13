@@ -26,7 +26,6 @@ export const DEFAULT_SHOP_FILTERS = Object.freeze({
 
 const VALID_SHOP_SORTS = new Set(['newest', 'price-asc', 'price-desc', 'rating']);
 const VALID_SHOP_RATINGS = new Set([0, 3, 4]);
-const VALID_SCENE_TABS = new Set(['upload', 'catalog']);
 
 const STATIC_PATH_TO_PAGE = {
   '/': 'home',
@@ -203,10 +202,6 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
       const q = (query.q ?? '').trim();
       return { pageId: 'search', params: q ? { query: q } : null, query };
     }
-    if (staticPageId === 'scene-editor') {
-      const tab = VALID_SCENE_TABS.has(query.tab) ? query.tab : null;
-      return { pageId: 'scene-editor', params: tab ? { tab } : null, query };
-    }
     if (staticPageId === 'confirmation') {
       const order = historyState && typeof historyState === 'object' ? (historyState.order ?? null) : null;
       return { pageId: 'confirmation', params: order ? { order } : null, query };
@@ -293,10 +288,6 @@ export function buildStorefrontUrl(pageId, params = null) {
     const sp = new URLSearchParams();
     sp.set('q', q);
     return `/search?${sp.toString()}`;
-  }
-  if (pageId === 'scene-editor') {
-    const tab = VALID_SCENE_TABS.has(params?.tab) ? params.tab : 'upload';
-    return tab === 'catalog' ? '/scene-editor?tab=catalog' : '/scene-editor';
   }
   if (pageId === 'shop' && params?.search) {
     return `/shop${params.search}`;

@@ -6,7 +6,7 @@ const REFERENCE_IMAGE = 'tests/fixtures/reference.png';
 const PROMPTS = ['مشهد اختبار أول', 'مشهد اختبار ثان'];
 
 /**
- * After «استخدم للطلب المخصص»: the form opens on the product step with the prompt on
+ * After «استخدم في طلب مخصص»: the form opens on the product step with the prompt on
  * line 1; with «أخرى» picked, «الميزانية والصورة» shows the scene's photo.
  */
 async function expectSceneOnPhotoStep(screen, main, prompt: string, chosen: string | RegExp) {
@@ -18,7 +18,7 @@ async function expectSceneOnPhotoStep(screen, main, prompt: string, chosen: stri
   await expect(main.getByText(chosen)).toBeVisible();
 }
 
-test('catalog source aborts its read after switching tabs', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('the catalog popup aborts its read when the customer closes it', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   let markCatalogRequestSeen = () => {};
@@ -52,9 +52,12 @@ test('catalog source aborts its read after switching tabs', { session: 'customer
   });
 
   try {
-    await main.getByRole('tab', 'من الكتالوج').tap();
+    await main.getByRole('button', 'اختيار من الكتالوج').tap();
+    const popup = screen.getByRole('dialog', 'اختر منتجاً من الكتالوج');
+    await expect(popup).toBeVisible();
     await catalogRequestSeen;
-    await main.getByRole('tab', 'رفع من الجهاز').tap();
+    await popup.getByRole('button', 'إغلاق').tap();
+    await expect(popup).toHaveCount(0);
     const lifecycle = await browser.evaluate(() => (
       (window as typeof window & { catalogReadLifecycle?: { requests: number; aborted: number } }).catalogReadLifecycle
     ));
@@ -64,10 +67,12 @@ test('catalog source aborts its read after switching tabs', { session: 'customer
   }
 });
 
-test('catalog source shows an error with retry instead of placeholder products', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('the catalog popup shows an error with retry instead of placeholder products', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
-  const catalog = main.getByRole('listbox', 'اختر منتجًا');
+  // The popup is portalled to <body>, outside <main>.
+  const popup = screen.getByRole('dialog', 'اختر منتجاً من الكتالوج');
+  const catalog = popup.getByRole('listbox', 'اختر منتجًا');
   let catalogReads = 0;
 
   // Only the first read fails; the retry reaches the seeded backend.
@@ -83,16 +88,16 @@ test('catalog source shows an error with retry instead of placeholder products',
   await app.open('/');
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
-  await main.getByRole('tab', 'من الكتالوج').tap();
+  await main.getByRole('button', 'اختيار من الكتالوج').tap();
 
-  const failure = main.getByRole('alert');
+  const failure = popup.getByRole('alert');
   await expect(failure).toContainText('تعذّر تحميل المنتجات', { timeout: 10_000 });
   // A failed read must not offer the old static placeholder products.
   await expect(catalog.getByRole('option')).toHaveCount(0);
 
   await failure.getByRole('button', 'إعادة المحاولة').tap();
   await expect(catalog.getByRole('option', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('alert')).toHaveCount(0);
+  await expect(popup.getByRole('alert')).toHaveCount(0);
   expect(catalogReads).toBe(2);
 });
 
@@ -117,7 +122,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
           credentials: init.credentials,
           keepalive: init.keepalive,
           xsrfMatchesCookie: Boolean(decoded) && headers.get('X-XSRF-TOKEN') === decoded,
-          editorActionVisibleBeforeNavigation: Array.from(document.querySelectorAll('button')).some(button => button.textContent?.includes('استخدم للطلب المخصص')),
+          editorActionVisibleBeforeNavigation: Array.from(document.querySelectorAll('button')).some(button => button.textContent?.includes('استخدم في طلب مخصص')),
         });
       }
       return originalFetch(input, init);
@@ -151,7 +156,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
   await main.getByLabel('وصف المشهد').fill(PROMPTS[0]);
   await main.getByRole('button', 'توليد المشهد').tap();
   await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('button', 'استخدم للطلب المخصص').tap();
+  await main.getByRole('button', 'استخدم في طلب مخصص').tap();
 
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
   await expectSceneOnPhotoStep(screen, main, PROMPTS[0], 'تم اختيار: test-generated-scene-1.png');
@@ -178,7 +183,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
     lateBootstrapRequests += 1;
     await route.fulfill({ status: 204 });
   });
-  await main.getByRole('button', 'استخدم للطلب المخصص').tap();
+  await main.getByRole('button', 'استخدم في طلب مخصص').tap();
 
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
   await expectSceneOnPhotoStep(screen, main, PROMPTS[1], 'تم اختيار: test-generated-scene-2.png');
@@ -242,16 +247,14 @@ test('catalog preparation locks duplicate generation and aborts before POST when
     await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
     await csrfPrime;
     await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
-    await main.getByRole('tab', 'من الكتالوج').tap();
-    await main.getByRole('option', 'Catalog source product').tap();
+    await main.getByRole('button', 'اختيار من الكتالوج').tap();
+    await screen.getByRole('dialog', 'اختر منتجاً من الكتالوج').getByRole('option', 'Catalog source product').tap();
     await main.getByLabel('وصف المشهد').fill(PROMPTS[0]);
     await main.getByRole('button', 'توليد المشهد').tap();
     await detailsRequestSeen;
 
     const secondTap = await browser.evaluate(() => {
-      const button = Array.from(document.querySelectorAll('button')).find((candidate) => (
-        candidate.className.includes('generateBtn')
-      ));
+      const button = document.querySelector('main button[aria-label="توليد المشهد"]');
       if (!(button instanceof HTMLButtonElement)) throw new Error('Generate button was not found');
       const disabled = button.disabled;
       button.click();
@@ -339,8 +342,10 @@ test('a catalog product photo from the backend origin is read through the storef
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
 
-  await main.getByRole('tab', 'من الكتالوج').tap();
-  await main.getByRole('option', 'E2E Scene Gallery Product').tap();
+  await main.getByRole('button', 'اختيار من الكتالوج').tap();
+  await screen.getByRole('dialog', 'اختر منتجاً من الكتالوج').getByRole('option', 'E2E Scene Gallery Product').tap();
+  // The chosen product's photo goes in the photo box.
+  await expect(main.getByRole('img', 'E2E Scene Gallery Product')).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('وصف المشهد').fill('ضع القطعة على رف خشبي');
   const [details, generated] = await Promise.all([
     browser.waitForResponse(/\/api\/customers\/products\/details$/),
@@ -394,7 +399,7 @@ test('a customer generates a scene through the service, downloads it as JPEG and
     marks.push({ status: response.status, body });
     await route.fulfill({ status: response.status, json: body });
   });
-  await main.getByRole('button', 'استخدم للطلب المخصص').tap();
+  await main.getByRole('button', 'استخدم في طلب مخصص').tap();
   await expect.poll(() => marks.length).toBe(1);
   expect(marks[0]).toEqual({ status: 200, body: { ok: true } });
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
@@ -423,7 +428,7 @@ test('the scene editor and custom order page work in English at 390×844 with 0-
   await browser.evaluate(() => document.querySelector('img[alt="Generated scene"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('scene-editor-result-en-390');
 
-  await main.getByRole('button', 'Use for Custom Order').tap();
+  await main.getByRole('button', 'Use in a custom order').tap();
   await expect(main.getByRole('heading', 'Custom order')).toBeVisible();
   // The scene editor opens the custom order on its product step, with the prompt on line 1.
   await expect(main.getByRole('heading', /Product$/)).toBeVisible({ timeout: 10_000 });

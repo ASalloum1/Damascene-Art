@@ -659,6 +659,14 @@
   font-size: 13px;
 }
 
+/* A refused attachment or reply, under its control (#243 round 2). */
+.fieldError {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-error);
+}
+
 .successMessage {
   padding: 10px 14px;
   border-radius: 10px;

@@ -329,7 +329,18 @@ export function rejectedUploadName(errors, files = []) {
 }
 
 // A 422 field from the live gallery routes (ProductImageGalleryController/Service) and the copy it gets.
+// Per-file upload rules (`images.<n>`) are named by `rejectedUploadName`; the reorder route's per-entry
+// rules answer on `order.<n>` and get the same copy as `order` (#243).
 const SAVE_ERROR_CODES = { images: 'limit', image: 'last-image', order: 'gallery-changed', replacement_image_id: 'replacement' };
+
+function saveErrorField(errors) {
+  if (!errors) return null;
+  for (const key of Object.keys(errors)) {
+    const field = /^order\.\d+$/.test(key) ? 'order' : key;
+    if (SAVE_ERROR_CODES[field]) return field;
+  }
+  return null;
+}
 
 /**
  * Staff copy for a failed save on the live gallery routes (`error` as the app's API client throws it:
@@ -340,7 +351,7 @@ export function gallerySaveErrorMessage(error, files = [], lang = 'ar') {
   const errors = error?.status === 422 ? error.body?.errors : null;
   const rejectedName = rejectedUploadName(errors, files);
   if (rejectedName !== null) return galleryErrorMessage({ code: 'server-rejected', fileName: rejectedName }, lang);
-  const field = Object.keys(SAVE_ERROR_CODES).find((key) => errors?.[key]);
+  const field = saveErrorField(errors);
   return galleryErrorMessage({ code: field ? SAVE_ERROR_CODES[field] : 'save-failed' }, lang);
 }
 

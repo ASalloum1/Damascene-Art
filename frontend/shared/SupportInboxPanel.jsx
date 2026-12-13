@@ -87,8 +87,12 @@ export default function SupportInboxPanel({
   useEcho,
   onUnreadChange,
   onOpenLightbox,
+  notify,
 }) {
   const isAdmin = currentUserRole === 'admin';
+  // Claim, release, status, reply and start failures are operation errors: the app's toast through
+  // `notify` (#243, owner decisions 17.3 and Q52). Load failures keep the banner with its retry.
+  const reportFailure = (message) => (notify ? notify({ message, type: 'error' }) : setError(message));
 
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(() => (initialConversationId ? Number(initialConversationId) : null));
@@ -311,13 +315,16 @@ export default function SupportInboxPanel({
       startPhoto.clear();
       if (link) onStartForDone?.(data.conversation?.id ?? null);
     } catch (err) {
+      // The server's message is not shown for a linked conversation: it is English and
+      // written for developers.
       if (link) {
-        // The server's message is not shown: it is English and written for developers.
         console.error('SupportInboxPanel.handleStartProactive: starting a linked conversation failed', { linkedType: link.linkedType, linkedId: link.linkedId, status: err?.status });
-        setStartError(english ? 'The conversation was not started. Check the connection and try again.' : 'لم تبدأ المحادثة. تحقق من الاتصال ثم أعد المحاولة.');
-      } else {
-        setStartError(err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.'));
       }
+      const message = link
+        ? (english ? 'The conversation was not started. Check the connection and try again.' : 'لم تبدأ المحادثة. تحقق من الاتصال ثم أعد المحاولة.')
+        : err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.');
+      if (notify) notify({ message, type: 'error' });
+      else setStartError(message);
     } finally {
       setStartingProactive(false);
     }
@@ -333,7 +340,7 @@ export default function SupportInboxPanel({
         setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
       }
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to claim conversation.' : 'تعذّر استلام المحادثة.'));
+      reportFailure(err?.message || (english ? 'Unable to claim conversation.' : 'تعذّر استلام المحادثة.'));
     } finally {
       setBusyAction(false);
     }
@@ -349,7 +356,7 @@ export default function SupportInboxPanel({
         setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
       }
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to release conversation.' : 'تعذّر إلغاء الاستلام.'));
+      reportFailure(err?.message || (english ? 'Unable to release conversation.' : 'تعذّر إلغاء الاستلام.'));
     } finally {
       setBusyAction(false);
     }
@@ -365,7 +372,7 @@ export default function SupportInboxPanel({
         setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
       }
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to update status.' : 'تعذّر تحديث حالة المحادثة.'));
+      reportFailure(err?.message || (english ? 'Unable to update status.' : 'تعذّر تحديث حالة المحادثة.'));
     } finally {
       setBusyAction(false);
     }
@@ -399,7 +406,7 @@ export default function SupportInboxPanel({
       setImageFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
+      reportFailure(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
     } finally {
       setSending(false);
     }

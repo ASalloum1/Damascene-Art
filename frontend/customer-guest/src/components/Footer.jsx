@@ -33,7 +33,7 @@ export function Footer({ onNavigate }) {
             <span className={styles.brandName}>الفن الدمشقي</span>
           </div>
           <p className={styles.brandDesc}>
-            نحمل إرث دمشق العريق إلى العالم من خلال قطع فنية أصيلة مصنوعة بأيدي أمهر الحرفيين السوريين.
+            نحمل إرث دمشق العريق إلى العالم من خلال منتجات فنية أصيلة مصنوعة بأيدي أمهر الحرفيين السوريين.
           </p>
         </div>
 

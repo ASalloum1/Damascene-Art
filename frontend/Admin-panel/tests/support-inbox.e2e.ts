@@ -54,7 +54,8 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   await startDialog.getByLabel('موضوع الدعم').fill('Proactive Order Check 2026');
   await startDialog.getByLabel('الرسالة الأولى للدعم').fill('Hello from Stores Director support.');
 
-  // A failed start shows the server's reason inside the dialog, above its backdrop, and keeps what was typed.
+  // A failed start explains itself in Arabic as the app's toast (an operation error, 17.3 and Q52),
+  // never in the server's text (#243); the dialog stays open and keeps what was typed.
   const startRoute = /\/api\/staff\/support-conversations$/;
   await browser.route(startRoute, async (route) => {
     if (route.request.method === 'POST') {
@@ -64,7 +65,11 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
     await route.continue();
   });
   await startDialog.getByRole('button', 'بدء المحادثة').tap();
-  await expect(startDialog.getByRole('alert')).toHaveText('Support is unavailable right now.', { timeout: 10_000 });
+  const toast = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'تعذّر بدء محادثة الدعم.' });
+  await expect.soft(toast).toBeVisible({ timeout: 10_000 });
+  await expect.soft(startDialog.getByRole('alert')).toHaveCount(0);
+  await expect(screen.getByText('Support is unavailable right now.')).toHaveCount(0);
+  await expect(startDialog).toBeVisible();
   await expect(startDialog.getByLabel('موضوع الدعم')).toHaveValue('Proactive Order Check 2026');
   await browser.unroute(startRoute);
 

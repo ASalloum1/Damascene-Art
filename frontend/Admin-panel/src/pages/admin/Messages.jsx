@@ -13,6 +13,7 @@ import {
 import { useCallback, useMemo } from 'react';
 import { useConnectionStatus, useEcho } from '@laravel/echo-react';
 import InternalMessagesWorkspace from '../../../../shared/InternalMessagesWorkspace.jsx';
+import { useToast } from '../../components/ui/Toast.jsx';
 import { useAdmin } from '../../context/adminContext.js';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 
@@ -40,6 +41,7 @@ function orderStartFrom(options) {
 const START_KEYS_CLEARED = { startOrder: null, startCustomer: null, startOrderType: null };
 
 export default function MessagesPage({ navigationOptions, onNavigate, onTabChange, onFilterChange }) {
+  const { showToast } = useToast();
   const { profile, broadcastChannelKey } = useAdmin();
   const echoReady = ensureStaffEcho(
     profile?.id && broadcastChannelKey ? `admin:${profile.id}:${broadcastChannelKey}` : null,
@@ -60,6 +62,7 @@ export default function MessagesPage({ navigationOptions, onNavigate, onTabChang
   return (
     <div className="page-enter">
       <InternalMessagesWorkspace
+        notify={showToast}
         currentUserId={profile?.id ?? null}
         currentUserRole="admin"
         broadcastChannelKey={broadcastChannelKey}

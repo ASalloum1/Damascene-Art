@@ -760,6 +760,20 @@ export function useChatbot() {
     }
   }, [performSend]);
 
+  // #252 round 3 (owner): the customer resends a failed message by pressing it. Drop that
+  // message and the failure that answered it, then send its text again at the end of the thread.
+  const resendMessage = useCallback(async (userMessageId) => {
+    const current = messagesRef.current || [];
+    const index = current.findIndex((m) => m.id === userMessageId);
+    const asked = current[index];
+    if (index < 0 || asked.role !== 'user' || !current[index + 1]?.error) return;
+    const next = [...current.slice(0, index), ...current.slice(index + 2)];
+    messagesRef.current = next;
+    if (mountedRef.current) setMessages(next);
+    // performSend leaves a draft the customer is typing alone.
+    await performSend(asked.content);
+  }, [performSend]);
+
   return {
     messages,
     status,
@@ -770,6 +784,7 @@ export function useChatbot() {
     sendMessage,
     stop,
     retryLast,
+    resendMessage,
     clearChat,
   };
 }

@@ -159,13 +159,24 @@ class WholeSystemFlowTest extends TestCase
             ->assertJsonCount(0, 'data.orders')
             ->assertJsonMissing(['order_number' => $orderNumber]);
 
-        $this->getJson('/api/store-manager/order-fulfillment-tasks')
+        $taskId = $this->getJson('/api/store-manager/order-fulfillment-tasks')
             ->assertOk()
             ->assertJsonCount(1, 'data.tasks')
             ->assertJsonPath('data.tasks.0.order_number', $orderNumber)
             ->assertJsonPath('data.tasks.0.product_name', 'Mosaic Mirror')
             ->assertJsonPath('data.tasks.0.quantity', 2)
-            ->assertJsonMissing(['email' => 'customer@example.com']);
+            ->assertJsonMissing(['email' => 'customer@example.com'])
+            ->json('data.tasks.0.id');
+
+        // 16.15: the branch hears of the order once, through the task assigned to it.
+        $this->assertSame(
+            ['/store/fulfillment-tasks?allocation='.$taskId],
+            collect($this->getJson('/api/store-manager/notifications')->assertOk()->json('data.notifications'))
+                ->where('type', 'order')
+                ->pluck('link')
+                ->values()
+                ->all(),
+        );
 
         $this->getJson('/api/store-manager/messages')
             ->assertForbidden();
@@ -196,7 +207,7 @@ class WholeSystemFlowTest extends TestCase
         $this->assertDatabaseHas('system_notifications', [
             'audience' => 'admin',
             'type' => 'order',
-            'link' => '/admin/orders/'.$orderId,
+            'link' => '/admin/orders?tab=all-orders&order='.$orderId,
         ]);
 
         $this->assertDatabaseMissing('system_notifications', [

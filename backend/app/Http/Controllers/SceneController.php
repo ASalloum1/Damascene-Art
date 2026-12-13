@@ -202,9 +202,13 @@ class SceneController extends Controller
             return $scene->fresh();
         });
 
-        if ($scene->published_at !== null) {
+        // 16.16: a published scene whose gallery copy was deleted keeps its private original, so
+        // saving it again returns it to the gallery. While its gallery copy exists the save is a no-op.
+        $inGallery = ProductImage::query()->where('source_marketing_scene_draft_id', $scene->id)->exists();
+        if ($scene->published_at !== null && $inGallery) {
             return response()->json(['ok' => true]);
         }
+        $firstPublication = $scene->published_at === null;
 
         $path = $scene->image_path;
         abort_unless(is_string($path), 409, 'The approved marketing scene is awaiting a recoverable private image.');
@@ -234,17 +238,15 @@ class SceneController extends Controller
             ], 503);
         }
 
+        // The private original stays (16.16): the scene remains viewable through its preview and can
+        // return to the gallery after its gallery copy is deleted.
         DB::transaction(function () use ($scene): void {
             $locked = MarketingSceneDraft::query()->whereKey($scene->id)->lockForUpdate()->firstOrFail();
             if ($locked->published_at === null) {
-                $locked->forceFill([
-                    'published_at' => now(),
-                    'image_path' => null,
-                ])->save();
+                $locked->forceFill(['published_at' => now()])->save();
             }
         });
-        DB::afterCommit(fn () => $this->sceneService->deleteMarketingDraftImage($path));
-        if ($scene->gallery_index !== null) {
+        if ($firstPublication && $scene->gallery_index !== null) {
             // A direct addition's retried scene returns to its arranged place (it is never made primary here).
             app(ProductImageGalleryService::class)->moveImage(Product::query()->findOrFail((int) $scene->product_id), (int) $image->id, $scene->gallery_index);
         }
