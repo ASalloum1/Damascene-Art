@@ -16,7 +16,7 @@ function Photo({ src, alt }) {
 }
 
 /**
- * @param product `{ id, name, details, price, category, qr_code }`; category is a name or `{ name }`
+ * @param product `{ id, name, details, price, category }`; category is a name or `{ name }`
  * @param rows stock the signed-in role may see, `{ id, name, quantity }`; null while loading
  * @param visibility per-store online switches `{ id, label, name, checked, disabled, disabledText, onChange }[]`, or null
  * @param productSwitch the product-wide online switch, shown at the end of the actions row
@@ -27,7 +27,6 @@ function Photo({ src, alt }) {
 export default function ProductDetailsDialog(props) {
   const { Modal, Badge, product, imageSrc, images = null, approvedScene = '', english, stockTitle, rows, rowsError, size = 'lg', visibility = null, productSwitch = null, actions, onClose } = props;
   const category = product.category?.name ?? product.category;
-  const code = [productCode(product.id), product.qr_code].filter(Boolean).join(' · ');
 
   return (
     <Modal isOpen onClose={onClose} title={product.name} size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
@@ -42,7 +41,7 @@ export default function ProductDetailsDialog(props) {
             english={english}
             placeholder={<Photo src="" alt={product.name} />}
           />
-          <span dir="ltr">{code}</span>
+          <span dir="ltr">{productCode(product.id)}</span>
         </div>
         <div className={styles.detailInfo}>
           <Badge text={category || (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />

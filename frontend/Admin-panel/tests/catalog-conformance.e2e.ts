@@ -216,3 +216,19 @@ test('batch labels keep the R-RS chip and glyph with room for four quiet modules
     monospace: true, frame: '1px', width: 60, height: 60, download: true,
   });
 });
+
+test('catalog and details show one product code, batch intake shows only the real QR code', { session: 'admin' }, async ({ app, screen, browser }) => {
+  const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'product-code');
+  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('QR-DA-001');
+  const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+  const title = row.getByRole('button', /^Mosaic Mirror/);
+  const codes = (text: string) => text.match(/(?:QR-)?DA-001/g);
+  const catalog = codes(await title.textContent());
+  await title.tap();
+  const details = screen.getByRole('dialog', 'Mosaic Mirror');
+  const detail = codes(await details.textContent());
+  await details.getByRole('button', 'إضافة دفعة').tap();
+  const intake = screen.getByRole('dialog', 'إضافة دفعة لصنف موجود');
+  const batch = codes(await intake.textContent());
+  expect({ catalog, detail, batch }).toEqual({ catalog: ['DA-001'], detail: ['DA-001'], batch: ['QR-DA-001'] });
+});

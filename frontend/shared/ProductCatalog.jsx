@@ -167,7 +167,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
       render: (_, card) => (
         <button type="button" className={catalog.productName} onClick={() => openDetails(card)}>
           <strong>{card.name}</strong>
-          <small dir="ltr">{productCode(card.id)}{card.qr_code ? ` · ${card.qr_code}` : ''}</small>
+          <small dir="ltr">{productCode(card.id)}</small>
         </button>
       ),
     },

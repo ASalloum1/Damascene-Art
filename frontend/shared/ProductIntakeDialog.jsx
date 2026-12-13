@@ -20,7 +20,10 @@ export function ProductSummary(props) {
         : <span className={styles.photo}><Package aria-hidden="true" size={40} /></span>}
       <div>
         <h3>{selected.name}</h3>
-        <p><bdi dir="ltr">{productCode(selected.id)}</bdi> · {moneyText(selected.price, english)}</p>
+        <p>
+          {!selected.qr_code && <><bdi dir="ltr">{productCode(selected.id)}</bdi> · </>}
+          {moneyText(selected.price, english)}
+        </p>
         <p>{selected.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
       </div>
       {selected.qr_code && (
