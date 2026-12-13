@@ -20,7 +20,7 @@ class PhonePairingController extends Controller
         abort_unless($storeId, 403);
         $devices = DB::table('pos_phone_devices')->where('store_id', $storeId)
             ->where('expires_at', '>', now())->orderBy('id')
-            ->get(['id', 'label', 'expires_at', 'last_scanned_at', 'last_seen_at', 'scan_count']);
+            ->get(['id', 'label', 'device_name', 'expires_at', 'last_scanned_at', 'last_seen_at', 'scan_count']);
 
         return response()->json(['devices' => $devices, 'pos_ready' => $this->posReady($storeId)])->header('Cache-Control', 'no-store');
     }
@@ -163,7 +163,11 @@ class PhonePairingController extends Controller
 
     public function redeem(Request $request): JsonResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'size:64'], 'label' => ['required', 'string', 'max:80']]);
+        $data = $request->validate([
+            'code' => ['required', 'string', 'size:64'],
+            'label' => ['required', 'string', 'max:80'],
+            'device_name' => ['nullable', 'string', 'max:80'],
+        ]);
         $hash = hash('sha256', $data['code']);
         $candidate = DB::table('pos_phone_pairing_codes')->where('code_hash', $hash)->first(['store_id', 'user_id']);
         abort_unless($candidate, 422, 'Pairing code is invalid or expired.');
@@ -198,7 +202,8 @@ class PhonePairingController extends Controller
             $issued = $user->createToken('paired-phone', ['pos:scan'], $expiresAt);
             DB::table('pos_phone_devices')->insert([
                 'store_id' => $storeId, 'user_id' => $user->id, 'token_id' => $issued->accessToken->id,
-                'label' => trim($data['label']), 'expires_at' => $expiresAt, 'created_at' => now(), 'updated_at' => now(),
+                'label' => trim($data['label']), 'device_name' => $data['device_name'] ?? null,
+                'expires_at' => $expiresAt, 'created_at' => now(), 'updated_at' => now(),
             ]);
             DB::table('pos_phone_pairing_codes')->where('id', $pairing->id)->update(['consumed_at' => now(), 'updated_at' => now()]);
 

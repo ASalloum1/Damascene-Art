@@ -66,6 +66,23 @@ function RecentScans({ scanHistory, lang }) {
   );
 }
 
+async function automaticDeviceName() {
+  // Save just a model or a broad device description. The editable label stays independent.
+  try {
+    const hints = await navigator.userAgentData?.getHighEntropyValues?.(['model']);
+    if (hints?.model?.trim()) return hints.model.trim().slice(0, 80);
+  } catch {
+    // Pairing also works when client hints are denied.
+  }
+  const agent = navigator.userAgent;
+  const android = agent.match(/Android [^;)]*;\s*(?:[a-z]{2}-[a-z]{2};\s*)?([^;)]+?)(?: Build\/[^;)]*)?[;)]/i);
+  const model = android?.[1]?.trim();
+  if (model && model !== 'K') return model.slice(0, 80);
+  const family = /iPhone/i.test(agent) ? 'iPhone' : /iPad/i.test(agent) ? 'iPad' : /Android/i.test(agent) ? 'Android' : 'Browser';
+  const browser = /Firefox|FxiOS/i.test(agent) ? 'Firefox' : /Edg/i.test(agent) ? 'Edge' : /Chrome|CriOS/i.test(agent) ? 'Chrome' : /Safari/i.test(agent) ? 'Safari' : '';
+  return browser ? family + ' · ' + browser : family;
+}
+
 async function phoneRequest(path, token, options = {}) {
   const response = await fetch(`/api/pos/${path}`, {
     method: options.method || 'GET', credentials: 'omit', cache: 'no-store',
@@ -136,7 +153,8 @@ export default function EmployeePhoneScannerPage() {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     const agent = navigator.userAgent;
     const label = /iPhone/i.test(agent) ? 'iPhone' : /Android/i.test(agent) ? 'Android phone' : (english ? 'Employee phone' : 'هاتف الموظف');
-    phoneRequest('phone-pairings', null, { method: 'POST', body: { code, label } })
+    automaticDeviceName()
+      .then((deviceName) => phoneRequest('phone-pairings', null, { method: 'POST', body: { code, label, device_name: deviceName } }))
       .then((data) => { localStorage.setItem(TOKEN_KEY, data.token); setToken(data.token); })
       .catch(() => setFeedback(note('error', english ? 'Pairing code is invalid or expired.' : 'رمز الاقتران غير صالح أو انتهت صلاحيته.', english ? 'Open a new pairing QR on the laptop.' : 'افتح رمز اقتران جديداً على اللابتوب.')));
   }, [english]);

@@ -268,6 +268,16 @@ A stated reduction to the amount owed on a vendor invoice. It changes the outsta
 
 Cash a store pays for operating purchases that are not recorded against a vendor invoice.
 
+## In-store sales
+
+**Paired phone**
+
+An employee phone authorized to scan product labels for a branch. It keeps its pairing while offline. The manager can change its short label independently of the automatically reported device name.
+
+**Connected phone**
+
+A **Paired phone** that has recently reported its presence. The POS badge counts connected phones even while the laptop is temporarily unable to accept scans.
+
 ## Staff roles
 
 **Stores Manager**

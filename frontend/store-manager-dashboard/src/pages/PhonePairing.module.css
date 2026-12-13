@@ -893,6 +893,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.phoneAutoMeta span {
+  overflow-wrap: anywhere;
+}
+
 .phoneStatsRow b {
   color: var(--color-text-primary);
   font-weight: var(--font-weight-semibold);

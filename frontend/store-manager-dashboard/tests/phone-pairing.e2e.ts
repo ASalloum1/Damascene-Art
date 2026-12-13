@@ -144,8 +144,19 @@ test('phone opens the issued QR and redeems it without a staff login', { session
     return new BrowserQRCodeReader().decodeFromCanvas(canvas).getText();
   });
   await browser.clearCookies();
+  await browser.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgentData', { value: {
+      getHighEntropyValues: async () => ({ model: 'Pixel 8 Pro' }),
+    } });
+  });
+  let model = '';
+  await browser.route('**/api/pos/phone-pairings', async (route) => {
+    model = JSON.parse(route.request.postData || '{}').device_name;
+    await route.continue();
+  });
   await browser.goto(scannerUrl);
   await expect(screen.getByRole('heading', 'Employee phone')).toBeVisible();
+  expect.soft(model).toBe('Pixel 8 Pro');
   await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
   await screen.getByRole('button', 'End pairing').tap();
   await screen.getByRole('button', 'Confirm end pairing').tap();

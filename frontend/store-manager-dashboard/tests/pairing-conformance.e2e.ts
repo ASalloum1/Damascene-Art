@@ -25,7 +25,7 @@ async function pairPhone({ app, browser }, tap: () => Promise<unknown>, label: s
   const { code } = await (await issued).json();
   const response = await fetch(new URL('/api/pos/phone-pairings', app.baseUrl), {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ code, label }),
+    body: JSON.stringify({ code, label, device_name: 'Pixel 8' }),
   });
   expect(response.status).toBe(201);
 }
@@ -49,6 +49,18 @@ test('the phone-width POS keeps the pairing control, fades expired QR and return
   await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible();
 });
 
+test('the badge counts only paired phones with a recent heartbeat', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.route('**/api/store-manager/pos/phones', async (route) => {
+    const devices = [Date.now(), Date.now() - 60_000, null].map((at, id) => ({
+      id, label: 'Phone ' + id, last_seen_at: at && new Date(at).toISOString().slice(0, 19).replace('T', ' '),
+      expires_at: new Date(Date.now() + 86_400_000).toISOString().slice(0, 19).replace('T', ' '), scan_count: 0,
+    }));
+    await route.fulfill({ status: 200, json: { devices, pos_ready: true } });
+  });
+  const main = await openPos({ app, browser, screen });
+  await expect(main.getByRole('button', '1 phone connected')).toBeVisible();
+});
+
 test('the paired-phones window follows the approved pairing design', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = await openPos({ app, browser, screen });
   await pairPhone({ app, browser }, () => main.getByRole('button', 'Pair phone scanner').tap(), 'Till phone');
@@ -59,6 +71,7 @@ test('the paired-phones window follows the approved pairing design', { session: 
 
   const manage = screen.getByRole('dialog', 'Paired Employee Phones');
   await expect(manage.getByText(/^1 of 5 personal phones paired for /)).toBeVisible();
+  await expect.soft(manage.getByText('Pixel 8')).toBeVisible();
   await expect(manage.getByText('No scans yet')).toBeVisible();
   await manage.getByRole('button', 'Rename Till phone').tap();
   await expect(manage.getByLabel('Short phone label')).toHaveValue('Till phone');

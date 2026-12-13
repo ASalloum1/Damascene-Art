@@ -108,10 +108,11 @@ class PhonePairingTest extends TestCase
         $this->unencryptedCookies = [];
         $this->withoutHeader('X-XSRF-TOKEN');
         auth()->forgetGuards();
-        $token = $this->postJson('/api/pos/phone-pairings', ['code' => $code, 'label' => 'Counter phone'])->assertCreated()->json('token');
+        $token = $this->postJson('/api/pos/phone-pairings', ['code' => $code, 'label' => 'Counter phone', 'device_name' => 'Pixel 8'])->assertCreated()->json('token');
         $this->signInPortal($manager);
         $id = $this->getJson('/api/store-manager/pos/phones')->assertOk()->json('devices.0.id');
         $this->patchJson("/api/store-manager/pos/phones/{$id}", ['label' => 'Ahmed'])->assertOk()->assertJsonPath('label', 'Ahmed');
+        $this->getJson('/api/store-manager/pos/phones')->assertOk()->assertJsonPath('devices.0.device_name', 'Pixel 8');
         $this->deleteJson("/api/store-manager/pos/phones/{$id}")->assertNoContent();
         // #243: revoking deletes the phone's token, and the device row cascades with it.
         $this->getJson('/api/store-manager/pos/phones')->assertOk()->assertJsonCount(0, 'devices');
