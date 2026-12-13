@@ -421,7 +421,8 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await mirror.getByRole('button', /^Mosaic Mirror/).tap();
   const mirrorDetails = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(mirrorDetails).toContainText('Base Price');
-  await expect(mirrorDetails).toContainText('QR-DA-');
+  await expect.soft(mirrorDetails.getByText('DA-001', { exact: true })).toBeVisible();
+  await expect(mirrorDetails).not.toContainText('QR-DA-');
   // Branches, the online store and the warehouse grant (offered); never the warehouse's own stock.
   await expect(mirrorDetails).toContainText('Downtown');
   await expect(mirrorDetails).toContainText('Warehouse allowance');
