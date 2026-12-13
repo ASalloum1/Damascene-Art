@@ -124,7 +124,7 @@
 
 /* Amount block, shared */
 .amount { display: grid; justify-items: end; align-content: center; gap: 1px; min-inline-size: 92px; color: var(--rq-muted); font-size: 11px; font-weight: 600; text-align: end; }
-.amount strong { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .amount[data-kind='collected'] strong { color: var(--rq-success-text); }
 .amount[data-kind='accepted'] strong { color: var(--rq-heading); font-weight: 700; }
 .amount[data-kind='none'] { font-size: 12px; }
@@ -142,18 +142,15 @@
   box-shadow: var(--rq-shadow);
 }
 .cardRow:hover { border-color: var(--rq-gold); }
-/* The amount in the middle of the card, its word under it (owner, round 5). */
-.cardRow .amount { align-self: center; justify-items: center; text-align: center; }
 .cardIcon { display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 10px; }
 .cardRow[data-kind='collected'] .cardIcon, .cardRow[data-kind='accepted'] .cardIcon { background: var(--rq-success-bg); color: var(--rq-success-text); }
 .cardRow[data-kind='rejected'] .cardIcon, .cardRow[data-kind='cancelled'] .cardIcon { background: var(--rq-danger-bg); color: var(--rq-danger-text); }
 .cardRow[data-kind='closed'] .cardIcon { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
 .cardMain { display: grid; gap: 3px; min-inline-size: 0; }
 .cardTop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.cardWho { color: var(--rq-heading); font-size: 16px; font-weight: 800; }
-.cardSide { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: auto; }
-.cardTime { color: var(--rq-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.cardWhat { overflow: hidden; color: var(--rq-text); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cardWho { color: var(--rq-heading); font-size: 14px; font-weight: 800; }
+.cardTime { margin-inline-start: auto; color: var(--rq-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cardWhat { overflow: hidden; color: var(--rq-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .cardNote { color: var(--rq-text); font-size: 13px; line-height: 1.6; }
 
 /* Figures, L2: two groups ---------------------------------------------------- */

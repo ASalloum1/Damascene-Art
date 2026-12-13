@@ -190,14 +190,11 @@ function CardRow({ event, english, onOpen }) {
     <button type="button" className={s.cardRow} data-kind={event.kind} onClick={() => onOpen(event.request)}>
       <span className={s.cardIcon} aria-hidden="true"><Icon size={18} /></span>
       <span className={s.cardMain}>
-        {/* The customer leads, then the reference; the type and the time on the far side (owner, round 5). */}
         <span className={s.cardTop}>
-          <strong className={s.cardWho}>{who(event.request)}</strong>
+          <TypeTag type={event.request.type_key} english={english} compact />
           <span className={s.ref}>#{event.request.id}</span>
-          <span className={s.cardSide}>
-            <TypeTag type={event.request.type_key} english={english} compact />
-            <span className={s.cardTime}>{timeOf(event.at, english)}</span>
-          </span>
+          <strong className={s.cardWho}>{who(event.request)}</strong>
+          <span className={s.cardTime}>{timeOf(event.at, english)}</span>
         </span>
         <span className={s.cardWhat}>{whatLine(event.request, english)}</span>
         <span className={s.cardNote}>
