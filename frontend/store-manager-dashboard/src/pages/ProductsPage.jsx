@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpDown, Boxes, ClipboardList, ExternalLink, Eye, FileDown, Grid2X2, List, Minus, Package, Pencil, Plus, Printer, QrCode, RefreshCw, Search, Store, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpDown, Boxes, ClipboardList, ExternalLink, Eye, FileDown, Minus, Package, Pencil, Plus, Printer, QrCode, RefreshCw, Search, Store, Truck, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { countWords } from '../../../shared/countWords.mjs';
 import ProductRequestQueue from '../../../shared/ProductRequestQueue.jsx';
@@ -25,6 +25,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
+import { CatalogControls, CatalogLoadError } from '../../../shared/CatalogControls.jsx';
 import { HubActions } from '../../../shared/ProductsHubChrome.jsx';
 import ProductCatalog from './ProductCatalog.jsx';
 import ProductDetailsHost from './ProductDetailsHost.jsx';
@@ -480,15 +481,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
       <HubActions>
-        {tab === 'catalog' ? (
-          <>
-            <div className={styles.viewToggle} role="group" aria-label={english ? 'Product view' : 'طريقة عرض المنتجات'}>
-              <button type="button" aria-label={english ? 'Table view' : 'عرض الجدول'} aria-pressed={view === 'table'} onClick={() => setView('table')}><List size={18} /></button>
-              <button type="button" aria-label={english ? 'Grid view' : 'عرض الشبكة'} aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={18} /></button>
-            </div>
-            <Button icon={Plus} onClick={() => openIntake()}>{english ? 'Add Product' : 'إضافة منتج'}</Button>
-          </>
-        ) : null}
+        {tab === 'catalog' && <CatalogControls Button={Button} english={english} view={view} setView={setView} onAdd={() => openIntake()} />}
       </HubActions>
 
       {!embedded ? <nav className={styles.tabs} aria-label={english ? 'Product management' : 'إدارة المنتجات'}>
@@ -500,9 +493,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
 
       {tab === 'catalog' ? (
         <section className={styles.section} aria-label={english ? 'Products' : 'المنتجات'} data-approved-theme="">
-          {productsResource.error ? <p className={styles.error} role="alert">{english ? 'Could not load products. Refresh the page or check the connection.' : 'تعذّر تحميل المنتجات. حدّث الصفحة أو تحقق من الاتصال.'}</p> : null}
+          {productsResource.error && <CatalogLoadError Button={Button} english={english} retry={productsResource.refresh} />}
           {visibility.error ? <p className={styles.error} role="alert">{visibility.error}</p> : null}
-          {productsResource.isLoading ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : productsResource.error && !productsResource.data ? null : (
+          {productsResource.isLoading && !productsResource.data ? <div className={styles.loading} role="status">{english ? 'Loading product cards...' : 'جاري تحميل بطاقات الأصناف...'}</div> : productsResource.error && !productsResource.data ? null : (
           <ProductCatalog
             english={english}
             products={catalogRows}

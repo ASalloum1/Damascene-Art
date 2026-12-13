@@ -3,9 +3,10 @@
 // (#59 comment 7133954258), the row menu, the details window and the store visibility section. Deleting and
 // disabling a card, which the prototype menu does not show, stay in the row menu so no working action is lost.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Ban, Eye, Grid2X2, List, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
+import { Ban, Eye, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { CatalogControls, CatalogLoadError } from '../../../../shared/CatalogControls.jsx';
 import { HubActions } from '../../../../shared/ProductsHubChrome.jsx';
 import ActionMenu from '../../components/ui/ActionMenu.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -243,14 +244,10 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
       <HubActions>
-        <div role="group" aria-label={english ? 'Product view' : 'طريقة عرض المنتجات'}>
-          <button type="button" aria-label={english ? 'Table view' : 'عرض الجدول'} aria-pressed={view === 'table'} onClick={() => setView('table')}><List size={18} /></button>
-          <button type="button" aria-label={english ? 'Grid view' : 'عرض الشبكة'} aria-pressed={view === 'grid'} onClick={() => setView('grid')}><Grid2X2 size={18} /></button>
-        </div>
-        <Button icon={Plus} onClick={() => setAddFor(null)}>{english ? 'Add Product' : 'إضافة منتج'}</Button>
+        <CatalogControls Button={Button} english={english} view={view} setView={setView} onAdd={() => setAddFor(null)} />
       </HubActions>
 
-      {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, english ? 'Products could not be loaded.' : 'تعذّر تحميل المنتجات')}</p> : null}
+      {loadError && <CatalogLoadError Button={Button} english={english} retry={reload} />}
       {!data && !loadError ? <div className={styles.loading} role="status">{english ? 'Loading products...' : 'جاري تحميل المنتجات...'}</div> : null}
       {data ? (
         <ProductCatalog

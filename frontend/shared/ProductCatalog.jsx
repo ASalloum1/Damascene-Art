@@ -1,6 +1,4 @@
-// Products section of the approved #86 prototype (ProductsManagementIntegrationPrototype, commit 24c50983),
-// wired to the store-manager and online-manager product lists. The prototype's role switcher, mock data and
-// simulated notices are left out; every control here calls the API through the page's handlers.
+// R-IMG Hub (e13c4f18) with real site balances, product codes and shared role adapters.
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, Package, QrCode, RotateCcw } from 'lucide-react';
 import VisibilitySwitch from './VisibilitySwitch.jsx';
@@ -75,6 +73,11 @@ const stockAt = (product, location) => (location ? product.locations.find((site)
  */
 export default function ProductCatalog({ english, products, view, selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
   const { Badge, DataTable, FilterBar } = ui;
+  const [selectedId, setSelectedId] = useState(null);
+  function openDetails(product) {
+    setSelectedId(product.id);
+    onOpenDetails(product);
+  }
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
@@ -133,7 +136,7 @@ export default function ProductCatalog({ english, products, view, selectedQrIds 
       key: 'name',
       label: english ? 'Product' : 'اسم المنتج',
       render: (_, product) => (
-        <button type="button" className={catalog.productName} onClick={() => onOpenDetails(product)}>
+        <button type="button" className={catalog.productName} onClick={() => openDetails(product)}>
           <strong>{product.name}</strong>
           <small dir="ltr">{productCode(product.id)}{product.qr_code ? ` · ${product.qr_code}` : ''}</small>
         </button>
@@ -221,30 +224,32 @@ export default function ProductCatalog({ english, products, view, selectedQrIds 
           />
         ) : (
           <div className={catalog.productGrid}>
-            {pageRows.length ? null : emptyState}
-            {pageRows.map((product) => (
-              <article className={catalog.productCard} key={product.id}>
-                <button type="button" className={catalog.cardPhoto} aria-label={product.name} onClick={() => onOpenDetails(product)}>
-                  <CatalogImage product={product} resolveImage={resolveImage} />
-                  {statusBadge(stockAt(product, location))}
-                  {photoCount(product) > 1 ? <span className={catalog.cardPhotoCount}>{photoLabel(photoCount(product), english)}</span> : null}
+            {filtered.length ? null : emptyState}
+            {filtered.map((card) => (
+              <article className={`${catalog.productCard} ${selectedId === card.id ? catalog.selectedCard : ''}`} key={card.id}>
+                <button type="button" className={catalog.cardPhoto} aria-label={card.name} onClick={() => openDetails(card)}>
+                  <CatalogImage product={card} resolveImage={resolveImage} />
+                  {statusBadge(stockAt(card, location))}
+                  {photoCount(card) > 1 && (
+                    <span className={catalog.cardPhotoCount}>{photoLabel(photoCount(card), english)}</span>
+                  )}
                 </button>
                 <div className={catalog.cardContent}>
-                  <h3 className={catalog.cardName}>{product.name}</h3>
+                  <h3 className={catalog.cardName}>{card.name}</h3>
                   <div className={catalog.cardMeta}>
-                    <Badge text={product.categoryName || (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
-                    <strong>{money(product.price, english)}</strong>
+                    <Badge text={card.categoryName || (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
+                    <strong>{money(card.price, english)}</strong>
                   </div>
                   <div className={catalog.cardFooter}>
-                    <span>{english ? `Stock: ${stockAt(product, location)}` : `المخزون: ${pieces(stockAt(product, location), false)}`}</span>
-                    <RowActions product={product} english={english} qrSelected={selected.has(product.id)} onToggleQr={onToggleQr} actions={actions} ui={ui} qrClasses={qrClasses} />
+                    <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${pieces(stockAt(card, location), false)}`}</span>
+                    <RowActions product={card} english={english} qrSelected={selected.has(card.id)} onToggleQr={onToggleQr} actions={actions} ui={ui} qrClasses={qrClasses} />
                   </div>
-                  {canPublish ? (
-                    <section className={catalog.cardPublication} aria-label={product.name}>
+                  {canPublish && (
+                    <section className={catalog.cardPublication} aria-label={card.name}>
                       <h4>{english ? 'Online Visibility' : 'الظهور أونلاين'}</h4>
-                      {productSwitch(product, false)}
+                      {productSwitch(card, false)}
                     </section>
-                  ) : null}
+                  )}
                 </div>
               </article>
             ))}
