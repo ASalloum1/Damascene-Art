@@ -266,7 +266,8 @@ test('A′: a photo dropped on the photo box is picked', { session: 'customer' }
   const box = main.getByRole('button', /^اسحب صورة هنا أو انقر للاختيار/);
   await expect(box).toBeVisible({ timeout: 10_000 });
 
-  // A real drag from the desktop: dragover marks the box, drop hands it the file.
+  // Synthetic DragEvents with a DataTransfer stand in for a drag from the desktop: dragover marks
+  // the box, drop hands it the file. The browser's own drag-and-drop is not driven.
   const dragOver = (type: string) => browser.evaluate((eventType: string) => {
     const target = [...document.querySelectorAll('main button')].find((el) => el.textContent?.includes('اسحب صورة هنا') || el.textContent?.includes('أفلت الصورة هنا'));
     if (!target) throw new Error('photo box not found');
