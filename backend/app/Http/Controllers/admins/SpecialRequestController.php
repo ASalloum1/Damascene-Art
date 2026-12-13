@@ -162,11 +162,15 @@ class SpecialRequestController extends Controller
         return $this->transition($request, fn (): SpecialOrder => $this->stages->cancel($specialOrder, $data['reason'] ?? null, $request->user()), 'Special request cancel failed.');
     }
 
-    /** Every move answers with the request as the board reads it. */
+    /**
+     * Every move answers with the request as the board reads it. A refused stage move
+     * answers its own 409 (SpecialOrderTransitionRefused); the quote's conversation errors
+     * (a conversation closed meanwhile, no active customer) keep their 409/422.
+     */
     private function transition(Request $request, callable $move, string $operation): JsonResponse
     {
         return $this->handleRequestFailure(fn (): JsonResponse => $this->respondWith($request, $move()),
-            'Unable to update the special request right now.', $operation);
+            'Unable to update the special request right now.', $operation, translateHttpExceptions: true);
     }
 
     private function respondWith(Request $request, SpecialOrder $specialOrder): JsonResponse

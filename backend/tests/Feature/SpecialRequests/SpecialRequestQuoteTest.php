@@ -7,6 +7,7 @@ use App\Models\ConversationMessage;
 use App\Models\SpecialOrder;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -153,6 +154,59 @@ class SpecialRequestQuoteTest extends TestCase
                 ->assertJsonPath('code', 'request_decided');
             $this->assertNull($order->fresh()->quoted_price);
         }
+        $this->assertSame(0, ConversationMessage::query()->count());
+    }
+
+    public function test_a_conversation_closed_meanwhile_answers_409_and_keeps_the_stage(): void
+    {
+        $order = $this->order();
+        $existing = (int) $this->postJson('/api/staff/support-conversations', [
+            'customer_user_id' => $this->customerUser->id,
+            'linked_type' => 'special_order',
+            'linked_id' => $order->id,
+            'body' => 'Which size?',
+        ])->assertCreated()->json('data.conversation.id');
+        $stageBefore = $order->fresh()->status;
+
+        // Another admin closes the conversation between the quote's lookup and its locked send.
+        $closedOnce = false;
+        Conversation::retrieved(function (Conversation $conversation) use ($existing, &$closedOnce): void {
+            if (! $closedOnce && $conversation->id === $existing) {
+                $closedOnce = true;
+                DB::table('conversations')->where('id', $existing)->update(['status' => 'closed']);
+            }
+        });
+
+        $this->postJson("/api/admin/special-requests/{$order->id}/quote", ['price' => 100])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Reopen the conversation before sending a reply.');
+        $this->assertSame($stageBefore, $order->fresh()->status);
+        $this->assertNull($order->fresh()->quoted_price);
+    }
+
+    public function test_a_request_without_a_customer_account_answers_422(): void
+    {
+        $order = $this->order();
+        // The schema forbids an orphan; deferring the check inside the test's rolled-back
+        // transaction stands in for a customer row that went missing.
+        DB::statement('PRAGMA defer_foreign_keys = ON');
+        DB::table('special_orders')->where('id', $order->id)->update(['customer_id' => 999999]);
+
+        $this->postJson("/api/admin/special-requests/{$order->id}/quote", ['price' => 100])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'This request has no customer account to message.');
+        $this->assertSame(0, ConversationMessage::query()->count());
+    }
+
+    public function test_an_inactive_customer_answers_422_and_nothing_is_sent(): void
+    {
+        $order = $this->order();
+        $this->customerUser->forceFill(['status' => 'suspended'])->save();
+
+        $this->postJson("/api/admin/special-requests/{$order->id}/quote", ['price' => 100])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Selected customer is not an active registered customer.');
+        $this->assertSame('in_progress', $order->fresh()->status);
         $this->assertSame(0, ConversationMessage::query()->count());
     }
 
