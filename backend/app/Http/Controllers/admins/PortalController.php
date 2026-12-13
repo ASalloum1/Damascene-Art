@@ -297,7 +297,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'name' => ['required', 'string', 'max:255'],
                 // Optional; without it the queue translates the Arabic name (ADR 0038).
-                'name_en' => ['nullable', 'string', 'max:'.ProductNameTranslator::MAX_LENGTH],
+                'name_en' => ProductNameTranslator::englishNameRules(),
                 'store_id' => ['required_without:category_id', 'nullable', 'integer', 'exists:stores,id'],
                 'category_id' => ['nullable', 'integer', 'exists:categories,id'],
                 'category_name' => ['nullable', 'string', 'max:255'],
@@ -338,7 +338,7 @@ class PortalController extends Controller
         return $this->respond(function () use ($request, $product): array {
             $data = $this->validateApiRequest($request, [
                 'name' => ['sometimes', 'string', 'max:255'],
-                'name_en' => ['sometimes', 'nullable', 'string', 'max:'.ProductNameTranslator::MAX_LENGTH],
+                'name_en' => ['sometimes', ...ProductNameTranslator::englishNameRules()],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
                 'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
@@ -552,7 +552,7 @@ class PortalController extends Controller
                 'quantity' => ['required', 'integer', 'min:1'],
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 // A new card's optional English name (ADR 0038); without it the queue translates.
-                'name_en' => ['nullable', 'string', 'max:'.ProductNameTranslator::MAX_LENGTH, 'prohibits:product_id'],
+                'name_en' => [...ProductNameTranslator::englishNameRules(), 'prohibits:product_id'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
                 'qr_enabled' => ['nullable', 'boolean'],

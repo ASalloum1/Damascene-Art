@@ -19,8 +19,14 @@ class TranslateProductName implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     public int $tries = 1;
 
-    /** Without a worker the job never runs; after this long a save may queue it again. */
-    public int $uniqueFor = 600;
+    /** Above ProductNameTranslator::TIMEOUT, so the worker does not stop a waiting call. */
+    public int $timeout = 120;
+
+    /**
+     * Without a worker the job waits; a day keeps the hourly run from queueing it again. It
+     * translates the name the product has when it runs.
+     */
+    public int $uniqueFor = 86400;
 
     public function __construct(
         public readonly int $productId,

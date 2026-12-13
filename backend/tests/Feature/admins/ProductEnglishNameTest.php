@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Services\shared\ProductNameTranslator;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -129,6 +130,13 @@ class ProductEnglishNameTest extends TestCase
         $this->postJson('/api/admin/products', $product + ['name_en' => ['Lantern']])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('name_en');
+
+        // Latin letters and digits 0-9 only (ADR 0037).
+        foreach (['فانوس نحاسي', 'Copper Lantern, ٣٥ cm', 'Лампа'] as $notLatin) {
+            $this->postJson('/api/admin/products', $product + ['name_en' => $notLatin])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('name_en');
+        }
     }
 
     public function test_customers_get_the_staff_english_name(): void
@@ -178,6 +186,8 @@ class ProductEnglishNameTest extends TestCase
             'the answer is longer than a name' => [fn () => Http::response(['name' => str_repeat('Tray ', 15)])],
             'the answer has Eastern digits' => [fn () => Http::response(['name' => 'Copper Tray, ٤٠ cm'])],
             'the answer has two lines' => [fn () => Http::response(['name' => "Copper Tray\nA lovely gift"])],
+            'the answer is in another script' => [fn () => Http::response(['name' => 'Медный поднос'])],
+            'the service says it is not a name' => [fn () => Http::response(['detail' => ['code' => 'translation_unusable']], 502)],
         ];
     }
 
@@ -191,6 +201,52 @@ class ProductEnglishNameTest extends TestCase
         $payload = $this->customerProduct($product);
         $this->assertNull($payload['english_name']);
         $this->assertSame('صينية نحاس محفورة، دائرية 40 سم', $payload['name']);
+    }
+
+    public function test_an_answer_that_is_not_a_name_is_not_asked_again_until_the_name_changes(): void
+    {
+        Http::fakeSequence(self::SERVICE_URL.'/translate/product-name')
+            ->push(['name' => 'صينية نحاس'])
+            ->push(['detail' => ['code' => 'translation_unusable']], 502)
+            ->push(['name' => 'Copper Lantern']);
+        $product = $this->arabicProduct('صينية نحاس');
+        $this->assertSame('صينية نحاس', $product->fresh()->name_en_auto_failed_source);
+
+        // Neither the hourly run nor another save asks the model about the same name again.
+        $this->artisan(TranslateProductNames::class)->assertSuccessful();
+        $product->fresh()->update(['amount' => 9]);
+        Http::assertSentCount(1);
+
+        // A rename is a new name.
+        $product->fresh()->update(['name' => 'فانوس نحاس']);
+        Http::assertSentCount(2);
+        $this->assertSame('فانوس نحاس', $product->fresh()->name_en_auto_failed_source, 'The service said the answer was not one name.');
+
+        $product->fresh()->update(['name' => 'فانوس نحاس كبير']);
+        $this->assertSame('Copper Lantern', $this->customerProduct($product)['english_name']);
+        $this->assertNull($product->fresh()->name_en_auto_failed_source);
+    }
+
+    public function test_a_service_failure_is_asked_again_by_the_hourly_run(): void
+    {
+        Http::fakeSequence(self::SERVICE_URL.'/translate/product-name')
+            ->push(['detail' => ['code' => 'provider_unavailable']], 503)
+            ->push(['name' => 'Copper Tray']);
+        $product = $this->arabicProduct('صينية نحاس');
+        $this->assertNull($product->fresh()->name_en_auto_failed_source);
+
+        $this->artisan(TranslateProductNames::class)->assertSuccessful();
+
+        $this->assertSame('Copper Tray', $this->customerProduct($product)['english_name']);
+    }
+
+    public function test_the_hourly_run_is_scheduled(): void
+    {
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($event): bool => str_contains((string) $event->command, 'products:translate-names'));
+
+        $this->assertNotNull($event);
+        $this->assertSame('0 * * * *', $event->expression);
     }
 
     public function test_renaming_the_arabic_name_drops_the_old_translation_and_translates_the_new_name(): void
@@ -247,12 +303,14 @@ class ProductEnglishNameTest extends TestCase
         Queue::assertPushed(TranslateProductName::class, 1);
     }
 
-    public function test_nothing_is_queued_without_the_chatbot_service(): void
+    public function test_nothing_is_queued_without_the_chatbot_service_or_its_key(): void
     {
         Queue::fake();
         config(['services.chatbot.url' => '']);
-
         $this->arabicProduct('صينية نحاس');
+
+        config(['services.chatbot.url' => self::SERVICE_URL, 'services.chatbot.api_key' => '']);
+        $this->arabicProduct('فانوس نحاس');
 
         Queue::assertNothingPushed();
     }

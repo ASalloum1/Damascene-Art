@@ -21,7 +21,7 @@ class Product extends Model
 
     // Customers get `english_name`, the name to show in English; the staff field and the
     // stored translation stay inside (ADR 0038).
-    protected $hidden = ['pending_initial_gallery_request_id', 'name_en', 'name_en_auto', 'name_en_auto_source'];
+    protected $hidden = ['pending_initial_gallery_request_id', 'name_en', 'name_en_auto', 'name_en_auto_source', 'name_en_auto_failed_source'];
 
     protected $fillable = [
         'category_id',
@@ -55,6 +55,9 @@ class Product extends Model
                 $product->name_en_auto = null;
                 $product->name_en_auto_source = null;
             }
+            if ($product->isDirty('name') && $product->name_en_auto_failed_source !== $product->name) {
+                $product->name_en_auto_failed_source = null;
+            }
         });
 
         // Saving never waits for the model: the queue translates (ADR 0038, #227).
@@ -75,12 +78,16 @@ class Product extends Model
         return filled($this->name_en_auto) && $this->name_en_auto_source === $this->name ? $this->name_en_auto : null;
     }
 
-    /** An Arabic name with no English name of its own and no translation of it yet. */
+    /**
+     * An Arabic name with no English name of its own, no translation of it yet, and no answer
+     * for it that was not a name.
+     */
     public function needsTranslation(): bool
     {
         return blank($this->name_en)
             && ProductNameTranslator::isArabic((string) $this->name)
             && ! ($this->name_en_auto_source === $this->name && filled($this->name_en_auto))
+            && $this->name_en_auto_failed_source !== $this->name
             && ProductNameTranslator::enabled();
     }
 
