@@ -31,9 +31,9 @@ Before the fields were settled, the owner and the coordinator looked at how larg
   - Laravel keeps an answer only if all of these hold: it is one line, at most 70 characters, has no Arabic letters, and uses digits 0-9 only (ADR 0037).
   - The answer goes into `name_en_auto`, with the Arabic name it translated in `name_en_auto_source`. It is written only while the product still has that Arabic name and no staff English name.
   - A translation of an older name is never shown, and renaming a product clears it.
-- **A failure shows the saved name.** When the service is down, unconfigured, refuses the request or returns an unusable answer, the job logs a warning and keeps nothing. `php artisan products:translate-names` queues every Arabic name that is still untranslated. The next change to either name also queues it again.
+- **A failure shows the saved name.** When the service is down, unconfigured, refuses the request or returns an unusable answer, the job logs a warning and keeps nothing. `php artisan products:translate-names` queues every Arabic name that is still untranslated. The scheduler runs it hourly while `CHATBOT_URL` is set, so it also queues the existing products after a deploy. The next change to either name queues it again, even while an older translation is running.
 - **No translation for names without Arabic letters.** The demo catalog's names are already English («Mosaic Mirror»). The owner keeps them as they are, because the demo products will be deleted later.
-- **A queue worker is required.** `npm run dev` runs one. Without `CHATBOT_URL`, nothing is queued. The E2E stacks run no worker, so their English interface shows the saved name of a product with no English name.
+- **A queue worker is required.** `npm run dev` runs one, but no scheduler. Without `CHATBOT_URL`, nothing is queued. The E2E stacks run no worker, so their English interface shows the saved name of a product with no English name.
 
 ## Consequences
 
