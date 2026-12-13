@@ -13,8 +13,8 @@
 .pillGroup { display:inline-flex; align-items:center; gap:4px; padding:4px; border-radius:10px; background:var(--color-cream-dark); border:1px solid var(--color-cream-deep); max-width:100%; flex-wrap:wrap; }
 .pillGroup button { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 12px; border:0; border-radius:7px; background:transparent; color:var(--color-text-secondary); font:inherit; font-size:var(--font-size-xs); font-weight:600; cursor:pointer; }
 .pillGroup button[aria-pressed=true] { background:var(--color-white); color:var(--color-navy); box-shadow:var(--shadow-xs); }
-.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:var(--space-5); align-items:start; }
-.card { position:relative; overflow:hidden; text-align:start; background:var(--color-white); border:1px solid var(--color-cream-mid); border-radius:var(--radius-lg); color:var(--color-navy); cursor:pointer; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:var(--space-5); align-items:stretch; }
+.card { display:flex; flex-direction:column; position:relative; overflow:hidden; text-align:start; background:var(--color-white); border:1px solid var(--color-cream-mid); border-radius:var(--radius-lg); color:var(--color-navy); cursor:pointer; }
 .card:hover { border-color:var(--color-navy); }
 .card:focus-within { border-color:var(--color-focus-ring); }
 .media { display:block; position:relative; aspect-ratio:4/3; overflow:hidden; background:var(--color-cream); border-block-end:1px solid var(--color-cream-mid); }
@@ -26,13 +26,13 @@
 .miniThumbs img, .miniThumbs .thumbPlaceholder { width:30px; height:30px; border-radius:6px; object-fit:cover; }
 .miniThumbs>span:last-child { font-size:11px; font-weight:700; color:var(--color-navy); padding-inline:4px; }
 .thumbPlaceholder { display:grid; flex-shrink:0; place-items:center; background:var(--color-cream); color:var(--color-gold-dark); }
-.cardInfo { display:flex; flex-direction:column; gap:12px; padding:var(--space-4); }
+.cardInfo { flex:1; display:flex; flex-direction:column; gap:12px; padding:var(--space-4); }
 .cardInfo h3 { margin:0; font-size:var(--font-size-base); line-height:1.7; overflow-wrap:anywhere; }
 .requestMeta { display:flex; justify-content:space-between; gap:8px; color:var(--color-text-secondary); font-size:var(--font-size-xs); }
 .sceneMeta { display:inline-flex; align-self:start; margin-block-start:8px; padding:4px 9px; border-radius:var(--radius-sm); background:var(--color-cream); color:var(--color-navy); font-size:var(--font-size-xs); }
 .store { display:flex; align-items:center; gap:7px; margin:0; font-size:var(--font-size-sm); }
 .store>span { margin-inline-start:auto; color:var(--color-text-secondary); }
-.cardBottom { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-block-start:14px; border-block-start:1px solid var(--color-cream-mid); }
+.cardBottom { margin-block-start:auto; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-block-start:14px; border-block-start:1px solid var(--color-cream-mid); }
 .cardBottom>strong { font-size:var(--font-size-lg); }
 .cardTrigger { display:inline-flex; align-items:center; gap:8px; padding:0; border:0; background:transparent; color:inherit; font:inherit; font-size:var(--font-size-sm); font-weight:var(--font-weight-semibold); cursor:pointer; }
 .cardTrigger::after { content:''; position:absolute; inset:0; z-index:1; }
