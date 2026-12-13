@@ -1,0 +1,78 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+import { openEditWindow } from './support/productWindows';
+
+// #264: the add and edit windows of «إدارة المنتجات» take a card's optional English name,
+// at most 70 characters (ProductNameTranslator::MAX_LENGTH), with the owner's naming rule
+// (13 Dec 2026) as hints. The customer side is customer-guest/tests/product-name-language.e2e.ts.
+const PHOTO = 'tests/fixtures/gallery-landscape.png';
+
+async function openProducts({ app, browser, screen }) {
+  await browser.setViewport({ width: 1280, height: 900 });
+  await app.open('/?product-english-name=initial');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  });
+  await app.open('/?product-english-name=ar');
+  const main = screen.getByRole('main');
+  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  return main;
+}
+
+async function storedEnglishName(browser, productId: number) {
+  return browser.evaluate(async (id: number) => {
+    const response = await fetch(`/api/admin/products/${id}`, { headers: { Accept: 'application/json' } });
+    return (await response.json()).data.product.name_en as string | null;
+  }, productId);
+}
+
+test('an admin adds a card with an English name at the length limit and changes it in the edit window', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = await openProducts({ app, browser, screen });
+  const stamp = Date.now();
+  const name = `صينية نحاس محفورة ${stamp}`;
+  const base = `Engraved Copper Tray, Round, 40 cm, ${stamp}`;
+  const englishName = `${base} ${'A'.repeat(70 - base.length - 1)}`;
+  expect(englishName).toHaveLength(70);
+
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
+  const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
+  const draft = intake.getByRole('region', 'صور المنتج');
+  await draft.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles([PHOTO]);
+  await expect(draft.getByRole('article')).toHaveCount(1);
+  await intake.getByLabel('اسم الصنف').fill(name);
+  await expect(intake.getByText('نوع المنتج ثم المادة ثم السمة المميزة، من 3 إلى 7 كلمات.', { exact: false })).toBeVisible();
+  const english = intake.getByLabel('الاسم بالإنجليزية (اختياري)');
+  await expect(english).toHaveAttribute('dir', 'ltr');
+  await expect(intake.getByText('إن تركته فارغاً، يترجم الموقع الاسم العربي تلقائياً.', { exact: false })).toBeVisible();
+  // The field stops at the limit: a 71st character is not typed.
+  await english.fill(`${englishName}B`);
+  await expect(english).toHaveValue(englishName);
+  await intake.getByLabel('السعر المعتمد').fill('65');
+  await intake.getByLabel('المادة والمواصفات').fill('نحاس محفور يدوياً');
+  await intake.getByLabel('الكمية').fill('2');
+  await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  const [response] = await Promise.all([
+    browser.waitForResponse('**/api/admin/product-requests/direct-add', { timeout: 60_000 }),
+    intake.getByRole('button', 'إضافة واعتماد مباشرة').tap(),
+  ]);
+  expect(response.status).toBe(201);
+  const productId = (await response.json()).data.request.resolved_product.id as number;
+  expect(await storedEnglishName(browser, productId)).toBe(englishName);
+
+  // The edit window shows the English name and saves a new one.
+  await openEditWindow({ screen, main }, name);
+  const edit = screen.getByRole('dialog', `تعديل البطاقة: ${name}`);
+  await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue(englishName);
+  await edit.getByLabel('الاسم بالإنجليزية (اختياري)').fill(`Engraved Copper Tray, Round, 30 cm ${stamp}`);
+  // A card added to the warehouse has no store yet, and the window saves only with one.
+  await edit.getByLabel('المتجر').selectOption({ index: 1 });
+  const [saved] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${productId}`, { timeout: 30_000 }),
+    edit.getByRole('button', 'حفظ التغييرات').tap(),
+  ]);
+  expect(saved.status).toBe(200);
+  await expect(edit).toBeHidden();
+  expect(await storedEnglishName(browser, productId)).toBe(`Engraved Copper Tray, Round, 30 cm ${stamp}`);
+});

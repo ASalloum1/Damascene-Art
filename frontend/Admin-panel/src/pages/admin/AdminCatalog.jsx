@@ -36,6 +36,7 @@ import AdminCardGallery from './AdminCardGallery.jsx';
 import AdminProductDetails from './AdminProductDetails.jsx';
 import { adminCatalogRows, sourceName, useAdminOnlineVisibility } from './adminOnlineVisibility.js';
 import DirectAddStock from './DirectAddStock.jsx';
+import ProductNameFields from './ProductNameFields.jsx';
 import styles from './ProductRequestsManagement.module.css';
 
 // The delete refusals are two sentences each; the default 4 s toast is too short to read them.
@@ -73,6 +74,7 @@ function deleteFailureMessage(error, english) {
 function EditCardDialog({ product, stores, categories, english, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: product.name ?? '',
+    name_en: product.name_en ?? '',
     details: product.details ?? '',
     price: String(product.price ?? ''),
     store_id: product.store?.id ? String(product.store.id) : '',
@@ -100,6 +102,7 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
     try {
       await updateProduct(product.id, {
         name: form.name.trim(),
+        name_en: form.name_en.trim(),
         details: form.details.trim(),
         price: Number(form.price),
         ...(form.store_id ? { store_id: Number(form.store_id) } : {}),
@@ -133,7 +136,7 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
     >
       <form id="admin-edit-card" className={styles.directForm} onSubmit={save}>
         <div className={styles.wideField}><AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} /></div>
-        <label>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={change('name')} /></label>
+        <ProductNameFields english={english} name={form.name} nameEn={form.name_en} onName={change('name')} onNameEn={change('name_en')} />
         <label>{english ? 'Price' : 'السعر'}<input required type="number" min="0" step="0.01" value={form.price} onChange={change('price')} /></label>
         <label className={styles.wideField}>{english ? 'Material and specifications' : 'المادة والمواصفات'}<textarea rows={3} value={form.details} onChange={change('details')} /></label>
         <label>{english ? 'Store' : 'المتجر'}<select value={form.store_id} onChange={change('store_id')}><option value="">{english ? 'Choose a store' : 'اختر المتجر'}</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>

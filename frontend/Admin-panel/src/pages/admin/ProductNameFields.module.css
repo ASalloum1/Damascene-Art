@@ -1,0 +1,14 @@
+/* #264: the product's Arabic and English names with the naming rule's hints. */
+.field {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.5;
+}

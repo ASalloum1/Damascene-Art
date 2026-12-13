@@ -20,9 +20,10 @@ import * as sceneMarketingApi from '../../api/sceneMarketingApi.js';
 import { describeApiError, directAddProductRequest, fetchProductRequestLocations } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import QrCodePreview from '../../components/products/QrCodePreview.jsx';
+import ProductNameFields from './ProductNameFields.jsx';
 import styles from './ProductRequestsManagement.module.css';
 
-const INITIAL = { store_id: '', name: '', details: '', price: '', quantity: '' };
+const INITIAL = { store_id: '', name: '', name_en: '', details: '', price: '', quantity: '' };
 
 /** @param product the existing card for a batch, or null for a new card */
 export default function DirectAddStock({ product = null, onClose, onAdded }) {
@@ -85,6 +86,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       body = new FormData();
       body.append('store_id', form.store_id);
       body.append('name', form.name.trim());
+      body.append('name_en', form.name_en.trim());
       body.append('details', form.details.trim());
       body.append('price', form.price);
       body.append('quantity', form.quantity);
@@ -138,7 +140,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
           <>
             <div className={styles.wideField}><ProductGalleryDraftEditor images={images} onChange={changeImages} required busy={busy} productName={form.name.trim()} /></div>
             <div className={styles.wideField}><DraftMarketingScene images={images} onAddScene={addScene} api={sceneMarketingApi} english={english} busy={busy} /></div>
-            <label>{english ? 'Product name' : 'اسم الصنف'}<input required maxLength={255} value={form.name} onChange={change('name')} /></label>
+            <ProductNameFields english={english} name={form.name} nameEn={form.name_en} onName={change('name')} onNameEn={change('name_en')} />
             <label>{english ? 'Approved price' : 'السعر المعتمد'}<input required type="number" min="0" step="0.01" value={form.price} onChange={change('price')} /></label>
             <label className={styles.wideField}>{english ? 'Material and specifications' : 'المادة والمواصفات'}<textarea required rows={3} value={form.details} onChange={change('details')} /></label>
           </>
