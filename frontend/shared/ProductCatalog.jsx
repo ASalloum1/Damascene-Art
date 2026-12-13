@@ -16,10 +16,10 @@ const money = (value, english) => {
 const pieces = (count, english) => (english ? `${count} pcs` : `${count} قطعة`);
 
 function CatalogImage({ product, className, resolveImage }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState(null);
   const src = resolveImage(product.image);
-  return src && !failed
-    ? <img className={className} src={src} alt={product.name} onError={() => setFailed(true)} />
+  return src && src !== failedSrc
+    ? <img className={className} src={src} alt={product.name} onError={() => setFailedSrc(src)} />
     : <span className={className} role="img" aria-label={product.name}><Package size={22} aria-hidden="true" /></span>;
 }
 
@@ -79,6 +79,15 @@ export default function ProductCatalog({ english, products, view, selectedQrIds 
     setSelectedId(product.id);
     onOpenDetails(product);
   }
+  function cardActions(product) {
+    return actions(product).map((action) => ({
+      ...action,
+      onClick: () => {
+        setSelectedId(product.id);
+        action.onClick();
+      },
+    }));
+  }
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState('');
@@ -127,19 +136,27 @@ export default function ProductCatalog({ english, products, view, selectedQrIds 
   );
 
   const headers = [
-    { key: 'image', label: english ? 'Photo' : 'الصورة', render: (_, product) => (
-      <span className={catalog.thumbWrap}>
-        <CatalogImage product={product} className={catalog.thumb} resolveImage={resolveImage} />
-        {photoCount(product) > 1 ? <span className={catalog.thumbCountBadge} role="img" aria-label={photoLabel(photoCount(product), english)}>{photoCount(product)}</span> : null}
-      </span>
-    ) },
+    {
+      key: 'image',
+      label: english ? 'Photo' : 'الصورة',
+      render: (_, card) => (
+        <div className={catalog.thumbWrap}>
+          <CatalogImage product={card} className={catalog.thumb} resolveImage={resolveImage} />
+          {photoCount(card) > 1 && (
+            <span className={catalog.thumbCountBadge} role="img" aria-label={photoLabel(photoCount(card), english)}>
+              {photoCount(card)}
+            </span>
+          )}
+        </div>
+      ),
+    },
     {
       key: 'name',
       label: english ? 'Product' : 'اسم المنتج',
-      render: (_, product) => (
-        <button type="button" className={catalog.productName} onClick={() => openDetails(product)}>
-          <strong>{product.name}</strong>
-          <small dir="ltr">{productCode(product.id)}{product.qr_code ? ` · ${product.qr_code}` : ''}</small>
+      render: (_, card) => (
+        <button type="button" className={catalog.productName} onClick={() => openDetails(card)}>
+          <strong>{card.name}</strong>
+          <small dir="ltr">{productCode(card.id)}{card.qr_code ? ` · ${card.qr_code}` : ''}</small>
         </button>
       ),
     },
@@ -158,7 +175,7 @@ export default function ProductCatalog({ english, products, view, selectedQrIds 
     {
       key: 'actions',
       label: english ? 'Actions' : 'إجراءات',
-      render: (_, product) => <RowActions product={product} english={english} qrSelected={selected.has(product.id)} onToggleQr={onToggleQr} actions={actions} ui={ui} qrClasses={qrClasses} />,
+      render: (_, product) => <RowActions product={product} english={english} qrSelected={selected.has(product.id)} onToggleQr={onToggleQr} actions={cardActions} ui={ui} qrClasses={qrClasses} />,
     },
   ];
 
@@ -243,7 +260,7 @@ export default function ProductCatalog({ english, products, view, selectedQrIds 
                   </div>
                   <div className={catalog.cardFooter}>
                     <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${pieces(stockAt(card, location), false)}`}</span>
-                    <RowActions product={card} english={english} qrSelected={selected.has(card.id)} onToggleQr={onToggleQr} actions={actions} ui={ui} qrClasses={qrClasses} />
+                    <RowActions product={card} english={english} qrSelected={selected.has(card.id)} onToggleQr={onToggleQr} actions={cardActions} ui={ui} qrClasses={qrClasses} />
                   </div>
                   {canPublish && (
                     <section className={catalog.cardPublication} aria-label={card.name}>
