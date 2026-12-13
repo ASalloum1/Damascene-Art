@@ -121,7 +121,7 @@ test('filters, search query, scene tabs use replaceState and drawers stay outsid
   await expect(chatbotFab).toHaveAttribute('aria-expanded', 'false', { timeout: 10_000 });
 });
 
-test('scene-editor tabs use replaceState and survive reload', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('choosing a scene photo source uses replaceState and the editor survives reload', { session: 'customer' }, async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
 
@@ -131,14 +131,19 @@ test('scene-editor tabs use replaceState and survive reload', { session: 'custom
   await expect(browser).toHaveURL('/scene-editor');
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
 
-  const historyLenBeforeTab = await browser.evaluate(() => window.history.length);
-  await main.getByRole('tab', 'من الكتالوج').tap();
-  await expect(main.getByRole('tab', 'من الكتالوج')).toHaveAttribute('aria-selected', 'true');
+  // A′ (#255): no source tabs; a product from «اختيار من الكتالوج» goes in the photo box, and
+  // the source is kept in the URL without a new history entry.
+  const historyLenBeforeSource = await browser.evaluate(() => window.history.length);
+  await main.getByRole('button', 'اختيار من الكتالوج').tap();
+  await screen.getByRole('dialog', 'اختر منتجاً من الكتالوج').getByRole('option', PRODUCT_NAME).tap();
+  await expect(main.getByRole('img', PRODUCT_NAME)).toBeVisible({ timeout: 10_000 });
   expect(await browser.evaluate(() => window.location.search)).toBe('?tab=catalog');
-  expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeTab);
+  expect(await browser.evaluate(() => window.history.length)).toBe(historyLenBeforeSource);
 
   await browser.reload();
-  await expect(main.getByRole('tab', 'من الكتالوج')).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+  await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => window.location.search)).toBe('?tab=catalog');
+  await expect(main.getByRole('button', /^اسحب صورة هنا أو انقر للاختيار/)).toBeVisible();
 
   await browser.back();
   await expect(browser).toHaveURL('/');
