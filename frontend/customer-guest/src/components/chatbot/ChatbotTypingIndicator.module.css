@@ -10,6 +10,12 @@
   width: 100%;
 }
 
+/* #252 round 6 (owner): the assistant's side is the left in both languages. */
+.row > * {
+  margin-left: 0;
+  margin-right: auto;
+}
+
 .bubble {
   display: inline-flex;
   align-items: center;
@@ -19,10 +25,6 @@
   border: 1px solid var(--color-gold-alpha-15);
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-sm);
   box-shadow: var(--shadow-xs);
-}
-
-[dir='rtl'] .bubble {
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
 }
 
 .dot {

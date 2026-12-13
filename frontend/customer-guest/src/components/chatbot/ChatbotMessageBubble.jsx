@@ -10,18 +10,22 @@
  *     error?: { kind: 'network'|'server'|'too_long'|'rate_limited', message: string } | null
  *   }
  *   isStreaming?: boolean        — true while assistant content is still arriving
- *   onRetry?: () => void         — called when the user clicks the inline retry button
+ *   notSent?: boolean            — the user message whose reply failed (#252 round 3: the
+ *                                  failure toast only informs; this message is the resend)
+ *   onResend?: (id) => void      — makes a not-sent message a button that resends it
+ *   resendDisabled?: boolean     — while a reply is pending
  *   copy?: object                — chatbotCopy dictionary (Arabic by default)
  *
  * Behaviour:
  *   - Auto-detects per-bubble `dir`: counts Arabic characters; ratio > 0.3 → rtl, else ltr.
  *   - Assistant replies render a safe Markdown subset (chatbotMarkdown.js) as
  *     React elements: no raw HTML, http(s) links only. User text stays plain.
- *   - Error bubbles show the copy for their error kind in the current language.
+ *   - Errored messages are not rendered here (ChatbotMessageList skips them): the drawer
+ *     shows the failure as a toast (ADR 0025, amended for #255).
  */
 
 import React, { useMemo } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { parseMarkdown } from './chatbotMarkdown.js';
 import { CHATBOT_COPY_AR } from './chatbotCopy.js';
 import styles from './ChatbotMessageBubble.module.css';
@@ -111,24 +115,20 @@ function renderPlain(text) {
   return <p className={styles.paragraph}>{renderLines((text || '').split('\n').map(linkifyLine))}</p>;
 }
 
-function ChatbotMessageBubbleImpl({ message, isStreaming = false, onRetry, copy = CHATBOT_COPY_AR }) {
+function ChatbotMessageBubbleImpl({ message, isStreaming = false, notSent = false, onResend, resendDisabled = false, copy = CHATBOT_COPY_AR }) {
   const role = message?.role || 'assistant';
   const isUser = role === 'user';
   const isSystem = role === 'system';
-  const hasError = Boolean(message?.error);
-  const errorText = hasError
-    ? copy.errors[message.error.kind] || message.error.message || copy.fallbackError
-    : '';
-  const text = hasError ? errorText : message?.content || '';
+  const text = message?.content || '';
 
   const dir = detectDir(text);
 
   // Parse only when the text changes: while a reply streams, earlier
   // bubbles keep their memoized output.
-  const body = useMemo(() => {
-    if (hasError) return <p className={styles.paragraph}>{text}</p>;
-    return isUser ? renderPlain(text) : renderMarkdown(text);
-  }, [hasError, isUser, text]);
+  const body = useMemo(
+    () => (isUser ? renderPlain(text) : renderMarkdown(text)),
+    [isUser, text],
+  );
 
   const variantClass = isUser
     ? styles.user
@@ -136,16 +136,29 @@ function ChatbotMessageBubbleImpl({ message, isStreaming = false, onRetry, copy 
       ? styles.system
       : styles.assistant;
 
-  const errorClass = hasError ? styles.errored : '';
-
-  // Rendering rules to avoid duplicating the error message:
-  //   • System bubbles: their styling IS the error chrome — show the error
-  //     text, skip the errorRow (and the retry, which doesn't help for 'too_long').
-  //   • Assistant bubbles in an error state: render only the errorRow + retry.
-  //     The bubble border still visually marks the error.
-  //   • All other bubbles: normal content rendering.
-  const showContent = !hasError || isSystem;
-  const showErrorRow = hasError && !isSystem;
+  // #252 round 3 (owner): as in WhatsApp, the failed message itself resends it. The whole
+  // bubble and its hint are one real button; the plain text avoids links inside a button.
+  if (notSent && onResend) {
+    return (
+      <div className={`${styles.row} ${styles.rowUser}`}>
+        <button
+          type="button"
+          className={styles.resend}
+          onClick={() => onResend(message.id)}
+          disabled={resendDisabled}
+          aria-label={copy.resendLabel(text)}
+        >
+          <span className={`${styles.bubble} ${variantClass} ${styles.notSentBubble}`} dir={dir}>
+            <span className={`${styles.content} ${styles.paragraph}`}>{text}</span>
+          </span>
+          <span className={styles.notSent} aria-hidden="true">
+            <CircleAlert size={13} strokeWidth={2} />
+            {copy.notSent}
+          </span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -153,36 +166,23 @@ function ChatbotMessageBubbleImpl({ message, isStreaming = false, onRetry, copy 
       role={isSystem ? 'status' : undefined}
     >
       <div
-        className={`${styles.bubble} ${variantClass} ${errorClass}`}
+        className={`${styles.bubble} ${variantClass} ${notSent ? styles.notSentBubble : ''}`}
         dir={dir}
         aria-busy={isStreaming || undefined}
-        data-error-kind={hasError ? message.error.kind : undefined}
       >
-        {showContent ? (
-          <div className={styles.content}>
-            {body}
-            {isStreaming ? (
-              <span className={styles.caret} aria-hidden="true">▍</span>
-            ) : null}
-          </div>
-        ) : null}
-
-        {showErrorRow ? (
-          <div className={styles.errorRow}>
-            <span className={styles.errorMsg}>{errorText}</span>
-            {onRetry ? (
-              <button
-                type="button"
-                className={styles.retryBtn}
-                onClick={onRetry}
-              >
-                <RefreshCw size={14} strokeWidth={2} aria-hidden="true" />
-                <span>{copy.retry}</span>
-              </button>
-            ) : null}
-          </div>
-        ) : null}
+        <div className={styles.content}>
+          {body}
+          {isStreaming ? (
+            <span className={styles.caret} aria-hidden="true">▍</span>
+          ) : null}
+        </div>
       </div>
+      {notSent ? (
+        <span className={styles.notSent}>
+          <CircleAlert size={13} strokeWidth={2} aria-hidden="true" />
+          {copy.notSent}
+        </span>
+      ) : null}
     </div>
   );
 }
