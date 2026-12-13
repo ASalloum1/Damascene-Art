@@ -24,7 +24,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
   const [locations, setLocations] = useState([]);
   const [attempt, setAttempt] = useState(0);
   const [errors, setErrors] = useState({});
-  const [loadError, setLoadError] = useState(null);
+  const [loadError, setLoadError] = useState(false);
   const [form, setForm] = useState(INITIAL);
   const [images, setImages] = useState([]);
   const [qrEnabled, setQrEnabled] = useState(true);
@@ -34,6 +34,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     const controller = new AbortController();
     fetchProductRequestLocations({ signal: controller.signal })
       .then((data) => {
+        if (controller.signal.aborted) return;
         const next = data?.locations ?? [];
         setLocations(next);
         setLoadError(!next.length);
@@ -41,8 +42,8 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
-        console.error('DirectAddStock.load: locations failed', { status: error?.status, message: error?.message });
-        setLoadError(error);
+        console.error('DirectAddStock.load: locations failed', { status: error?.status });
+        setLoadError(true);
       });
     return () => controller.abort();
   }, [attempt]);
@@ -111,7 +112,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       draft={form} change={change} errors={errors} busy={busy} onSubmit={submit} onClose={onClose}
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}
       submitLabel={english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة'}
-      locations={locations} loadError={loadError} retry={() => { setLoadError(null); setAttempt((value) => value + 1); }}
+      locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}
       qrEnabled={qrEnabled} setQrEnabled={setQrEnabled}
     >
       <ProductGalleryDraftEditor images={images} onChange={changeImages} required busy={busy} productName={form.name.trim()} />

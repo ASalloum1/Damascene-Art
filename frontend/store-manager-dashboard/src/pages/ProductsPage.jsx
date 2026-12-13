@@ -265,7 +265,13 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setForm((current) => ({ ...current, [field]: value }));
   }
 
+  function changeDraftImages(next) {
+    setDraftImages(next);
+    if (next.length) setActionError('');
+  }
+
   const handleProposalChange = useCallback((submission, images) => {
+    if (images?.some((image) => image.reviewChange !== 'removed')) setActionError('');
     setGalleryDraft(submission);
     setProposalImages(images ?? []);
   }, []);
@@ -361,10 +367,9 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       console.error('ProductsPage.submitRequest: intake request failed', {
         productId: selectedProduct?.id ?? null,
         status: error?.status,
-        message: error?.message,
       });
       const invalid = productFieldErrors(error, english);
-      if (Object.keys(invalid).length) {
+      if (['name', 'details', 'price', 'quantity'].some((field) => invalid[field])) {
         setErrors(invalid);
         return;
       }
@@ -525,7 +530,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           qrEnabled={qrEnabled} setQrEnabled={setQrEnabled}
         >
           {onlineManager ? (
-            <ProductGalleryDraftEditor required images={draftImages} onChange={setDraftImages} busy={submitting} productName={form.name} />
+            <ProductGalleryDraftEditor required images={draftImages} onChange={changeDraftImages} busy={submitting} productName={form.name} />
           ) : (
             <ProposalGalleryEditor key="new-product-gallery" required heading={english ? 'Product Photos' : 'صور المنتج'}
               productName={form.name} baseFingerprint={null} baseRevision={0} initialEntries={[]}

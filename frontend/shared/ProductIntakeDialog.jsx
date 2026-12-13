@@ -127,12 +127,12 @@ export default function ProductIntakeDialog({
           </div>
         )}
         {!selected && (
-          <section className={styles.inlineQrBox} aria-label={english ? 'Optional QR code' : 'رمز QR الاختياري'}>
+          <section className={styles.inlineQrBox} aria-labelledby="product-qr-heading">
             <div className={styles.inlineQrHeader}>
               <div className={styles.inlineQrTitle}>
                 <QrCode size={20} aria-hidden="true" />
                 <div>
-                  <strong>{english ? 'Shared Product QR Code (Optional)' : 'رمز QR مشترك للصنف (اختياري)'}</strong>
+                  <strong id="product-qr-heading">{english ? 'Shared Product QR Code (Optional)' : 'رمز QR مشترك للصنف (اختياري)'}</strong>
                   <small>{english ? 'One code shared across all units of this SKU for POS scanning & label sheets' : 'رمز واحد مشترك بين كل وحدات الصنف لمسح البيع الحضوري وطباعة الملصقات'}</small>
                 </div>
               </div>
