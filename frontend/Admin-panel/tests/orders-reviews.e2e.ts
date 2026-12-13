@@ -172,3 +172,91 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await expect(theme).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
 });
+
+// #243: an order opened from a link starts the status list at its real status, not at the first option.
+test('an order opened from a direct link shows its real status in the status list', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/orders?tab=all-orders');
+  await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const order = await browser.evaluate(async () => {
+    const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
+    return orders.find((item: any) => item.status !== 'new') ?? orders[0];
+  });
+  // The seeded orders are all new, the first option, so the details answer says shipped unless one is not.
+  const status = order.status === 'new' ? 'shipped' : order.status;
+  await browser.route(`**/api/admin/orders/${order.id}`, async (route) => {
+    if (route.request.method !== 'GET') {
+      await route.continue();
+      return;
+    }
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    payload.data.order = { ...payload.data.order, status };
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
+
+  await app.open(`/orders?tab=all-orders&order=${order.id}`);
+  const dialog = screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`);
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByLabel('حالة الطلب')).toHaveValue(status);
+});
+
+// #243: the orders table has no selection boxes (there is no bulk action), and its sort icons sort.
+test('the orders table sorts by amount and date and shows no selection boxes', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  // The seeded orders are all placed today, so the list answer places them on shuffled days instead.
+  const dayOffsets = [3, 0, 5, 1, 4, 2];
+  await browser.route(/\/api\/admin\/orders(\?|$)/, async (route) => {
+    if (route.request.method !== 'GET') {
+      await route.continue();
+      return;
+    }
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    payload.data.orders = payload.data.orders.map((order: any, index: number) => {
+      const placed = new Date(Date.UTC(2026, 10, 10 + dayOffsets[index % dayOffsets.length], 12)).toISOString();
+      return { ...order, date: placed, created_at: placed };
+    });
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
+  await app.open('/orders?tab=all-orders');
+  await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('row').filter({ hasText: 'ORD-' }).first()).toBeVisible({ timeout: 10_000 });
+  await expect.soft(main.getByRole('checkbox'), 'no selection boxes without a bulk action').toHaveCount(0);
+
+  const amounts = (await browser.evaluate(async () => (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json())
+    .data.orders.map((order: any) => Number(order.amount)))) as number[];
+  // Every number shown in one column of the visible page, Eastern Arabic digits read as Western ones.
+  const column = (label: string) => browser.evaluate((name: string) => {
+    const table = [...document.querySelectorAll('main table')].find((candidate) => [...candidate.querySelectorAll('th')].some((th) => th.textContent?.trim() === name));
+    if (!table) return [];
+    const index = [...table.querySelectorAll('thead th')].findIndex((th) => th.textContent?.trim() === name);
+    return [...table.querySelectorAll('tbody tr')].map((row) => row.children[index]?.textContent ?? '')
+      .map((text) => text.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))));
+  }, label);
+  const money = (texts: string[]) => texts.map((text) => Number(text.replace(/[^0-9.]/g, '')));
+  const day = (texts: string[]) => texts.map((text) => text.split('/').reverse().join(''));
+
+  const amountHeader = main.getByRole('columnheader', 'المبلغ');
+  await amountHeader.tap();
+  await expect(amountHeader).toHaveAttribute('aria-sort', 'ascending');
+  const ascending = money(await column('المبلغ'));
+  expect(ascending[0]).toBe(Math.min(...amounts));
+  expect(ascending).toEqual([...ascending].sort((a, b) => a - b));
+  await amountHeader.tap();
+  await expect(amountHeader).toHaveAttribute('aria-sort', 'descending');
+  const descending = money(await column('المبلغ'));
+  expect(descending[0]).toBe(Math.max(...amounts));
+  expect(descending).toEqual([...descending].sort((a, b) => b - a));
+
+  const dateHeader = main.getByRole('columnheader', 'تاريخ الطلب');
+  await dateHeader.tap();
+  await expect(dateHeader).toHaveAttribute('aria-sort', 'ascending');
+  const days = day(await column('تاريخ الطلب'));
+  expect(new Set(days).size, 'the page spans more than one order day').toBeGreaterThan(1);
+  expect(days).toEqual([...days].sort());
+  await dateHeader.tap();
+  await expect(dateHeader).toHaveAttribute('aria-sort', 'descending');
+  const latestFirst = day(await column('تاريخ الطلب'));
+  expect(latestFirst).toEqual([...latestFirst].sort().reverse());
+});

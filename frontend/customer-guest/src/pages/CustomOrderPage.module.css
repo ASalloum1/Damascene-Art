@@ -124,3 +124,11 @@
   font-size: var(--font-size-sm);
   color: var(--color-stone);
 }
+
+/* A refused reference photo, under its upload zone (#243 round 2). */
+.photoError {
+  margin-block: var(--space-2) var(--space-4);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-error);
+}

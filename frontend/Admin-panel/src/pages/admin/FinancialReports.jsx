@@ -10,6 +10,7 @@ import {
   fetchTreasuryCount,
   fetchTreasuryCounts,
 } from '../../api/adminApi.js';
+import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters.js';
 import styles from './FinancialReports.module.css';
 
@@ -57,17 +58,18 @@ function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId }
 function TreasurySite({ site }) {
   return (
     <section className={styles.site} aria-label={`خزينة ${site.store?.name}`}>
-      <div className={styles.siteHeading}><div><h3>{site.store?.name}</h3><p>{site.date} · {site.timezone} · حتى {formatTime(site.as_of)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
+      <div className={styles.siteHeading}><div><h3>{site.store?.name}</h3><p>{site.date} · حتى {formatTime(site.as_of)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
       <dl className={styles.balanceLine}>
         <div><dt>رصيد بداية اليوم</dt><dd>{formatCurrency(site.opening_balance)}</dd></div>
         <div><dt>داخل</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
         <div><dt>خارج</dt><dd>{formatCurrency(site.outgoing_amount)}</dd></div>
       </dl>
+      {/* Movement and source names in Arabic, never the API's keys (#243). */}
       <MoneyTable label={`حركات خزينة ${site.store?.name}`} rows={site.movements} columns={[
-        { key: 'type', label: 'نوع الحركة' },
-        { key: 'direction', label: 'الاتجاه', render: (value) => value === 'incoming' ? 'داخل' : 'خارج' },
+        { key: 'type', label: 'نوع الحركة', render: (value) => treasuryMovementLabel(value, 'ar') },
+        { key: 'direction', label: 'الاتجاه', render: (value) => treasuryDirectionLabel(value, 'ar') },
         { key: 'amount', label: 'المبلغ', render: formatCurrency },
-        { key: 'source_type', label: 'المصدر' },
+        { key: 'source_type', label: 'المصدر', render: (value) => treasurySourceLabel(value, 'ar') },
         { key: 'posted_at', label: 'الوقت', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
         { key: 'recorded_by', label: 'سجّله' },
       ]} />

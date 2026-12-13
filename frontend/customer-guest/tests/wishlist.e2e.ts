@@ -358,3 +358,20 @@ test('the next customer to sign in sees only their own saved products', async ({
   await expect(lantern).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   await tapLantern('false');
 });
+
+// #243: a wishlist that fails to load says so in Arabic, never with the server's English.
+test('a wishlist that fails to load shows Arabic copy, never the server text', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route('**/api/customers/wish-lists', (route) => route.fulfill({
+    status: 500,
+    json: { message: 'Unable to retrieve wish lists right now.' },
+  }));
+
+  await app.open('/wishlist');
+  // Round 2: the load failure is a card with «إعادة المحاولة».
+  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل قائمة المفضلة' });
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(card.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+  await expect(main).not.toContainText('Unable to retrieve');
+});

@@ -22,12 +22,21 @@ export default function StaffHeaderControls({
   const { preferences, setPreference } = useAuthPreferences();
   const english = preferences.language === 'en';
   const [openPanel, setOpenPanel] = useState(null); // null | 'notifications' | 'account'
+  // #243: what the open popover reports: 'mark-all' | 'unavailable' | 'logout' failed.
+  const [notice, setNotice] = useState(null);
+  const [signingOut, setSigningOut] = useState(false);
   const rootRef = useRef(null);
 
-  // Close popovers automatically whenever the page/route changes (including popstate).
-  useEffect(() => {
+  // Close popovers automatically whenever the page/route changes (including popstate). Adjusted
+  // during render rather than in an effect, so the old panel never paints on the new page (React
+  // docs, useState "Storing information from previous renders": React re-renders right away,
+  // before the children render; https://react.dev/reference/react/useState).
+  const [shownNavigationKey, setShownNavigationKey] = useState(navigationKey);
+  if (navigationKey !== shownNavigationKey) {
+    setShownNavigationKey(navigationKey);
     setOpenPanel(null);
-  }, [navigationKey]);
+    setNotice(null);
+  }
 
   useEffect(() => {
     if (!openPanel) return undefined;
@@ -57,9 +66,16 @@ export default function StaffHeaderControls({
     : (english ? 'Notifications' : 'الإشعارات');
   const displayCount = notificationCount > 99 ? '99+' : String(notificationCount);
 
+  const noticeText = {
+    'mark-all': english ? 'Could not mark the notifications as read. Try again.' : 'تعذّر تعليم الإشعارات كمقروءة، أعد المحاولة.',
+    unavailable: english ? 'This notification cannot be opened: its page is not available.' : 'تعذّر فتح هذا الإشعار: صفحته غير متاحة.',
+    logout: english ? 'Could not sign out. Try again.' : 'تعذّر تسجيل الخروج، أعد المحاولة.',
+  }[notice] ?? '';
+
   function toggleNotifications() {
     const next = openPanel === 'notifications' ? null : 'notifications';
     setOpenPanel(next);
+    setNotice(null);
     if (next === 'notifications') {
       onOpenNotifications?.();
     }
@@ -67,6 +83,40 @@ export default function StaffHeaderControls({
 
   function toggleAccountMenu() {
     setOpenPanel((current) => (current === 'account' ? null : 'account'));
+    setNotice(null);
+  }
+
+  // The owners answer `false` when the request failed; anything else counts as done.
+  // A failure that lands after the popover closed opens it again to say so.
+  async function markAllRead() {
+    setNotice(null);
+    if ((await onMarkAllNotificationsRead()) === false) {
+      setOpenPanel('notifications');
+      setNotice('mark-all');
+    }
+  }
+
+  function openNotification(notification) {
+    if (!notification.read && onMarkNotificationRead) {
+      onMarkNotificationRead(notification.id);
+    }
+    // A link the app cannot route keeps the panel open and says so.
+    if (onSelectNotification?.(notification) === false) {
+      setNotice('unavailable');
+      return;
+    }
+    setOpenPanel(null);
+  }
+
+  // The menu stays open while signing out: a refused sign-out is reported in it.
+  async function signOut() {
+    setNotice(null);
+    setSigningOut(true);
+    if ((await onLogout?.()) === false) {
+      setSigningOut(false);
+      setOpenPanel('account');
+      setNotice('logout');
+    }
   }
 
   return (
@@ -108,13 +158,17 @@ export default function StaffHeaderControls({
                 <button
                   type="button"
                   className="staff-header-controls__linkBtn"
-                  onClick={() => onMarkAllNotificationsRead()}
+                  onClick={markAllRead}
                 >
                   <CheckCheck size={14} aria-hidden="true" />
                   <span>{english ? 'Mark all read' : 'قراءة الكل'}</span>
                 </button>
               ) : null}
             </div>
+
+            {notice === 'mark-all' || notice === 'unavailable' ? (
+              <p className="staff-header-controls__errorText staff-header-controls__notice" role="alert">{noticeText}</p>
+            ) : null}
 
             <div className="staff-header-controls__notifList">
               {notificationsLoading && notifications.length === 0 ? (
@@ -141,22 +195,15 @@ export default function StaffHeaderControls({
                   {english ? 'No notifications right now.' : 'لا توجد إشعارات حالياً.'}
                 </p>
               ) : (
-                notifications.slice(0, 12).map((notification) => {
+                // Every notification is listed; the list scrolls (#243).
+                notifications.map((notification) => {
                   const bodyText = notification.description || notification.message || notification.body || '';
                   return (
                     <button
                       key={notification.id}
                       type="button"
                       className={`staff-header-controls__notifItem ${notification.read ? '' : 'is-unread'}`}
-                      onClick={() => {
-                        if (!notification.read && onMarkNotificationRead) {
-                          onMarkNotificationRead(notification.id);
-                        }
-                        if (onSelectNotification) {
-                          onSelectNotification(notification);
-                        }
-                        setOpenPanel(null);
-                      }}
+                      onClick={() => openNotification(notification)}
                     >
                       <span className="staff-header-controls__notifTitle">
                         {notification.title || (english ? 'Notification' : 'إشعار')}
@@ -247,14 +294,16 @@ export default function StaffHeaderControls({
               type="button"
               role="menuitem"
               className="staff-header-controls__menuItem staff-header-controls__menuItem--danger"
-              onClick={() => {
-                setOpenPanel(null);
-                onLogout?.();
-              }}
+              disabled={signingOut}
+              aria-busy={signingOut || undefined}
+              onClick={signOut}
             >
               <LogOut size={17} strokeWidth={1.8} aria-hidden="true" />
               <span>{english ? 'Sign out' : 'تسجيل الخروج'}</span>
             </button>
+            {notice === 'logout' ? (
+              <p className="staff-header-controls__errorText staff-header-controls__notice" role="alert">{noticeText}</p>
+            ) : null}
           </div>
         ) : null}
       </div>

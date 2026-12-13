@@ -144,8 +144,8 @@ function userFields(form) {
     role: form.role,
     status: form.status,
     // Only a store manager is linked to a store; the backend moves the
-    // chosen store to this manager.
-    ...(form.role === 'store-manager' && form.storeId ? { store_id: Number(form.storeId) } : {}),
+    // chosen store to this manager, and `null` («بدون متجر») releases it.
+    ...(form.role === 'store-manager' ? { store_id: form.storeId ? Number(form.storeId) : null } : {}),
   };
 }
 

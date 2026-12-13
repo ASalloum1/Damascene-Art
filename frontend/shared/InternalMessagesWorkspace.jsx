@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import {
   fetchInternalContacts,
@@ -153,6 +153,22 @@ function WorkspaceSupportInboxSubscriber({
   return null;
 }
 
+// Reports the Echo connection status to the workspace. It is mounted only while the app passes the
+// hook (Echo configured), so the hook is never called conditionally (#243). A layout effect reports
+// before paint (React docs, useLayoutEffect: https://react.dev/reference/react/useLayoutEffect), so
+// the status pill does not flash "disconnected" on an open connection.
+function ConnectionStatusReporter({ useConnectionStatus, onChange }) {
+  const status = useConnectionStatus();
+
+  useLayoutEffect(() => {
+    onChange(status);
+  }, [status, onChange]);
+
+  useLayoutEffect(() => () => onChange('disconnected'), [onChange]);
+
+  return null;
+}
+
 export default function InternalMessagesWorkspace({
   currentUserId,
   currentUserRole,
@@ -166,6 +182,7 @@ export default function InternalMessagesWorkspace({
   onTotalUnreadChange,
   onNavigate,
   onTabChange,
+  notify,
 }) {
   const {
     ArrowLeft,
@@ -181,6 +198,9 @@ export default function InternalMessagesWorkspace({
   } = icons;
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  // A failed start or send is an operation error: the app's toast through `notify` (#243, owner decisions
+  // 17.3 and Q52). Load failures keep the banner with its retry.
+  const reportFailure = (message) => (notify ? notify({ message, type: 'error' }) : setError(message));
   const showSupportTab = currentUserRole === 'admin' || currentUserRole === 'online-manager';
 
   const [activeTab, setActiveTab] = useState(() => (
@@ -214,7 +234,8 @@ export default function InternalMessagesWorkspace({
   const messagesEndRef = useRef(null);
   const lightboxTriggerRef = useRef(null);
   const lightboxCloseBtnRef = useRef(null);
-  const connectionStatus = useConnectionStatus ? useConnectionStatus() : 'disconnected';
+  // null until the reporter's first status: the catch-up below only follows a later reconnect.
+  const [connectionStatus, setConnectionStatus] = useState(null);
 
   const handleSelectTab = useCallback((nextTab) => {
     const normalized = nextTab === 'support' && showSupportTab ? 'support' : 'internal';
@@ -558,7 +579,7 @@ export default function InternalMessagesWorkspace({
       setSelectedId(conv.id);
       setError(null);
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to start conversation.' : 'تعذّر بدء المحادثة.'));
+      reportFailure(err?.message || (english ? 'Unable to start conversation.' : 'تعذّر بدء المحادثة.'));
     }
   }
 
@@ -590,7 +611,7 @@ export default function InternalMessagesWorkspace({
       setImageFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
+      reportFailure(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
     } finally {
       setSending(false);
     }
@@ -632,6 +653,10 @@ export default function InternalMessagesWorkspace({
       data-im-theme={preferences.theme}
       aria-label={english ? 'Messages' : 'الرسائل'}
     >
+      {useConnectionStatus ? (
+        <ConnectionStatusReporter useConnectionStatus={useConnectionStatus} onChange={setConnectionStatus} />
+      ) : null}
+
       {selectedId && useEcho && broadcastChannelKey ? (
         <ActiveConversationSubscriber
           conversationId={selectedId}
@@ -722,6 +747,7 @@ export default function InternalMessagesWorkspace({
           currentUserRole={currentUserRole}
           broadcastChannelKey={broadcastChannelKey}
           english={english}
+          notify={notify}
           initialConversationId={initialSupportConvId}
           navNonce={navNonce}
           useEcho={useEcho}
@@ -752,7 +778,10 @@ export default function InternalMessagesWorkspace({
           {internalSection === 'fulfillment' ? (
             <FulfillmentMessagesPanel
               currentUserId={currentUserId}
+              broadcastChannelKey={broadcastChannelKey}
+              useEcho={useEcho}
               english={english}
+              notify={notify}
               icons={icons}
               onNavigate={onNavigate}
             />

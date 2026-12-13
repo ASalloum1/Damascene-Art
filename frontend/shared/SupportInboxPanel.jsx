@@ -85,8 +85,12 @@ export default function SupportInboxPanel({
   useEcho,
   onUnreadChange,
   onOpenLightbox,
+  notify,
 }) {
   const isAdmin = currentUserRole === 'admin';
+  // Claim, release, status, reply and start failures are operation errors: the app's toast through
+  // `notify` (#243, owner decisions 17.3 and Q52). Load failures keep the banner with its retry.
+  const reportFailure = (message) => (notify ? notify({ message, type: 'error' }) : setError(message));
 
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(() => (initialConversationId ? Number(initialConversationId) : null));
@@ -281,7 +285,9 @@ export default function SupportInboxPanel({
       setProactiveBody('');
       startPhoto.clear();
     } catch (err) {
-      setStartError(err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.'));
+      const message = err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.');
+      if (notify) notify({ message, type: 'error' });
+      else setStartError(message);
     } finally {
       setStartingProactive(false);
     }
@@ -297,7 +303,7 @@ export default function SupportInboxPanel({
         setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
       }
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to claim conversation.' : 'تعذّر استلام المحادثة.'));
+      reportFailure(err?.message || (english ? 'Unable to claim conversation.' : 'تعذّر استلام المحادثة.'));
     } finally {
       setBusyAction(false);
     }
@@ -313,7 +319,7 @@ export default function SupportInboxPanel({
         setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
       }
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to release conversation.' : 'تعذّر إلغاء الاستلام.'));
+      reportFailure(err?.message || (english ? 'Unable to release conversation.' : 'تعذّر إلغاء الاستلام.'));
     } finally {
       setBusyAction(false);
     }
@@ -329,7 +335,7 @@ export default function SupportInboxPanel({
         setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
       }
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to update status.' : 'تعذّر تحديث حالة المحادثة.'));
+      reportFailure(err?.message || (english ? 'Unable to update status.' : 'تعذّر تحديث حالة المحادثة.'));
     } finally {
       setBusyAction(false);
     }
@@ -363,7 +369,7 @@ export default function SupportInboxPanel({
       setImageFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
+      reportFailure(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
     } finally {
       setSending(false);
     }

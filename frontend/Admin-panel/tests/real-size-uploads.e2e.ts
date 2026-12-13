@@ -71,6 +71,7 @@ test('an admin adds a card with five photos at the size limit and replaces one i
   const gallery = await openEditWindow({ screen, main }, productName);
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES, { timeout: 10_000 });
   await gallery.getByRole('button', 'حذف الصورة 5').tap();
+  await gallery.getByRole('group', 'تأكيد حذف الصورة 5').getByRole('button', 'حذف').tap();
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES - 1, { timeout: 10_000 });
 
   const replacement = realSizePhoto(SOURCE, 'admin-edit-window.png', MAX_PHOTO_BYTES);
@@ -98,7 +99,9 @@ test('the edit window explains a photo the server rejects and keeps the saved ga
     gallery.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles(notAnImage),
   ]);
   expect(upload.status).toBe(422);
-  await expect(gallery.getByRole('alert')).toContainText('رفض الخادم الصورة "admin-not-an-image.png": الصيغ المسموحة هي JPEG وPNG وWebP بحجم لا يتجاوز 5 MB.');
+  // A refused upload is an operation error: the app's toast says it (#243, ADR 0034).
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'رفض الخادم الصورة "admin-not-an-image.png": الصيغ المسموحة هي JPEG وPNG وWebP بحجم لا يتجاوز 5 MB.' })).toBeVisible();
+  await expect(gallery.getByRole('alert')).toHaveCount(0);
   await expect(gallery.getByRole('article')).toHaveCount(1);
   expect(await galleryCount(browser, productId)).toBe(1);
 });

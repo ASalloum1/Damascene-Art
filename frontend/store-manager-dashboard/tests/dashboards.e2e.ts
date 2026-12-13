@@ -169,6 +169,14 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   // #132 unified the term to "متجر / فرع" on every home.
   await expect(main.getByTestId('daily-workbench')).not.toContainText(/مواقع البيع|موقع بيع/);
 
+  // #243 (13b): in English the home names the online store by its kind, not by its stored Arabic name.
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByTestId('daily-workbench').getByRole('heading', 'Online Store: Home')).toBeVisible();
+  await expect(main.getByTestId('daily-workbench')).not.toContainText('المتجر الإلكتروني');
+  await main.getByTestId('workbench-lang-toggle').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
+
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)
     .filter((pathname) => pathname.includes('/src/pages/')));
@@ -288,4 +296,26 @@ test('open online workbench automatically updates balance and stale count status
   await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+15 $)', { timeout: 12_000 });
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
+});
+
+// #243: a failed workbench action shows Arabic copy chosen by its status, never the server's English text.
+test('a failed cash count on the branch home explains itself in Arabic, never in the server text', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const serverText = 'Unable to record the cash count right now.';
+  const countRoute = /\/api\/store-manager\/treasury\/counts$/;
+  await browser.route(countRoute, (route) => route.fulfill({ status: 503, json: { message: serverText } }));
+
+  await app.open('/store/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await main.getByTestId('open-treasury-popup').tap();
+  const popup = screen.getByTestId('centered-popup-dialog');
+  await popup.getByRole('spinbutton').fill('0');
+  const [count] = await Promise.all([
+    browser.waitForResponse(countRoute),
+    popup.getByRole('button', 'حفظ العدّ الفعلي').tap(),
+  ]);
+  expect(count.status).toBe(503);
+  await expect(main.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(screen.getByText(serverText)).toHaveCount(0);
+  await browser.unroute(countRoute);
 });

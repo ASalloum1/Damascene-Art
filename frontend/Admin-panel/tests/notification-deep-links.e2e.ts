@@ -104,3 +104,157 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   const meStatus = await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status);
   expect(meStatus).toBe(200);
 });
+
+// #243: the header opens what a notification names, says when it cannot, reports failed reads
+// and reaches every unread notification. The list is stubbed so it can hold links stored before
+// the fix (`/admin/orders/{id}`), links the server writes now, and one that names no page.
+type StubNotification = { id: number; type: string; title: string; link: string | null };
+
+async function stubNotifications(browser, items: StubNotification[], { readStatus = 200, readAllStatus = 200 } = {}) {
+  const notifications = items.map((item) => ({ description: '', type_label: '', timestamp: new Date().toISOString(), read: false, ...item }));
+  await browser.route('**/api/admin/notifications', (route) => route.fulfill({ status: 200, json: { data: { notifications } } }));
+  await browser.route('**/api/admin/notifications/*/read', (route) => route.fulfill(readStatus === 200
+    ? { status: 200, json: { data: { notification: {} } } }
+    : { status: readStatus, json: { message: 'Server Error' } }));
+  await browser.route('**/api/admin/notifications/read-all', (route) => route.fulfill(readAllStatus === 200
+    ? { status: 200, json: { data: [] } }
+    : { status: readAllStatus, json: { message: 'Server Error' } }));
+}
+
+async function openNotification(screen, title: string) {
+  const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  await expect(popover).toBeVisible({ timeout: 10_000 });
+  await popover.getByRole('button').filter({ hasText: title }).tap();
+  return popover;
+}
+
+async function adminRecords(browser) {
+  return browser.evaluate(async () => {
+    const read = async (path: string) => (await (await fetch(path, { credentials: 'include', headers: { Accept: 'application/json' } })).json()).data;
+    const [orders, products, settlements] = await Promise.all([read('/api/admin/orders'), read('/api/admin/products'), read('/api/admin/branch-settlements')]);
+    return {
+      order: orders.orders[0] as { id: number; order_number: string },
+      product: products.products[0] as { id: number; name: string },
+      settlement: settlements.settlements[0] as { id: number } | undefined,
+    };
+  });
+}
+
+test('#243 stored and current order and low-stock notifications open their record', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(screen.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
+  const { order, product } = await adminRecords(browser);
+  await stubNotifications(browser, [
+    { id: 990001, type: 'order', title: 'طلب برابط محفوظ قديم', link: `/admin/orders/${order.id}` },
+    { id: 990002, type: 'alert', title: 'مخزون برابط محفوظ قديم', link: `/admin/products/${product.id}` },
+    { id: 990003, type: 'order', title: 'طلب برابط الخادم الحالي', link: `/admin/orders?tab=all-orders&order=${order.id}` },
+  ]);
+
+  await openNotification(screen, 'طلب برابط محفوظ قديم');
+  await expect(browser).toHaveURL(new RegExp(`/orders\\?(?=.*tab=all-orders)(?=.*order=${order.id}(?:&|$))`), { timeout: 10_000 });
+  const orderDialog = screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`);
+  await expect(orderDialog).toBeVisible({ timeout: 15_000 });
+  await orderDialog.getByRole('button', 'إغلاق').first().tap();
+  await expect(orderDialog).toHaveCount(0);
+
+  await openNotification(screen, 'مخزون برابط محفوظ قديم');
+  await expect(browser).toHaveURL(new RegExp(`/products\\?(?=.*tab=warehouse)(?=.*product=${product.id}(?:&|$))`), { timeout: 10_000 });
+  const productDialog = screen.getByRole('dialog', product.name);
+  await expect(productDialog).toBeVisible({ timeout: 15_000 });
+  await productDialog.getByRole('button', 'إغلاق').first().tap();
+  await expect(productDialog).toHaveCount(0);
+  // Closing the record leaves the tab without reopening it on the next visit.
+  await expect(browser).not.toHaveURL(/product=/);
+
+  await openNotification(screen, 'طلب برابط الخادم الحالي');
+  await expect(browser).toHaveURL(new RegExp(`/orders\\?(?=.*tab=all-orders)(?=.*order=${order.id}(?:&|$))`), { timeout: 10_000 });
+  const currentOrderDialog = screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`);
+  await expect(currentOrderDialog).toBeVisible({ timeout: 15_000 });
+  await currentOrderDialog.getByRole('button', 'إغلاق').first().tap();
+  await expect(currentOrderDialog).toHaveCount(0);
+
+  // A details action that moves to another tab drops the product too, so it does not reopen there.
+  await openNotification(screen, 'مخزون برابط محفوظ قديم');
+  const linkedAgain = screen.getByRole('dialog', product.name);
+  await expect(linkedAgain).toBeVisible({ timeout: 15_000 });
+  await linkedAgain.getByRole('button', 'نقل بضاعة').tap();
+  await expect(browser).toHaveURL(/\/products\?tab=transfers$/, { timeout: 10_000 });
+});
+
+test('#243 a notification whose page does not exist says so and stays put', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/daily-log');
+  await expect(screen.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
+  await stubNotifications(browser, [{ id: 990011, type: 'alert', title: 'إشعار صفحته غير موجودة', link: '/admin/no-such-page' }]);
+
+  const popover = await openNotification(screen, 'إشعار صفحته غير موجودة');
+  await expect(popover.getByRole('alert')).toContainText('تعذّر فتح هذا الإشعار: صفحته غير متاحة.');
+  await expect(browser).toHaveURL(/\/daily-log$/);
+});
+
+test('#243 a settlement notification selects its settlement', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(screen.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
+  const { settlement } = await adminRecords(browser);
+  expect(settlement, 'the E2E seed has a branch settlement').toBeTruthy();
+  await stubNotifications(browser, [{ id: 990021, type: 'financial', title: 'نقص في دفعة تسوية', link: `/admin/?page=branch-settlements&settlement=${settlement!.id}` }]);
+
+  await openNotification(screen, 'نقص في دفعة تسوية');
+  await expect(browser).toHaveURL(new RegExp(`/reports\\?(?=.*tab=settlements)(?=.*settlement=${settlement!.id}(?:&|$))`), { timeout: 10_000 });
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-settlement-${settlement!.id}`);
+});
+
+test('#243 failed reads of one or all notifications say so', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await stubNotifications(browser, [
+    { id: 990031, type: 'alert', title: 'إشعار أول للقراءة', link: '/admin/daily-log' },
+    { id: 990032, type: 'alert', title: 'إشعار ثان للقراءة', link: '/admin/daily-log' },
+  ], { readStatus: 500 });
+  // «قراءة الكل» answers 500 only once the panel has been closed.
+  let releaseReadAll = () => {};
+  const readAllHeld = new Promise<void>((resolve) => { releaseReadAll = resolve; });
+  await browser.route('**/api/admin/notifications/read-all', async (route) => {
+    await readAllHeld;
+    await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+  });
+  await app.open('/');
+  const unreadBell = screen.getByRole('button', 'الإشعارات (2 غير مقروءة)');
+  await expect(unreadBell).toBeVisible({ timeout: 15_000 });
+
+  await unreadBell.tap();
+  const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await popover.getByRole('button', 'قراءة الكل').tap();
+  await browser.keyboard.press('Escape');
+  await expect(popover).toHaveCount(0);
+  releaseReadAll();
+  // The failure reopens the panel to say so.
+  await expect(popover.getByRole('alert')).toContainText('تعذّر تعليم الإشعارات كمقروءة، أعد المحاولة.');
+  await expect(unreadBell).toBeVisible();
+
+  await popover.getByRole('button').filter({ hasText: 'إشعار أول للقراءة' }).tap();
+  await expect(browser).toHaveURL(/\/daily-log$/, { timeout: 10_000 });
+  // The popover has closed on the way to the page: the app's toast says the read failed.
+  await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تعليم الإشعار كمقروء، أعد المحاولة.' })).toBeVisible();
+  await expect(unreadBell).toBeVisible();
+});
+
+test('#243 every unread notification is reachable from the bell, not only the latest 12', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await stubNotifications(browser, Array.from({ length: 15 }, (_, index) => ({
+    id: 990101 + index,
+    type: 'alert',
+    title: `إشعار متتابع ${index + 1}#`,
+    link: '/admin/coupons',
+  })));
+  await app.open('/');
+  await expect(screen.getByRole('button', 'الإشعارات (15 غير مقروءة)')).toBeVisible({ timeout: 15_000 });
+
+  await screen.getByRole('button', /^الإشعارات/).tap();
+  const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
+  await expect(popover.getByRole('button').filter({ hasText: 'إشعار متتابع' })).toHaveCount(15);
+  await popover.getByRole('button').filter({ hasText: 'إشعار متتابع 15#' }).tap();
+  await expect(browser).toHaveURL(/\/coupons$/, { timeout: 10_000 });
+});

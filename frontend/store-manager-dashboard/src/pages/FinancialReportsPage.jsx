@@ -268,7 +268,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               </p>
               <Button type="submit" loading={isSavingCount} disabled={!countDraft || variance === null}>حفظ العدّ</Button>
             </form>
-            <div className={styles.sectionHeader}><div><h3>حركات الموقع</h3><p>{treasury.store?.name} · {treasury.date} · {treasury.timezone}</p></div></div>
+            <div className={styles.sectionHeader}><div><h3>حركات الموقع</h3><p>{treasury.store?.name} · {treasury.date}</p></div></div>
             <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[
               { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
               { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },

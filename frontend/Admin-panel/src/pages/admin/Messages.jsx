@@ -12,12 +12,14 @@ import {
 } from 'lucide-react';
 import { useConnectionStatus, useEcho } from '@laravel/echo-react';
 import InternalMessagesWorkspace from '../../../../shared/InternalMessagesWorkspace.jsx';
+import { useToast } from '../../components/ui/Toast.jsx';
 import { useAdmin } from '../../context/adminContext.js';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 
 const ICONS = { ArrowLeft, ArrowRight, ImagePlus, Lock, MessageSquare, Plus, Send, Wifi, WifiOff, X };
 
 export default function MessagesPage({ navigationOptions, onNavigate, onTabChange, onFilterChange }) {
+  const { showToast } = useToast();
   const { profile, broadcastChannelKey } = useAdmin();
   const echoReady = ensureStaffEcho(
     profile?.id && broadcastChannelKey ? `admin:${profile.id}:${broadcastChannelKey}` : null,
@@ -33,6 +35,7 @@ export default function MessagesPage({ navigationOptions, onNavigate, onTabChang
   return (
     <div className="page-enter">
       <InternalMessagesWorkspace
+        notify={showToast}
         currentUserId={profile?.id ?? null}
         currentUserRole="admin"
         broadcastChannelKey={broadcastChannelKey}

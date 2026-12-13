@@ -18,8 +18,9 @@ const EMPTY_SCENE = { id: null, url: '' };
  * @param sceneApi `{ fetchSceneThemes, generateMarketingScene, saveMarketingScene }` from the app's `sceneMarketingApi.js`
  * @param onGalleryChanged called after the saved gallery changed (an edit or an added scene),
  *   so the catalog can refresh its primary photo when the window closes
+ * @param notify the app's toast (`({ message, type }) => void`), where a failed gallery save shows (ADR 0034)
  */
-export default function LiveCardGallery({ productId, productName, imagesApi, sceneApi, english = false, onGalleryChanged }) {
+export default function LiveCardGallery({ productId, productName, imagesApi, sceneApi, english = false, onGalleryChanged, notify }) {
   const [images, setImages] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
   const [sourceImageId, setSourceImageId] = useState(null);
@@ -31,9 +32,18 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
   const [publicationPending, setPublicationPending] = useState(false);
   const loadsRef = useRef(0);
   const themeIdRef = useRef(null);
+  // #243: the gallery photo the added scene became, found on the first reload after the save.
+  const [sceneImageId, setSceneImageId] = useState(null);
+  const scenesBeforeSaveRef = useRef(null);
 
   const handleGalleryChange = useCallback((next) => {
     setImages(next);
+    const before = scenesBeforeSaveRef.current;
+    const saved = before && next.find((image) => image.source === 'marketing_scene' && !before.has(image.productImageId));
+    if (saved) {
+      scenesBeforeSaveRef.current = null;
+      setSceneImageId(saved.productImageId);
+    }
     // The first call is the initial load; every later one follows a saved edit or reload.
     loadsRef.current += 1;
     if (loadsRef.current > 1) onGalleryChanged?.();
@@ -53,6 +63,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
       const generated = await sceneApi.generateMarketingScene({ imageFile, themeId, productId });
       setScene({ id: generated.id, url: generated.image_url });
       setSceneAdded(false);
+      setSceneImageId(null);
       setPublicationPending(false);
     } catch (error) {
       console.error('LiveCardGallery.generate: scene generation failed', { productId, status: error?.status, errorCode: error?.errorCode });
@@ -62,17 +73,25 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
     }
   }
 
+  // Deleting the scene's photo from the gallery leaves the generated scene stored (16.16): the
+  // section keeps its preview, stops saying it was added, and can add it to the gallery again.
+  const sceneRemoved = sceneImageId != null && !images.some((image) => image.productImageId === sceneImageId);
+  const sceneInGallery = sceneAdded && !sceneRemoved;
+
   async function addSceneToGallery() {
-    if (!scene.id || sceneAdded) return;
+    if (!scene.id || sceneInGallery) return;
     // Shown as added (and disabled) while the save runs; a failed save restores the button.
     setSceneAdded(true);
+    setSceneImageId(null);
     setSceneError('');
+    scenesBeforeSaveRef.current = new Set(images.filter((image) => image.source === 'marketing_scene').map((image) => image.productImageId));
     try {
       await sceneApi.saveMarketingScene(scene.id);
       setPublicationPending(false);
       setReloadKey((key) => key + 1);
     } catch (error) {
       setSceneAdded(false);
+      scenesBeforeSaveRef.current = null;
       console.error('LiveCardGallery.addSceneToGallery: scene save failed', { productId, sceneId: scene.id, status: error?.status });
       const pending = isPublicationPending(error);
       setPublicationPending(pending);
@@ -95,6 +114,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
         reloadKey={reloadKey}
         title={english ? 'Manage Product Photos' : 'إدارة صور المنتج'}
         productName={productName}
+        notify={notify}
       />
       <MarketingSceneSection
         images={images}
@@ -105,7 +125,7 @@ export default function LiveCardGallery({ productId, productName, imagesApi, sce
         error={sceneError}
         onGenerate={generate}
         onAddSceneToGallery={addSceneToGallery}
-        sceneAdded={sceneAdded}
+        sceneAdded={sceneInGallery}
         addLabel={publicationPending ? (english ? 'Retry scene publishing' : 'إكمال نشر المشهد') : ''}
         english={english}
       />

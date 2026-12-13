@@ -8,6 +8,8 @@ import { Badge } from '../components/Badge.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { StoreFeedbackRowSlot } from '../components/reviews/StoreRating.jsx';
+import { useToast } from '../components/toastContext.js';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './MyOrdersPage.module.css';
 
 const AR_LOCALE = 'ar-EG';
@@ -52,6 +54,19 @@ function mapStatus(order) {
   };
 }
 
+// A refused unit comes back as items.<n>.unit_ordinal; it and any other 422
+// field get the status text.
+const RETURN_REQUEST_COPY = {
+  lang: 'ar',
+  byField: { order: 'يتاح طلب الإرجاع بعد تسليم الطلب.' },
+  byStatus: {
+    404: 'لم نجد هذا الطلب في حسابك.',
+    409: 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.',
+    422: 'تعذّر قبول أحد المنتجات المختارة، حدّث الصفحة وأعد الاختيار.',
+  },
+  fallback: 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.',
+};
+
 function orderDate(order) {
   return order?.placed_at ?? order?.created_at;
 }
@@ -63,6 +78,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   const [error, setError] = useState('');
   const [returnSelection, setReturnSelection] = useState({});
   const [returnError, setReturnError] = useState('');
+  const { showToast } = useToast();
   const [returnMessage, setReturnMessage] = useState('');
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
 
@@ -131,7 +147,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
         };
       });
     if (!items.length) {
-      setReturnError('اختر قطعة واحدة على الأقل لطلب الإرجاع.');
+      setReturnError('اختر منتجاً واحداً على الأقل لطلب الإرجاع.');
       return;
     }
 
@@ -147,16 +163,15 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
           body: JSON.stringify({ items }),
         }),
       );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data?.message || 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.');
-      }
+      const data = await readCustomerResponse(response, RETURN_REQUEST_COPY);
       const request = data?.data?.request;
       setOrder((current) => ({ ...current, return_request: request }));
       setReturnSelection({});
       setReturnMessage(`تم إرسال طلب الإرجاع. احتفظ بالمرجع ${request.reference_code}.`);
     } catch (requestError) {
-      setReturnError(requestError.message || 'تعذّر إرسال الطلب. حاول مرة أخرى.');
+      // #243 round 2: sending the request is an operation, so its failure is a Toast; the
+      // section's own check («اختر منتجاً…») stays in the form.
+      showToast({ message: customerErrorMessage(requestError, RETURN_REQUEST_COPY), type: 'error' });
     } finally {
       setIsSubmittingReturn(false);
     }
@@ -248,7 +263,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
             <RotateCcw size={18} aria-hidden="true" />
             <div>
               <h5 id="return-request-heading">طلب إرجاع اختياري</h5>
-              <p>اختر القطع التي ترغب بمراجعتها في أحد الفروع. لا يؤكد هذا الطلب استلام القطعة أو ردّ المبلغ.</p>
+              <p>اختر المنتجات التي ترغب بمراجعتها في أحد الفروع. لا يؤكد هذا الطلب استلام المنتج أو ردّ المبلغ.</p>
             </div>
           </div>
 
@@ -259,7 +274,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
               <ul>
                 {order.return_request.items.map((item) => (
                   <li key={item.id}>
-                    {item.product?.name || 'قطعة من الطلب'}، القطعة {toArabicDigits(item.unit_ordinal)} · {item.status === 'promised' ? 'متاحة للإحضار لاحقاً' : item.status === 'received' ? 'تم استلامها' : item.status === 'retained' ? 'أُغلقت المتابعة' : item.status === 'rejected' ? 'لم تُقبل' : 'بانتظار مراجعة الفرع'}
+                    {item.product?.name || 'منتج من الطلب'}، المنتج {toArabicDigits(item.unit_ordinal)} · {item.status === 'promised' ? 'متاح للإحضار لاحقاً' : item.status === 'received' ? 'تم استلامه' : item.status === 'retained' ? 'أُغلقت المتابعة' : item.status === 'rejected' ? 'لم يُقبل' : 'بانتظار مراجعة الفرع'}
                   </li>
                 ))}
               </ul>
@@ -269,7 +284,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
           {!hasOpenRequest ? (
             <form className={styles.returnForm} onSubmit={submitReturnRequest}>
               <fieldset className={styles.returnLines}>
-                <legend>اختر القطع وحدّد السبب لكل قطعة</legend>
+                <legend>اختر المنتجات وحدّد السبب لكل منتج</legend>
                 {(order.product_carts ?? []).map((line) => {
                   const productName = line.product?.name || 'منتج غير متوفر';
                   return Array.from({ length: Number(line.count) || 0 }, (_, index) => {
@@ -281,13 +296,13 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                         <label className={styles.returnUnitChoice}>
                           <input
                             type="checkbox"
-                            aria-label={`طلب إرجاع القطعة ${ordinal} من ${productName}`}
+                            aria-label={`طلب إرجاع المنتج ${ordinal} من ${productName}`}
                             checked={Boolean(selection.selected)}
                             onChange={(event) => updateReturnUnit(key, { selected: event.target.checked })}
                           />
                           <span>
                             <strong>{productName}</strong>
-                            <small>القطعة {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} $</small>
+                            <small>المنتج {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} $</small>
                           </span>
                         </label>
                         {selection.selected ? (
@@ -295,7 +310,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                             <label>
                               سبب الطلب
                               <select
-                                aria-label={`سبب طلب الإرجاع للقطعة ${ordinal}`}
+                                aria-label={`سبب طلب الإرجاع للمنتج ${ordinal}`}
                                 value={selection.reason || 'customer_preference'}
                                 onChange={(event) => updateReturnUnit(key, { reason: event.target.value })}
                               >
@@ -307,7 +322,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                             <label>
                               ملاحظة اختيارية
                               <textarea
-                                aria-label={`ملاحظة القطعة ${ordinal}`}
+                                aria-label={`ملاحظة المنتج ${ordinal}`}
                                 rows={2}
                                 maxLength={1000}
                                 value={selection.note || ''}

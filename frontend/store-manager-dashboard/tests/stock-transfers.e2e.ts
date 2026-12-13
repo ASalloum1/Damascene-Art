@@ -77,3 +77,56 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('stock-transfers-branch-mobile-en');
 });
+
+// #243: the branch that planned a transfer can cancel it while it still awaits shipment.
+test('a branch manager cancels a transfer its branch created before sending it', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/?page=products&tab=transfers');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
+  await app.open('/store/?page=products&tab=transfers');
+  await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
+
+  await main.getByRole('button', 'نقل بضاعة').tap();
+  const dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Stock Transfer Test Tray');
+  await dialog.getByRole('option', /Stock Transfer Test Tray/).tap();
+  await dialog.getByLabel('إلى موقع').selectOption({ label: 'المتجر الإلكتروني' });
+  await dialog.getByLabel('الكمية').fill('1');
+  await dialog.getByRole('button', 'إنشاء تحويل').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+
+  const reference = await browser.evaluate(async () => (await (await fetch('/api/store-manager/transfers', { credentials: 'include', headers: { Accept: 'application/json' } })).json())
+    .data.transfers.reduce((latest, item) => (item.id > latest.id ? item : latest)).reference);
+  const transfer = main.getByRole('article', `التحويل ${reference}`);
+  await expect(transfer).toContainText('بانتظار تأكيد المرسل');
+  await expect(transfer.getByRole('button', 'إلغاء التحويل')).toBeVisible();
+
+  // #243 item 9: a refusal is a Toast in Arabic, never a line inside the page or the server's English.
+  const cancelRoute = '**/api/store-manager/transfers/*/cancel';
+  await browser.route(cancelRoute, async (route) => {
+    await route.fulfill({ status: 403, json: { message: 'This transfer cannot be cancelled by this branch.' } });
+  });
+  await transfer.getByRole('button', 'إلغاء التحويل').tap();
+  await screen.getByRole('dialog', 'إلغاء التحويل').getByRole('button', 'إلغاء التحويل').tap();
+  const toasts = screen.getByRole('region', 'الإشعارات');
+  await expect(toasts.getByRole('alert').filter({ hasText: 'فيلغيه هو وحده' })).toBeVisible({ timeout: 10_000 });
+  await expect(toasts).not.toContainText('cannot be cancelled');
+  await expect(main).not.toContainText('فيلغيه هو وحده');
+  await browser.unroute(cancelRoute);
+
+  await transfer.getByRole('button', 'إلغاء التحويل').tap();
+  const confirm = screen.getByRole('dialog', 'إلغاء التحويل');
+  await expect(confirm).toContainText(reference);
+  await confirm.getByRole('button', 'إلغاء التحويل').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+
+  await expect(transfer).toContainText('أُلغي التحويل', { timeout: 10_000 });
+  await expect(main.getByRole('status').filter({ hasText: `أُلغي التحويل ${reference}` })).toBeVisible();
+  await expect(transfer.getByRole('button', /تأكيد إرسال/)).toHaveCount(0);
+  await expect(transfer.getByRole('button', 'إلغاء التحويل')).toHaveCount(0);
+
+  await app.open('/store/?page=products&tab=transfers');
+  await expect(main.getByRole('article', `التحويل ${reference}`)).toContainText('أُلغي التحويل', { timeout: 15_000 });
+});

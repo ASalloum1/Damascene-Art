@@ -186,7 +186,9 @@ class RestockReviewService
                 if ($line->status !== 'awaiting_purchase') {
                     throw new HttpException(409, 'Only a restock line awaiting purchase can be reopened.');
                 }
-                $status = $line->restockAllocations()->exists() ? 'partially_fulfilled' : 'pending';
+                // A cancelled transfer sent nothing, so only a live one keeps the line partially fulfilled (16.7).
+                $live = RestockProgress::live($line->restockAllocations()->with('transfer')->get());
+                $status = $live->isNotEmpty() ? 'partially_fulfilled' : 'pending';
             } elseif ($action === 'completed') {
                 // Only a line with a transfer is partially fulfilled; shipment and receipt may still be pending.
                 if ($line->quantity !== null || $line->status !== 'partially_fulfilled') {
