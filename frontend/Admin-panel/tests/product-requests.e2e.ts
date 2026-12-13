@@ -191,8 +191,16 @@ test('an admin reviews a branch request and directly adds a product into the war
   // The approved add window (#86) is the header's «إضافة منتج»: a new card, added and approved at once.
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
-  // The shared QR card previews the code that will be generated, as in the approved window.
-  await expect(browser.locator('img[alt="مثال رمز QR للملصق"]')).toHaveAttribute('src', /^data:image\/png/);
+  // #161 keeps the toggle and sends its value without a sample on a new card.
+  const qr = dialog.getByRole('region', 'رمز QR مشترك للصنف (اختياري)');
+  await qr.getByRole('button', 'مفعّل').tap();
+  const images = await qr.getByRole('img').count();
+  const placeholders = await dialog.getByText('QR-DA-XXX', { exact: true }).count();
+  let enabled;
+  await browser.route('**/api/admin/product-requests/direct-add', (route) => {
+    enabled = /name="qr_enabled"\r?\n\r?\n([01])/.exec(route.request.postData ?? '')?.[1];
+    return route.continue();
+  });
   await dialog.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   await dialog.getByLabel('اسم الصنف').fill(product);
   await dialog.getByLabel('السعر المعتمد').fill('315');
@@ -203,6 +211,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   await dialog.getByLabel('الكمية').fill('6');
   await dialog.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  expect({ images, placeholders, enabled }).toEqual({ images: 0, placeholders: 0, enabled: '0' });
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
   await main.getByRole('button', 'كل الحالات').tap();
 
