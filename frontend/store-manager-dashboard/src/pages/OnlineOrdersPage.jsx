@@ -6,7 +6,7 @@ import EmptyState from '../components/ui/EmptyState.jsx';
 import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import { ensureStaffEcho } from '../utils/staffEcho.js';
 import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
@@ -145,7 +145,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
           <aside className={styles.orderList} aria-label="قائمة الطلبات">
             <div className={styles.listHeading}>
               <h2>الطلبات</h2>
-              <span>{toArabicNum(orders.length)}</span>
+              <span>{toLatinNum(orders.length)}</span>
             </div>
             {orders.map((order) => (
               <button
@@ -197,14 +197,14 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
             <section className={styles.items} aria-label="حصص الطلب ومصادرها">
               <div className={styles.sectionHeading}>
                 <h3>المنتجات ومصادر المخزون</h3>
-                <span>{toArabicNum(selectedOrder.items.length)} منتجات</span>
+                <span>{toLatinNum(selectedOrder.items.length)} منتجات</span>
               </div>
               {selectedOrder.items.map((item) => (
                 <div className={styles.item} key={item.id}>
                   <div className={styles.itemHeading}>
                     <div>
                       <h4>{item.product_name}</h4>
-                      <p>{toArabicNum(item.quantity)} قطعة · {formatCurrency(item.line_total)}</p>
+                      <p>{toLatinNum(item.quantity)} قطعة · {formatCurrency(item.line_total)}</p>
                     </div>
                   </div>
                   {item.allocations.map((allocation) => (
@@ -212,7 +212,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                       <div className={styles.allocationHeader}>
                         <div>
                           <strong>{allocation.source.name}</strong>
-                          <span>{toArabicNum(allocation.quantity)} قطعة إلى {allocation.destination.name}</span>
+                          <span>{toLatinNum(allocation.quantity)} قطعة إلى {allocation.destination.name}</span>
                         </div>
                         <span className={styles.status} data-tone={statusTone(allocation.status)}>{allocation.status_label}</span>
                       </div>
@@ -257,7 +257,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                               <option value="">اختر مصدراً</option>
                               {allocation.alternatives.map((source) => (
                                 <option key={source.store_id} value={source.store_id}>
-                                  {source.name} · المتاح {toArabicNum(source.available_quantity)}
+                                  {source.name} · المتاح {toLatinNum(source.available_quantity)}
                                 </option>
                               ))}
                             </select>

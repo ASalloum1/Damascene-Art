@@ -1,3 +1,4 @@
+import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
@@ -23,11 +24,11 @@ const OFFLINE_PAYMENT_METHOD = 'cash_on_delivery';
 
 const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
 const formatPrice = (value) => (Number(value) || 0).toFixed(2);
-const formatQuantity = (value) => Number(value ?? 0).toLocaleString('ar');
+const formatQuantity = (value) => Number(value ?? 0).toLocaleString(AR_LOCALE);
 
 const SHIPPING_OPTIONS = {
-  standard: { label: 'شحن عادي (٧-١٢ يوم)' },
-  express: { label: 'شحن سريع (٣-٥ أيام)' },
+  standard: { label: 'شحن عادي (7-12 يوم)' },
+  express: { label: 'شحن سريع (3-5 أيام)' },
 };
 
 // Arabic messages for the fields POST /api/customers/checkout validates.

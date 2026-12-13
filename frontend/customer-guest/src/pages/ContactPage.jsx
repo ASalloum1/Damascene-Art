@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AR_LOCALE } from '../utils/locale.js';
 import {
   ArrowLeft,
   ArrowRight,
@@ -43,7 +44,7 @@ function formatLatinTime(isoString, english) {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat(english ? 'en-US' : 'ar-EG-u-nu-latn', {
+    return new Intl.DateTimeFormat(english ? 'en-US' : AR_LOCALE, {
       hour: '2-digit',
       minute: '2-digit',
       day: '2-digit',

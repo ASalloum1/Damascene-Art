@@ -3,7 +3,7 @@ import { AlertTriangle, Check, RefreshCw, Search, WalletCards } from 'lucide-rea
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import styles from './ReturnFollowupsPage.module.css';
 
 const ITEM_STATUS = {
@@ -71,7 +71,7 @@ export default function ReturnFollowupsPage() {
     setNotice('');
     try {
       await request('closeReturnFollowup', promise.id, 'أكد الزبون احتفاظه بالقطعة.');
-      setNotice(`أُغلقت متابعة القطعة ${toArabicNum(promise.unit_ordinal)} في الطلب ${promise.order?.order_number}.`);
+      setNotice(`أُغلقت متابعة القطعة ${toLatinNum(promise.unit_ordinal)} في الطلب ${promise.order?.order_number}.`);
       await load(activeSearch);
     } catch (closeError) {
       console.error('ReturnFollowupsPage.closePromise: failed to close retained follow-up', {
@@ -147,7 +147,7 @@ export default function ReturnFollowupsPage() {
       <section className={styles.followups} aria-labelledby="open-promises-heading">
         <div className={styles.sectionHeading}>
           <div><h2 id="open-promises-heading">قطع موعودة لم تصل بعد</h2><p>يبقى الوعد قابلاً للتسليم في أي فرع. أغلق المتابعة فقط إذا احتفظ الزبون بالقطعة.</p></div>
-          <span>{toArabicNum(promises.length)}</span>
+          <span>{toLatinNum(promises.length)}</span>
         </div>
         {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل المتابعات...</p> : null}
         {!isLoading && promises.length === 0 ? <p className={styles.emptyInline}>لا توجد قطع موعودة مفتوحة في النتائج الحالية.</p> : null}
@@ -156,7 +156,7 @@ export default function ReturnFollowupsPage() {
             <div className={styles.promiseProduct}>
               {promise.product?.image ? <img src={promise.product.image} alt={promise.product.name ?? ''} /> : null}
               <div>
-                <h3>{promise.product?.name ?? 'قطعة من الطلب'} · القطعة {toArabicNum(promise.unit_ordinal)}</h3>
+                <h3>{promise.product?.name ?? 'قطعة من الطلب'} · القطعة {toLatinNum(promise.unit_ordinal)}</h3>
                 <p>الطلب {promise.order?.order_number} · الفرع {promise.store?.name}</p>
                 {promise.return_request ? <small>مرجع الإرجاع <bdi>{promise.return_request.reference_code}</bdi></small> : null}
                 {promise.note ? <p className={styles.note}>{promise.note}</p> : null}
@@ -178,7 +178,7 @@ export default function ReturnFollowupsPage() {
       <section className={styles.requests} aria-labelledby="customer-requests-heading">
         <div className={styles.sectionHeading}>
           <div><h2 id="customer-requests-heading">طلبات الزبائن</h2><p>يمكن للفرع بدء الإرجاع حتى إذا لم يسبق للزبون إنشاء طلب هنا.</p></div>
-          <span>{toArabicNum(requests.length)}</span>
+          <span>{toLatinNum(requests.length)}</span>
         </div>
         {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل الطلبات...</p> : null}
         {!isLoading && requests.length === 0 ? (
@@ -199,7 +199,7 @@ export default function ReturnFollowupsPage() {
             <ul className={styles.requestItems}>
               {returnRequest.items.map((item) => (
                 <li key={item.id}>
-                  <div><strong>{item.product?.name ?? 'قطعة من الطلب'} · القطعة {toArabicNum(item.unit_ordinal)}</strong><span>{REQUEST_REASON[item.reason] ?? item.reason} · {ITEM_STATUS[item.status] ?? item.status}</span></div>
+                  <div><strong>{item.product?.name ?? 'قطعة من الطلب'} · القطعة {toLatinNum(item.unit_ordinal)}</strong><span>{REQUEST_REASON[item.reason] ?? item.reason} · {ITEM_STATUS[item.status] ?? item.status}</span></div>
                   {item.note ? <p>{item.note}</p> : null}
                 </li>
               ))}

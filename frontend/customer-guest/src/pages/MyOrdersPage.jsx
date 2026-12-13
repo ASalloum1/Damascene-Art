@@ -1,3 +1,4 @@
+import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect } from 'react';
 import { Package, RotateCcw } from 'lucide-react';
@@ -12,7 +13,6 @@ import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './MyOrdersPage.module.css';
 
-const AR_LOCALE = 'ar-EG';
 
 function toArabicDigits(value) {
   if (value === null || value === undefined) return '';

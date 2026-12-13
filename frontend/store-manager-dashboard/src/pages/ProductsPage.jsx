@@ -38,10 +38,6 @@ const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 const INITIAL_FORM = { name: '', details: '', price: '', quantity: '' };
 const QR_PREVIEW_CODE = 'QR-DA-XXX';
 
-function westernNumber(value) {
-  return String(value).replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
-}
-
 function displayNumber(value) {
   return toLatinNum(value);
 }
@@ -535,7 +531,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
               <span className={styles.qrSelectionSummary}><QrCode size={17} aria-hidden="true" /><span>{english ? `${countWords('product', selectedQrProducts.length, 'en')} selected for QR labels` : `محدّد ${countWords('product', selectedQrProducts.length)} لطباعة ملصقات QR`}</span></span>
               <div className={styles.qrSelectionActions}>
                 <Button size="sm" icon={Printer} onClick={openQrModal}>
-                  {english ? `Review & Print (${westernNumber(selectedQrProducts.length)})` : `مراجعة وطباعة (${westernNumber(selectedQrProducts.length)})`}
+                  {english ? `Review & Print (${toLatinNum(selectedQrProducts.length)})` : `مراجعة وطباعة (${toLatinNum(selectedQrProducts.length)})`}
                 </Button>
                 <button type="button" className={styles.clearQrSelection} aria-label={english ? 'Clear selection' : 'إلغاء تحديد الكل'} title={english ? 'Clear all selected products' : 'إلغاء تحديد جميع الأصناف'} onClick={() => setSelectedQrIds([])}><X size={16} aria-hidden="true" /></button>
               </div>
@@ -763,7 +759,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       <Modal
         isOpen={qrModalOpen}
         onClose={() => setQrModalOpen(false)}
-        title={english ? `Print Batch QR Labels (${westernNumber(selectedLabelCount)})` : `طباعة ملصقات QR لعدة أصناف (${westernNumber(selectedLabelCount)} ملصق)`}
+        title={english ? `Print Batch QR Labels (${toLatinNum(selectedLabelCount)})` : `طباعة ملصقات QR لعدة أصناف (${toLatinNum(selectedLabelCount)} ملصق)`}
         size="md"
         theme={preferences.theme}
         variant="approved-qr"

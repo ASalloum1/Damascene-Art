@@ -13,12 +13,6 @@ async function expectRtlViewport(browser, width) {
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 }
 
-function finalNumber(text) {
-  const normalized = text.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
-  const matches = normalized.match(/\d+/g) ?? [];
-  return Number(matches[matches.length - 1] ?? 0);
-}
-
 // #243 (16.19): each manager keeps their page open while the other acts, and sees the change
 // arrive over Reverb without reloading. The branch manager works in a second browser.
 test('branch and online managers move split stock through one customer order', async ({ app, browser, screen }) => {
@@ -79,7 +73,7 @@ test('branch and online managers move split stock through one customer order', a
   }
 
   await expect(orderDetail.getByRole('region', 'بيانات العميل والتوصيل').getByText('Rama Ali')).toBeVisible();
-  await expect(orderDetail.getByText('٣٨.٥ $')).toBeVisible();
+  await expect(orderDetail.getByText('38.5 $')).toBeVisible();
   await expect(orderDetail.getByRole('region', 'حالة التجميع')).toContainText('بانتظار استكمال: Fulfillment Test Bowl');
   const assemblyBannerStyle = await browser.evaluate(() => {
     const banner = document.querySelector('section[aria-label="حالة التجميع"]');
@@ -117,7 +111,7 @@ test('branch and online managers move split stock through one customer order', a
   await app.screenshot('online-order-fulfillment-mobile');
   await main.getByRole('button', 'شحن الطلب في طرد واحد').tap();
   await expect(main.getByText('تم شحن الطلب في طرد واحد', { exact: false })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('٣٨.٥ $')).toBeVisible();
+  await expect(main.getByText('38.5 $')).toBeVisible();
   await expectRtlViewport(browser, 390);
 });
 

@@ -9,7 +9,7 @@ import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { formatDate, formatTime } from '../utils/formatters.js';
+import { formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
@@ -24,17 +24,13 @@ function lineSubtotal(line) {
   return Math.round(unitPrice * line.quantity * 100) / 100;
 }
 
-function westernDigits(value) {
-  return String(value).replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
-}
-
 function displayCurrency(amount) {
   if (amount === null || amount === undefined || Number.isNaN(Number(amount))) return '—';
-  return `${westernDigits(Number(amount).toLocaleString('en-US'))} $`;
+  return `${Number(amount).toLocaleString('en-US')} $`;
 }
 
 function displayNumber(value) {
-  return westernDigits(value);
+  return toLatinNum(value);
 }
 
 function ProductPhoto({ product }) {
@@ -187,7 +183,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
           <div className={styles.receiptMeta}>
             <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>
             <span>{english ? `Number ${sale.sale_number}` : `رقم ${sale.sale_number}`}</span>
-            <span>{english ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(sale.confirmed_at)) : westernDigits(`${formatDate(sale.confirmed_at)} · ${formatTime(sale.confirmed_at)}`)}</span>
+            <span>{english ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(sale.confirmed_at)) : `${formatDate(sale.confirmed_at)} · ${formatTime(sale.confirmed_at)}`}</span>
           </div>
         </header>
 

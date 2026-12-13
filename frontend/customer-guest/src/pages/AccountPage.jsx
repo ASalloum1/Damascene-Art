@@ -1,3 +1,4 @@
+import { AR_LOCALE } from '../utils/locale.js';
 import { clearCustomer, customerFetch, notifyCustomerChange } from '../api/customerAuth.js';
 import { useState, useEffect } from 'react';
 import { Package, Heart, Star, MapPin, LogOut, UserRound, KeyRound } from 'lucide-react';
@@ -10,7 +11,6 @@ import { fieldErrorsFrom, readJson } from '../utils/customerApi.js';
 import { fetchMyReviews } from '../api/reviewsApi.js';
 import styles from './AccountPage.module.css';
 
-const AR_LOCALE = 'ar-EG';
 
 const STATS = [
   { icon: Package, label: 'طلباتي',   page: 'my-orders',  countKey: 'orders' },
