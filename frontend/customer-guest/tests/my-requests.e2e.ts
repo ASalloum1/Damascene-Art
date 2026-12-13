@@ -104,6 +104,20 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   for (const index of [1, 2, 3, 4]) {
     await expect(rows.nth(index).getByText(/السعر المتفق عليه/)).toHaveCount(0);
   }
+  // #245 (decisions 69, 28, 68; prototype round 3 at 98790447): a rejected request shows the
+  // admin's reason; a closed one shows the approved line, never the staff's closing note; an
+  // accepted one being prepared says to contact us to cancel. Each «تواصل معنا» opens messages.
+  await expect(rows.nth(1).getByText('سبب الرفض:')).toBeVisible();
+  await expect(rows.nth(1).getByText('التصميم المطلوب خارج ما تصنعه الورشة.')).toBeVisible();
+  await expect(rows.nth(2).getByText(/^تم إغلاق هذا الطلب\. يسعدنا تواصلك معنا لأي استفسار\./)).toBeVisible();
+  await expect(rows.nth(2).getByRole('link', 'تواصل معنا')).toBeVisible();
+  await expect(requestsBlock(main).getByText('كان الزبون يستفسر فقط، ولم يطلب المتابعة.')).toHaveCount(0);
+  await expect(accepted.getByText(/^لإلغاء الطلب،/)).toBeVisible();
+  await expect(accepted.getByRole('link', 'تواصل معنا')).toBeVisible();
+  for (const index of [3, 4]) {
+    await expect(rows.nth(index).getByRole('link', 'تواصل معنا')).toHaveCount(0);
+    await expect(rows.nth(index).getByText(/سبب الرفض|تم إغلاق هذا الطلب|لإلغاء الطلب/)).toHaveCount(0);
+  }
   // Owner rule (11 Dec 2026): every number uses 0-9, dates included; no ٠-٩ anywhere.
   await expect(accepted.getByText(/^\d{1,2} \S.* \d{4}$/)).toBeVisible();
   await expect(requestsBlock(main).getByText(/[٠-٩]/)).toHaveCount(0);
@@ -154,4 +168,22 @@ test('the requests block reads in English too', async ({ app, browser, screen })
   await expect(rows.nth(0).getByText(/^Custom order #\d+$/)).toBeVisible();
   await expect(rows.nth(4).getByText(/^Wholesale request #\d+$/)).toBeVisible();
   await expect(rows.nth(4).getByText(ORGANIZATION, { exact: true })).toBeVisible();
+  await expect(rows.nth(1).getByText('Reason:')).toBeVisible();
+  await expect(rows.nth(2).getByText(/^This request was closed\. We're happy to help with any questions\./)).toBeVisible();
+  await expect(rows.nth(2).getByRole('link', 'Contact us')).toBeVisible();
+  await expect(rows.nth(0).getByText(/^To cancel this request,/)).toBeVisible();
+  await expect(rows.nth(0).getByRole('link', 'contact us')).toBeVisible();
+});
+
+test('«تواصل معنا» under a closed request opens the messages', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+
+  await app.open('/');
+  await signIn(screen, 'specialRequests');
+  await app.open('/orders');
+  const closed = requestsBlock(main).getByRole('listitem').nth(2);
+  await expect(closed.getByText('مغلق', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await closed.getByRole('link', 'تواصل معنا').tap();
+  await expect(browser).toHaveURL('/contact');
+  await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 15_000 });
 });

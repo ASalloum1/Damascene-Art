@@ -20,6 +20,16 @@ const COPY = {
     viewDetails: 'عرض التفاصيل',
     viewDetailsOf: (label) => `عرض تفاصيل ${label}`,
 
+    // After the decision (owner, 12 Dec 2026; prototype round 3 at 98790447): the rejection
+    // reason (69), the closed line (28) and, while an accepted request is prepared or shipped,
+    // how to cancel it (68: only the admin cancels, so the customer asks through messages).
+    rejectedReason: 'سبب الرفض:',
+    closedLine: 'تم إغلاق هذا الطلب. يسعدنا تواصلك معنا لأي استفسار.',
+    closedContact: 'تواصل معنا',
+    cancelLine: 'لإلغاء الطلب،',
+    contactUs: 'تواصل معنا',
+    cancelEnd: '',
+
     budget: 'الميزانية التقريبية',
     productsList: 'المنتجات',
     other: 'أخرى',
@@ -32,8 +42,8 @@ const COPY = {
 
     types: { custom: 'طلب مخصص', wholesale: 'طلب جملة' },
     // What the customer sees (SpecialOrderStatus::forCustomer): every follow-up stage
-    // before the decision is «pending». «مغلق» is the coordinator's assumption until the
-    // owner answers (#261). «ملغي» matches the online orders' label on this page.
+    // before the decision is «pending». «مغلق» is the owner's (decision 28). «ملغي» matches
+    // the online orders' label on this page.
     statuses: {
       pending: 'بانتظار الموافقة',
       processing: 'قيد التجهيز',
@@ -55,6 +65,13 @@ const COPY = {
     agreedPriceInline: (amount) => `Agreed price: ${amount}`,
     viewDetails: 'View details',
     viewDetailsOf: (label) => `View details of ${label}`,
+
+    rejectedReason: 'Reason:',
+    closedLine: "This request was closed. We're happy to help with any questions.",
+    closedContact: 'Contact us',
+    cancelLine: 'To cancel this request,',
+    contactUs: 'contact us',
+    cancelEnd: '.',
 
     budget: 'Approximate budget',
     productsList: 'Products',
@@ -100,6 +117,9 @@ export function requestStatus(request, t) {
     variant: STATUS_VARIANTS[status] ?? 'warning',
   };
 }
+
+/** Accepted and not yet delivered: the customer asks through messages to cancel (68). */
+export const cancelsByMessage = (request) => ['processing', 'shipped'].includes(request?.customer_status);
 
 export function requestLabel(request, t) {
   return `${t.types[request?.type] ?? t.types.custom} #${request?.id}`;

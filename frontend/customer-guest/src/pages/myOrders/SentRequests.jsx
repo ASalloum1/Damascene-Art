@@ -3,6 +3,8 @@
 // `/orders?variant=C` at 59788eac), reading GET /api/customers/special-orders instead of
 // the prototype's sessionStorage. The prototype tag, hint and switcher bar are left out.
 // A row adds the agreed price and «عرض التفاصيل», as the online order rows do.
+// After the decision a row adds the prototype's round-3 lines (98790447): the rejection
+// reason, the closed line, or how to cancel, each «تواصل معنا» opening the messages.
 
 import { useEffect, useState } from 'react';
 import { Building2, Gem } from 'lucide-react';
@@ -11,7 +13,9 @@ import { useApi } from '../../context/apiContext.js';
 import { Badge } from '../../components/Badge.jsx';
 import { Button } from '../../components/Button.jsx';
 import { Skeleton } from '../../components/Skeleton.jsx';
+import { buildStorefrontUrl } from '../../router/storefrontRoutes.js';
 import {
+  cancelsByMessage,
   formatAmount,
   formatSentDate,
   requestLabel,
@@ -48,12 +52,27 @@ function useSentRequests() {
   return state;
 }
 
-function RequestRow({ request, t, english, onOpen }) {
+const CONTACT_HREF = buildStorefrontUrl('contact');
+
+function RequestRow({ request, t, english, onOpen, onNavigate }) {
   const wholesale = request.type === 'wholesale';
   const Icon = wholesale ? Building2 : Gem;
   const label = requestLabel(request, t);
   const status = requestStatus(request, t);
   const price = request.agreed_price != null ? formatAmount(request.agreed_price) : '';
+  const contactLink = (text) => (
+    <a
+      href={CONTACT_HREF}
+      className={styles.contactLink}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        onNavigate?.('contact');
+      }}
+    >
+      {text}
+    </a>
+  );
 
   return (
     <li className={styles.item}>
@@ -76,6 +95,28 @@ function RequestRow({ request, t, english, onOpen }) {
           ) : null}
         </p>
         {price ? <p className={styles.price}>{t.agreedPriceInline(price)}</p> : null}
+        {request.customer_status === 'rejected' && request.rejection_reason ? (
+          <p className={styles.note} data-tone="error">
+            <strong>{t.rejectedReason}</strong>
+            {' '}
+            <bdi>{request.rejection_reason}</bdi>
+          </p>
+        ) : null}
+        {request.customer_status === 'closed' ? (
+          <p className={styles.note}>
+            {t.closedLine}
+            {' '}
+            {contactLink(t.closedContact)}
+          </p>
+        ) : null}
+        {cancelsByMessage(request) ? (
+          <p className={styles.note}>
+            {t.cancelLine}
+            {' '}
+            {contactLink(t.contactUs)}
+            {t.cancelEnd}
+          </p>
+        ) : null}
       </div>
       <Button
         variant="outline"
@@ -112,7 +153,7 @@ export function SentRequests({ t, english, onNavigate }) {
     body = (
       <ul className={styles.list}>
         {requests.map((request) => (
-          <RequestRow key={request.id} request={request} t={t} english={english} onOpen={openRequest} />
+          <RequestRow key={request.id} request={request} t={t} english={english} onOpen={openRequest} onNavigate={onNavigate} />
         ))}
       </ul>
     );

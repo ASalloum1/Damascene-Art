@@ -224,6 +224,23 @@
   gap: var(--space-3);
 }
 
+/* After the decision (prototype round 3, SentRequestsPrototype.module.css at 98790447). */
+.note {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+  color: var(--color-navy-light);
+}
+
+.note[data-tone='error'] strong { color: var(--color-error, #A52F24); }
+
+a.contactLink {
+  color: var(--sr-accent-text);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 640px) {
   .item { flex-wrap: wrap; }
   .action { align-self: stretch; inline-size: 100%; }
