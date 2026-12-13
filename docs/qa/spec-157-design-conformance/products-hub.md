@@ -259,10 +259,12 @@ The original six pairs show the reference on the left and app on the right, Arab
 | --- | --- | --- |
 | [01 catalog priority](products-hub/comparison/01-catalog-priority.jpg) | R-IMG `e13c4f18`, role `stores` | Catalog with the drag handles and numbered priority in «ظهور منتجات المتاجر أونلاين» |
 | [02 batch labels](products-hub/comparison/02-batch-labels.jpg) | R-RS `24c50983`, role `stores` | Batch label window after selecting two QR rows |
-| [03 existing batch](products-hub/comparison/03-existing-batch.jpg) | R-IMG `e13c4f18` | «إضافة دفعة» with no QR section and the larger product block |
+| [03 existing batch](products-hub/comparison/03-existing-batch.jpg) | R-IMG `e13c4f18` | `1e509335` · «إضافة دفعة» with `QR-DA-001` in the larger summary and no separate QR section |
 | [04 new product](products-hub/comparison/04-new-product.jpg) | R-IMG `e13c4f18` | New product window with no QR sample; the «تفعيل QR» toggle kept |
-| [05 gallery](products-hub/comparison/05-gallery.jpg) | R-IMG `e13c4f18` | Edit window gallery |
+| [05 gallery](products-hub/comparison/05-gallery.jpg) | R-IMG `e13c4f18` | `1e509335` · Copper Tray edit summary with one identifier and the gallery |
 | [06 request row](products-hub/comparison/06-request-row.jpg) | Before: `44252af6`, from an archived tree whose queue stylesheet matches that commit | After: `952c5284` and later. Same two request cards (long store name, two-line title) in one row |
+| [08 details header](products-hub/comparison/08-details-header.jpg) | R-IMG `e13c4f18` | `1e509335` · Mosaic Mirror with only `DA-001` in the header |
+| [09 hidden card](products-hub/comparison/09-hidden-card-app-only.jpg) | App only, R-IMG has no hidden-card state | `1e509335` · Mosaic Mirror shows «مخفي» after «تعطيل البطاقة» and reload |
 
 **Unverified.** Everything outside these six cells, including:
 - branch and online roles in every hub window;
