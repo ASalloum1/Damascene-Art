@@ -18,7 +18,7 @@ export function Footer({ onNavigate }) {
 
   const contactItems = [
     { icon: Mail, text: 'info@damascene-art.com' },
-    { icon: Phone, text: '+963 11 XXX XXXX' },
+    { icon: Phone, text: '+963 11 XXX XXXX', ltr: true },
     { icon: MapPin, text: 'دمشق — سوق الحميدية' },
   ];
 
@@ -75,7 +75,7 @@ export function Footer({ onNavigate }) {
             return (
               <div key={item.text} className={styles.contactItem}>
                 <ContactIcon size={16} className={styles.contactIcon} />
-                <span>{item.text}</span>
+                <span>{item.ltr ? <bdi dir="ltr">{item.text}</bdi> : item.text}</span>
               </div>
             );
           })}

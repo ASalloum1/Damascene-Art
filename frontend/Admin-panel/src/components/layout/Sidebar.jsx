@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { NAV_ITEMS } from '../../constants/navigation.js';
 import styles from './Sidebar.module.css';
 import { ChevronRight, ChevronLeft, Box } from 'lucide-react';
@@ -14,6 +15,7 @@ export default function Sidebar({
 }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const idPrefix = useId();
   const brandName = english ? 'Damascene Art' : 'الفن الدمشقي';
   const subtitle = english ? 'Stores Manager' : 'لوحة مدير المتاجر';
 
@@ -49,6 +51,10 @@ export default function Sidebar({
             const label = english && item.labelEn ? item.labelEn : item.label;
             const isActive = activePage === item.id;
             const badgeCount = item.badge ? badgeCounts?.[item.badge] : undefined;
+            const showBadge = !collapsed && badgeCount > 0;
+            // What the number counts, for the tooltip and screen readers; the name stays the label.
+            const badgeHint = showBadge && item.badgeHint ? `${english && item.badgeHintEn ? item.badgeHintEn : item.badgeHint}: ${badgeCount}` : undefined;
+            const badgeHintId = badgeHint ? `${idPrefix}-${item.id}-badge` : undefined;
             return (
               <button
                 key={item.id}
@@ -60,13 +66,15 @@ export default function Sidebar({
                 }}
                 aria-current={isActive ? 'page' : undefined}
                 aria-label={label}
+                aria-describedby={badgeHintId}
                 title={label}
               >
                 <Icon size={22} strokeWidth={1.8} />
                 {!collapsed ? <span className={styles.navLabel}>{label}</span> : null}
-                {!collapsed && badgeCount && badgeCount > 0 ? (
-                  <span className={styles.badge} dir="ltr">{badgeCount}</span>
+                {showBadge ? (
+                  <span className={styles.badge} dir="ltr" title={badgeHint}>{badgeCount}</span>
                 ) : null}
+                {badgeHint ? <span id={badgeHintId} className="visually-hidden">{badgeHint}</span> : null}
               </button>
             );
           })}

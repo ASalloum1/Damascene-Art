@@ -157,7 +157,7 @@ class BroadcastChannelGrantService
             }
         }
 
-        $staffIds = $this->activeSupportStaffIds();
+        $staffIds = $this->activeSupportStaffIds(SupportConversationService::isAdminOnly($conversation->linked_type));
         foreach ($this->activeKeysForUsers($staffIds, 'staff') as $key) {
             $channels[] = new PrivateChannel("support-conversations.{$conversationId}.{$key}");
         }
@@ -166,11 +166,18 @@ class BroadcastChannelGrantService
     }
 
     /**
+     * The staff inbox channels that hear about this conversation: an admin-only
+     * conversation (#262) reaches the admins' sessions alone.
+     *
      * @return array<int, PrivateChannel>
      */
-    public function supportInboxChannels(): array
+    public function supportInboxChannels(int $conversationId): array
     {
-        $staffIds = $this->activeSupportStaffIds();
+        $linkedType = Conversation::query()
+            ->where('id', $conversationId)
+            ->where('kind', SupportConversationService::KIND)
+            ->value('linked_type');
+        $staffIds = $this->activeSupportStaffIds(SupportConversationService::isAdminOnly($linkedType));
 
         return array_map(
             static fn (string $key): PrivateChannel => new PrivateChannel("support-inbox.{$key}"),
@@ -324,10 +331,10 @@ class BroadcastChannelGrantService
     /**
      * @return array<int, int>
      */
-    private function activeSupportStaffIds(): array
+    private function activeSupportStaffIds(bool $adminsOnly = false): array
     {
         $users = User::query()
-            ->whereIn('type', ['admin', 'online-manager'])
+            ->whereIn('type', $adminsOnly ? ['admin'] : ['admin', 'online-manager'])
             ->whereRaw('LOWER(TRIM(status)) IN (?, ?, ?, ?)', PortalActorAccess::ACTIVE_STATUSES)
             ->with(['admin', 'storeManager.store'])
             ->get();

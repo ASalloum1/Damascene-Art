@@ -9,6 +9,9 @@ import { Badge } from '../components/Badge.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { StoreFeedbackRowSlot } from '../components/reviews/StoreRating.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { SentRequests } from './myOrders/SentRequests.jsx';
+import { sentRequestsCopyFor } from './myOrders/sentRequestsModel.js';
 import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './MyOrdersPage.module.css';
@@ -353,6 +356,10 @@ export function MyOrdersPage({ onNavigate, params }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [orders, setOrders] = useState([]);
   const selectedOrderId = params?.orderId ? Number(params.orderId) : null;
+  // The requests block reads in Arabic or English; the rest of the page is Arabic-only today.
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const requestCopy = sentRequestsCopyFor(english);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -398,6 +405,8 @@ export function MyOrdersPage({ onNavigate, params }) {
   return (
     <div className={styles.page}>
       <SectionHeader title="طلباتي" subtitle="تتبّع حالة طلباتك السابقة" />
+      {/* Approved placement (#244 design C): the requests block sits above «سجل الطلبات». */}
+      {selectedOrderId ? null : <SentRequests t={requestCopy} english={english} onNavigate={onNavigate} />}
 
       <div className={styles.card}>
         <h3 className={styles.cardHeading}>

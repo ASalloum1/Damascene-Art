@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { test } from '@e2e-dev/web';
+import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
-import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
 import { directAdd, openEditWindow } from './support/productWindows';
 import { signInStaff, staffXsrfToken } from './support/staffSignIn';
+
+// Real-size photos are up to 10 MB each; remove them when each test ends.
+afterEach(removeRealSizePhotos);
 
 // #203, #230: every staff photo upload sends files at the largest size the
 // server rule accepts, through the real backend: product photos (`images.*`
@@ -134,11 +137,13 @@ test('an admin starts a support conversation with a photo alone, then replies wi
   await screen.getByRole('button', 'محادثة دعم جديدة').tap();
   const startDialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
   await expect(startDialog.getByLabel('اختر الزبون')).toBeVisible({ timeout: 10_000 });
-  const customer = await browser.evaluate(() => {
+  // The dialog opens before its customer list arrives, so wait for the first customer.
+  const firstCustomer = () => browser.evaluate(() => {
     const select = document.querySelector<HTMLSelectElement>('select[aria-label="اختر الزبون"]');
     return Array.from(select?.options ?? []).find((option) => option.value !== '')?.value ?? '';
   });
-  expect(customer).not.toBe('');
+  await expect.poll(firstCustomer, { timeout: 10_000 }).not.toBe('');
+  const customer = await firstCustomer();
   await startDialog.getByLabel('اختر الزبون').selectOption({ value: customer });
   await startDialog.getByLabel('موضوع الدعم').fill(`E2E Real Size Support ${Date.now()}`);
 

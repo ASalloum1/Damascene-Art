@@ -1,8 +1,11 @@
-import { test } from '@e2e-dev/web';
+import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
-import { realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import { signInStaff } from './support/staffSignIn';
+
+// Real-size photos are up to 10 MB each; remove them when each test ends.
+afterEach(removeRealSizePhotos);
 
 // #203, #230: the branch requests (a new card, a gallery edit) and the online
 // manager's gallery and review upload photos at the largest size the server

@@ -1,0 +1,490 @@
+/* The custom-order form's surface and controls (spec #245), ported from the approved
+   prototype (#244, 59788eac). Built from the storefront tokens (tokens.css). */
+
+/* ── Surface and its dark treatment ─────────────────────────────────────
+   The storefront turns dark per surface (VisualSearchPage, ContactPage). The ivory
+   and ink tokens are computed at :root, so they keep their light values here. */
+.surface {
+  --wp-accent-text: #8A6424;
+  --wp-card-elevation: var(--shadow-md);
+  --wp-tile-border: var(--color-cream-mid);
+  --wp-segment-raise: var(--shadow-xs);
+  /* Hints and placeholders at 4.5:1 or better on the white card. */
+  --color-stone: var(--color-stone-mid);
+  --color-success: #1E7D46;
+  /* #C0392B sits at 4.48:1 on the tinted error alert; this one clears 5:1. */
+  --color-error: #A93226;
+  min-height: calc(100svh - var(--navbar-height));
+  padding-block-end: var(--space-12, 48px);
+  background: var(--color-cream);
+  color: var(--color-navy-light);
+  caret-color: var(--color-gold-dark);
+}
+
+.surface[data-auth-theme='dark'] {
+  color-scheme: dark;
+  --color-cream: #111528;
+  --color-cream-dark: #1A1F3A;
+  --color-cream-mid: #3D4775;
+  --color-cream-deep: #4A5585;
+  --color-white: #252B4A;
+  --color-navy: #F5EDE0;
+  --color-navy-light: #DDD0BE;
+  --color-stone-mid: #C9BDA9;
+  --color-stone: #B8AD9C;
+  --color-stone-light: #4A5585;
+  --color-gold-dark: #D4B062;
+  --color-text-on-gold: #111528;
+  --color-error: #FF8A7A;
+  --color-error-bg: rgba(255, 138, 122, 0.12);
+  --color-success: #7BE3A5;
+  --color-success-bg: rgba(123, 227, 165, 0.12);
+  --wp-accent-text: #E8D5A3;
+  --wp-card-elevation: 0 0 0 1px #3D4775;
+  --wp-tile-border: #3D4775;
+  --wp-segment-raise: 0 0 0 1px var(--color-gold-alpha-35);
+}
+
+@media (prefers-color-scheme: dark) {
+  .surface[data-auth-theme='system'] {
+    color-scheme: dark;
+    --color-cream: #111528;
+    --color-cream-dark: #1A1F3A;
+    --color-cream-mid: #3D4775;
+    --color-cream-deep: #4A5585;
+    --color-white: #252B4A;
+    --color-navy: #F5EDE0;
+    --color-navy-light: #DDD0BE;
+    --color-stone-mid: #C9BDA9;
+    --color-stone: #B8AD9C;
+    --color-stone-light: #4A5585;
+    --color-gold-dark: #D4B062;
+    --color-text-on-gold: #111528;
+    --color-error: #FF8A7A;
+    --color-error-bg: rgba(255, 138, 122, 0.12);
+    --color-success: #7BE3A5;
+    --color-success-bg: rgba(123, 227, 165, 0.12);
+    --wp-accent-text: #E8D5A3;
+    --wp-card-elevation: 0 0 0 1px #3D4775;
+    --wp-tile-border: #3D4775;
+    --wp-segment-raise: 0 0 0 1px var(--color-gold-alpha-35);
+  }
+}
+
+.surface ::selection {
+  background: var(--color-gold-alpha-35);
+  color: var(--color-navy);
+}
+
+.surface :is(input, textarea)::placeholder {
+  color: var(--color-stone);
+  opacity: 1;
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Page frames ──────────────────────────────────────────────────────── */
+.narrow {
+  max-width: 700px;
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-6) 0;
+}
+
+.card {
+  background: var(--color-white);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
+  box-shadow: var(--wp-card-elevation);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.intro {
+  font-size: var(--font-size-base);
+  line-height: 2;
+  color: var(--color-navy-light);
+  margin: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 520px) {
+  .narrow { padding: var(--space-8) var(--space-4) 0; }
+  .card { padding: var(--space-5); border-radius: var(--radius-lg); }
+  .twoCol { grid-template-columns: 1fr; }
+}
+
+/* The outline button's gold text sits near 2.4:1 on the card; this keeps it readable.
+   The element selector outranks Button.module.css whatever the load order. */
+button.readableOutline,
+a.readableOutline {
+  color: var(--wp-accent-text);
+  border-color: var(--color-gold);
+}
+
+/* ── Messages ─────────────────────────────────────────────────────────── */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  animation: alertIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.alert svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.alertError {
+  border-color: var(--color-error);
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+@keyframes alertIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alert { animation: none; }
+}
+
+/* ── Sent ─────────────────────────────────────────────────────────────── */
+.sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-6);
+  text-align: center;
+}
+
+.sentIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: var(--radius-full);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.sentTitle {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-navy);
+  outline: none;
+}
+
+.sentNumber {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  font-size: var(--font-size-sm);
+}
+
+.sentNumber dt { color: var(--color-stone); }
+
+.sentNumber dd {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.sentNext {
+  max-inline-size: 46ch;
+  margin: 0;
+  line-height: 1.9;
+  color: var(--color-navy-light);
+}
+
+.sentActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* ── Choice group (segmented radios) ──────────────────────────────────── */
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.legend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-navy-light);
+}
+
+.segments {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-cream-dark);
+}
+
+.segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 40px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-stone-mid);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.segment:hover { color: var(--color-navy); }
+
+.segment:has(input:checked) {
+  background: var(--color-white);
+  color: var(--color-navy);
+  box-shadow: var(--wp-segment-raise);
+}
+
+.segment:has(input:focus-visible) {
+  box-shadow: var(--glow-gold);
+}
+
+.segment:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* ── Checkbox chips ───────────────────────────────────────────────────── */
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-cream-mid);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  font-size: var(--font-size-sm);
+  color: var(--color-navy-light);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.check input {
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  accent-color: var(--color-gold-dark);
+}
+
+.check:has(input:checked) {
+  border-color: var(--color-gold);
+  background: var(--color-gold-alpha-10);
+  color: var(--color-navy);
+}
+
+.check:has(input:focus-visible) { box-shadow: var(--glow-gold); }
+
+/* ── Photo ────────────────────────────────────────────────────────────── */
+.photo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.photoZone {
+  border: 2px dashed var(--color-cream-mid);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.photoZone:hover { border-color: var(--color-stone-light); }
+
+.photoZone:has(input:focus-visible) {
+  border-color: var(--color-gold);
+  box-shadow: var(--glow-gold);
+}
+
+.photoZoneInvalid { border-color: var(--color-error); }
+
+.photoIcon {
+  color: var(--color-stone);
+  margin-block-end: var(--space-1);
+}
+
+.photoText {
+  font-size: var(--font-size-sm);
+  color: var(--color-navy-light);
+  overflow-wrap: anywhere;
+}
+
+.photoHint {
+  font-size: var(--font-size-xs);
+  color: var(--color-stone);
+}
+
+.photoRemove {
+  align-self: flex-start;
+}
+
+.fieldError {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-error);
+}
+
+/* ── Quantity stepper ─────────────────────────────────────────────────── */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-cream-mid);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  overflow: hidden;
+}
+
+.stepperInvalid { border-color: var(--color-error); }
+
+.stepper:focus-within { border-color: var(--color-gold); }
+
+.stepperButton {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-navy-light);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.stepperButton:hover:not(:disabled) { background-color: var(--color-cream-mid); }
+
+.stepperButton:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-gold);
+}
+
+.stepperButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.stepperInput {
+  inline-size: 4.5ch;
+  min-inline-size: 48px;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-navy);
+  font-family: var(--font-arabic);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+}
+
+/* ── Sections (variants B and C) ──────────────────────────────────────── */
+.sectionTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.sectionHint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-stone);
+}
+
+/* The scene editor's photo, attached on «الميزانية والصورة» (the existing page's notice). */
+.sceneNotice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-gold-alpha-25);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-gold-alpha-08);
+  color: var(--wp-accent-text);
+  font-size: var(--font-size-sm);
+}
+
+.sceneNotice svg {
+  flex-shrink: 0;
+}
+
+/* «ملاحظتك» grows with its text up to 8 lines, then scrolls (owner, 12 Dec 2026). The cap
+   is 8 lines plus InputField's padding (10px top and bottom) and border (1px each). */
+.growingNote textarea {
+  resize: none;
+  overflow-y: hidden;
+  max-block-size: calc(8lh + 22px);
+}

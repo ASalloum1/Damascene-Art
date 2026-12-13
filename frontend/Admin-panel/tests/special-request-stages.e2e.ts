@@ -1,0 +1,243 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+import { signInCustomer } from './support/customerApi.ts';
+import { staffXsrfToken } from './support/staffSignIn';
+
+// #245, prototype round 4: the board answers «whose turn is it?». A request moves through
+// «بانتظارنا» → «بانتظار الزبون» → «قيد التنفيذ» → the log, one button per card, and each
+// button does what it says: «أرسل السعر للزبون» sends the price in the customer's
+// conversation, «الزبون وافق» accepts at that price, «تم الشحن», then «تم التسليم» records
+// the amount received. Reject, close and cancel are on the request page. Every change is
+// saved on the server, so it is still there after F5. Each test sends its own order through
+// the customer API, so the rows seeded for other suites stay as they are.
+
+const CUSTOMER_PASSWORD = process.env.E2E_USER_CUSTOMER_PASSWORD || 'password123';
+
+async function openIn(language: 'ar' | 'en', { app, browser }, path = '/special-requests', width = 1440) {
+  await browser.setViewport({ width, height: 900 });
+  await app.open(`/?special-request-stages=${language}`);
+  await browser.evaluate((chosen: string) => {
+    localStorage.setItem('damascene.auth.staff.language.v1', chosen);
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  }, language);
+  await app.open(path);
+}
+
+/** Sends a custom order with one «أخرى» line described by `description`; returns its id. */
+async function sendCustomOrder(baseUrl: string, description: string) {
+  const customer = credentials.user('customer');
+  const customerApi = await signInCustomer(baseUrl, customer.username, CUSTOMER_PASSWORD);
+  const body = new FormData();
+  body.set('type', 'custom');
+  body.set('lines[0][quantity]', '2');
+  body.set('lines[0][description]', description);
+  body.set('budget', '400');
+  const response = await customerApi('/api/customers/special-orders', { method: 'POST', body });
+  expect(response.status).toBe(201);
+  return (await response.json()).data.special_order.id as number;
+}
+
+/** The request as the admin API answers it now. */
+async function onServer(browser, id: number) {
+  return browser.evaluate(async (requestId: number) => {
+    const response = await fetch(`/api/admin/special-requests/${requestId}`, { headers: { Accept: 'application/json' } });
+    return (await response.json()).data.request;
+  }, id);
+}
+
+/** A stage change made behind the page's back, as another admin tab would. */
+async function moveOnServer(browser, id: number, action: string, body: Record<string, unknown> = {}) {
+  const status = await browser.evaluate(async ([requestId, path, payload, token]: [number, string, Record<string, unknown>, string]) => {
+    const response = await fetch(`/api/admin/special-requests/${requestId}/${path}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+      body: JSON.stringify(payload),
+    });
+    return response.status;
+  }, [id, action, body, await staffXsrfToken(browser)]);
+  expect(status).toBe(200);
+}
+
+// A field's label also holds its hint (and any error), so labels match from the start.
+const uniqueText = (label: string) => `${label} ${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+
+test('a request goes from «بانتظارنا» to the log, one button each, and every label does what it says', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const description = uniqueText('A carved walnut jewellery box');
+  const id = await sendCustomOrder(app.baseUrl, description);
+  await openIn('ar', { app, browser });
+  const main = screen.getByRole('main');
+  const lane = (name: string) => main.getByRole('region', name);
+  const card = (name: string) => lane(name).getByRole('article').filter({ hasText: description });
+  const dialog = screen.getByRole('dialog');
+
+  // «بانتظارنا»: a new request, badged «جديد».
+  await expect(card('بانتظارنا')).toBeVisible({ timeout: 15_000 });
+  await expect(card('بانتظارنا')).toContainText('جديد');
+
+  // «أرسل السعر للزبون» asks for the price and fills the message with it.
+  await card('بانتظارنا').getByRole('button', 'أرسل السعر للزبون').tap();
+  await expect(dialog.getByRole('heading', 'أرسل السعر للزبون')).toBeVisible();
+  await dialog.getByRole('button', 'أرسل السعر').tap();
+  await expect(dialog.getByRole('alert')).toHaveText('أدخل السعر، رقماً أكبر من صفر.');
+  await dialog.getByLabel(/^السعر \(\$\)/).fill('450');
+  const message = dialog.getByLabel(/^الرسالة إلى الزبون/);
+  await expect(message).toHaveValue(new RegExp(`طلبك المخصص #${id}: 450 \\$`));
+  await dialog.getByRole('button', 'أرسل السعر').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+
+  // The card moved to «بانتظار الزبون», with the price it is waiting on, and said so.
+  await expect(card('بانتظار الزبون')).toContainText('450 $', { timeout: 15_000 });
+  await expect(card('بانتظارنا')).toHaveCount(0);
+  await expect(screen.getByRole('alert').filter({ hasText: 'بانتظار الزبون' }).first()).toBeVisible();
+  const quoted = await onServer(browser, id);
+  expect(quoted.status).toBe('awaiting_customer');
+  expect(quoted.quote.price).toBe(450);
+
+  // The price reached the customer's conversation about this request, seen from their side.
+  const customerApi = await signInCustomer(app.baseUrl, credentials.user('customer').username, CUSTOMER_PASSWORD);
+  const talk = await (await customerApi(`/api/customers/support-conversations/${quoted.support_conversation.id}`)).json();
+  expect(talk.data.messages.map((m: { body: string }) => m.body).join('\n')).toContain(`طلبك المخصص #${id}: 450 $`);
+
+  await browser.reload();
+  await expect(card('بانتظار الزبون')).toBeVisible({ timeout: 15_000 });
+
+  // «الزبون وافق» starts from the price sent; the card moves to «قيد التنفيذ» on the same screen.
+  await card('بانتظار الزبون').getByRole('button', 'الزبون وافق').tap();
+  await expect(dialog.getByRole('heading', 'الزبون وافق على السعر')).toBeVisible();
+  await expect(dialog.getByLabel(/^السعر المتفق عليه \(\$\)/)).toHaveValue('450');
+  await dialog.getByRole('button', 'تأكيد: الزبون وافق').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  await expect(card('قيد التنفيذ')).toContainText('قيد التجهيز', { timeout: 15_000 });
+  await expect(card('بانتظار الزبون')).toHaveCount(0);
+  await expect(screen.getByRole('alert').filter({ hasText: 'قيد التنفيذ' }).first()).toBeVisible();
+  expect((await onServer(browser, id)).agreed_price).toBe(450);
+
+  // «تم الشحن», then «تم التسليم», which asks for the amount received.
+  await expect(card('قيد التنفيذ').getByRole('button', 'تم التسليم')).toHaveCount(0);
+  await card('قيد التنفيذ').getByRole('button', 'تم الشحن').tap();
+  await expect(card('قيد التنفيذ')).toContainText('تم الشحن', { timeout: 15_000 });
+  await browser.reload();
+  await card('قيد التنفيذ').getByRole('button', 'تم التسليم').tap({ timeout: 15_000 });
+  await expect(dialog.getByRole('heading', 'تسليم الطلب')).toBeVisible();
+  const amount = dialog.getByLabel(/^المبلغ المقبوض \(\$\)/);
+  await expect(amount).toHaveValue('450');
+  await amount.fill('440');
+  await dialog.getByRole('button', 'تأكيد التسليم').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+
+  // Delivered: the card leaves the board with a notice that says where it went.
+  await expect(main.getByRole('article').filter({ hasText: description })).toHaveCount(0, { timeout: 15_000 });
+  const notice = main.getByRole('status').filter({ hasText: `#${id}` });
+  await expect(notice).toContainText('السجلّ');
+  const delivered = await onServer(browser, id);
+  expect(delivered.status).toBe('completed');
+  expect(delivered.collection.amount).toBe(440);
+
+  // The log lists it twice this month: accepted at 450 $, and 440 $ received.
+  await notice.getByRole('button', 'فتح السجلّ').tap();
+  const log = main.getByRole('region', 'السجلّ');
+  const rows = log.getByRole('listitem').filter({ hasText: `#${id}` });
+  await expect(rows.filter({ hasText: 'قُبض عند التسليم' })).toContainText('440 $', { timeout: 15_000 });
+  await expect(rows.filter({ hasText: 'قُبل الطلب' })).toContainText('450 $');
+  // A row opens the request.
+  await rows.filter({ hasText: 'قُبض عند التسليم' }).getByRole('button', new RegExp(`#${id}`)).tap();
+  await expect(main.getByRole('region', 'حالة الطلب')).toContainText('سُلّم الطلب', { timeout: 15_000 });
+  await expect(main.getByRole('region', 'حالة الطلب')).toContainText('440 $');
+});
+
+test('the admin rejects one request, closes another and cancels a third from the request page', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const toReject = uniqueText('A mother-of-pearl chess set');
+  const toClose = uniqueText('A brass lantern pair');
+  const toCancel = uniqueText('A damask table runner');
+  const rejectId = await sendCustomOrder(app.baseUrl, toReject);
+  const closeId = await sendCustomOrder(app.baseUrl, toClose);
+  const cancelId = await sendCustomOrder(app.baseUrl, toCancel);
+  const main = screen.getByRole('main');
+  const dialog = screen.getByRole('dialog');
+  const band = main.getByRole('region', 'حالة الطلب');
+
+  // «رفض الطلب»: the reason is optional; the request leaves the board for the log.
+  await openIn('ar', { app, browser }, `/special-requests?request=${rejectId}`);
+  await band.getByRole('button', 'رفض الطلب').tap({ timeout: 15_000 });
+  await expect(dialog.getByRole('heading', 'رفض الطلب')).toBeVisible();
+  await dialog.getByLabel(/^سبب الرفض \(اختياري\)/).fill('لا نصنع هذا النوع من المنتجات');
+  await dialog.getByRole('button', 'رفض الطلب').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  await expect(band).toContainText('رُفض الطلب', { timeout: 15_000 });
+  await expect(band).toContainText('لا نصنع هذا النوع من المنتجات');
+  await expect(band).toContainText('في السجلّ');
+  await expect(band.getByRole('button', 'رفض الطلب')).toHaveCount(0);
+  expect((await onServer(browser, rejectId)).status).toBe('rejected');
+
+  // «إغلاق الطلب»: no note needed.
+  await app.open(`/special-requests?request=${closeId}`);
+  await band.getByRole('button', 'إغلاق الطلب').tap({ timeout: 15_000 });
+  await dialog.getByRole('button', 'إغلاق الطلب').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  await browser.reload();
+  await expect(band).toContainText('أُغلق الطلب', { timeout: 15_000 });
+  await expect(band).not.toContainText('رُفض');
+  expect((await onServer(browser, closeId)).status).toBe('closed');
+
+  // «إلغاء الطلب» after acceptance: the agreed price stays with it.
+  await moveOnServer(browser, cancelId, 'accept', { price: 300 });
+  await app.open(`/special-requests?request=${cancelId}`);
+  await band.getByRole('button', 'إلغاء الطلب').tap({ timeout: 15_000 });
+  await expect(dialog.getByRole('heading', 'إلغاء الطلب')).toBeVisible();
+  await dialog.getByLabel(/^سبب الإلغاء \(اختياري\)/).fill('سافر الزبون');
+  await dialog.getByRole('button', 'تأكيد الإلغاء').tap();
+  await expect(dialog).toBeHidden({ timeout: 15_000 });
+  await expect(band).toContainText('أُلغي الطلب بعد قبوله', { timeout: 15_000 });
+  await expect(band).toContainText('300 $');
+  await expect(band).toContainText('سافر الزبون');
+  expect((await onServer(browser, cancelId)).status).toBe('cancelled');
+
+  // None of the three is on the board.
+  await app.open('/special-requests');
+  await expect(main.getByRole('region', 'بانتظارنا')).toBeVisible({ timeout: 15_000 });
+  for (const text of [toReject, toClose, toCancel]) {
+    await expect(main.getByRole('article').filter({ hasText: text })).toHaveCount(0);
+  }
+});
+
+test('a step another tab already made is refused with the board’s own text, in Arabic and English', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  const band = main.getByRole('region', 'حالة الطلب');
+
+  // Arabic: «تم الشحن» was already done elsewhere, so this tab's «تم الشحن» would skip ahead.
+  const shippedId = await sendCustomOrder(app.baseUrl, uniqueText('A copper coffee set'));
+  await openIn('ar', { app, browser }, `/special-requests?request=${shippedId}`);
+  await expect(band).toBeVisible({ timeout: 15_000 });
+  await moveOnServer(browser, shippedId, 'accept', { price: 120 });
+  await browser.reload();
+  await expect(band.getByRole('button', 'تم الشحن')).toBeVisible({ timeout: 15_000 });
+  await moveOnServer(browser, shippedId, 'advance', { status: 'shipped' });
+  await band.getByRole('button', 'تم الشحن').tap();
+  await expect(band.getByRole('alert')).toHaveText(
+    'تغيّرت مرحلة هذا الطلب في مكان آخر، ولا يمكن تخطّي مرحلة. تعرض الصفحة الآن مرحلته الحالية.',
+    { timeout: 15_000 },
+  );
+  // The page reloads the request: the next step is now «تم التسليم».
+  await expect(band.getByRole('button', 'تم التسليم')).toBeVisible({ timeout: 15_000 });
+
+  // English: the request was decided elsewhere while this tab offered «Send the price».
+  const decidedId = await sendCustomOrder(app.baseUrl, uniqueText('A painted wooden tray'));
+  await openIn('en', { app, browser }, `/special-requests?request=${decidedId}`);
+  const englishBand = main.getByRole('region', 'Request status');
+  await expect(englishBand.getByRole('button', 'Send the price to the customer')).toBeEnabled({ timeout: 15_000 });
+  await moveOnServer(browser, decidedId, 'close');
+  await englishBand.getByRole('button', 'Send the price to the customer').tap();
+  const dialog = screen.getByRole('dialog');
+  await dialog.getByLabel(/^Price \(\$\)/).fill('90');
+  await dialog.getByRole('button', 'Send the price').tap();
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'This request was already decided elsewhere. The page now shows its current state.',
+    { timeout: 15_000 },
+  );
+  await dialog.getByRole('button', 'Cancel').tap();
+  await expect(englishBand).toContainText('Request closed', { timeout: 15_000 });
+});

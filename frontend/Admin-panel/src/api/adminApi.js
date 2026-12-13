@@ -62,6 +62,10 @@ export const ENDPOINTS = {
   notifications: '/api/admin/notifications',
   notificationRead: (notificationId) => `/api/admin/notifications/${notificationId}/read`,
   notificationsReadAll: '/api/admin/notifications/read-all',
+  specialRequests: '/api/admin/special-requests',
+  specialRequestRead: (requestId) => `/api/admin/special-requests/${requestId}/read`,
+  specialRequestMove: (requestId, move) => `/api/admin/special-requests/${requestId}/${move}`,
+  specialRequestsLog: '/api/admin/special-requests/log',
   products: '/api/admin/products',
   productRequests: '/api/admin/product-requests',
   productRequestLocations: '/api/admin/product-requests/locations',
@@ -497,6 +501,60 @@ export function receiveBranchSettlement(settlementId, fields) {
 /** POST /api/admin/branch-settlements/{id}/shortfall-release → { settlement, resolution } */
 export function releaseBranchSettlementShortfall(settlementId, fields) {
   return request(`${ENDPOINTS.branchSettlement(settlementId)}/shortfall-release`, { method: 'POST', body: fields });
+}
+
+/** GET /api/admin/special-requests → { requests }: custom orders and wholesale requests (spec #245). */
+export function fetchSpecialRequests(options) {
+  return request(ENDPOINTS.specialRequests, options);
+}
+
+/** PATCH /api/admin/special-requests/{id}/read { read } → { request } */
+export function setSpecialRequestRead(requestId, read) {
+  return request(ENDPOINTS.specialRequestRead(requestId), { method: 'PATCH', body: { read } });
+}
+
+// #260: stage moves. Each answers { request }; a move the stage does not allow throws
+// ApiError 409 with `body.code` (request_decided, request_not_in_execution, stage_skipped).
+
+/**
+ * POST …/quote { price, message? }: sends the price to the customer in the request's support
+ * conversation (started when it has none) and moves it to awaiting_customer (#245 round 4).
+ */
+export function quoteSpecialRequest(requestId, price, message) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'quote'), { method: 'POST', body: { price, message: message || null } });
+}
+
+/** GET …/log?period= → one week or month of the requests log (#263); no period: the current month. */
+export function fetchSpecialRequestsLog(period, options = {}) {
+  return request(ENDPOINTS.specialRequestsLog, { ...options, query: period ? { period } : undefined });
+}
+
+/** POST …/accept { price }: the price agreed with the customer, in USD, above 0. */
+export function acceptSpecialRequest(requestId, price) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'accept'), { method: 'POST', body: { price } });
+}
+
+/** POST …/reject { reason? }: the store declined the order. */
+export function rejectSpecialRequest(requestId, reason) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'reject'), { method: 'POST', body: { reason: reason || null } });
+}
+
+/** POST …/close { note? }: the inquiry ended, or the customer chose not to go on. */
+export function closeSpecialRequest(requestId, note) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'close'), { method: 'POST', body: { note: note || null } });
+}
+
+/**
+ * POST …/advance { status }: the next execution step, 'shipped' or 'completed'.
+ * `details` carries `amount`, the amount received, on the step to 'completed' (#263).
+ */
+export function advanceSpecialRequest(requestId, status, details = {}) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'advance'), { method: 'POST', body: { ...details, status } });
+}
+
+/** POST …/cancel { reason? }: stops an accepted request before delivery. */
+export function cancelSpecialRequest(requestId, reason) {
+  return request(ENDPOINTS.specialRequestMove(requestId, 'cancel'), { method: 'POST', body: { reason: reason || null } });
 }
 
 /** GET /api/admin/notifications → { notifications } */

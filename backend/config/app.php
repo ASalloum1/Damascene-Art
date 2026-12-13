@@ -68,6 +68,14 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | The calendar the business reads its weeks and months in (spec #245, #263: the
+    | requests log). Stored times stay UTC; only period boundaries use this zone.
+    | Syria has kept UTC+3 all year since 2022.
+    */
+
+    'site_timezone' => env('APP_SITE_TIMEZONE', 'Asia/Damascus'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

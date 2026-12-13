@@ -27,7 +27,7 @@ class SupportConversationUpdated implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
-        return app(BroadcastChannelGrantService::class)->supportInboxChannels();
+        return app(BroadcastChannelGrantService::class)->supportInboxChannels($this->conversationId);
     }
 
     public function broadcastAs(): string

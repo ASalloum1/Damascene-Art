@@ -15,7 +15,6 @@ use App\Models\RateFeedback;
 use App\Models\RateFeedbackProduct;
 use App\Models\ReviewModerationEvent;
 use App\Models\SpecialCoupon;
-use App\Models\SpecialOrder;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreManager;
@@ -857,7 +856,7 @@ class BackofficeService
             'reply' => $data['reply'] ?? $model->reply,
         ])->save();
 
-        return $this->mapMessage($model->fresh(['customer.user', 'store']), $kind === 'special-order' ? 'special_order' : 'inquiry');
+        return $this->mapMessage($model->fresh(['customer.user', 'store']));
     }
 
     /**
@@ -1582,22 +1581,17 @@ class BackofficeService
         ];
     }
 
+    /**
+     * «تواصل معنا» messages only: custom orders and wholesale requests live on the
+     * admin's board (#258, routes/Admin.php `special-requests`), not in any `messages` route.
+     */
     private function messageItems(?Store $store = null): Collection
     {
-        $contactMessages = ContactUs::query()
+        $messages = ContactUs::query()
             ->with(['customer.user', 'store'])
             ->latest('id')
             ->get()
-            ->map(fn (ContactUs $contactUs): array => $this->mapMessage($contactUs, 'inquiry'));
-
-        $specialOrders = SpecialOrder::query()
-            ->with(['customer.user', 'store'])
-            ->latest('id')
-            ->get()
-            ->map(fn (SpecialOrder $specialOrder): array => $this->mapMessage($specialOrder, 'special_order'));
-
-        $messages = $contactMessages
-            ->concat($specialOrders)
+            ->map(fn (ContactUs $contactUs): array => $this->mapMessage($contactUs))
             ->sortByDesc('date')
             ->values();
 
@@ -1613,50 +1607,36 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    private function mapMessage(ContactUs|SpecialOrder $message, string $typeKey): array
+    private function mapMessage(ContactUs $message): array
     {
-        $isSpecialOrder = $message instanceof SpecialOrder;
         $customerName = ApiPresenter::fullName($message->customer?->user?->first_name, $message->customer?->user?->last_name);
-        $subject = $isSpecialOrder
-            ? 'طلب مخصص: '.($message->category ?: 'غير محدد')
-            : ($message->subject ?: 'بدون عنوان');
-        $preview = $isSpecialOrder
-            ? $message->description
-            : ($message->message ?: $message->description);
 
         return [
             'id' => $message->id,
-            'kind' => $isSpecialOrder ? 'special-order' : 'contact',
-            'type_key' => $typeKey,
-            'type' => ApiPresenter::messageTypeLabel($typeKey),
+            'kind' => 'contact',
+            'type_key' => 'inquiry',
+            'type' => ApiPresenter::messageTypeLabel('inquiry'),
             'sender' => $customerName ?: 'عميل',
-            'subject' => $subject,
-            'preview' => $preview,
+            'subject' => $message->subject ?: 'بدون عنوان',
+            'preview' => $message->message ?: $message->description,
             'store_id' => $message->store_id,
             'store' => $message->store?->name,
             'status' => ApiPresenter::normalizeMessageStatus($message->status),
             'status_label' => ApiPresenter::messageStatusLabel($message->status),
             'unread' => ! (bool) $message->is_read,
-            'urgent' => $typeKey === 'special_order',
+            'urgent' => false,
             'reply' => $message->reply,
             'date' => $message->created_at,
             'updated_at' => $message->updated_at,
         ];
     }
 
-    private function resolveMessageModel(string $kind, int $messageId, ?Store $store = null): ContactUs|SpecialOrder
+    /** `{kind}` is `contact`; any other kind, `special-order` included, is not found. */
+    private function resolveMessageModel(string $kind, int $messageId, ?Store $store = null): ContactUs
     {
-        if ($kind === 'special-order') {
-            $message = SpecialOrder::query()->with(['customer.user', 'store'])->find($messageId);
-
-            if (! $message || ($store && (int) $message->store_id !== $store->id)) {
-                throw new HttpException(404, 'Message not found.');
-            }
-
-            return $message;
-        }
-
-        $message = ContactUs::query()->with(['customer.user', 'store'])->find($messageId);
+        $message = $kind === 'contact'
+            ? ContactUs::query()->with(['customer.user', 'store'])->find($messageId)
+            : null;
 
         if (! $message || ($store && (int) $message->store_id !== $store->id)) {
             throw new HttpException(404, 'Message not found.');

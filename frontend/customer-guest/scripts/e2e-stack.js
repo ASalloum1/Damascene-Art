@@ -93,6 +93,8 @@ await stack.startBackend({
     'E2EReviewEditSeeder',
     'E2ECustomerReviewSeeder',
     'E2EProductGallerySeeder',
+    // #261: custom orders at each stage the customer sees in «طلباتي».
+    'E2ESpecialOrderStatesSeeder',
   ],
   afterSeed: indexGalleryImages,
 });
