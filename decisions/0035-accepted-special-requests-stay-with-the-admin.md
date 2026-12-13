@@ -49,7 +49,7 @@ The owner approved prototype rounds 4 and 5 of #245 on 13 Dec 2026 («انا م�
 
 ### Alternatives rejected
 
-- **A column per stage, as in round 3.** The owner found it hard to tell what to do next; three columns by whose turn it is answer that.
-- **A stage picker on the request page.** The admin would have to remember to move the stage; the conversation and the quote already say where the request stands.
-- **«بانتظار القبض» per period.** A request accepted in one month and delivered in another would count in a period that has nothing left to collect, and the figure would change with the period while the money owed does not.
-- **A collection date apart from delivery.** It adds a second event and a second date to each request, for payments the owner says the store does not take.
+- **A column per stage, as in round 3.** Round 3's board had many stages, and it was hard to tell what to do next (the round-4 notes to the owner); three columns by whose turn it is answer that, with one next-step button per card.
+- **A stage picker on the request page.** The conversation and the quote already say where a request stands, so moving them by hand repeats that and can fall behind it (the round-4 server commits remove the need for one).
+- **«بانتظار القبض» per period.** The owner asked the log to stop setting a period's accepted value beside what it collected (round 5). Money still owed does not change with the period on screen, so it is one figure as of today.
+- **A collection date apart from delivery.** Round 4 proposed, and the approval kept, no separate delivery event and no advance payments: «تم التسليم» is the moment the amount is recorded.
