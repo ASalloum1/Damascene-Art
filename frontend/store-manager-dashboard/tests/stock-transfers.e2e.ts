@@ -143,7 +143,9 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await app.screenshot('stock-transfers-branch-mobile-en');
 });
 
-test('online transfers omit the managed location row and pick from online stock', { session: 'online-manager' }, async ({ app, screen }) => {
+test('online transfers omit the managed location row and pick from online stock', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.theme.v1', 'dark'));
   await app.open('/store/?page=products&tab=transfers');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible({ timeout: 15_000 });
@@ -155,10 +157,22 @@ test('online transfers omit the managed location row and pick from online stock'
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
   const product = dialog.getByRole('button', /المنتج/);
   await expect(product).toContainText('اختر المنتج');
+  await expect.poll(() => browser.evaluate(() => {
+    const field = document.querySelector('[role="dialog"] form button')!;
+    return document.body.dataset.authTheme === 'dark'
+      && getComputedStyle(field).color === getComputedStyle(field.closest('form')!).color;
+  })).toBe(true);
   await product.tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
   const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
   await expect(search).toBeFocused();
+  await expect(picker.getByRole('option').first()).toBeVisible();
+  expect(await browser.evaluate(() => {
+    const dialog = document.querySelector('[role="dialog"]')!;
+    const primary = getComputedStyle(dialog).color;
+    return ['input[type="search"]', '[role="option"]'].every((selector) =>
+      getComputedStyle(dialog.querySelector(selector)!).color === primary);
+  })).toBe(true);
   await search.press('Escape');
   await expect(product).toBeFocused();
   await product.tap();
