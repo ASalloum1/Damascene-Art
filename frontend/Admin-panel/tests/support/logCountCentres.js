@@ -9,7 +9,7 @@ export function logCountOffsets() {
   const context = document.createElement('canvas').getContext('2d');
   context.direction = 'ltr';
   context.textAlign = 'left';
-  const boxes = document.querySelectorAll('section[aria-label="السجلّ"] header dl[data-figures="counts"] > div, section[aria-label="Log"] header dl[data-figures="counts"] > div');
+  const boxes = document.querySelectorAll('section[aria-label="السجلّ"] header dl:nth-of-type(2) > div, section[aria-label="Log"] header dl:nth-of-type(2) > div');
   return Array.from(boxes).map((box) => {
     const rect = box.getBoundingClientRect();
     // The box's inside, without its divider line (clientWidth would round to whole px).

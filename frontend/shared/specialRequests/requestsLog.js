@@ -51,9 +51,6 @@ export const dayKey = (iso) => {
 export const dayLabel = (key, english) => dateFormat(english, { weekday: 'long', day: 'numeric', month: 'long' })
   .format(Date.parse(`${key}T12:00:00+03:00`));
 
-/** The time of day only: «05:00 م», "17:00". */
-export const timeOf = (iso, english) => dateFormat(english, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
-
 /** What a row records: received, accepted, rejected, closed or cancelled. */
 export function rowKind(row) {
   if (row.event === 'collected') return 'collected';
@@ -79,12 +76,4 @@ export function byDay(rows) {
     groups.get(key).push(row);
   }
   return [...groups];
-}
-
-/** Money rows (accepted, received) and the requests that ended without being made. */
-export function splitRows(rows) {
-  const money = [];
-  const endings = [];
-  for (const row of rows) (['accepted', 'collected'].includes(rowKind(row)) ? money : endings).push(row);
-  return { money, endings };
 }

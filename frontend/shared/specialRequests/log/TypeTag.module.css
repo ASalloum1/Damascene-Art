@@ -1,0 +1,16 @@
+/* The request type pill, ported verbatim from round 3's RequestParts.module.css (e8811a1b^). */
+
+.typeTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.typeTag[data-type='special_order'] { background: var(--rq-special-bg); color: var(--rq-special-text); }
+.typeTag[data-type='wholesale'] { background: var(--rq-wholesale-bg); color: var(--rq-wholesale-text); }

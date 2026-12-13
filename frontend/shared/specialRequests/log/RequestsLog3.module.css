@@ -1,5 +1,5 @@
-/* The requests log, L2 (#245 round 5, ported from round 3's RequestsLog3.module.css): the period
-   rail, the period's two figure groups, and card rows. */
+/* Log design 3, L2 (#244), ported verbatim from round 3 (e8811a1b^) in #245 round 5: the period rail, the
+   figures and the day ledger's card rows. The L1 and L3 rules are left out. */
 
 .wrap {
   display: grid;
@@ -106,7 +106,6 @@
   font-weight: 800;
 }
 .groupHint { color: var(--rq-muted); font-size: 12px; font-weight: 600; }
-.filterEmpty { margin: 0; padding: 18px; border: 1px dashed var(--rq-border); border-radius: 10px; color: var(--rq-muted); font-size: 13px; text-align: center; }
 
 .ref { color: var(--rq-muted); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
@@ -130,7 +129,7 @@
 .amount[data-kind='accepted'] strong { color: var(--rq-heading); font-weight: 700; }
 .amount[data-kind='none'] { font-size: 12px; }
 
-/* Card rows */
+/* L2: card rows ------------------------------------------------------------- */
 .cardRow {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -154,9 +153,7 @@
 .cardWhat { overflow: hidden; color: var(--rq-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .cardNote { color: var(--rq-text); font-size: 13px; line-height: 1.6; }
 
-.wrap[data-loading] .ledger { opacity: 0.6; transition: opacity 160ms ease; }
-
-/* Figures: money on one side, requests on the other */
+/* Figures, L2: two groups ---------------------------------------------------- */
 .figGroups { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 10px; }
 .figMoney, .figCounts {
   display: grid;
@@ -180,12 +177,11 @@
 
 /* The four count boxes (owner, 13 Dec 2026): the label, icon and word, centred across at the
    top; the number in the middle of the space below it. One number per box, so default figures
-   (nothing to line up), which also lets tests/support/logCountCentres.js measure the glyphs. */
+   (nothing to line up), which also lets tests/support/logCountCentres.js measure the glyphs.
+   The font draws its figures high in their line and a little before their middle: the shift
+   moves the drawn number's middle onto the space's middle (tuned for Tajawal at 20px). */
 .figCounts > div { grid-template-rows: auto 1fr; gap: 0; padding-block-end: 0; }
 .figCounts dt { justify-self: center; }
-/* The font draws its figures high in their line and a little before their middle: the shift
-   moves the drawn number's middle onto the space's middle (tuned for Tajawal at 20px, as the
-   custom order form's step digits are; tests/support/logCountCentres.js measures it). */
 .figCounts dd { position: relative; top: 0.1625em; left: 0.0125em; display: grid; place-items: center; line-height: 1; font-variant-numeric: normal; }
 
 .ledgerTotal {
@@ -202,71 +198,6 @@
 }
 
 .ledgerTotal strong { font-size: 18px; font-variant-numeric: tabular-nums; }
-
-.statePanel {
-  border: 1px solid var(--rq-border);
-  border-radius: 14px;
-  background: var(--rq-surface);
-}
-
-/* Week or month */
-.unitSwitch {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--rq-border);
-  border-radius: 10px;
-  background: var(--rq-surface);
-}
-
-.unitSwitch button {
-  min-block-size: 34px;
-  padding: 4px 16px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--rq-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.unitSwitch button:hover:not([aria-checked='true']) { background: var(--rq-subtle); color: var(--rq-text); }
-.unitSwitch button[aria-checked='true'] { background: var(--rq-navy); color: var(--rq-on-navy); }
-
-.textBtn {
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--rq-accent-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.textBtn:hover { background: var(--rq-gold-soft); }
-
-/* Empty period */
-.emptyPeriod {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 40px 20px;
-  border: 1px dashed var(--rq-border);
-  border-radius: 14px;
-  color: var(--rq-muted);
-  text-align: center;
-}
-
-.emptyPeriod svg { color: var(--rq-gold); }
-.emptyPeriod h3 { margin: 4px 0 0; color: var(--rq-heading); font-size: 16px; font-weight: 800; }
-.emptyPeriod p { max-inline-size: 46ch; margin: 0; font-size: 14px; line-height: 1.7; }
 
 @media (max-width: 900px) {
   .wrap { grid-template-columns: minmax(0, 1fr); }
@@ -292,5 +223,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cardRow, .wrap[data-loading] .ledger { transition: none; }
+  .cardRow { transition: none; }
 }
