@@ -288,3 +288,13 @@ test('Admin hides and restores a stocked card from the row menu', { session: 'ad
     await expect(row).toContainText('2 قطعة');
   }
 });
+
+test('Admin inventory prints the selected product in the single QR dialog', { session: 'admin' }, async ({ app, screen }) => {
+  await app.open('/products');
+  const details = await openInventoryDetails(screen, 'Mosaic Mirror');
+  await details.getByRole('button', 'طباعة ملصقات QR').tap();
+  const labels = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
+  await expect(labels).toBeVisible();
+  await expect(labels.getByRole('img', 'رمز QR للصنف Mosaic Mirror')).toBeVisible();
+  await expect(labels).toContainText('QR-DA-001');
+});
