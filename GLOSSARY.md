@@ -89,7 +89,18 @@ _Avoid_: Bulk order
 
 **Follow-up stage**
 
-Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a quote)، بانتظار موافقة الزبون على السعر (the quote was sent). The customer sees every follow-up stage as بانتظار الموافقة.
+Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a **Quote**)، بانتظار موافقة الزبون (the **Quote** was sent). It moves by itself with what the admin and the customer do, never by hand. The customer sees every follow-up stage as بانتظار الموافقة.
+_Avoid_: بانتظار موافقة الزبون على السعر (the old, longer name)
+
+**Whose turn**
+
+The question the requests board answers, in three columns: بانتظارنا (new, or the store is talking and pricing), بانتظار الزبون (a **Quote** waits for the customer's answer) and قيد التنفيذ (an **Accepted request** being made, shipped and delivered). The interface calls it «لمن الدور الآن؟».
+_Avoid_: Stage column, pipeline
+
+**Quote**
+
+The price the admin sends the customer in the request's messages before acceptance. The customer agrees to it in the conversation; it becomes the **Agreed price** only when the admin accepts the request. The interface calls the action «أرسل السعر للزبون».
+_Avoid_: **Agreed price** (set only at acceptance), offer
 
 **Agreed price**
 
@@ -116,8 +127,13 @@ _Avoid_: **Cancellation** (an online order's reversal by the online manager)
 
 **Collected amount**
 
-The US dollars the store actually received for an **Accepted request**, which the admin records on delivery (تم التسليم). It starts as the **Agreed price** and may differ from it, and it is not yet a **Treasury movement**. The interface calls it المبلغ المحصّل.
+The US dollars the store actually received for an **Accepted request**, which the admin records on delivery (تم التسليم); its date is the delivery date. It starts as the **Agreed price** and may differ from it, and it is not yet a **Treasury movement**. The interface calls it المبلغ المحصّل, and the log's row قُبض المبلغ.
 _Avoid_: Payment, **Agreed price** (the price settled before acceptance)
+
+**Awaiting collection**
+
+The **Agreed prices** of every **Accepted request** not yet delivered and not cancelled, as of today: one figure that belongs to no week or month. The interface calls it بانتظار القبض.
+_Avoid_: Outstanding balance, receivables
 
 ## Reviews
 
