@@ -106,6 +106,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await transfer.getByRole('button', 'تأكيد إرسال 1 قطعة').tap();
   await expect(main.getByRole('status').filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
   await expect(transfer).toContainText('بالطريق');
+  await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
 
   await main.getByText('عرض أرصدة المواقع').click();
   const warehouseRow = main.getByRole('row').filter({ hasText: 'المستودع المركزي' }).filter({ hasText: 'Mosaic Mirror' });

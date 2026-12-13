@@ -1,5 +1,5 @@
 // Shared list structure from StockTransfersPrototype (#86, 24c50983).
-// The pages supply their own role-specific alerts, notifications and actions.
+// The pages supply their own role-specific alerts and actions.
 import { Children } from 'react';
 import { Plus, Truck } from 'lucide-react';
 import StockLoadState from './StockLoadState.jsx';

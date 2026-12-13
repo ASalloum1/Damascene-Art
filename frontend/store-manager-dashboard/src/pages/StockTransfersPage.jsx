@@ -1,5 +1,5 @@
 // Transfers tab ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983) over the real
-// transfer API. Notifications, movement history, found-stock reports and the balance table stay as working extras.
+// transfer API. Movement history, found-stock reports and the balance table stay as working extras.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Package } from 'lucide-react';
 import { TransferNotice, TransferRoute, TransferSummary, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion } from '../../../shared/StockTransferParts.jsx';
@@ -53,7 +53,6 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   const products = data?.products || [];
   const locations = data?.locations || [];
   const balances = useMemo(() => data?.balances || [], [data?.balances]);
-  const notifications = data?.notifications || [];
   const currentLocation = data?.current_location;
   const transfers = useMemo(() => [...(data?.transfers || [])].sort(transferSort), [data]);
   const { scope, captureJourney, forgetJourney } = useTransferMotion(transfers);
@@ -204,17 +203,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         headingId="transfers-heading" english={english} online={isOnlineManager}
         Button={Button} EmptyState={EmptyState} loaded={Boolean(data)} error={error} onRetry={refresh}
         onCreate={() => openCreate()} canCreate={Boolean(products.length && destinations.length)}
-        beforeTools={(
-          <>
-            {actionError && !createOpen ? <p className={styles.error} role="alert">{actionError}</p> : null}
-            {notifications.length ? (
-              <section className={styles.notifications} aria-label={tx('إشعارات التحويلات', 'Transfer notifications')}>
-                <h3>{tx('إشعارات التحويلات', 'Transfer notifications')}</h3>
-                <ul>{notifications.map((notification, index) => <li key={`${notification.title}:${index}`}><strong>{notification.title}</strong><span>{notification.description}</span></li>)}</ul>
-              </section>
-            ) : null}
-          </>
-        )}
+        beforeTools={actionError && !createOpen ? <p className={styles.error} role="alert">{actionError}</p> : null}
       >
         {transfers.map((transfer) => {
           const isSender = transfer.from.id === currentLocation?.id;

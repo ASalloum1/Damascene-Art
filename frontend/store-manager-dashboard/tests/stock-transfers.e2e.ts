@@ -76,6 +76,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await transfer.getByRole('button', 'تأكيد إرسال 2 قطعة').tap();
   await expect(main.getByRole('status')).toContainText('بقيت محجوزة خارج المتاح');
   await expect(transfer).toContainText('بالطريق');
+  await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
   await expect(trayBalance).toContainText('3 قطعة');
   await expect(trayBalance).toContainText('2 قطعة');
   await expect(trayBalance).toContainText('1 قطعة');

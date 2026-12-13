@@ -1,5 +1,5 @@
 // Stores manager's transfers tab, ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983,
-// "stores" role) over the real transfer API. Notifications, history, found/lost resolution and the balance table stay.
+// "stores" role) over the real transfer API. History, found/lost resolution and the balance table stay.
 import { useEffect, useMemo, useState } from 'react';
 import { TransferNotice, TransferRoute, TransferSummary, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion } from '../../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
@@ -209,12 +209,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         headingId="stock-transfers-heading" english={english} allLocations
         Button={Button} EmptyState={EmptyState} loaded={Boolean(data)} error={loadError} onRetry={refresh}
         onCreate={() => openCreate()} canCreate={Boolean(products.length && locations.length)}
-        beforeTools={(
-          <>
-            {formError && !createOpen ? <p className={styles.alert} role="alert">{formError}</p> : null}
-            {data?.notifications?.length ? <section className={styles.notifications} aria-label={tx('إشعارات التحويلات', 'Transfer notifications')}><h2>{tx('إشعارات التحويلات', 'Transfer notifications')}</h2><ul>{data.notifications.map((notification, index) => <li key={`${notification.title}:${index}`}><strong>{notification.title}</strong><span>{notification.description}</span></li>)}</ul></section> : null}
-          </>
-        )}
+        beforeTools={formError && !createOpen ? <p className={styles.alert} role="alert">{formError}</p> : null}
       >
         {transfers.map((transfer) => {
           const pendingFound = Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity);

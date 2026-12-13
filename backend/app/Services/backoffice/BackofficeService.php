@@ -1044,7 +1044,7 @@ class BackofficeService
 
     public function markAllOnlineManagerNotificationsRead(?User $actor = null): void
     {
-        $this->notificationService->markAllRead('online-manager', null, $actor?->id);
+        $this->visibleNotificationsQuery('online-manager', null, $actor?->id)->update(['is_read' => true]);
     }
 
     /**
@@ -1084,6 +1084,16 @@ class BackofficeService
                     ->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId))
                     ->when($audience === 'store-manager', fn ($q) => $q->where('type', '!=', 'message'));
             });
+
+            // Transfer notices are addressed to the physical location, including the online store.
+            if ($audience === 'online-manager') {
+                $query->orWhere(function ($transfer): void {
+                    $transfer->whereNull('user_id')
+                        ->where('audience', 'store-manager')
+                        ->where('type', 'transfer')
+                        ->whereHas('store', fn ($store) => $store->where('system_key', 'online-store'));
+                });
+            }
 
             if ($userId !== null) {
                 $query->orWhere('user_id', $userId);
