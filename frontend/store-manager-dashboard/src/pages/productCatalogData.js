@@ -11,13 +11,12 @@ export function useCatalogRows(data, { onlineManager, storeName }) {
     const categoryName = product.category?.name ?? product.category ?? '';
     if (!onlineManager) {
       const stock = product.stock ?? 0;
-      return { ...product, stock, labelStock: product.stock, categoryName, locations: [{ key: 'own', name: storeName, nameEn: storeName, quantity: stock }] };
+      return { ...product, stock, categoryName, locations: [{ key: 'own', name: storeName, nameEn: storeName, quantity: stock }] };
     }
     const sources = product.sources ?? [];
     return {
       ...product,
       categoryName,
-      labelStock: product.available_quantity ?? product.own_stock,
       stock: product.available_quantity ?? product.own_stock ?? 0,
       onlineVisible: product.online_visible !== false,
       locations: [

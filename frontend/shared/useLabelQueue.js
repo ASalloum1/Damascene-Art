@@ -2,11 +2,15 @@
 import { useState } from 'react';
 
 const DEFAULT_BATCH_COPIES = 2;
-const UNKNOWN_STOCK_COPIES = 2;
+const FALLBACK_SINGLE_COPIES = 2;
 export const MAX_LABEL_COPIES = 1000;
 
-export function singleLabelCopies(stock) {
-  return Math.max(1, Math.min(MAX_LABEL_COPIES, stock ?? UNKNOWN_STOCK_COPIES));
+// R-IMG uses the current site balance when filtered, otherwise the role's total.
+export function singleLabelCopies(product, location) {
+  const stock = location
+    ? product.locations?.find((site) => String(site.key) === location)?.quantity
+    : product.stock;
+  return Math.max(1, Math.min(MAX_LABEL_COPIES, Number(stock) || FALLBACK_SINGLE_COPIES));
 }
 
 export function useLabelQueue(products) {

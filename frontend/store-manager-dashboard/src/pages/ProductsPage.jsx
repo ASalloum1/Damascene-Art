@@ -79,6 +79,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   useEffect(() => {
     if (navigationOptions.tab === 'transfers' || navigationOptions.tab === 'requests') setTab(navigationOptions.tab);
   }, [navigationOptions.tab]);
+  const [catalogLocation, setCatalogLocation] = useState('');
   const [view, setView] = useState('table');
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -416,6 +417,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
             english={english}
             products={catalogRows}
             view={view}
+            location={catalogLocation}
+            setLocation={setCatalogLocation}
             selectedQrIds={queue.ids}
             onToggleQr={queue.toggle}
             actions={productActions}
@@ -576,7 +579,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           )}
         </ProductEditDialog>
       )}
-      {singleQrProduct ? <QrSingleDialog ui={labelUi} theme={preferences.theme} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
+      {singleQrProduct ? <QrSingleDialog location={catalogLocation} ui={labelUi} theme={preferences.theme} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen ? <QrBatchDialog ui={labelUi} theme={preferences.theme} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
     </div>
   );

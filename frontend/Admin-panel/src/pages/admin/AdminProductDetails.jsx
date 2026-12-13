@@ -22,13 +22,13 @@ const loadGallery = (productId, signal) => listProductImages(productId, { signal
  * @param visibility from `useAdminOnlineVisibility`
  * @param actions `{ label, icon, onClick, disabled? }[]`
  */
-export default function AdminProductDetails({ product, english, visibility, actions, onClose }) {
+export default function AdminProductDetails({ product, location, english, visibility, actions, onClose }) {
   // The viewer falls back to the card's mirrored primary photo until (or unless) the gallery loads.
   const images = useProductGallery(product.id, loadGallery, 'AdminProductDetails.loadGallery');
 
   const [printing, setPrinting] = useState(false);
   if (printing && product.qr_code) {
-    return <QrSingleDialog ui={labelUi} product={product} english={english} onClose={onClose} />;
+    return <QrSingleDialog location={location} ui={labelUi} product={product} english={english} onClose={onClose} />;
   }
 
   return (

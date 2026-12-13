@@ -147,6 +147,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [catalogLocation, setCatalogLocation] = useState('');
   const [view, setView] = useState('table');
   const [detailsId, setDetailsId] = useState(null);
   const [addFor, setAddFor] = useState(undefined);
@@ -240,6 +241,8 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
           products={rows}
           view={view}
           actions={actions}
+          location={catalogLocation}
+          setLocation={setCatalogLocation}
           selectedQrIds={queue.ids}
           onToggleQr={queue.toggle}
           qrClasses={QR_CLASSES}
@@ -253,10 +256,10 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
       ) : null}
 
       {details ? (
-        <AdminProductDetails product={details} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
+        <AdminProductDetails product={details} location={catalogLocation} english={english} visibility={visibility} actions={actions(details).slice(2, 5)} onClose={() => setDetailsId(null)} />
       ) : null}
 
-      {singleQrProduct ? <QrSingleDialog ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
+      {singleQrProduct ? <QrSingleDialog location={catalogLocation} ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen ? <QrBatchDialog ui={labelUi} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
       {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
       {editing ? <EditCardDialog key={editing.id} product={editing} stores={data.stores} categories={data.categories} english={english} onClose={() => setEditId(null)} onSaved={reload} /> : null}

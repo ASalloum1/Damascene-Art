@@ -95,9 +95,9 @@ export function QrSelectionBar(props) {
 }
 
 /** «طباعة ملصقات QR لصنف واحد», from the row menu or the details window. Mounted only while open. */
-export function QrSingleDialog({ product, english, onClose, ui, theme }) {
+export function QrSingleDialog({ product, location, english, onClose, ui, theme }) {
   const { Button, Modal, QrCodePreview } = ui;
-  const [quantity, setQuantity] = useState(() => singleLabelCopies('labelStock' in product ? product.labelStock : product.stock));
+  const [quantity, setQuantity] = useState(() => singleLabelCopies(product, location));
   const [format, setFormat] = useState('a4');
   const { creating, exportLabels } = useLabelExport({ english, format, ui, onClose, logName: 'QrSingleDialog' });
   const items = [{ product, quantity }];
