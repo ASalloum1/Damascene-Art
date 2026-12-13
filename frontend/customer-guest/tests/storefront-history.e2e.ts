@@ -241,24 +241,30 @@ test('checkout replaces /checkout with /confirmation so Back returns to /cart', 
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
 });
 
-test('404 route renders Western digits in Arabic/light and English/dark/mobile without overflow', async ({ app, browser, screen }) => {
+test('404 keeps the storefront shell and offers one way home in Arabic/light and English/dark/mobile', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
 
+  async function checkCard(title: string, description: string, action: string) {
+    await expect(main.getByText('404', { exact: true })).toBeVisible({ timeout: 10_000 });
+    const card = main.getByRole('region', title);
+    expect.soft({
+      header: await screen.getByRole('banner').isVisible(),
+      heading: await card.getByRole('heading', title).isVisible(),
+      description: await card.getByText(description, { exact: true }).isVisible(),
+      buttons: await main.getByRole('button').allTextContents(),
+      footer: await screen.getByRole('contentinfo').isVisible(),
+    }).toEqual({ header: true, heading: true, description: true, buttons: [action], footer: true });
+  }
+
   // Arabic + Light desktop
+  await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/unknown-storefront-route');
   await expect(browser).toHaveURL('/unknown-storefront-route');
-  await expect(main.getByRole('heading', 'لم نعثر على هذا الأثر')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('404', { exact: true })).toBeVisible();
+  await checkCard('الصفحة غير موجودة', 'الرابط الذي طلبته غير معرّف أو لم يعد متاحاً.', 'العودة إلى الرئيسية');
   await expect(browser).toHaveTitle('الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي');
-  await app.screenshot('spec127-404-original-composition');
+  await app.screenshot('storefront-404-arabic-light');
   await browser.setViewport({ width: 390, height: 844 });
-  const sameButtonRow = await browser.evaluate(() => {
-    const buttons = Array.from(document.querySelectorAll('main button'));
-    const home = buttons.find((button) => button.textContent?.includes('العودة إلى الرئيسية'));
-    const shop = buttons.find((button) => button.textContent?.includes('تصفّح المتجر'));
-    return !!home && !!shop && Math.abs(home.getBoundingClientRect().top - shop.getBoundingClientRect().top) < 2;
-  });
-  expect(sameButtonRow).toBe(true);
+  await checkCard('الصفحة غير موجودة', 'الرابط الذي طلبته غير معرّف أو لم يعد متاحاً.', 'العودة إلى الرئيسية');
   await main.getByRole('button', 'العودة إلى الرئيسية').tap();
   await expect(browser).toHaveURL('/');
 
@@ -270,12 +276,11 @@ test('404 route renders Western digits in Arabic/light and English/dark/mobile w
   await main.getByLabel('Appearance').selectOption({ value: 'dark' });
 
   await app.open('/unknown-storefront-route');
-  await expect(main.getByRole('heading', 'Page not found')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('404', { exact: true })).toBeVisible();
+  await checkCard('Page not found', 'The page you requested does not exist or has been moved.', 'Return to Home');
   await expect(browser).toHaveTitle('Page Not Found (404) | Customer Storefront: Damascene Art');
   const headingContrast = await browser.evaluate(() => {
-    const heading = document.querySelector('main h3');
-    const surface = document.querySelector('main [data-auth-theme="dark"]');
+    const heading = document.querySelector('main [data-route-status="404"] h2');
+    const surface = heading?.parentElement;
     if (!heading || !surface) return 0;
     const luminance = (color: string) => {
       const values = (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number)
@@ -286,12 +291,12 @@ test('404 route renders Western digits in Arabic/light and English/dark/mobile w
     const background = luminance(getComputedStyle(surface).backgroundColor);
     return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
   });
-  expect(headingContrast).toBeGreaterThanOrEqual(4.5);
+  expect.soft(headingContrast).toBeGreaterThanOrEqual(4.5);
   await expect.poll(() => browser.evaluate(() => {
-    const heading = document.querySelector('main h3');
+    const heading = document.querySelector('main [data-route-status="404"] h2');
     return heading ? getComputedStyle(heading).opacity : '0';
   })).toBe('1');
-  await app.screenshot('spec127-404-english-dark-mobile');
+  await app.screenshot('storefront-404-english-dark-mobile');
   expect(await browser.evaluate(() => ({
     lang: document.documentElement.lang,
     dir: document.documentElement.dir,
@@ -304,7 +309,7 @@ test('404 route renders Western digits in Arabic/light and English/dark/mobile w
     noOverflow: true,
   });
 
-  await main.getByRole('button', 'Back to home').tap();
+  await main.getByRole('button', 'Return to Home').tap();
   await expect(browser).toHaveURL('/');
   await expect(browser).toHaveTitle('Home | Customer Storefront: Damascene Art');
 });
