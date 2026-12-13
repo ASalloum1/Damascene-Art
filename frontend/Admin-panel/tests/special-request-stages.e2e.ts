@@ -139,11 +139,10 @@ test('a request goes from «بانتظارنا» to the log, one button each, an
   await notice.getByRole('button', 'فتح السجلّ').tap();
   const log = main.getByRole('region', 'السجلّ');
   const rows = log.getByRole('listitem').filter({ hasText: `#${id}` });
-  await expect(rows.filter({ hasText: 'قُبض المبلغ' })).toContainText('440 $', { timeout: 15_000 });
-  await expect(rows.filter({ hasText: 'تم القبول' })).toContainText('450 $');
-  // A row opens the request's conversation, and the request itself.
-  await expect(rows.filter({ hasText: 'قُبض المبلغ' }).getByRole('button', /^الرسائل/)).toBeVisible();
-  await rows.filter({ hasText: 'قُبض المبلغ' }).getByRole('button', new RegExp(`#${id}`)).tap();
+  await expect(rows.filter({ hasText: 'قُبض عند التسليم' })).toContainText('440 $', { timeout: 15_000 });
+  await expect(rows.filter({ hasText: 'قُبل الطلب' })).toContainText('450 $');
+  // A row opens the request.
+  await rows.filter({ hasText: 'قُبض عند التسليم' }).getByRole('button', new RegExp(`#${id}`)).tap();
   await expect(main.getByRole('region', 'حالة الطلب')).toContainText('سُلّم الطلب', { timeout: 15_000 });
   await expect(main.getByRole('region', 'حالة الطلب')).toContainText('440 $');
 });

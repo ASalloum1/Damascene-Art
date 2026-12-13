@@ -133,10 +133,6 @@ export default function SpecialRequestsPage({
   let backLabel = english ? 'Back to the board' : 'العودة إلى اللوحة';
   if (inLog) backLabel = english ? 'Back to the log' : 'العودة إلى السجلّ';
   else if (active && !onBoard(active)) backLabel = english ? 'Back' : 'رجوع';
-  const messages = useCallback((request) => {
-    if (request.support_conversation) savingHandlers?.openConversation?.(request);
-    else savingHandlers?.startConversation?.(request);
-  }, [savingHandlers]);
 
   return (
     <div className={`${scopeClass} ${s.page} page-enter`} data-approved-theme="" dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
@@ -171,7 +167,6 @@ export default function SpecialRequestsPage({
           periodKey={periodKey}
           onPeriod={(key) => showLog(key)}
           onOpen={openRequest}
-          onMessages={messages}
           english={english}
         />
       ) : (

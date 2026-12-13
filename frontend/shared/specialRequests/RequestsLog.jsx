@@ -1,15 +1,13 @@
-// The admin's requests log («السجلّ», spec #245, #263), the L1 design the owner kept in
-// round 4: the period rail (week or month), one summary line for the period, then its rows
-// grouped by day as statement rows (time, what happened, the request, the amount in its own
-// column). A request shows in each period where something happened to it (owner, 12 Dec
-// 2026). Rows that ended without being made are listed apart from the money rows. Each row
-// opens its request, and «الرسائل» opens the request's conversation with the customer.
+// The admin's requests log («السجلّ», spec #245, #263): round 3's L2 design, which the owner
+// brought back in round 5, ported from shared/specialRequestsPrototype/RequestsLog3.jsx on the
+// server's data. The period rail (week or month); the period's two figure groups (money, and
+// requests); then its rows grouped by day as cards. A request shows in each period where
+// something happened to it (owner, 12 Dec 2026). Rows that ended without being made are listed
+// apart from the money rows. Each card opens its request.
 
 import { useEffect, useState } from 'react';
-import {
-  Archive, Ban, CheckCircle2, ChevronLeft, ChevronRight, HandCoins, History, MessagesSquare, Undo2,
-} from 'lucide-react';
-import { ListState, TypeTag } from './RequestParts.jsx';
+import { Archive, Ban, CheckCircle2, HandCoins, History, Undo2 } from 'lucide-react';
+import { ListState, TypeTag, whatLine } from './RequestParts.jsx';
 import { formatMoney, formatNumber, fromApi, statusLabel } from './requestsModel.js';
 import {
   byDay, dayLabel, periodLabel, rowAmount, rowKind, splitRows, switchUnitKey, timeOf,
@@ -18,13 +16,16 @@ import s from './RequestsLog.module.css';
 
 const pick = (english, ar, en) => (english ? en : ar);
 
+// What is still to collect (owner, round 5): every accepted request not yet delivered or
+// cancelled, as of today. The owner may rename it; this is its only copy.
+const PENDING_LABEL = ['بانتظار القبض', 'Awaiting collection'];
+
 const EVENT_META = {
-  // Two words apart at a glance (round-4 test, 13 Dec 2026).
-  collected: { icon: HandCoins, word: ['قُبض المبلغ', 'Payment received'] },
-  accepted: { icon: CheckCircle2, word: ['تم القبول', 'Accepted'] },
-  rejected: { icon: Ban, word: ['رُفض', 'Rejected'] },
-  closed: { icon: Archive, word: ['أُغلق', 'Closed'] },
-  cancelled: { icon: Undo2, word: ['أُلغي', 'Cancelled'] },
+  collected: { icon: HandCoins, long: ['قُبض عند التسليم', 'Received at delivery'] },
+  accepted: { icon: CheckCircle2, long: ['قُبل الطلب', 'Request accepted'] },
+  rejected: { icon: Ban, long: ['رُفض الطلب', 'Request rejected'] },
+  closed: { icon: Archive, long: ['أُغلق الطلب', 'Request closed'] },
+  cancelled: { icon: Undo2, long: ['أُلغي بعد القبول', 'Cancelled after acceptance'] },
 };
 
 const who = (request) => request.organization?.name ?? request.customer.name;
@@ -34,9 +35,8 @@ const who = (request) => request.organization?.name ?? request.customer.name;
  * @param periodKey the period in the URL, or null for the current month
  * @param onPeriod `(key)` shows another period
  * @param onOpen `(id)` opens a request's page
- * @param onMessages `(request)` opens the request's conversation, or starts one
  */
-export default function RequestsLog({ api, periodKey, onPeriod, onOpen, onMessages, english }) {
+export default function RequestsLog({ api, periodKey, onPeriod, onOpen, english }) {
   const [reloadKey, setReloadKey] = useState(0);
   // The last answer and the load it answers: until the current load answers, the page
   // is loading and keeps showing the previous period.
@@ -73,9 +73,8 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, onMessag
     );
   }
 
-  const { period, periods, totals, rows } = data;
+  const { period, periods, totals, pending, rows } = data;
   const { money, endings } = splitRows(rows);
-  const ended = totals.rejected + totals.closed + totals.cancelled;
 
   return (
     <div className={s.wrap} data-loading={state.status === 'loading' ? '' : undefined}>
@@ -124,34 +123,7 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, onMessag
       <section className={s.ledger} aria-label={t('السجلّ', 'Log')}>
         <header className={s.ledgerHead}>
           <h2 className={s.ledgerTitle}>{periodLabel(period, english)}</h2>
-          <p className={s.ledgerIntro}>
-            {t(
-              'يسرد السجلّ كل حدث على الطلبات (القبول، وقبض المبلغ، والانتهاء دون تنفيذ) في الفترة التي حدث فيها، فقد يظهر الطلب نفسه في أكثر من سطر.',
-              'The log lists each event on a request (acceptance, payment received, ending without being made) in the period it happened, so one request can have more than one row.',
-            )}
-          </p>
-          <div className={s.figLine}>
-            <p className={s.figLead}>
-              <span>{t('المقبوض في الفترة', 'Received in the period')}</span>
-              <strong>{formatMoney(totals.collected, english)}</strong>
-            </p>
-            <p className={s.figSentence}>
-              <span data-tone="success">
-                <CheckCircle2 size={15} aria-hidden="true" />
-                {t(
-                  `قُبل ${formatNumber(totals.accepted, false)} بقيمة ${formatMoney(totals.agreed, false)}`,
-                  `${totals.accepted} accepted, worth ${formatMoney(totals.agreed, true)}`,
-                )}
-              </span>
-              <span data-tone="ended">
-                <Ban size={15} aria-hidden="true" />
-                {t(
-                  `انتهى ${formatNumber(ended, false)} دون تنفيذ: مرفوض ${formatNumber(totals.rejected, false)}، مغلق ${formatNumber(totals.closed, false)}، ملغي ${formatNumber(totals.cancelled, false)}`,
-                  `${ended} ended unmade: ${totals.rejected} rejected, ${totals.closed} closed, ${totals.cancelled} cancelled`,
-                )}
-              </span>
-            </p>
-          </div>
+          <FiguresGroups totals={totals} pending={pending} english={english} />
         </header>
 
         {rows.length === 0 ? (
@@ -176,7 +148,7 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, onMessag
               <section className={s.group} aria-labelledby="rq-log-money">
                 <h3 id="rq-log-money" className={s.groupTitle}>{t('القبول والمقبوض', 'Accepted and received')}</h3>
                 {byDay(money).map(([key, dayRows]) => (
-                  <Day key={key} dayKey={key} rows={dayRows} english={english} onOpen={onOpen} onMessages={onMessages} />
+                  <Day key={key} dayKey={key} rows={dayRows} english={english} onOpen={onOpen} />
                 ))}
               </section>
             ) : null}
@@ -187,7 +159,7 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, onMessag
                   <span className={s.groupHint}>{t('مرفوضة، مغلقة، ملغاة', 'Rejected, closed, cancelled')}</span>
                 </h3>
                 {byDay(endings).map(([key, dayRows]) => (
-                  <Day key={key} dayKey={key} rows={dayRows} english={english} onOpen={onOpen} onMessages={onMessages} />
+                  <Day key={key} dayKey={key} rows={dayRows} english={english} onOpen={onOpen} />
                 ))}
               </section>
             ) : null}
@@ -202,15 +174,14 @@ export default function RequestsLog({ api, periodKey, onPeriod, onOpen, onMessag
   );
 }
 
-function Day({ dayKey, rows, english, onOpen, onMessages }) {
+function Day({ dayKey, rows, english, onOpen }) {
   return (
     <div className={s.day}>
       <h4 className={s.dayTitle}>{dayLabel(dayKey, english)}</h4>
       <ul className={s.entries}>
         {rows.map((row) => (
-          <li key={`${row.event}:${row.request.id}:${row.at}`} className={s.entry}>
-            <StatementRow row={row} english={english} onOpen={onOpen} />
-            <MessagesButton request={row.request} english={english} onMessages={onMessages} />
+          <li key={`${row.event}:${row.request.id}:${row.at}`}>
+            <CardRow row={row} english={english} onOpen={onOpen} />
           </li>
         ))}
       </ul>
@@ -245,53 +216,85 @@ function rowDetail(row, english) {
   }
 }
 
-function StatementRow({ row, english, onOpen }) {
+/** The amount a row shows: received (counts in the total), agreed (does not), or none. */
+function RowAmount({ row, english }) {
+  const kind = rowKind(row);
+  const amount = rowAmount(row);
+  if (amount === null) {
+    return <span className={s.amount} data-kind="none"><span>{pick(english, 'لا مبلغ', 'No amount')}</span></span>;
+  }
+  return (
+    <span className={s.amount} data-kind={kind}>
+      <strong>{formatMoney(amount, english)}</strong>
+      <span>{kind === 'collected' ? pick(english, 'مقبوض', 'received') : pick(english, 'متفق عليه', 'agreed')}</span>
+    </span>
+  );
+}
+
+/** A card row: icon tile, the request, what was asked, what happened, and the amount block. */
+function CardRow({ row, english, onOpen }) {
   const kind = rowKind(row);
   const meta = EVENT_META[kind];
   const Icon = meta.icon;
-  const Chevron = english ? ChevronRight : ChevronLeft;
-  const amount = rowAmount(row);
   return (
-    <button type="button" className={s.statement} data-kind={kind} onClick={() => onOpen(row.request.id)}>
-      <span className={s.stTime}>{timeOf(row.at, english)}</span>
-      <span className={s.stEvent}><Icon size={15} aria-hidden="true" />{pick(english, ...meta.word)}</span>
-      <span className={s.stRequest}>
-        <span className={s.stWho}>
+    <button type="button" className={s.cardRow} data-kind={kind} onClick={() => onOpen(row.request.id)}>
+      <span className={s.cardIcon} aria-hidden="true"><Icon size={18} /></span>
+      <span className={s.cardMain}>
+        <span className={s.cardTop}>
           <TypeTag type={row.request.type} english={english} compact />
           <span className={s.ref}>#{row.request.id}</span>
-          <strong><bdi>{who(row.request)}</bdi></strong>
+          <strong className={s.cardWho}><bdi>{who(row.request)}</bdi></strong>
+          <span className={s.cardTime}>{timeOf(row.at, english)}</span>
         </span>
-        <span className={s.stDetail}><bdi>{rowDetail(row, english)}</bdi></span>
+        <span className={s.cardWhat}>{whatLine(row.request, english)}</span>
+        <span className={s.cardNote}>
+          <strong>{pick(english, ...meta.long)}</strong>
+          {' · '}
+          <bdi>{rowDetail(row, english)}</bdi>
+        </span>
       </span>
-      {amount === null ? (
-        <span className={s.amount} data-kind="none"><span>{pick(english, 'لا مبلغ', 'No amount')}</span></span>
-      ) : (
-        <span className={s.amount} data-kind={kind}>
-          <strong>{formatMoney(amount, english)}</strong>
-          <span>{kind === 'collected' ? pick(english, 'مقبوض', 'received') : pick(english, 'متفق عليه', 'agreed')}</span>
-        </span>
-      )}
-      <Chevron size={16} className={s.chevron} aria-hidden="true" />
+      <RowAmount row={row} english={english} />
     </button>
   );
 }
 
-/** «الرسائل»: the request's conversation with the customer, or a new one. */
-function MessagesButton({ request, english, onMessages }) {
-  const unread = request.support_conversation?.unread ?? 0;
+/** The period's figures: money on one side, requests on the other. */
+function FiguresGroups({ totals, pending, english }) {
+  const t = (ar, en) => pick(english, ar, en);
+  const counts = [
+    ['accepted', t('مقبولة', 'Accepted'), totals.accepted],
+    ['rejected', t('مرفوضة', 'Rejected'), totals.rejected],
+    ['closed', t('مغلقة', 'Closed'), totals.closed],
+    ['cancelled', t('ملغاة', 'Cancelled'), totals.cancelled],
+  ];
   return (
-    <button
-      type="button"
-      className={s.messagesBtn}
-      disabled={!onMessages}
-      onClick={() => onMessages?.(request)}
-      title={request.support_conversation
-        ? pick(english, `محادثة ${request.support_conversation.id} مع الزبون`, `Conversation ${request.support_conversation.id} with the customer`)
-        : pick(english, 'لا محادثة بعد: تبدأ واحدة', 'No conversation yet: starts one')}
-    >
-      <MessagesSquare size={15} aria-hidden="true" />
-      {pick(english, 'الرسائل', 'Messages')}
-      {unread ? <span className={s.unread}>{formatNumber(unread, english)}</span> : null}
-    </button>
+    <div className={s.figGroups}>
+      <dl className={s.figMoney}>
+        <div data-lead="">
+          <dt>{t('المقبوض في الفترة', 'Received in the period')}</dt>
+          <dd>{formatMoney(totals.collected, english)}</dd>
+          <span className={s.figNote}>
+            {t(`الطلبات المسلَّمة: ${formatNumber(totals.collected_count, false)}`, `Requests delivered: ${totals.collected_count}`)}
+          </span>
+        </div>
+        {/* As of today and from every month, so the same on every period (owner, round 5). */}
+        <div>
+          <dt>{pick(english, ...PENDING_LABEL)}</dt>
+          <dd>{formatMoney(pending.amount, english)}</dd>
+          <span className={s.figNote}>{t('يُقبض عند التسليم', 'Collected on delivery')}</span>
+        </div>
+      </dl>
+      <dl className={s.figCounts} data-figures="counts">
+        {counts.map(([kind, label, value]) => {
+          const Icon = EVENT_META[kind].icon;
+          return (
+            <div key={kind} data-kind={kind}>
+              <dt><Icon size={15} aria-hidden="true" />{label}</dt>
+              <dd>{formatNumber(value, english)}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </div>
   );
 }

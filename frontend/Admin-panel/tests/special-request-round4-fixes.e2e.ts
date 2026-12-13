@@ -6,7 +6,7 @@ import { staffXsrfToken } from './support/staffSignIn';
 // #245, prototype round 4, after a «new employee» walked the board in a browser (13 Dec 2026):
 // the route ticks «شحن» once shipped, a press on the button that appears after a stage change
 // waits a moment (a double click cannot skip a stage), each status has one name, the buttons
-// and notices say what happens, and the log says it lists events. Each test sends its own
+// and notices say what happens, and the log's rows read apart. Each test sends its own
 // request through the customer API, so the rows other suites read stay as they are.
 
 const CUSTOMER_PASSWORD = process.env.E2E_USER_CUSTOMER_PASSWORD || 'password123';
@@ -196,13 +196,12 @@ test('one name per status, the conversation button without its number, and butto
   await expect(toast).not.toContainText('إلى السجلّ');
   await expect(band).not.toContainText('الطلب الآن في السجلّ');
 
-  // The log says what it lists, and its two rows for this request read apart at a glance.
+  // The log's two rows for this request read apart at a glance.
   await band.getByRole('button', 'فتح السجلّ').tap();
   const log = main.getByRole('region', 'السجلّ');
-  await expect(log).toContainText('يسرد السجلّ كل حدث', { timeout: 15_000 });
   const rows = log.getByRole('listitem').filter({ hasText: `#${id}` });
-  await expect(rows.filter({ hasText: 'تم القبول' })).toContainText('320 $');
-  await expect(rows.filter({ hasText: 'قُبض المبلغ' })).toContainText('320 $');
+  await expect(rows.filter({ hasText: 'قُبل الطلب' })).toContainText('320 $', { timeout: 15_000 });
+  await expect(rows.filter({ hasText: 'قُبض عند التسليم' })).toContainText('320 $');
   // The API carries the agreed price on the acceptance row too.
   const amounts = await browser.evaluate(async (requestId: number) => {
     const response = await fetch('/api/admin/special-requests/log', { headers: { Accept: 'application/json' } });
@@ -411,4 +410,84 @@ test('the board has no route line', { session: 'admin' }, async ({ app, browser,
   await expect(main.getByRole('region', 'بانتظارنا')).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('list', 'طريق الطلب')).toHaveCount(0);
   await expect(main).not.toContainText('جديد › نتواصل');
+});
+
+// Round 5 (owner, 13 Dec 2026): the log is round 3's L2 again (two figure groups, card rows),
+// on the server's figures. Its second money box is what is still to collect: every accepted
+// request not yet delivered or cancelled, as of today, the same on every period.
+
+/** The log header's figures: each box's label, value and the note under it. */
+async function logFigures(browser) {
+  return browser.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('section[aria-label="السجلّ"] header dl > div'))
+    .map((box) => [box.querySelector('dt').textContent.trim(), {
+      value: box.querySelector('dd').textContent.trim(),
+      note: box.querySelector('dd + *')?.textContent.trim() ?? null,
+    }])));
+}
+
+async function logApi(browser, period?: string) {
+  return browser.evaluate(async (key: string | null) => {
+    const query = key ? `?period=${encodeURIComponent(key)}` : '';
+    return (await (await fetch(`/api/admin/special-requests/log${query}`, { headers: { Accept: 'application/json' } })).json()).data;
+  }, period ?? null);
+}
+
+const money = (value: number) => `${Number(value).toLocaleString('en-US')} $`;
+
+test('the log shows what the period collected, what is still to collect as of today, and the period\'s counts', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  const main = screen.getByRole('main');
+  const delivered = await sendCustomOrder(app.baseUrl, uniqueText('A walnut jewellery box'));
+  const waiting = await sendCustomOrder(app.baseUrl, uniqueText('A brass coffee grinder'));
+  await openIn('ar', { app, browser });
+  await moveOnServer(browser, delivered, 'accept', { price: 300 });
+  await moveOnServer(browser, delivered, 'advance', { status: 'shipped' });
+  await moveOnServer(browser, delivered, 'advance', { status: 'completed', amount: 280 });
+  await moveOnServer(browser, waiting, 'accept', { price: 500 });
+  const api = await logApi(browser);
+  expect(api.pending.count).toBeGreaterThanOrEqual(1);
+  expect(api.totals.collected_count).toBeGreaterThanOrEqual(1);
+
+  await app.open('/special-requests?view=log');
+  const log = main.getByRole('region', 'السجلّ');
+  await expect(log.getByRole('term').filter({ hasText: 'بانتظار القبض' })).toBeVisible({ timeout: 15_000 });
+  expect(await logFigures(browser)).toEqual({
+    'المقبوض في الفترة': { value: money(api.totals.collected), note: `الطلبات المسلَّمة: ${api.totals.collected_count}` },
+    'بانتظار القبض': { value: money(api.pending.amount), note: 'يُقبض عند التسليم' },
+    'مقبولة': { value: String(api.totals.accepted), note: null },
+    'مرفوضة': { value: String(api.totals.rejected), note: null },
+    'مغلقة': { value: String(api.totals.closed), note: null },
+    'ملغاة': { value: String(api.totals.cancelled), note: null },
+  });
+  // The earlier wordings are gone.
+  for (const gone of ['المتفق عليه لما قُبل', 'قبضنا', 'قبلنا', 'لم يُقبض بعد', 'بقيمة', 'يسرد السجلّ']) {
+    await expect(log).not.toContainText(gone);
+  }
+  // The footer is the period's collected figure.
+  const footer = await browser.evaluate(() => Array.from(document.querySelectorAll('section[aria-label="السجلّ"] p'))
+    .map((p) => p.textContent.trim()).find((text) => text.startsWith('مجموع المقبوض في الفترة')) ?? null);
+  expect(footer).toBe(`مجموع المقبوض في الفترة${money(api.totals.collected)}`);
+
+  // Card rows: what happened, in L2's words, with the amount; a card opens its request.
+  const rows = log.getByRole('listitem');
+  await expect(rows.filter({ hasText: `#${delivered}` }).filter({ hasText: 'قُبض عند التسليم' })).toContainText('280 $');
+  await expect(rows.filter({ hasText: `#${delivered}` }).filter({ hasText: 'قُبل الطلب' })).toContainText('300 $');
+  await expect(rows.filter({ hasText: `#${waiting}` }).filter({ hasText: 'قُبل الطلب' })).toContainText('500 $');
+  await expect(rows.filter({ hasText: `#${waiting}` }).filter({ hasText: 'قُبل الطلب' })).toContainText('A brass coffee grinder');
+  await rows.filter({ hasText: `#${waiting}` }).getByRole('button', new RegExp(`#${waiting}`)).tap();
+  await expect(main.getByRole('button', 'العودة إلى السجلّ')).toBeVisible({ timeout: 15_000 });
+
+  // Another period has its own collected figure and the same figure still to collect.
+  const previous = await logApi(browser, api.period.previous);
+  await app.open(`/special-requests?view=log&period=${api.period.previous}`);
+  await expect.poll(async () => (await logFigures(browser))['المقبوض في الفترة']?.value, { timeout: 15_000 }).toBe(money(previous.totals.collected));
+  expect((await logFigures(browser))['بانتظار القبض']).toEqual({ value: money(api.pending.amount), note: 'يُقبض عند التسليم' });
+  // And so has the current week.
+  await app.open('/special-requests?view=log');
+  await expect(log.getByRole('term').filter({ hasText: 'بانتظار القبض' })).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('radio', 'أسبوع').tap();
+  const week = await logApi(browser, (await browser.evaluate(() => new URL(location.href).searchParams.get('period'))) ?? undefined);
+  expect(week.period.unit).toBe('week');
+  await expect.poll(async () => (await logFigures(browser))['المقبوض في الفترة']?.value, { timeout: 15_000 }).toBe(money(week.totals.collected));
+  expect((await logFigures(browser))['بانتظار القبض']).toEqual({ value: money(api.pending.amount), note: 'يُقبض عند التسليم' });
 });
