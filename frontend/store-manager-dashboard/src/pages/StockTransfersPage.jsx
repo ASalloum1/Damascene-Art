@@ -332,7 +332,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
         </div>
         {isLoading ? <p className={styles.state} role="status">{tx('جارٍ تحميل الأرصدة...', 'Loading balances...')}</p> : balances.length ? (
           <div className={styles.balanceTableWrap}>
-            <table className={styles.balanceTable}>
+            <table className={styles.balanceTable} data-role={user?.role}>
               <thead><tr><th scope="col">{tx('المنتج', 'Product')}</th><th scope="col">{tx('الرصيد الفعلي', 'On hand')}</th><th scope="col">{tx('محجوز', 'Reserved')}</th><th scope="col">{tx('متاح', 'Available')}</th></tr></thead>
               <tbody>{balances.map((balance) => (
                 <tr key={`${balance.store_id}:${balance.product_id}`}>

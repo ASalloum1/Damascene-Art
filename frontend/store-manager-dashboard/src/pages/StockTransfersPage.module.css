@@ -102,6 +102,21 @@
   color: var(--color-navy);
 }
 
+.balanceTable[data-role='store-manager'] {
+  table-layout: fixed;
+  min-inline-size: 26rem;
+}
+
+.balanceTable[data-role='store-manager'] thead th:first-child {
+  width: 40%;
+}
+
+.balanceTable[data-role='store-manager'] :is(th, td) {
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .listHeading {
   align-items: end;
 }

@@ -18,6 +18,14 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   const workspace = main.getByRole('region', 'الأرصدة حسب الصلاحية');
   const trayBalance = workspace.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(trayBalance).toContainText('3 قطعة');
+  const layout = await browser.evaluate(() => {
+    const table = document.querySelector<HTMLTableElement>('section[aria-label="الأرصدة حسب الصلاحية"] table')!;
+    return {
+      columns: getComputedStyle(table).tableLayout,
+      centered: [...table.querySelectorAll('th, td')].every((cell) => getComputedStyle(cell).textAlign === 'center'),
+    };
+  });
+  expect(layout).toEqual({ columns: 'fixed', centered: true });
   await app.screenshot('stock-transfers-branch-desktop');
 
   await main.getByRole('button', 'نقل بضاعة').tap();
