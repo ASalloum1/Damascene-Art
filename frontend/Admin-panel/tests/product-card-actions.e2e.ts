@@ -162,7 +162,7 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
     return data.products.find((item: any) => item.id === id)?.name ?? null;
   }, ids);
   expect(product).not.toBeNull();
-  const editWindow = screen.getByRole('dialog', `تعديل البطاقة: ${product}`);
+  const editWindow = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
 
   for (let round = 1; round <= 2; round += 1) {
     const details = await openInventoryDetails(screen, product!);

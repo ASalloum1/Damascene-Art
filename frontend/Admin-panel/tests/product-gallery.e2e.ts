@@ -8,7 +8,7 @@ import { directAdd, openEditWindow } from './support/productWindows';
 import { signInStaff, staffXsrfToken } from './support/staffSignIn';
 
 // Spec #131: the approved #98 gallery (design A, `prototype/product-multi-images` @ e13c4f18) in the Admin
-// direct-add window and the «تعديل البطاقة» window. Staff order is kept as arranged and the primary is
+// direct-add window and the «تعديل المنتج وصوره» window. Staff order is kept as arranged and the primary is
 // independent of position; deleting the primary promotes the first remaining photo; the upload card is last.
 const FIXTURE = 'tests/fixtures/gallery-landscape.png';
 const SCENE_PAGE_FIXTURE = 'tests/fixtures/product-request.png';
@@ -177,12 +177,12 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   expect(created.mirror).toBe(created.images[2].image_url);
   const [first, second, third] = created.images.map((image) => image.id);
 
-  // The «تعديل البطاقة» window edits the saved gallery at once.
+  // The «تعديل المنتج وصوره» window edits the saved gallery at once.
   const row = () => main.getByRole('row').filter({ hasText: productName });
   await expect(row()).toBeVisible({ timeout: 10_000 });
   await row().getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'تعديل البطاقة').tap();
-  const edit = screen.getByRole('dialog', `تعديل البطاقة: ${productName}`);
+  await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${productName}`);
   const gallery = edit.getByRole('region', 'إدارة صور المنتج');
   await expect(gallery.getByRole('article')).toHaveCount(3, { timeout: 10_000 });
   await expect(gallery).toHaveAttribute('lang', 'ar');
@@ -361,9 +361,9 @@ test('the gallery windows work in English dark at 390×844', { session: 'admin' 
   expect(await uploadCardIsLast(browser, 'Product Photos')).toBe(true);
   await draft.getByRole('article', 'Product photo 2').getByRole('button', 'Set as Primary').tap();
   await expect(draft.getByRole('article', 'Product photo 2')).toContainText('Primary Photo');
-  await intake.getByLabel('Product name').fill(productName);
+  await intake.getByLabel('Product Name').fill(productName);
   await intake.getByLabel('Approved price').fill('90');
-  await intake.getByLabel('Material and specifications').fill('Damascene brass');
+  await intake.getByLabel('Material & Specifications').fill('Damascene brass');
   await intake.getByLabel('Quantity').fill('2');
   expect(await noHorizontalScroll(browser)).toBe(true);
   await settleOn(browser, 'Product Photos');
@@ -385,8 +385,8 @@ test('the gallery windows work in English dark at 390×844', { session: 'admin' 
   const row = () => main.getByRole('row').filter({ hasText: productName });
   await expect(row()).toBeVisible({ timeout: 10_000 });
   await row().getByRole('button', 'Options').tap();
-  await screen.getByRole('menuitem', 'Edit Card').tap();
-  const edit = screen.getByRole('dialog', `Edit Card: ${productName}`);
+  await screen.getByRole('menuitem', 'Edit Product & Photos').tap();
+  const edit = screen.getByRole('dialog', `Edit Product & Photos: ${productName}`);
   const gallery = edit.getByRole('region', 'Manage Product Photos');
   await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
   await settleOn(browser, 'Manage Product Photos');
@@ -476,7 +476,7 @@ test('#243 a scene photo deleted from the gallery stops showing as added and can
   const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE]);
   const gallery = await openEditWindow({ screen, main }, productName);
   await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
-  const scene = screen.getByRole('dialog', `تعديل البطاقة: ${productName}`).getByRole('region', 'مشهد تسويقي');
+  const scene = screen.getByRole('dialog', `تعديل المنتج وصوره: ${productName}`).getByRole('region', 'مشهد تسويقي');
 
   await scene.getByRole('button', 'توليد المشهد').tap();
   await expect(scene.getByRole('img', 'معاينة المشهد التسويقي المقترح')).toBeVisible({ timeout: 15_000 });
@@ -706,7 +706,7 @@ test('the direct-add gallery rejects a wrong format and an oversized photo, and 
   await intake.getByLabel('الكمية').fill('1');
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
-  await expect(screen.getByText('أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل البطاقة».')).toBeVisible();
+  await expect(screen.getByText('أُضيف الصنف، لكن تعذّر نشر المشهد التسويقي بعد. أضفه مجدداً من «تعديل المنتج وصوره».')).toBeVisible();
   await expect(screen.getByText('أُضيفت الكمية إلى الموقع المختار')).toHaveCount(0);
 });
 

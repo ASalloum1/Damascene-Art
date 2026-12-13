@@ -24,11 +24,11 @@ export async function directAdd({ browser, screen, main }, productName: string, 
   return (await response.json()).data.request.resolved_product.id as number;
 }
 
-/** Opens the «تعديل البطاقة» window of `productName` and returns its gallery region. */
+/** Opens the «تعديل المنتج وصوره» window of `productName` and returns its gallery region. */
 export async function openEditWindow({ screen, main }, productName: string) {
   const row = main.getByRole('row').filter({ hasText: productName });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'تعديل البطاقة').tap();
-  return screen.getByRole('dialog', `تعديل البطاقة: ${productName}`).getByRole('region', 'إدارة صور المنتج');
+  await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  return screen.getByRole('dialog', `تعديل المنتج وصوره: ${productName}`).getByRole('region', 'إدارة صور المنتج');
 }
