@@ -75,8 +75,6 @@ test('the branch\'s English label windows mirror the reference layout and the da
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(single.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
   await single.getByRole('button', 'A4').tap();
-  const sheet = await browser.waitForDownload(() => single.getByRole('button', 'Download PDF').tap());
-  expect(labelCutLine(sheet.absolutePath)).toEqual({ dashed: 4, light: true, navy: false });
   // LTR: the label count leads the toolbar and the format pills close it; Print and Download end the footer.
   expect(await browser.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
@@ -89,13 +87,18 @@ test('the branch\'s English label windows mirror the reference layout and the da
       && print.getBoundingClientRect().left < download.getBoundingClientRect().left ? 'reference' : 'mirrored';
   })).toBe('reference');
   expect(await headerLayout(browser)).toBe('reference');
-  await single.getByRole('button', 'Close').tap();
+  // Q62 inspects one sticker's four dashed edges, independently of stock.
+  const copies = Number(await single.getByRole('group', 'Label quantity').textContent());
+  for (let i = 1; i < copies; i += 1) await single.getByRole('button', 'Decrease label count').tap();
+  const sheet = await browser.waitForDownload(() => single.getByRole('button', 'Download PDF').tap());
+  expect(labelCutLine(sheet.absolutePath)).toEqual({ dashed: 4, light: true, navy: false });
+  await expect(single).toHaveCount(0);
 
   await main.getByRole('button', 'Select QR label for Mosaic Mirror').tap();
   await findProduct(main, 'Wooden Box', true);
   await main.getByRole('button', 'Select QR label for Wooden Box').tap();
   await main.getByRole('region', 'QR label selection').getByRole('button', 'Review & Print (2)').tap();
-  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (2)');
+  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4)');
   await expect(batch.getByRole('listitem')).toHaveCount(2);
   // LTR: each row reads QR code, name and price, then the label count; the footer reads format, then actions.
   expect(await browser.evaluate(() => {
@@ -164,4 +167,58 @@ test('a failed catalog request does not report an empty catalog', { session: 'st
   await expect(main.getByRole('alert').filter({ hasText: 'Could not load products' })).toBeVisible();
   await expect(main.getByRole('table')).toHaveCount(0);
   await expect(main.getByText(/No product cards yet|No data/)).toHaveCount(0);
+});
+
+test('single QR labels use two copies without positive stock and stop at 1000', { session: 'store-manager' }, async ({ app, screen, browser }) => {
+  let stock: number | null = null;
+  await browser.route('**/api/store-manager/products', async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    const product = json.data.products.find((item) => item.name === 'Mosaic Mirror');
+    product.stock = stock;
+    product.own_stock = stock;
+    await route.fulfill({ status: response.status, json });
+  });
+  const main = await openCatalog({ app, browser, screen }, 'ar', 'light');
+  const results = [];
+  for (const balance of [null, 0, 1234]) {
+    stock = balance;
+    if (balance !== null) await browser.reload();
+    await findProduct(main, 'Mosaic Mirror');
+    const row = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
+    await row.getByRole('button', 'خيارات').tap();
+    await row.getByRole('menuitem', 'طباعة ملصقات QR').tap();
+    const dialog = screen.getByRole('dialog');
+    const quantity = dialog.getByRole('group', 'عدد الملصقات');
+    results.push(Number(await quantity.textContent()));
+    if (balance === 1234) await expect(quantity.getByRole('button', 'زيادة عدد الملصقات')).toBeDisabled();
+    await dialog.getByRole('button', 'إغلاق').tap();
+  }
+  expect(results).toEqual([2, 2, 1000]);
+});
+
+test('a new branch product sends the QR toggle in the multipart request', { session: 'store-manager' }, async ({ app, screen, browser }) => {
+  const main = await openCatalog({ app, browser, screen }, 'ar', 'light');
+  const flags = [];
+  // Keep the draft open to submit both states with identical fields and photos.
+  await browser.route('**/api/store-manager/product-requests', async (route) => {
+    if (route.request.method !== 'POST') return route.continue();
+    flags.push(/name="qr_enabled"\r?\n\r?\n([01])/.exec(route.request.postData ?? '')?.[1]);
+    await route.fulfill({ status: 422, json: { message: 'Keep the draft open.' } });
+  });
+  await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
+  const dialog = screen.getByRole('dialog');
+  await dialog.getByLabel('اسم الصنف').fill('QA Tray');
+  await dialog.getByLabel('المادة والمواصفات').fill('Brass');
+  await dialog.getByLabel('السعر المقترح').fill('120');
+  await dialog.getByLabel('الكمية الواردة').fill('2');
+  await dialog.getByLabel('اختيار صور المعرض').setInputFiles('tests/fixtures/product-request.png');
+  await expect(dialog.getByRole('article')).toHaveCount(1);
+  const submit = dialog.getByRole('button', 'إرسال طلب الإضافة');
+  await submit.tap();
+  await expect.poll(() => flags.length).toBe(1);
+  await dialog.getByRole('button', 'مفعّل').tap();
+  await submit.tap();
+  await expect.poll(() => flags.length).toBe(2);
+  expect(flags).toEqual(['1', '0']);
 });

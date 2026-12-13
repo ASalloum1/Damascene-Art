@@ -64,15 +64,15 @@ test('an admin prints one product\'s QR labels from the row menu and from the de
   await expect(single).toContainText('QR-DA-001');
   await expect(single).toContainText('رمز QR واحد مشترك لكل وحدات هذا الصنف');
   const quantity = single.getByRole('group', 'عدد الملصقات');
-  await expect(quantity.getByText('1', { exact: true })).toBeVisible();
+  const stock = Number.parseInt(await row.getByRole('cell', /قطعة$/).textContent(), 10);
+  await expect(quantity).toHaveText(String(stock));
   await quantity.getByRole('button', 'زيادة عدد الملصقات').tap();
-  await expect(quantity.getByText('2', { exact: true })).toBeVisible();
+  await expect(quantity).toHaveText(String(stock + 1));
   await expect(single.getByRole('button', 'A4')).toHaveAttribute('aria-pressed', 'true');
   await single.getByRole('button', 'حراري').tap();
   await expect(single.getByRole('button', 'حراري')).toHaveAttribute('aria-pressed', 'true');
   const thermal = await browser.waitForDownload(() => single.getByRole('button', 'تنزيل PDF للمطبعة').tap());
   expect(thermal.suggestedFilename).toBe('damascene-art-qr-labels-thermal.pdf');
-  await single.getByRole('button', 'إغلاق').tap();
   await expect(single).toHaveCount(0);
 
   // The details window keeps the reference's action row: QR labels, add batch, edit and transfer.
@@ -105,8 +105,6 @@ test('the English label windows mirror the reference layout and the dark catalog
   const single = screen.getByRole('dialog', 'Print Single-Product QR Labels');
   await expect(single.getByRole('img', 'QR code for Mosaic Mirror')).toBeVisible();
   await single.getByRole('button', 'A4').tap();
-  const sheet = await browser.waitForDownload(() => single.getByRole('button', 'Download PDF').tap());
-  expect(labelCutLine(sheet.absolutePath)).toEqual({ dashed: 4, light: true, navy: false });
   // LTR: the label count leads the toolbar and the format pills close it; Print and Download end the footer.
   expect(await browser.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
@@ -120,13 +118,18 @@ test('the English label windows mirror the reference layout and the dark catalog
   })).toBe('reference');
   // Dark (#86 §5): the QR code chip keeps light gold text on the dark window, as in the reference.
   expect(isDarkChip(await codeChipColour(browser))).toBe(false);
-  await single.getByRole('button', 'Close').tap();
+  // Q62 inspects one sticker's four dashed edges, independently of stock.
+  const copies = Number(await single.getByRole('group', 'Label quantity').textContent());
+  for (let i = 1; i < copies; i += 1) await single.getByRole('button', 'Decrease label count').tap();
+  const sheet = await browser.waitForDownload(() => single.getByRole('button', 'Download PDF').tap());
+  expect(labelCutLine(sheet.absolutePath)).toEqual({ dashed: 4, light: true, navy: false });
+  await expect(single).toHaveCount(0);
 
   await main.getByLabel('Search name or QR...').fill('');
   await main.getByRole('button', 'Select QR label for Mosaic Mirror').tap();
   await main.getByRole('button', 'Select QR label for Wooden Box').tap();
   await main.getByRole('region', 'QR label selection').getByRole('button', 'Review & Print (2)').tap();
-  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (2)');
+  const batch = screen.getByRole('dialog', 'Print Batch QR Labels (4)');
   await expect(batch.getByRole('listitem')).toHaveCount(2);
   // LTR: each row reads QR code, name and price, then the label count; the footer reads format, then actions.
   expect(await browser.evaluate(() => {
