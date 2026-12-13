@@ -17,6 +17,8 @@ import styles from '../../../shared/inventoryTable.module.css';
 import ProductDetailsHost from './ProductDetailsHost.jsx';
 import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
 import InventoryTable, { ProductImage } from '../../../shared/InventoryTable.jsx';
+import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPicker.jsx';
+import useProductPicker from '../../../shared/useProductPicker.js';
 import { productCode } from '../../../shared/productCode.mjs';
 
 const balanceFor = (product) => Number(product.own_stock ?? product.stock ?? 0);
@@ -38,6 +40,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
   const [selectedIds, setSelectedIds] = useState(() => new Set(initialProductId ? [initialProductId] : []));
   const [quantities, setQuantities] = useState({});
   const [modalOpen, setModalOpen] = useState(() => Boolean(initialProductId));
+  const { picking, trigger, openPicker, closePicker } = useProductPicker();
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
   const [sent, setSent] = useState(null);
@@ -143,6 +146,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
 
   function closeModal() {
     if (submitting) return;
+    closePicker();
     setModalOpen(false);
     setActionError('');
   }
@@ -230,13 +234,15 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
       <Modal
         isOpen={modalOpen && selectedProducts.length > 0}
         onClose={closeModal}
-        title={`${label.dialog} (${toLatinNum(selectedProducts.length)})`}
+        title={picking ? (english ? 'Choose Product' : 'اختيار المنتج') : `${label.dialog} (${toLatinNum(selectedProducts.length)})`}
         size="lg"
         variant="approved-restock"
         dir={english ? 'ltr' : 'rtl'}
         closeLabel={label.close}
         closeOnBackdrop={!submitting}
-        footer={(
+        footer={picking ? (
+          <PickerFooter Button={Button} english={english} onBack={closePicker} />
+        ) : (
           <div className={styles.modalFooter}>
             <span className={styles.modalFooterHint}>{label.footerHint}</span>
             <div className={styles.modalFooterActions}>
@@ -246,51 +252,64 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
           </div>
         )}
       >
-        <form id="restock-form" noValidate className={styles.modalForm} onSubmit={submitRequest}>
-          {formError ? (
-            <p id="restock-quantity-error" className={styles.qtyError} role="alert">
-              <AlertTriangle size={15} aria-hidden="true" />
-              <span>{formError}</span>
-            </p>
-          ) : null}
-          {selectedProducts.map((product) => {
-            const balance = balanceFor(product);
-            const invalid = isInvalidQuantity(quantities[product.id]);
-            return (
-              <article className={styles.modalItemRow} key={product.id}>
-                <div className={styles.productCell}>
-                  <ProductImage product={product} imageFor={resolveImageUrl} />
-                  <div>
-                    <strong><bdi>{product.name}</bdi></strong>
-                    <div className={styles.modalProductMeta}>
-                      <small dir="ltr">{productCode(product.id)}</small>
-                      <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={stockVariant(balance)} />
+        {picking ? (
+          <StaffCatalogPicker
+            products={products} excludedIds={selectedIds} imageFor={resolveImageUrl} english={english}
+            onPick={(product) => { refill(product.id); closePicker(); }}
+          />
+        ) : (
+          <form id="restock-form" noValidate className={styles.modalForm} onSubmit={submitRequest}>
+            <Button
+              ref={trigger} type="button" className={styles.addProduct} variant="outline" icon={Plus}
+              onClick={openPicker} disabled={submitting}
+            >
+              {english ? 'Add Product' : 'إضافة منتج'}
+            </Button>
+            {formError ? (
+              <p id="restock-quantity-error" className={styles.qtyError} role="alert">
+                <AlertTriangle size={15} aria-hidden="true" />
+                <span>{formError}</span>
+              </p>
+            ) : null}
+            {selectedProducts.map((product) => {
+              const balance = balanceFor(product);
+              const invalid = isInvalidQuantity(quantities[product.id]);
+              return (
+                <article className={styles.modalItemRow} key={product.id}>
+                  <div className={styles.productCell}>
+                    <ProductImage product={product} imageFor={resolveImageUrl} />
+                    <div>
+                      <strong><bdi>{product.name}</bdi></strong>
+                      <div className={styles.modalProductMeta}>
+                        <small dir="ltr">{productCode(product.id)}</small>
+                        <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={stockVariant(balance)} />
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className={styles.modalItemControls}>
-                  <label className={styles.modalQtyLabel}>
-                    {label.qty}
-                    <input
-                      aria-label={`${label.qtyFor} ${product.name}`}
-                      type="number"
-                      min="1"
-                      step="1"
-                      inputMode="numeric"
-                      placeholder={label.placeholderQty}
-                      value={quantities[product.id] ?? ''}
-                      aria-invalid={invalid}
-                      aria-describedby={invalid ? 'restock-quantity-error' : undefined}
-                      className={styles.modalQtyInput}
-                      onChange={(event) => updateQuantity(product.id, event.target.value)}
-                    />
-                  </label>
-                  <Button type="button" size="sm" variant="ghost" icon={Trash2} aria-label={`${label.remove} ${product.name}`} disabled={submitting} onClick={() => toggleProduct(product.id)} />
-                </div>
-              </article>
-            );
-          })}
-        </form>
+                  <div className={styles.modalItemControls}>
+                    <label className={styles.modalQtyLabel}>
+                      {label.qty}
+                      <input
+                        aria-label={`${label.qtyFor} ${product.name}`}
+                        type="number"
+                        min="1"
+                        step="1"
+                        inputMode="numeric"
+                        placeholder={label.placeholderQty}
+                        value={quantities[product.id] ?? ''}
+                        aria-invalid={invalid}
+                        aria-describedby={invalid ? 'restock-quantity-error' : undefined}
+                        className={styles.modalQtyInput}
+                        onChange={(event) => updateQuantity(product.id, event.target.value)}
+                      />
+                    </label>
+                    <Button type="button" size="sm" variant="ghost" icon={Trash2} aria-label={`${label.remove} ${product.name}`} disabled={submitting} onClick={() => toggleProduct(product.id)} />
+                  </div>
+                </article>
+              );
+            })}
+          </form>
+        )}
       </Modal>
     </div>
   );
