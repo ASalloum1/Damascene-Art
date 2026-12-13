@@ -536,3 +536,17 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await groupedRequestDialog.getByRole('button', 'Close').tap();
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
 });
+
+test('a failed branch inventory load offers retry without an empty-stock message', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const endpoint = '**/api/store-manager/products';
+  await browser.route(endpoint, (route) => route.fulfill({ status: 503, json: {} }));
+  await app.open('/store/?page=products&tab=inventory');
+  const main = screen.getByRole('main');
+  const alert = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل أرصدة المخزون' });
+  await expect(alert).toBeVisible({ timeout: 15_000 });
+  await expect(main).not.toContainText('لا توجد أصناف متوفرة');
+  await browser.unroute(endpoint);
+  await alert.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('button', /^Mosaic Mirror/)).toBeVisible();
+  await expect(alert).toHaveCount(0);
+});

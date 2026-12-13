@@ -63,7 +63,6 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
         dialog: 'Multi-Item Restock Request', current: 'Current stock', qty: 'Qty', qtyFor: 'Quantity for', placeholderQty: 'Optional (Manager decides)', remove: 'Remove',
         footerHint: 'Leave quantity blank to let Stores Manager decide (not treated as zero).', close: 'Close', submit: 'Send to Stores Manager',
         invalid: 'Enter a whole number ≥ 1 or leave blank', openMine: 'Open My Requests',
-        loading: 'Loading inventory...', error: 'Inventory could not be loaded. Refresh and try again.',
         submitError: 'The restock request could not be submitted. Check your connection and try again.',
       }
     : {
@@ -72,7 +71,6 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
         dialog: 'طلب تعبئة متعدد الأصناف', current: 'الرصيد الحالي', qty: 'الكمية', qtyFor: 'كمية', placeholderQty: 'اختياري (تقدير المدير)', remove: 'حذف',
         footerHint: 'اترك خانة الكمية فارغة لترك تقدير الكمية لمدير المتاجر (لا تُعامل كصفر).', close: 'إغلاق', submit: 'إرسال إلى مدير المتاجر',
         invalid: 'أدخل عدداً صحيحاً أكبر من 0 أو اترك الخانة فارغة', openMine: 'فتح «طلباتي»',
-        loading: 'جارٍ تحميل المخزون...', error: 'تعذّر تحميل المخزون. حدّث الصفحة ثم حاول مجدداً.',
         submitError: 'تعذّر إرسال طلب التعبئة. تحقق من الاتصال ثم أعد المحاولة.',
       };
 
@@ -167,12 +165,11 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
     }
   }
 
-  const loaded = !productsResource.isLoading && !productsResource.error;
-
   return (
     <div className={styles.page} lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-approved-theme="">
       <InventoryTable
-        products={inventory} site={site} english={english} loaded={loaded}
+        products={inventory} site={site} english={english} loaded={Boolean(productsResource.data)}
+        error={productsResource.error} onRetry={productsResource.refresh}
         components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={setDetailsId}
         actionColumn={{
@@ -182,9 +179,6 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
           },
         }}
       >
-        {productsResource.error ? <p className={styles.error} role="alert">{label.error}</p> : null}
-        {productsResource.isLoading ? <p className={styles.loading} role="status">{label.loading}</p> : null}
-
         {sent ? (
           <div className={styles.notice} role="status">
             <span>

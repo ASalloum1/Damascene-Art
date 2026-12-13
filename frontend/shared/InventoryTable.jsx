@@ -2,6 +2,7 @@
 // for its own scope and the last column (restock selection or warehouse grant).
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Package, Search, X, XCircle } from 'lucide-react';
+import StockLoadState from './StockLoadState.jsx';
 import { productCode } from './productCode.mjs';
 import styles from './inventoryTable.module.css';
 
@@ -16,7 +17,7 @@ export function ProductImage({ product, imageFor }) {
 const stockVariant = (stock) => (stock === 0 ? 'danger' : stock <= 3 ? 'warning' : 'success');
 
 export default function InventoryTable({
-  products, site, english, loaded, onDetails, actionColumn, children,
+  products, site, english, loaded, error, onRetry, onDetails, actionColumn, children,
   imageFor, toLatinNum, components: { StatCard, DataTable, Badge, Button },
 }) {
   const [search, setSearch] = useState('');
@@ -67,6 +68,7 @@ export default function InventoryTable({
         ))}
       </div>
 
+      <StockLoadState loaded={loaded} error={error} onRetry={onRetry} english={english} Button={Button} />
       {children}
 
       <section className={styles.panel} aria-label={label.levels}>

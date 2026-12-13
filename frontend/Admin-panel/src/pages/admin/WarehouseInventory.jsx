@@ -11,7 +11,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import StatCard from '../../components/ui/StatCard.jsx';
-import { describeApiError, fetchProducts, fetchStockTransfers, fetchOnlineCatalog, fetchWarehouseAllowances } from '../../api/adminApi.js';
+import { fetchProducts, fetchStockTransfers, fetchOnlineCatalog, fetchWarehouseAllowances } from '../../api/adminApi.js';
 import AdminProductDetails from './AdminProductDetails.jsx';
 import { adminCatalogRows, useAdminOnlineVisibility } from './adminOnlineVisibility.js';
 import DirectAddStock from './DirectAddStock.jsx';
@@ -87,8 +87,8 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
   ];
 
   const label = english
-    ? { grant: 'Online grant', editGrant: 'Edit grant', batch: 'Grant to online store', loading: 'Loading stock...', error: 'Unable to load stock balances.', retry: 'Try again' }
-    : { grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة', batch: 'منح المتجر الإلكتروني', loading: 'جارٍ تحميل المخزون...', error: 'تعذّر تحميل أرصدة المخزون.', retry: 'إعادة المحاولة' };
+    ? { grant: 'Online grant', editGrant: 'Edit grant', batch: 'Grant to online store' }
+    : { grant: 'منحة المتجر الإلكتروني', editGrant: 'تعديل المنحة', batch: 'منح المتجر الإلكتروني' };
 
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'} data-approved-theme="" data-approved-type-scale="">
@@ -96,7 +96,7 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
         <Button variant="outline" disabled={!allowances.size} onClick={() => setBatchOpen(true)}>{label.batch}</Button>
       </HubActions>
       <InventoryTable
-        products={products ?? []} english={english} loaded={Boolean(products)}
+        products={products ?? []} english={english} loaded={Boolean(products)} error={loadError} onRetry={reload}
         components={{ StatCard, DataTable, Badge, Button }} imageFor={resolveImageUrl}
         toLatinNum={toLatinNum} onDetails={setDetailsId}
         actionColumn={{
@@ -106,16 +106,7 @@ export default function WarehouseInventory({ onProductAction, navigationOptions 
             </Button>
           ),
         }}
-      >
-        {loadError ? (
-          <div className={styles.error} role="alert">
-            {english ? label.error : describeApiError(loadError, label.error)}
-            {' '}
-            <Button size="sm" variant="outline" onClick={() => { setLoadError(null); setReloadKey((key) => key + 1); }}>{label.retry}</Button>
-          </div>
-        ) : null}
-        {!products && !loadError ? <p className={styles.loading} role="status">{label.loading}</p> : null}
-      </InventoryTable>
+      />
 
       {detailsProduct ? (
         <AdminProductDetails product={detailsProduct} english={english} visibility={visibility} actions={detailActions(detailsProduct)} onClose={closeDetails} />
