@@ -35,6 +35,37 @@ async function captureMobileDashboard(app, browser, screen, screenshotName) {
   await browser.setViewport({ width: 1280, height: 720 });
 }
 
+// B165-04 (R-HOME §3): a centred popup traps focus, and Escape, × and a click outside it
+// each close it, returning focus to the button that opened it.
+async function assertPopupDismissals(browser, screen, opener) {
+  const dialog = screen.getByTestId('centered-popup-dialog');
+  const focusInsideDialog = () => browser.evaluate(() => Boolean(
+    document.querySelector('[data-testid="centered-popup-dialog"]')?.contains(document.activeElement),
+  ));
+  const focusOnOpener = (testId) => browser.evaluate((id) => document.activeElement?.getAttribute('data-testid') === id, testId);
+  const openerId = await opener.getAttribute('data-testid');
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await expect.poll(focusInsideDialog, { message: 'opening the popup moves focus into it' }).toBe(true);
+  // Shift+Tab from the first control (×) wraps to the popup's last control instead of leaving it.
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').press('Shift+Tab');
+  await expect.poll(focusInsideDialog, { message: 'focus stays trapped inside the popup' }).toBe(true);
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => focusOnOpener(openerId), { message: 'closing returns focus to the opener' }).toBe(true);
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await screen.getByTestId('centered-popup-backdrop').tap({ position: { x: 4, y: 4 } });
+  await expect(dialog).toHaveCount(0);
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await expect(dialog).toHaveCount(0);
+}
+
 test('branch dashboard renders Design B, 3-section treasury, persisted cash count, and task navigation', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/store/');
@@ -67,6 +98,8 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
   await captureMobileDashboard(app, browser, screen, 'branch-dashboard-mobile');
+
+  await assertPopupDismissals(browser, screen, main.getByTestId('open-cash-count-popup'));
 
   // Open centered Branch Treasury popup and verify 3 sections + collapsed chronological cash movements
   await main.getByTestId('open-treasury-popup').tap();
@@ -156,6 +189,8 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
 
   // Verify separate Branch Receivables table is visible on Online dashboard
   await expect(main.getByTestId('branch-receivables-table')).toBeVisible();
+
+  await assertPopupDismissals(browser, screen, main.getByTestId('open-receivables-popup'));
 
   // Open centered Online Treasury popup and verify 3 sections + collapsed movements
   await main.getByTestId('open-treasury-popup').tap();

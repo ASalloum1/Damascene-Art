@@ -41,7 +41,7 @@ export function ChatbotHeader({ onClose, onClearChat, hasMessages, showAvailabil
           aria-label={copy.close}
           title={copy.close}
         >
-          <X size={18} strokeWidth={1.8} aria-hidden="true" />
+          <X size={18} strokeWidth={1.5} aria-hidden="true" />
         </button>
       </div>
     </header>

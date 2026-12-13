@@ -1,41 +1,6 @@
+/* Visual search C «المقارنة» with caption C1, as the owner approved on #252 (prototype c0410f6c). */
 .page {
-  background: var(--color-cream);
-  padding-block: var(--space-8) var(--space-12);
-  min-height: calc(100vh - var(--navbar-height));
-}
-
-.page[data-auth-theme='dark'] {
-  color-scheme: dark;
-  /* Surfaces turn navy and text turns ivory. The ivory and ink tokens are
-     computed at :root, so they keep their light values here and never
-     reference a token this block redefines. */
-  --color-cream: var(--color-navy-deep);
-  --color-cream-dark: var(--color-navy-light);
-  --color-cream-mid: var(--color-navy-mid);
-  --color-white: var(--color-navy-light);
-  --color-navy: var(--color-ivory);
-  --color-stone-mid: var(--color-ivory-deep);
-  --color-stone: var(--color-ivory-dark);
-  --color-stone-light: var(--color-navy-mid);
-  --color-text-on-gold: var(--color-navy-deep);
-}
-
-@media (prefers-color-scheme: dark) {
-  .page[data-auth-theme='system'] {
-    color-scheme: dark;
-    /* Surfaces turn navy and text turns ivory. The ivory and ink tokens are
-       computed at :root, so they keep their light values here and never
-       reference a token this block redefines. */
-    --color-cream: var(--color-navy-deep);
-    --color-cream-dark: var(--color-navy-light);
-    --color-cream-mid: var(--color-navy-mid);
-    --color-white: var(--color-navy-light);
-    --color-navy: var(--color-ivory);
-    --color-stone-mid: var(--color-ivory-deep);
-    --color-stone: var(--color-ivory-dark);
-    --color-stone-light: var(--color-navy-mid);
-    --color-text-on-gold: var(--color-navy-deep);
-  }
+  padding-block: var(--space-8) var(--space-16);
 }
 
 .container {
@@ -44,136 +9,753 @@
   padding-inline: var(--space-6);
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-block-end: var(--space-8);
+.head {
+  display: grid;
+  justify-items: start;
+  margin-block-end: var(--space-6);
 }
 
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  background: transparent;
-  border: none;
-  color: var(--color-stone-mid);
-  font-family: var(--font-arabic);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  transition:
-    color var(--transition-fast),
-    background-color var(--transition-fast);
-}
-
-.backLink:hover {
-  color: var(--color-gold-dark);
-  background: var(--color-gold-alpha-08);
-}
-
-.backLink:focus-visible {
-  outline: none;
-  box-shadow: var(--glow-gold);
+.head > button {
+  margin-block-end: var(--space-2);
 }
 
 .title {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
   margin: 0;
-  font-family: var(--font-arabic);
+  color: var(--color-navy);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
 }
 
-/* Idle state: collapsed centered single column */
-.columns {
+/* ── Before a search ─────────────────────────────────────────── */
+.intro {
   display: grid;
-  grid-template-columns: minmax(360px, 600px);
-  justify-content: center;
-  gap: var(--space-8);
-  align-items: start;
-  transition: grid-template-columns 280ms ease-out;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--space-10);
+  align-items: stretch;
 }
 
-/* With results: two-column layout */
-.columnsWithResults {
-  grid-template-columns: 360px minmax(0, 1fr);
-  justify-content: stretch;
+.picker {
+  display: grid;
+  gap: var(--space-3);
+  height: 100%;
 }
 
-/* Tablet: stack everything */
+.drop {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  min-height: 380px;
+  padding: var(--space-8);
+  border: 1.5px dashed var(--color-gold-alpha-35);
+  border-radius: var(--radius-xl);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.drop:hover,
+.dropActive {
+  border-color: var(--color-gold);
+  box-shadow: var(--shadow-md);
+}
+
+.dropActive {
+  background: var(--color-gold-alpha-08);
+  font-weight: var(--font-weight-bold);
+}
+
+.dropIcon {
+  margin-block-end: var(--space-2);
+  color: var(--color-gold-dark);
+}
+
+.dropTitle {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.dropFormats {
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+}
+
+.dropButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block-start: var(--space-4);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+  color: var(--color-text-on-gold, var(--color-navy-deep));
+  font-weight: var(--font-weight-bold);
+}
+
+.camera {
+  display: none;
+}
+
+.how {
+  align-self: center;
+}
+
+.howTitle {
+  margin: 0 0 var(--space-6);
+  color: var(--color-navy);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.howList {
+  display: grid;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  counter-reset: how;
+  list-style: none;
+}
+
+.howList li {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: 52px;
+  counter-increment: how;
+}
+
+.howList li::before {
+  content: counter(how);
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-gold-alpha-35);
+  border-radius: 50%;
+  color: var(--color-gold-dark);
+  font-weight: var(--font-weight-bold);
+}
+
+.howList strong {
+  color: var(--color-navy);
+  font-size: var(--font-size-md);
+}
+
+.howList span {
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+}
+
+/* ── After a search: photo beside its closest product ───────── */
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.frame {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+}
+
+.frameLabel {
+  margin: 0;
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.frameBody {
+  position: relative;
+  display: grid;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-cream-mid);
+}
+
+.frameImage {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.frameBody > .frameImage {
+  position: absolute;
+  inset: 0;
+}
+
+.framePlaceholder {
+  width: 100%;
+  height: 100%;
+}
+
+.frameStatus {
+  position: absolute;
+  inset: auto var(--space-4) var(--space-4);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font-weight: var(--font-weight-bold);
+  box-shadow: var(--shadow-sm);
+}
+
+.frameSlow {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.6;
+}
+
+.frameSlow svg {
+  flex: none;
+  margin-block-start: 3px;
+  color: var(--color-gold-dark);
+}
+
+.frameMessage {
+  align-content: center;
+  aspect-ratio: 4 / 3;
+  max-width: none;
+  padding: var(--space-6);
+  border: 1px dashed var(--color-stone-light);
+  border-radius: var(--radius-lg);
+}
+
+.photoTools {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-white) 92%, transparent);
+  color: var(--color-navy);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.tool:hover {
+  color: var(--color-gold-dark);
+}
+
+.bestButton {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--color-cream-mid);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.bestMedia {
+  position: relative;
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bestMedia > .frameImage,
+.bestMedia > .framePlaceholder {
+  position: absolute;
+  inset: 0;
+}
+
+/* C1 (#252): the caption is one row along the photo's bottom edge, inset, in the same
+   rounded light pill: name, match with its bar, price, arrow. */
+.bestButton {
+  aspect-ratio: 4 / 3;
+  grid-template-areas: 'stack';
+}
+
+.bestButton > * {
+  grid-area: stack;
+}
+
+.bestButton .bestCaption {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  justify-self: stretch;
+  gap: var(--space-3);
+  margin: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-white) 94%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+
+.bestButton .bestName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bestButton .bestPrice,
+.bestButton .soldOut,
+.bestButton .bestArrow {
+  flex: none;
+  white-space: nowrap;
+}
+
+.bestButton .meter {
+  flex: 0 1 160px;
+  min-width: 0;
+}
+
+.bestButton .meterTrack {
+  min-inline-size: 40px;
+}
+
+.bestArrow {
+  display: inline-flex;
+  color: var(--color-gold-dark);
+}
+
+.bestButton .frameImage,
+.bestMedia > .frameImage {
+  transition: transform var(--transition-slow);
+}
+
+.bestButton:hover .frameImage {
+  transform: scale(1.03);
+}
+
+.bestCaption {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.bestName {
+  color: var(--color-navy);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.bestPrice {
+  color: var(--color-navy);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 120px;
+}
+
+.meterTrack {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-gold-alpha-15);
+}
+
+.meterFill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 3px;
+  background: var(--color-gold);
+}
+
+.meterValue {
+  color: var(--color-gold-dark);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+
+  font-variant-numeric: tabular-nums;
+}
+
+/* #252 round 5 (owner): every item in a result row on one level: name, match % with its
+   bar, price, arrow, in the caption and the rows. The rows centre each item's box, but
+   Tajawal draws its letters and digits high in its box: its line ascent is 0.643em, descent
+   0.357em and capital height 0.633em, so a capital's middle sits (0.643 - 0.357 - 0.633) / 2
+   = 0.17em above the box's middle. line-height: 1 keeps the font's line gap out of the box
+   (browsers place it differently), and the same 0.17em moves every text item down onto the
+   middle, in every browser. The bar and the arrow are drawn shapes and need nothing. */
+.bestName,
+.bestPrice,
+.meterValue,
+.rowCategory,
+.rowName,
+.rowPrice {
+  position: relative;
+  top: 0.17em;
+  line-height: 1;
+}
+
+/* A clipped name keeps room for Arabic marks above and below its 1em line. */
+.bestName,
+.rowName {
+  padding-block: 0.25em;
+  margin-block: -0.25em;
+}
+
+/* ── The other close products ────────────────────────────────── */
+.others {
+  margin-block-start: var(--space-10);
+}
+
+.othersTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  color: var(--color-navy);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.othersCount {
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--color-stone-light);
+}
+
+.listSkeleton {
+  margin-block-start: var(--space-8);
+  gap: var(--space-3);
+  border: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 32px 112px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-2);
+  border-block-end: 1px solid var(--color-stone-light);
+  transition: background-color var(--transition-fast);
+}
+
+.rowOpen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px 96px 20px;
+  align-items: center;
+  gap: var(--space-4);
+  align-self: stretch;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rowThumb {
+  position: relative;
+  display: block;
+  inline-size: 112px;
+  block-size: 112px;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-cream-mid);
+  cursor: zoom-in;
+}
+
+.rowThumb .rowImage {
+  transition: transform var(--transition-slow);
+}
+
+.rowThumb:hover .rowImage {
+  transform: scale(1.05);
+}
+
+.zoomHint {
+  position: absolute;
+  inset-block-end: var(--space-2);
+  inset-inline-end: var(--space-2);
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-navy-deep) 72%, transparent);
+  color: var(--color-ivory);
+}
+
+.lightboxImage {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 70vh;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+}
+
+.row:hover {
+  background: var(--color-gold-alpha-04);
+}
+
+.rank {
+  color: var(--color-stone-mid);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.rowImage {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border-radius: var(--radius-md);
+  background: var(--color-cream-mid);
+  color: var(--color-stone-mid);
+  object-fit: cover;
+}
+
+.rowText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rowCategory {
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rowName {
+  overflow: hidden;
+  color: var(--color-navy);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.soldOut {
+  justify-self: start;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-cream-mid);
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.rowPrice {
+  color: var(--color-navy);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.chevron {
+  color: var(--color-stone-mid);
+}
+
+.rowSkeleton {
+  height: 136px;
+  border-radius: var(--radius-md);
+}
+
 @media (max-width: 1023px) {
-  .columns,
-  .columnsWithResults {
+  .intro {
     grid-template-columns: 1fr;
-    justify-content: stretch;
-    gap: var(--space-6);
+    gap: var(--space-8);
   }
 }
 
-/* Mobile */
 @media (max-width: 767px) {
   .container {
     padding-inline: var(--space-4);
   }
-  .header {
-    flex-wrap: wrap;
+
+  .page {
+    padding-block-start: var(--space-4);
   }
+
   .title {
-    font-size: var(--font-size-xl);
+    font-size: var(--font-size-2xl);
   }
-}
 
-/* Desktop: sticky preview keeps the query image in view while the user
-   scrolls through the results column. */
-@media (min-width: 1024px) {
-  .previewColumn {
-    position: sticky;
-    top: calc(var(--navbar-height) + var(--space-6));
+  .drop {
+    min-height: 240px;
+    padding: var(--space-6) var(--space-4);
   }
-}
 
-/* Toast (cancel-feedback only) */
-.toast {
-  position: fixed;
-  bottom: var(--space-6);
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
-  background: var(--color-navy);
-  color: var(--color-cream);
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-full);
-  font-family: var(--font-arabic);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-lg);
-  z-index: 300;
-  animation: toastIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
+  .camera {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 48px;
+    border: 1px solid var(--color-stone-light);
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--color-navy);
+    font: inherit;
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+  }
 
-@keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 8px);
+  .compare {
+    gap: var(--space-3);
   }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .toast {
-    animation: none;
+  .frameBody,
+  .bestButton,
+  .frameMessage {
+    aspect-ratio: 3 / 4;
   }
-  .columns,
-  .columnsWithResults {
-    transition: none;
+
+  /* About 170 px wide on a 390 phone: one row cannot hold the name, so the name takes its
+     own line above match, price and arrow (round 2's phone caption), and the bar hides. */
+  .bestButton .bestCaption {
+    flex-wrap: wrap;
+    gap: 2px var(--space-2);
+    margin: var(--space-2);
+    padding: var(--space-1) var(--space-2);
   }
-  .backLink {
-    transition: none;
+
+  .bestButton .bestName {
+    flex-basis: 100%;
+  }
+
+  .bestButton .meter {
+    flex: none;
+  }
+
+  .bestButton .meterTrack {
+    display: none;
+  }
+
+  .bestButton .bestArrow {
+    margin-inline-start: auto;
+  }
+
+  .bestName {
+    font-size: var(--font-size-sm);
+  }
+
+
+  .meter {
+    min-width: 0;
+  }
+
+  .frameMessage {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .frameMessage h2 {
+    font-size: var(--font-size-md);
+  }
+
+  .frameMessage p {
+    font-size: var(--font-size-xs);
+  }
+
+  .frameMessage > div {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .frameMessage button {
+    min-height: 40px;
+    padding: 0 var(--space-3);
+    font-size: var(--font-size-sm);
+  }
+
+  .frameStatus {
+    inset: auto var(--space-2) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-sm);
+  }
+
+  .photoTools {
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
+  }
+
+  .row {
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .rowOpen {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'text price'
+      'meter meter';
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .rank,
+  .chevron {
+    display: none;
+  }
+
+  .rowImage,
+  .rowThumb {
+    inline-size: 88px;
+    block-size: 88px;
+    width: 88px;
+    height: 88px;
+  }
+
+  .rowText {
+    grid-area: text;
+  }
+
+  .rowOpen .meter {
+    grid-area: meter;
+  }
+
+  .rowPrice {
+    grid-area: price;
   }
 }

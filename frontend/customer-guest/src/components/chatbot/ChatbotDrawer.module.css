@@ -99,6 +99,17 @@
   transform-origin: bottom left;
 }
 
+/* #252 round 4 (owner): on desktop the chat opens at the physical bottom-right in both
+   languages, above its button; toasts take the bottom-left. */
+@media (min-width: 1024px) {
+  .drawerFloat,
+  [dir='rtl'] .drawerFloat {
+    left: auto;
+    right: var(--space-6);
+    transform-origin: bottom right;
+  }
+}
+
 @keyframes drawerFloatIn {
   from {
     opacity: 0;

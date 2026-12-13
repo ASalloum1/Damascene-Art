@@ -60,12 +60,17 @@ test('an Arabic customer finds one card per product and opens the matching produ
   expect(body.results.map((result) => result.product.name).sort()).toEqual(SEEDED_MATCHES);
   expect(body.results[0].product.currency).toBe('USD');
 
+  // Design C (#255): the closest product stands beside the photo in «الأقرب إلى صورتك», and
+  // the other close products follow as rows in «منتجات قريبة أخرى».
   const results = main.getByRole('region', 'نتائج البحث البصري');
-  const cards = results.getByRole('button', /^عرض المنتج: /);
-  await expect(cards).toHaveCount(3);
-  await expect(results.getByRole('button', 'عرض المنتج: Copper Tray')).toHaveCount(1);
-  await expect(results.getByText('97% تطابق')).toBeVisible();
-  await expect(results.getByText(`${body.results[0].product.price} $`).first()).toBeVisible();
+  const others = main.getByRole('region', /^منتجات قريبة أخرى/);
+  await expect(results.getByRole('button', /^عرض المنتج: /)).toHaveCount(1);
+  await expect(others.getByRole('button', /^عرض المنتج: /)).toHaveCount(2);
+  await expect(main.getByRole('button', /^عرض المنتج: /)).toHaveCount(3);
+  await expect(main.getByRole('button', 'عرض المنتج: Copper Tray')).toHaveCount(1);
+  await expect(results.getByText('97%', { exact: true })).toBeVisible();
+  expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="نسبة التطابق 97 بالمئة"]').length)).toBe(1);
+  await expect(results.getByText(`${body.results[0].product.price} $`)).toBeVisible();
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
   expect(resultsText).not.toMatch(ARABIC_INDIC_DIGITS);
 
@@ -125,12 +130,14 @@ test('unsupported and oversized photos get a clear message and a way to choose a
   expect(rejected.status).toBe(422);
   expect((await rejected.json()).code).toBe('unsupported_file');
   const alert = main.getByRole('alert');
-  await expect(alert.getByRole('heading', 'نوع الملف غير مدعوم. اختر صورة بصيغة JPEG أو PNG أو WebP.')).toBeVisible();
+  await expect(alert.getByRole('heading', 'تعذّر إكمال البحث')).toBeVisible();
+  await expect(alert.getByText('نوع الملف غير مدعوم. اختر صورة بصيغة JPEG أو PNG أو WebP.')).toBeVisible();
   await alert.getByRole('button', 'اختيار صورة أخرى').tap();
 
   // Over 10 MB is refused before uploading, with the same copy the server's 413 maps to.
   await dropZone.setInputFiles(TOO_LARGE_PHOTO);
-  await expect(main.getByRole('alert').getByRole('heading', 'حجم الصورة أكبر من 10 ميجابايت. اختر صورة أصغر.')).toBeVisible();
+  await expect(main.getByRole('alert').getByRole('heading', 'تعذّر إكمال البحث')).toBeVisible();
+  await expect(main.getByRole('alert').getByText('حجم الصورة أكبر من 10 ميجابايت. اختر صورة أصغر.')).toBeVisible();
   await main.getByRole('alert').getByRole('button', 'اختيار صورة أخرى').tap();
   await expect(dropZone).toBeVisible();
 });
@@ -155,8 +162,10 @@ test('an English customer on a dark phone screen gets every visual-search state 
   const dropZone = main.getByRole('button', 'Photo upload area. Click to choose a photo or drag one from your device');
   await dropZone.setInputFiles(MATCHING_PHOTO);
   const results = main.getByRole('region', 'Visual search results');
-  await expect(results.getByRole('button', /^View product: /)).toHaveCount(3);
-  await expect(results.getByText('97% match')).toBeVisible();
+  await expect(results.getByRole('button', /^View product: /)).toHaveCount(1);
+  await expect(main.getByRole('region', /^Other close products/).getByRole('button', /^View product: /)).toHaveCount(2);
+  await expect(results.getByText('97%', { exact: true })).toBeVisible();
+  expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="97 percent match"]').length)).toBe(1);
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
   expect(resultsText).not.toMatch(ARABIC_INDIC_DIGITS);
   const fitsPhone = await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -170,5 +179,6 @@ test('an English customer on a dark phone screen gets every visual-search state 
   await expect(main.getByRole('alert').getByRole('heading', 'Visual search is unavailable right now')).toBeVisible();
 
   await searchAgain({ browser, main }, TOO_LARGE_PHOTO);
-  await expect(main.getByRole('alert').getByRole('heading', 'The photo is larger than 10 MB. Choose a smaller one.')).toBeVisible();
+  await expect(main.getByRole('alert').getByRole('heading', 'The search could not finish')).toBeVisible();
+  await expect(main.getByRole('alert').getByText('The photo is larger than 10 MB. Choose a smaller one.')).toBeVisible();
 });

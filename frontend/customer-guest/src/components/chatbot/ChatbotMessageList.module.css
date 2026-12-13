@@ -41,3 +41,19 @@
     scroll-behavior: auto;
   }
 }
+
+/* #252 round 3: the slow notice under the typing dots, as visual search and the scene editor say it. */
+.slow {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 86%;
+  margin: 0;
+  color: var(--color-stone-mid);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.slow svg {
+  flex: none;
+  margin-block-start: 4px;
+}

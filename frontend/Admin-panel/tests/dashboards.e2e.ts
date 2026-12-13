@@ -9,6 +9,37 @@ async function assertWesternDigitsOnly(browser) {
   expect(hasArabicIndic).toBe(false);
 }
 
+// B165-04 (R-HOME §3): a centred popup traps focus, and Escape, × and a click outside it
+// each close it, returning focus to the button that opened it.
+async function assertPopupDismissals(browser, screen, opener) {
+  const dialog = screen.getByTestId('centered-popup-dialog');
+  const focusInsideDialog = () => browser.evaluate(() => Boolean(
+    document.querySelector('[data-testid="centered-popup-dialog"]')?.contains(document.activeElement),
+  ));
+  const focusOnOpener = (testId) => browser.evaluate((id) => document.activeElement?.getAttribute('data-testid') === id, testId);
+  const openerId = await opener.getAttribute('data-testid');
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await expect.poll(focusInsideDialog, { message: 'opening the popup moves focus into it' }).toBe(true);
+  // Shift+Tab from the first control (×) wraps to the popup's last control instead of leaving it.
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').press('Shift+Tab');
+  await expect.poll(focusInsideDialog, { message: 'focus stays trapped inside the popup' }).toBe(true);
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => focusOnOpener(openerId), { message: 'closing returns focus to the opener' }).toBe(true);
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await screen.getByTestId('centered-popup-backdrop').tap({ position: { x: 4, y: 4 } });
+  await expect(dialog).toHaveCount(0);
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await expect(dialog).toHaveCount(0);
+}
+
 test('admin dashboard renders Design B, excludes warehouse from sales sites, audits popups, and opens shortfall detail', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/');
@@ -64,6 +95,8 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(sitesTable).toBeVisible();
   await expect(sitesTable).not.toContainText('Central Warehouse');
   await expect(sitesTable).not.toContainText('المستودع المركزي');
+
+  await assertPopupDismissals(browser, screen, main.getByTestId('open-treasury-popup'));
 
   // Open centered Site Audit popup, verify switcher excludes warehouse and collapsed chronological movements
   await main.getByTestId('open-treasury-popup').tap();

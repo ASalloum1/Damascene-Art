@@ -303,6 +303,50 @@ test('a customer who received the product edits her review and it goes back to m
   await expect(main.getByText('لم تُقيَّم بعد', { exact: true })).toHaveCount(2);
 });
 
+// #252 round 5 (owner): on desktop the card sits at the physical bottom-right in both
+// languages, stacked just above the chat button, and hides while the chat is open; the
+// bottom-left is for toasts.
+test('on desktop the store rating card sits bottom-right above the chat button and hides while the chat is open', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await signIn(screen, 'storeFeedback');
+
+  const place = () => browser.evaluate(() => {
+    const rect = (el) => {
+      const r = el?.getBoundingClientRect();
+      return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom } : null;
+    };
+    return {
+      width: window.innerWidth,
+      card: rect(document.querySelector('aside[aria-label="تقييم المتجر لهذا الطلب"], aside[aria-label="Store rating for this order"]')),
+      fab: rect(document.getElementById('chatbot-fab')),
+    };
+  });
+
+  for (const language of ['ar', 'en']) {
+    const english = language === 'en';
+    if (english) {
+      await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
+      await app.open('/');
+    }
+    const prompt = screen.getByRole('complementary', english ? 'Store rating for this order' : 'تقييم المتجر لهذا الطلب');
+    await expect(prompt).toBeVisible({ timeout: 10_000 });
+    await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 600)));
+    const { width, card, fab } = await place();
+    expect(width - card.right).toBeLessThan(40);
+    expect(card.left).toBeGreaterThan(width / 2);
+    expect(card.bottom).toBeLessThanOrEqual(fab.top);
+    expect(fab.top - card.bottom).toBeLessThan(40);
+
+    await screen.getByRole('button', english ? 'Smart assistant, Damascene Art' : 'المساعد الذكي، Damascene Art').tap();
+    const chat = screen.getByRole('dialog', english ? 'Smart assistant window' : 'نافذة المساعد الذكي');
+    await expect(chat).toBeVisible();
+    await expect(prompt).toHaveCount(0);
+    await chat.getByRole('button', english ? 'Close' : 'إغلاق').tap();
+    await expect(prompt).toBeVisible();
+  }
+});
+
 test('the store rating prompt asks on any page but the cart, confirmation and product pages, «ليس الآن» outlasts a reload, and «طلباتي» still rates the order', async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
