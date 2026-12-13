@@ -32,19 +32,14 @@ export default function PhonePairingControls({ request, english, storeName, them
   const [now, setNow] = useState(() => Date.now());
   const [editing, setEditing] = useState(null);
   const [label, setLabel] = useState('');
-  const [confirm, setConfirm] = useState(null);
+  const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState('');
-  const refresh = useCallback(() => request('posPhones').then((data) => { setDevices(data.devices); setPosReady(data.pos_ready); setNow(Date.now()); }).catch((failure) => {
+  const refresh = useCallback(() => request('posPhones').then((data) => { setDevices(data.devices); setPosReady(data.pos_ready); setNow(Date.now()); return data.devices; }).catch((failure) => {
     setPosReady(false);
     setNow(Date.now());
     throw failure;
   }), [request]);
 
-  useEffect(() => {
-    refresh().catch(() => {});
-    const timer = window.setInterval(() => refresh().catch(() => {}), 5000);
-    return () => window.clearInterval(timer);
-  }, [refresh]);
   useEffect(() => {
     if (!modal) return undefined;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -60,7 +55,7 @@ export default function PhonePairingControls({ request, english, storeName, them
     return () => window.clearInterval(timer);
   }, [modal, pairing?.id, pairing?.status, refresh, request]);
 
-  async function pair() {
+  const pair = useCallback(async () => {
     setModal('pair');
     setPairing(null);
     setError('');
@@ -75,12 +70,27 @@ export default function PhonePairingControls({ request, english, storeName, them
       console.error('PhonePairingControls.pair: failed', { status: failure?.status });
       setError(english ? 'Could not create a pairing code.' : 'تعذّر إنشاء رمز الاقتران.');
     }
-  }
+  }, [request, english]);
+
+  useEffect(() => {
+    let active = true;
+    refresh().then((phones) => {
+      if (!active || window.location.hash !== '#pair-phone') return;
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      // An external URL must not silently invalidate a manager's current pairing code.
+      const source = document.referrer && new URL(document.referrer);
+      if (!source || source.origin !== window.location.origin || source.pathname !== import.meta.env.BASE_URL + 'phone-scanner') return;
+      if (phones.length >= MAX_PHONES) setModal('manage');
+      else void pair();
+    }).catch(() => {});
+    const timer = window.setInterval(() => refresh().catch(() => {}), 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [pair, refresh]);
 
   async function mutate(action) {
     try {
       await action();
-      setConfirm(null);
+      setConfirm(false);
       setEditing(null);
       await refresh();
     } catch (failure) {
@@ -103,7 +113,13 @@ export default function PhonePairingControls({ request, english, storeName, them
         footer={<div className={styles.modalFooterSpread}>{devices.length ? <Button variant="outline" size="sm" icon={Smartphone} onClick={() => setModal('manage')}>{english ? `Manage Paired (${devices.length}/${MAX_PHONES})` : <>إدارة الهواتف (<bdi dir="ltr">{devices.length}/{MAX_PHONES}</bdi>)</>}</Button> : <span className={styles.footerCapacityHint}>{english ? `Capacity: 0 / ${MAX_PHONES} phones` : <>السعة المتاحة: <bdi dir="ltr">0 / {MAX_PHONES}</bdi> هواتف</>}</span>}<Button variant="outline" size="sm" onClick={() => setModal(null)}>{english ? 'Close' : 'إغلاق'}</Button></div>}>
         <div className={styles.pairingModalBody} dir={english ? 'ltr' : 'rtl'}>
           {error ? <p role="alert">{error}</p> : null}
-          {pairing?.status === 'consumed' ? <div className={styles.pairedSuccessBox} role="status"><div className={styles.pairedSuccessHeader}><CheckCircle2 size={24} aria-hidden="true" /><div><strong>{english ? 'Phone paired with scan-only access' : 'تم اقتران الهاتف بنجاح بصلاحية مسح فقط'}</strong><p>{english ? `The phone is now linked to ${storeName} for 7 days. The single-use QR token has been invalidated.` : `أصبح الهاتف مرتبطاً بفرع ${storeName} لمدة 7 أيام، وأُبطل رمز الاقتران أحادي الاستخدام.`}</p></div></div>{devices.length < MAX_PHONES ? <Button variant="outline" size="sm" onClick={pair}>{english ? 'Pair another phone' : 'ربط هاتف آخر'}</Button> : null}</div> : devices.length >= MAX_PHONES ? <div className={styles.limitReachedBox} role="alert"><AlertTriangle size={22} aria-hidden="true" /><div><strong>{english ? `Maximum of ${MAX_PHONES} paired phones reached` : `بلغ الفرع الحد الأقصى (${MAX_PHONES} هواتف مقترنة)`}</strong><p>{english ? 'Disconnect one existing phone before generating a new pairing QR code.' : `افصل أحد الهواتف المقترنة حالياً لتتمكن من توليد رمز اقتران جديد لفرع ${storeName}.`}</p><Button size="sm" icon={Smartphone} onClick={() => setModal('manage')}>{english ? 'Open Paired Phones' : 'فتح قائمة الهواتف المقترنة'}</Button></div></div> : (
+          {pairing?.status === 'consumed' ? <div className={styles.pairedSuccessBox} role="status"><div className={styles.pairedSuccessHeader}><CheckCircle2 size={24} aria-hidden="true" /><div><strong>{english ? 'Phone paired with scan-only access' : 'تم اقتران الهاتف بنجاح بصلاحية مسح فقط'}</strong><p>{english ? `The phone is now linked to ${storeName} for 7 days. The single-use QR token has been invalidated.` : `أصبح الهاتف مرتبطاً بفرع ${storeName} لمدة 7 أيام، وأُبطل رمز الاقتران أحادي الاستخدام.`}</p></div></div>
+            {devices.length < MAX_PHONES ? (
+              <div className={styles.pairedSuccessActions}>
+                <Button variant="outline" icon={Plus} onClick={pair}>{english ? 'Pair Another Phone' : 'ربط هاتف آخر'}</Button>
+              </div>
+            ) : null}
+          </div> : devices.length >= MAX_PHONES ? <div className={styles.limitReachedBox} role="alert"><AlertTriangle size={22} aria-hidden="true" /><div><strong>{english ? `Maximum of ${MAX_PHONES} paired phones reached` : `بلغ الفرع الحد الأقصى (${MAX_PHONES} هواتف مقترنة)`}</strong><p>{english ? 'Disconnect one existing phone before generating a new pairing QR code.' : `افصل أحد الهواتف المقترنة حالياً لتتمكن من توليد رمز اقتران جديد لفرع ${storeName}.`}</p><Button size="sm" icon={Smartphone} onClick={() => setModal('manage')}>{english ? 'Open Paired Phones' : 'فتح قائمة الهواتف المقترنة'}</Button></div></div> : (
             <div className={styles.qrStageCard}>
               <div className={`${styles.qrFrameWrap} ${!seconds ? styles.qrFrameExpired : ''}`}>
                 {pairing?.image ? <img src={pairing.image} width="176" height="176" alt={english ? 'Single-use phone pairing QR code' : 'رمز QR مؤقت أحادي الاستخدام للاقتران'} /> : null}
@@ -116,17 +132,21 @@ export default function PhonePairingControls({ request, english, storeName, them
               </div>
             </div>
           )}
-          <div className={styles.securityNoteGrid}><div className={styles.securityNoteItem}><ShieldCheck size={16} /><span>{english ? 'Scan-only access for this branch, without manager login on the phone.' : `صلاحية مسح فقط لفرع ${storeName} دون تسجيل دخول المدير على الهاتف.`}</span></div><div className={styles.securityNoteItem}><Clock size={16} /><span>{english ? 'Pairing lasts 7 days, for up to 5 phones.' : 'يمتد الاقتران لمدة 7 أيام، حتى 5 هواتف.'}</span></div></div>
+          {pairing?.status !== 'consumed' && !atLimit ? <div className={styles.securityNoteGrid}><div className={styles.securityNoteItem}><ShieldCheck size={16} /><span>{english ? 'Scan-only access for this branch, without manager login on the phone.' : `صلاحية مسح فقط لفرع ${storeName} دون تسجيل دخول المدير على الهاتف.`}</span></div><div className={styles.securityNoteItem}><Clock size={16} /><span>{english ? 'Pairing lasts 7 days, for up to 5 phones.' : 'يمتد الاقتران لمدة 7 أيام، حتى 5 هواتف.'}</span></div></div> : null}
         </div>
       </Modal>
-      <Modal isOpen={modal === 'manage'} onClose={() => { setConfirm(null); setEditing(null); setModal(null); }} title={english ? 'Paired Employee Phones' : 'الهواتف المقترنة كقارئ QR'} size="lg" theme={theme} dir={english ? 'ltr' : 'rtl'} variant="phone-pairing" closeLabel={english ? 'Close' : 'إغلاق'}
-        footer={<div className={styles.modalFooterSpread}><div className={styles.footerActionCluster}><Button size="sm" icon={Plus} onClick={pair} disabled={atLimit}>{atLimit ? (english ? `Limit Reached (${MAX_PHONES}/${MAX_PHONES})` : <>بلغ الحد (<bdi dir="ltr">{MAX_PHONES}/{MAX_PHONES}</bdi>)</>) : (english ? 'Pair Another Phone' : 'ربط هاتف آخر')}</Button>{devices.length && confirm !== 'all' ? <Button size="sm" variant="outline" icon={Unlink} onClick={() => setConfirm('all')}>{english ? 'Disconnect All' : 'فصل الكل'}</Button> : null}</div><Button size="sm" variant="outline" onClick={() => setModal(null)}>{english ? 'Close' : 'إغلاق'}</Button></div>}>
+      <Modal isOpen={modal === 'manage'} onClose={() => { setConfirm(false); setEditing(null); setModal(null); }} title={english ? 'Paired Employee Phones' : 'الهواتف المقترنة كقارئ QR'} size="lg" theme={theme} dir={english ? 'ltr' : 'rtl'} variant="phone-pairing" closeLabel={english ? 'Close' : 'إغلاق'}
+        footer={<div className={styles.modalFooterSpread}><div className={styles.footerActionCluster}><Button size="sm" icon={Plus} onClick={pair} disabled={atLimit}>{atLimit ? (english ? `Limit Reached (${MAX_PHONES}/${MAX_PHONES})` : <>بلغ الحد (<bdi dir="ltr">{MAX_PHONES}/{MAX_PHONES}</bdi>)</>) : (english ? 'Pair Another Phone' : 'ربط هاتف آخر')}</Button>{devices.length && !confirm ? <Button size="sm" variant="outline" icon={Unlink} className={styles.disconnectBtn} onClick={() => setConfirm(true)}>{english ? 'Disconnect All' : 'فصل الكل'}</Button> : null}</div><Button size="sm" variant="outline" onClick={() => setModal(null)}>{english ? 'Close' : 'إغلاق'}</Button></div>}>
         <div className={styles.manageModalBody} dir={english ? 'ltr' : 'rtl'}>
           <div className={styles.manageSummaryStrip}><div className={styles.manageSummaryText}><strong>{english ? `${devices.length} of ${MAX_PHONES} personal phones paired for ${storeName}` : `${devices.length} من أصل ${MAX_PHONES} هواتف شخصية مقترنة بفرع ${storeName}`}</strong><span>{english ? 'Valid for 7 days with pos:scan scope only. Stays active across daily logout and revokes on disconnect or password change.' : 'صلاحية مسح فقط (pos:scan) لمدة 7 أيام. يبقى الربط محفوظاً عند تسجيل الخروج اليومي ويُلغى بالفصل اليدوي أو تغيير كلمة المرور.'}</span></div><span className={styles.capacityBadge} dir="ltr">{devices.length} / {MAX_PHONES}</span></div>
           {error ? <p role="alert">{error}</p> : null}
-          {confirm ? <div className={styles.confirmDangerBar} role="alert"><span>{confirm === 'all'
-            ? (english ? `Disconnect all ${devices.length} paired phones immediately? Their pos:scan tokens will be revoked.` : `فصل جميع الهواتف المقترنة (${devices.length}) فوراً وإلغاء رموز المسح الخاصة بها؟`)
-            : (english ? `Disconnect ${devices.find((device) => device.id === confirm)?.label ?? ''} now? Its pos:scan token will be revoked.` : `فصل ${devices.find((device) => device.id === confirm)?.label ?? ''} الآن وإلغاء رمز المسح الخاص به؟`)}</span><div className={styles.confirmDangerActions}><Button size="sm" variant="danger" icon={Trash2} onClick={() => mutate(() => confirm === 'all' ? request('posRevokePhones') : request('posRevokePhone', confirm))}>{confirm === 'all' ? (english ? 'Confirm Disconnect All' : 'تأكيد فصل الكل') : (english ? 'Confirm Disconnect' : 'تأكيد الفصل')}</Button><Button size="sm" variant="outline" onClick={() => setConfirm(null)}>{english ? 'Cancel' : 'إلغاء'}</Button></div></div> : null}
+          {confirm ? <div className={styles.confirmDangerBar} role="alert">
+            <span>{english ? `Disconnect all ${devices.length} paired phones immediately? Their pos:scan tokens will be revoked.` : `فصل جميع الهواتف المقترنة (${devices.length}) فوراً وإلغاء رموز المسح الخاصة بها؟`}</span>
+            <div className={styles.confirmDangerActions}>
+              <Button size="sm" variant="danger" icon={Trash2} onClick={() => mutate(() => request('posRevokePhones'))}>{english ? 'Confirm Disconnect All' : 'تأكيد فصل الكل'}</Button>
+              <Button size="sm" variant="outline" onClick={() => setConfirm(false)}>{english ? 'Cancel' : 'إلغاء'}</Button>
+            </div>
+          </div> : null}
           {devices.length ? <ul className={styles.phoneList}>{devices.map((device) => {
             const online = Boolean(device.last_seen_at && now - timestamp(device.last_seen_at) < 15000);
             const status = !online ? (english ? 'Offline' : 'غير متصل') : posReady ? (english ? 'Connected · Ready' : 'متصل · جاهز للمسح') : (english ? 'Connected · Waiting for POS' : 'متصل · بانتظار شاشة البيع');
@@ -136,7 +156,7 @@ export default function PhonePairingControls({ request, english, storeName, them
               : <div className={styles.phoneTitleRow}><strong>{device.label}</strong><button type="button" className={styles.renameTriggerBtn} aria-label={english ? `Rename ${device.label}` : `تعديل تسمية ${device.label}`} title={english ? 'Edit short name' : 'تعديل التسمية القصيرة'} onClick={() => { setEditing(device.id); setLabel(device.label); }}><Pencil size={13} aria-hidden="true" /><span>{english ? 'Rename' : 'تسمية'}</span></button></div>}
               <div className={styles.phoneAutoMeta}><span>{status}</span></div>
               <div className={styles.phoneStatsRow}><span>{english ? 'Last scan: ' : 'آخر مسح: '}<b>{lastScan(device.last_scanned_at, now, english)}</b></span><span aria-hidden="true">·</span><span>{english ? `Scans: ${device.scan_count}` : `المسوحات: ${device.scan_count}`}</span><span aria-hidden="true">·</span><span>{english ? `${days} ${days === 1 ? 'day' : 'days'} left` : `${days} أيام متبقية`}</span></div></div></div>
-              <div className={styles.phoneRowActions}><Button size="sm" variant="outline" className={styles.disconnectBtn} icon={Unlink} onClick={() => setConfirm(device.id)}>{english ? 'Disconnect' : 'فصل'}</Button></div></li>;
+              <div className={styles.phoneRowActions}><Button size="sm" variant="outline" className={styles.disconnectBtn} icon={Unlink} onClick={() => mutate(() => request('posRevokePhone', device.id))}>{english ? 'Disconnect' : 'فصل'}</Button></div></li>;
           })}</ul> : <div className={styles.emptyPhonesState}><Smartphone size={26} aria-hidden="true" /><strong>{english ? 'No employee phones paired yet' : 'لا توجد هواتف مقترنة حالياً'}</strong><p>{english ? 'Generate a 120-second single-use QR code to pair up to 5 employee phones for 7 days.' : 'ولّد رمز QR مؤقتاً لمدة 120 ثانية لربط حتى 5 هواتف للموظفين لمدة 7 أيام بدون تسجيل دخول المدير.'}</p><Button size="sm" icon={QrCode} onClick={pair}>{english ? 'Pair Phone Scanner' : 'ربط الهاتف كقارئ'}</Button></div>}
         </div>
       </Modal>

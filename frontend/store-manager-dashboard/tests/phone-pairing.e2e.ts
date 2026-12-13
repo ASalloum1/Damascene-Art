@@ -11,7 +11,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await browser.reload();
   await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-store sale')).toBeVisible();
+  await expect(main.getByRole('heading', 'In-Store Sale (POS)')).toBeVisible();
   const pairingResponse = browser.waitForResponse('**/api/store-manager/pos/pairing-codes');
   await main.getByRole('button', 'Pair phone scanner').tap();
   const pairing = await (await pairingResponse).json();
@@ -44,6 +44,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   });
   expect(scanResponse.status).toBe(202);
   await expect(main.getByRole('list', 'Products in invoice').getByText('Mosaic Mirror')).toBeVisible();
+  await expect(main.getByRole('list', 'Products in invoice')).toContainText('QR-DA-001');
   // R-PH: the laptop names what the phone added.
   await expect(main.getByRole('status').filter({ hasText: 'Scanned by phone: Mosaic Mirror (invoice qty: 1)' })).toBeVisible();
   const resultUrl = new URL(`/api/pos/phone/scans/${requestId}`, app.baseUrl);
@@ -94,7 +95,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   }
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'Pause camera').tap();
-  await expect(screen.getByRole('button', 'Resume scanning')).toBeVisible();
+  await expect(screen.getByRole('button', /Resume scanning/i)).toHaveCount(2);
   // R-PH: a paused camera shows the released-camera panel in place of the viewfinder.
   await expect(screen.getByText('Camera paused to save battery')).toBeVisible();
   await expect(screen.getByLabel('Live camera view')).toBeHidden();

@@ -14,7 +14,7 @@ async function openPos({ app, browser, screen }) {
   await browser.reload();
   await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-store sale')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'In-Store Sale (POS)')).toBeVisible({ timeout: 15_000 });
   return main;
 }
 
@@ -29,6 +29,25 @@ async function pairPhone({ app, browser }, tap: () => Promise<unknown>, label: s
   });
   expect(response.status).toBe(201);
 }
+
+test('the phone-width POS keeps the pairing control, fades expired QR and returns to Products', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = await openPos({ app, browser, screen });
+  await browser.setViewport({ width: 390, height: 844 });
+  await browser.route('**/api/store-manager/pos/pairing-codes', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.expires_in = 2;
+    await route.fulfill({ status: response.status, json: body });
+  });
+  await main.getByRole('button', 'Pair phone scanner').tap();
+  const dialog = screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner');
+  await expect(dialog.getByText('Code expired')).toBeVisible({ timeout: 10_000 });
+  await expect(dialog.getByRole('img', 'Single-use phone pairing QR code')).toBeVisible();
+  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"] img')!).opacity)).toBe('0.16');
+  await dialog.getByRole('button', 'Close').last().tap();
+  await main.getByRole('button', 'Back to Products').tap();
+  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible();
+});
 
 test('the paired-phones window follows the approved pairing design', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = await openPos({ app, browser, screen });
@@ -54,20 +73,6 @@ test('the paired-phones window follows the approved pairing design', { session: 
   await expect(manage.getByRole('button', 'Pair Phone Scanner')).toBeVisible();
 });
 
-test('a branch with five paired phones sees the limit on the pair button', { session: 'store-manager' }, async ({ app, browser, screen }) => {
-  const main = await openPos({ app, browser, screen });
-  await pairPhone({ app, browser }, () => main.getByRole('button', 'Pair phone scanner').tap(), 'Phone 1');
-  const pairDialog = screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner');
-  for (let index = 2; index <= 5; index++) {
-    await expect(pairDialog.getByText('Phone paired with scan-only access')).toBeVisible({ timeout: 10_000 });
-    await pairPhone({ app, browser }, () => pairDialog.getByRole('button', 'Pair another phone').tap(), `Phone ${index}`);
-  }
-  await expect(pairDialog.getByRole('button', 'Manage Paired (5/5)')).toBeVisible({ timeout: 10_000 });
-  await pairDialog.getByRole('button', 'Manage Paired (5/5)').tap();
-  const manage = screen.getByRole('dialog', 'Paired Employee Phones');
-  await expect(manage.getByRole('button', 'Limit Reached (5/5)')).toBeDisabled();
-});
-
 test('an unpaired phone reads the not-paired panel in the dark theme', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/store/');
@@ -90,4 +95,70 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
     return [light(heading), light(copy)];
   });
   expect(colours).toEqual([true, true]);
+  const issued = browser.waitForResponse('**/api/store-manager/pos/pairing-codes');
+  await screen.getByRole('button', 'Open Pairing QR on Laptop').tap();
+  await expect(screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner')).toBeVisible({ timeout: 15_000 });
+  const { code } = await (await issued).json();
+  const response = await fetch(new URL('/api/pos/phone-pairings', app.baseUrl), {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ code, label: 'Test scanner' }),
+  });
+  expect(response.status).toBe(201);
+  const { token } = await response.json();
+  await screen.getByRole('dialog').getByRole('button', 'Close').last().tap();
+  await screen.getByRole('main').getByRole('button', 'Back to Products').tap();
+  await expect(screen.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible();
+  await expect.poll(async () => (await (await fetch(new URL('/api/pos/phone', app.baseUrl), {
+    headers: { authorization: 'Bearer ' + token },
+  })).json()).ready, { timeout: 15_000 }).toBe(false);
+
+  // The camera is synthetic, the 409 and device grant come from the seeded Laravel stack.
+  await browser.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const { generateQrCodeImage } = await import('/store/src/utils/qrCodeImage.js');
+      const image = new Image();
+      image.src = (await generateQrCodeImage('QR-DA-001')).dataUrl;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 480;
+      const ctx = canvas.getContext('2d')!;
+      const draw = () => {
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, 640, 480);
+        ctx.drawImage(image, 140, 60);
+        requestAnimationFrame(draw);
+      };
+      draw();
+      return canvas.captureStream(20);
+    };
+  });
+  await browser.evaluate((value) => localStorage.setItem('damascene-phone-scanner-token', value), token);
+  await browser.clearCookies();
+  const scan = browser.waitForResponse('**/api/pos/phone/scans');
+  await app.open('/store/phone-scanner');
+  expect((await scan).status).toBe(409);
+  await expect(screen.getByRole('alert')).toContainText('Laptop POS is not ready');
+  await expect(screen.getByRole('list', 'Recent scans from this phone')).toContainText('Laptop not ready');
+  await screen.getByRole('button', 'End pairing').tap();
+  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
+  await expect(screen.getByRole('list', 'Recent scans from this phone')).toHaveCount(0);
+  await screen.getByRole('button', 'Open Pairing QR on Laptop').tap();
+  await expect(screen.getByRole('status')).toContainText('On the laptop, open Point of Sale');
+
+});
+
+test('a branch with five paired phones sees the limit on the pair button', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = await openPos({ app, browser, screen });
+  await pairPhone({ app, browser }, () => main.getByRole('button', 'Pair phone scanner').tap(), 'Phone 1');
+  const pairDialog = screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner');
+  for (let index = 2; index <= 5; index++) {
+    await expect(pairDialog.getByText('Phone paired with scan-only access')).toBeVisible({ timeout: 10_000 });
+    await pairPhone({ app, browser }, () => pairDialog.getByRole('button', 'Pair Another Phone').tap(), `Phone ${index}`);
+  }
+  await expect(pairDialog.getByRole('button', 'Manage Paired (5/5)')).toBeVisible({ timeout: 10_000 });
+  await pairDialog.getByRole('button', 'Manage Paired (5/5)').tap();
+  const manage = screen.getByRole('dialog', 'Paired Employee Phones');
+  await expect(manage.getByRole('button', 'Limit Reached (5/5)')).toBeDisabled();
 });

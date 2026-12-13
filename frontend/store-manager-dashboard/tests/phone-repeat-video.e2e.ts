@@ -35,12 +35,12 @@ test('real video decoding rearms after absence and switches codes while pending'
   await browser.route('**/api/pos/phone/scans**', async (route) => {
     if (route.request.method === 'POST') {
       requests.push(JSON.parse(route.request.postData || '{}'));
-      if (requests.length === 5) await route.fulfill({ status: 409, json: { message: 'Not ready' } });
+      if (requests.length === 5) await route.fulfill({ status: 409, json: { message: 'POS is not ready.' } });
       else await route.fulfill({ status: 202, json: { scan_id: requests.length } });
     } else {
       const id = route.request.url.split('/').pop();
       const index = requests.findIndex((item) => item.request_id === id);
-      await route.fulfill({ status: 200, json: index === 5 ? { status: 'completed', result: { outcome: 'stock_limit', name: 'Mosaic Mirror' } } : { status: 'pending' } });
+      await route.fulfill({ status: 200, json: index === 5 ? { status: 'completed', result: { outcome: 'stock_limit', name: 'Mosaic Mirror', quantity: 3 } } : { status: 'pending' } });
     }
   });
   await browser.setViewport({ width: 390, height: 844 });
@@ -50,7 +50,7 @@ test('real video decoding rearms after absence and switches codes while pending'
   expect(await browser.evaluate(() => JSON.parse(document.documentElement.dataset.cameraRequests || '[]')[0])).toEqual({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } } });
   expect(await browser.evaluate(() => JSON.parse(localStorage.getItem('damascene.phone-camera.v1') || 'null'))).toEqual({ version: 1, deviceId: 'test-rear-camera' });
   await screen.getByRole('button', 'Pause camera').tap();
-  await screen.getByRole('button', 'Resume scanning').tap();
+  await screen.getByRole('group', 'Camera released').getByRole('button', 'Resume Scanning').tap();
   await expect.poll(() => browser.evaluate(() => JSON.parse(document.documentElement.dataset.cameraRequests || '[]').length)).toBe(2);
   expect(await browser.evaluate(() => JSON.parse(document.documentElement.dataset.cameraRequests || '[]')[1])).toEqual({ video: { deviceId: { exact: 'test-rear-camera' }, width: { ideal: 1280 }, height: { ideal: 960 } } });
   await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -72,6 +72,8 @@ test('real video decoding rearms after absence and switches codes while pending'
   expect(new Set(requests.map((item) => item.request_id)).size).toBe(4);
   await browser.evaluate(() => { document.documentElement.dataset.feed = 'b'; });
   await expect.poll(() => requests.length, { timeout: 10000 }).toBe(5);
+  await expect(screen.getByRole('alert')).toContainText('Laptop POS is not ready');
+  await expect(screen.getByRole('list', 'Recent scans from this phone')).toContainText('Laptop not ready');
   await new Promise((resolve) => setTimeout(resolve, 1800)); expect(requests.length).toBe(5);
   await browser.evaluate(() => { document.documentElement.dataset.feed = 'a'; });
   await expect.poll(() => requests.length, { timeout: 10000 }).toBe(6);
@@ -104,7 +106,7 @@ test('late camera acquisition is released after backgrounding or unpairing', asy
   await browser.evaluate(() => { window.dispatchEvent(new Event('pagehide')); (window as any).resolveCamera(); });
   await expect.poll(() => browser.evaluate(() => (window as any).pendingTrack.readyState)).toBe('ended');
   await browser.evaluate(() => { document.documentElement.dataset.cameraPending = ''; });
-  await screen.getByRole('button', 'Resume scanning').tap();
+  await screen.getByRole('group', 'Camera released').getByRole('button', 'Resume Scanning').tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.cameraPending)).toBe('yes');
   await screen.getByRole('button', 'End pairing').tap();
   await screen.getByRole('button', 'Confirm end pairing').tap();
@@ -137,7 +139,7 @@ test('the phone returns to pairing after a 401 and clears the unavailable notice
   await expect.soft(unavailable).toBeHidden({ timeout: 10_000 });
 
   heartbeat = 401;
-  await expect(screen.getByText('امسح رمز الاقتران من اللابتوب للبدء.')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'الهاتف غير مقترن حالياً')).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByRole('button', 'إنهاء الربط')).toBeHidden();
   expect(await browser.evaluate(() => localStorage.getItem('damascene-phone-scanner-token'))).toBeNull();
 });
@@ -183,5 +185,10 @@ test('a QR code that is not a store label shows the desktop camera warning on th
   await browser.evaluate(() => { document.documentElement.dataset.feed = 'store'; });
   await expect.poll(() => scans.length, { timeout: 10_000 }).toBe(1);
   expect(scans[0].code).toBe('QR-DA-001');
-  await expect(screen.getByRole('status')).toHaveText('Mosaic Mirror: 1', { timeout: 10_000 });
+  await expect(screen.getByRole('status')).toContainText('تمت الإضافة: Mosaic Mirror', { timeout: 10_000 });
+  await expect(screen.getByRole('status')).toContainText('الكمية في فاتورة اللابتوب: 1 (QR-DA-001)');
+  const recent = screen.getByRole('list', 'آخر المسوحات من هذا الهاتف');
+  await expect(recent.getByRole('listitem')).toHaveCount(1);
+  await expect(recent).toContainText('Mosaic Mirror');
+  await expect(recent).toContainText('الكمية 1');
 });
