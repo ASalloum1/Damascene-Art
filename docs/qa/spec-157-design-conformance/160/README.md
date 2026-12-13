@@ -33,6 +33,7 @@ Scripts that capture reference | app pairs for [the #160 results](../160.md). Pa
 | --- | --- | --- |
 | `fix-menu-*` | R-IMG branch row actions | Branch catalog in Arabic dark |
 | `fix-pos-*`, `fix-expired-*` | R-PH at desktop and phone width, simulated expiry | Branch POS, an expired non-redeemable stand-in QR for the screenshot only |
+| `fix-coupon-*` | R-PH invoice with REL20 | Branch invoice with the public WELCOME10 seed, no sale confirmed |
 | `fix-unpaired-*`, `fix-not-ready-*` | R-PH standalone phone before pairing and after leaving the POS | Real phone route, seeded grant, synthetic camera and a rejected scan via the real API |
 | `branch-*`, `online-*`, `admin-*` | `R-IMG` `?prototype=product-management&section=products`, role `branch`, `online` or `stores` | `/store/products` (store-manager and online-manager sessions), `/admin/products` |
 | `*-table`, `*-grid` | First page of the catalog | First page, seeded data |

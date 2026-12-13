@@ -175,3 +175,21 @@ test('capture #160 sale, expiry and scanner states', { session: 'store-manager' 
   await expect(screen.getByRole('list', 'آخر المسوحات من هذا الهاتف')).toBeVisible();
   await shot(ctx, 'fix-not-ready-ar-light--app');
 });
+
+test('capture #160 applied invoice coupon', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const ctx = { app, browser, screen };
+  await browser.setViewport({ width: 1440, height: 1100 });
+  await openPrototype(ctx, PH + '/?prototype=qr-phone-pairing', 'ar', 'light');
+  await screen.getByRole('article').getByRole('button', /^إضافة /).first().tap();
+  await screen.getByLabel('رمز الكوبون').fill('REL20');
+  await screen.getByRole('button', 'تطبيق الكوبون').tap();
+  await expect(screen.getByRole('button', 'إزالة الكوبون')).toBeVisible();
+  await shot(ctx, 'fix-coupon-ar-light--ref');
+
+  const main = await openApp(ctx, 'ar', 'light', { ar: 'بيع حضوري', en: 'Point of Sale' });
+  await main.getByRole('button', 'إضافة Mosaic Mirror').tap();
+  await main.getByLabel('رمز الكوبون').fill('WELCOME10');
+  await main.getByRole('button', 'تطبيق الكوبون').tap();
+  await expect(main.getByRole('region', 'إجمالي الفاتورة')).toContainText('85.5 $');
+  await shot(ctx, 'fix-coupon-ar-light--app');
+});
