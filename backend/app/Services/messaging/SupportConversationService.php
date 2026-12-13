@@ -374,6 +374,7 @@ class SupportConversationService
 
         try {
             $result = DB::transaction(function () use ($customerUser, $conversation, $body, $image, $storedPath): array {
+                SpecialRequestFollowUp::lockLinkedRequest($conversation->linked_type, $conversation->linked_id);
                 $locked = Conversation::query()
                     ->whereKey($conversation->id)
                     ->where('kind', self::KIND)
@@ -427,7 +428,7 @@ class SupportConversationService
                     'reopened' => $reopened,
                     'staff_notifications' => $staffNotifications,
                 ];
-            });
+            }, attempts: 3);
         } catch (Throwable $exception) {
             if ($storedPath !== null) {
                 Storage::disk('local')->delete($storedPath);
@@ -775,9 +776,12 @@ class SupportConversationService
         }
 
         $storedPath = $image !== null ? $this->storeAttachment($image, (string) $conversationId) : null;
+        // A conversation's link never changes, so it is read before the locks.
+        $link = Conversation::query()->whereKey($conversationId)->where('kind', self::KIND)->first(['linked_type', 'linked_id']);
 
         try {
-            $result = DB::transaction(function () use ($staffUser, $conversationId, $body, $image, $storedPath): array {
+            $result = DB::transaction(function () use ($staffUser, $conversationId, $body, $image, $storedPath, $link): array {
+                SpecialRequestFollowUp::lockLinkedRequest($link?->linked_type, $link?->linked_id);
                 $locked = Conversation::query()
                     ->whereKey($conversationId)
                     ->where('kind', self::KIND)

@@ -23,6 +23,19 @@ final class SpecialRequestFollowUp
 
     private const AFTER_CUSTOMER_MESSAGE = ['replied' => 'awaiting_quote'];
 
+    /**
+     * Lock order: the request (special_orders), then its conversation. The quote holds the
+     * request while it writes in the conversation, so each message path locks the request
+     * first too; the opposite order lets a reply and a quote deadlock on PostgreSQL.
+     * Call it in the message's transaction, before the conversation's lockForUpdate.
+     */
+    public static function lockLinkedRequest(?string $linkedType, int|string|null $linkedId): void
+    {
+        if ($linkedType === 'special_order' && $linkedId) {
+            SpecialOrder::query()->lockForUpdate()->find($linkedId);
+        }
+    }
+
     public static function afterStaffMessage(Conversation $conversation): void
     {
         self::move($conversation, self::AFTER_ADMIN_MESSAGE);

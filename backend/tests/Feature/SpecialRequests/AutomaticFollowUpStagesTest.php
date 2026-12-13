@@ -4,7 +4,10 @@ namespace Tests\Feature\SpecialRequests;
 
 use App\Models\SpecialOrder;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -168,5 +171,58 @@ class AutomaticFollowUpStagesTest extends TestCase
         ])->assertCreated();
 
         $this->assertSame('awaiting_quote', $this->statusOf($order));
+    }
+
+    /**
+     * The tables the message's own transaction reads before it writes the message: the first
+     * table each select names, from the last transaction begun before the insert.
+     *
+     * @return array<int, string>
+     */
+    private function tablesReadBeforeTheMessage(callable $send): array
+    {
+        $tables = [];
+        $done = false;
+        Event::listen(TransactionBeginning::class, function () use (&$tables, &$done): void {
+            if (! $done) {
+                $tables = [];
+            }
+        });
+        Event::listen(QueryExecuted::class, function (QueryExecuted $query) use (&$tables, &$done): void {
+            if ($done) {
+                return;
+            }
+            if (str_starts_with($query->sql, 'insert into "conversation_messages"')) {
+                $done = true;
+            } elseif (preg_match('/^select .*? from "(special_orders|conversations)"/', $query->sql, $match)) {
+                $tables[] = $match[1];
+            }
+        });
+        $send();
+
+        return $tables;
+    }
+
+    /**
+     * The quote locks the request, then its conversation. A reply must take the same two locks
+     * in the same order, or a reply and a quote at once can deadlock on PostgreSQL.
+     */
+    public function test_a_reply_locks_the_request_before_its_conversation_and_moves_the_stage(): void
+    {
+        $order = $this->order('in_progress');
+        $conversation = $this->adminStartsConversation($order);
+        $this->signInPortal($this->customerUser);
+
+        $customerReads = $this->tablesReadBeforeTheMessage(fn () => $this->postJson(
+            "/api/customers/support-conversations/{$conversation}/messages", ['body' => '80 by 50 cm.'],
+        )->assertCreated());
+        $this->assertSame(['special_orders', 'conversations'], $customerReads);
+        $this->assertSame('awaiting_quote', $this->statusOf($order));
+
+        $this->signInPortal($this->admin);
+        $staffReads = $this->tablesReadBeforeTheMessage(fn () => $this->postJson(
+            "/api/staff/support-conversations/{$conversation}/messages", ['body' => 'Noted.'],
+        )->assertCreated());
+        $this->assertSame(['special_orders', 'conversations'], $staffReads);
     }
 }
