@@ -124,7 +124,7 @@
 
 /* Amount block, shared */
 .amount { display: grid; justify-items: end; align-content: center; gap: 1px; min-inline-size: 92px; color: var(--rq-muted); font-size: 11px; font-weight: 600; text-align: end; }
-.amount strong { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount strong { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .amount[data-kind='collected'] strong { color: var(--rq-success-text); }
 .amount[data-kind='accepted'] strong { color: var(--rq-heading); font-weight: 700; }
 .amount[data-kind='none'] { font-size: 12px; }
@@ -150,7 +150,7 @@
 .cardRow[data-kind='closed'] .cardIcon { background: var(--rq-neutral-bg); color: var(--rq-neutral-text); }
 .cardMain { display: grid; gap: 3px; min-inline-size: 0; }
 .cardTop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.cardWho { color: var(--rq-heading); font-size: 15px; font-weight: 800; }
+.cardWho { color: var(--rq-heading); font-size: 16px; font-weight: 800; }
 .cardSide { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 .cardTime { color: var(--rq-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .cardWhat { overflow: hidden; color: var(--rq-text); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -171,8 +171,8 @@
 .figMoney > div + div, .figCounts > div + div { border-inline-start: 1px solid var(--rq-border); }
 .figMoney > div[data-lead] { background: var(--rq-selected); }
 .figMoney dt, .figCounts dt { display: inline-flex; align-items: center; gap: 5px; color: var(--rq-muted); font-size: 12px; font-weight: 700; }
-.figMoney dd, .figCounts dd { margin: 0; color: var(--rq-heading); font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.figMoney > div[data-lead] dd { color: var(--rq-accent-text); font-size: 27px; font-weight: 900; }
+.figMoney dd, .figCounts dd { margin: 0; color: var(--rq-heading); font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.figMoney > div[data-lead] dd { color: var(--rq-accent-text); font-size: 26px; font-weight: 900; }
 .figCounts > div[data-kind='accepted'] dt svg { color: var(--rq-success-text); }
 .figCounts > div[data-kind='rejected'] dt svg, .figCounts > div[data-kind='cancelled'] dt svg { color: var(--rq-danger-text); }
 .figCounts > div[data-kind='closed'] dt svg { color: var(--rq-neutral-text); }
@@ -182,7 +182,7 @@
    top; the number in the middle of the space below it. One number per box, so default figures
    (nothing to line up), which also lets tests/support/logCountCentres.js measure the glyphs.
    The font draws its figures high in their line and a little before their middle: the shift
-   moves the drawn number's middle onto the space's middle (tuned for Tajawal at 20px; in em, so it holds at 21px). */
+   moves the drawn number's middle onto the space's middle (tuned for Tajawal at 20px). */
 .figCounts > div { grid-template-rows: auto 1fr; gap: 0; padding-block-end: 0; }
 .figCounts dt { justify-self: center; }
 .figCounts dd { position: relative; top: 0.1625em; left: 0.0125em; display: grid; place-items: center; line-height: 1; font-variant-numeric: normal; }
