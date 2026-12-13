@@ -1,9 +1,8 @@
 // R-IMG single (e13c4f18) and R-RS batch (24c50983), using real symbols and lazy PDF adapters.
 import { useState } from 'react';
-import { FileDown, Minus, Plus, Printer, QrCode, X } from 'lucide-react';
+import { Download, Minus, Plus, Printer, QrCode, X } from 'lucide-react';
 import { countWords } from './countWords.mjs';
 import { MAX_LABEL_COPIES, singleLabelCopies } from './useLabelQueue.js';
-import intakeFrame from './productIntake.module.css';
 import './approvedRestockTheme.css';
 import styles from './ProductQrLabels.module.css';
 
@@ -117,17 +116,17 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
       footer={(
         <div className={styles.qrModalFooter} lang={lang} dir={dir}>
           <Button variant="outline" icon={Printer} onClick={() => exportLabels('print', items)} disabled={!items.length} loading={creating}>{english ? 'Print' : 'طباعة'}</Button>
-          <Button icon={FileDown} onClick={() => exportLabels('download', items)} disabled={!items.length} loading={creating}>{english ? 'Download PDF' : 'تنزيل PDF للمطبعة'}</Button>
+          <Button icon={Download} onClick={() => exportLabels('download', items)} disabled={!items.length} loading={creating}>{english ? 'Download PDF' : 'تنزيل PDF للمطبعة'}</Button>
         </div>
       )}
     >
-      <div className={styles.qrModalContent} lang={lang} dir={dir}>
+      <div className={styles.qrModalContent} data-approved-theme="" lang={lang} dir={dir}>
         <div className={styles.singleQrPreviewCard}>
-          <QrCodePreview value={product.qr_code} size={86} className={styles.singleQrPreview} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
-          <div className={styles.singleQrMeta}>
-            <div className={styles.qrLabelTitleRow}>
+          <QrCodePreview value={product.qr_code} size={86} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
+          <div className={styles.inlineQrMeta} data-approved-type-scale="">
+            <div className={styles.inlineQrTitleRow}>
               <strong>{product.name}</strong>
-              <bdi className={`${intakeFrame.qrCodeBadgeLarge} ${styles.qrCodeChip}`}>{product.qr_code}</bdi>
+              <span className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</span>
             </div>
             <strong className={styles.singleQrPrice}>{displayQrCurrency(product.price, english)}</strong>
             <small>{english ? 'Shared QR across all units of this item' : 'رمز QR واحد مشترك لكل وحدات هذا الصنف'}</small>
@@ -170,21 +169,22 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
           <QrFormatPills format={format} onChange={setFormat} english={english} showDimensions />
           <div className={styles.qrModalFooterActions} lang={lang} dir={dir}>
             <Button variant="outline" icon={Printer} onClick={() => exportLabels('print', items)} disabled={!items.length} loading={creating}>{english ? 'Print' : 'طباعة'}</Button>
-            <Button icon={FileDown} onClick={() => exportLabels('download', items)} disabled={!items.length} loading={creating}>{english ? 'Download print PDF' : 'تنزيل PDF للمطبعة'}</Button>
+            <Button icon={Download} onClick={() => exportLabels('download', items)} disabled={!items.length} loading={creating}>{english ? 'Download print PDF' : 'تنزيل PDF للمطبعة'}</Button>
           </div>
         </div>
       )}
     >
-      <div className={styles.qrModalContent} lang={lang} dir={dir}>
+      <div className={styles.qrModalContent} data-approved-theme="" lang={lang} dir={dir}>
         <ul className={styles.qrLabelList} aria-label={english ? 'Selected products' : 'الأصناف المحددة'}>
           {items.map(({ product, quantity }) => (
             <li key={product.id} className={styles.qrLabelRow}>
               <div className={styles.pickerRowInfo}>
-                <QrCodePreview value={product.qr_code} size={48} className={styles.qrLabelPreview} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
-                <div className={styles.qrLabelInfo}>
-                  <div className={styles.qrLabelTitleRow}>
+                {/* R-RS: 42px of modules, plus V8's 8px quiet zone on each side and a 1px frame. */}
+                <QrCodePreview value={product.qr_code} size={60} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
+                <div className={styles.inlineQrMeta} data-approved-type-scale="">
+                  <div className={styles.inlineQrTitleRow}>
                     <strong>{product.name}</strong>
-                    <bdi className={`${intakeFrame.qrCodeBadge} ${styles.qrCodeChip}`}>{product.qr_code}</bdi>
+                    <span className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</span>
                   </div>
                   <small>{displayQrCurrency(product.price, english)}</small>
                 </div>

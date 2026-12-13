@@ -43,7 +43,7 @@ const isDark = (colour: string) => {
 /** The text colour of the open dialog's first QR code chip (`QR-…`). */
 function codeChipColour(browser) {
   return browser.evaluate(() => {
-    const chip = [...document.querySelectorAll('[role="dialog"] bdi')].find((node) => node.textContent?.startsWith('QR-'));
+    const chip = [...document.querySelectorAll('[role="dialog"] span[dir="ltr"]')].find((node) => node.textContent?.startsWith('QR-'));
     return chip ? getComputedStyle(chip).color : 'missing';
   });
 }
@@ -187,4 +187,32 @@ test('a multi-photo product shows its photo count in the table and the grid', { 
   await main.getByRole('button', 'عرض الشبكة').tap();
   const card = main.getByRole('article').filter({ hasText: 'Copper Tray' });
   await expect(card.getByText(`${count} صور`, { exact: true })).toBeVisible();
+});
+
+test('batch labels keep the R-RS chip and glyph with room for four quiet modules', { session: 'admin' }, async ({ app, screen, browser }) => {
+  const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'batch-preview');
+  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
+  await main.getByRole('button', 'تحديد ملصق QR للصنف Mosaic Mirror').tap();
+  await main.getByRole('button', 'مراجعة وطباعة (1)').tap();
+  const dialog = screen.getByRole('dialog');
+  await expect(dialog.getByText('QR-DA-001', { exact: true })).toBeVisible();
+  await expect(browser.locator('[role="dialog"] li img')).toBeVisible();
+  const preview = await browser.evaluate(() => {
+    const modal = document.querySelector('[role="dialog"]')!;
+    const chip = [...modal.querySelectorAll('li *')].find((node) => node.textContent === 'QR-DA-001')!;
+    const code = getComputedStyle(chip);
+    const image = modal.querySelector<HTMLImageElement>('li img')!;
+    const frame = getComputedStyle(image);
+    return {
+      border: code.borderWidth, background: code.backgroundColor, colour: code.color,
+      monospace: code.fontFamily.includes('monospace'), frame: frame.borderWidth,
+      width: image.offsetWidth, height: image.offsetHeight,
+      download: Boolean(modal.querySelector('button svg.lucide-download')),
+    };
+  });
+  // R-RS has a 42px symbol inside the frame. V8 needs 4 modules (8px) clear on each side.
+  expect(preview).toEqual({
+    border: '0px', background: 'rgba(200, 164, 90, 0.15)', colour: 'rgb(122, 86, 22)',
+    monospace: true, frame: '1px', width: 60, height: 60, download: true,
+  });
 });

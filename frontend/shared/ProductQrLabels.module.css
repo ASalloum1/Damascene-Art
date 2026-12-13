@@ -20,16 +20,50 @@
   background: var(--color-white);
   border: 1px dashed var(--color-gold);
 }
-.singleQrMeta { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
-.singleQrPreview { flex: 0 0 auto; object-fit: contain; background: var(--color-white); }
-.singleQrPrice { color: var(--color-navy); font-size: var(--font-size-lg); font-variant-numeric: tabular-nums; }
-.singleQrMeta small { color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: 1.5; }
+/* R-RS QrPosLabelsPrototype.module.css. Both dialogs share the badge and frame. */
+.qrSvg {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-on-media);
+}
+
+.inlineQrMeta {
+  min-inline-size: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  text-align: start;
+}
+
+.inlineQrTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qrCodeBadge {
+  display: inline-flex;
+  align-items: center;
+  inline-size: fit-content;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--color-gold-bg);
+  color: var(--color-pill-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.singleQrPrice { color: var(--color-text-primary); font-size: var(--font-size-lg); font-variant-numeric: tabular-nums; }
+.singleQrPreviewCard small { color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: 1.5; }
 .qrSheetToolbar { display: grid; direction: inherit; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'quantity format'; align-items: center; gap: var(--space-3); }
 .qrSheetToolbar > .qrFormatPills { grid-area: format; justify-self: end; }
 .qrQuantityBlock { grid-area: quantity; display: flex; align-items: center; gap: var(--space-3); justify-self: start; width: max-content; direction: inherit; }
 .qrQuantityBlock > span { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); white-space: nowrap; }
-.qrLabelTitleRow { display: flex; align-items: center; gap: var(--space-2); min-width: 0; flex-wrap: wrap; }
-.qrLabelTitleRow strong { overflow-wrap:anywhere; color: var(--color-text-primary); }
+.inlineQrTitleRow strong { overflow-wrap:anywhere; color: var(--color-text-primary); }
 .qrStepper {
   display: inline-flex;
   align-items: center;
@@ -89,9 +123,11 @@
   min-width: 0;
 }
 .empty { text-align:center; color:var(--color-text-secondary); padding:var(--space-4); }
-.qrLabelPreview { flex:none; object-fit:contain; }
-.qrLabelInfo { display: grid; gap: var(--space-1); min-width: 0; }
-.qrLabelInfo .qrLabelTitleRow strong { overflow: hidden; color: var(--color-text-primary); text-overflow: ellipsis; white-space: nowrap; }
+.pickerRowInfo strong {
+  display: block;
+  font-size: var(--font-size-sm);
+}
+.pickerRowInfo small { color: var(--color-text-secondary); }
 .qrModalFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); width: 100%; }
 .qrBatchModalFooter { justify-content: space-between; }
 .qrModalFooterActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
@@ -108,8 +144,3 @@
   .qrModalFooterActions { flex: 0 0 auto; grid-area: actions; justify-self: start; }
 }
 .printFrame { position: fixed; width: 1px; height: 1px; border: 0; opacity: 0; }
-
-/* Dark (#86 §5): the shared chip's navy text turns near-black in the approved dark theme; the reference keeps gold. */
-:global(body[data-auth-theme='dark']) .qrCodeChip {
-  color: var(--color-gold);
-}

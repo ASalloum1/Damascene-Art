@@ -222,3 +222,29 @@ test('a new branch product sends the QR toggle in the multipart request', { sess
   await expect.poll(() => flags.length).toBe(2);
   expect(flags).toEqual(['1', '0']);
 });
+
+test('the batch preview decodes at its displayed size with a four-module quiet zone', { session: 'store-manager' }, async ({ app, screen, browser }) => {
+  const main = await openCatalog({ app, browser, screen }, 'en', 'light');
+  await findProduct(main, 'Mosaic Mirror', true);
+  await main.getByRole('button', 'Select QR label for Mosaic Mirror').tap();
+  await main.getByRole('button', 'Review & Print (1)').tap();
+  await expect(browser.locator('[role="dialog"] li img')).toBeVisible();
+  const result = await browser.evaluate(async () => {
+    const { BrowserQRCodeReader } = await import(new URL('tests/browser-modules.js', document.baseURI).href);
+    const image = document.querySelector<HTMLImageElement>('[role="dialog"] li img')!;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.clientWidth;
+    canvas.height = image.clientHeight;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    // This seeded payload uses 21 modules. The first finder begins after four white modules.
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const first = pixels.findIndex((channel, index) => index % 4 === 0 && channel < 128) / 4;
+    return {
+      value: new BrowserQRCodeReader().decodeFromCanvas(canvas).getText(),
+      leading: first % canvas.width, top: Math.floor(first / canvas.width),
+    };
+  });
+  expect(result).toEqual({ value: 'QR-DA-001', leading: 8, top: 8 });
+});
