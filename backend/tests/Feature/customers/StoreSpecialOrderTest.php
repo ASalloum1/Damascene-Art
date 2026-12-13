@@ -40,7 +40,7 @@ class StoreSpecialOrderTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('data.special_order.type', 'custom')
-            ->assertJsonPath('data.special_order.status', 'new')
+            ->assertJsonMissingPath('data.special_order.status')
             ->assertJsonPath('data.special_order.customer_status', 'pending')
             ->assertJsonPath('data.special_order.budget', 450)
             ->assertJsonPath('data.special_order.photo_url', null)

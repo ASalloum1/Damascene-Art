@@ -1921,7 +1921,6 @@ Success `201`:
     "special_order": {
       "id": 12,
       "type": "custom",
-      "status": "new",
       "customer_status": "pending",
       "items": [
         {
@@ -1953,7 +1952,7 @@ Success `201`:
 
 The shape (`SpecialOrderPresenter`):
 
-- `status` is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
+- `status` (admin shape only; the customer never sees the internal stage) is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
 - A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` , `customizations` and `notes` (the note of `other`, else `null`). A custom order has `null` in each, and `[]` in `customizations`
 - `rejection_reason` (customer shape only): the admin's reason on a `rejected` request, else `null` (owner, 12 Dec 2026). The closing note, the cancellation reason and the reply never reach the customer
@@ -3239,7 +3238,7 @@ Stages that move by themselves (#245, prototype round 4): the board has no stage
 - A message from the admin in a support conversation linked to the request (`POST /staff/support-conversations` or its `/messages`) moves `new` and `in_progress` to `replied` («تم الرد»)
 - A message from the customer in such a conversation (a new linked conversation or a reply) moves `replied` to `awaiting_quote` («بانتظار التسعير»): the turn is the store's again, and the next step is a price. On `awaiting_customer` the stage stays; the board shows the conversation's unread count
 
-Each request is the customer shape of `POST /customers/special-orders` plus:
+Each request is the customer shape of `POST /customers/special-orders` plus `status` (the internal stage) and:
 
 ```json
 {
@@ -3262,7 +3261,7 @@ Each request is the customer shape of `POST /customers/special-orders` plus:
 - `collection` is `null` until delivery, then `{ "amount", "at", "by" }`: the collected amount in USD, recorded at `completed`. The customer's shape never has it
 - `quote` is `null` until the admin sends a price, then `{ "price", "at", "by" }`, the last price sent; the accept dialog starts from it. The customer's shape never has it
 
-To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`).
+To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`). In the customer's `GET /customers/support-conversations/linkables`, each `special_orders` entry carries `order_type` and `customer_status` (as in `GET /customers/special-orders`), never the internal stage.
 
 The list has no type filter: the board filters by `type` in the browser, because its type chips count both types (`frontend/shared/specialRequests/requestsModel.js`, `filterRequests` and `countRequests`).
 

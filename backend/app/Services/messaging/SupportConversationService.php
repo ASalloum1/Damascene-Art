@@ -20,6 +20,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Notifications\SupportMessageReceivedNotification;
 use App\Support\ApiPresenter;
+use App\Support\SpecialOrderStatus;
 use App\Support\SpecialRequestFollowUp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
@@ -164,7 +165,8 @@ class SupportConversationService
                 // A custom order and a wholesale request share the table; the picker names each by its type.
                 'order_type' => $order->type ?: SpecialOrder::TYPE_CUSTOM,
                 'reference' => '#'.$order->id,
-                'status' => (string) ($order->status ?: 'new'),
+                // What the customer sees, as in SpecialOrderPresenter::forCustomer; never the internal stage.
+                'customer_status' => SpecialOrderStatus::forCustomer($order->status),
                 'created_at' => $order->created_at?->toISOString(),
             ])
             ->values()

@@ -103,6 +103,28 @@ class CustomerSpecialOrdersTest extends TestCase
         }
     }
 
+    /** The internal stage stays with the admin: the customer reads only `customer_status`. */
+    public function test_the_customer_never_sees_the_internal_stage(): void
+    {
+        [$user, $customer] = $this->createCustomer('no-stage@example.com');
+        $order = $this->request($customer, ['status' => 'awaiting_quote']);
+        $this->signInPortal($user);
+
+        $this->getJson('/api/customers/special-orders')
+            ->assertOk()
+            ->assertJsonPath('data.special_orders.0.customer_status', 'pending')
+            ->assertJsonMissingPath('data.special_orders.0.status');
+        $this->getJson("/api/customers/special-orders/{$order->id}")
+            ->assertOk()
+            ->assertJsonMissingPath('data.special_order.status');
+
+        $picker = collect($this->getJson('/api/customers/support-conversations/linkables')
+            ->assertOk()
+            ->json('data.special_orders'))->keyBy('id');
+        $this->assertSame('pending', $picker[$order->id]['customer_status'] ?? null);
+        $this->assertArrayNotHasKey('status', $picker[$order->id]);
+    }
+
     /** Owner, 12 Dec 2026 (69): a rejected request shows the admin's reason in «طلباتي», when there is one. */
     public function test_the_customer_sees_the_rejection_reason_and_no_other_note(): void
     {

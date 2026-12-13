@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\SpecialOrder;
 use App\Models\SpecialOrderLine;
+use Illuminate\Support\Arr;
 
 /**
  * The API shape of a special order (spec #245). The customer's view leaves out
@@ -17,7 +18,8 @@ final class SpecialOrderPresenter
     /**
      * The customer's view. Of the admin's notes it carries only the reason a request was
      * rejected (owner, 12 Dec 2026, 69); never the closing note, the cancellation reason
-     * or the reply.
+     * or the reply. Nor the internal stage (`status`): the customer reads `customer_status`,
+     * «بانتظار الموافقة» in every follow-up stage.
      *
      * @return array<string, mixed>
      */
@@ -26,7 +28,7 @@ final class SpecialOrderPresenter
         $rejected = SpecialOrderStatus::normalize($order->status) === 'rejected';
 
         return [
-            ...self::base($order),
+            ...Arr::except(self::base($order), ['status']),
             'rejection_reason' => $rejected ? $order->decision_reason : null,
         ];
     }
