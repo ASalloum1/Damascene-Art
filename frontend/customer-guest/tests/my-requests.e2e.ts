@@ -32,7 +32,7 @@ async function signIn(screen, credential: 'specialRequests') {
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
 }
 
-test('a sent custom order shows in «طلباتي» as «بانتظار الموافقة», with its lines and budget', { session: 'customer' }, async ({ app, browser, screen }) => {
+test('a sent custom order shows in «طلباتي» as «بانتظار الموافقة», with no details view', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
 
   await app.open('/custom-order');
@@ -59,19 +59,9 @@ test('a sent custom order shows in «طلباتي» as «بانتظار المو
   await expect(row.getByText('بانتظار الموافقة')).toBeVisible();
   await expect(row.getByText('منتج واحد')).toBeVisible();
 
-  await row.getByRole('button', `عرض تفاصيل ${label}`).tap();
-  await expect(browser).toHaveURL(`/orders/requests/${sent.id}`);
-  const details = main.getByRole('region', label);
-  await expect(details.getByRole('heading', label)).toBeVisible({ timeout: 10_000 });
-  await expect(details.getByText('بانتظار الموافقة')).toBeVisible();
-  await expect(details.getByRole('list', 'المنتجات').getByText('مزهرية نحاسية مطعّمة، ارتفاعها 40 سم')).toBeVisible();
-  await expect(details.getByText('275 $')).toBeVisible();
-  // No price is agreed before the decision.
-  await expect(details.getByText('السعر المتفق عليه')).toHaveCount(0);
-
-  await details.getByRole('button', 'العودة إلى الطلبات').tap();
-  await expect(browser).toHaveURL('/orders');
-  await expect(requestRow(main, label)).toHaveCount(1, { timeout: 10_000 });
+  // #245 (owner, approved row at 98790447): no «عرض التفاصيل», and no price before the decision.
+  await expect(row.getByRole('button')).toHaveCount(0);
+  await expect(row.getByText(/السعر المتفق عليه/)).toHaveCount(0);
 });
 
 test('the customer sees an accepted request «قيد التجهيز» with its price, and rejected and closed ones as such', async ({ app, browser, screen }) => {
@@ -90,6 +80,8 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   await expect(accepted.getByText('قيد التجهيز')).toBeVisible();
   await expect(accepted.getByText('السعر المتفق عليه: 380 $')).toBeVisible();
   await expect(accepted.getByText('منتجان')).toBeVisible();
+  // The approved row (98790447): the agreed price sits in the meta line, after the date and the product count.
+  await expect(accepted.getByText(/^أُرسل في .+·منتجان·السعر المتفق عليه: 380 \$$/)).toBeVisible();
   await expect(rows.nth(1).getByText('مرفوض', { exact: true })).toBeVisible();
   await expect(rows.nth(2).getByText('مغلق', { exact: true })).toBeVisible();
   // «بانتظار التسعير» is a follow-up stage: the customer sees «بانتظار الموافقة».
@@ -122,27 +114,8 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   await expect(accepted.getByText(/^\d{1,2} \S.* \d{4}$/)).toBeVisible();
   await expect(requestsBlock(main).getByText(/[٠-٩]/)).toHaveCount(0);
 
-  await accepted.getByRole('button', /^عرض تفاصيل طلب مخصص #\d+$/).tap();
-  await expect(browser).toHaveURL(/\/orders\/requests\/\d+$/);
-  const details = main.getByRole('region', /^طلب مخصص #\d+$/);
-  await expect(details.getByText('قيد التجهيز')).toBeVisible({ timeout: 10_000 });
-  await expect(details.getByText('380 $')).toBeVisible();
-  await expect(details.getByText('400 $')).toBeVisible();
-  await expect(details.getByText(/[٠-٩]/)).toHaveCount(0);
-  const lines = details.getByRole('list', 'المنتجات');
-  await expect(lines.getByRole('listitem')).toHaveCount(2);
-  await expect(lines.getByRole('listitem').nth(0).getByText('Mosaic Mirror')).toBeVisible();
-  await expect(lines.getByRole('listitem').nth(0).getByText('بإطار أعرض وألوان أهدأ')).toBeVisible();
-  await expect(lines.getByRole('listitem').nth(1).getByText('أخرى')).toBeVisible();
-  const photo = details.getByRole('img', 'الصورة المرجعية');
-  await expect(photo).toBeVisible();
-  const loaded = await browser.evaluate(async () => {
-    const image = document.querySelector('main img[alt="الصورة المرجعية"]');
-    if (!(image instanceof HTMLImageElement)) return false;
-    await image.decode().catch(() => undefined);
-    return image.complete && image.naturalWidth > 0;
-  });
-  expect(loaded).toBe(true);
+  // #245 (owner): no «عرض التفاصيل» on any row; the row is the whole request.
+  await expect(requestsBlock(main).getByRole('button')).toHaveCount(0);
 });
 
 test('the requests block reads in English too', async ({ app, browser, screen }) => {

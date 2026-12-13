@@ -15,10 +15,7 @@ const COPY = {
       if (count === 2) return 'منتجان';
       return count >= 3 && count <= 10 ? `${count} منتجات` : `${count} منتجاً`;
     },
-    agreedPrice: 'السعر المتفق عليه',
     agreedPriceInline: (amount) => `السعر المتفق عليه: ${amount}`,
-    viewDetails: 'عرض التفاصيل',
-    viewDetailsOf: (label) => `عرض تفاصيل ${label}`,
 
     // After the decision (owner, 12 Dec 2026; prototype round 3 at 98790447): the rejection
     // reason (69), the closed line (28) and, while an accepted request is prepared or shipped,
@@ -29,16 +26,6 @@ const COPY = {
     cancelLine: 'لإلغاء الطلب،',
     contactUs: 'تواصل معنا',
     cancelEnd: '',
-
-    budget: 'الميزانية التقريبية',
-    productsList: 'المنتجات',
-    other: 'أخرى',
-    quantity: (count) => `الكمية: ${count}`,
-    photo: 'الصورة المرجعية',
-    status: 'الحالة',
-    back: 'العودة إلى الطلبات',
-    notFound: 'الطلب غير موجود.',
-    detailsError: 'تعذّر تحميل تفاصيل الطلب. حاول مرة أخرى.',
 
     types: { custom: 'طلب مخصص', wholesale: 'طلب جملة' },
     // What the customer sees (SpecialOrderStatus::forCustomer): every follow-up stage
@@ -61,10 +48,7 @@ const COPY = {
     loadError: 'Your custom orders and wholesale requests could not be loaded. Refresh the page and try again.',
     sentOn: 'Sent on',
     products: (count) => (count === 1 ? '1 product' : `${count} products`),
-    agreedPrice: 'Agreed price',
     agreedPriceInline: (amount) => `Agreed price: ${amount}`,
-    viewDetails: 'View details',
-    viewDetailsOf: (label) => `View details of ${label}`,
 
     rejectedReason: 'Reason:',
     closedLine: "This request was closed. We're happy to help with any questions.",
@@ -72,16 +56,6 @@ const COPY = {
     cancelLine: 'To cancel this request,',
     contactUs: 'contact us',
     cancelEnd: '.',
-
-    budget: 'Approximate budget',
-    productsList: 'Products',
-    other: 'Other',
-    quantity: (count) => `Quantity: ${count}`,
-    photo: 'Reference photo',
-    status: 'Status',
-    back: 'Back to orders',
-    notFound: 'This request was not found.',
-    detailsError: 'The request details could not be loaded. Try again.',
 
     types: { custom: 'Custom order', wholesale: 'Wholesale request' },
     statuses: {
@@ -139,9 +113,4 @@ export function formatSentDate(iso, english) {
     month: 'long',
     day: 'numeric',
   }).format(date);
-}
-
-/** A line's product name: the catalog product, its name when sent, or «أخرى». */
-export function lineName(line, t) {
-  return line?.product?.name ?? line?.product_name ?? t.other;
 }

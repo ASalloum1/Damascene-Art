@@ -232,16 +232,6 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
     return { pageId: 'not-found', params: null, query };
   }
 
-  // #261: a custom order or wholesale request; its ids are apart from online orders'.
-  const requestMatch = /^\/orders\/requests\/([^/]+)$/.exec(pathname);
-  if (requestMatch) {
-    const requestId = normalizePositiveId(requestMatch[1]);
-    if (requestId) {
-      return { pageId: 'my-orders', params: { requestId }, query };
-    }
-    return { pageId: 'not-found', params: null, query };
-  }
-
   const orderMatch = /^\/orders\/([^/]+)$/.exec(pathname);
   if (orderMatch) {
     const orderId = normalizePositiveId(orderMatch[1]);
@@ -273,8 +263,6 @@ export function buildStorefrontUrl(pageId, params = null) {
     return categoryId ? `/categories/${categoryId}` : '/categories';
   }
   if (pageId === 'my-orders') {
-    const requestId = normalizePositiveId(params?.requestId);
-    if (requestId) return `/orders/requests/${requestId}`;
     const orderId = normalizePositiveId(params?.orderId);
     return orderId ? `/orders/${orderId}` : '/orders';
   }

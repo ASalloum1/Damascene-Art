@@ -11,7 +11,6 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { StoreFeedbackRowSlot } from '../components/reviews/StoreRating.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { SentRequests } from './myOrders/SentRequests.jsx';
-import { RequestDetails } from './myOrders/RequestDetails.jsx';
 import { sentRequestsCopyFor } from './myOrders/sentRequestsModel.js';
 import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
@@ -357,8 +356,6 @@ export function MyOrdersPage({ onNavigate, params }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [orders, setOrders] = useState([]);
   const selectedOrderId = params?.orderId ? Number(params.orderId) : null;
-  // #261: a custom order or wholesale request (`/orders/requests/{id}`).
-  const selectedRequestId = params?.requestId ? Number(params.requestId) : null;
   // The requests block reads in Arabic or English; the rest of the page is Arabic-only today.
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -404,21 +401,6 @@ export function MyOrdersPage({ onNavigate, params }) {
       controller.abort();
     };
   }, [baseUrl, buildRequestInit]);
-
-  if (selectedRequestId) {
-    return (
-      <div className={styles.page}>
-        <SectionHeader title="طلباتي" subtitle="تتبّع حالة طلباتك السابقة" />
-        <RequestDetails
-          key={selectedRequestId}
-          requestId={selectedRequestId}
-          t={requestCopy}
-          english={english}
-          onBack={() => onNavigate?.('my-orders')}
-        />
-      </div>
-    );
-  }
 
   return (
     <div className={styles.page}>

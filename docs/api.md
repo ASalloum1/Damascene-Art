@@ -263,7 +263,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/product-carts/minus-one` | Cart page quantity decrement control. |
 | `POST` | `/customers/contact-us` | Logged-in customer contact page. |
 | `GET` | `/customers/special-orders` | «طلباتي»: the block of custom orders and wholesale requests. |
-| `GET` | `/customers/special-orders/{specialOrder}` | «طلباتي»: one request's details (`/orders/requests/{id}`). |
+| `GET` | `/customers/special-orders/{specialOrder}` | One of the customer's own requests. «طلباتي» shows each request as a row from the list and has no details page (owner, 13 Dec 2026). |
 | `POST` | `/customers/special-orders` | The stepped form: a custom order («طلب مخصص») or a wholesale request («طلب جملة»). |
 
 ### Physical Store Manager

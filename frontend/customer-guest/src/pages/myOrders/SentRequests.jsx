@@ -2,9 +2,9 @@
 // ported from the approved prototype block SentRequestsPrototype.jsx (#244 design C,
 // `/orders?variant=C` at 59788eac), reading GET /api/customers/special-orders instead of
 // the prototype's sessionStorage. The prototype tag, hint and switcher bar are left out.
-// A row adds the agreed price and «عرض التفاصيل», as the online order rows do.
-// After the decision a row adds the prototype's round-3 lines (98790447): the rejection
-// reason, the closed line, or how to cancel, each «تواصل معنا» opening the messages.
+// Each row is the prototype's round-3 row (98790447), the whole request with no details view
+// (owner, 13 Dec 2026): the agreed price in the meta line after the date and the product count,
+// then the rejection reason, the closed line, or how to cancel, each «تواصل معنا» opening the messages.
 
 import { useEffect, useState } from 'react';
 import { Building2, Gem } from 'lucide-react';
@@ -54,7 +54,7 @@ function useSentRequests() {
 
 const CONTACT_HREF = buildStorefrontUrl('contact');
 
-function RequestRow({ request, t, english, onOpen, onNavigate }) {
+function RequestRow({ request, t, english, onNavigate }) {
   const wholesale = request.type === 'wholesale';
   const Icon = wholesale ? Building2 : Gem;
   const label = requestLabel(request, t);
@@ -86,6 +86,12 @@ function RequestRow({ request, t, english, onOpen, onNavigate }) {
           <span>{`${t.sentOn} `}<time dateTime={request.created_at}>{formatSentDate(request.created_at, english)}</time></span>
           <span aria-hidden="true">·</span>
           <span>{t.products(request.items?.length ?? 0)}</span>
+          {price ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{t.agreedPriceInline(price)}</span>
+            </>
+          ) : null}
           {/* A wholesale request adds its organization (#259), as the prototype does. */}
           {wholesale && request.organization?.name ? (
             <>
@@ -94,7 +100,6 @@ function RequestRow({ request, t, english, onOpen, onNavigate }) {
             </>
           ) : null}
         </p>
-        {price ? <p className={styles.price}>{t.agreedPriceInline(price)}</p> : null}
         {request.customer_status === 'rejected' && request.rejection_reason ? (
           <p className={styles.note} data-tone="error">
             <strong>{t.rejectedReason}</strong>
@@ -118,22 +123,12 @@ function RequestRow({ request, t, english, onOpen, onNavigate }) {
           </p>
         ) : null}
       </div>
-      <Button
-        variant="outline"
-        size="sm"
-        className={styles.action}
-        ariaLabel={t.viewDetailsOf(label)}
-        onClick={() => onOpen(request.id)}
-      >
-        {t.viewDetails}
-      </Button>
     </li>
   );
 }
 
 export function SentRequests({ t, english, onNavigate }) {
   const { requests, loading, failed } = useSentRequests();
-  const openRequest = (requestId) => onNavigate?.('my-orders', { requestId });
 
   let body;
   if (loading) {
@@ -153,7 +148,7 @@ export function SentRequests({ t, english, onNavigate }) {
     body = (
       <ul className={styles.list}>
         {requests.map((request) => (
-          <RequestRow key={request.id} request={request} t={t} english={english} onOpen={openRequest} onNavigate={onNavigate} />
+          <RequestRow key={request.id} request={request} t={t} english={english} onNavigate={onNavigate} />
         ))}
       </ul>
     );
