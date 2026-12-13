@@ -70,6 +70,13 @@ export default function SceneEditorPage(props) {
   };
 
   const resultUrl = view.result?.image_url ? resolveImageUrl(view.result.image_url) || view.result.image_url : null;
+  // The shown scene's width / height, read when it loads; 4:3 until then.
+  const [loadedRatio, setLoadedRatio] = useState(null);
+  const sceneRatio = loadedRatio?.url === resultUrl ? loadedRatio.value : 4 / 3;
+  const handleResultLoad = (event) => {
+    const { naturalWidth, naturalHeight } = event.currentTarget;
+    if (naturalWidth && naturalHeight) setLoadedRatio({ url: resultUrl, value: naturalWidth / naturalHeight });
+  };
   const productName = screen.sourceType === 'catalog' ? screen.catalogProduct?.name : null;
 
   return (
@@ -171,7 +178,10 @@ export default function SceneEditorPage(props) {
             ) : resultUrl ? (
               <div className={`${a.resultPanel} ${styles.previewPanel}`}>
                 <div className={`${a.resultImageWrap} ${styles.resultFrame}`}>
-                  <img src={resultUrl} alt={t.resultAlt} className={a.resultImage} />
+                  {/* The picture's own box inside the fixed frame (#255 review): a scene that is not
+                      4:3 stays whole, and the buttons sit on the picture, not across a band. */}
+                  <div className={styles.resultFit} style={{ '--scene-ratio': sceneRatio }}>
+                  <img src={resultUrl} alt={t.resultAlt} className={a.resultImage} onLoad={handleResultLoad} />
                   <div className={styles.overlay}>
                     <button type="button" className={styles.useButton} onClick={screen.handleUseForCustomOrder}>
                       {english ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />}
@@ -186,6 +196,7 @@ export default function SceneEditorPage(props) {
                     >
                       <Download size={18} aria-hidden="true" />
                     </button>
+                  </div>
                   </div>
                 </div>
               </div>

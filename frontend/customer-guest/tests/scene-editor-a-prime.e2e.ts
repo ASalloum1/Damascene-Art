@@ -188,3 +188,73 @@ test('A′: a result keeps the preview size, its download button reads in light 
   await expect.poll(async () => { const c = await colours(); return contrast(c.fg, c.bg); }, { timeout: 3_000 }).toBeGreaterThanOrEqual(4.5);
   await expect(download).toHaveAttribute('title', 'تنزيل');
 });
+
+// #255 review (difference 1): a generated scene that is not 4:3 stays whole inside the fixed
+// preview, and «تنزيل» and «استخدم في طلب مخصص» sit on the picture itself, not across a band.
+// Portrait 9:16 and landscape 16:9, the usual non-4:3 shapes of a generated picture.
+const SHAPES = [
+  { name: 'tall', width: 576, height: 1024 },
+  { name: 'wide', width: 1024, height: 576 },
+] as const;
+
+for (const shape of SHAPES) {
+  test(`A′: a ${shape.name} scene keeps the preview size and its buttons lie on the picture`, { session: 'customer' }, async ({ app, browser, screen }) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${shape.width}" height="${shape.height}"><rect width="100%" height="100%" fill="#1d6b52"/></svg>`;
+    await browser.route(/\/api\/customers\/scene\/customer-edit$/, async (route) => {
+      await route.fulfill({ status: 200, json: { id: 94000 + shape.width, image_url: `/test-scene-${shape.name}.svg` } });
+    });
+    await browser.route(new RegExp(`/test-scene-${shape.name}\\.svg$`), async (route) => {
+      await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: svg });
+    });
+
+    await app.open('/');
+    await openA(browser, app, 'light');
+    const main = screen.getByRole('main');
+    await expect(main.getByLabel('وصف المشهد')).toBeVisible({ timeout: 10_000 });
+    const before = await layout(browser);
+
+    await main.getByRole('button', /^اسحب صورة هنا أو انقر للاختيار/).setInputFiles(REFERENCE_IMAGE);
+    await main.getByLabel('وصف المشهد').fill(`مشهد ${shape.name} ${Date.now()}`);
+    const generate = main.getByRole('button', 'توليد المشهد');
+    await expect(generate).toBeEnabled({ timeout: 10_000 });
+    await generate.tap();
+    await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
+    await expect.poll(() => browser.evaluate(() => (document.querySelector('img[alt="المشهد المُولَّد"]') as HTMLImageElement | null)?.naturalWidth ?? 0)).toBe(shape.width);
+    await browser.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
+    const result = await layout(browser);
+    expect(result.panel?.height).toBe(before.panel?.height);
+
+    const boxes = await browser.evaluate(() => {
+      const img = document.querySelector('img[alt="المشهد المُولَّد"]') as HTMLImageElement;
+      const box = img.getBoundingClientRect();
+      // The picture as drawn: object-fit: contain, centred, inside the img's box.
+      const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+      const width = img.naturalWidth * scale;
+      const height = img.naturalHeight * scale;
+      const picture = {
+        left: box.left + (box.width - width) / 2,
+        top: box.top + (box.height - height) / 2,
+        right: box.left + (box.width + width) / 2,
+        bottom: box.top + (box.height + height) / 2,
+      };
+      const frame = img.closest('[class*="resultImageWrap"]')!.getBoundingClientRect();
+      const rect = (label: string) => {
+        const r = [...document.querySelectorAll('main button')].find((b) => b.getAttribute('aria-label') === label || b.textContent?.trim() === label)!.getBoundingClientRect();
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      };
+      return {
+        picture,
+        frame: { left: frame.left, top: frame.top, right: frame.right, bottom: frame.bottom },
+        download: rect('تنزيل'),
+        use: rect('استخدم في طلب مخصص'),
+      };
+    });
+    const inside = (inner: { left: number; top: number; right: number; bottom: number }, outer: typeof inner) =>
+      inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5 && inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5;
+    // The whole scene is visible: nothing cropped by the frame.
+    expect(inside(boxes.picture, boxes.frame)).toBe(true);
+    expect(inside(boxes.download, boxes.picture)).toBe(true);
+    expect(inside(boxes.use, boxes.picture)).toBe(true);
+  });
+}

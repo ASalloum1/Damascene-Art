@@ -141,12 +141,28 @@ div.previewPanel {
 .previewPanel .resultFrame {
   flex: 1;
   min-height: 0;
+  container-type: size;
+}
+
+/* #255 review: the picture's own box, the largest the scene's ratio (--scene-ratio, set from
+   the loaded image) allows inside the fixed frame. The whole scene shows, and the buttons
+   anchor to the picture's corner whatever its shape. */
+.resultFit {
+  position: relative;
+  inline-size: min(100cqw, 100cqh * var(--scene-ratio, 1.3333));
+  block-size: min(100cqh, 100cqw / var(--scene-ratio, 1.3333));
 }
 
 .previewPanel .resultFrame img {
   width: 100%;
   height: 100%;
   max-height: none;
+}
+
+/* A narrow (portrait) picture stacks download above the order pill rather than overflow. */
+.resultFit .overlay {
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
 }
 
 .history {
