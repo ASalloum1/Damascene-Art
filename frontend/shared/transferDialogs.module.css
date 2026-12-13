@@ -33,6 +33,7 @@
 .site { margin-block-end: var(--space-4); }
 .site h3 { margin: 0 0 var(--space-1); color: var(--color-navy); font-size: var(--font-size-lg); }
 .site p { margin: 0; color: var(--color-stone-dark); line-height: 1.7; }
+.search { margin-block-end: var(--space-4); }
 .tableWrap { overflow-x: auto; }
 
 .balanceTable {

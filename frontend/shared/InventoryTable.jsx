@@ -1,7 +1,8 @@
 // #86 BranchInventoryPrototype at 24c50983. Each page supplies physical stock
 // for its own scope and the last column (restock selection or warehouse grant).
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Package, Search, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Package, Search, XCircle } from 'lucide-react';
+import StockSearch from './StockSearch.jsx';
 import StockLoadState from './StockLoadState.jsx';
 import { productCode } from './productCode.mjs';
 import styles from './inventoryTable.module.css';
@@ -77,11 +78,7 @@ export default function InventoryTable({
             <h2>{label.heading}</h2>
             <p>{label.hint}</p>
           </div>
-          <div className={styles.searchField}>
-            <Search size={15} aria-hidden="true" className={styles.searchIcon} />
-            <input type="text" className={`${styles.searchInput} ${search ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={search} onChange={(event) => setSearch(event.target.value)} />
-            {search ? <button type="button" aria-label={label.clear} onClick={() => setSearch('')} className={styles.searchClearBtn}><X size={14} aria-hidden="true" /></button> : null}
-          </div>
+          <StockSearch value={search} onChange={setSearch} label={label.search} placeholder={label.placeholder} clearLabel={label.clear} />
         </div>
 
         {loaded ? (

@@ -31,6 +31,11 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
     };
   });
   expect(layout).toEqual({ columns: 'fixed', centered: true });
+  const searchBalances = workspace.getByLabel('بحث في أرصدة المواقع');
+  await searchBalances.fill('downtown');
+  await expect(trayBalance).toBeVisible();
+  await searchBalances.fill('coast');
+  await expect(workspace.getByRole('status')).toContainText('لا توجد أرصدة مطابقة للبحث');
   await workspace.press('Escape');
   await expect(showBalances).toBeFocused();
   await app.screenshot('stock-transfers-branch-desktop');
@@ -100,6 +105,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(transfer).toContainText('بالطريق');
   await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
   await showBalances.tap();
+  await expect(searchBalances).toHaveValue('');
   await expect(trayBalance).toContainText('3 قطعة');
   await expect(trayBalance).toContainText('2 قطعة');
   await expect(trayBalance).toContainText('1 قطعة');

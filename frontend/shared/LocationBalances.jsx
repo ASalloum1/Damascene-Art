@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Package } from 'lucide-react';
+import { productCode } from './productCode.mjs';
+import StockSearch from './StockSearch.jsx';
 import { transferQty } from './StockTransferParts.jsx';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import styles from './transferDialogs.module.css';
@@ -8,10 +10,6 @@ export default function LocationBalances({ Button, Modal, english, loaded, balan
   const [open, setOpen] = useState(false);
   const tx = (ar, en) => (english ? en : ar);
   const site = storeDisplayName(currentLocation, english);
-  const siteNames = open && allLocations
-    ? new Map(locations.map((location) => [location.id, storeDisplayName(location, english)]))
-    : null;
-  const qty = (value) => transferQty(value, english);
 
   return (
     <>
@@ -33,33 +31,65 @@ export default function LocationBalances({ Button, Modal, english, loaded, balan
           <p>{allLocations
             ? tx('لا توجد أرصدة مسجلة.', 'No balances recorded.')
             : tx('لا توجد أرصدة مسجلة في هذا الموقع.', 'No balances recorded at this location.')}</p>
-        ) : open ? (
-          <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={tx('الأرصدة حسب الصلاحية', 'Balances by permission')}>
-            <table className={styles.balanceTable} data-all={allLocations}>
-              <thead>
-                <tr>
-                  {allLocations ? <th scope="col">{tx('الموقع', 'Location')}</th> : null}
-                  <th scope="col">{tx('المنتج', 'Product')}</th>
-                  <th scope="col">{tx(allLocations ? 'فعلي' : 'الرصيد الفعلي', 'On hand')}</th>
-                  <th scope="col">{tx('محجوز', 'Reserved')}</th>
-                  <th scope="col">{tx('متاح', 'Available')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {balances.map((balance) => (
-                  <tr key={`${balance.store_id}:${balance.product_id}`}>
-                    {allLocations ? <td><bdi>{siteNames.get(balance.store_id) ?? balance.store_name}</bdi></td> : null}
-                    <th scope="row"><bdi>{balance.product_name}</bdi></th>
-                    <td>{qty(balance.quantity)}</td>
-                    <td>{qty(balance.reserved_quantity)}</td>
-                    <td><strong>{qty(balance.available_quantity)}</strong></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
+        ) : (
+          <BalanceTable balances={balances} locations={locations} site={site} allLocations={allLocations} english={english} />
+        )}
       </Modal>
+    </>
+  );
+}
+
+function BalanceTable({ balances, locations, site, allLocations, english }) {
+  const [search, setSearch] = useState('');
+  const tx = (ar, en) => (english ? en : ar);
+  const qty = (value) => transferQty(value, english);
+  const siteNames = allLocations
+    ? new Map(locations.map((location) => [location.id, storeDisplayName(location, english)]))
+    : null;
+  const locationName = (row) => siteNames?.get(row.store_id) ?? (site || row.store_name);
+  const query = search.trim().toLowerCase();
+  const rows = query ? balances.filter((row) =>
+    [row.product_name, `QR-${productCode(row.product_id)}`, locationName(row), row.store_name]
+      .some((value) => value?.toLowerCase().includes(query))
+  ) : balances;
+
+  return (
+    <>
+      <div className={styles.search}>
+        <StockSearch
+          value={search} onChange={setSearch} label={tx('بحث في أرصدة المواقع', 'Search location balances')}
+          placeholder={tx('المنتج أو الكود أو الموقع', 'Product, code or location')}
+          clearLabel={tx('مسح البحث', 'Clear search')}
+        />
+      </div>
+      {rows.length ? (
+        <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={tx('الأرصدة حسب الصلاحية', 'Balances by permission')}>
+          <table className={styles.balanceTable} data-all={allLocations}>
+            <thead>
+              <tr>
+                {allLocations ? <th scope="col">{tx('الموقع', 'Location')}</th> : null}
+                <th scope="col">{tx('المنتج', 'Product')}</th>
+                <th scope="col">{tx(allLocations ? 'فعلي' : 'الرصيد الفعلي', 'On hand')}</th>
+                <th scope="col">{tx('محجوز', 'Reserved')}</th>
+                <th scope="col">{tx('متاح', 'Available')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((balance) => (
+                <tr key={`${balance.store_id}:${balance.product_id}`}>
+                  {allLocations ? <td><bdi>{locationName(balance)}</bdi></td> : null}
+                  <th scope="row"><bdi>{balance.product_name}</bdi></th>
+                  <td>{qty(balance.quantity)}</td>
+                  <td>{qty(balance.reserved_quantity)}</td>
+                  <td><strong>{qty(balance.available_quantity)}</strong></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p role="status">{tx('لا توجد أرصدة مطابقة للبحث', 'No balances match your search')}</p>
+      )}
     </>
   );
 }

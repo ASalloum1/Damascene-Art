@@ -122,6 +122,19 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(warehouseRow).toContainText('7 قطعة');
   await expect(warehouseRow).toContainText('1 قطعة');
   await expect(warehouseRow).toContainText('6 قطعة');
+  const searchBalances = balances.getByLabel('بحث في أرصدة المواقع');
+  for (const term of ['mosaic mirror', 'DA-001', 'QR-DA-001']) {
+    await searchBalances.fill(term);
+    await expect(warehouseRow).toBeVisible();
+    await expect(balances.getByRole('row').filter({ hasText: 'Fulfillment Test Bowl' })).toHaveCount(0);
+  }
+  await searchBalances.fill('المستودع المركزي');
+  await expect(warehouseRow).toBeVisible();
+  await expect(balances.getByRole('row').filter({ hasText: 'Downtown' })).toHaveCount(0);
+  await searchBalances.fill('no-such-location');
+  await expect(balances.getByRole('status')).toContainText('لا توجد أرصدة مطابقة للبحث');
+  await balances.getByRole('button', 'مسح البحث').tap();
+  await expect(balances.getByRole('row').filter({ hasText: 'Downtown' }).first()).toBeVisible();
   await balances.press('Escape');
   await expect(showBalances).toBeFocused();
 
