@@ -28,7 +28,16 @@ for ref, app, name in pairs():
     canvas = Image.new('RGB', (a.width + b.width + 24, h + 28), 'white')
     canvas.paste(a, (0, 28)); canvas.paste(b, (a.width + 24, 28))
     d = ImageDraw.Draw(canvas)
-    d.text((8, 8), f'reference R-RS/R-INV  |  {name}', fill='black'); d.text((a.width + 32, 8), 'app', fill='black')
+    reference = {
+        'transfer-grid-light': 'Customer CatalogDialog',
+        'refill-grid-dark': 'Customer CatalogDialog',
+        'history-light': 'R-RS transfer card (no history modal)',
+        'balances-light': 'R-RS stock summary (no balances modal)',
+        'create-light': 'R-RS sample selection',
+        'zero-stock-light': 'R-RS zero-stock details',
+    }.get(name, 'R-RS/R-INV')
+    d.text((8, 8), f'reference {reference}  |  {name}', fill='black')
+    d.text((a.width + 32, 8), 'app', fill='black')
     canvas = canvas.resize((int(canvas.width * scale), int(canvas.height * scale)), Image.LANCZOS)
     canvas.save(out / f'{name}.jpg', quality=70)
     print(out / f'{name}.jpg')
