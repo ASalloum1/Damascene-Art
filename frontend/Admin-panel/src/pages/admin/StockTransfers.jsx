@@ -81,7 +81,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
   const sourceLocation = locations.find((location) => String(location.id) === String(draft.sourceId));
   const destinationOptions = locations.filter((location) => location.id !== sourceLocation?.id);
   const destinationLocation = destinationOptions.find((location) => String(location.id) === String(draft.destinationId));
-  const selectedProduct = products.find((product) => String(product.id) === String(draft.productId)) || products[0];
+  const selectedProduct = products.find((product) => String(product.id) === draft.productId);
   const sourceBalance = balances.find((balance) => balance.store_id === sourceLocation?.id && balance.product_id === selectedProduct?.id);
   const available = Number(sourceBalance?.available_quantity || 0);
   const matchingProducts = products.filter((product) => `${product.name} ${product.id} QR-${productCode(product.id)}`.toLocaleLowerCase().includes(productSearch.trim().toLocaleLowerCase()));
@@ -95,12 +95,11 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
     const wanted = productId === null ? null : Number(productId);
     const firstAvailableBalance = balances.find((balance) => balance.available_quantity > 0 && (wanted === null || balance.product_id === wanted));
     const firstSource = locations.find((location) => location.id === firstAvailableBalance?.store_id) || locations[0];
-    const firstProduct = products.find((product) => product.id === (wanted ?? firstAvailableBalance?.product_id)) || products[0];
     const firstDestination = locations.find((location) => location.id !== firstSource?.id);
     setDraft({
       sourceId: String(firstSource?.id || ''),
       destinationId: String(firstDestination?.id || ''),
-      productId: String(firstProduct?.id || ''),
+      productId: String(wanted ?? ''),
       quantity: '1',
     });
     setFormError('');
@@ -319,7 +318,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       <Modal isOpen={createOpen} onClose={() => { if (busyAction) return; setCreateOpen(false); setProductSearch(''); }} title={tx('نقل بضاعة', 'Transfer Stock')} size="lg" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={tx('إغلاق', 'Close')} footer={(
         <div className={t.transferFooter}>
           <span>{tx('الكمية بتنحجز بعد تأكيد المرسل الفعلي.', 'Quantity is reserved after the actual sender confirms.')}</span>
-          <button className={t.submitTransfer} type="submit" form="admin-transfer-form" aria-busy={busyAction === 'create'} disabled={busyAction === 'create' || !available || !sourceLocation || !destinationLocation || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > available}>
+          <button className={t.submitTransfer} type="submit" form="admin-transfer-form" aria-busy={busyAction === 'create'} disabled={busyAction === 'create' || !selectedProduct || !available || !sourceLocation || !destinationLocation || !Number.isInteger(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > available}>
             {tx('إنشاء تحويل', 'Create Transfer')}
             {english ? <ArrowRight size={17} aria-hidden="true" /> : <ArrowLeft size={17} aria-hidden="true" />}
           </button>
@@ -365,11 +364,11 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
           </div>
           <label>
             {tx('الكمية', 'Quantity')}
-            <input type="number" min="1" max={available} step="1" value={draft.quantity} onChange={(event) => updateDraft('quantity', event.target.value)} />
+            <input type="number" min="1" max={selectedProduct ? available : undefined} step="1" value={draft.quantity} onChange={(event) => updateDraft('quantity', event.target.value)} />
           </label>
-          <p className={t.transferAvailability}>{english
+          {selectedProduct ? <p className={t.transferAvailability}>{english
             ? `Available at ${sourceLocation?.name || 'the source'}: ${quantity(available)}. Destination name is shown while its stock remains private.`
-            : `المتاح من ${sourceLocation?.name || 'المصدر'}: ${quantity(available)}. اسم الوجهة ظاهر، ورصيدها مخفي حسب الصلاحية.`}</p>
+            : `المتاح من ${sourceLocation?.name || 'المصدر'}: ${quantity(available)}. اسم الوجهة ظاهر، ورصيدها مخفي حسب الصلاحية.`}</p> : null}
         </form>
         {selectedProduct ? <div className={t.modalBalances}><TransferBalances productName={selectedProduct.name} rows={productBalances} allLocations english={english} /></div> : null}
       </Modal>

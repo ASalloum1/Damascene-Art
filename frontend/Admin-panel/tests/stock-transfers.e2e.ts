@@ -48,10 +48,15 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
+  // Only a transfer started from a product's details has an initial selection.
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
+  await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
   // The approved window (#130): product search with photos, from/to, quantity and every location's balance.
   // #162: the list shows and searches the DA- product code, as the approved window does.
   await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('DA-001');
   await expect(dialog.getByRole('option', /Mosaic Mirror/)).toContainText('DA-001');
+  await expect(dialog.getByRole('option', /Mosaic Mirror/)).toHaveAttribute('aria-selected', 'false');
   await dialog.getByRole('option', /Mosaic Mirror/).tap();
   await expect(dialog).toContainText('DA-001');
   await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
