@@ -237,3 +237,29 @@ test('the English catalog names the central warehouse by kind', { session: 'admi
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
   }
 });
+
+test('Admin can edit a warehouse card without assigning a store or category', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const name = `E2E Warehouse Lamp ${Date.now()}`;
+  await app.open('/products');
+  const id = await directAdd({ browser, screen, main }, name, [PHOTO]);
+  const readCard = () => browser.evaluate(async (productId) => {
+    const response = await fetch('/api/admin/products/' + productId, { headers: { Accept: 'application/json' } });
+    const { store, category, price, status } = (await response.json()).data.product;
+    return { store, category, price, status };
+  }, id);
+  const original = await readCard();
+  expect(original.store).toBeNull();
+  expect(original.category).toBeNull();
+  const details = await openInventoryDetails(screen, name);
+  await details.getByRole('button', 'تعديل البطاقة').tap();
+  const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${name}`);
+  await dialog.getByLabel('السعر').fill('235');
+  const [response] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${id}`),
+    dialog.getByRole('button', 'حفظ التعديلات').tap(),
+  ]);
+  expect(response.status, (await response.json()).message).toBe(200);
+  await expect(dialog).toHaveCount(0);
+  expect(await readCard()).toEqual({ ...original, price: 235 });
+});
