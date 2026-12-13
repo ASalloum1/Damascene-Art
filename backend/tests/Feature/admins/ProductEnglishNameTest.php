@@ -1,0 +1,325 @@
+<?php
+
+namespace Tests\Feature\admins;
+
+use App\Console\Commands\TranslateProductNames;
+use App\Jobs\TranslateProductName;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Store;
+use App\Services\shared\ProductNameTranslator;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+/**
+ * #264: a product's name in the interface language. Staff write the Arabic name and may
+ * add an English one; without it, the chatbot service translates the Arabic name on the
+ * queue, and any failure leaves the saved name (ADR 0038).
+ */
+class ProductEnglishNameTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    private const SERVICE_URL = 'http://chatbot.internal:18001';
+
+    /** An 8x8 PNG; the test environment has no GD. */
+    private const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'services.chatbot.url' => self::SERVICE_URL,
+            'services.chatbot.api_key' => 'test-shared-secret',
+        ]);
+
+        Http::preventStrayRequests();
+    }
+
+    public function test_admin_saves_an_english_name_with_a_new_product_and_changes_it(): void
+    {
+        Http::fake();
+        [, , $store] = $this->createStoreManagerWithStore();
+        $this->signInPortal($this->createAdmin());
+
+        $id = $this->postJson('/api/admin/products', [
+            'name' => 'صينية نحاس محفورة، دائرية 40 سم',
+            'name_en' => '  Engraved Copper Tray, Round, 40 cm ',
+            'store_id' => $store->id,
+            'price' => 65,
+            'quantity' => 3,
+        ])->assertCreated()
+            ->assertJsonPath('data.product.name_en', 'Engraved Copper Tray, Round, 40 cm')
+            ->json('data.product.id');
+
+        $this->getJson('/api/admin/products/'.$id)->assertOk()
+            ->assertJsonPath('data.product.name_en', 'Engraved Copper Tray, Round, 40 cm');
+
+        $this->putJson('/api/admin/products/'.$id, ['name_en' => 'Engraved Copper Tray, Round, 30 cm'])
+            ->assertOk()
+            ->assertJsonPath('data.product.name_en', 'Engraved Copper Tray, Round, 30 cm');
+
+        // A product with a staff-written English name is never sent for translation.
+        Http::assertNothingSent();
+
+        // An empty field removes the English name, so the Arabic name goes to translation.
+        $this->putJson('/api/admin/products/'.$id, ['name_en' => ''])
+            ->assertOk()
+            ->assertJsonPath('data.product.name_en', null);
+        Http::assertSentCount(1);
+    }
+
+    public function test_the_add_window_saves_the_english_name_of_a_new_card(): void
+    {
+        Http::fake();
+        Storage::fake('public');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $this->signInPortal($this->createAdmin());
+        $card = [
+            'store_id' => $warehouse->id,
+            'quantity' => 2,
+            'name' => 'مرآة موزاييك خشبية، 60 سم',
+            'name_en' => 'Wooden Mosaic Mirror, 60 cm',
+            'details' => 'خشب جوز مطعّم',
+            'price' => 210,
+            'images' => [UploadedFile::fake()->createWithContent('mirror.png', base64_decode(self::PNG_BASE64, true))],
+        ];
+
+        $id = $this->post('/api/admin/product-requests/direct-add', $card, ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->json('data.request.resolved_product.id');
+
+        $this->assertSame('Wooden Mosaic Mirror, 60 cm', Product::query()->findOrFail($id)->name_en);
+        Http::assertNothingSent();
+
+        // An existing card keeps its names: a batch of it cannot carry one.
+        $this->postJson('/api/admin/product-requests/direct-add', ['store_id' => $warehouse->id, 'product_id' => $id, 'quantity' => 1, 'name_en' => 'Mirror'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('name_en');
+    }
+
+    public function test_the_english_name_is_optional_and_at_most_seventy_characters(): void
+    {
+        Http::fake();
+        [, , $store] = $this->createStoreManagerWithStore();
+        $this->signInPortal($this->createAdmin());
+        $product = ['name' => 'فانوس دمشقي نحاسي', 'store_id' => $store->id, 'price' => 79, 'quantity' => 2];
+
+        $this->postJson('/api/admin/products', $product)->assertCreated()
+            ->assertJsonPath('data.product.name_en', null);
+
+        $this->postJson('/api/admin/products', $product + ['name_en' => str_repeat('a', 71)])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('name_en');
+
+        $this->postJson('/api/admin/products', $product + ['name_en' => str_repeat('a', 70)])
+            ->assertCreated();
+
+        $this->postJson('/api/admin/products', $product + ['name_en' => ['Lantern']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('name_en');
+    }
+
+    public function test_customers_get_the_staff_english_name(): void
+    {
+        Http::fake();
+        $product = $this->arabicProduct('مرآة موزاييك خشبية، 60 سم', ['name_en' => 'Wooden Mosaic Mirror, 60 cm']);
+
+        $this->assertSame('Wooden Mosaic Mirror, 60 cm', $this->customerProduct($product)['english_name']);
+        Http::assertNothingSent();
+    }
+
+    public function test_an_arabic_name_without_an_english_one_is_translated_on_the_queue(): void
+    {
+        Http::fake([self::SERVICE_URL.'/translate/product-name' => Http::response(['name' => 'Engraved Copper Tray, Round, 40 cm'])]);
+
+        $product = $this->arabicProduct('صينية نحاس محفورة، دائرية 40 سم');
+
+        $this->assertSame('Engraved Copper Tray, Round, 40 cm', $this->customerProduct($product)['english_name']);
+        Http::assertSent(fn (Request $request): bool => $request->url() === self::SERVICE_URL.'/translate/product-name'
+            && $request->hasHeader('X-API-Key', 'test-shared-secret')
+            && $request['name'] === 'صينية نحاس محفورة، دائرية 40 سم');
+        // The automatic translation is not the staff field: the product form stays empty.
+        $this->assertNull($product->fresh()->name_en);
+    }
+
+    public function test_saving_a_product_does_not_wait_for_the_translation(): void
+    {
+        Queue::fake();
+        [, , $store] = $this->createStoreManagerWithStore();
+        $this->signInPortal($this->createAdmin());
+
+        $this->postJson('/api/admin/products', ['name' => 'فانوس دمشقي نحاسي', 'store_id' => $store->id, 'price' => 79, 'quantity' => 2])
+            ->assertCreated()
+            ->assertJsonPath('data.product.name_en', null);
+
+        Queue::assertPushed(TranslateProductName::class, 1);
+    }
+
+    /** @return array<string, array{0: \Closure(): mixed}> */
+    public static function failedTranslations(): array
+    {
+        return [
+            'the service answers 503' => [fn () => Http::response(['detail' => ['code' => 'provider_unavailable']], 503)],
+            'the service is unreachable' => [fn () => throw new ConnectionException('refused')],
+            'the answer has no name' => [fn () => Http::response(['name' => ''])],
+            'the answer is still Arabic' => [fn () => Http::response(['name' => 'صينية نحاس'])],
+            'the answer is longer than a name' => [fn () => Http::response(['name' => str_repeat('Tray ', 15)])],
+            'the answer has Eastern digits' => [fn () => Http::response(['name' => 'Copper Tray, ٤٠ cm'])],
+            'the answer has two lines' => [fn () => Http::response(['name' => "Copper Tray\nA lovely gift"])],
+        ];
+    }
+
+    #[DataProvider('failedTranslations')]
+    public function test_a_failed_translation_leaves_the_saved_name(\Closure $answer): void
+    {
+        Http::fake([self::SERVICE_URL.'/translate/product-name' => $answer]);
+
+        $product = $this->arabicProduct('صينية نحاس محفورة، دائرية 40 سم');
+
+        $payload = $this->customerProduct($product);
+        $this->assertNull($payload['english_name']);
+        $this->assertSame('صينية نحاس محفورة، دائرية 40 سم', $payload['name']);
+    }
+
+    public function test_renaming_the_arabic_name_drops_the_old_translation_and_translates_the_new_name(): void
+    {
+        Http::fakeSequence(self::SERVICE_URL.'/translate/product-name')
+            ->push(['name' => 'Copper Tray'])
+            ->push(['name' => 'Copper Lantern']);
+        $product = $this->arabicProduct('صينية نحاس');
+        $this->assertSame('Copper Tray', $this->customerProduct($product)['english_name']);
+
+        $product->fresh()->update(['name' => 'فانوس نحاس']);
+
+        $this->assertSame('Copper Lantern', $this->customerProduct($product)['english_name']);
+    }
+
+    public function test_a_translation_finished_after_a_rename_is_not_kept(): void
+    {
+        Queue::fake();
+        $product = $this->arabicProduct('صينية نحاس');
+        // Staff rename the product while the service is still translating the old name.
+        Http::fake([self::SERVICE_URL.'/translate/product-name' => function () use ($product) {
+            DB::table('products')->where('id', $product->id)->update(['name' => 'فانوس نحاس']);
+
+            return Http::response(['name' => 'Copper Tray']);
+        }]);
+
+        (new TranslateProductName($product->id))->handle(app(ProductNameTranslator::class));
+
+        $this->assertNull(Product::query()->findOrFail($product->id)->name_en_auto);
+        $this->assertNull($this->customerProduct($product)['english_name']);
+    }
+
+    public function test_a_translation_kept_for_an_older_name_is_never_shown(): void
+    {
+        Queue::fake();
+        $product = $this->arabicProduct('فانوس نحاس');
+        DB::table('products')->where('id', $product->id)->update(['name_en_auto' => 'Copper Tray', 'name_en_auto_source' => 'صينية نحاس']);
+
+        $this->assertNull($this->customerProduct($product)['english_name']);
+    }
+
+    public function test_other_saves_and_non_arabic_names_queue_nothing(): void
+    {
+        Queue::fake();
+        [, , $store] = $this->createStoreManagerWithStore();
+        // The demo catalog's names are English already (CatalogSeeder).
+        $this->createProduct($store, 'Mosaic Mirror');
+        Queue::assertNothingPushed();
+
+        $product = $this->arabicProduct('صينية نحاس');
+        Queue::assertPushed(TranslateProductName::class, 1);
+
+        $product->fresh()->update(['amount' => 4]);
+        Queue::assertPushed(TranslateProductName::class, 1);
+    }
+
+    public function test_nothing_is_queued_without_the_chatbot_service(): void
+    {
+        Queue::fake();
+        config(['services.chatbot.url' => '']);
+
+        $this->arabicProduct('صينية نحاس');
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_the_command_queues_every_arabic_name_still_without_an_english_one(): void
+    {
+        Queue::fake();
+        [, , $store] = $this->createStoreManagerWithStore();
+        $missing = $this->createProduct($store, 'صينية نحاس');
+        $this->createProduct($store, 'فانوس نحاس')->forceFill(['name_en' => 'Copper Lantern'])->saveQuietly();
+        $this->createProduct($store, 'Mosaic Mirror');
+        Queue::fake();
+
+        $this->artisan(TranslateProductNames::class)->assertSuccessful();
+
+        Queue::assertPushed(TranslateProductName::class, 1);
+        Queue::assertPushed(TranslateProductName::class, fn (TranslateProductName $job): bool => $job->productId === $missing->id);
+    }
+
+    public function test_a_request_line_carries_the_english_name_for_the_admin_board(): void
+    {
+        Http::fake();
+        [$user] = $this->createCustomer('english-line@example.com');
+        $product = $this->arabicProduct('مرآة موزاييك خشبية، 60 سم', ['name_en' => 'Wooden Mosaic Mirror, 60 cm']);
+        $this->signInPortal($user);
+
+        $id = $this->postJson('/api/customers/special-orders', [
+            'type' => 'custom',
+            'lines' => [['product_id' => $product->id, 'quantity' => 1, 'description' => null]],
+            'budget' => 200,
+        ])->assertCreated()
+            ->assertJsonPath('data.special_order.items.0.product.english_name', 'Wooden Mosaic Mirror, 60 cm')
+            ->json('data.special_order.id');
+
+        $this->signInPortal($this->createAdmin());
+        $this->getJson('/api/admin/special-requests/'.$id)->assertOk()
+            ->assertJsonPath('data.request.items.0.product.name', 'مرآة موزاييك خشبية، 60 سم')
+            ->assertJsonPath('data.request.items.0.product.english_name', 'Wooden Mosaic Mirror, 60 cm');
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function arabicProduct(string $name, array $attributes = []): Product
+    {
+        [, , $store] = $this->createStoreManagerWithStore('english-name-'.uniqid().'@example.com');
+        $category = Category::query()->firstOrCreate(['store_id' => $store->id, 'name' => 'Handmade Decor']);
+
+        return Product::query()->create([
+            'category_id' => $category->id,
+            'name' => $name,
+            'old_price' => 150,
+            'new_price' => 120,
+            'amount' => 6,
+            'status' => 'available',
+        ] + $attributes);
+    }
+
+    /** @return array<string, mixed> */
+    private function customerProduct(Product $product): array
+    {
+        $products = collect($this->getJson('/api/customers/products')->assertOk()->json('data.products'));
+        $payload = $products->firstWhere('id', $product->id);
+        $this->assertIsArray($payload);
+        // Customers get the name to show; the staff field and the stored translation stay inside.
+        $this->assertArrayNotHasKey('name_en', $payload);
+        $this->assertArrayNotHasKey('name_en_auto', $payload);
+        $this->assertArrayNotHasKey('name_en_auto_source', $payload);
+
+        return $payload;
+    }
+}

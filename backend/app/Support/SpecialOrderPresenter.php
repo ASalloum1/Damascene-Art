@@ -125,6 +125,8 @@ final class SpecialOrderPresenter
             'product' => $product ? [
                 'id' => $product->id,
                 'name' => $product->name,
+                // The name for the English interface, or null for the saved name (ADR 0038).
+                'english_name' => $product->english_name,
                 'image_url' => $product->image ? self::storageUrl($product->image) : null,
             ] : null,
             // The name at sending time: set while the product exists, kept after it is deleted.

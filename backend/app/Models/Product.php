@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Jobs\TranslateProductName;
+use App\Services\shared\ProductNameTranslator;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,13 +17,16 @@ class Product extends Model
 {
     use HasFactory;
 
-    protected $appends = ['images'];
+    protected $appends = ['images', 'english_name'];
 
-    protected $hidden = ['pending_initial_gallery_request_id'];
+    // Customers get `english_name`, the name to show in English; the staff field and the
+    // stored translation stay inside (ADR 0038).
+    protected $hidden = ['pending_initial_gallery_request_id', 'name_en', 'name_en_auto', 'name_en_auto_source'];
 
     protected $fillable = [
         'category_id',
         'name',
+        'name_en',
         'details',
         'old_price',
         'new_price',
@@ -40,6 +45,43 @@ class Product extends Model
             'qr_enabled' => 'boolean',
             'online_hidden' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // A translation of the Arabic name belongs to that name only.
+        static::saving(function (Product $product): void {
+            if ($product->isDirty('name') && $product->name_en_auto_source !== $product->name) {
+                $product->name_en_auto = null;
+                $product->name_en_auto_source = null;
+            }
+        });
+
+        // Saving never waits for the model: the queue translates (ADR 0038, #227).
+        static::saved(function (Product $product): void {
+            if (($product->wasRecentlyCreated || $product->wasChanged(['name', 'name_en'])) && $product->needsTranslation()) {
+                TranslateProductName::dispatch($product->id)->afterCommit();
+            }
+        });
+    }
+
+    /** The name shown in the English interface: the staff's, else the translation of the current Arabic name. */
+    public function getEnglishNameAttribute(): ?string
+    {
+        if (filled($this->name_en)) {
+            return $this->name_en;
+        }
+
+        return filled($this->name_en_auto) && $this->name_en_auto_source === $this->name ? $this->name_en_auto : null;
+    }
+
+    /** An Arabic name with no English name of its own and no translation of it yet. */
+    public function needsTranslation(): bool
+    {
+        return blank($this->name_en)
+            && ProductNameTranslator::isArabic((string) $this->name)
+            && ! ($this->name_en_auto_source === $this->name && filled($this->name_en_auto))
+            && ProductNameTranslator::enabled();
     }
 
     public static function qrCodeForId(int $id): string
