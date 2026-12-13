@@ -97,6 +97,7 @@ export const storeApi = {
   posProducts: (token, search, signal) => apiFetch(`${BASE}/pos/products${search ? `?${new URLSearchParams({ search })}` : ''}`, { token, signal }),
   posLease: (token, body) => apiFetch(`${BASE}/pos/draft/lease`, { method: 'POST', body, token }),
   posRelease: (token, body) => apiFetch(`${BASE}/pos/draft/lease`, { method: 'DELETE', body, token }),
+  posDraftCoupon: (token, body) => apiFetch(`${BASE}/pos/draft/coupon`, { method: 'PUT', body, token }),
   posDraftLine: (token, body) => apiFetch(`${BASE}/pos/draft/line`, { method: 'PUT', body, token }),
   posReview: (token, body) => apiFetch(`${BASE}/pos/draft/review`, { method: 'POST', body, token }),
   posEdit: (token, body) => apiFetch(`${BASE}/pos/draft/edit`, { method: 'POST', body, token }),

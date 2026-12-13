@@ -5,6 +5,7 @@ import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { isOnlineManager, isStoreManager } from '../utils/storeApi.js';
 import { toLatinNum } from '../utils/formatters.js';
 import Button from '../components/ui/Button.jsx';
+import PosCouponPanel from './PosCouponPanel.jsx';
 import styles from './PhonePairing.module.css';
 import './EmployeePhoneScannerPage.css';
 import { usePairingTheme } from './usePairingTheme.js';
@@ -321,6 +322,15 @@ export default function EmployeePhoneScannerPage() {
     return () => { disposed = true; readerGeneration.current++; presentation.resetAbsence(); controls?.stop(); video?.srcObject?.getTracks().forEach((track) => track.stop()); };
   }, [paired, token, paused, visible]);
 
+  async function changeCoupon(code) {
+    const updated = await phoneRequest('phone/coupon', token, {
+      method: 'PUT',
+      body: { generation: device.generation, revision: device.revision, coupon_code: code },
+    });
+    setDevice((current) => current && current.generation === device.generation && current.revision < updated.revision
+      ? { ...current, ...updated } : current);
+  }
+
   async function endPairing() {
     try { await phoneRequest('phone', token, { method: 'DELETE' }); }
     catch (error) { if (error.status !== 401) { setFeedback(note('error', english ? 'Could not end pairing.' : 'تعذّر إنهاء الربط.')); return; } }
@@ -368,9 +378,9 @@ export default function EmployeePhoneScannerPage() {
       </> : <div className={styles.unpairedPhoneState}>
         <div className={styles.unpairedIconCircle} aria-hidden="true"><WifiOff size={28} /></div>
         <h2>{english ? 'Phone not paired yet' : 'الهاتف غير مقترن حالياً'}</h2>
-        <p>{english ? 'Scan the 120-second single-use QR code from the laptop POS to link this phone for 7 days with scan-only access.' : 'امسح رمز QR المؤقت (120 ثانية) من شاشة «البيع الحضوري» على اللابتوب لربط هذا الهاتف لمدة 7 أيام بصلاحية مسح فقط دون تسجيل دخول المدير.'}</p>
+        <p>{english ? 'Scan the 120-second single-use QR code from the laptop POS to link this phone for 7 days to scan products and enter coupon codes.' : 'امسح رمز QR المؤقت (120 ثانية) من شاشة «البيع الحضوري» على اللابتوب لربط هذا الهاتف لمدة 7 أيام لمسح المنتجات وإدخال رموز الكوبونات دون تسجيل دخول المدير.'}</p>
         <ul className={styles.unpairedPoints}>
-          <li><ShieldCheck size={15} aria-hidden="true" /><span>{english ? 'No prices, discounts, or invoice confirmation on the phone' : 'بدون أسعار أو حسم أو تثبيت فاتورة على الهاتف'}</span></li>
+          <li><ShieldCheck size={15} aria-hidden="true" /><span>{english ? 'No prices, manual discounts or invoice confirmation on the phone' : 'بدون عرض الأسعار أو حسم يدوي أو تثبيت الفاتورة على الهاتف'}</span></li>
           <li><BatteryCharging size={15} aria-hidden="true" /><span>{english ? 'The camera is released when you leave the page' : 'تُحرَّر الكاميرا تلقائياً عند مغادرة الصفحة أو قفل الشاشة'}</span></li>
         </ul>
         <Button fullWidth icon={QrCode} onClick={openPairing}>
@@ -378,6 +388,14 @@ export default function EmployeePhoneScannerPage() {
         </Button>
       </div>}
       {feedback ? <div className={`${styles.phoneFeedbackBanner} ${FEEDBACK_CLASS[feedback.kind]}`} role={feedback.kind === 'error' ? 'alert' : 'status'}><div className={styles.feedbackIcon} aria-hidden="true"><FeedbackIcon size={18} /></div><div className={styles.feedbackText}><strong>{feedback.title}</strong>{feedback.detail ? <span>{feedback.detail}</span> : null}</div></div> : null}
+      {device?.ready ? (
+        <PosCouponPanel
+          key={device.coupon_code ?? 'empty'}
+          english={english}
+          appliedCoupon={device.coupon_code ? { code: device.coupon_code } : null}
+          onChange={changeCoupon}
+        />
+      ) : null}
       {device && scanHistory.length > 0 ? <RecentScans scanHistory={scanHistory} lang={preferences.language} /> : null}
     </div>
     {device ? <footer className={styles.phoneFooter}>{confirm ? <div className={styles.phoneConfirmUnpair} role="alert"><span>{english ? 'End pairing for this phone? You will need a new QR from the laptop to reconnect.' : 'إنهاء الربط لهذا الهاتف؟ ستحتاج لمسح رمز QR جديد من اللابتوب لإعادة الربط.'}</span><div className={styles.phoneConfirmActions}><Button size="sm" variant="danger" icon={Unlink} onClick={endPairing}>{english ? 'Confirm end pairing' : 'تأكيد إنهاء الربط'}</Button><Button size="sm" variant="outline" onClick={() => setConfirm(false)}>{english ? 'Cancel' : 'تراجع'}</Button></div></div> : <div className={styles.phoneFooterButtons}><Button className={styles.phonePrimaryControl} size="sm" variant={paused ? 'primary' : 'outline'} icon={paused ? Play : Pause} onClick={() => { if (paused) resume(); else { setPauseReason('manual'); setPaused(true); } }}>{paused ? (english ? 'Resume scanning' : 'استئناف المسح') : (english ? 'Pause camera' : 'إيقاف الكاميرا مؤقتاً')}</Button><Button className={styles.disconnectBtn} size="sm" variant="outline" icon={Unlink} onClick={() => setConfirm(true)}>{english ? 'End pairing' : 'إنهاء الربط'}</Button></div>}</footer> : null}

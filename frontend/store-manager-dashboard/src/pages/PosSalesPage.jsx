@@ -12,6 +12,7 @@ import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
+import PosCouponPanel from './PosCouponPanel.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
 import hub from '../../../shared/ProductsHubChrome.module.css';
 import pairStyles from './PhonePairing.module.css';
@@ -31,6 +32,15 @@ function displayCurrency(amount) {
   return `${Number(amount).toLocaleString('en-US')} $`;
 }
 
+function discountPercentLabel(basePrice, currentPrice, precision = 1) {
+  if (basePrice <= 0 || currentPrice >= basePrice) return null;
+  const scale = 10 ** precision;
+  const percentage = Math.floor(((basePrice - currentPrice) / basePrice) * 100 * scale) / scale;
+  if (percentage <= 0) return null;
+  const raw = percentage.toFixed(precision).replace(/\.?0+$/, '');
+  return `${toLatinNum(raw)}%`;
+}
+
 function displayNumber(value) {
   return toLatinNum(value);
 }
@@ -48,6 +58,7 @@ function ReviewDialog({
   onClose,
   lines,
   updateLinePrice,
+  appliedCoupon,
   manualTotal,
   setManualTotal,
   subtotal,
@@ -74,7 +85,7 @@ function ReviewDialog({
       )}
     >
       <div className={styles.reviewContent}>
-        <p className={styles.reviewHint}>{english ? 'Review each line price, then enter the agreed total if it differs from the sum.' : 'راجع سعر كل بند، ثم أدخل الإجمالي المتفق عليه إن اختلف عن المجموع.'}</p>
+        {appliedCoupon ? <p className={styles.reviewHint}>{english ? 'Coupon' : 'كوبون'} <bdi>{appliedCoupon.code}</bdi></p> : <p className={styles.reviewHint}>{english ? 'Review each line price, then enter the agreed total if it differs from the sum.' : 'راجع سعر كل بند، ثم أدخل الإجمالي المتفق عليه إن اختلف عن المجموع.'}</p>}
         <div className={styles.reviewLines} aria-label={english ? 'Invoice items' : 'بنود الفاتورة'}>
           {lines.map((line) => (
             <div className={styles.reviewLine} key={line.product.id}>
@@ -82,7 +93,7 @@ function ReviewDialog({
                 <h3>{line.product.name}</h3>
                 <span>{english ? `Catalog price ${displayCurrency(line.product.price)}` : `سعر الكتالوج ${displayCurrency(line.product.price)}`}</span>
               </div>
-              <label className={styles.moneyField}>
+              {!appliedCoupon ? <label className={styles.moneyField}>
                 <span>{english ? 'Agreed unit price' : 'سعر الوحدة المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
                 <span className={styles.moneyInputWrap}>
                   <input
@@ -97,7 +108,7 @@ function ReviewDialog({
                   />
                   <small>$</small>
                 </span>
-              </label>
+              </label> : null}
               <div className={styles.reviewLineTotal}>
                 <span>{english ? `Quantity ${displayNumber(line.quantity)}` : `الكمية ${displayNumber(line.quantity)}`}</span>
                 <strong>{displayCurrency(lineSubtotal(line))}</strong>
@@ -111,7 +122,7 @@ function ReviewDialog({
             <span>{english ? 'Items after price review' : 'مجموع البنود بعد مراجعة الأسعار'}</span>
             <strong>{displayCurrency(subtotal)}</strong>
           </div>
-          <label className={styles.moneyField} htmlFor="agreed-invoice-total">
+          {!appliedCoupon ? <label className={styles.moneyField} htmlFor="agreed-invoice-total">
             <span>{english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
             <span className={styles.moneyInputWrap}>
               <input
@@ -127,7 +138,7 @@ function ReviewDialog({
               />
               <small>$</small>
             </span>
-          </label>
+          </label> : null}
           <div className={styles.finalTotal}>
             <span>{english ? 'Final total' : 'الإجمالي النهائي'}</span>
             <strong>{displayCurrency(total)}</strong>
@@ -205,6 +216,12 @@ function SaleReceipt({ sale, onNewSale, english }) {
           <span>{english ? 'Subtotal' : 'مجموع البنود'}</span>
           <strong>{displayCurrency(sale.subtotal)}</strong>
         </div>
+        {sale.coupon_code ? (
+          <div className={styles.receiptSubtotal}>
+            <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi>{sale.coupon_code}</bdi></span>
+            <strong dir="ltr">−{displayCurrency(sale.coupon_discount)}</strong>
+          </div>
+        ) : null}
         <div className={styles.receiptTotal}>
           <span>{english ? 'Collected total' : 'المبلغ المقبوض'}</span>
           <strong>{displayCurrency(sale.total)}</strong>
@@ -231,6 +248,7 @@ export default function PosSalesPage({ onNavigate }) {
   const [isSearching, setIsSearching] = useState(false);
   const [catalogError, setCatalogError] = useState('');
   const [cart, setCart] = useState([]);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [manualTotal, setManualTotal] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -271,6 +289,8 @@ export default function PosSalesPage({ onNavigate }) {
     setLeaseFailure(null);
     revisionRef.current = snapshot.revision;
     setDraftReady(snapshot.state === 'editing');
+    setAppliedCoupon(snapshot.coupon ?? null);
+    if (snapshot.coupon) setManualTotal('');
     setReviewOpen(snapshot.state === 'review');
     setSale(snapshot.sale || null);
     const productsById = new Map(snapshot.products.map((product) => [product.id, product]));
@@ -280,7 +300,7 @@ export default function PosSalesPage({ onNavigate }) {
         price: 0, available_quantity: 0, unavailable: true,
       };
       const old = cartRef.current.find((item) => item.product.id === line.product_id);
-      return { product, quantity: line.quantity, unitPrice: old?.unitPrice ?? '' };
+      return { product, quantity: line.quantity, unitPrice: snapshot.coupon ? '' : old?.unitPrice ?? '' };
     });
     cartRef.current = nextCart;
     setCart(nextCart);
@@ -406,8 +426,26 @@ export default function PosSalesPage({ onNavigate }) {
     () => cart.reduce((sum, line) => sum + lineSubtotal(line), 0),
     [cart],
   );
-  const total = manualTotal === '' ? subtotal : Number(manualTotal);
+  // R-PH clears negotiated prices when a coupon is applied. Use cents for the real currency.
+  const cents = Math.round(subtotal * 100);
+  const couponValue = Math.round((appliedCoupon?.value ?? 0) * 100);
+  const discountedTotal = appliedCoupon?.type === 'percentage'
+    ? Math.round(cents * (10000 - couponValue) / 10000) / 100
+    : Math.max(0, cents - couponValue) / 100;
+  const total = appliedCoupon ? discountedTotal : manualTotal === '' ? subtotal : Number(manualTotal);
+  const originalSubtotal = cart.reduce((sum, line) => sum + Number(line.product.price) * line.quantity, 0);
+  const overallDiscountPercent = discountPercentLabel(originalSubtotal, total, 2);
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+
+  async function changeCoupon(code) {
+    await enqueueDraft(async () => {
+      try {
+        await request('posDraftCoupon', { tab_id: tabIdRef.current, revision: revisionRef.current, coupon_code: code });
+      } finally {
+        await syncDraft();
+      }
+    });
+  }
 
   function setDraftQuantity(productId, quantity) {
     return enqueueDraft(async () => {
@@ -522,17 +560,26 @@ export default function PosSalesPage({ onNavigate }) {
         product_id: line.product.id,
         unit_price: Number(line.unitPrice),
       })),
-      ...(manualTotal === '' ? {} : { final_total: Number(manualTotal) }),
+      ...(appliedCoupon ? { coupon_code: appliedCoupon.code } : manualTotal === '' ? {} : { final_total: Number(manualTotal) }),
     };
 
     try {
-      const data = await enqueueDraft(() => request('posDraftSale', payload));
+      const data = await enqueueDraft(async () => {
+        if (appliedCoupon && !reviewOpen) {
+          await request('posReview', { tab_id: payload.tab_id, revision: payload.revision });
+          setDraftReady(false);
+        }
+        return request('posDraftSale', payload);
+      });
       setSale(data.sale);
       setReviewOpen(false);
       showToast({ message: english ? `Sale ${data.sale.sale_number} confirmed.` : `تم تثبيت البيع ${data.sale.sale_number}`, type: 'success' });
     } catch (error) {
       console.error('PosSalesPage.confirmSale: failed', { status: error?.status });
-      const message = error?.status === 409
+      if (appliedCoupon) await enqueueDraft(syncDraft).catch(() => {});
+      const message = appliedCoupon && error?.status === 422
+        ? (english ? 'Coupon unavailable. Return to editing and remove it or apply it again.' : 'الكوبون غير متاح. عُد للتعديل وأزله أو أعد تطبيقه.')
+        : error?.status === 409
         ? (english ? 'Available stock changed. Review the quantity and try again.' : 'تغير الرصيد المتاح؛ راجع الكمية ثم حاول مرة أخرى.')
         : error?.status === 422
           ? (english ? 'Check the entered prices and quantities, then try again.' : 'تحقق من الأسعار والكمية المدخلة ثم حاول مرة أخرى.')
@@ -554,6 +601,7 @@ export default function PosSalesPage({ onNavigate }) {
       return;
     }
     setSale(null);
+    setAppliedCoupon(null);
     setCart([]);
     setSearch('');
     setManualTotal('');
@@ -736,7 +784,7 @@ export default function PosSalesPage({ onNavigate }) {
                 <p>{english ? `${displayNumber(itemCount)} items` : `${displayNumber(itemCount)} قطعة`}</p>
               </div>
               {showCameraButton ? <Button size="sm" variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
-              <strong className={styles.invoiceSubtotal}>{displayCurrency(subtotal)}</strong>
+              <strong className={styles.invoiceSubtotal}>{displayCurrency(total)}</strong>
             </div>
 
             {cart.length ? (
@@ -754,13 +802,36 @@ export default function PosSalesPage({ onNavigate }) {
               </div>
             )}
 
+            <PosCouponPanel
+              key={appliedCoupon?.code ?? 'empty'}
+              english={english}
+              appliedCoupon={appliedCoupon}
+              onChange={changeCoupon}
+              disabled={!draftReady || isConfirming}
+            />
             <div className={styles.ticketFooter}>
-              <div>
-                <span>{english ? 'Current total' : 'الإجمالي الحالي'}</span>
-                <strong>{displayCurrency(subtotal)}</strong>
-              </div>
-              <Button fullWidth onClick={openReview} disabled={!draftReady || !cart.length || cart.some((line) => line.product.unavailable)}>
-                {english ? 'Review invoice' : 'مراجعة الفاتورة'}
+              <section className={styles.summaryRows} aria-label={english ? 'Invoice total' : 'إجمالي الفاتورة'}>
+                <div>
+                  <span>{english ? 'Items subtotal' : 'مجموع البنود'}</span>
+                  <strong>{displayCurrency(subtotal)}</strong>
+                </div>
+                {appliedCoupon ? (
+                  <div>
+                    <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi>{appliedCoupon.code}</bdi></span>
+                    <strong dir="ltr">−{displayCurrency(Math.round((subtotal - total) * 100) / 100)}</strong>
+                  </div>
+                ) : null}
+                <div className={styles.summaryTotal}>
+                  <span>{english ? 'Invoice total' : 'إجمالي الفاتورة'}</span>
+                  <div>
+                    <strong>{displayCurrency(total)}</strong>
+                    {overallDiscountPercent ? <small>{english ? `Total disc ${overallDiscountPercent}` : `حسم إجمالي ${overallDiscountPercent}`}</small> : null}
+                  </div>
+                </div>
+              </section>
+              <Button fullWidth icon={Check} onClick={appliedCoupon ? confirmSale : openReview} loading={isConfirming}
+                disabled={!draftReady || !cart.length || cart.some((line) => line.product.unavailable)}>
+                {appliedCoupon ? (english ? 'Print Receipt' : 'طباعة الفاتورة') : (english ? 'Review invoice' : 'مراجعة الفاتورة')}
               </Button>
             </div>
           </section>
@@ -776,6 +847,7 @@ export default function PosSalesPage({ onNavigate }) {
         onClose={closeReview}
         lines={cart}
         updateLinePrice={updateLinePrice}
+        appliedCoupon={appliedCoupon}
         manualTotal={manualTotal}
         setManualTotal={setManualTotal}
         subtotal={subtotal}
@@ -790,7 +862,7 @@ export default function PosSalesPage({ onNavigate }) {
           isOpen
           onClose={() => setCameraOpen(false)}
           onCode={handleScannedCode}
-          total={subtotal}
+          total={total}
           totalUnits={itemCount}
           english={english}
           theme={preferences.theme}

@@ -65,7 +65,7 @@ test('the paired-phones window follows the approved pairing design', { session: 
   const main = await openPos({ app, browser, screen });
   await pairPhone({ app, browser }, () => main.getByRole('button', 'Pair phone scanner').tap(), 'Till phone');
   const pairDialog = screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner');
-  await expect(pairDialog.getByText('Phone paired with scan-only access')).toBeVisible({ timeout: 10_000 });
+  await expect(pairDialog.getByText('Phone paired for scans and coupon codes')).toBeVisible({ timeout: 10_000 });
   await expect(pairDialog.getByText(/linked to .+ for 7 days/)).toBeVisible();
   await pairDialog.getByRole('button', 'Manage Paired (1/5)').tap();
 
@@ -168,7 +168,7 @@ test('a branch with five paired phones sees the limit on the pair button', { ses
   await pairPhone({ app, browser }, () => main.getByRole('button', 'Pair phone scanner').tap(), 'Phone 1');
   const pairDialog = screen.getByRole('dialog', 'Pair Employee Phone as QR Scanner');
   for (let index = 2; index <= 5; index++) {
-    await expect(pairDialog.getByText('Phone paired with scan-only access')).toBeVisible({ timeout: 10_000 });
+    await expect(pairDialog.getByText('Phone paired for scans and coupon codes')).toBeVisible({ timeout: 10_000 });
     await pairPhone({ app, browser }, () => pairDialog.getByRole('button', 'Pair Another Phone').tap(), `Phone ${index}`);
   }
   await expect(pairDialog.getByRole('button', 'Manage Paired (5/5)')).toBeVisible({ timeout: 10_000 });
