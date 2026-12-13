@@ -45,6 +45,8 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(main).not.toContainText('الموقع الذي تديره');
   await expect(main).not.toContainText('صلاحية مدير المتاجر: كل الأرصدة');
+  await expect(main).toContainText('مدير المتاجر يشوف كل المواقع.');
+  await expect(main).not.toContainText('من دون كشف رصيدها');
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');

@@ -1,11 +1,12 @@
 // Stores manager's transfers tab, ported from the approved #130 prototype (StockTransfersPrototype, commit 24c50983,
 // "stores" role) over the real transfer API. Notifications, history, found/lost resolution and the balance table stay.
 import { useEffect, useMemo, useState } from 'react';
-import { Ban, Check, CheckCircle2, Clock3, Plus, Truck } from 'lucide-react';
+import { Ban, Check, CheckCircle2, Clock3, Truck } from 'lucide-react';
 import { TransferBalances, TransferRoute, TransferSummary, actualActor, transferEventText, transferQty, transferStyles as t, transferTime, useTransferMotion, waitingText } from '../../../../shared/StockTransferParts.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import Button from '../../components/ui/Button.jsx';
+import TransferList from '../../../../shared/TransferList.jsx';
 import TransferCreateDialog from '../../../../shared/TransferCreateDialog.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -202,90 +203,74 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
 
   return (
     <section ref={scope} className={t.workspace} aria-labelledby="stock-transfers-heading" data-approved-theme="" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
-      <header className={t.heading}>
-        <div>
-          <h2 id="stock-transfers-heading">{tx('تحويلات البضاعة', 'Stock Transfers')}</h2>
-          <p>{tx('كل حركة إلها منشئ، ومرسل فعلي، ومستلم فعلي. الرصيد بيتغيّر بعد العدّ.', 'Every movement tracks creator, actual sender, and counted receiver. Stock changes only after count.')}</p>
-        </div>
-      </header>
+      <TransferList
+        headingId="stock-transfers-heading" english={english} allLocations
+        Button={Button} EmptyState={EmptyState} loaded={Boolean(data)} error={loadError} onRetry={refresh}
+        onCreate={() => openCreate()} canCreate={Boolean(products.length && locations.length)}
+        beforeTools={(
+          <>
+            {formError && !createOpen ? <p className={styles.alert} role="alert">{formError}</p> : null}
+            {data?.notifications?.length ? <section className={styles.notifications} aria-label={tx('إشعارات التحويلات', 'Transfer notifications')}><h2>{tx('إشعارات التحويلات', 'Transfer notifications')}</h2><ul>{data.notifications.map((notification, index) => <li key={`${notification.title}:${index}`}><strong>{notification.title}</strong><span>{notification.description}</span></li>)}</ul></section> : null}
+          </>
+        )}
+      >
+        {transfers.map((transfer) => {
+          const pendingFound = Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity);
+          const unclaimedShortage = Math.max(0, transfer.outstanding_quantity - pendingFound);
+          const canShip = transfer.from.system_key === 'central-warehouse' && transfer.status === 'awaiting_sender';
+          const canReceive = transfer.to.system_key === 'central-warehouse' && ['in_transit', 'shortage'].includes(transfer.status) && transfer.receivable_quantity > 0;
+          // The admin speaks for the warehouse as its sender (#243): it reports what it found, then approves the release.
+          const canReportFound = transfer.from.system_key === 'central-warehouse' && transfer.status === 'shortage' && unclaimedShortage > 0;
+          const canResolveFound = transfer.status === 'shortage' && pendingFound > 0;
+          const canResolveLost = transfer.status === 'shortage' && unclaimedShortage > 0;
+          // A restock transfer can be cancelled too: its request line opens again (16.7).
+          const canCancel = transfer.status === 'awaiting_sender';
+          const busy = busyAction.startsWith(`${transfer.id}:`);
+          const resolution = resolutionDrafts[transfer.id] || {};
 
-      {loadError ? <div className={styles.loadError} role="alert"><span>{describeApiError(loadError, tx('تعذّر تحميل التحويلات.', 'Could not load transfers.'))}</span><Button variant="outline" size="sm" onClick={refresh}>{tx('إعادة المحاولة', 'Retry')}</Button></div> : null}
-      {formError && !createOpen ? <p className={styles.alert} role="alert">{formError}</p> : null}
-      {data?.notifications?.length ? <section className={styles.notifications} aria-label={tx('إشعارات التحويلات', 'Transfer notifications')}><h2>{tx('إشعارات التحويلات', 'Transfer notifications')}</h2><ul>{data.notifications.map((notification, index) => <li key={`${notification.title}:${index}`}><strong>{notification.title}</strong><span>{notification.description}</span></li>)}</ul></section> : null}
-
-      <div className={t.tools}>
-        <div>
-          <h3>{tx('التحويلات', 'Transfers')}</h3>
-          <p>{tx('الوارد والصادر بيعرضوا اسم الوجهة من دون كشف رصيدها.', 'Incoming and outgoing rows show destination name without exposing its stock.')}</p>
-        </div>
-        <button className={t.openTransfer} type="button" onClick={() => openCreate()} disabled={!locations.length || !products.length}>
-          <Plus size={17} aria-hidden="true" />
-          {tx('نقل بضاعة', 'Transfer Stock')}
-        </button>
-      </div>
-
-      {loading && !data ? <p className={styles.state} role="status">{tx('جارٍ تحميل التحويلات والأرصدة...', 'Loading transfers and balances...')}</p> : null}
-      {transfers.length ? (
-        <div className={t.journeyList}>
-          {transfers.map((transfer) => {
-            const pendingFound = Math.max(0, transfer.found_reported_quantity - transfer.found_resolved_quantity);
-            const unclaimedShortage = Math.max(0, transfer.outstanding_quantity - pendingFound);
-            const canShip = transfer.from.system_key === 'central-warehouse' && transfer.status === 'awaiting_sender';
-            const canReceive = transfer.to.system_key === 'central-warehouse' && ['in_transit', 'shortage'].includes(transfer.status) && transfer.receivable_quantity > 0;
-            // The admin speaks for the warehouse as its sender (#243): it reports what it found, then approves the release.
-            const canReportFound = transfer.from.system_key === 'central-warehouse' && transfer.status === 'shortage' && unclaimedShortage > 0;
-            const canResolveFound = transfer.status === 'shortage' && pendingFound > 0;
-            const canResolveLost = transfer.status === 'shortage' && unclaimedShortage > 0;
-            // A restock transfer can be cancelled too: its request line opens again (16.7).
-            const canCancel = transfer.status === 'awaiting_sender';
-            const busy = busyAction.startsWith(`${transfer.id}:`);
-            const resolution = resolutionDrafts[transfer.id] || {};
-
-            return (
-              <div className={t.movementGroup} key={transfer.id}>
-                <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} data-transfer-id={transfer.id} aria-label={tx(`التحويل ${transfer.reference}`, `Transfer ${transfer.reference}`)}>
-                  <TransferSummary transfer={transfer} english={english} />
-                  <TransferRoute transfer={transfer} english={english} />
-                  <footer className={t.movementFooter}>
-                    {canShip ? (
-                      <div className={t.actionBlock}>
-                        <p>{english
-                          ? <><strong>Sender action:</strong> {actualActor(transfer.from, true)} confirms handover. Stock is reserved upon confirmation.</>
-                          : <><strong>إجراء المرسل الفعلي:</strong> {actualActor(transfer.from)} يثبت التسليم. الحجز يصير بعد التأكيد.</>}</p>
-                        <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'ship', transfer.quantity)}><Truck size={17} aria-hidden="true" />{tx(`تأكيد إرسال ${quantity(transfer.quantity)}`, `Confirm Dispatch (${quantity(transfer.quantity)})`)}</button>
-                      </div>
-                    ) : null}
-                    {canReceive ? (
-                      <div className={`${t.actionBlock} ${t.receiptControls}`}>
-                        <div className={t.receiptEntry}>
-                          <h4><label htmlFor={`admin-receipt-${transfer.id}`}>{tx('الكمية المستلمة الآن', 'Quantity received now')}</label></h4>
-                          <div className={t.receiptQuantity}>
-                            <input id={`admin-receipt-${transfer.id}`} aria-label={tx(`الكمية المستلمة الآن ${transfer.reference}`, `Received qty ${transfer.reference}`)} type="number" min="1" max={transfer.receivable_quantity} value={receiptDrafts[transfer.id] || ''} placeholder="1" onChange={(event) => setReceiptDrafts((current) => ({ ...current, [transfer.id]: event.target.value }))} />
-                            <span className={t.remainder}>{tx('باقي محجوز للتحقق:', 'Reserved remaining:')} {quantity(transfer.receivable_quantity)}</span>
-                          </div>
+          return (
+            <div className={t.movementGroup} key={transfer.id}>
+              <article id={`dashboard-transfer-${transfer.id}`} tabIndex={-1} className={t.movement} data-status={transfer.status} data-transfer-id={transfer.id} aria-label={tx(`التحويل ${transfer.reference}`, `Transfer ${transfer.reference}`)}>
+                <TransferSummary transfer={transfer} english={english} />
+                <TransferRoute transfer={transfer} english={english} />
+                <footer className={t.movementFooter}>
+                  {canShip ? (
+                    <div className={t.actionBlock}>
+                      <p>{english
+                        ? <><strong>Sender action:</strong> {actualActor(transfer.from, true)} confirms handover. Stock is reserved upon confirmation.</>
+                        : <><strong>إجراء المرسل الفعلي:</strong> {actualActor(transfer.from)} يثبت التسليم. الحجز يصير بعد التأكيد.</>}</p>
+                      <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'ship', transfer.quantity)}><Truck size={17} aria-hidden="true" />{tx(`تأكيد إرسال ${quantity(transfer.quantity)}`, `Confirm Dispatch (${quantity(transfer.quantity)})`)}</button>
+                    </div>
+                  ) : null}
+                  {canReceive ? (
+                    <div className={`${t.actionBlock} ${t.receiptControls}`}>
+                      <div className={t.receiptEntry}>
+                        <h4><label htmlFor={`admin-receipt-${transfer.id}`}>{tx('الكمية المستلمة الآن', 'Quantity received now')}</label></h4>
+                        <div className={t.receiptQuantity}>
+                          <input id={`admin-receipt-${transfer.id}`} aria-label={tx(`الكمية المستلمة الآن ${transfer.reference}`, `Received qty ${transfer.reference}`)} type="number" min="1" max={transfer.receivable_quantity} value={receiptDrafts[transfer.id] || ''} placeholder="1" onChange={(event) => setReceiptDrafts((current) => ({ ...current, [transfer.id]: event.target.value }))} />
+                          <span className={t.remainder}>{tx('باقي محجوز للتحقق:', 'Reserved remaining:')} {quantity(transfer.receivable_quantity)}</span>
                         </div>
-                        <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'receipt', receiptDrafts[transfer.id] || 1)}><Check size={17} aria-hidden="true" />{tx('تأكيد استلام الكمية', 'Confirm Received Qty')}</button>
                       </div>
-                    ) : null}
-                    {canReportFound ? <div className={styles.actionGroup}><label htmlFor={`admin-report-found-${transfer.id}`}>{tx('الكمية التي وُجدت في المستودع', 'Quantity found at the warehouse')}</label><input id={`admin-report-found-${transfer.id}`} type="number" min="1" max={unclaimedShortage} value={resolution.reportFound || ''} placeholder="1" onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], reportFound: event.target.value } }))} /><Button variant="outline" loading={busy} onClick={() => runAction(transfer, 'report-found', resolution.reportFound || 1)}>{tx('إبلاغ عن كمية وُجدت', 'Report Found Quantity')}</Button></div> : null}
-                    {canResolveFound ? <div className={styles.actionGroup}><label htmlFor={`admin-found-${transfer.id}`}>{tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}</label><input id={`admin-found-${transfer.id}`} type="number" min="1" max={pendingFound} value={resolution.found || ''} placeholder={String(pendingFound)} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], found: event.target.value } }))} /><Button variant="success" loading={busy} onClick={() => runAction(transfer, 'resolve-found', resolution.found || pendingFound)}>{tx('اعتماد فك الحجز', 'Approve Release')}</Button></div> : null}
-                    {canResolveLost ? <div className={styles.actionGroup}><label htmlFor={`admin-lost-${transfer.id}`}>{tx('الكمية المفقودة وسببها', 'Lost quantity and reason')}</label><div className={styles.lostInputs}><input id={`admin-lost-${transfer.id}`} type="number" min="1" max={unclaimedShortage} value={resolution.lost || ''} placeholder="1" onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], lost: event.target.value } }))} /><input aria-label={tx(`سبب الفاقد ${transfer.reference}`, `Loss reason ${transfer.reference}`)} type="text" maxLength="2000" value={resolution.reason || ''} placeholder={tx('سبب الفاقد', 'Loss reason')} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], reason: event.target.value } }))} /><Button variant="danger" loading={busy} disabled={!resolution.reason?.trim()} onClick={() => runAction(transfer, 'resolve-lost', resolution.lost || 1, resolution.reason || '')}>{tx('تسجيل فاقد', 'Record Loss')}</Button></div></div> : null}
-                    {!canShip && !canReceive && !canReportFound && !canResolveFound && !canResolveLost ? (
-                      <p className={t.waiting}>
-                        {['received', 'resolved'].includes(transfer.status) ? <CheckCircle2 size={18} aria-hidden="true" /> : transfer.status === 'cancelled' ? <Ban size={18} aria-hidden="true" /> : <Clock3 size={18} aria-hidden="true" />}
-                        <span>{waitingText(transfer, english)}</span>
-                      </p>
-                    ) : null}
-                    {canCancel ? <button type="button" className={t.reset} disabled={busy} onClick={() => setCancelTarget(transfer)}><Ban size={16} aria-hidden="true" />{tx('إلغاء التحويل', 'Cancel Transfer')}</button> : null}
-                  </footer>
-                  {transfer.events?.length ? <details className={styles.history}><summary>{tx('سجل الحركة', 'Movement history')} ({transfer.events.length})</summary><ul>{transfer.events.map((event, index) => <li key={`${event.type}:${index}`}><strong>{event.actor_name || tx('المستخدم', 'User')}</strong><span>{transferEventText(event, english)}</span><time>{transferTime(event.at, english)}</time></li>)}</ul></details> : null}
-                </article>
-              </div>
-            );
-          })}
-        </div>
-      ) : !loading && !loadError ? <EmptyState icon={Truck} title={tx('لا توجد تحويلات بعد', 'No transfers yet')} description={tx('أنشئ تحويلًا لمتابعة حركة المخزون بين المواقع.', 'Create a transfer to follow stock movement between locations.')} /> : null}
-
+                      <button type="button" disabled={busy} aria-busy={busy} onClick={() => runAction(transfer, 'receipt', receiptDrafts[transfer.id] || 1)}><Check size={17} aria-hidden="true" />{tx('تأكيد استلام الكمية', 'Confirm Received Qty')}</button>
+                    </div>
+                  ) : null}
+                  {canReportFound ? <div className={styles.actionGroup}><label htmlFor={`admin-report-found-${transfer.id}`}>{tx('الكمية التي وُجدت في المستودع', 'Quantity found at the warehouse')}</label><input id={`admin-report-found-${transfer.id}`} type="number" min="1" max={unclaimedShortage} value={resolution.reportFound || ''} placeholder="1" onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], reportFound: event.target.value } }))} /><Button variant="outline" loading={busy} onClick={() => runAction(transfer, 'report-found', resolution.reportFound || 1)}>{tx('إبلاغ عن كمية وُجدت', 'Report Found Quantity')}</Button></div> : null}
+                  {canResolveFound ? <div className={styles.actionGroup}><label htmlFor={`admin-found-${transfer.id}`}>{tx('الكمية التي أبلغ المرسل عن العثور عليها', 'Quantity the sender reported as found')}</label><input id={`admin-found-${transfer.id}`} type="number" min="1" max={pendingFound} value={resolution.found || ''} placeholder={String(pendingFound)} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], found: event.target.value } }))} /><Button variant="success" loading={busy} onClick={() => runAction(transfer, 'resolve-found', resolution.found || pendingFound)}>{tx('اعتماد فك الحجز', 'Approve Release')}</Button></div> : null}
+                  {canResolveLost ? <div className={styles.actionGroup}><label htmlFor={`admin-lost-${transfer.id}`}>{tx('الكمية المفقودة وسببها', 'Lost quantity and reason')}</label><div className={styles.lostInputs}><input id={`admin-lost-${transfer.id}`} type="number" min="1" max={unclaimedShortage} value={resolution.lost || ''} placeholder="1" onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], lost: event.target.value } }))} /><input aria-label={tx(`سبب الفاقد ${transfer.reference}`, `Loss reason ${transfer.reference}`)} type="text" maxLength="2000" value={resolution.reason || ''} placeholder={tx('سبب الفاقد', 'Loss reason')} onChange={(event) => setResolutionDrafts((current) => ({ ...current, [transfer.id]: { ...current[transfer.id], reason: event.target.value } }))} /><Button variant="danger" loading={busy} disabled={!resolution.reason?.trim()} onClick={() => runAction(transfer, 'resolve-lost', resolution.lost || 1, resolution.reason || '')}>{tx('تسجيل فاقد', 'Record Loss')}</Button></div></div> : null}
+                  {!canShip && !canReceive && !canReportFound && !canResolveFound && !canResolveLost ? (
+                    <p className={t.waiting}>
+                      {['received', 'resolved'].includes(transfer.status) ? <CheckCircle2 size={18} aria-hidden="true" /> : transfer.status === 'cancelled' ? <Ban size={18} aria-hidden="true" /> : <Clock3 size={18} aria-hidden="true" />}
+                      <span>{waitingText(transfer, english)}</span>
+                    </p>
+                  ) : null}
+                  {canCancel ? <button type="button" className={t.reset} disabled={busy} onClick={() => setCancelTarget(transfer)}><Ban size={16} aria-hidden="true" />{tx('إلغاء التحويل', 'Cancel Transfer')}</button> : null}
+                </footer>
+                {transfer.events?.length ? <details className={styles.history}><summary>{tx('سجل الحركة', 'Movement history')} ({transfer.events.length})</summary><ul>{transfer.events.map((event, index) => <li key={`${event.type}:${index}`}><strong>{event.actor_name || tx('المستخدم', 'User')}</strong><span>{transferEventText(event, english)}</span><time>{transferTime(event.at, english)}</time></li>)}</ul></details> : null}
+              </article>
+            </div>
+          );
+        })}
+      </TransferList>
       <details className={styles.balanceDetails}>
         <summary>{tx('عرض أرصدة المواقع', 'Show location balances')}</summary>
         <div className={styles.tableWrap}><table><thead><tr><th>{tx('الموقع', 'Location')}</th><th>{tx('المنتج', 'Product')}</th><th>{tx('فعلي', 'On hand')}</th><th>{tx('محجوز', 'Reserved')}</th><th>{tx('متاح', 'Available')}</th></tr></thead><tbody>{balances.map((balance) => <tr key={`${balance.store_id}:${balance.product_id}`}><th scope="row">{balance.store_name}</th><td>{balance.product_name}</td><td>{quantity(balance.quantity)}</td><td>{quantity(balance.reserved_quantity)}</td><td><strong>{quantity(balance.available_quantity)}</strong></td></tr>)}</tbody></table></div>
