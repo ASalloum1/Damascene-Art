@@ -270,7 +270,7 @@ export default function StockTransfersPage({ navigationOptions = {}, transferPro
       />
 
       <TransferCreateDialog
-        Modal={Modal} isOpen={createOpen} onClose={closeCreate} english={english}
+        Modal={Modal} Button={Button} isOpen={createOpen} onClose={closeCreate} english={english}
         products={products} imageFor={resolveImageUrl} selectedProduct={selectedProduct}
         draft={draft} onChange={updateDraft}
         source={currentLocation} destinations={destinations}

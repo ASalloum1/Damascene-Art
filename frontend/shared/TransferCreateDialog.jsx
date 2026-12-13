@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Check, Package, Search } from 'lucide-react';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { productCode } from './productCode.mjs';
 import { TransferBalances, transferQty } from './StockTransferParts.jsx';
+import inventory from './inventoryTable.module.css';
 import t from './stockTransfers.module.css';
 
 function ProductSummary({ product, imageFor }) {
@@ -20,7 +21,7 @@ function ProductSummary({ product, imageFor }) {
   );
 }
 
-function TransferProductPicker({ products, selectedProduct, imageFor, english, onPick, onBack }) {
+function TransferProductPicker({ products, selectedProduct, imageFor, english, onPick }) {
   const [query, setQuery] = useState('');
   const searchId = useId();
   const search = useRef(null);
@@ -34,7 +35,6 @@ function TransferProductPicker({ products, selectedProduct, imageFor, english, o
   const matches = needle ? sorted.filter((product) =>
     `${product.name} ${product.id} QR-${productCode(product.id)}`.toLocaleLowerCase().includes(needle)
   ) : sorted;
-  const BackArrow = english ? ArrowLeft : ArrowRight;
 
   function navigate(event) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -49,10 +49,6 @@ function TransferProductPicker({ products, selectedProduct, imageFor, english, o
 
   return (
     <div className={t.createForm} onKeyDown={navigate}>
-      <button type="button" className={t.pickerBack} onClick={onBack}>
-        <BackArrow size={17} aria-hidden="true" />
-        {english ? 'Back' : 'رجوع'}
-      </button>
       <div className={t.productPicker}>
         <label htmlFor={searchId}>{english ? 'Search product by name or SKU' : 'ابحث عن الصنف بالاسم أو الرقم'}</label>
         <div className={t.productSearch}>
@@ -78,7 +74,7 @@ function TransferProductPicker({ products, selectedProduct, imageFor, english, o
 }
 
 export default function TransferCreateDialog({
-  Modal, isOpen, onClose, english, products, imageFor, selectedProduct, draft, onChange,
+  Modal, Button, isOpen, onClose, english, products, imageFor, selectedProduct, draft, onChange,
   source, sources, destinations, available, balances, formId, onSubmit, busy, error,
 }) {
   const [picking, setPicking] = useState(false);
@@ -89,6 +85,7 @@ export default function TransferCreateDialog({
   const count = Number(draft.quantity);
   const disabled = !source || !selectedProduct || !destinations.some((site) => String(site.id) === draft.destinationId)
     || !Number.isInteger(count) || count < 1 || count > available;
+  const BackArrow = english ? ArrowLeft : ArrowRight;
   const ForwardArrow = english ? ArrowRight : ArrowLeft;
 
   useLayoutEffect(() => {
@@ -114,7 +111,15 @@ export default function TransferCreateDialog({
       onClose={() => { setPicking(false); onClose(); }}
       title={picking ? (english ? 'Choose Product' : 'اختيار المنتج') : (english ? 'Transfer Stock' : 'نقل بضاعة')}
       size="lg" variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}
-      footer={!picking && (
+      footer={picking ? (
+        <div className={inventory.modalFooter}>
+          <div className={inventory.modalFooterActions}>
+            <Button type="button" variant="ghost" icon={BackArrow} onClick={() => setPicking(false)}>
+              {tx('رجوع', 'Back')}
+            </Button>
+          </div>
+        </div>
+      ) : (
         <div className={t.transferFooter}>
           <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'الكمية بتنحجز بعد تأكيد المرسل الفعلي.'}</span>
           <button className={t.submitTransfer} type="submit" form={formId} aria-busy={busy} disabled={busy || disabled}>
@@ -127,7 +132,6 @@ export default function TransferCreateDialog({
       {picking ? (
         <TransferProductPicker
           products={products} selectedProduct={selectedProduct} imageFor={imageFor} english={english}
-          onBack={() => setPicking(false)}
           onPick={(product) => { onChange('productId', String(product.id)); setPicking(false); }}
         />
       ) : (

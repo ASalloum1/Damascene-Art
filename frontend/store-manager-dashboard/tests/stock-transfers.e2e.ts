@@ -55,6 +55,16 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
     [...document.querySelectorAll<HTMLImageElement>('[role="option"] img')].some((img) =>
       img.closest('[role="option"]')?.textContent?.includes('Stock Transfer Test Tray') && img.naturalWidth > 0 && img.clientWidth > 0)
   )).toBe(true);
+  const backInFooter = await browser.evaluate(() => {
+    const modal = document.querySelector('[role="dialog"]')!;
+    const back = modal.lastElementChild!.querySelector('button');
+    if (!back || back.textContent?.trim() !== 'رجوع') return false;
+    const rect = back.getBoundingClientRect();
+    const bounds = modal.getBoundingClientRect();
+    return rect.left - bounds.left < bounds.right - rect.right
+      && rect.top > modal.querySelector('input[type="search"]')!.getBoundingClientRect().bottom;
+  });
+  expect(backInFooter).toBe(true);
   await app.screenshot('stock-transfers-product-picker');
   await tray.tap();
   const selected = dialog.getByRole('button', /Stock Transfer Test Tray/);
