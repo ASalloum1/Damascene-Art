@@ -49,7 +49,7 @@ class StoreSpecialOrderRequest extends FormRequest
             'contact.phone' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'string', 'max:30', 'regex:/^\+?[\d\s()-]+$/', $this->enoughDigits()],
             'delivery' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'array'],
             'delivery.city' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'required', 'string', 'max:80'],
-            'delivery.date' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'date_format:Y-m-d', 'after:today'],
+            'delivery.date' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'date_format:Y-m-d', 'after:'.$this->siteToday()],
             'customizations' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'nullable', 'array'],
             'customizations.*' => ['exclude_unless:type,'.SpecialOrder::TYPE_WHOLESALE, 'string', 'distinct', Rule::in(SpecialOrder::CUSTOMIZATIONS)],
             'notes' => $this->otherNoteRules(),
@@ -71,6 +71,12 @@ class StoreSpecialOrderRequest extends FormRequest
         $choosesOther = $this->isWholesale() && in_array('other', (array) $this->input('customizations', []), true);
 
         return [Rule::excludeIf(! $choosesOther), 'required', 'string', 'max:2000'];
+    }
+
+    /** Today in the site's time zone (Asia/Damascus): the app itself runs in UTC. */
+    private function siteToday(): string
+    {
+        return now((string) config('app.site_timezone', 'Asia/Damascus'))->toDateString();
     }
 
     private function isWholesale(): bool

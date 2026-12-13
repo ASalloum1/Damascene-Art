@@ -108,6 +108,23 @@ class StoreWholesaleRequestTest extends TestCase
         $this->assertDatabaseCount('special_orders', 1);
     }
 
+    /** The site's day (Asia/Damascus) decides «after today», not the server's UTC day. */
+    public function test_the_delivery_date_must_be_after_today_in_the_site_time_zone(): void
+    {
+        [$user] = $this->createCustomer('wholesale-date@example.com');
+        $this->signInPortal($user);
+        // 01:00 on 14 December in Damascus (UTC+3) is still 13 December in UTC.
+        $this->travelTo(Carbon::parse('2026-12-13 22:00:00', 'UTC'));
+
+        $this->postJson('/api/customers/special-orders', $this->wholesale([
+            'delivery' => ['city' => 'دمشق', 'date' => '2026-12-14'],
+        ]))->assertStatus(422)->assertJsonValidationErrors(['delivery.date']);
+
+        $this->postJson('/api/customers/special-orders', $this->wholesale([
+            'delivery' => ['city' => 'دمشق', 'date' => '2026-12-15'],
+        ]))->assertCreated();
+    }
+
     public function test_the_organization_phone_and_city_are_required_and_checked(): void
     {
         [$user] = $this->createCustomer('wholesale-rules@example.com');
