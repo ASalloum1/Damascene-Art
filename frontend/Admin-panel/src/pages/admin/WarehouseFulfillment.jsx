@@ -11,7 +11,7 @@ import {
   sendOrderFulfillmentMessage,
 } from '../../api/adminApi.js';
 import { useAdmin } from '../../context/adminContext.js';
-import { toArabicNum } from '../../utils/formatters.js';
+import { toLatinNum } from '../../utils/formatters.js';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 import FulfillmentStatusSubscriber from '../../../../shared/FulfillmentStatusSubscriber.jsx';
 import styles from './WarehouseFulfillment.module.css';
@@ -152,7 +152,7 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
                 <span className={styles.status} data-status={task.status}>{statusName(task)}</span>
               </div>
               <dl className={styles.facts}>
-                <div><dt>الكمية</dt><dd>{toArabicNum(task.quantity)} قطعة</dd></div>
+                <div><dt>الكمية</dt><dd>{toLatinNum(task.quantity)} قطعة</dd></div>
                 <div><dt>وجهة التسليم</dt><dd>{task.destination.name}</dd></div>
               </dl>
               {task.shortage_note ? <p className={styles.note}><AlertTriangle size={16} />{task.shortage_note}</p> : null}

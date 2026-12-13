@@ -391,7 +391,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
 
           <p className={styles.availability}>
             <Check size={16} />
-            {productData.inStock ? 'متوفر — يُشحن خلال ٣-٥ أيام عمل' : 'غير متوفر حالياً'}
+            {productData.inStock ? 'متوفر — يُشحن خلال 3-5 أيام عمل' : 'غير متوفر حالياً'}
           </p>
         </div>
       </div>

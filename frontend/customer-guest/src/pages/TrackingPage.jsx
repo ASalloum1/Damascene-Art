@@ -1,3 +1,4 @@
+import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useEffect, useState } from 'react';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -6,7 +7,6 @@ import { Skeleton } from '../components/Skeleton.jsx';
 import { useApi } from '../context/apiContext.js';
 import styles from './TrackingPage.module.css';
 
-const AR_LOCALE = 'ar-EG';
 
 // ApiPresenter::trackingSteps states → TrackingStep statuses.
 const STEP_STATUS = { completed: 'done', current: 'active', upcoming: 'pending' };

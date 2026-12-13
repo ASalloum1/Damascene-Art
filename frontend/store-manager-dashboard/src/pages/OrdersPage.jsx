@@ -20,7 +20,7 @@ import Timeline from '../components/ui/Timeline.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import styles from './OrdersPage.module.css';
 
 const STATUS_VARIANT = {
@@ -182,7 +182,7 @@ export default function OrdersPage() {
     {
       key: 'productsCount',
       label: 'المنتجات',
-      render: (val) => `${toArabicNum(val)} منتج`,
+      render: (val) => `${toLatinNum(val)} منتج`,
     },
     {
       key: 'amount',
@@ -416,7 +416,7 @@ export default function OrdersPage() {
               {(viewOrder?.items || []).map((item, idx) => (
                 <div key={idx} className={styles.tableRow}>
                   <span className={styles.colProduct}>{item.productName}</span>
-                  <span className={styles.colQuantity}>{toArabicNum(item.quantity)}</span>
+                  <span className={styles.colQuantity}>{toLatinNum(item.quantity)}</span>
                   <span className={styles.colPrice}>
                     {formatCurrency(item.quantity > 0 ? item.lineTotal / item.quantity : item.lineTotal)}
                   </span>

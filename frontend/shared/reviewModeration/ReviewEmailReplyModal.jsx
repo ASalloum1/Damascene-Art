@@ -126,7 +126,7 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
             required
             disabled={sending}
             error={draft.errors.message || undefined}
-            placeholder={t('اكتب رسالتك للعميل (١٠ أحرف على الأقل)', 'Write your message to the customer (10 characters at least)')}
+            placeholder={t('اكتب رسالتك للعميل (10 أحرف على الأقل)', 'Write your message to the customer (10 characters at least)')}
           />
         </div>
       ) : null}

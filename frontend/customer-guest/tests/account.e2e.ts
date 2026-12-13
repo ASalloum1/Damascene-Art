@@ -18,7 +18,7 @@ test('a signed-in customer changes their first name and it survives a reload', {
   // Login lands on the account page. The reviews count is what «تقييماتي»
   // lists (GET reviews/mine): one product review and one store rating. The
   // recent orders come from GET orders/latest.
-  await expect(main.getByRole('button', /^تقييماتي\s*٢$/)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', /^تقييماتي\s*2$/)).toBeVisible({ timeout: 10_000 });
   // tests/checkout.e2e.ts may have added a "new" order; the seeded one is delivered.
   await expect(
     main.getByRole('list', 'آخر الطلبات').getByRole('listitem').filter({ hasText: 'تم التسليم' }),
@@ -54,7 +54,7 @@ test('a signed-in customer confirms a saved-address deletion', { session: 'custo
   await header.getByRole('button', 'حسابي').tap();
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
-  await main.getByRole('button', /^عناويني\s*١$/).tap();
+  await main.getByRole('button', /^عناويني\s*1$/).tap();
   await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
 

@@ -26,8 +26,8 @@ const SORTS = [
 
 const RATINGS = [
   { value: 0, label: 'كل التقييمات' },
-  { value: 4, label: '٤ فأكثر' },
-  { value: 3, label: '٣ فأكثر' },
+  { value: 4, label: '4 فأكثر' },
+  { value: 3, label: '3 فأكثر' },
 ];
 
 function parsePrice(value) {

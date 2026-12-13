@@ -18,7 +18,7 @@ test('a signed-in customer opens an order, its details and its tracking', { sess
   await header.getByRole('button', 'حسابي').tap();
   // The account count includes orders created by earlier tests in this suite.
   // The seeded delivered order below is the stable contract for this journey.
-  const ordersStat = main.getByRole('button', /^طلباتي\s*[٠-٩]+$/);
+  const ordersStat = main.getByRole('button', /^طلباتي\s*[0-9]+$/);
   await expect(ordersStat).toBeVisible({ timeout: 10_000 });
   await ordersStat.tap();
 

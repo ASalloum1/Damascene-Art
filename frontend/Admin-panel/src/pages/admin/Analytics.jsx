@@ -24,7 +24,7 @@ import {
   mockStores,
   monthlyRevenue,
 } from '../../data/mockData.js';
-import { formatCurrency, toArabicNum } from '../../utils/formatters.js';
+import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import { COLORS } from '../../constants/colors.js';
 import styles from './Analytics.module.css';
 
@@ -87,32 +87,32 @@ const MONTH_INDEX = {
 const KPI_DATA = [
   {
     label: 'إيرادات الشهر',
-    value: '١٢٥,٤٣٠ $',
-    trend: '+١٢% عن الشهر السابق',
+    value: '125,430 $',
+    trend: '+12% عن الشهر السابق',
     icon: DollarSign,
     color: 'green',
     trendUp: true,
   },
   {
     label: 'معدل التحويل',
-    value: '٣.٨%',
-    trend: '+٠.٥%',
+    value: '3.8%',
+    trend: '+0.5%',
     icon: TrendingUp,
     color: 'blue',
     trendUp: true,
   },
   {
     label: 'متوسط قيمة الطلب',
-    value: '٢٥٨ $',
-    trend: '-٣%',
+    value: '258 $',
+    trend: '-3%',
     icon: ShoppingBag,
     color: 'gold',
     trendUp: false,
   },
   {
     label: 'رضا العملاء',
-    value: '٤.٧ / ٥',
-    trend: '+٠.٢',
+    value: '4.7 / 5',
+    trend: '+0.2',
     icon: Star,
     color: 'orange',
     trendUp: true,
@@ -124,9 +124,9 @@ const productReportHeaders = [
   { key: 'name',        label: 'المنتج' },
   { key: 'store',       label: 'المتجر' },
   { key: 'category',    label: 'التصنيف', render: (val) => <Badge text={val} variant="default" /> },
-  { key: 'reviewCount', label: 'المبيعات', render: (val) => toArabicNum(val) },
+  { key: 'reviewCount', label: 'المبيعات', render: (val) => toLatinNum(val) },
   { key: 'price',       label: 'الإيرادات', render: (val, row) => formatCurrency(val * row.reviewCount) },
-  { key: 'rating',      label: 'التقييم', render: (val) => `${toArabicNum(val.toFixed(1))} / ٥` },
+  { key: 'rating',      label: 'التقييم', render: (val) => `${toLatinNum(val.toFixed(1))} / 5` },
 ];
 
 // ── Customer report data ─────────────────────────────────────────────
@@ -142,7 +142,7 @@ const customerReportData = mockUsers.filter((u) => u.role === 'عميل').map((u
 const customerReportHeaders = [
   { key: 'fullName',    label: 'العميل' },
   { key: 'email',       label: 'البريد الإلكتروني' },
-  { key: 'ordersCount', label: 'عدد الطلبات', render: (val) => toArabicNum(val) },
+  { key: 'ordersCount', label: 'عدد الطلبات', render: (val) => toLatinNum(val) },
   { key: 'totalSpend',  label: 'إجمالي الإنفاق', render: (val) => formatCurrency(val) },
   { key: 'ltv',         label: 'القيمة الدائمة (LTV)', render: (val) => formatCurrency(val) },
 ];
@@ -151,9 +151,9 @@ const customerReportHeaders = [
 const storeReportHeaders = [
   { key: 'name',           label: 'المتجر' },
   { key: 'monthlyRevenue', label: 'الإيرادات', render: (val) => formatCurrency(val) },
-  { key: 'ordersCount',    label: 'الطلبات', render: (val) => toArabicNum(val) },
-  { key: 'productsCount',  label: 'المنتجات', render: (val) => toArabicNum(val) },
-  { key: 'employeesCount', label: 'الموظفين', render: (val) => toArabicNum(val) },
+  { key: 'ordersCount',    label: 'الطلبات', render: (val) => toLatinNum(val) },
+  { key: 'productsCount',  label: 'المنتجات', render: (val) => toLatinNum(val) },
+  { key: 'employeesCount', label: 'الموظفين', render: (val) => toLatinNum(val) },
   {
     key: 'status',
     label: 'الحالة',
@@ -363,7 +363,7 @@ export default function AnalyticsPage() {
             color={COLORS.navy}
             title="التوزيع الجغرافي"
             height={260}
-            formatValue={(v) => `${toArabicNum(v)}%`}
+            formatValue={(v) => `${toLatinNum(v)}%`}
           />
         </div>
 

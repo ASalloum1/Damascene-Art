@@ -33,7 +33,7 @@ import {
   updateUser,
   updateUserStatus,
 } from '../../api/adminApi.js';
-import { formatDate, relativeTime, toArabicNum } from '../../utils/formatters.js';
+import { formatDate, relativeTime, toLatinNum } from '../../utils/formatters.js';
 import styles from './UserManagement.module.css';
 
 // Backend role and status keys (BackofficeService::normalizeRole,
@@ -97,7 +97,7 @@ const SERVER_MESSAGES = {
   password: (text) =>
     /confirm/i.test(text)
       ? 'كلمتا المرور غير متطابقتين'
-      : 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل',
+      : 'كلمة المرور يجب أن تكون 8 أحرف على الأقل',
   store_id: 'المتجر المختار غير موجود',
 };
 
@@ -127,7 +127,7 @@ function validateUserForm(form, { withPassword }) {
   if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = 'أدخل بريدًا إلكترونيًا صالحًا';
   if (!form.role) errors.role = 'اختر الدور';
   if (withPassword) {
-    if (form.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل';
+    if (form.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
     if (form.password !== form.passwordConfirmation) {
       errors.passwordConfirmation = 'كلمتا المرور غير متطابقتين';
     }
@@ -357,7 +357,7 @@ export default function UserManagementPage() {
   async function handleResetPassword(event) {
     event?.preventDefault();
     const errors = {};
-    if (resetForm.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل';
+    if (resetForm.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
     if (resetForm.password !== resetForm.passwordConfirmation) {
       errors.passwordConfirmation = 'كلمتا المرور غير متطابقتين';
     }
@@ -386,8 +386,8 @@ export default function UserManagementPage() {
     failed.forEach((r) => console.error('UserManagementPage.handleBulkStatus: update failed', r.reason));
     showToast({
       message: failed.length > 0
-        ? `تعذّر تحديث ${toArabicNum(failed.length)} من ${toArabicNum(targets.length)} حسابات`
-        : `تم تحديث ${toArabicNum(targets.length)} حسابات`,
+        ? `تعذّر تحديث ${toLatinNum(failed.length)} من ${toLatinNum(targets.length)} حسابات`
+        : `تم تحديث ${toLatinNum(targets.length)} حسابات`,
       type: failed.length > 0 ? 'error' : 'success',
     });
     setSelectedIds([]);
@@ -473,10 +473,10 @@ export default function UserManagementPage() {
 
       {/* Stats */}
       <div className={styles.statsRow}>
-        <StatCard icon={Users}       label="إجمالي المستخدمين" value={toArabicNum(stats.total)}     color="blue" />
-        <StatCard icon={Shield}      label="مشرفون"            value={toArabicNum(stats.admins)}    color="red" />
-        <StatCard icon={Store}       label="مدراء متاجر"       value={toArabicNum(stats.managers)}  color="gold" />
-        <StatCard icon={ShoppingBag} label="عملاء"             value={toArabicNum(stats.customers)} color="green" />
+        <StatCard icon={Users}       label="إجمالي المستخدمين" value={toLatinNum(stats.total)}     color="blue" />
+        <StatCard icon={Shield}      label="مشرفون"            value={toLatinNum(stats.admins)}    color="red" />
+        <StatCard icon={Store}       label="مدراء متاجر"       value={toLatinNum(stats.managers)}  color="gold" />
+        <StatCard icon={ShoppingBag} label="عملاء"             value={toLatinNum(stats.customers)} color="green" />
       </div>
 
       {/* Filter Bar */}
@@ -513,7 +513,7 @@ export default function UserManagementPage() {
       {selectedIds.length > 0 ? (
         <div className={`${styles.bulkActions} slideInDown`}>
           <div className={styles.bulkInfo}>
-            <span className={styles.bulkCount}>{toArabicNum(selectedIds.length)}</span>
+            <span className={styles.bulkCount}>{toLatinNum(selectedIds.length)}</span>
             <span>مستخدمين مختارين</span>
           </div>
           <div className={styles.bulkButtons}>
@@ -631,7 +631,7 @@ export default function UserManagementPage() {
               <InputField
                 label="كلمة المرور"
                 type="password"
-                placeholder="٨ أحرف على الأقل"
+                placeholder="8 أحرف على الأقل"
                 value={form.password}
                 onChange={(e) => updateField('password', e.target.value)}
                 error={formErrors.password}
@@ -730,7 +730,7 @@ export default function UserManagementPage() {
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>معرف المستخدم</span>
-                <span className={styles.viewUserValue}>{toArabicNum(viewUser.id)}</span>
+                <span className={styles.viewUserValue}>{toLatinNum(viewUser.id)}</span>
               </div>
             </div>
           </div>
@@ -765,7 +765,7 @@ export default function UserManagementPage() {
               <InputField
                 label="كلمة المرور الجديدة"
                 type="password"
-                placeholder="٨ أحرف على الأقل"
+                placeholder="8 أحرف على الأقل"
                 value={resetForm.password}
                 onChange={(e) => setResetForm((f) => ({ ...f, password: e.target.value }))}
                 error={resetErrors.password}

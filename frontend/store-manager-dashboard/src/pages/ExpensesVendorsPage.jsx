@@ -8,7 +8,7 @@ import SelectField from '../components/ui/SelectField.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, formatTime, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
 import styles from './ExpensesVendorsPage.module.css';
 
 const SECTIONS = [
@@ -250,7 +250,7 @@ export default function ExpensesVendorsPage() {
             >
               {createElement(icon, { size: 17, 'aria-hidden': true })}
               <span>{label}</span>
-              {count !== null ? <small>{toArabicNum(count)}</small> : null}
+              {count !== null ? <small>{toLatinNum(count)}</small> : null}
             </button>
           );
         })}
@@ -274,14 +274,14 @@ export default function ExpensesVendorsPage() {
             <div className={styles.statusFilters} aria-label="تصفية حسب الحالة">
               {[['all', 'الكل'], ['open', 'جارية'], ['on_hold', 'معلّقة'], ['closed', 'مغلقة']].map(([value, label]) => (
                 <button key={value} type="button" className={statusFilter === value ? styles.chosenFilter : ''} onClick={() => setStatusFilter(value)}>
-                  {label} <span>{toArabicNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length)}</span>
+                  {label} <span>{toLatinNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length)}</span>
                 </button>
               ))}
             </div>
             {isLoading && !data ? <LoadingState /> : filteredInvoices.length ? (
               <div className={styles.splitView}>
                 <div className={styles.invoiceList} aria-label="قائمة الفواتير">
-                  <div className={styles.listHeading}>الفواتير <span>{toArabicNum(filteredInvoices.length)}</span></div>
+                  <div className={styles.listHeading}>الفواتير <span>{toLatinNum(filteredInvoices.length)}</span></div>
                   {filteredInvoices.map((invoice) => (
                     <button
                       type="button"
@@ -328,7 +328,7 @@ export default function ExpensesVendorsPage() {
               <div className={`${styles.metricCard} ${styles.metricAccent}`}>
                 <span>إجمالي الخروج النقدي الظاهر</span>
                 <strong>{formatCurrency(treasuryTotal)}</strong>
-                <small>{toArabicNum(movements.length)} حركة مسجلة</small>
+                <small>{toLatinNum(movements.length)} حركة مسجلة</small>
               </div>
             </div>
             {isLoading && !data ? <LoadingState /> : movements.length ? (
@@ -361,7 +361,7 @@ export default function ExpensesVendorsPage() {
                 <section className={styles.vendorGroup} key={vendor.id} aria-label={`فواتير ${vendor.name}`}>
                   <div className={styles.vendorHeader}>
                     <h3>{vendor.name}</h3>
-                    <span>{toArabicNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
+                    <span>{toLatinNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
                   </div>
                   <div className={styles.invoiceList}>
                     {invoices.filter((invoice) => invoice.vendor.id === vendor.id).map((invoice) => (
@@ -453,7 +453,7 @@ function InvoiceDetails({ invoice, onAction }) {
       </div>
       <div className={styles.ledgerHeading}>
         <div><h4>الدفعات والملاحظات</h4><span>يظهر تاريخ إضافة كل قيد، مع حفظ يوم الدفع الفعلي.</span></div>
-        <span>{toArabicNum(entries.length)}</span>
+        <span>{toLatinNum(entries.length)}</span>
       </div>
       {entries.length ? (
         <ol className={styles.ledgerList}>
