@@ -22,6 +22,7 @@ export default function SupportInboxLayout({ inbox, endRef, replyFileInputRef, p
       <aside className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم الزبائن'}>
         <div className={s.sidebarTop}>
           <input
+            dir="auto"
             type="search"
             className="im-search-input"
             value={list.search}
@@ -75,17 +76,17 @@ export default function SupportInboxLayout({ inbox, endRef, replyFileInputRef, p
                             onClick={() => inbox.select(conv.id)}
                           >
                             <span className={s.rowTop}>
-                              <span className={s.name}>{conv.customer?.full_name || conv.customer?.email || `#${conv.id}`}</span>
+                              <span dir="auto" className={s.name}>{conv.customer?.full_name || conv.customer?.email || `#${conv.id}`}</span>
                               <span className={s.time}>{formatSupportTime(conv.last_message_at, english)}</span>
                             </span>
-                            <span className={s.subject}>{conv.subject}</span>
+                            <span dir="auto" className={s.subject}>{conv.subject}</span>
                             <span className={s.rowBottom}>
                               {/* dir="auto": an English preview in the Arabic list keeps its punctuation and is cut at its end. */}
-                              <span className={s.preview} dir="auto">
+                              <span className={s.preview} dir={conv.last_message?.body ? 'auto' : undefined}>
                                 {group.key === 'others' ? (
                                   <>
-                                    <strong className={s.owner}>{conv.claimed_by.full_name}: </strong>
-                                    <bdi>{previewText(conv, english)}</bdi>
+                                    <strong className={s.owner}><bdi>{conv.claimed_by.full_name}</bdi>: </strong>
+                                    {previewText(conv, english)}
                                   </>
                                 ) : previewText(conv, english)}
                               </span>
@@ -114,9 +115,9 @@ export default function SupportInboxLayout({ inbox, endRef, replyFileInputRef, p
                   <BackIcon size={16} aria-hidden="true" />
                 </button>
                 <div className={s.headerMain}>
-                  <h2 className={s.headerSubject}>{active.subject}</h2>
+                  <h2 dir="auto" className={s.headerSubject}>{active.subject}</h2>
                   <p className={s.headerMeta}>
-                    <span>{active.customer?.full_name}</span>
+                    <span dir="auto">{active.customer?.full_name}</span>
                     <span aria-hidden="true" className={s.metaDot}>·</span>
                     <span dir="ltr">{active.customer?.email}</span>
                     {active.linked_record ? (
@@ -156,9 +157,9 @@ function ClaimBar({ inbox }) {
   if (!active.claimed_by) {
     text = english ? 'Nobody has claimed this yet. Claim it so replies do not clash.' : 'لم يستلمها أحد بعد. استلمها حتى لا تتضارب الردود.';
   } else if (claim.isClaimedByMe) {
-    text = english ? `Claimed by ${name} (you)` : `مستلمة بواسطة ${name} (أنت)`;
+    text = english ? <>Claimed by <bdi>{name}</bdi> (you)</> : <>مستلمة بواسطة <bdi>{name}</bdi> (أنت)</>;
   } else {
-    text = english ? `Claimed by ${name}` : `مستلمة بواسطة ${name}`;
+    text = english ? <>Claimed by <bdi>{name}</bdi></> : <>مستلمة بواسطة <bdi>{name}</bdi></>;
   }
   return (
     <div className={s.claimBar} data-tone={active.claimed_by ? 'claimed' : 'unclaimed'}>

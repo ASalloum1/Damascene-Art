@@ -32,7 +32,7 @@ export default function RestockLineSummary({ line, english, imageSrc, children }
         <div className={styles.restockProduct}>
           <LineImage src={imageSrc} alt={name} />
           <div>
-            <strong>{name}</strong>
+            <strong dir="auto">{name}</strong>
             {line.product?.id ? <div className={styles.productSku} dir="ltr">{productCode(line.product.id)}</div> : null}
           </div>
         </div>
@@ -50,7 +50,7 @@ export default function RestockLineSummary({ line, english, imageSrc, children }
         {references.length > 0 ? <span className={styles.restockMetric} dir="ltr">{english ? 'Transfers:' : 'تحويلات:'} {references.join(', ')}</span> : null}
       </div>
 
-      {line.close_reason ? <p className={styles.closeReasonNote}>{english ? 'Close reason' : 'سبب الإغلاق'}: <strong>{line.close_reason}</strong></p> : null}
+      {line.close_reason ? <p className={styles.closeReasonNote}>{english ? 'Close reason' : 'سبب الإغلاق'}: <strong dir="auto">{line.close_reason}</strong></p> : null}
 
       {children}
     </div>
@@ -62,7 +62,7 @@ export function RestockRequestHead({ request, english }) {
   return (
     <div className={styles.restockModalHead}>
       <p className={styles.restockModalMeta}>
-        {english ? 'Requested by' : 'جهة الطلب'}: <strong>{request.store?.name}</strong> · {requestDateText(request, english)}
+        {english ? 'Requested by' : 'جهة الطلب'}: <strong dir="auto">{request.store?.name}</strong> · {requestDateText(request, english)}
       </p>
       <span className={styles.statusPill}>{requestStatusLabel(request, english)}</span>
     </div>

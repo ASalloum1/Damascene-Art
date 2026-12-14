@@ -3,6 +3,7 @@
 // sandbox tools. One card grid for add, edit and review: upload card last, lightbox, desktop
 // drag (pointer + keyboard), earlier/later buttons, primary badge/pill, «تعيين كرئيسية» in
 // place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
+import { inlineValue } from './inlineValue.jsx';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
@@ -194,7 +195,7 @@ const VariantACard = memo(function VariantACard({
       <div className={styles.aCardBody}>
         <div className={styles.aMetaRow}>
           <span className={styles.orderBadge} dir="ltr">#{index + 1}</span>
-          <span className={styles.fileName} title={label}>{label}</span>
+          <span className={styles.fileName} dir={image.name ? 'auto' : undefined} title={label}>{label}</span>
           {!readOnly && !isRemoved && total > 1 ? (
             <div className={styles.miniMoveGroup}>
               <button
@@ -473,7 +474,9 @@ export default function ProductGalleryGrid({
 
   const lightboxIndex = zoomIndex !== null && zoomIndex < images.length ? zoomIndex : null;
 
-  const messageFor = useCallback((value) => galleryErrorMessage(value, lang, maxImages), [lang, maxImages]);
+  const messageFor = useCallback((value) => value.fileName
+    ? inlineValue((fileName) => galleryErrorMessage({ ...value, fileName }, lang, maxImages), value.fileName)
+    : galleryErrorMessage(value, lang, maxImages), [lang, maxImages]);
 
   const processIncomingFiles = useCallback((fileList) => {
     const files = Array.from(fileList || []);
@@ -535,7 +538,7 @@ export default function ProductGalleryGrid({
     onChange?.(next, { type: 'set-primary', id });
     const index = next.findIndex((image) => image.id === id);
     const label = imageDisplayLabel(next[index], index, lang);
-    announce(english ? `"${label}" is now the primary photo.` : `تم تعيين "${label}" كصورة أساسية للمنتج.`, next);
+    announce(english ? <>"<bdi>{label}</bdi>" is now the primary photo.</> : <>تم تعيين "<bdi>{label}</bdi>" كصورة أساسية للمنتج.</>, next);
   }, [announce, english, images, lang, onChange]);
 
   const handleRestore = useCallback((id) => {
@@ -561,8 +564,8 @@ export default function ProductGalleryGrid({
       const index = result.nextImages.findIndex((image) => image.id === result.promotedImage.id);
       const label = imageDisplayLabel(result.promotedImage, index, lang);
       announce(english
-        ? `Primary photo removed. "${label}" was automatically promoted to primary.`
-        : `تم حذف الصورة الأساسية، وترقية "${label}" تلقائياً لتصبح الصورة الأساسية.`, result.nextImages);
+        ? <>Primary photo removed. "<bdi>{label}</bdi>" was automatically promoted to primary.</>
+        : <>تم حذف الصورة الأساسية، وترقية "<bdi>{label}</bdi>" تلقائياً لتصبح الصورة الأساسية.</>, result.nextImages);
     } else {
       announce(english ? 'Photo removed from gallery.' : 'تمت إزالة الصورة من المعرض.', result.nextImages);
     }
@@ -669,7 +672,7 @@ export default function ProductGalleryGrid({
           src={galleryForLightbox[lightboxIndex].url}
           alt={galleryForLightbox[lightboxIndex].alt}
           title={productName
-            ? (english ? `Photo preview: ${productName}` : `معاينة صور: ${productName}`)
+            ? (english ? <>Photo preview: <bdi>{productName}</bdi></> : <>معاينة صور: <bdi>{productName}</bdi></>)
             : (english ? 'Product Photo Preview' : 'معاينة صورة المنتج')}
           gallery={galleryForLightbox}
           activeIndex={lightboxIndex}

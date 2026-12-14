@@ -160,6 +160,7 @@ export default function FulfillmentMessagesPanel({
         <aside className="im-sidebar" aria-label={english ? 'Fulfillment task messages' : 'رسائل مهام التجهيز'}>
           <div className="im-sidebar-top">
             <input
+              dir="auto"
               type="search"
               className="im-search-input"
               value={search}
@@ -198,7 +199,7 @@ export default function FulfillmentMessagesPanel({
                       onClick={() => setSelectedAllocationId(thread.allocation_id)}
                     >
                       <div className="im-conv-top">
-                        <span className="im-conv-name">{thread.order_number} · {thread.product_name}</span>
+                        <span className="im-conv-name"><bdi dir="ltr">{thread.order_number}</bdi> · <bdi>{thread.product_name}</bdi></span>
                         <span className="im-conv-time">{formatLatinTime(thread.last_message_at, english)}</span>
                       </div>
                       <div className="im-pill-row">
@@ -206,11 +207,11 @@ export default function FulfillmentMessagesPanel({
                           {english ? 'Fulfillment task' : 'مهمة تجهيز'}
                         </span>
                         <span className="im-pill">
-                          {thread.source_store_name} × {thread.quantity}
+                          <bdi>{thread.source_store_name}</bdi> × {thread.quantity}
                         </span>
                       </div>
                       <div className="im-conv-preview-row">
-                        <p className="im-conv-preview">
+                        <p dir={lastMsg?.body ? 'auto' : undefined} className="im-conv-preview">
                           {lastMsg?.body || (english ? 'No task messages yet' : 'لا توجد رسائل على المهمة بعد')}
                         </p>
                       </div>
@@ -249,9 +250,9 @@ export default function FulfillmentMessagesPanel({
                   </button>
                   <div className="im-thread-peer-meta">
                     <div className="im-conv-name">
-                      {activeThread.order_number} · {activeThread.product_name} (×{activeThread.quantity})
+                      <bdi dir="ltr">{activeThread.order_number}</bdi> · <bdi>{activeThread.product_name}</bdi> (×{activeThread.quantity})
                     </div>
-                    <div className="im-conv-role">{activeThread.source_store_name}</div>
+                    <div dir="auto" className="im-conv-role">{activeThread.source_store_name}</div>
                   </div>
                 </div>
                 <div className="im-thread-actions">
@@ -289,10 +290,10 @@ export default function FulfillmentMessagesPanel({
                     return (
                       <div key={msg.id} className="im-msg-row" data-own={isOwn ? 'true' : 'false'}>
                         <div className="im-bubble">
-                          <p className="im-msg-text">{msg.body}</p>
+                          <p dir="auto" className="im-msg-text">{msg.body}</p>
                         </div>
                         <span className="im-msg-meta">
-                          {msg.sender_name || ''} · {formatLatinTime(msg.created_at, english)}
+                          <bdi>{msg.sender_name || ''}</bdi> · {formatLatinTime(msg.created_at, english)}
                         </span>
                       </div>
                     );
@@ -304,6 +305,7 @@ export default function FulfillmentMessagesPanel({
               <form className="im-composer" onSubmit={handleSend}>
                 <div className="im-composer-row">
                   <textarea
+                    dir="auto"
                     className="im-textarea"
                     rows={2}
                     value={body}

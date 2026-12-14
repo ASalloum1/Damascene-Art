@@ -99,7 +99,7 @@ export default function InventoryTable({
                   <div className={styles.productCell}>
                     <ProductImage product={product} imageFor={imageFor} />
                     <div>
-                      <button type="button" className={styles.productName} onClick={() => onDetails(product.id)}><strong><bdi>{product.name}</bdi></strong><small dir="ltr">{productCode(product.id)}</small></button>
+                      <button type="button" className={styles.productName} onClick={() => onDetails(product.id)}><strong dir="auto">{product.name}</strong><small dir="ltr">{productCode(product.id)}</small></button>
                       <span className={styles.mobileStatus}>{stockBadge(product.stock)}</span>
                     </div>
                   </div>

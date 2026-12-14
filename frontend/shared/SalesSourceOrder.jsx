@@ -32,7 +32,7 @@ function StoreSource({ source, index, english, publication }) {
       </button>
       <VisibilitySwitch
         english={english}
-        label={name}
+        label={<bdi>{name}</bdi>}
         name={english ? `Online visibility for all ${name} products` : `ظهور كل منتجات ${name} أونلاين`}
         checked={source.enabled}
         busy={publication.busyKey === `source-${source.store_id}`}

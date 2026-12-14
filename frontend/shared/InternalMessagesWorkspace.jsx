@@ -34,7 +34,7 @@ function roleLabel(role, storeName, english) {
   if (role === 'online-manager') return english ? 'Online Manager' : 'مدير الأونلاين';
   if (role === 'store-manager') {
     const base = english ? 'Branch Manager' : 'مدير فرع';
-    return storeName ? `${base} (${storeName})` : base;
+    return storeName ? <>{base} (<bdi>{storeName}</bdi>)</> : base;
   }
   return role || '';
 }
@@ -814,6 +814,7 @@ export default function InternalMessagesWorkspace({
                 </button>
               </div>
               <input
+                dir="auto"
                 type="search"
                 className="im-search-input"
                 value={search}
@@ -829,6 +830,7 @@ export default function InternalMessagesWorkspace({
                   {english ? 'Choose an active manager' : 'اختر مديراً نشطاً'}
                 </p>
                 <input
+                  dir="auto"
                   type="search"
                   className="im-search-input"
                   value={contactSearch}
@@ -850,7 +852,7 @@ export default function InternalMessagesWorkspace({
                         onClick={() => void handleStartConversation(contact.id)}
                       >
                         <div>
-                          <div className="im-conv-name">{contact.full_name}</div>
+                          <div dir="auto" className="im-conv-name">{contact.full_name}</div>
                           <div className="im-conv-role">
                             {roleLabel(contact.role, contact.store_name, english)}
                           </div>
@@ -895,14 +897,14 @@ export default function InternalMessagesWorkspace({
                         onClick={() => setSelectedId(conv.id)}
                       >
                         <div className="im-conv-top">
-                          <span className="im-conv-name">{conv.peer?.full_name || conv.peer?.email || `#${conv.id}`}</span>
+                          <span dir="auto" className="im-conv-name">{conv.peer?.full_name || conv.peer?.email || `#${conv.id}`}</span>
                           <span className="im-conv-time">{formatLatinTime(conv.last_message_at, english)}</span>
                         </div>
                         <span className="im-conv-role">
                           {roleLabel(conv.peer?.role, conv.peer?.store_name, english)}
                         </span>
                         <div className="im-conv-preview-row">
-                          <p className="im-conv-preview">{preview}</p>
+                          <p dir={conv.last_message?.body ? 'auto' : undefined} className="im-conv-preview">{preview}</p>
                           {conv.unread_count > 0 ? (
                             <span className="im-badge">{conv.unread_count}</span>
                           ) : null}
@@ -941,7 +943,7 @@ export default function InternalMessagesWorkspace({
                       <BackIcon size={16} />
                     </button>
                     <div className="im-thread-peer-meta">
-                      <div className="im-conv-name">{activeConversation.peer?.full_name || activeConversation.peer?.email}</div>
+                      <div dir="auto" className="im-conv-name">{activeConversation.peer?.full_name || activeConversation.peer?.email}</div>
                       <div className="im-conv-role">
                         {roleLabel(activeConversation.peer?.role, activeConversation.peer?.store_name, english)}
                       </div>
@@ -970,7 +972,7 @@ export default function InternalMessagesWorkspace({
                       return (
                         <div key={msg.id} className="im-msg-row" data-own={isOwn ? 'true' : 'false'}>
                           <div className="im-bubble">
-                            {msg.body ? <p className="im-msg-text">{msg.body}</p> : null}
+                            {msg.body ? <p dir="auto" className="im-msg-text">{msg.body}</p> : null}
                             {(msg.attachments ?? []).map((att) => (
                               <button
                                 key={att.id}
@@ -990,7 +992,7 @@ export default function InternalMessagesWorkspace({
                             ))}
                           </div>
                           <span className="im-msg-meta">
-                            {msg.sender?.full_name || ''} · {formatLatinTime(msg.created_at, english)}
+                            <bdi>{msg.sender?.full_name || ''}</bdi> · {formatLatinTime(msg.created_at, english)}
                           </span>
                         </div>
                       );
@@ -1003,7 +1005,7 @@ export default function InternalMessagesWorkspace({
                   {imagePreviewUrl ? (
                     <div className="im-attachment-preview">
                       <img src={imagePreviewUrl} alt={imageFile?.name || 'Preview'} className="im-attachment-thumb" />
-                      <span>{imageFile?.name}</span>
+                      <span dir="auto">{imageFile?.name}</span>
                       <button
                         type="button"
                         className="im-secondary-btn"
@@ -1039,6 +1041,7 @@ export default function InternalMessagesWorkspace({
                       <ImagePlus size={18} />
                     </button>
                     <textarea
+                      dir="auto"
                       className="im-textarea"
                       rows={2}
                       value={body}

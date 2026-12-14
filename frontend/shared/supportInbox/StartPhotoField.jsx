@@ -26,6 +26,7 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
   return (
     <>
       <textarea
+        dir="auto"
         className="im-textarea"
         rows={2}
         value={body}

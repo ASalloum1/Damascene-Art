@@ -100,7 +100,7 @@ function ReviewQueue({
                       onClick={() => select(review)}
                     >
                       <span className={styles.rowTop}>
-                        <span className={styles.rowName}>{customerName(review, english)}</span>
+                        <span dir={review.customer ? 'auto' : undefined} className={styles.rowName}>{customerName(review, english)}</span>
                         <ReviewStars rating={review.rating} english={english} size={12} />
                       </span>
                       <span className={styles.rowSource}><SourceLabel review={review} english={english} /></span>
@@ -196,7 +196,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
 
       <header className={styles.panelHead}>
         <div className={styles.panelWho}>
-          <h2 className={styles.panelName}>{customerName(review, english)}</h2>
+          <h2 dir={review.customer ? 'auto' : undefined} className={styles.panelName}>{customerName(review, english)}</h2>
           <SourceLabel review={review} english={english} />
         </div>
         <div className={styles.badges}>

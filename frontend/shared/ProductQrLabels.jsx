@@ -125,7 +125,7 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
           <QrCodePreview value={product.qr_code} size={86} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
           <div className={styles.inlineQrMeta} data-approved-type-scale="">
             <div className={styles.inlineQrTitleRow}>
-              <strong>{product.name}</strong>
+              <strong dir="auto">{product.name}</strong>
               <span className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</span>
             </div>
             <strong className={styles.singleQrPrice}>{displayQrCurrency(product.price, english)}</strong>
@@ -182,7 +182,7 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
                 <QrCodePreview value={product.qr_code} size={48} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
                 <div className={styles.inlineQrMeta} data-approved-type-scale="">
                   <div className={styles.inlineQrTitleRow}>
-                    <strong>{product.name}</strong>
+                    <strong dir="auto">{product.name}</strong>
                     <span className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</span>
                   </div>
                   <small>{displayQrCurrency(product.price, english)}</small>

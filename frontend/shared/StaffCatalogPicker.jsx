@@ -67,6 +67,7 @@ export default function StaffCatalogPicker({ products, selectedId, excludedIds, 
         <Search size={18} aria-hidden="true" />
         <span className={styles.srOnly}>{english ? 'Search product by name or SKU' : 'ابحث عن الصنف بالاسم أو الرقم'}</span>
         <input
+          dir="auto"
           ref={search} id={searchId} type="search" autoFocus autoComplete="off"
           value={query} onChange={(event) => setQuery(event.target.value)}
           placeholder={english ? 'Search by name or code…' : 'بحث بالاسم أو الكود…'}
@@ -84,7 +85,7 @@ export default function StaffCatalogPicker({ products, selectedId, excludedIds, 
               className={styles.option} onClick={() => onPick(p)}
             >
               <span className={styles.photo}><Photo src={imageFor(p.image)} /></span>
-              <strong className={styles.name}>{p.name}</strong>
+              <strong dir="auto" className={styles.name}>{p.name}</strong>
               <small className={styles.code}><bdi dir="ltr">{productCode(p.id)}</bdi></small>
             </button>
           ))}

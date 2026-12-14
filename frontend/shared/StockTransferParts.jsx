@@ -118,7 +118,7 @@ export function TransferSummary({ transfer, english = false }) {
       <div className={styles.productHeading}>
         <span className={styles.productIcon}><Package size={26} aria-hidden="true" /></span>
         <span className={styles.productDetails}>
-          <strong><bdi>{transfer.product_name}</bdi></strong>
+          <strong dir="auto">{transfer.product_name}</strong>
           <span className={styles.productMeta}>
             <bdi dir="ltr">{transfer.reference}</bdi>
             {transfer.request_number ? <> · {english ? 'Req' : 'طلب'} <bdi dir="ltr">{transfer.request_number}</bdi></> : null}
@@ -176,7 +176,7 @@ export function TransferRoute({ transfer, english = false }) {
               )}
             </span>
             <span className={styles.stopLabel}>
-              <strong><bdi>{step.title}</bdi>{active ? <span className={styles.mobileHereNow}> · {hereNow}</span> : null}</strong>
+              <strong>{index === 1 ? step.title : <bdi>{step.title}</bdi>}{active ? <span className={styles.mobileHereNow}> · {hereNow}</span> : null}</strong>
               <span>{step.caption}</span>
             </span>
           </div>
@@ -208,7 +208,7 @@ export function transferEventText(event, english = false) {
     case 'receipt': return english ? `Confirmed receipt of ${qty}` : `أكد استلام ${qty}`;
     case 'found_reported': return english ? `Reported ${qty} as found` : `أبلغ عن العثور على ${qty}`;
     case 'found_released': return english ? `Released ${qty}` : `اعتمد فك ${qty}`;
-    case 'lost': return english ? `Recorded a loss: ${event.reason || ''}` : `سجل فاقدًا: ${event.reason || ''}`;
+    case 'lost': return english ? <>Recorded a loss: <bdi>{event.reason || ''}</bdi></> : <>سجل فاقدًا: <bdi>{event.reason || ''}</bdi></>;
     case 'cancelled': return english ? 'Cancelled the transfer' : 'ألغى التحويل';
     default: return english ? 'Created the transfer' : 'أنشأ التحويل';
   }
@@ -231,7 +231,7 @@ export function TransferBalances({ productName, rows, locations, allLocations, e
       <div className={styles.balanceRows}>
         {rows.map((row) => (
           <div key={row.store_id}>
-            <span><bdi>{storeDisplayName(locations.find((site) => site.id === row.store_id) ?? row, english)}</bdi></span>
+            <span dir="auto">{storeDisplayName(locations.find((site) => site.id === row.store_id) ?? row, english)}</span>
             <strong>{qty(row.quantity)}</strong>
             <small>{english ? 'Available:' : 'المتاح للتحويل'} {qty(row.available_quantity)}</small>
           </div>

@@ -21,7 +21,7 @@
   inline-size: 100%;
   block-size: var(--toolbar-control);
   padding-block: 0;
-  padding-inline: 36px 12px;
+  padding-inline: 36px;
   border: 1px solid var(--rq-border);
   border-radius: 10px;
   background: var(--rq-surface);

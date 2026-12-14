@@ -19,6 +19,7 @@ export default function ImageLightbox({
   src,
   alt,
   title,
+  titleDir,
   onClose,
   english = false,
   gallery = null,
@@ -110,7 +111,7 @@ export default function ImageLightbox({
       <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className={styles.header}>
           <div className={styles.titleBlock}>
-            <h2 id={titleId}>{title}</h2>
+            <h2 id={titleId} dir={titleDir}>{title}</h2>
             {currentItem?.isPrimary && (
               <span className={styles.primaryTag}>
                 <Crown size={12} aria-hidden="true" />

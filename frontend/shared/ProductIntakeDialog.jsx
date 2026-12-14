@@ -19,12 +19,12 @@ export function ProductSummary(props) {
         ? <img className={styles.photo} src={imageSrc} alt={selected.name} onError={() => setFailed(true)} />
         : <span className={styles.photo}><Package aria-hidden="true" size={40} /></span>}
       <div>
-        <h3>{selected.name}</h3>
+        <h3 dir="auto">{selected.name}</h3>
         <p>
           {!selected.qr_code && <><bdi dir="ltr">{productCode(selected.id)}</bdi> · </>}
           {moneyText(selected.price, english)}
         </p>
-        <p>{selected.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
+        <p dir={selected.details ? 'auto' : undefined}>{selected.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
       </div>
       {selected.qr_code && (
         <div className={styles.summaryQr}>
@@ -75,14 +75,14 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
     <>
       <label className={styles.field}>
         {english ? 'Product Name' : 'اسم الصنف'}
-        <input required maxLength={255} value={draft.name} onChange={(event) => change('name', event.target.value)}
+        <input dir="auto" required maxLength={255} value={draft.name} onChange={(event) => change('name', event.target.value)}
           aria-describedby={withEnglishName ? nameHintId : undefined} />
         <FieldError message={errors.name} />
       </label>
       {withEnglishName && <EnglishNameField draft={draft} english={english} change={change} errors={errors} nameHintId={nameHintId} />}
       <label className={styles.field}>
         {english ? 'Material & Specifications' : 'المادة والمواصفات'}
-        <textarea required={detailsRequired} maxLength={10000} rows="3" value={draft.details} onChange={(event) => change('details', event.target.value)} />
+        <textarea dir="auto" required={detailsRequired} maxLength={10000} rows="3" value={draft.details} onChange={(event) => change('details', event.target.value)} />
         <FieldError message={errors.details} />
       </label>
       <label className={styles.field}>
@@ -150,11 +150,11 @@ export default function ProductIntakeDialog({
               <select required value={draft.store_id} onChange={(event) => change('store_id', event.target.value)}>
                 <option value="">{english ? 'Choose a store or the warehouse' : 'اختر متجرًا أو مستودعًا'}</option>
                 {locations.map((site) => (
-                  <option key={site.id} value={site.id}>{site.name}{site.kind === 'warehouse' ? (english ? ' · Warehouse' : ' · مستودع') : ''}</option>
+                  <option dir="auto" key={site.id} value={site.id}>{site.name}{site.kind === 'warehouse' ? (english ? ' · Warehouse' : ' · مستودع') : ''}</option>
                 ))}
               </select>
             ) : (
-              <input readOnly value={location} />
+              <input dir="auto" readOnly value={location} />
             )}
             <FieldError message={errors.store_id} />
           </label>

@@ -98,7 +98,7 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
           <div className={styles.summary}>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>{t('العميل', 'Customer')}</span>
-              <span className={styles.metaValue}>{customerName(review, english)}</span>
+              <span dir={review.customer ? 'auto' : undefined} className={styles.metaValue}>{customerName(review, english)}</span>
             </div>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>{t('البريد الإلكتروني', 'Email')}</span>
@@ -106,7 +106,7 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
             </div>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>{review.source === 'product' ? t('المنتج', 'Product') : t('نوع التقييم', 'Review of')}</span>
-              <span className={styles.metaValue}>{reviewSubject(review, english)}</span>
+              <span dir={review.source === 'product' && review.product ? 'auto' : undefined} className={styles.metaValue}>{reviewSubject(review, english)}</span>
             </div>
             <p className={styles.quote} dir="auto">{review.text}</p>
           </div>

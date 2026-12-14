@@ -29,7 +29,7 @@ export default function ProductDetailsDialog(props) {
   const category = product.category?.name ?? product.category;
 
   return (
-    <Modal isOpen onClose={onClose} title={product.name} size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
+    <Modal isOpen onClose={onClose} title={product.name} titleDir="auto" size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
       <div className={styles.detail} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
         <div className={styles.detailPhoto}>
           <ProductGalleryViewer
@@ -44,8 +44,8 @@ export default function ProductDetailsDialog(props) {
           <span dir="ltr">{productCode(product.id)}</span>
         </div>
         <div className={styles.detailInfo}>
-          <Badge text={category || (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
-          <p className={styles.detailDescription}>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
+          <Badge text={category ? <bdi>{category}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
+          <p dir={product.details ? 'auto' : undefined} className={styles.detailDescription}>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</p>
           <div className={styles.detailPrice}>
             <span>{english ? 'Base Price' : 'السعر الأساسي'}</span>
             <strong>{moneyText(product.price, english)}</strong>
@@ -58,7 +58,7 @@ export default function ProductDetailsDialog(props) {
               <dl>
                 {rows.map((row) => (
                   <div key={row.id}>
-                    <dt>{row.name}</dt>
+                    <dt dir="auto">{row.name}</dt>
                     <dd>{qtyText(row.quantity, english)}</dd>
                   </div>
                 ))}
@@ -69,7 +69,7 @@ export default function ProductDetailsDialog(props) {
             <section className={styles.detailPublication}>
               <h3>{english ? 'Online Visibility by Store' : 'ظهور المنتج أونلاين حسب المتجر'}</h3>
               <div className={catalog.visibilityList}>
-                {visibility.map((item) => <VisibilitySwitch key={item.id} english={english} {...item} />)}
+                {visibility.map((item) => <VisibilitySwitch key={item.id} english={english} {...item} label={<bdi>{item.label}</bdi>} />)}
               </div>
             </section>
           )}

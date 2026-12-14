@@ -147,7 +147,7 @@ function CashCountForm({ site, lang, isEn, busy, onSave }) {
       <div className={styles.formRow}>
         <div className={styles.field}>
           <label htmlFor={`cash-count-${site.store_id}`}>
-            {isEn ? `Physical Cash Counted (${storeDisplayName(site, true)})` : `المبلغ المعدود فعلياً (${site.store_name})`}
+            {isEn ? <>Physical Cash Counted (<bdi>{storeDisplayName(site, true)}</bdi>)</> : <>المبلغ المعدود فعلياً (<bdi>{site.store_name}</bdi>)</>}
           </label>
           <input
             id={`cash-count-${site.store_id}`}
@@ -212,7 +212,7 @@ function ManagementMovementsStatementSection({ movements, netImpact, lang, isEn 
               <div className={styles.adminMovementBody}>
                 <div className={styles.adminMovementTitle}>
                   <span className={`${styles.pill} ${pillClass(meta.tone)}`}>{isEn ? meta.en : meta.ar}</span>
-                  <span className={styles.adminMovementRef}>{mv.reference} · {mv.time}</span>
+                  <span className={styles.adminMovementRef}><bdi dir="ltr">{mv.reference}</bdi> · {mv.time}</span>
                   {mv.reversed_by ? (
                     <span className={`${styles.pill} ${styles.pillNeutral}`}>
                       {isEn ? 'Reversed' : 'معكوسة'} (<bdi>{mv.reversed_by}</bdi>)
@@ -220,7 +220,10 @@ function ManagementMovementsStatementSection({ movements, netImpact, lang, isEn 
                   ) : null}
                 </div>
                 <div className={styles.movementMeta}>
-                  {[mv.reverses_reference ? `${isEn ? 'Reverses' : 'عكس'} ${mv.reverses_reference}: ${mv.note}` : mv.note, mv.recorded_by].filter(Boolean).join(' · ')}
+                  {mv.reverses_reference ? <>{isEn ? 'Reverses' : 'عكس'} <bdi dir="ltr">{mv.reverses_reference}</bdi>: </> : null}
+                  {mv.note ? <bdi>{mv.note}</bdi> : null}
+                  {mv.note && mv.recorded_by ? ' · ' : null}
+                  {mv.recorded_by ? <bdi>{mv.recorded_by}</bdi> : null}
                 </div>
               </div>
               <strong className={signed >= 0 ? styles.amountIn : styles.amountOut}>
@@ -432,8 +435,8 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
               <div key={payment.id} className={styles.kvRow}>
                 <span>
                   {isEn
-                    ? `${payment.branch_name} · ${payment.reference} (${payment.time})`
-                    : `${payment.branch_name} · دفعة ${payment.reference} (${payment.time})`}
+                    ? <><bdi>{payment.branch_name}</bdi> · <bdi>{payment.reference}</bdi> ({payment.time})</>
+                    : <><bdi>{payment.branch_name}</bdi> · دفعة <bdi>{payment.reference}</bdi> ({payment.time})</>}
                 </span>
                 <strong className={styles.amountOut}>-{formatMoney(payment.amount, lang)}</strong>
               </div>
@@ -549,10 +552,10 @@ function CashMovementsAccordion({ icons, site, lang, isEn, onReverse }) {
                       ) : null}
                     </div>
                   ) : null}
-                  <div className={styles.movementDesc}>{management?.note || description}</div>
+                  <div className={styles.movementDesc} dir={management?.note ? 'auto' : undefined}>{management?.note || description}</div>
                   <div className={styles.movementMeta}>
-                    {mv.reference} · {mv.time}
-                    {management?.recorded_by ? ` · ${management.recorded_by}` : ''}
+                    <bdi dir="ltr">{mv.reference}</bdi> · {mv.time}
+                    {management?.recorded_by ? <> · <bdi>{management.recorded_by}</bdi></> : ''}
                   </div>
                 </div>
                 <div className={styles.movementSide}>
@@ -618,7 +621,7 @@ function BranchReceivablesTable({ icons, receivables, lang, isEn, onOpenReceivab
                 <td>
                   <div className={styles.siteNameInner}>
                     <Store size={15} aria-hidden="true" />
-                    <span>{b.store_name}</span>
+                    <span dir="auto">{b.store_name}</span>
                   </div>
                 </td>
                 <td className={styles.num}><strong>{formatMoney(b.receivable_amount, lang)}</strong></td>
@@ -703,7 +706,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
                   <td>
                     <div className={styles.siteNameInner}>
                       <Store size={15} aria-hidden="true" />
-                      <span>{storeDisplayName(site, isEn)}</span>
+                      <span dir="auto">{storeDisplayName(site, isEn)}</span>
                       {site.kind === 'online' ? (
                         <span className={`${styles.pill} ${styles.pillInfo}`}>{isEn ? 'Online' : 'أونلاين'}</span>
                       ) : null}
@@ -881,6 +884,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
             {isEn ? 'Verification note (required if releasing shortfall)' : 'سبب التحقق (مطلوب عند تثبيت أن المبلغ لن يصل)'}
           </label>
           <input
+            dir="auto"
             id={`reason-${task.id}`}
             type="text"
             className={styles.input}
@@ -1104,7 +1108,7 @@ function CenteredPopupModal({
     const t = site.treasury || {};
     const cashStatus = describeCashCountStatus(site, lang);
     title = isEn ? 'Record Physical Cash Count' : 'تسجيل العدّ الفعلي للخزينة';
-    subtitle = `${storeDisplayName(site, isEn)} · ${displayDate}`;
+    subtitle = <><bdi>{storeDisplayName(site, isEn)}</bdi> · {displayDate}</>;
     compact = true;
     body = (
       <>
@@ -1173,7 +1177,7 @@ function CenteredPopupModal({
           {(receivables || []).map((b) => (
             <div key={b.store_id} className={styles.kvRow}>
               <div>
-                <strong className={styles.blockStrong} dir={isEn ? 'ltr' : 'rtl'}>{b.store_name}</strong>
+                <strong className={styles.blockStrong} dir="auto">{b.store_name}</strong>
                 <span className={styles.textXs}>
                   {isEn
                     ? `Available ${formatMoney(b.available_amount, lang)} · Transit ${formatMoney(b.in_transit_amount, lang)} · Verify ${formatMoney(b.under_review_amount, lang)}`
@@ -1201,7 +1205,7 @@ function CenteredPopupModal({
                   onChange={(e) => setSettleSiteId(e.target.value)}
                 >
                   {(receivables || []).map((b) => (
-                    <option key={b.store_id} value={String(b.store_id)}>
+                    <option dir="auto" key={b.store_id} value={String(b.store_id)}>
                       {b.store_name} ({isEn ? 'Available' : 'متاح'}: {formatMoney(b.available_amount, lang)})
                     </option>
                   ))}
@@ -1241,7 +1245,7 @@ function CenteredPopupModal({
   } else {
     const site = siteMap[modal.siteId] || sites[0];
     if (!site) return null;
-    title = isEn ? `Treasury & Audit: ${storeDisplayName(site, true)}` : `تدقيق وكشف خزينة: ${site.store_name}`;
+    title = isEn ? <>Treasury &amp; Audit: <bdi>{storeDisplayName(site, true)}</bdi></> : <>تدقيق وكشف خزينة: <bdi>{site.store_name}</bdi></>;
     subtitle = isEn ? `Business day ${displayDate}` : `الحسابات اليومية ليوم ${displayDate}`;
     body = (
       <>
@@ -1251,6 +1255,7 @@ function CenteredPopupModal({
               <div className={styles.filterChips} data-testid="audit-site-switcher">
                 {sites.map((s) => (
                   <button
+                    dir="auto"
                     key={s.store_id}
                     type="button"
                     className={`${styles.chip} ${s.store_id === site.store_id ? styles.chipActive : ''}`}
@@ -1735,12 +1740,12 @@ export default function DailyWorkbench({
             </span>
             <div className={styles.taskCopy}>
               <div className={styles.taskTopLine}>
-                <span className={styles.taskRef}>{task.ref}</span>
+                <span className={styles.taskRef}><bdi dir="ltr">{task.ref}</bdi></span>
                 <span className={`${styles.pill} ${pillClass(tone)}`}>{tCopy.type_label}</span>
                 {task.time ? <span className={styles.taskTime}>{task.time}</span> : null}
               </div>
-              <div className={styles.taskTitle}>{tCopy.title}</div>
-              <div className={styles.taskSub}>{tCopy.subtitle}</div>
+              <div dir="auto" className={styles.taskTitle}>{tCopy.title}</div>
+              <div dir="auto" className={styles.taskSub}>{tCopy.subtitle}</div>
             </div>
           </div>
           {isOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
@@ -1767,7 +1772,7 @@ export default function DailyWorkbench({
   const headerTitle = role === 'admin'
     ? (isEn ? `All Stores (${formatNum(sites.length)}): Home` : `الرئيسية · جميع المتاجر (${formatNum(sites.length)})`)
     : primarySite?.store_name
-      ? (isEn ? `${storeDisplayName(primarySite, true)}: Home` : `الرئيسية · ${primarySite.store_name}`)
+      ? (isEn ? <><bdi>{storeDisplayName(primarySite, true)}</bdi>: Home</> : <>الرئيسية · <bdi>{primarySite.store_name}</bdi></>)
       : (isEn ? 'Home' : 'الرئيسية');
 
   const onlineGross = Number(primarySite?.sales?.today_sales || 0);
@@ -2175,7 +2180,7 @@ export default function DailyWorkbench({
                   </div>
                   {(primarySite.treasury?.settlement_payments_today || []).map((p) => (
                     <div key={p.id} className={styles.railRow}>
-                      <span>{p.branch_name} · {p.reference}</span>
+                      <span><bdi>{p.branch_name}</bdi> · <bdi dir="ltr">{p.reference}</bdi></span>
                       <strong className={styles.amountOut}>-{formatMoney(p.amount, lang)}</strong>
                     </div>
                   ))}
@@ -2317,7 +2322,7 @@ export default function DailyWorkbench({
                 ) : (
                   receivables.map((b) => (
                     <div key={b.store_id} className={styles.railRow}>
-                      <span>{b.store_name}</span>
+                      <span dir="auto">{b.store_name}</span>
                       <span className={styles.inlineCenter6}>
                         {Number(b.under_review_amount || 0) > 0 ? (
                           <span className={`${styles.pill} ${styles.pillWarning}`}>

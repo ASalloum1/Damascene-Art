@@ -111,6 +111,7 @@ export default function ProductGalleryViewer({ images = [], fallbackImage = '', 
           english={english}
           src={active.url}
           alt={active.label}
+          titleDir={productName ? 'auto' : undefined}
           title={productName || (english ? 'Product Photo Preview' : 'معاينة صورة المنتج')}
           gallery={gallery.map((image) => ({ ...image, alt: image.label }))}
           activeIndex={activeIndex}

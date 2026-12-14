@@ -44,7 +44,7 @@
 .tableHeading p { margin-block: var(--space-2) 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); line-height: 1.7; }
 .searchField { position: relative; display: inline-flex; align-items: center; max-width: 100%; }
 .searchIcon { position: absolute; inset-inline-start: 12px; color: var(--color-text-secondary); pointer-events: none; }
-.searchInput { width: 240px; max-width: 100%; min-height: 38px; padding-inline: 36px 12px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-sm); }
+.searchInput { width: 240px; max-width: 100%; min-height: 38px; padding-inline: 36px; border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-text-primary); font: inherit; font-size: var(--font-size-sm); }
 .searchInput::placeholder, .modalQtyInput::placeholder { color: var(--color-text-secondary); opacity: 1; }
 .searchInputHasValue { padding-inline-end: 32px; }
 .searchInput:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }

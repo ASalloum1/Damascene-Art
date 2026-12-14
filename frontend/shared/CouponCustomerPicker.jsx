@@ -40,6 +40,7 @@ export default function CouponCustomerPicker({ copy, customers, current, value, 
         <Search size={16} aria-hidden="true" />
         <span className="visually-hidden">{copy.customerSearch}</span>
         <input
+          dir="auto"
           type="search"
           value={query}
           placeholder={copy.customerSearch}
@@ -74,7 +75,7 @@ export default function CouponCustomerPicker({ copy, customers, current, value, 
                 />
                 <span className={styles.avatar} aria-hidden="true">{initialsOf(customer.name)}</span>
                 <span className={styles.who}>
-                  <strong>{customer.name}</strong>
+                  <strong dir="auto">{customer.name}</strong>
                   {customer.email ? <span dir="ltr">{customer.email}</span> : null}
                 </span>
               </label>

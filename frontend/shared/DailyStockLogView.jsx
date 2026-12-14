@@ -130,7 +130,7 @@ export default function DailyStockLogView({
               >
                 <option value="">{english ? 'All locations' : 'الكل'}</option>
                 {stores.map((store) => (
-                  <option key={store.id} value={String(store.id)}>
+                  <option dir="auto" key={store.id} value={String(store.id)}>
                     {store.name}
                   </option>
                 ))}
@@ -201,11 +201,11 @@ export default function DailyStockLogView({
                 return (
                   <tr key={row.id}>
                     <td dir="ltr">{formatTimeWestern(row.occurred_at, english)}</td>
-                    <td>{row.product_name || '-'}</td>
+                    <td dir="auto">{row.product_name || '-'}</td>
                     <td>{label}</td>
                     <td dir="ltr" className="daily-log-page__qtyIn">{Math.max(0, delta)}</td>
                     <td dir="ltr" className="daily-log-page__qtyOut">{Math.max(0, -delta)}</td>
-                    {showStoreFilter ? <td>{row.store_name || '-'}</td> : null}
+                    {showStoreFilter ? <td dir="auto">{row.store_name || '-'}</td> : null}
                     <td dir="ltr">{row.reference || '-'}</td>
                   </tr>
                 );

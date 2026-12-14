@@ -228,7 +228,7 @@ function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
             autoFocus
           />
         ) : (
-          <textarea id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} aria-describedby={`${id}-hint`} />
+          <textarea dir="auto" id={`${id}-value`} rows={3} value={value} onChange={(event) => setValue(event.target.value)} maxLength={300} aria-describedby={`${id}-hint`} />
         )}
         {hint ? <span id={`${id}-hint`} className={s.hint}>{hint}</span> : null}
         {error ? <span id={`${id}-error`} className={s.error} role="alert"><AlertTriangle size={14} aria-hidden="true" />{error}</span> : null}
@@ -240,7 +240,7 @@ function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
           <textarea
             id={`${id}-message`}
             rows={4}
-            dir="rtl"
+            dir="auto"
             lang="ar"
             value={message}
             maxLength={5000}

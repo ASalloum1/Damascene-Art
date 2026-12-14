@@ -512,8 +512,8 @@ function buildInbox(p) {
     banner = {
       kind: 'locked',
       text: english
-        ? `This conversation is claimed by ${claimedName}. Replies are locked to prevent conflicts.`
-        : `المحادثة مستلمة حالياً من ${claimedName}. الردود مقفلة لتجنّب التضارب.`,
+        ? <>This conversation is claimed by <bdi>{claimedName}</bdi>. Replies are locked to prevent conflicts.</>
+        : <>المحادثة مستلمة حالياً من <bdi>{claimedName}</bdi>. الردود مقفلة لتجنّب التضارب.</>,
     };
   } else if (active && p.isClosed) {
     banner = {

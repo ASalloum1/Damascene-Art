@@ -205,11 +205,11 @@ export default function StaffHeaderControls({
                       className={`staff-header-controls__notifItem ${notification.read ? '' : 'is-unread'}`}
                       onClick={() => openNotification(notification)}
                     >
-                      <span className="staff-header-controls__notifTitle">
+                      <span dir={notification.title ? 'auto' : undefined} className="staff-header-controls__notifTitle">
                         {notification.title || (english ? 'Notification' : 'إشعار')}
                       </span>
                       {bodyText ? (
-                        <span className="staff-header-controls__notifBody">
+                        <span dir="auto" className="staff-header-controls__notifBody">
                           {bodyText}
                         </span>
                       ) : null}
@@ -234,7 +234,7 @@ export default function StaffHeaderControls({
         >
           <span className="staff-header-controls__avatar" aria-hidden="true">{avatarLetter}</span>
           <span className="staff-header-controls__userMeta">
-            <span className="staff-header-controls__userName">{displayName}</span>
+            <span dir="auto" className="staff-header-controls__userName">{displayName}</span>
             {roleLabel ? <span className="staff-header-controls__roleLabel">{roleLabel}</span> : null}
           </span>
           <ChevronDown size={15} strokeWidth={1.8} className="staff-header-controls__chevron" aria-hidden="true" />

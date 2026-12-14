@@ -3,7 +3,7 @@
 // their busy and error state. An action whose handler is missing renders disabled.
 // Round 4 (#244): no stage picker; the follow-up stages move by themselves on the server.
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle, Boxes, CalendarClock, ImageOff, Mail, MessageSquareText,
   MessagesSquare, Phone, RefreshCw, Sparkles, ZoomIn,
@@ -99,19 +99,18 @@ export function DeliveryFlag({ request, english }) {
   );
 }
 
-/** Isolates customer-entered text so an Arabic name does not reorder an English line, or the reverse. */
-const isolate = (text) => `⁨${text}⁩`;
-
-/** One line's product: a catalog product, or what the customer described under «أخرى». */
-export function lineName(item, english) {
-  const name = productName(item, english);
-  if (item.product || item.product_name || !item.description) return name;
-  return `${name}: ${item.description}`;
-}
-
-/** What is asked for, in one line: the products of every line. */
+/** Leave the first name visible to the parent’s dir="auto". Isolate each later name. */
 export function whatLine(request, english) {
-  return request.items.map((item) => isolate(lineName(item, english))).join(english ? ', ' : '، ');
+  return request.items.map((item, index) => {
+    const name = productName(item, english);
+    const other = !item.product && !item.product_name && item.description;
+    return (
+      <Fragment key={item.position}>
+        {index > 0 ? <>{english ? ', ' : '، '}<bdi>{name}</bdi></> : name}
+        {other ? <>: <bdi>{item.description}</bdi></> : null}
+      </Fragment>
+    );
+  });
 }
 
 /** The headline amount: the custom budget, or the wholesale budget with its basis. */
@@ -165,7 +164,7 @@ export function RequestFacts({ request, english }) {
           ) : none}
         </Fact>
         <Fact label={pick(english, 'ملاحظات الزبون', 'Customer notes')} wide>
-          {request.notes ? <p className={s.prose}><bdi>{request.notes}</bdi></p> : none}
+          {request.notes ? <p className={s.prose} dir="auto">{request.notes}</p> : none}
         </Fact>
       </dl>
     );
@@ -214,9 +213,9 @@ export function RequestItems({ request, english }) {
                       ? <ItemPicture src={image} name={productName(item, english)} english={english} />
                       : <span className={s.itemThumb} data-empty="" aria-hidden="true"><Boxes size={14} /></span>}
                     <span>
-                      <strong>{fromCatalog ? <bdi>{productName(item, english)}</bdi> : productName(item, english)}</strong>
+                      <strong dir={fromCatalog ? 'auto' : undefined}>{productName(item, english)}</strong>
                       <span className={s.itemMeta}>{origin}</span>
-                      {item.description ? <span className={s.itemNote}><bdi>{item.description}</bdi></span> : null}
+                      {item.description ? <span className={s.itemNote} dir="auto">{item.description}</span> : null}
                     </span>
                   </span>
                 </td>
@@ -255,7 +254,7 @@ function ItemPicture({ src, name, english }) {
         <img src={src} alt="" loading="lazy" />
         <span className={s.itemPictureZoom} aria-hidden="true"><ZoomIn size={13} /></span>
       </button>
-      {open ? <ImageLightbox src={src} alt={name} title={name} english={english} onClose={() => setOpen(false)} /> : null}
+      {open ? <ImageLightbox src={src} alt={name} title={name} titleDir="auto" english={english} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
@@ -302,7 +301,7 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
   return (
     <div className={s.contact} data-layout={layout}>
       <div className={s.contactWho}>
-        <strong>{request.customer.name}</strong>
+        <strong dir="auto">{request.customer.name}</strong>
         {request.customer.email ? (
           <a href={`mailto:${request.customer.email}`} dir="ltr" className={s.factLink}>
             <Mail size={13} aria-hidden="true" />

@@ -17,7 +17,7 @@ export default function ProductEditDialog({
       dir={english ? 'ltr' : 'rtl'}
       closeOnBackdrop={!busy}
       onClose={busy ? undefined : onClose}
-      title={`${branch ? (english ? 'Request Edit' : 'طلب تعديل') : (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره')}: ${selected.name}`}
+      title={<>{branch ? (english ? 'Request Edit' : 'طلب تعديل') : (english ? 'Edit Product & Photos' : 'تعديل المنتج وصوره')}: <bdi>{selected.name}</bdi></>}
       size="lg"
       footer={(
         <div className={styles.formFooter}>

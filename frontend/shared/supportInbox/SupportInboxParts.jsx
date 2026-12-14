@@ -43,6 +43,7 @@ export function ReplyComposer({ inbox, fileInputRef }) {
           <ImagePlus size={18} aria-hidden="true" />
         </button>
         <textarea
+          dir="auto"
           className={s.input}
           rows={1}
           value={reply.body}
@@ -192,7 +193,7 @@ export function StartFields({ inbox }) {
         >
           <option value="">{english ? 'Choose registered customer...' : 'اختر زبوناً مسجّلاً...'}</option>
           {start.customers.map((c) => (
-            <option key={c.id} value={c.id}>{c.full_name} ({c.email})</option>
+            <option dir="auto" key={c.id} value={c.id}>{c.full_name} ({c.email})</option>
           ))}
         </select>
       </label>
@@ -210,6 +211,7 @@ export function StartFields({ inbox }) {
         <label className={s.field}>
           <span className={s.fieldLabel}>{english ? 'Subject' : 'الموضوع'}</span>
           <input
+            dir="auto"
             type="text"
             className="im-search-input"
             value={start.subject}

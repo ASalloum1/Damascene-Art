@@ -86,8 +86,8 @@ export default function RequestPage({ request, english, actions, onDialog, onBac
             <StatusPill status={request.status} english={english} />
             <DeliveryFlag request={request} english={english} />
           </p>
-          <h2 className={s.pageTitle}>{request.organization?.name ?? request.customer.name}</h2>
-          <p className={s.pageWhat}>{whatLine(request, english)}</p>
+          <h2 dir="auto" className={s.pageTitle}>{request.organization?.name ?? request.customer.name}</h2>
+          <p dir="auto" className={s.pageWhat}>{whatLine(request, english)}</p>
         </div>
         {onMarkUnread ? (
           <button type="button" className={s.unreadBtn} onClick={onMarkUnread}>
@@ -331,7 +331,7 @@ function StatusBand({ request, english, actions, onDialog, onShowLog }) {
       </div>
       <div className={d.reason}>
         <span className={d.reasonLabel}>{t(...copy.reasonLabel)}</span>
-        {ending.reason ? <q className={d.reasonText}><bdi>{ending.reason}</bdi></q> : <span className={d.reasonNone}>{t(...copy.noReason)}</span>}
+        {ending.reason ? <q className={d.reasonText} dir="auto">{ending.reason}</q> : <span className={d.reasonNone}>{t(...copy.noReason)}</span>}
       </div>
       <p className={d.customerLine}>{t(...customerLine)}</p>
       <div className={d.endLog}><InTheLog english={english} onShowLog={onShowLog} ended /></div>
