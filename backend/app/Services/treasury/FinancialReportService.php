@@ -7,9 +7,12 @@ use App\Models\BranchSettlementEvent;
 use App\Models\Cart;
 use App\Models\CustomerReturnVisit;
 use App\Models\InStoreSale;
+use App\Models\InStoreSaleItem;
 use App\Models\ManagementTreasury;
 use App\Models\ManagementTreasuryDeposit;
 use App\Models\ManagementTreasurySpending;
+use App\Models\Product;
+use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreExpense;
 use App\Models\SystemNotification;
@@ -167,12 +170,35 @@ class FinancialReportService
                 ],
             ],
             'sales' => $sales->sortBy('sold_at')->values()->all(),
+            ...($actor->type === 'admin' ? ['top_products' => $this->topProducts($onlineOrders, $posSales)] : []),
             'returns' => $refunds,
             'settlements' => $settlements,
             'receivables' => $receivables,
             'settlement_balances_as_of' => $settlementBalancesAsOf->toIso8601String(),
             'expenses' => $this->expenses($selectedStore, $actor, $start, $endExclusive),
         ];
+    }
+
+    /** Rank units from exactly the sales included above, independent of the product's source store. */
+    private function topProducts(Collection $onlineOrders, Collection $posSales): array
+    {
+        $online = ProductCart::query()->whereIntegerInRaw('cart_id', $onlineOrders->pluck('id'))
+            ->selectRaw('product_id, count as units');
+        $physical = InStoreSaleItem::query()->whereIntegerInRaw('in_store_sale_id', $posSales->pluck('id'))
+            ->selectRaw('product_id, quantity as units');
+        $units = DB::query()->fromSub($online->unionAll($physical), 'lines')
+            ->selectRaw('product_id, SUM(units) as sold_count')
+            ->groupBy('product_id');
+
+        return Product::query()->joinSub($units, 'sales', 'products.id', '=', 'sales.product_id')
+            ->orderByDesc('sold_count')->orderBy('products.id')->limit(10)
+            ->get(['products.*', 'sales.sold_count'])
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'english_name' => $product->english_name,
+                'sold_count' => (int) $product->sold_count,
+            ])->all();
     }
 
     /** @return array<string, mixed> */

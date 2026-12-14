@@ -138,7 +138,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/dashboard` | Admin intervention queues, channel/site sales, treasury balances, and branch receivables. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
 | `GET` | `/admin/financials` | Admin finance page with transaction list, revenue totals, refunds, and payment overview. |
-| `GET` | `/admin/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Financial report with sales by channel, actual refund dates, receivables, settlements, and paid expenses. |
+| `GET` | `/admin/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Financial report with sales by channel, actual refund dates, receivables, settlements, and paid expenses. Admin-only `top_products` ranks up to 10 products by units sold across the included online and POS sales for the selected period and store. |
 | `GET` | `/admin/treasury?date=YYYY-MM-DD&store_id=...` | Daily cash statement for one site, or all active sites when `store_id` is omitted. |
 | `GET` | `/admin/treasury/management` | Four active store cash treasuries, management balance, management ledger, and spending totals. |
 | `POST` | `/admin/treasury/spending` | Record a categorized management treasury payment with an expected balance and idempotency key. |
