@@ -412,7 +412,10 @@ function AppContent() {
 
   return (
     <>
-      <div className={styles.layout} data-auth-theme={preferences.theme}>
+      <div
+        className={ActivePage === NotFoundPage ? `${styles.layout} auth-theme-surface` : styles.layout}
+        data-auth-theme={preferences.theme}
+      >
         {isPending ? (
           <div className="top-progress" aria-hidden="true" />
         ) : null}

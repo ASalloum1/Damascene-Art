@@ -97,8 +97,10 @@ test('a staff member without admin access keeps their session on 403', async ({ 
   await expect(screen.getByRole('heading', 'You do not have permission to view this page')).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByText('Your dashboard is not available here.')).toBeVisible();
   await expect(screen.getByRole('link', 'Return to your dashboard')).toHaveCount(0);
-  await expect(screen.getByLabel('Language')).toHaveValue('en');
-  await expect(screen.getByLabel('Appearance')).toHaveValue('light');
+  expect(await browser.evaluate(() => ({
+    status: document.querySelector('main [data-route-status]')?.getAttribute('data-route-status') ?? null,
+    legacy: document.querySelectorAll('.auth-state__card, main select, main button').length,
+  }))).toEqual({ status: '403', legacy: 0 });
   expect(await browser.evaluate(() => ({
     language: localStorage.getItem('damascene.auth.staff.language.v1'),
     theme: localStorage.getItem('damascene.auth.staff.theme.v1'),
