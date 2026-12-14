@@ -19,6 +19,7 @@
 //   - All numbers go through `formatCurrency` / `toLatinNum` so digits are
 //     Eastern Arabic everywhere.
 
+import { isolateText, pdfTextStyle } from '../../../../../shared/textDirection.js';
 import { Document, Page, Text, View } from '@react-pdf/renderer';
 import { formatCurrency, formatDate, toLatinNum } from '../../../utils/formatters.js';
 import { styles, PDF_COLORS } from '../../../utils/pdf/theme.js';
@@ -133,6 +134,7 @@ function PercentageTable({ rows, cols, valueLabel = 'النسبة' }) {
                 style={[
                   styles.tableCell,
                   { width: cols[0].flex, fontWeight: 700, color: PDF_COLORS.navy },
+                  pdfTextStyle(r.name),
                 ]}
               >
                 {r.name}
@@ -238,7 +240,7 @@ export default function AnalyticsReportPdf({
       <Page size="A4" style={styles.page} wrap>
         <ReportHeader
           title="تقرير التحليلات والتقارير"
-          subtitle={`المتجر: ${storeLabel}`}
+          subtitle={`المتجر: ${isolateText(storeLabel)}`}
           generatedAt={generatedAt}
           filters={metaFilters}
         />

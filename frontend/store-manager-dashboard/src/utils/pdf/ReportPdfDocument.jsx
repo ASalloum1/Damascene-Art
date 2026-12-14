@@ -7,6 +7,7 @@
 // Numbers use Western digits (0-9) via toLatinNum/formatCurrency. The
 // Tajawal font is registered for both digit sets (Latin + Arabic-Indic).
 
+import { isolateText, pdfTextStyle } from '../../../../shared/textDirection.js';
 import { Document, Page, Text, View } from '@react-pdf/renderer';
 import { registerPdfFonts } from './fonts.js';
 import { pdfStyles } from './styles.js';
@@ -30,7 +31,7 @@ function Header({ storeName, fromLabel, toLabel, generatedLabel }) {
         <View style={pdfStyles.headerTitleBlock}>
           <Text style={pdfStyles.headerBrand}>الفن الدمشقي</Text>
           <Text style={pdfStyles.headerTitle}>
-            تقرير متجر — {storeName || '—'}
+            تقرير متجر — {isolateText(storeName || '—')}
           </Text>
         </View>
       </View>
@@ -108,6 +109,7 @@ function PdfTable({ columns, rows, emptyText = 'لا توجد بيانات' }) {
               key={c.key}
               style={[
                 pdfStyles.tableCell,
+                c.textStyle?.(row[c.key]),
                 c.flex ? { flex: c.flex } : null,
               ]}
             >
@@ -150,8 +152,8 @@ function PdfFooter() {
 
 // ── Column definitions ──────────────────────────────────────────
 const PRODUCT_COLS = [
-  { key: 'name', label: 'المنتج', flex: 2 },
-  { key: 'category', label: 'التصنيف', flex: 1.2 },
+  { key: 'name', textStyle: pdfTextStyle, label: 'المنتج', flex: 2 },
+  { key: 'category', textStyle: pdfTextStyle, label: 'التصنيف', flex: 1.2 },
   { key: 'sold', label: 'المبيعات', render: (r) => toLatinNum(r.sold) },
   {
     key: 'revenue',
@@ -167,8 +169,8 @@ const PRODUCT_COLS = [
 ];
 
 const CUSTOMER_COLS = [
-  { key: 'fullName', label: 'العميل', flex: 1.4 },
-  { key: 'email', label: 'البريد الإلكتروني', flex: 2 },
+  { key: 'fullName', textStyle: pdfTextStyle, label: 'العميل', flex: 1.4 },
+  { key: 'email', textStyle: () => ({ direction: 'ltr', textAlign: 'left' }), label: 'البريد الإلكتروني', flex: 2 },
   {
     key: 'ordersCount',
     label: 'عدد الطلبات',
@@ -189,8 +191,8 @@ const CUSTOMER_COLS = [
 ];
 
 const ORDER_COLS = [
-  { key: 'orderNumber', label: 'رقم الطلب', flex: 1.4 },
-  { key: 'customer', label: 'العميل', flex: 1.4 },
+  { key: 'orderNumber', textStyle: () => ({ direction: 'ltr', textAlign: 'left' }), label: 'رقم الطلب', flex: 1.4 },
+  { key: 'customer', textStyle: pdfTextStyle, label: 'العميل', flex: 1.4 },
   {
     key: 'amount',
     label: 'المبلغ',
