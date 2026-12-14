@@ -1,15 +1,12 @@
 // The staff transfer form from #130 (StockTransfersPrototype, 24c50983), shared by
 // both transfer screens. Only the products in the actor's transfer response belong here.
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Package, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LayoutGrid, Package } from 'lucide-react';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { productCode } from './productCode.mjs';
 import { TransferBalances, transferQty } from './StockTransferParts.jsx';
 import StaffCatalogPicker, { PickerFooter } from './StaffCatalogPicker.jsx';
 import useProductPicker from './useProductPicker.js';
-import TransferTriggerVariant from './TransferTriggerVariants.jsx';
-import usePickerVariant, { preview } from './usePickerVariant.js';
-import PickerPreviewFooter from './PickerPreviewFooter.jsx';
 import t from './stockTransfers.module.css';
 
 function ProductSummary({ product, imageFor }) {
@@ -20,7 +17,7 @@ function ProductSummary({ product, imageFor }) {
       {src && failedSrc !== src
         ? <img src={src} alt="" width={46} height={46} loading="lazy" onError={() => setFailedSrc(src)} />
         : <Package size={24} aria-hidden="true" />}
-      <span>
+      <span className={t.productSummary}>
         <strong><bdi>{product.name}</bdi></strong>
         <small><bdi dir="ltr" translate="no">{productCode(product.id)}</bdi></small>
       </span>
@@ -33,8 +30,6 @@ export default function TransferCreateDialog({
   source, sources, destinations, available, balances, formId, onSubmit, busy, error,
 }) {
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
-  const variant = usePickerVariant('triggerVariant');
-  const summary = selectedProduct && <ProductSummary product={selectedProduct} imageFor={imageFor} />;
   const tx = (ar, en) => (english ? en : ar);
   const senderOptions = sources ?? (source ? [source] : []);
   const siteOption = (site) => <option dir="auto" key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>;
@@ -52,15 +47,13 @@ export default function TransferCreateDialog({
       footer={picking ? (
         <PickerFooter Button={Button} english={english} onBack={closePicker} />
       ) : (
-        <PickerPreviewFooter parameter="triggerVariant" variant={variant} english={english} busy={busy}>
-          <div className={t.transferFooter}>
-            <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'الكمية بتنحجز بعد تأكيد المرسل الفعلي.'}</span>
-            <button className={t.submitTransfer} type="submit" form={formId} aria-busy={busy} disabled={busy || disabled}>
-              {english ? 'Create Transfer' : 'إنشاء تحويل'}
-              <ForwardArrow size={17} aria-hidden="true" />
-            </button>
-          </div>
-        </PickerPreviewFooter>
+        <div className={t.transferFooter}>
+          <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'الكمية بتنحجز بعد تأكيد المرسل الفعلي.'}</span>
+          <button className={t.submitTransfer} type="submit" form={formId} aria-busy={busy} disabled={busy || disabled}>
+            {english ? 'Create Transfer' : 'إنشاء تحويل'}
+            <ForwardArrow size={17} aria-hidden="true" />
+          </button>
+        </div>
       )}
     >
       {picking ? (
@@ -72,19 +65,17 @@ export default function TransferCreateDialog({
         <>
           <form id={formId} className={t.createForm} onSubmit={onSubmit}>
             {error}
-            <div className={t.productPicker}>
-              {!preview || variant === 'a' ? (
-                <button ref={trigger} className={t.selectedProduct} type="button" disabled={busy} onClick={openPicker}>
-                  {summary}
-                  {selectedProduct ? tx('تغيير المنتج', 'Change product') : tx('اختر المنتج', 'Choose product')}
-                  <Search size={18} aria-hidden="true" />
-                </button>
+            <button ref={trigger} className={t.selectedProduct} type="button" disabled={busy} onClick={openPicker}>
+              {selectedProduct ? (
+                <ProductSummary product={selectedProduct} imageFor={imageFor} />
               ) : (
-                <TransferTriggerVariant variant={variant} english={english} ref={trigger} disabled={busy} onClick={openPicker}>
-                  {summary}
-                </TransferTriggerVariant>
+                <strong aria-hidden="true">{tx('المنتج', 'Product')}</strong>
               )}
-            </div>
+              <span className={t.productAction}>
+                <LayoutGrid size={17} aria-hidden="true" />
+                {selectedProduct ? tx('تغيير المنتج', 'Change product') : tx('اختر المنتج', 'Choose product')}
+              </span>
+            </button>
             <div className={t.transferFields}>
               <label>
                 {tx('من موقع', 'From location')}

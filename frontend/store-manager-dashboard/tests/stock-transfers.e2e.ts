@@ -214,6 +214,17 @@ test('a branch manager opens the transfer window for a product from its inventor
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
   await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Stock Transfer Test Tray', { timeout: 15_000 });
   await expect(dialog.getByRole('button', /المنتج/)).toContainText('Stock Transfer Test Tray');
+  // The chosen product and its code share the leading edge, opposite the change action.
+  await browser.setViewport({ width: 390, height: 844 });
+  expect(await browser.evaluate(() => {
+    const field = document.querySelector('#transfer-create-form button')!;
+    const change = [...field.children].find((item) => item.textContent?.trim() === 'تغيير المنتج');
+    const name = field.querySelector('strong bdi')!.getBoundingClientRect();
+    const code = field.querySelector('small bdi')!.getBoundingClientRect();
+    return !!change && change.getBoundingClientRect().right <= name.left
+      && code.top >= name.bottom && Math.abs(code.right - name.right) < 1
+      && field.scrollWidth <= field.clientWidth;
+  })).toBe(true);
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
 });
 

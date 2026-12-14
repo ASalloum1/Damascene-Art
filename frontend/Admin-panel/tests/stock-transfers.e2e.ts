@@ -55,6 +55,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
   const field = dialog.getByRole('button', /اختر المنتج/);
+  await expect(field.getByText('المنتج', { exact: true })).toBeVisible();
   await field.tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
   const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
