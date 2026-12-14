@@ -86,6 +86,10 @@
     inset-block-end: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 
+  .barStandalone {
+    inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
   .tag {
     display: none;
   }

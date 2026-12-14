@@ -4,7 +4,7 @@ import { staffIdentityKey } from './staffAuth.mjs';
 import { staffHome } from './staffNavigation.mjs';
 import { AuthPreferenceControls } from './AuthPreferences.jsx';
 import { useAuthPreferences } from './authPreferencesContext.js';
-import { useStaffLoginVariant } from './staffLogin/staffLoginPrototype.mjs';
+import { useStaffLoginPrefs, useStaffLoginVariant } from './staffLogin/staffLoginPrototype.mjs';
 import { StaffLoginPrototypeSwitcher } from './staffLogin/StaffLoginPrototypeSwitcher.jsx';
 import StaffLoginVariantA from './staffLogin/StaffLoginVariantA.jsx';
 import StaffLoginVariantB from './staffLogin/StaffLoginVariantB.jsx';
@@ -155,11 +155,12 @@ function BaselineStaffLoginForm({ standaloneRole }) {
 
 export default function StaffLoginForm(props) {
   const variant = useStaffLoginVariant();
+  const prefsPlacement = useStaffLoginPrefs();
 
   return (
     <>
       {variant === 'a' ? (
-        <StaffLoginVariantA {...props} />
+        <StaffLoginVariantA {...props} prefsPlacement={prefsPlacement} />
       ) : variant === 'b' ? (
         <StaffLoginVariantB {...props} />
       ) : variant === 'c' ? (
@@ -167,7 +168,7 @@ export default function StaffLoginForm(props) {
       ) : (
         <BaselineStaffLoginForm {...props} />
       )}
-      <StaffLoginPrototypeSwitcher current={variant} />
+      <StaffLoginPrototypeSwitcher currentVariant={variant} currentPrefs={prefsPlacement} />
     </>
   );
 }

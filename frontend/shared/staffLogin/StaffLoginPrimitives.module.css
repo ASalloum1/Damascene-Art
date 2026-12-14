@@ -136,6 +136,18 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.rememberPlain {
+  align-items: center;
+}
+
+.rememberPlain .rememberControl {
+  align-items: center;
+}
+
+.rememberPlain input {
+  margin-block-start: 0;
+}
+
 .rememberControl {
   display: flex;
   align-items: flex-start;

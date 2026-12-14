@@ -1,10 +1,47 @@
-/* Variant A (#276): Split brand panel adapted from approved Customer Login B (#250). */
+/* Variant A (#276): Split brand panel adapted from approved Customer Login B (#250).
+   Supports 3 preference-control placements via ?variant=a&prefs=1|2|3:
+   1 = top row inside the navy brand panel;
+   2 = slim page-level top bar beside the back-to-store link;
+   3 = compact footer row under the form beside customer/store links. */
 
 .surface {
-  min-height: calc(100svh - var(--navbar-height, 0px));
+  min-height: 100svh;
   display: grid;
   align-items: center;
   padding: var(--space-10) var(--space-6) var(--space-16);
+}
+
+.surfaceTopBar {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: stretch;
+  padding: 0;
+}
+
+.slimTopBar {
+  width: 100%;
+  background-color: var(--sl-page-bg);
+  border-block-end: 1px solid var(--sl-border-subtle);
+}
+
+.slimTopBarInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 1080px;
+  min-height: 54px;
+  margin-inline: auto;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-6);
+}
+
+.cardStage {
+  display: grid;
+  align-items: center;
+  padding: var(--space-8) var(--space-6) var(--space-16);
 }
 
 .frame {
@@ -24,11 +61,26 @@
   position: relative;
   isolation: isolate;
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-8);
   padding: var(--space-12) var(--space-10);
   background-color: var(--sl-brand-navy);
   color: var(--sl-brand-ivory);
   overflow: hidden;
+}
+
+.panelWithUtility {
+  justify-content: space-between;
+  padding-block-start: var(--space-6);
+}
+
+.panelUtility {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .pattern {
@@ -118,16 +170,8 @@
 
 .formSide {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--space-6);
-  padding: var(--space-6) var(--space-10) var(--space-10);
-}
-
-.topBar {
-  display: flex;
-  justify-content: flex-end;
   align-items: center;
+  padding: var(--space-10) var(--space-12);
 }
 
 .formColumn {
@@ -136,7 +180,6 @@
   inline-size: 100%;
   max-width: 440px;
   margin-inline: auto;
-  margin-block: auto;
 }
 
 .header {
@@ -182,13 +225,76 @@
   color: var(--sl-link-hover);
 }
 
+/* Placement A3: quiet footer row under the form holding links and preferences */
+.formFooterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-start: var(--space-1);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--sl-border-subtle);
+}
+
+.footerLinks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--sl-text-muted);
+}
+
+.footerDot {
+  color: var(--sl-border);
+  user-select: none;
+}
+
+/* Quiet back-to-store link */
+.storeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--transition-fast);
+}
+
+.storeLinkOnSurface {
+  composes: storeLink;
+  color: var(--sl-text-muted);
+}
+
+.storeLinkOnSurface:hover {
+  color: var(--sl-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.storeLinkOnNavy {
+  composes: storeLink;
+  color: var(--sl-brand-ivory-soft);
+}
+
+.storeLinkOnNavy:hover {
+  color: var(--sl-brand-gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* Dark theme: keep a subtle gold hairline around the frame so navy separates cleanly from the ground. */
-.surface[data-auth-theme='dark'] .frame {
+.surface[data-auth-theme='dark'] .frame,
+.surfaceTopBar[data-auth-theme='dark'] .frame {
   box-shadow: 0 0 0 1px var(--color-gold-alpha-25), var(--sl-shadow);
 }
 
 @media (prefers-color-scheme: dark) {
-  .surface[data-auth-theme='system'] .frame {
+  .surface[data-auth-theme='system'] .frame,
+  .surfaceTopBar[data-auth-theme='system'] .frame {
     box-shadow: 0 0 0 1px var(--color-gold-alpha-25), var(--sl-shadow);
   }
 }
@@ -196,7 +302,16 @@
 @media (max-width: 900px) {
   .surface {
     align-items: start;
-    padding: var(--space-6) var(--space-4) var(--space-16);
+    padding: var(--space-5) var(--space-4) var(--space-16);
+  }
+
+  .cardStage {
+    align-items: start;
+    padding: var(--space-4) var(--space-4) var(--space-16);
+  }
+
+  .slimTopBarInner {
+    padding-inline: var(--space-4);
   }
 
   .frame {
@@ -205,8 +320,8 @@
   }
 
   .panel {
-    padding: var(--space-6);
-    align-items: center;
+    padding: var(--space-5) var(--space-6);
+    gap: var(--space-4);
   }
 
   .panelBody {
@@ -229,7 +344,7 @@
   }
 
   .formSide {
-    padding: var(--space-5) var(--space-6) var(--space-8);
+    padding: var(--space-6) var(--space-6) var(--space-8);
   }
 
   .formColumn {
@@ -242,8 +357,20 @@
     padding: var(--space-4) var(--space-3) var(--space-16);
   }
 
+  .cardStage {
+    padding: var(--space-3) var(--space-3) var(--space-16);
+  }
+
+  .slimTopBarInner {
+    padding-inline: var(--space-3);
+  }
+
+  .panel {
+    padding: var(--space-4) var(--space-4);
+  }
+
   .formSide {
-    padding: var(--space-4) var(--space-4) var(--space-6);
+    padding: var(--space-5) var(--space-4) var(--space-6);
   }
 
   .heading {

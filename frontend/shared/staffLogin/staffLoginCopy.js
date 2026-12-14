@@ -29,6 +29,7 @@ export const STAFF_LOGIN_COPY = {
     submittingLabel: 'جارٍ تسجيل الدخول…',
     customerLine: 'تتسوّق كزبون؟',
     customerLink: 'دخول الزبائن',
+    backToStore: 'العودة إلى المتجر',
     languageLabel: 'اللغة',
     appearanceLabel: 'المظهر',
     themeOptions: {
@@ -92,6 +93,7 @@ export const STAFF_LOGIN_COPY = {
     submittingLabel: 'Signing in…',
     customerLine: 'Shopping as a customer?',
     customerLink: 'Customer sign in',
+    backToStore: 'Back to store',
     languageLabel: 'Language',
     appearanceLabel: 'Appearance',
     themeOptions: {

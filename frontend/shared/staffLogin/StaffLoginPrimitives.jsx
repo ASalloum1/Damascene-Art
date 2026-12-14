@@ -289,7 +289,7 @@ export function StaffCredentialsForm({ login, lang, rememberStyle = 'hint' }) {
         </div>
       </div>
 
-      <label className={styles.remember}>
+      <label className={`${styles.remember} ${rememberStyle === 'plain' ? styles.rememberPlain : ''}`}>
         <span className={styles.rememberControl}>
           <input
             type="checkbox"

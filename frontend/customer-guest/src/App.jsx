@@ -7,6 +7,7 @@ import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, cu
 import { disconnectCustomerEcho } from './utils/customerEcho.js';
 import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import { useStaffLoginVariant } from '../../shared/staffLogin/staffLoginPrototype.mjs';
 import { Navbar } from './components/Navbar.jsx';
 import { Footer } from './components/Footer.jsx';
 import {
@@ -124,6 +125,7 @@ function PageFallback({ english }) {
 function AppContent() {
   const { session, selectedProductId, setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
+  const staffLoginVariant = useStaffLoginVariant();
   const english = preferences.language === 'en';
   const [route, setRoute] = useState(() =>
     parseStorefrontLocation(window.location.pathname, window.location.search, window.history.state),
@@ -396,6 +398,7 @@ function AppContent() {
   const privateContentHidden = privatePage && session.status !== 'ready';
   const customerIdentity = session.user?.id == null ? 'verified-customer' : String(session.user.id);
   const activeNavId = getActiveNavId(shownPage);
+  const hideCustomerChrome = shownPage === 'staff-login' && staffLoginVariant === 'a';
 
   useEffect(() => {
     if (shownPage === 'staff-login') return;
@@ -416,18 +419,20 @@ function AppContent() {
         {isPending ? (
           <div className="top-progress" aria-hidden="true" />
         ) : null}
-        <Navbar
-          activePage={activeNavId}
-          onNavigate={handleNavigate}
-          cartCount={isLoggedIn ? cartCount : 0}
-          isLoggedIn={isLoggedIn}
-          authLanguage={preferences.language}
-          onLogout={handleLogout}
-          isLoggingOut={isLoggingOut}
-          mobileMenuOpen={mobileNavOpen}
-          onMobileMenuOpen={() => setMobileNavOpen(true)}
-          onMobileMenuClose={() => setMobileNavOpen(false)}
-        />
+        {!hideCustomerChrome ? (
+          <Navbar
+            activePage={activeNavId}
+            onNavigate={handleNavigate}
+            cartCount={isLoggedIn ? cartCount : 0}
+            isLoggedIn={isLoggedIn}
+            authLanguage={preferences.language}
+            onLogout={handleLogout}
+            isLoggingOut={isLoggingOut}
+            mobileMenuOpen={mobileNavOpen}
+            onMobileMenuOpen={() => setMobileNavOpen(true)}
+            onMobileMenuClose={() => setMobileNavOpen(false)}
+          />
+        ) : null}
         <main
           id="main-content"
           className={styles.content}
@@ -503,11 +508,11 @@ function AppContent() {
           ) : null}
           {logoutError ? <p role="alert">{english ? 'Could not sign out. Please try again.' : 'تعذّر تسجيل الخروج، حاول مرة أخرى.'}</p> : null}
         </main>
-        <Footer onNavigate={handleNavigate} />
+        {!hideCustomerChrome ? <Footer onNavigate={handleNavigate} /> : null}
       </div>
       {isLoggedIn ? (
         <Suspense fallback={null}>
-          <StoreFeedbackPrompt hidden={STORE_PROMPT_HIDDEN_PAGES.has(shownPage) || mobileNavOpen || chatbotOpen} />
+          <StoreFeedbackPrompt hidden={hideCustomerChrome || STORE_PROMPT_HIDDEN_PAGES.has(shownPage) || mobileNavOpen || chatbotOpen} />
         </Suspense>
       ) : null}
       <ChatbotFab
@@ -515,6 +520,7 @@ function AppContent() {
         open={chatbotOpen}
         onToggle={handleToggleChatbot}
         hidden={
+          hideCustomerChrome ||
           mobileNavOpen ||
           activePage === 'checkout' ||
           activePage === 'confirmation'
