@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Bell, BellOff, Check, CheckCheck, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet, X } from 'lucide-react';
+import { ArrowUpRight, Bell, BellOff, Check, CheckCheck, ChevronDown, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet, X } from 'lucide-react';
 import s from './StaffPrototype.module.css';
 
 function categories(t) {
@@ -106,7 +106,7 @@ function Entry({ inbox, item, close }) {
       <button className={s.message} type="button" disabled={!canOpen} onClick={() => open(item, close)}>
         <strong dir="auto">{item.title || category}</strong>
         <span dir="auto">{item.description}</span>
-        <time dateTime={item.timestamp}>{close ? date.format(stamp) + ' · ' : ''}{time.format(stamp)}</time>
+        <time dateTime={item.timestamp}>{close || inbox.variant === 'c' ? date.format(stamp) + ' · ' : ''}{time.format(stamp)}</time>
         {!item.read ? <span className="visually-hidden">{t('غير مقروء', 'Unread')}</span> : null}
         {item.link ? <ArrowUpRight size={16} aria-hidden="true" /> : null}
       </button>
@@ -201,8 +201,38 @@ function Inbox({ inbox }) {
   );
 }
 
+function Topics({ inbox }) {
+  const { t, rows, typeOf, types, formatNumber, title, unread, setUnread, feed } = inbox;
+  return (
+    <section className={s.topics}>
+      <div className={s.topicActions}>
+        <h1>{title}</h1>
+        <label>
+          <input type="checkbox" checked={unread} onChange={event => setUnread(event.target.checked)} />
+          {t('غير المقروءة فقط', 'Unread only')} ({formatNumber(feed.unreadCount)})
+        </label>
+        <ReadAll inbox={inbox} />
+      </div>
+      <div>
+        <Results inbox={inbox}>
+          {groupBy(rows, typeOf).map(([type, items]) => {
+            const [Glyph, name] = types[type];
+            return (
+              <details key={type} open className={s.topic}>
+                <summary><Glyph size={22} />{name}<b>{formatNumber(items.length)}</b><ChevronDown size={20} /></summary>
+                <ul>{items.map(item => <Entry key={item.id} inbox={inbox} item={item} />)}</ul>
+              </details>
+            );
+          })}
+        </Results>
+      </div>
+    </section>
+  );
+}
+
 export function NotificationPage({ ui }) {
   const inbox = useInbox(ui);
   if (ui.variant === 'b') return <Inbox inbox={inbox} />;
+  if (ui.variant === 'c') return <Topics inbox={inbox} />;
   return <Timeline inbox={inbox} />;
 }

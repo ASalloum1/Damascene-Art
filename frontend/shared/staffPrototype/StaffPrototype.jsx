@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Box, ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
+import { ChartNoAxesCombined, LayoutGrid, MessagesSquare, ShoppingBag } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials, profileMemberSince } from '../staffProfile.mjs';
 import { previewUrl, variants } from './routes.mjs';
@@ -8,7 +9,11 @@ import s from './StaffPrototype.module.css';
 
 function Switcher({ variant, t }) {
   const index = variants.indexOf(variant);
-  const names = { a: t('التسلسل الزمني', 'Timeline'), b: t('صندوق الوارد', 'Inbox') };
+  const names = {
+    a: t('التسلسل الزمني', 'Timeline'),
+    b: t('صندوق الوارد', 'Inbox'),
+    c: t('حسب النوع', 'Topics'),
+  };
   const url = (offset) => previewUrl(window.location.href, variants[(index + offset + variants.length) % variants.length]);
 
   useEffect(() => {
@@ -68,6 +73,39 @@ function Directory({ ui }) {
   );
 }
 
+function Sections({ ui }) {
+  const { t, items, active } = ui;
+  const groups = [
+    [LayoutGrid, t('الإدارة', 'Manage')],
+    [ShoppingBag, t('المبيعات', 'Sales')],
+    [ChartNoAxesCombined, t('المالية', 'Finance')],
+    [MessagesSquare, t('التواصل', 'Outreach')],
+  ];
+  function groupOf({ id }) {
+    if (['orders', 'online-orders', 'special-requests', 'order-fulfillment-tasks', 'pos', 'coupons'].includes(id)) return 1;
+    if (['daily-log', 'reports', 'expenses-vendors', 'treasury-management'].includes(id)) return 2;
+    if (['messages', 'reviews', 'marketing-scene'].includes(id)) return 3;
+    return 0;
+  }
+  const [selected, setSelected] = useState(() => groupOf({ id: active }));
+  return (
+    <div className={s.sections}>
+      <div>
+        {groups.map(([Glyph, name], index) => (
+          <button type="button" key={index} aria-pressed={selected === index}
+            onMouseEnter={() => setSelected(index)} onClick={() => setSelected(index)}>
+            <Glyph size={22} />{name}
+          </button>
+        ))}
+      </div>
+      <div>
+        <h2>{groups[selected][1]}</h2>
+        <Destinations ui={ui} items={items.filter(item => groupOf(item) === selected)} />
+      </div>
+    </div>
+  );
+}
+
 function Navigation({ ui, List = Destinations }) {
   const { t } = ui;
   const drawer = useRef(null);
@@ -116,7 +154,7 @@ function Account({ ui }) {
     <>
       <button type="button" className={s.account} popoverTarget="staff-account" aria-label={t('قائمة الحساب', 'Account menu')}>
         <b>{profileInitials({ first_name: name, last_name: name.trim().split(/\s+/)[1] })}</b>
-        <span>{name}<small>{role}</small></span><ChevronDown size={16} />
+        <span>{name}<small>{ui.variant === 'c' ? identity.store || role : role}</small></span><ChevronDown size={16} />
       </button>
       <div id="staff-account" ref={panel} popover="auto" className={s.accountPanel}>
         <strong>{name}</strong><small>{role}</small>
@@ -163,6 +201,14 @@ function Alerts({ ui }) {
   const count = feed.unreadCount;
   const panel = useRef(null);
   const label = t('الإشعارات', 'Notifications');
+  if (ui.variant === 'c') {
+    return (
+      <button type="button" className={s.direct} data-direct="" aria-label={label + ' (' + formatNumber(count) + ')'}
+        onClick={() => { void feed.refresh(); ui.navigate('notifications'); }}>
+        <Bell size={20} /><span>{label}</span>{count > 0 ? <b dir="ltr">{formatNumber(count)}</b> : null}
+      </button>
+    );
+  }
   return (
     <>
       <button type="button" className={s.bell} popoverTarget="staff-alerts"
@@ -218,7 +264,23 @@ function InboxHeader({ ui }) {
   );
 }
 
-const headers = { a: TimelineHeader, b: InboxHeader };
+function TopicsHeader({ ui }) {
+  return (
+    <header className={s.header}>
+      <Navigation ui={ui} List={Sections} />
+      <Account ui={ui} />
+      <div className={s.title}>
+        <strong>{ui.title}</strong>
+        <small>{ui.identity.store || ui.role}</small>
+      </div>
+      <div className={s.controls}>
+        <Alerts ui={ui} /><Preferences t={ui.t} />
+      </div>
+    </header>
+  );
+}
+
+const headers = { a: TimelineHeader, b: InboxHeader, c: TopicsHeader };
 
 export default function StaffPrototype({ children, contentClass, navigationKey, showToast, ...props }) {
   const { preferences } = useAuthPreferences();
