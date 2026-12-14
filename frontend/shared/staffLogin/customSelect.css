@@ -88,15 +88,23 @@
     background-color: var(--cs-trigger-hover-bg);
   }
 
+  /* A thin chevron like the native control's, instead of base-select's default solid triangle.
+     Physical sides on purpose: it draws a down arrow, which must not flip in RTL. */
   select.staff-custom-select::picker-icon {
-    color: var(--cs-icon-color);
-    font-size: 0.72em;
+    content: "";
+    inline-size: 0.42em;
+    block-size: 0.42em;
     margin-inline-start: var(--space-1);
-    transition: rotate var(--transition-fast);
+    border-right: 1.5px solid var(--cs-icon-color);
+    border-bottom: 1.5px solid var(--cs-icon-color);
+    translate: 0 -0.12em;
+    rotate: 45deg;
+    transition: rotate var(--transition-fast), translate var(--transition-fast);
   }
 
   select.staff-custom-select:open::picker-icon {
-    rotate: 180deg;
+    translate: 0 0.12em;
+    rotate: 225deg;
   }
 
   select.staff-custom-select::picker(select) {
