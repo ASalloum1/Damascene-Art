@@ -1,0 +1,153 @@
+/* Standard picker from the approved staff login (399e3160). Keep the closed
+   field's layout and validation styles with its component. Staff portals
+   inherit data-auth-theme from body, outside the data-staff-theme shell. */
+:root,
+:is([data-auth-theme="light"], [data-staff-theme="light"]) {
+  --select-scheme: light;
+  --select-surface: var(--select-light-surface);
+  --select-border: var(--select-light-border);
+  --select-text: var(--select-light-text);
+  --select-accent: var(--select-light-accent);
+}
+
+:is([data-auth-theme="dark"], [data-staff-theme="dark"]) {
+  --select-scheme: dark;
+  --select-surface: var(--select-dark-surface);
+  --select-border: var(--select-dark-border);
+  --select-text: var(--select-dark-text);
+  --select-accent: var(--select-dark-accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  :is([data-auth-theme="system"], [data-staff-theme="system"]) {
+    --select-scheme: dark;
+    --select-surface: var(--select-dark-surface);
+    --select-border: var(--select-dark-border);
+    --select-text: var(--select-dark-text);
+    --select-accent: var(--select-dark-accent);
+  }
+}
+
+select {
+  color-scheme: var(--select-scheme);
+  touch-action: manipulation;
+}
+
+select option,
+select optgroup {
+  background-color: var(--select-surface);
+  color: var(--select-text);
+}
+
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    line-height: normal;
+    text-overflow: ellipsis;
+  }
+
+  select:open:where(:not([aria-invalid="true"])) {
+    border-color: var(--color-gold);
+  }
+
+  /* Physical borders draw a down arrow in both RTL and LTR. */
+  select::picker-icon {
+    content: "";
+    flex: none;
+    color: inherit;
+    inline-size: 0.42em;
+    block-size: 0.42em;
+    margin-inline-start: var(--space-1);
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    opacity: 0.75;
+    translate: 0 -0.12em;
+    rotate: 45deg;
+    transition: rotate var(--transition-fast), translate var(--transition-fast);
+  }
+
+  select:open::picker-icon {
+    translate: 0 0.12em;
+    rotate: 225deg;
+  }
+
+  select::picker(select) {
+    box-sizing: border-box;
+    margin-block-start: var(--space-1);
+    padding: var(--space-1);
+    min-inline-size: max(anchor-size(width), 144px);
+    max-inline-size: calc(100vi - 2 * var(--space-2));
+    border: 1px solid var(--select-border);
+    border-radius: var(--radius-md);
+    background-color: var(--select-surface);
+    color: var(--select-text);
+    box-shadow: var(--select-shadow);
+    font-family: var(--font-arabic);
+  }
+
+  select option {
+    display: flex;
+    /* A location name can have dir="auto". Keep the check on the menu's
+       trailing side even when the name uses the other writing direction. */
+    direction: inherit;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-block-size: 36px;
+    padding-block: var(--space-2);
+    padding-inline: var(--space-3);
+    border-radius: calc(var(--radius-md) - 2px);
+    background-color: transparent;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.4;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  select option:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  select option:enabled:hover,
+  select option:focus-visible {
+    background-color: var(--color-gold-alpha-12);
+  }
+
+  select option:focus-visible {
+    outline: 2px solid var(--select-accent);
+    outline-offset: -2px;
+  }
+
+  select option:checked {
+    background-color: var(--color-gold-alpha-15);
+    font-weight: var(--font-weight-bold);
+  }
+
+  select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--select-accent);
+    font-size: 0.9em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    select::picker-icon {
+      transition: none;
+    }
+  }
+}

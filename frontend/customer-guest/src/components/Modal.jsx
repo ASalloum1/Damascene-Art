@@ -83,6 +83,8 @@ export default function Modal({
   useEffect(() => {
     if (!modalActive) return;
     const handleKeyDown = (e) => {
+      // Escape belongs to the open select before it belongs to the dialog.
+      if (e.target instanceof HTMLOptionElement) return;
       if (e.key === 'Escape') onClose?.();
       if (e.key === 'Tab') trapFocus(e);
     };
