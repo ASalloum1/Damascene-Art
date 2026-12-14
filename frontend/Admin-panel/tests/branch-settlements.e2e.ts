@@ -37,7 +37,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(main.getByText('لا توجد دفعات')).toHaveCount(0);
   failures.settlementLoad = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
+  await expect(main.getByRole('region', 'أرصدة الفروع').getByRole('heading', 'Damascene Art Downtown')).toBeVisible();
 
   const settlement = main.getByRole('article').filter({ hasText: 'BS-0001' });
   await expect(settlement).toContainText('فرق قيد التحقق');
