@@ -7,6 +7,8 @@ import { productCode } from './productCode.mjs';
 import { TransferBalances, transferQty } from './StockTransferParts.jsx';
 import StaffCatalogPicker, { PickerFooter } from './StaffCatalogPicker.jsx';
 import useProductPicker from './useProductPicker.js';
+import TransferTriggerVariant from './TransferTriggerVariants.jsx';
+import usePickerVariant from './usePickerVariant.js';
 import t from './stockTransfers.module.css';
 
 function ProductSummary({ product, imageFor }) {
@@ -15,11 +17,11 @@ function ProductSummary({ product, imageFor }) {
   return (
     <>
       {src && failedSrc !== src
-        ? <img src={src} alt="" loading="lazy" onError={() => setFailedSrc(src)} />
+        ? <img src={src} alt="" width={46} height={46} loading="lazy" onError={() => setFailedSrc(src)} />
         : <Package size={24} aria-hidden="true" />}
       <span>
         <strong><bdi>{product.name}</bdi></strong>
-        <small><bdi dir="ltr">{productCode(product.id)}</bdi></small>
+        <small><bdi dir="ltr" translate="no">{productCode(product.id)}</bdi></small>
       </span>
     </>
   );
@@ -30,6 +32,8 @@ export default function TransferCreateDialog({
   source, sources, destinations, available, balances, formId, onSubmit, busy, error,
 }) {
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
+  const variant = usePickerVariant('triggerVariant');
+  const summary = selectedProduct && <ProductSummary product={selectedProduct} imageFor={imageFor} />;
   const tx = (ar, en) => (english ? en : ar);
   const senderOptions = sources ?? (source ? [source] : []);
   const siteOption = (site) => <option dir="auto" key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>;
@@ -66,15 +70,17 @@ export default function TransferCreateDialog({
           <form id={formId} className={t.createForm} onSubmit={onSubmit}>
             {error}
             <div className={t.productPicker}>
-              <button ref={trigger} className={t.selectedProduct} type="button" disabled={busy} onClick={openPicker}>
-                {selectedProduct ? (
-                  <>
-                    <ProductSummary product={selectedProduct} imageFor={imageFor} />
-                    {english ? 'Change product' : 'تغيير المنتج'}
-                  </>
-                ) : (english ? 'Choose product' : 'اختر المنتج')}
-                <Search size={18} aria-hidden="true" />
-              </button>
+              {variant === 'a' ? (
+                <button ref={trigger} className={t.selectedProduct} type="button" disabled={busy} onClick={openPicker}>
+                  {summary}
+                  {selectedProduct ? tx('تغيير المنتج', 'Change product') : tx('اختر المنتج', 'Choose product')}
+                  <Search size={18} aria-hidden="true" />
+                </button>
+              ) : (
+                <TransferTriggerVariant variant={variant} english={english} ref={trigger} disabled={busy} onClick={openPicker}>
+                  {summary}
+                </TransferTriggerVariant>
+              )}
             </div>
             <div className={t.transferFields}>
               <label>
