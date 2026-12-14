@@ -1,10 +1,5 @@
-/**
- * Production Design B (Split Workbench) Styles for Issue #105 / Decision #87.
- * Preserves approved navy header + gold 3px top bar + hover-lift icon + 55px->155px gold bar,
- * two-column Split Workbench, 3-section Treasury breakdowns, centered focus-trapped popups,
- * collapsed chronological cash movements, AR/EN RTL/LTR logical properties,
- * Light/Dark theme tokens, and 390x844 mobile responsiveness.
- */
+/* Design B from ManagerHomePrototype.module.css (fd5a5ef1), scoped to the
+   workbench inside either staff shell. Admin treasury additions use a4e996fd. */
 
 .workbench {
   --wb-bg: #FFF8F0;
@@ -244,7 +239,7 @@
 .pageSubtitle {
   margin: 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.80);
 }
 
 .headerActions {
@@ -547,6 +542,7 @@
 .taskCopy {
   min-width: 0;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .taskTopLine {
@@ -812,11 +808,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+.selectWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
 .selectInput {
   width: 100%;
   height: 40px;
+  line-height: 38px;
   padding-block: 0;
-  padding-inline: 12px;
+  padding-inline-start: 12px;
+  padding-inline-end: 36px;
   border-radius: 10px;
   border: 1px solid var(--wb-border-strong);
   background: var(--wb-surface);
@@ -824,6 +829,33 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.selectInput:hover {
+  background: var(--wb-surface-subtle);
+}
+
+.selectChevron {
+  position: absolute;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  inset-inline-end: 12px;
+  color: var(--wb-ink-muted);
+  pointer-events: none;
+}
+
+/* Keep the shared staff list (#294) where supported, with one closed-field arrow. */
+@supports (appearance: base-select) {
+  .selectInput::picker-icon {
+    display: none;
+  }
+}
+
+@supports not (appearance: base-select) {
+  .selectInput {
+    appearance: none;
+  }
 }
 
 .varianceNotice {
@@ -870,10 +902,16 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: modalIn 160ms ease-out;
 }
 
 .modalCompact {
   width: min(560px, calc(100vw - 24px));
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .modalHead {
@@ -912,6 +950,7 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: background-color 140ms ease;
 }
 
 .modalClose:hover {
@@ -1309,7 +1348,7 @@
 @media (max-width: 768px) {
   .workbench {
     padding: 12px 10px 44px;
-    gap: 14px;
+    gap: 16px;
   }
 
   .pageHeader {
@@ -1323,20 +1362,21 @@
   }
 
   .pageTitle {
-    font-size: 19px;
+    font-size: 20px;
   }
 
   .panelHead {
     padding: 14px;
   }
-
-  .modalHead,
-  .modalBody {
-    padding: 14px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .modal {
+    animation: none;
+  }
+
+  .modalClose,
+  .selectInput,
   .pageHeader,
   .headerGlyph,
   .pageTitle::after {
