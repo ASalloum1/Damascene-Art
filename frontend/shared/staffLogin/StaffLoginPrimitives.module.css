@@ -1,4 +1,4 @@
-/* Shared accessible form & state primitives for /staff/login variants (#276). */
+/* Accessible form & state primitives for /staff/login variant A (#276). */
 
 .form {
   display: grid;
@@ -124,7 +124,7 @@
 
 .remember {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   min-height: 44px;
@@ -135,21 +135,9 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.rememberPlain {
-  align-items: center;
-}
-
-.rememberPlain .rememberControl {
-  align-items: center;
-}
-
-.rememberPlain input {
-  margin-block-start: 0;
-}
-
 .rememberControl {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
   min-width: 0;
 }
@@ -161,25 +149,6 @@
   accent-color: var(--sl-brand-gold);
   cursor: pointer;
   flex: none;
-}
-
-.rememberHint {
-  display: block;
-  margin-block-start: 2px;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  color: var(--sl-text-muted);
-}
-
-.rememberBadge {
-  flex: none;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-full);
-  background-color: var(--color-gold-alpha-15);
-  color: var(--sl-link);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
 }
 
 .submitBtn {
@@ -274,7 +243,7 @@
   text-underline-offset: 3px;
 }
 
-/* Inline preference controls (customizable <select> styled via customSelect.css) */
+/* Inline preference controls on the navy brand panel (customizable <select> styled via customSelect.css) */
 .compactPrefs {
   display: flex;
   flex-wrap: wrap;
@@ -291,59 +260,8 @@
 .selectLeadingIcon {
   position: absolute;
   inset-inline-start: 10px;
-  color: var(--sl-text-muted);
-  pointer-events: none;
-}
-
-.selectLeadingIconOnNavy {
   color: var(--sl-brand-gold-light);
-}
-
-/* Segmented preference controls (Variant B architectural rail) */
-.segmentedGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.segmentedControl {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  border: 1px solid var(--sl-border);
-  border-radius: var(--radius-md);
-  background-color: var(--sl-subtle-bg);
-}
-
-.segmentedBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-height: 34px;
-  min-width: 36px;
-  padding-inline: var(--space-2);
-  border: 0;
-  border-radius: calc(var(--radius-md) - 2px);
-  background: transparent;
-  color: var(--sl-text-muted);
-  font: inherit;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.segmentedBtn:hover {
-  color: var(--sl-text);
-}
-
-.segmentedBtnActive {
-  background-color: var(--sl-card-bg);
-  color: var(--sl-text);
-  box-shadow: 0 1px 2px var(--color-black-alpha-15);
+  pointer-events: none;
 }
 
 /* State views (checking, unavailable, destination unavailable) */
@@ -415,16 +333,4 @@
   background-color: var(--sl-btn-bg-hover);
   color: var(--sl-btn-text-hover);
   text-decoration: none;
-}
-
-.inlineLink {
-  color: var(--sl-link);
-  font-weight: var(--font-weight-bold);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-.inlineLink:hover {
-  color: var(--sl-link-hover);
 }

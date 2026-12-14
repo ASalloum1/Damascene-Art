@@ -29,21 +29,19 @@ export function StaffNotice({ tone = 'error', children }) {
   );
 }
 
-/** Compact language and theme selects; use `onNavy` when placed inside the dark navy bar or panel. */
-export function CompactPreferenceSelects({ onNavy = false }) {
+/** Compact language and theme selects rendered on the navy brand panel. */
+export function CompactPreferenceSelects() {
   const { preferences, setPreference } = useAuthPreferences();
   const lang = preferences.language === 'en' ? 'en' : 'ar';
   const copy = STAFF_LOGIN_COPY[lang];
   const ThemeIcon = preferences.theme === 'dark' ? Moon : preferences.theme === 'light' ? Sun : Monitor;
-  const selectClass = `staff-custom-select${onNavy ? ' staff-custom-select--navy' : ''}`;
-  const iconClass = `${styles.selectLeadingIcon}${onNavy ? ` ${styles.selectLeadingIconOnNavy}` : ''}`;
 
   return (
     <div className={styles.compactPrefs}>
       <span className={styles.selectField}>
-        <Globe size={14} aria-hidden="true" className={iconClass} />
+        <Globe size={14} aria-hidden="true" className={styles.selectLeadingIcon} />
         <select
-          className={selectClass}
+          className="staff-custom-select staff-custom-select--navy"
           aria-label={copy.languageLabel}
           value={preferences.language}
           onChange={(event) => setPreference('language', event.target.value)}
@@ -53,9 +51,9 @@ export function CompactPreferenceSelects({ onNavy = false }) {
         </select>
       </span>
       <span className={styles.selectField}>
-        <ThemeIcon size={14} aria-hidden="true" className={iconClass} />
+        <ThemeIcon size={14} aria-hidden="true" className={styles.selectLeadingIcon} />
         <select
-          className={selectClass}
+          className="staff-custom-select staff-custom-select--navy"
           aria-label={copy.appearanceLabel}
           value={preferences.theme}
           onChange={(event) => setPreference('theme', event.target.value)}
@@ -69,62 +67,7 @@ export function CompactPreferenceSelects({ onNavy = false }) {
   );
 }
 
-/** Segmented language and theme controls for open architectural surfaces (Variant B). */
-export function SegmentedPreferenceControls() {
-  const { preferences, setPreference } = useAuthPreferences();
-  const lang = preferences.language === 'en' ? 'en' : 'ar';
-  const copy = STAFF_LOGIN_COPY[lang];
-
-  const themeItems = [
-    { value: 'system', label: copy.themeOptions.system, Icon: Monitor },
-    { value: 'light', label: copy.themeOptions.light, Icon: Sun },
-    { value: 'dark', label: copy.themeOptions.dark, Icon: Moon },
-  ];
-
-  return (
-    <div className={styles.segmentedGroup}>
-      <div className={styles.segmentedControl} role="group" aria-label={copy.languageLabel}>
-        <button
-          type="button"
-          className={`${styles.segmentedBtn} ${lang === 'ar' ? styles.segmentedBtnActive : ''}`}
-          aria-pressed={lang === 'ar'}
-          onClick={() => setPreference('language', 'ar')}
-        >
-          عربي
-        </button>
-        <button
-          type="button"
-          className={`${styles.segmentedBtn} ${lang === 'en' ? styles.segmentedBtnActive : ''}`}
-          aria-pressed={lang === 'en'}
-          onClick={() => setPreference('language', 'en')}
-        >
-          EN
-        </button>
-      </div>
-      <div className={styles.segmentedControl} role="group" aria-label={copy.appearanceLabel}>
-        {themeItems.map((item) => {
-          const active = preferences.theme === item.value;
-          const Glyph = item.Icon;
-          return (
-            <button
-              key={item.value}
-              type="button"
-              className={`${styles.segmentedBtn} ${active ? styles.segmentedBtnActive : ''}`}
-              aria-pressed={active}
-              aria-label={item.label}
-              title={item.label}
-              onClick={() => setPreference('theme', item.value)}
-            >
-              <Glyph size={15} aria-hidden="true" />
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/** Shared non-form session states (checking, unavailable, destination unavailable). */
+/** Non-form session states (checking, unavailable, destination unavailable). */
 export function StaffStatePanel({ login, lang }) {
   const copy = STAFF_LOGIN_COPY[lang].states;
 
@@ -182,11 +125,8 @@ export function StaffStatePanel({ login, lang }) {
   );
 }
 
-/**
- * Core accessible staff sign-in form fields.
- * Remember-me display mode is explicit (`rememberStyle`: 'hint' | 'badge').
- */
-export function StaffCredentialsForm({ login, lang, rememberStyle = 'hint' }) {
+/** Accessible staff sign-in form fields. */
+export function StaffCredentialsForm({ login, lang }) {
   const copy = STAFF_LOGIN_COPY[lang];
   const emailId = useId();
   const emailErrorId = useId();
@@ -294,23 +234,15 @@ export function StaffCredentialsForm({ login, lang, rememberStyle = 'hint' }) {
         </div>
       </div>
 
-      <label className={`${styles.remember} ${rememberStyle === 'plain' ? styles.rememberPlain : ''}`}>
+      <label className={styles.remember}>
         <span className={styles.rememberControl}>
           <input
             type="checkbox"
             checked={login.remember}
             onChange={(event) => login.setRemember(event.target.checked)}
           />
-          <span>
-            {copy.rememberLabel}
-            {rememberStyle === 'hint' ? (
-              <span className={styles.rememberHint}>{copy.rememberHint}</span>
-            ) : null}
-          </span>
+          <span>{copy.rememberLabel}</span>
         </span>
-        {rememberStyle === 'badge' ? (
-          <span className={styles.rememberBadge}>{copy.rememberBadge}</span>
-        ) : null}
       </label>
 
       <button type="submit" className={styles.submitBtn} disabled={login.submitting}>

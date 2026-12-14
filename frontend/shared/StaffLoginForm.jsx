@@ -4,11 +4,8 @@ import { staffIdentityKey } from './staffAuth.mjs';
 import { staffHome } from './staffNavigation.mjs';
 import { AuthPreferenceControls } from './AuthPreferences.jsx';
 import { useAuthPreferences } from './authPreferencesContext.js';
-import { useStaffLoginPrefs, useStaffLoginVariant } from './staffLogin/staffLoginPrototype.mjs';
-import { StaffLoginPrototypeSwitcher } from './staffLogin/StaffLoginPrototypeSwitcher.jsx';
+import { useStaffLoginVariant } from './staffLogin/staffLoginPrototype.mjs';
 import StaffLoginVariantA from './staffLogin/StaffLoginVariantA.jsx';
-import StaffLoginVariantB from './staffLogin/StaffLoginVariantB.jsx';
-import StaffLoginVariantC from './staffLogin/StaffLoginVariantC.jsx';
 import './staffLogin.css';
 
 function BaselineStaffLoginForm({ standaloneRole }) {
@@ -155,20 +152,6 @@ function BaselineStaffLoginForm({ standaloneRole }) {
 
 export default function StaffLoginForm(props) {
   const variant = useStaffLoginVariant();
-  const prefsPlacement = useStaffLoginPrefs();
 
-  return (
-    <>
-      {variant === 'a' ? (
-        <StaffLoginVariantA {...props} prefsPlacement={prefsPlacement} />
-      ) : variant === 'b' ? (
-        <StaffLoginVariantB {...props} />
-      ) : variant === 'c' ? (
-        <StaffLoginVariantC {...props} />
-      ) : (
-        <BaselineStaffLoginForm {...props} />
-      )}
-      <StaffLoginPrototypeSwitcher currentVariant={variant} currentPrefs={prefsPlacement} />
-    </>
-  );
+  return variant === 'a' ? <StaffLoginVariantA {...props} /> : <BaselineStaffLoginForm {...props} />;
 }

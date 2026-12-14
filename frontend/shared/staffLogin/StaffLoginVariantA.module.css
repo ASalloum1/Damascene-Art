@@ -1,47 +1,11 @@
 /* Variant A (#276): Split brand panel adapted from approved Customer Login B (#250).
-   Supports 3 preference-control placements via ?variant=a&prefs=1|2|3:
-   1 = top row inside the navy brand panel;
-   2 = slim page-level top bar beside the back-to-store link;
-   3 = compact footer row under the form beside customer/store links. */
+   Back-to-store link and language/theme controls live in the top row of the navy brand panel. */
 
 .surface {
   min-height: 100svh;
   display: grid;
   align-items: center;
   padding: var(--space-10) var(--space-6) var(--space-16);
-}
-
-.surfaceTopBar {
-  min-height: 100svh;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  align-items: stretch;
-  padding: 0;
-}
-
-.slimTopBar {
-  width: 100%;
-  background-color: var(--sl-page-bg);
-  border-block-end: 1px solid var(--sl-border-subtle);
-}
-
-.slimTopBarInner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  max-width: 1080px;
-  min-height: 54px;
-  margin-inline: auto;
-  padding-block: var(--space-2);
-  padding-inline: var(--space-6);
-}
-
-.cardStage {
-  display: grid;
-  align-items: center;
-  padding: var(--space-8) var(--space-6) var(--space-16);
 }
 
 .frame {
@@ -62,17 +26,12 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: var(--space-8);
-  padding: var(--space-12) var(--space-10);
+  padding: var(--space-6) var(--space-10) var(--space-12);
   background-color: var(--sl-brand-navy);
   color: var(--sl-brand-ivory);
   overflow: hidden;
-}
-
-.panelWithUtility {
-  justify-content: space-between;
-  padding-block-start: var(--space-6);
 }
 
 .panelUtility {
@@ -86,11 +45,11 @@
 /* On wide screens the brand text sits in the middle of the panel, level with the form;
    the utility row stays pinned to the top. Narrow screens keep the stacked band. */
 @media (min-width: 901px) {
-  .panelWithUtility {
+  .panel {
     justify-content: center;
   }
 
-  .panelWithUtility .panelUtility {
+  .panelUtility {
     position: absolute;
     inset-block-start: var(--space-6);
     inset-inline: var(--space-10);
@@ -203,33 +162,7 @@
   color: var(--sl-link-hover);
 }
 
-/* Placement A3: quiet footer row under the form holding links and preferences */
-.formFooterBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-block-start: var(--space-1);
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--sl-border-subtle);
-}
-
-.footerLinks {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--sl-text-muted);
-}
-
-.footerDot {
-  color: var(--sl-border);
-  user-select: none;
-}
-
-/* Quiet back-to-store link */
+/* Quiet back-to-store link on the navy brand panel */
 .storeLink {
   display: inline-flex;
   align-items: center;
@@ -237,42 +170,25 @@
   min-height: 36px;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  color: var(--sl-brand-ivory-soft);
   text-decoration: none;
   white-space: nowrap;
   transition: color var(--transition-fast);
 }
 
-.storeLinkOnSurface {
-  composes: storeLink;
-  color: var(--sl-text-muted);
-}
-
-.storeLinkOnSurface:hover {
-  color: var(--sl-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.storeLinkOnNavy {
-  composes: storeLink;
-  color: var(--sl-brand-ivory-soft);
-}
-
-.storeLinkOnNavy:hover {
+.storeLink:hover {
   color: var(--sl-brand-gold-light);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 /* Dark theme: keep a subtle gold hairline around the frame so navy separates cleanly from the ground. */
-.surface[data-auth-theme='dark'] .frame,
-.surfaceTopBar[data-auth-theme='dark'] .frame {
+.surface[data-auth-theme='dark'] .frame {
   box-shadow: 0 0 0 1px var(--color-gold-alpha-25), var(--sl-shadow);
 }
 
 @media (prefers-color-scheme: dark) {
-  .surface[data-auth-theme='system'] .frame,
-  .surfaceTopBar[data-auth-theme='system'] .frame {
+  .surface[data-auth-theme='system'] .frame {
     box-shadow: 0 0 0 1px var(--color-gold-alpha-25), var(--sl-shadow);
   }
 }
@@ -281,15 +197,6 @@
   .surface {
     align-items: start;
     padding: var(--space-5) var(--space-4) var(--space-16);
-  }
-
-  .cardStage {
-    align-items: start;
-    padding: var(--space-4) var(--space-4) var(--space-16);
-  }
-
-  .slimTopBarInner {
-    padding-inline: var(--space-4);
   }
 
   .frame {
@@ -332,14 +239,6 @@
 @media (max-width: 520px) {
   .surface {
     padding: var(--space-4) var(--space-3) var(--space-16);
-  }
-
-  .cardStage {
-    padding: var(--space-3) var(--space-3) var(--space-16);
-  }
-
-  .slimTopBarInner {
-    padding-inline: var(--space-3);
   }
 
   .panel {
