@@ -17,7 +17,7 @@ function Switcher({ variant, t, changeQuery, active }) {
     k: t('التصميم الحالي', 'Current design'),
   };
   const choice = offset => variants[(index + offset + variants.length) % variants.length];
-  // The baseline has no «كل الإشعارات» page, so K opens the dashboard home from there.
+  // The baseline has no notifications page, so K opens the dashboard home from there.
   const url = offset => previewUrl(
     choice(offset) === BASELINE && active === 'notifications' ? import.meta.env.BASE_URL : window.location.href,
     choice(offset),

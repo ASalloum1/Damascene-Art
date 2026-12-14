@@ -150,7 +150,7 @@ export function NotificationPreview({ ui, close }) {
         </Results>
       </div>
       <PageLink className={s.seeAll} page="notifications" navigate={id => { close(); ui.navigate(id); }}>
-        {t('كل الإشعارات', 'All notifications')}<ArrowUpRight size={17} />
+        {t('جميع الإشعارات', 'All notifications')}<ArrowUpRight size={17} />
       </PageLink>
     </>
   );

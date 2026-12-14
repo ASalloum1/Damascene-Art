@@ -12,7 +12,7 @@ const notifications = {
   id: 'notifications',
   slug: 'notifications',
   roles: ['admin', 'store-manager', 'online-manager'],
-  labels: { ar: 'كل الإشعارات', en: 'All notifications' },
+  labels: { ar: 'الإشعارات', en: 'Notifications' },
 };
 
 /** The prototype shell to draw (a, b or c), or null for the baseline layout. */
