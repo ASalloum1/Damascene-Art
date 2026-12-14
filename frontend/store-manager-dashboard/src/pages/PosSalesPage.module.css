@@ -205,6 +205,7 @@
 }
 
 .productPrice,
+.cartLineTotal,
 .invoiceSubtotal {
   color: var(--color-navy);
   font-variant-numeric: tabular-nums;
@@ -674,15 +675,25 @@
   .mobileQuick > button:disabled { opacity: .5; }
   .desktopCart { display: none; }
   .mobileCart { display: grid; gap: var(--space-2); }
-  .mobileCartLine { display: flex; justify-content: space-between; gap: var(--space-2); }
+  .mobileCartLine { display: flex; justify-content: space-between; gap: var(--space-2); overflow-wrap: anywhere; }
+  .mobileCartLine strong { white-space: nowrap; }
   .mobileCart summary { cursor: pointer; color: var(--color-navy); font-weight: var(--font-weight-semibold); }
   .productRow { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
 
 .cartLineInfo { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .cartLineInfo .productPhoto { flex: none; }
-.cartLineDetails { min-width: 0; }
+.cartLineDetails {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
 .cartLineDetails p {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -639,6 +639,7 @@ export default function PosSalesPage({ onNavigate }) {
           <ProductPhoto product={line.product} />
           <div className={styles.cartLineDetails}>
             <strong>{line.product.name}</strong>
+            <strong className={styles.cartLineTotal}>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
             <p>
               {line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : <>{displayNumber(line.quantity)} × {displayCurrency(line.product.price)}</>}
               {line.product.qr_code ? <small className={styles.qrCodeText} dir="ltr">{line.product.qr_code}</small> : null}
@@ -647,7 +648,6 @@ export default function PosSalesPage({ onNavigate }) {
         </div>
         <div className={styles.cartLineActions}>
           <QuantityControl line={line} english={english} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
-          <strong>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
           <button type="button" className={styles.removeButton} aria-label={english ? `Remove ${line.product.name} from invoice` : `حذف ${line.product.name} من الفاتورة`} onClick={() => removeProduct(line.product.id)}><Trash2 size={16} aria-hidden="true" /></button>
         </div>
       </li>
