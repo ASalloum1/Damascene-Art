@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Check, ClipboardList, Package, Pencil, Plus, QrCode, Send, Trash2, Truck, X } from 'lucide-react';
+import { AlertTriangle, Check, Package, Pencil, Plus, QrCode, Send, Trash2, Truck, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { storeDisplayName } from '../../../shared/storeDisplayName.mjs';
 import { countWords } from '../../../shared/countWords.mjs';
@@ -9,6 +9,7 @@ import Button from '../components/ui/Button.jsx';
 import DataTable from '../components/ui/DataTable.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import StatCard from '../components/ui/StatCard.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
@@ -28,12 +29,13 @@ const isInvalidQuantity = (value) => {
   return raw !== '' && (!Number.isInteger(Number(raw)) || Number(raw) < 1);
 };
 
-export default function InventoryPage({ onNavigate, onProductAction, initialProductId = null, navigationOptions = {}, onFilterChange }) {
+export default function InventoryPage({ onProductAction, initialProductId = null, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { user, storeName } = useAuth();
   const onlineManager = user?.role === 'online-manager';
   const { request } = useStoreManager();
+  const { showToast } = useToast();
   const productsResource = useStoreResource('products');
   const requestsResource = useStoreResource(onlineManager ? 'myProductRequests' : 'productRequests');
   const products = useMemo(() => productsResource.data?.products ?? [], [productsResource.data]);
@@ -43,7 +45,6 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
-  const [sent, setSent] = useState(null);
   const [detailsId, setDetailsId] = useState(null);
   // A notification link (`?product=`) opens that product's details once per navigation (#243).
   const linkedProduct = navigationOptions.productId ? `${navigationOptions.productId}:${navigationOptions.navNonce}` : null;
@@ -66,7 +67,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
         selectionBar: 'Restock selection bar', review: 'Review & Send Restock', clearSelection: 'Clear selection',
         dialog: 'Multi-Item Restock Request', current: 'Current stock', qty: 'Qty', qtyFor: 'Quantity for', placeholderQty: 'Optional (Manager decides)', remove: 'Remove',
         footerHint: 'Leave quantity blank to let Stores Manager decide (not treated as zero).', close: 'Close', submit: 'Send to Stores Manager',
-        invalid: 'Enter a whole number ≥ 1 or leave blank', openMine: 'Open My Requests',
+        invalid: 'Enter a whole number ≥ 1 or leave blank',
         submitError: 'The restock request could not be submitted. Check your connection and try again.',
       }
     : {
@@ -74,7 +75,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
         selectionBar: 'شريط طلب التعبئة', review: 'مراجعة وإرسال طلب التعبئة', clearSelection: 'إلغاء تحديد الكل',
         dialog: 'طلب تعبئة متعدد الأصناف', current: 'الرصيد الحالي', qty: 'الكمية', qtyFor: 'كمية', placeholderQty: 'اختياري (تقدير المدير)', remove: 'حذف',
         footerHint: 'اترك خانة الكمية فارغة لترك تقدير الكمية لمدير المتاجر (لا تُعامل كصفر).', close: 'إغلاق', submit: 'إرسال إلى مدير المتاجر',
-        invalid: 'أدخل عدداً صحيحاً أكبر من 0 أو اترك الخانة فارغة', openMine: 'فتح «طلباتي»',
+        invalid: 'أدخل عدداً صحيحاً أكبر من 0 أو اترك الخانة فارغة',
         submitError: 'تعذّر إرسال طلب التعبئة. تحقق من الاتصال ثم أعد المحاولة.',
       };
 
@@ -103,7 +104,6 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
   ];
 
   function toggleProduct(id) {
-    setSent(null);
     const next = new Set(selectedIds);
     if (next.has(id)) {
       next.delete(id);
@@ -132,7 +132,6 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
   // The details window's refill action: the restock window with this product in it.
   function refill(id) {
     setDetailsId(null);
-    setSent(null);
     setActionError('');
     setSelectedIds((current) => new Set(current).add(id));
     setModalOpen(true);
@@ -165,7 +164,14 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
       const result = onlineManager
         ? await request('submitRestockRequest', { items })
         : await request('submitProductRequest', { type: 'restock', items });
-      setSent({ number: result?.request?.number ?? '', count: items.length });
+      const number = <bdi dir="ltr" translate="no">{toLatinNum(result?.request?.number ?? '')}</bdi>;
+      const count = countWords('item', items.length, preferences.language);
+      showToast({
+        type: 'success',
+        message: english
+          ? <>Restock request {number} ({count}) sent to Stores Manager. Track it in My Requests.</>
+          : <>تم إرسال طلب التعبئة {number} ({count}) إلى مدير المتاجر. يمكنك متابعته في «طلباتي».</>,
+      });
       setModalOpen(false);
       setSelectedIds(new Set());
       setQuantities({});
@@ -192,17 +198,6 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
           },
         }}
       >
-        {sent ? (
-          <div className={styles.notice} role="status">
-            <span>
-              {english
-                ? `Restock request ${sent.number} (${countWords('item', sent.count, 'en')}) sent to Stores Manager. Track it in My Requests.`
-                : `تم إرسال طلب التعبئة ${sent.number} (${countWords('item', sent.count)}) إلى مدير المتاجر. يمكنك متابعته في «طلباتي».`}
-            </span>
-            <Button size="sm" variant="outline" icon={ClipboardList} onClick={() => onNavigate?.('my-requests')}>{label.openMine}</Button>
-          </div>
-        ) : null}
-
         {selectedProducts.length > 0 ? (
           <div className={styles.selectionBar} role="region" aria-label={label.selectionBar}>
             <span className={styles.selectionSummary}>

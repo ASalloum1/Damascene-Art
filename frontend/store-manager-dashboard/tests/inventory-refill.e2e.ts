@@ -71,7 +71,7 @@ test('a branch manager adds a never-held catalog product to a refill and submits
   await expect(picker.getByRole('option').filter({ hasText: code })).toHaveCount(0);
   await search.press('Escape');
   await form.getByRole('button', 'إرسال إلى مدير المتاجر').tap();
-  await expect(main.getByRole('status').filter({ hasText: 'تم إرسال طلب التعبئة' })).toBeVisible();
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم إرسال طلب التعبئة' })).toBeVisible();
   const requests = (await browserApi(browser, '/api/store-manager/product-requests')).payload.data.requests;
   const submitted = requests.find((item) => item.type === 'restock'
     && item.lines.some((line) => line.product.id === absent.id));

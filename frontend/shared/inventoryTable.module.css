@@ -30,7 +30,6 @@
 .metricButton > div:hover { transform: none; border-color: var(--color-gold); }
 .metricButton[aria-pressed='true'] > div { background: var(--color-cream-dark); border-color: transparent; }
 
-.notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 0; padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: var(--color-success-bg); color: var(--color-text-primary); line-height: 1.8; }
 
 .selectionBar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: 10px var(--space-4); border: 1px solid var(--color-gold); border-radius: var(--radius-md); background: var(--color-navy); color: #FFF8F0; }
 .selectionSummary { color: #FFF8F0; font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }

@@ -140,11 +140,11 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await browser.setViewport({ width: 1440, height: 900 });
   await dialog.getByRole('button', 'إرسال إلى مدير المتاجر').tap();
 
-  const sentNotice = main.getByRole('status').filter({ hasText: 'تم إرسال طلب التعبئة' });
+  const sentNotice = screen.getByRole('alert').filter({ hasText: 'تم إرسال طلب التعبئة' });
   await expect(sentNotice).toContainText('بندان');
   await expect(main.getByRole('tab', 'المخزون', { exact: true })).toHaveAttribute('aria-selected', 'true');
   await app.screenshot('inventory-restock-sent-ar-light-desktop');
-  await sentNotice.getByRole('button', 'فتح «طلباتي»').tap();
+  await main.getByRole('tab', 'طلباتي', { exact: true }).tap();
   await expect(main.getByRole('tab', 'طلباتي', { exact: true })).toHaveAttribute('aria-selected', 'true');
   const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(request).toContainText('طلب تعبئة');
@@ -183,7 +183,8 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await main.getByRole('button', 'مراجعة وإرسال طلب التعبئة (1)').tap();
   const estimateDialog = screen.getByRole('dialog', /طلب تعبئة متعدد الأصناف/);
   await estimateDialog.getByRole('button', 'إرسال إلى مدير المتاجر').tap();
-  await main.getByRole('status').filter({ hasText: 'تم إرسال طلب التعبئة' }).getByRole('button', 'فتح «طلباتي»').tap();
+  await expect(sentNotice).toBeVisible();
+  await main.getByRole('tab', 'طلباتي', { exact: true }).tap();
   await expect(main.getByRole('tab', 'طلباتي', { exact: true })).toHaveAttribute('aria-selected', 'true');
   const alphabetical = main.getByRole('group', 'ترتيب الطلبات').getByRole('button', 'اسم المنتج (أبجدي)');
   await alphabetical.focus();
@@ -231,7 +232,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await main.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' }).getByRole('button', 'إضافة للطلب').tap();
   await main.getByRole('button', 'مراجعة وإرسال طلب التعبئة (2)').tap();
   await screen.getByRole('dialog', /طلب تعبئة متعدد الأصناف/).getByRole('button', 'إرسال إلى مدير المتاجر').tap();
-  await expect(main.getByRole('status').filter({ hasText: 'تم إرسال طلب التعبئة' })).toBeVisible();
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم إرسال طلب التعبئة' })).toBeVisible();
 
   const requesterRequests = await browserApi(browser, '/api/store-manager/product-requests');
   expect(requesterRequests.status).toBe(200);
@@ -477,7 +478,7 @@ test('an Online Manager submits a restock request in English dark mode and canno
   expect(priorOwnRequests.status).toBe(200);
   const priorRequestIds = new Set(priorOwnRequests.payload.data.requests.map((item) => item.id));
   await dialog.getByRole('button', 'Send to Stores Manager').tap();
-  await expect(main.getByRole('status').filter({ hasText: 'sent to Stores Manager' })).toBeVisible();
+  await expect(screen.getByRole('alert').filter({ hasText: 'sent to Stores Manager' })).toBeVisible();
 
   await main.getByRole('tab', 'My Requests', { exact: true }).tap();
   const ownRequests = await browserApi(browser, '/api/online-manager/product-requests/mine');
