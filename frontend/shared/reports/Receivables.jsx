@@ -71,6 +71,8 @@ function NewPayment({ model, english, api, onDone, notify }) {
 function Detail({ variant, settlement, role, english, api, onDone, notify, userName, onClose }) {
   const t = tr(english);
   const dialog = useRef(null);
+  const compact = variant === 'C';
+  const timeline = <SettlementTimeline settlement={settlement} english={english} />;
   useEffect(() => {
     const element = dialog.current;
     element.showModal();
@@ -93,7 +95,12 @@ function Detail({ variant, settlement, role, english, api, onDone, notify, userN
         <div><dt>{t('حُرّر', 'Released')}</dt><dd>{formatMoney(settlement.released_amount, english)}</dd></div>
         <div><dt>{t('متبقٍ', 'Outstanding')}</dt><dd>{formatMoney(settlement.outstanding_amount, english)}</dd></div>
       </dl>
-      <SettlementTimeline settlement={settlement} english={english} />
+      {compact ? (
+        <details className={styles.history}>
+          <summary>{t('حركة الدفعة', 'Payment history')} ({1 + settlement.events.length})</summary>
+          {timeline}
+        </details>
+      ) : timeline}
       <SettlementActions settlement={settlement} role={role} english={english} api={api} onDone={onDone} notify={notify} userName={userName} />
       {role === 'online' && ['in_transit', 'shortage'].includes(settlement.status) ? (
         <p className={styles.note}>{settlement.status === 'in_transit'
@@ -113,7 +120,7 @@ export default function Receivables({ role, english, api, notify, userName, navi
   const model = useMemo(() => (load.data ? deriveReceivables(load.data, role) : null), [load.data, role]);
   const selected = model?.settlements.find((item) => item.id === navigationOptions.settlementId);
   const close = () => onFilterChange({ settlement: undefined, settlementId: undefined, event: undefined });
-  const variant = navigationOptions.detailsVariant === 'B' ? 'B' : 'A';
+  const variant = ['B', 'C'].includes(navigationOptions.detailsVariant) ? navigationOptions.detailsVariant : 'A';
 
   const title = role === 'branch' ? t('مستحقّاتي على الأونلاين', 'What online owes this branch') : t('مستحقّات الفروع', 'Branch dues');
 
