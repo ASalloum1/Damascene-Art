@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { browserApi } from './support/staffSignIn';
 
 // Leaving the page releases its invoice lease with DELETE, but the page also
 // renews that lease with POST to the same URL every 5 s, so a wait on the URL
@@ -487,21 +488,18 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
 });
 
 // #243: a POS whose invoice draft is held by another tab or device answers the lease with 409.
-// The page says so in Arabic and offers a retry instead of leaving every button disabled, and
+// The page explains the conflict in Arabic and recovers when the other tab releases the lease, and
 // failed «العودة للتعديل», «تثبيت البيع» and «بيع جديد» requests say why in Arabic.
 test('the POS explains a draft held elsewhere and shows failed review, sale and new-sale requests', { session: 'store-manager' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
   const product = 'Stock Transfer Test Tray';
-  let leaseBlocked = true;
+  const lease = '/api/store-manager/pos/draft/lease';
+  const otherTab = { tab_id: crypto.randomUUID() };
+  await app.open('/store/');
+  // The preceding tab's lease can take up to 15 s to expire.
+  await expect.poll(async () => (await browserApi(browser, lease, 'POST', otherTab)).status, { timeout: 20_000 }).toBe(200);
   let failEdit = false;
   let failSale = false;
-  await browser.route('**/api/store-manager/pos/draft/lease', async (route) => {
-    if (route.request.method === 'POST' && leaseBlocked) {
-      await route.fulfill({ status: 409, json: { message: 'POS is already open in another tab.' } });
-      return;
-    }
-    await route.continue();
-  });
   await browser.route('**/api/store-manager/pos/draft/edit', async (route) => {
     if (failEdit) await route.fulfill({ status: 500, json: { message: 'Server Error' } });
     else await route.continue();
@@ -513,16 +511,18 @@ test('the POS explains a draft held elsewhere and shows failed review, sale and 
 
   await app.open('/store/pos');
   await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 15_000 });
-  const heldElsewhere = main.getByRole('alert').filter({ hasText: 'نقطة البيع مفتوحة في تبويب أو جهاز آخر' });
+  const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  const heldElsewhere = toasts.filter({ hasText: 'نقطة البيع مفتوحة في تبويب أو جهاز آخر' });
   await expect(heldElsewhere).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('POS is already open in another tab.', { exact: false })).toHaveCount(0);
-  leaseBlocked = false;
-  await heldElsewhere.getByRole('button', 'إعادة المحاولة').tap();
-  // The previous test's tab may still hold the real lease for up to 15 s after it closed.
-  await expect(heldElsewhere).toBeHidden({ timeout: 20_000 });
+  await expect(heldElsewhere.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  await expect(screen.getByText('POS is already open in another tab.', { exact: false })).toHaveCount(0);
 
   const catalog = main.getByRole('region', 'منتجات الفرع');
   await catalog.getByLabel('البحث عن منتج بالاسم').fill(product);
+  await expect(catalog.getByRole('button', `إضافة ${product}`)).toBeDisabled();
+  expect((await browserApi(browser, lease, 'DELETE', otherTab)).status).toBe(204);
+  await expect(heldElsewhere).toBeHidden({ timeout: 10_000 });
   await expect(catalog.getByRole('button', `إضافة ${product}`)).toBeEnabled({ timeout: 10_000 });
   await catalog.getByRole('button', `إضافة ${product}`).tap();
   await expect(main.getByRole('button', `حذف ${product} من الفاتورة`).first()).toBeAttached();
@@ -531,7 +531,6 @@ test('the POS explains a draft held elsewhere and shows failed review, sale and 
   await expect(review.getByRole('button', 'تثبيت البيع')).toBeVisible();
 
   // Failed operations show as the app's toast; the review window stays open and holds no error line (17.3, Q52).
-  const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
   failEdit = true;
   await review.getByRole('button', 'العودة للتعديل').tap();
   await expect.soft(toasts.filter({ hasText: 'تعذّر العودة إلى تعديل الفاتورة، أعد المحاولة.' })).toBeVisible();

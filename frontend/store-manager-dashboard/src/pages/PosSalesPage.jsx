@@ -18,6 +18,16 @@ import hub from '../../../shared/ProductsHubChrome.module.css';
 import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
 
+const leaseReleaseKey = 'damascene-pos-lease-release';
+
+function notifyLeaseRelease() {
+  try {
+    localStorage.setItem(leaseReleaseKey, window.crypto.randomUUID());
+  } catch {
+    // Other tabs still check the lease every 5 seconds if storage is unavailable.
+  }
+}
+
 function confirmationKey() {
   return window.crypto.randomUUID();
 }
@@ -270,6 +280,7 @@ export default function PosSalesPage({ onNavigate }) {
   // HTTP status of the last failed lease renewal (409: the draft is open in another tab or
   // device), or null while this tab holds the lease.
   const [leaseFailure, setLeaseFailure] = useState(null);
+  const leaseBlocked = leaseFailure === 409;
   searchValueRef.current = search;
   cartRef.current = cart;
 
@@ -311,8 +322,35 @@ export default function PosSalesPage({ onNavigate }) {
     if (!activeRef.current) return;
     setDraftReady(false);
     setLeaseFailure(error?.status ?? 0);
-    console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
+    if (error?.status !== 409) console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
   }), [enqueueDraft, syncDraft]);
+
+  useEffect(() => {
+    if (!leaseBlocked) return;
+    return showToast({
+      duration: 0,
+      message: english
+        ? 'The POS is open in another tab or on another device. Close it there and the invoice will open here automatically.'
+        : 'نقطة البيع مفتوحة في تبويب أو جهاز آخر. أغلقها هناك لتفتح الفاتورة هنا تلقائيًا.',
+    });
+  }, [english, leaseBlocked, showToast]);
+
+  useEffect(() => {
+    if (!leaseBlocked) return;
+    let retry;
+    const onRelease = (event) => {
+      if (event.key !== leaseReleaseKey) return;
+      refreshDraft();
+      // The pagehide signal can reach us before the keepalive DELETE commits.
+      window.clearTimeout(retry);
+      retry = window.setTimeout(refreshDraft, 250);
+    };
+    window.addEventListener('storage', onRelease);
+    return () => {
+      window.removeEventListener('storage', onRelease);
+      window.clearTimeout(retry);
+    };
+  }, [leaseBlocked, refreshDraft]);
 
   useEffect(() => {
     activeRef.current = true;
@@ -325,6 +363,7 @@ export default function PosSalesPage({ onNavigate }) {
       staffSession.request('/api/store-manager/pos/draft/lease', {
         method: 'DELETE', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab_id: tabId }),
       }).catch(() => {});
+      notifyLeaseRelease();
     };
     const onPageShow = (event) => {
       if (!event.persisted) return;
@@ -338,7 +377,7 @@ export default function PosSalesPage({ onNavigate }) {
       window.clearInterval(timer);
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onPageShow);
-      enqueueDraft(() => request('posRelease', { tab_id: tabId })).catch(() => {});
+      enqueueDraft(() => request('posRelease', { tab_id: tabId })).then(notifyLeaseRelease).catch(() => {});
     };
   }, [enqueueDraft, refreshDraft, request]);
 
@@ -684,16 +723,9 @@ export default function PosSalesPage({ onNavigate }) {
         </div>
       ) : null}
 
-      {leaseFailure !== null ? (
+      {leaseFailure !== null && !leaseBlocked ? (
         <div className={`${styles.errorMessage} ${styles.leaseAlert}`} role="alert">
-          <span>{apiErrorMessage({ status: leaseFailure }, {
-            lang: english ? 'en' : 'ar',
-            byStatus: {
-              409: english
-                ? 'The POS is open in another tab or device. Close it there or wait a moment, then try again.'
-                : 'نقطة البيع مفتوحة في تبويب أو جهاز آخر. أغلقها هناك أو انتظر قليلاً ثم أعد المحاولة.',
-            },
-          })}</span>
+          <span>{apiErrorMessage({ status: leaseFailure }, { lang: english ? 'en' : 'ar' })}</span>
           <Button size="sm" variant="outline" icon={RotateCcw} onClick={refreshDraft}>{english ? 'Try again' : 'إعادة المحاولة'}</Button>
         </div>
       ) : null}
