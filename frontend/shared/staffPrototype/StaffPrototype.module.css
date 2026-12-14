@@ -337,6 +337,11 @@
 .recent { overflow-y: auto; overscroll-behavior: contain; }
 .header .seeAll { flex: none; border-block-start: 1px solid var(--line); border-radius: 0; color: var(--accent); font-weight: 700; min-block-size: 3.25rem; }
 
+/* A's top bar sits a little lower on desktop; phones keep their own heights. */
+@media (min-width: 761px) and (hover: hover) {
+  .shell[data-variant=a] { --bar: 4rem; }
+}
+
 @media (max-width: 760px), (hover: none) {
   .shell { --rail: 0px; --bar: 4rem; background: var(--surface); padding-block-end: calc(3.75rem + env(safe-area-inset-bottom)); }
   .shell .content { padding-block-end: 1rem; scroll-padding-block-end: 1rem; }
