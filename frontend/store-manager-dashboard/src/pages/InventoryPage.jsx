@@ -19,7 +19,8 @@ import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
 import InventoryTable, { ProductImage } from '../../../shared/InventoryTable.jsx';
 import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPicker.jsx';
 import useProductPicker from '../../../shared/useProductPicker.js';
-import usePickerVariant from '../../../shared/usePickerVariant.js';
+import usePickerVariant, { preview } from '../../../shared/usePickerVariant.js';
+import PickerPreviewFooter from '../../../shared/PickerPreviewFooter.jsx';
 import RefillAddVariant from './RefillAddVariants.jsx';
 import { productCode } from '../../../shared/productCode.mjs';
 
@@ -246,13 +247,15 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
         footer={picking ? (
           <PickerFooter Button={Button} english={english} onBack={closePicker} />
         ) : (
-          <div className={styles.modalFooter}>
-            <span className={styles.modalFooterHint}>{label.footerHint}</span>
-            <div className={styles.modalFooterActions}>
-              <Button type="button" variant="ghost" onClick={closeModal} disabled={submitting}>{label.close}</Button>
-              <Button type="submit" form="restock-form" icon={Send} loading={submitting}>{label.submit}</Button>
+          <PickerPreviewFooter parameter="addVariant" variant={addVariant} english={english} busy={submitting}>
+            <div className={styles.modalFooter}>
+              <span className={styles.modalFooterHint}>{label.footerHint}</span>
+              <div className={styles.modalFooterActions}>
+                <Button type="button" variant="ghost" onClick={closeModal} disabled={submitting}>{label.close}</Button>
+                <Button type="submit" form="restock-form" icon={Send} loading={submitting}>{label.submit}</Button>
+              </div>
             </div>
-          </div>
+          </PickerPreviewFooter>
         )}
       >
         {picking ? (
@@ -305,7 +308,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
                 </article>
               );
             })}
-            {addVariant === 'a' ? (
+            {!preview || addVariant === 'a' ? (
               <Button
                 ref={trigger} type="button" className={styles.addProduct} variant="outline" icon={Plus}
                 onClick={openPicker} disabled={submitting}

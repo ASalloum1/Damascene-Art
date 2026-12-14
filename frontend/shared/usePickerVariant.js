@@ -1,7 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
-const preview = import.meta.env.DEV || import.meta.env.MODE === 'preview';
-const variants = ['a', 'b', 'c', 'd'];
+export const preview = import.meta.env.DEV || import.meta.env.MODE === 'preview';
+export const variants = ['a', 'b', 'c', 'd'];
+
+export function selectVariant(parameter, key) {
+  const url = new URL(window.location.href);
+  url.searchParams.set(parameter, key);
+  window.history.replaceState(window.history.state, '', url);
+  window.dispatchEvent(new Event('picker-variant'));
+}
 
 function subscribe(notify) {
   if (!preview) return () => {};

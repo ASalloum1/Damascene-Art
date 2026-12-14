@@ -8,7 +8,8 @@ import { TransferBalances, transferQty } from './StockTransferParts.jsx';
 import StaffCatalogPicker, { PickerFooter } from './StaffCatalogPicker.jsx';
 import useProductPicker from './useProductPicker.js';
 import TransferTriggerVariant from './TransferTriggerVariants.jsx';
-import usePickerVariant from './usePickerVariant.js';
+import usePickerVariant, { preview } from './usePickerVariant.js';
+import PickerPreviewFooter from './PickerPreviewFooter.jsx';
 import t from './stockTransfers.module.css';
 
 function ProductSummary({ product, imageFor }) {
@@ -51,13 +52,15 @@ export default function TransferCreateDialog({
       footer={picking ? (
         <PickerFooter Button={Button} english={english} onBack={closePicker} />
       ) : (
-        <div className={t.transferFooter}>
-          <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'الكمية بتنحجز بعد تأكيد المرسل الفعلي.'}</span>
-          <button className={t.submitTransfer} type="submit" form={formId} aria-busy={busy} disabled={busy || disabled}>
-            {english ? 'Create Transfer' : 'إنشاء تحويل'}
-            <ForwardArrow size={17} aria-hidden="true" />
-          </button>
-        </div>
+        <PickerPreviewFooter parameter="triggerVariant" variant={variant} english={english} busy={busy}>
+          <div className={t.transferFooter}>
+            <span>{english ? 'Quantity is reserved after the actual sender confirms.' : 'الكمية بتنحجز بعد تأكيد المرسل الفعلي.'}</span>
+            <button className={t.submitTransfer} type="submit" form={formId} aria-busy={busy} disabled={busy || disabled}>
+              {english ? 'Create Transfer' : 'إنشاء تحويل'}
+              <ForwardArrow size={17} aria-hidden="true" />
+            </button>
+          </div>
+        </PickerPreviewFooter>
       )}
     >
       {picking ? (
@@ -70,7 +73,7 @@ export default function TransferCreateDialog({
           <form id={formId} className={t.createForm} onSubmit={onSubmit}>
             {error}
             <div className={t.productPicker}>
-              {variant === 'a' ? (
+              {!preview || variant === 'a' ? (
                 <button ref={trigger} className={t.selectedProduct} type="button" disabled={busy} onClick={openPicker}>
                   {summary}
                   {selectedProduct ? tx('تغيير المنتج', 'Change product') : tx('اختر المنتج', 'Choose product')}
