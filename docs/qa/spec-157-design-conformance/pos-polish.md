@@ -1,6 +1,20 @@
 # Store POS polish for #157
 
-Branch manager, `/store/pos`. The rendering checks cover application commit `a4d452aab9c71696ee2c6f4fbee6cf9ff4df10bc`, based on `9fdb65a3`. The paired scanner is outside this change.
+Branch manager, `/store/pos`, based on `9fdb65a3`. The paired scanner is outside this change.
+
+## Round 2
+
+After the owner's dark-mode review on 2026-12-15, `b7e25e10` extends the POS surface to the edge of the content area, tints Returns gold beside phone pairing and replaces the cream Apply button with solid gold. The shared shell is unchanged. Arabic captures at 1440 × 900 show [system dark, empty](pos-polish/b7e25e10/ar-dark-empty.png), [system dark, two lines](pos-polish/b7e25e10/ar-dark-two-lines.png) and [explicit light, two lines](pos-polish/b7e25e10/ar-light.png).
+
+On the restarted preview, the dark main background changed from RGB(17, 21, 40) to the wrapper's RGB(26, 31, 58). Both stayed RGB(255, 248, 240) in light. Explicit choices also matched with the opposite system preference. Returns text measured 8.56:1 dark and 11.72:1 light, with 6.85:1 on hover. Apply and its input measured 40 px high. Apply text measured 6.85:1 in both themes and 6.04:1 on hover.
+
+Lint and build passed with the existing warnings below. The focused run passed 20/20 tests and 5 setups across 7 fresh databases, with strict replay, 0 retries, 0 agent steps, 0 model calls and no reported cache hits. Counts by file were pos-sales (4), pos-coupon (2), pos-draft-recovery (1), pairing-conformance (5), phone-pairing (5), daily-log-returns (1) and returns (2). The scan below returned 0 matches. Full-suite CI, English, mobile and independent comparison remain unverified for this round.
+
+Other dark surfaces over the shell's RGB(17, 21, 40) remain unchanged. Products (catalog and requests) uses RGB(26, 31, 58), Daily Log uses RGB(37, 43, 74) and Home uses RGB(18, 22, 40).
+
+## Round 1
+
+These earlier checks cover `a4d452aab9c71696ee2c6f4fbee6cf9ff4df10bc`.
 
 ## References and owner decisions
 
