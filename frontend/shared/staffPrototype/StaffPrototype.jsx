@@ -322,12 +322,12 @@ function Alerts({ ui }) {
 }
 
 function TimelineHeader({ ui }) {
-  const { title, t } = ui;
+  const { title } = ui;
   return (
     <header className={s.header}>
       <Navigation ui={ui} />
       <div className={s.title}>
-        <strong>{ui.active === 'notifications' ? t('الفن الدمشقي', 'Damascene Art') : title}</strong>
+        <strong>{title}</strong>
       </div>
       <div className={s.controls}>
         <Alerts ui={ui} /><Account ui={ui} />

@@ -340,6 +340,7 @@
 /* A's top bar sits a little lower on desktop; phones keep their own heights. */
 @media (min-width: 761px) and (hover: hover) {
   .shell[data-variant=a] { --bar: 4rem; }
+  [data-variant=a] .header .title strong { font-size: 1.25rem; }
 }
 
 @media (max-width: 760px), (hover: none) {
