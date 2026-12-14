@@ -66,6 +66,7 @@ export function CatalogDialog({ open, onClose, onPick, selectedId, theme, t }) {
           <Search size={18} aria-hidden="true" />
           <span className={styles.srOnly}>{t.searchLabel}</span>
           <input
+            dir="auto"
             id={searchId}
             type="search"
             value={query}
@@ -101,7 +102,7 @@ export function CatalogDialog({ open, onClose, onPick, selectedId, theme, t }) {
                 <span className={styles.photo}>
                   {p.image ? <img src={p.image} alt="" loading="lazy" decoding="async" /> : <ImageIcon size={28} aria-hidden="true" />}
                 </span>
-                <span className={styles.name}>{p.name}</span>
+                <span dir="auto" className={styles.name}>{p.name}</span>
               </button>
             ))}
           </div>

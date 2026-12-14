@@ -77,6 +77,7 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
           <Search size={16} aria-hidden="true" />
           <span className={styles.srOnly}>{t.pickerSearch}</span>
           <input
+            dir="auto"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -121,7 +122,7 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
                 >
                   <img className={styles.thumb} src={product.image} alt="" width="56" height="56" loading="lazy" />
                   <span className={styles.rowText}>
-                    <span className={styles.rowName}><bdi>{t.productName(product)}</bdi></span>
+                    <span className={styles.rowName} dir="auto">{t.productName(product)}</span>
                     {meta ? <span className={styles.rowMeta}>{meta}</span> : null}
                   </span>
                   <span className={styles.rowEnd}>

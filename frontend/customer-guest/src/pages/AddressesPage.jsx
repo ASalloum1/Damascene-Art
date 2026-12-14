@@ -200,19 +200,19 @@ export function AddressesPage() {
                 <div className={styles.itemBody}>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>البلد:</span>
-                    <span className={styles.itemValue}>{address.country}</span>
+                    <span dir="auto" className={styles.itemValue}>{address.country}</span>
                   </div>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>المدينة:</span>
-                    <span className={styles.itemValue}>{address.city}</span>
+                    <span dir="auto" className={styles.itemValue}>{address.city}</span>
                   </div>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>الشارع:</span>
-                    <span className={styles.itemValue}>{address.street}</span>
+                    <span dir="auto" className={styles.itemValue}>{address.street}</span>
                   </div>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>الرمز البريدي:</span>
-                    <span className={styles.itemValue}>{address.zip_code}</span>
+                    <span dir="ltr" className={styles.itemValue}>{address.zip_code}</span>
                   </div>
                 </div>
                 <button
@@ -269,6 +269,7 @@ export function AddressesPage() {
               error={fieldErrors.street}
             />
             <InputField
+              dir="ltr"
               label="الرمز البريدي"
               name="zip_code"
               placeholder="12345"

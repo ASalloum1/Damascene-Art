@@ -522,7 +522,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   name="address_choice"
                   value={selectedValue}
                   onChange={handleAddressSelect}
-                  options={[...addresses.map(formatAddressLabel), ADD_NEW_OPTION]}
+                  options={[...addresses.map((address) => {
+                    const label = formatAddressLabel(address);
+                    return { label, value: label, dir: 'auto' };
+                  }), ADD_NEW_OPTION]}
                   required
                   error={checkoutErrors.address_id}
                 />
@@ -551,6 +554,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                         error={fieldErrors.city}
                       />
                       <InputField
+                        dir="ltr"
                         label="الرمز البريدي"
                         name="zip_code"
                         placeholder="12345"
@@ -622,7 +626,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               <p className={styles.errorMsg} role="alert">تعذّر احتساب الشحن. أعد اختيار عنوان التوصيل أو أعد تحميل الصفحة.</p>
             ) : checkoutQuote ? (
               <p className={styles.quoteStatus} role="status">
-                رسوم الشحن إلى {checkoutQuote.destination.city}، {checkoutQuote.destination.country}:
+                رسوم الشحن إلى <bdi>{checkoutQuote.destination.city}</bdi>، <bdi>{checkoutQuote.destination.country}</bdi>:
                 {' '}{formatPrice(checkoutQuote.shipping_cost)} $
               </p>
             ) : null}
@@ -671,7 +675,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                     <ul>
                       {stockUnavailableItems.map((item) => (
                         <li key={item.product_id ?? item.name}>
-                          {item.name}: طلبت {formatQuantity(item.requested_quantity)}، والمتاح الآن {formatQuantity(item.available_quantity)}.
+                          <bdi>{item.name}</bdi>: طلبت {formatQuantity(item.requested_quantity)}، والمتاح الآن {formatQuantity(item.available_quantity)}.
                         </li>
                       ))}
                     </ul>

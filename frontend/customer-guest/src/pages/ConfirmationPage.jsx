@@ -39,7 +39,7 @@ export function ConfirmationPage({ onNavigate, params }) {
       <h1 className={styles.title}>شكراً لك! تم تأكيد طلبك</h1>
 
       <p className={styles.orderNum}>
-        رقم الطلب: <span>{order.order_number}</span>
+        رقم الطلب: <span dir="ltr">{order.order_number}</span>
       </p>
 
       <section className={styles.detailsCard} aria-labelledby="confirmation-details-heading">
@@ -49,7 +49,7 @@ export function ConfirmationPage({ onNavigate, params }) {
           {items.map((item) => (
             <li key={item.id} className={styles.detailRow}>
               <span className={styles.detailLabel}>
-                {item.product?.name ?? `#${item.product_id}`} × {item.count}
+                <bdi>{item.product?.name ?? `#${item.product_id}`}</bdi> × {item.count}
               </span>
               <span className={styles.detailValue}>{formatPrice(item.sum_price)}</span>
             </li>
@@ -78,7 +78,7 @@ export function ConfirmationPage({ onNavigate, params }) {
           {address ? (
             <div className={styles.detailRow}>
               <dt className={styles.detailLabel}>عنوان التوصيل</dt>
-              <dd className={styles.detailValue}>{address}</dd>
+              <dd dir="auto" className={styles.detailValue}>{address}</dd>
             </div>
           ) : null}
         </dl>

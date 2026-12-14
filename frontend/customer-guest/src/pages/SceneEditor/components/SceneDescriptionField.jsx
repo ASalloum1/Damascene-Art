@@ -7,7 +7,6 @@
 // generating words read in the status line under the field, which the button points to.
 import { useLayoutEffect, useRef } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
-import { isRTL } from '../../../utils/rtl.js';
 import composer from '../../../components/chatbot/ChatbotComposer.module.css';
 import styles from './SceneDescriptionField.module.css';
 
@@ -63,7 +62,7 @@ export function SceneDescriptionField({
           className={`${composer.textarea} ${styles.input}`}
           value={value}
           onChange={(event) => onChange?.(event.target.value)}
-          dir={isRTL(value) ? 'rtl' : value ? 'ltr' : undefined}
+          dir="auto"
           rows={1}
           maxLength={MAX_LEN + 100}
           placeholder={t.promptPlaceholder}

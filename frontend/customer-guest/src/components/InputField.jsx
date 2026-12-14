@@ -25,8 +25,7 @@ export function InputField({
   const errorId = `${fieldId}-error`;
   const hintId = `${fieldId}-hint`;
   const describedBy = error ? errorId : hint ? hintId : undefined;
-  // A phone number reads left to right in Arabic too (owner, 12 Dec 2026, 11هـ).
-  const ltr = type === 'tel';
+  const ltr = ['email', 'tel', 'url', 'password'].includes(type);
 
   return (
     <div className={styles.wrapper}>
@@ -40,6 +39,7 @@ export function InputField({
       <div className={styles.inputWrapper}>
         {textarea ? (
           <textarea
+            dir="auto"
             id={fieldId}
             name={name}
             placeholder={placeholder}
@@ -82,7 +82,7 @@ export function InputField({
               // A plain string, or { value, label } to show a translated label for a stable value.
               const value = typeof opt === 'object' ? opt.value : opt;
               return (
-                <option key={value} value={value}>
+                <option key={value} value={value} dir={opt.dir}>
                   {typeof opt === 'object' ? opt.label : opt}
                 </option>
               );
@@ -94,10 +94,9 @@ export function InputField({
             name={name}
             type={type}
             placeholder={placeholder}
-            dir={ltr ? 'ltr' : undefined}
+            dir={ltr ? 'ltr' : 'auto'}
             className={[
               styles.field,
-              ltr ? styles.ltrValue : '',
               error ? styles.inputError : '',
               suffix ? styles.hasSuffix : '',
             ].filter(Boolean).join(' ')}

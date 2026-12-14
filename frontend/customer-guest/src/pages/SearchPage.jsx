@@ -108,7 +108,7 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
         <EmptyState
           icon={SearchX}
           title="لا توجد نتائج"
-          description={`لا توجد منتجات تطابق «${query}»، جرّب كلمة أخرى أو تصفّح المتجر`}
+          description={<>لا توجد منتجات تطابق «<bdi>{query}</bdi>»، جرّب كلمة أخرى أو تصفّح المتجر</>}
           actionLabel="تصفّح المتجر"
           onAction={() => onNavigate?.('shop')}
         />

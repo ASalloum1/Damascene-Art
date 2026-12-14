@@ -20,7 +20,7 @@ export function CategoryCard({ name, icon: Icon, count, onClick }) {
       {Icon ? (
         <Icon size={44} className={styles.icon} />
       ) : null}
-      <p className={styles.name}>{name}</p>
+      <p dir="auto" className={styles.name}>{name}</p>
       {count !== undefined && count !== null ? (
         <p className={styles.count}>{count} منتج</p>
       ) : null}

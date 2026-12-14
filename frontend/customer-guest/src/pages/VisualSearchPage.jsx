@@ -59,8 +59,8 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
       )}
       <button type="button" className={styles.rowOpen} onClick={open} aria-label={copy.viewProduct(name)}>
         <span className={styles.rowText}>
-          {product?.category?.name ? <span className={styles.rowCategory}>{product.category.name}</span> : null}
-          <span className={styles.rowName}>{name}</span>
+          {product?.category?.name ? <span dir="auto" className={styles.rowCategory}>{product.category.name}</span> : null}
+          <span dir="auto" className={styles.rowName}>{name}</span>
           {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
         </span>
         <MatchMeter score={result.similarity_score} copy={copy} extra={extra} />
@@ -104,7 +104,7 @@ function BestMatch({ screen, best }) {
           {src ? <img className={styles.frameImage} src={src} alt={product?.name ?? ''} /> : <span className={styles.framePlaceholder} />}
         </span>
         <span className={styles.bestCaption}>
-          <span className={styles.bestName}>{product?.name}</span>
+          <span dir="auto" className={styles.bestName}>{product?.name}</span>
           <MatchMeter score={best.similarity_score} copy={copy} extra={extra} />
           <span className={styles.bestPrice}>{extra.price(product?.price)}</span>
           {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}

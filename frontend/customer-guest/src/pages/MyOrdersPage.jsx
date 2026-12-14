@@ -184,7 +184,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
     <section aria-labelledby="order-details-heading" className={styles.details}>
       <div className={styles.itemHeader}>
         <h4 id="order-details-heading" className={styles.detailsHeading}>
-          تفاصيل الطلب {order.order_number}
+          تفاصيل الطلب <bdi dir="ltr">{order.order_number}</bdi>
         </h4>
         <Badge text={label} variant={variant} />
       </div>
@@ -206,7 +206,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
             </div>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>العنوان:</span>
-              <span className={styles.metaValue}>{address}</span>
+              <span dir="auto" className={styles.metaValue}>{address}</span>
             </div>
           </>
         ) : null}
@@ -215,7 +215,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
       <ul className={styles.lines} aria-label="منتجات الطلب">
         {(order.product_carts ?? []).map((line) => (
           <li key={line.id} className={styles.line}>
-            <span className={styles.metaValue}>{line.product?.name ?? 'منتج غير متوفر'}</span>
+            <span dir={line.product?.name ? 'auto' : undefined} className={styles.metaValue}>{line.product?.name ?? 'منتج غير متوفر'}</span>
             <span className={styles.metaLabel}>× {toArabicDigits(line.count)}</span>
             <span className={styles.metaTotal}>{formatTotal(line.sum_price)} $</span>
           </li>
@@ -277,7 +277,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
               <ul>
                 {order.return_request.items.map((item) => (
                   <li key={item.id}>
-                    {item.product?.name || 'منتج من الطلب'}، المنتج {toArabicDigits(item.unit_ordinal)} · {item.status === 'promised' ? 'متاح للإحضار لاحقاً' : item.status === 'received' ? 'تم استلامه' : item.status === 'retained' ? 'أُغلقت المتابعة' : item.status === 'rejected' ? 'لم يُقبل' : 'بانتظار مراجعة الفرع'}
+                    <bdi>{item.product?.name || 'منتج من الطلب'}</bdi>، المنتج {toArabicDigits(item.unit_ordinal)} · {item.status === 'promised' ? 'متاح للإحضار لاحقاً' : item.status === 'received' ? 'تم استلامه' : item.status === 'retained' ? 'أُغلقت المتابعة' : item.status === 'rejected' ? 'لم يُقبل' : 'بانتظار مراجعة الفرع'}
                   </li>
                 ))}
               </ul>
@@ -304,7 +304,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                             onChange={(event) => updateReturnUnit(key, { selected: event.target.checked })}
                           />
                           <span>
-                            <strong>{productName}</strong>
+                            <strong dir="auto">{productName}</strong>
                             <small>المنتج {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} $</small>
                           </span>
                         </label>
@@ -325,6 +325,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                             <label>
                               ملاحظة اختيارية
                               <textarea
+                                dir="auto"
                                 aria-label={`ملاحظة المنتج ${ordinal}`}
                                 rows={2}
                                 maxLength={1000}
@@ -440,7 +441,7 @@ export function MyOrdersPage({ onNavigate, params }) {
                 <li key={order.id} className={styles.item}>
                   <div className={styles.itemMain}>
                     <div className={styles.itemHeader}>
-                      <span className={styles.orderNumber}>{order.order_number}</span>
+                      <span dir="ltr" className={styles.orderNumber}>{order.order_number}</span>
                       <Badge text={label} variant={variant} />
                     </div>
                     <div className={styles.itemMeta}>

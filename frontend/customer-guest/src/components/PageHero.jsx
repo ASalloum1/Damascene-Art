@@ -1,6 +1,6 @@
 import styles from './PageHero.module.css';
 
-export function PageHero({ title, subtitle, icon: Icon }) {
+export function PageHero({ title, titleDir, subtitle, icon: Icon }) {
   return (
     <div className={styles.container}>
       {Icon ? (
@@ -8,7 +8,7 @@ export function PageHero({ title, subtitle, icon: Icon }) {
           <Icon size={48} color="var(--color-gold)" />
         </div>
       ) : null}
-      <h1 className={styles.title}>{title}</h1>
+      <h1 className={styles.title} dir={titleDir}>{title}</h1>
       {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
     </div>
   );

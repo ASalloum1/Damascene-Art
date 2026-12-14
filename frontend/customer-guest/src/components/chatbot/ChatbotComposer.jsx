@@ -109,6 +109,7 @@ export function ChatbotComposer({
     <div className={styles.composer}>
       <div className={`${styles.fieldWrap} ${shake ? styles.shake : ''} ${overLimit ? styles.fieldOver : ''}`}>
         <textarea
+          dir="auto"
           ref={textareaRef}
           id="chatbot-composer-textarea"
           name="chatbot-message"

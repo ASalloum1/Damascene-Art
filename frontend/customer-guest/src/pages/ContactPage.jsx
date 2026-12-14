@@ -765,7 +765,7 @@ export function ContactPage({ onNavigate }) {
                   {newImagePreview ? (
                     <div className={styles.previewChip}>
                       <img src={newImagePreview} alt={newImageFile?.name || 'Preview'} className={styles.previewThumb} />
-                      <span>{newImageFile?.name}</span>
+                      <span dir="auto">{newImageFile?.name}</span>
                       <button
                         type="button"
                         className={styles.iconBtn}
@@ -850,7 +850,7 @@ export function ContactPage({ onNavigate }) {
                             onClick={() => setSelectedId(conv.id)}
                           >
                             <div className={styles.threadTop}>
-                              <span className={styles.threadSubject}>{conv.subject}</span>
+                              <span dir="auto" className={styles.threadSubject}>{conv.subject}</span>
                               <span className={styles.threadTime}>{formatLatinTime(conv.last_message_at, english)}</span>
                             </div>
                             <div className={styles.pillRow}>
@@ -862,7 +862,7 @@ export function ContactPage({ onNavigate }) {
                               {linkText ? <span className={styles.pill} data-tone="link">{linkText}</span> : null}
                             </div>
                             <div className={styles.threadBottom}>
-                              <p className={styles.threadPreview}>{preview}</p>
+                              <p dir={conv.last_message?.body ? 'auto' : undefined} className={styles.threadPreview}>{preview}</p>
                               {conv.unread_count > 0 ? <span className={styles.unreadBadge}>{conv.unread_count}</span> : null}
                             </div>
                           </button>
@@ -897,7 +897,7 @@ export function ContactPage({ onNavigate }) {
                           <BackIcon size={16} />
                         </button>
                         <div>
-                          <div className={styles.threadSubject}>{activeConversation.subject}</div>
+                          <div dir="auto" className={styles.threadSubject}>{activeConversation.subject}</div>
                           <div className={styles.pillRow}>
                             <span className={styles.pill} data-tone={activeConversation.status === 'closed' ? 'closed' : 'open'}>
                               {activeConversation.status === 'closed'
@@ -943,7 +943,7 @@ export function ContactPage({ onNavigate }) {
                           return (
                             <div key={msg.id} className={styles.msgRow} data-own={isOwn ? 'true' : 'false'}>
                               <div className={styles.msgBubble}>
-                                {msg.body ? <p className={styles.msgText}>{msg.body}</p> : null}
+                                {msg.body ? <p dir="auto" className={styles.msgText}>{msg.body}</p> : null}
                                 {(msg.attachments ?? []).map((att) => (
                                   <img
                                     key={att.id}
@@ -977,7 +977,7 @@ export function ContactPage({ onNavigate }) {
                       {replyImagePreview ? (
                         <div className={styles.previewChip}>
                           <img src={replyImagePreview} alt={replyImage?.name || 'Preview'} className={styles.previewThumb} />
-                          <span>{replyImage?.name}</span>
+                          <span dir="auto">{replyImage?.name}</span>
                           <button
                             type="button"
                             className={styles.iconBtn}
@@ -1012,6 +1012,7 @@ export function ContactPage({ onNavigate }) {
                           <ImagePlus size={18} />
                         </button>
                         <textarea
+                          dir="auto"
                           className={styles.composerInput}
                           rows={2}
                           value={replyBody}

@@ -30,7 +30,7 @@ function ProductButton({ t, line, labelId, error, disabled, onOpen }) {
   let meta = null;
   if (product) {
     thumb = <img className={own.thumb} src={product.image} alt="" width="44" height="44" />;
-    name = <bdi>{t.productName(product)}</bdi>;
+    name = t.productName(product);
     meta = t.price(product.price);
   } else if (line.choice === 'other') {
     thumb = <span className={own.otherThumb} aria-hidden="true"><PenLine size={18} /></span>;
@@ -53,7 +53,7 @@ function ProductButton({ t, line, labelId, error, disabled, onOpen }) {
         <>
           {thumb}
           <span id={valueId} className={own.productText}>
-            <span className={own.productName}>{name}</span>
+            <span dir={product ? 'auto' : undefined} className={own.productName}>{name}</span>
             {meta ? <span className={own.productMeta}>{meta}</span> : null}
           </span>
           <span className={own.change}>{t.lineProductChange}</span>
@@ -232,8 +232,8 @@ export function ReviewLines({ t, lines }) {
                 <span className={own.reviewOtherThumb} aria-hidden="true"><PenLine size={16} /></span>
               )}
               <span className={own.reviewName}>
-                <span><bdi>{lineName(t, line)}</bdi></span>
-                {line.description ? <small>{line.description}</small> : null}
+                <span dir={product ? 'auto' : undefined}>{lineName(t, line)}</span>
+                {line.description ? <small dir="auto">{line.description}</small> : null}
               </span>
               <span className={own.reviewQty}>{`× ${line.quantity}`}</span>
             </li>

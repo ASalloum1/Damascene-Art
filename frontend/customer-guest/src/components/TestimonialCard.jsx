@@ -8,11 +8,11 @@ export function TestimonialCard({ name, text, rating, location }) {
         <StarRating rating={rating} size="sm" />
       </div>
 
-      <p className={styles.text}>"{text}"</p>
+      <p dir="auto" className={styles.text}>"{text}"</p>
 
       <footer className={styles.footer}>
-        <p className={styles.name}>{name}</p>
-        {location ? <p className={styles.location}>{location}</p> : null}
+        <p dir="auto" className={styles.name}>{name}</p>
+        {location ? <p dir="auto" className={styles.location}>{location}</p> : null}
       </footer>
     </article>
   );

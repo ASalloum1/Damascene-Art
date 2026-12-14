@@ -193,7 +193,7 @@ export function SourceImagePicker({
                   <ImageIcon size={32} />
                 </div>
               )}
-              <div className={styles.thumbCaption}>{selectedCatalogProduct.name}</div>
+              <div dir="auto" className={styles.thumbCaption}>{selectedCatalogProduct.name}</div>
               <button
                 type="button"
                 className={styles.thumbClear}
@@ -248,7 +248,7 @@ export function SourceImagePicker({
                       <ImageIcon size={20} />
                     </div>
                   )}
-                  <span className={styles.catalogCardName}>{p.name}</span>
+                  <span dir="auto" className={styles.catalogCardName}>{p.name}</span>
                 </button>
               );
             })}
