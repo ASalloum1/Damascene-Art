@@ -18,7 +18,6 @@ const TABS = [
   { id: 'sales', label: 'المبيعات' },
   { id: 'returns', label: 'الإرجاعات' },
   { id: 'treasury', label: 'الخزائن' },
-  { id: 'settlements', label: 'التسويات والمستحقات' },
 ];
 const VALID_TABS = new Set(TABS.map(({ id }) => id));
 
@@ -283,26 +282,6 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
           { key: 'variance_amount', label: 'الفرق', render: formatCurrency },
           { key: 'counted_by', label: 'الفاعل', render: (value) => <bdi>{value ?? '—'}</bdi> },
         ]} emptyText="لم يُسجّل عدّ فعلي للفترة المحددة." />
-      </section> : null}
-
-      {activeTab === 'settlements' && report ? <section className={styles.section}>
-        <h2>مستحقات المواقع</h2>
-        <p className={styles.caption}>الأرصدة وحالة التسويات الحالية حتى {formatDate(report.settlement_balances_as_of)} · {formatTime(report.settlement_balances_as_of)}. تشمل التفاصيل التسويات المرتبطة بالفترة المحددة.</p>
-        <MoneyTable label="مستحقات الفروع" rows={report.receivables} columns={[
-          { key: 'store', label: 'الفرع', render: (value) => <bdi>{value?.name}</bdi> },
-          { key: 'accrued_amount', label: 'مستحق من الإرجاعات', render: formatCurrency },
-          { key: 'received_amount', label: 'مقبوض', render: formatCurrency },
-          { key: 'receivable_amount', label: 'المتبقي', render: formatCurrency },
-          { key: 'in_transit_amount', label: 'بالطريق', render: formatCurrency },
-          { key: 'under_review_amount', label: 'قيد التحقق', render: formatCurrency },
-        ]} />
-        <h2>تفاصيل التسويات</h2>
-        {report.settlements.map((settlement) => <article className={styles.settlement} key={settlement.id}>
-          <header><div><h3><bdi dir="ltr">{settlement.reference}</bdi> · <bdi>{settlement.branch?.name}</bdi></h3><p>أُرسل {formatCurrency(settlement.sent_amount)} · {formatDate(settlement.sent_at)}</p></div><span className={styles.status}>{settlement.status === 'in_transit' ? 'بالطريق' : settlement.status === 'under_review' ? 'قيد التحقق' : settlement.status === 'received' ? 'مستلم' : 'محسوم'}</span></header>
-          <p>المقبوض {formatCurrency(settlement.received_amount)} · المتبقي {formatCurrency(settlement.outstanding_amount)}</p>
-          <ol>{settlement.events.map((event) => <li key={event.id}>{event.type === 'receipt' ? 'استلام' : 'حسم فرق'} {formatCurrency(event.amount)} · {formatDate(event.at)} · <bdi>{event.recorded_by}</bdi></li>)}</ol>
-        </article>)}
-        {!report.settlements.length ? <p className={styles.emptyText}>لا توجد تسويات ضمن الفترة المحددة.</p> : null}
       </section> : null}
     </div>
   );

@@ -1,0 +1,185 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { WalletCards, X } from 'lucide-react';
+import { deriveReceivables, STATUS, STATUS_ORDER } from './receivablesModel.js';
+import { tr, formatDateTime, formatMoney, formatMoneyCents } from './reportFormat.js';
+import { EmptyBlock, ErrorBlock, LoadingBlock, SendForm, SettlementActions, SettlementTimeline, StatusBadge } from './ReportParts.jsx';
+import { useReportLoad } from './useReportLoad.js';
+import parts from './parts.module.css';
+import styles from './Receivables.module.css';
+
+function BalancesTable({ model, role, english }) {
+  const t = tr(english);
+  const money = (cents) => formatMoneyCents(cents, english);
+  return (
+    <div className={parts.tableWrap} role="region" aria-label={t('أرصدة الفروع', 'Branch balances')} tabIndex={0}>
+      <table className={parts.table}>
+        <thead><tr>
+          <th scope="col">{t('الفرع', 'Branch')}</th>
+          <th scope="col" className={parts.num}>{t('دفعه عن مرتجعات', 'Paid for returns')}</th>
+          <th scope="col" className={parts.num}>{t('وصله', 'Received')}</th>
+          <th scope="col" className={parts.num}>{t('بالطريق', 'In transit')}</th>
+          <th scope="col" className={parts.num}>{t('نقص', 'Short')}</th>
+          <th scope="col" className={parts.num}>{t('المتبقي له', 'Still owed')}</th>
+          {role === 'branch' ? null : <th scope="col" className={parts.num}>{t('متاح للإرسال', 'Available')}</th>}
+        </tr></thead>
+        <tbody>
+          {model.branches.map((branch) => (
+            <tr key={branch.id}>
+              <th scope="row"><bdi>{branch.name}</bdi></th>
+              <td className={parts.num}>{money(branch.accrued)}</td>
+              <td className={parts.num}>{money(branch.received)}</td>
+              <td className={parts.num}>{money(branch.inTransit)}</td>
+              <td className={parts.num}>{branch.shortage ? <strong className={styles.short}>{money(branch.shortage)}</strong> : money(0)}</td>
+              <td className={parts.num}><strong>{money(branch.receivable)}</strong></td>
+              {role === 'branch' ? null : <td className={parts.num}>{money(branch.available)}</td>}
+            </tr>
+          ))}
+        </tbody>
+        {model.branches.length > 1 ? (
+          <tfoot><tr>
+            <th scope="row">{t('الكل', 'All')}</th>
+            <td className={parts.num}>{money(model.totals.accrued)}</td>
+            <td className={parts.num}>{money(model.totals.received)}</td>
+            <td className={parts.num}>{money(model.totals.inTransit)}</td>
+            <td className={parts.num}>{money(model.totals.shortage)}</td>
+            <td className={parts.num}>{money(model.totals.receivable)}</td>
+            {role === 'branch' ? null : <td className={parts.num}>{money(model.totals.available)}</td>}
+          </tr></tfoot>
+        ) : null}
+      </table>
+    </div>
+  );
+}
+
+function NewPayment({ model, english, api, onDone, notify }) {
+  const t = tr(english);
+  const [branchId, setBranchId] = useState('');
+  const branch = model.branches.find((item) => String(item.id) === branchId) ?? model.branches.find((item) => item.available > 0) ?? model.branches[0];
+  if (!branch) return null;
+  return (
+    <section className={styles.newPayment} aria-labelledby="report-recv-new">
+      <h3 id="report-recv-new">{t('دفعة جديدة', 'New payment')}</h3>
+      <label htmlFor="report-recv-branch">{t('إلى الفرع', 'To branch')}</label>
+      <select name="branch" autoComplete="off" id="report-recv-branch" value={String(branch.id)} onChange={(event) => setBranchId(event.target.value)}>
+        {model.branches.map((item) => <option key={item.id} value={item.id}>{`\u2068${item.name}\u2069`} · {t('متاح', 'available')} {formatMoneyCents(item.available, english)}</option>)}
+      </select>
+      <SendForm key={branch.id} branch={branch.raw} english={english} api={api} onDone={onDone} notify={notify} />
+    </section>
+  );
+}
+
+function Detail({ variant, settlement, role, english, api, onDone, notify, userName, onClose }) {
+  const t = tr(english);
+  const dialog = useRef(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  return (
+    <dialog ref={dialog} className={styles.detail} aria-labelledby="report-recv-detail" data-variant={variant}
+      id={`dashboard-settlement-${settlement.id}`} onCancel={onClose}>
+      <header>
+        <div>
+          <h3 id="report-recv-detail"><bdi dir="ltr">{settlement.reference}</bdi></h3>
+          <p><bdi>{settlement.branch?.name}</bdi> · {t('أرسلها', 'sent by')} <bdi>{settlement.sent_by ?? '—'}</bdi></p>
+        </div>
+        <button type="button" className={styles.close} onClick={onClose} aria-label={t('إغلاق التفاصيل', 'Close details')}><X size={18} aria-hidden="true" /></button>
+      </header>
+      <StatusBadge status={settlement.status} english={english} />
+      <dl className={styles.detailFacts}>
+        <div><dt>{t('أُرسل', 'Sent')}</dt><dd>{formatMoney(settlement.sent_amount, english)}</dd></div>
+        <div><dt>{t('وصل', 'Received')}</dt><dd>{formatMoney(settlement.received_amount, english)}</dd></div>
+        <div><dt>{t('حُرّر', 'Released')}</dt><dd>{formatMoney(settlement.released_amount, english)}</dd></div>
+        <div><dt>{t('متبقٍ', 'Outstanding')}</dt><dd>{formatMoney(settlement.outstanding_amount, english)}</dd></div>
+      </dl>
+      <SettlementTimeline settlement={settlement} english={english} />
+      <SettlementActions settlement={settlement} role={role} english={english} api={api} onDone={onDone} notify={notify} userName={userName} />
+      {role === 'online' && ['in_transit', 'shortage'].includes(settlement.status) ? (
+        <p className={styles.note}>{settlement.status === 'in_transit'
+          ? t('ينتظر الفرع عدّ الدفعة. يبقى المبلغ محجوزاً حتى يُسجل الاستلام.', 'The branch has not counted it yet. The amount stays held until the receipt is recorded.')
+          : t('وصل أقل مما أُرسل. يتابع الأدمن النقص: يستلمه أو يحرّره.', 'Less arrived than was sent. The admin follows the shortfall: receives it or releases it.')}</p>
+      ) : null}
+    </dialog>
+  );
+}
+
+export default function Receivables({ role, english, api, notify, userName, navigationOptions, onFilterChange }) {
+  const t = tr(english);
+  const [revision, setRevision] = useState(0);
+  const [mobileLane, setMobileLane] = useState('in_transit');
+  const refresh = () => setRevision((value) => value + 1);
+  const load = useReportLoad(api.settlements, `${role}:${revision}`, 'Receivables');
+  const model = useMemo(() => (load.data ? deriveReceivables(load.data, role) : null), [load.data, role]);
+  const selected = model?.settlements.find((item) => item.id === navigationOptions.settlementId);
+  const close = () => onFilterChange({ settlement: undefined, settlementId: undefined, event: undefined });
+  const variant = 'A';
+
+  const title = role === 'branch' ? t('مستحقّاتي على الأونلاين', 'What online owes this branch') : t('مستحقّات الفروع', 'Branch dues');
+
+  return (
+    <section className={`${parts.surface} ${styles.page}`} aria-labelledby="report-recv-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
+      <div className={parts.head}>
+        <div>
+          <h2 id="report-recv-title">{title}</h2>
+          <p>{t('كل دفعة في عمود حالتها. اختر دفعة لترى حركتها كاملة وما يمكنك فعله بها.', 'Every payment sits in the column of its state. Choose one to see its full movement and what you can do with it.')}</p>
+        </div>
+      </div>
+      {load.status === 'error' ? <ErrorBlock error={load.error} english={english} onRetry={refresh} /> : null}
+      {load.status === 'loading' && !model ? <LoadingBlock english={english} /> : null}
+      {model ? (
+        <div className={styles.body} aria-busy={load.status === 'loading'}>
+          {model.branches.length ? (
+            <div className={role === 'online' ? styles.topRow : undefined}>
+              <section className={styles.card} aria-label={t('أرصدة الفروع', 'Branch balances')}><BalancesTable model={model} role={role} english={english} /></section>
+              {role === 'online' ? <NewPayment model={model} english={english} api={api} onDone={refresh} notify={notify} /> : null}
+            </div>
+          ) : null}
+          {navigationOptions.settlementId && !selected ? (
+            <p role="status">{t('الدفعة المطلوبة غير متاحة.', 'The requested payment is unavailable.')}</p>
+          ) : null}
+          {model.settlements.length ? (
+            <div className={styles.workspace}>
+              <div className={styles.laneTabs} role="group" aria-label={t('حالات الدفعات', 'Payment states')}>
+                {STATUS_ORDER.map((status) => (
+                  <button key={status} type="button" aria-pressed={mobileLane === status} onClick={() => setMobileLane(status)}>
+                    {STATUS[status][english ? 'en' : 'ar']} <span>{model.byStatus[status].length}</span>
+                  </button>
+                ))}
+              </div>
+              <div className={styles.board}>
+                {STATUS_ORDER.map((status) => {
+                  const items = model.byStatus[status];
+                  return (
+                    <section key={status} className={styles.lane} data-status={status} data-mobile-active={mobileLane === status} aria-labelledby={`report-lane-${status}`}>
+                      <h3 id={`report-lane-${status}`}>{STATUS[status][english ? 'en' : 'ar']} <span>{items.length}</span></h3>
+                      {items.length ? (
+                        <ul>
+                          {items.map((settlement) => (
+                            <li key={settlement.id}>
+                              <button type="button" className={styles.payCard} aria-haspopup="dialog" onClick={() => onFilterChange({ settlement: settlement.id, settlementId: undefined, event: undefined })}>
+                                <span className={styles.payRef}><bdi dir="ltr">{settlement.reference}</bdi></span>
+                                {role === 'branch' ? null : <span className={styles.payBranch}><bdi>{settlement.branch?.name}</bdi></span>}
+                                <strong>{formatMoney(status === 'in_transit' || status === 'shortage' ? settlement.outstanding_amount : settlement.sent_amount, english)}</strong>
+                                <small>{status === 'shortage' ? t(`ناقص من ${formatMoney(settlement.sent_amount, english)}`, `short of ${formatMoney(settlement.sent_amount, english)}`) : formatDateTime(settlement.sent_at, english)}</small>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : <p className={styles.laneEmpty}>{t('لا دفعات', 'None')}</p>}
+                    </section>
+                  );
+                })}
+              </div>
+              {selected ? <Detail key={selected.id} variant={variant} settlement={selected} role={role} english={english} api={api} onDone={() => { close(); refresh(); }} notify={notify} userName={userName} onClose={close} /> : null}
+            </div>
+          ) : (
+            <EmptyBlock icon={WalletCards} title={t('لا دفعات تسديد بعد', 'No settlement payments yet')}>
+              {role === 'online' ? t('أرسل أول دفعة من «دفعة جديدة» عندما يكون للفرع مبلغ متاح.', 'Send the first one from «New payment» once a branch has an amount available.') : t('تظهر هنا الدفعات التي يرسلها الأونلاين لتسديد ما دفعه الفرع عن المرتجعات.', 'Payments the online store sends to repay what branches paid for returns appear here.')}
+            </EmptyBlock>
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
+}
