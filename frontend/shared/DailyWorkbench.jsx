@@ -1195,18 +1195,14 @@ function CenteredPopupModal({
 }) {
   const { ArrowDownToLine, ChevronDown, Send, X } = icons;
   const dialogRef = useRef(null);
-  const firstBranchId = receivables?.[0]?.store_id ? String(receivables[0].store_id) : '';
-  const [settleSiteId, setSettleSiteId] = useState(() => (modal.focusSiteId ? String(modal.focusSiteId) : firstBranchId));
-  const selectedRec = useMemo(
-    () => (receivables || []).find((b) => String(b.store_id) === String(settleSiteId)) || receivables?.[0] || null,
-    [receivables, settleSiteId],
-  );
-  const [settleDraft, setSettleDraft] = useState({ storeId: selectedRec?.store_id, value: null });
-  if (settleDraft.storeId !== selectedRec?.store_id) {
-    setSettleDraft({ storeId: selectedRec?.store_id, value: null });
-  }
-  const settleAmount = settleDraft.storeId === selectedRec?.store_id && settleDraft.value !== null
-    ? settleDraft.value : String(selectedRec?.available_amount || '0');
+  // Choose once on open. A live refresh must never redirect an edited payment to another branch.
+  const [settleSiteId, setSettleSiteId] = useState(() => {
+    const payable = receivables.find((branch) => toCents(branch.available_amount) > 0);
+    return String(modal.focusSiteId ?? payable?.store_id ?? receivables[0]?.store_id ?? '');
+  });
+  const selectedRec = receivables.find((branch) => String(branch.store_id) === settleSiteId);
+  const [settleDraft, setSettleDraft] = useState(null);
+  const settleAmount = settleDraft ?? String(selectedRec?.available_amount ?? '');
 
   useEffect(() => {
     const previouslyFocused = document.activeElement;
@@ -1354,7 +1350,10 @@ function CenteredPopupModal({
                   className={styles.selectInput}
                   value={settleSiteId}
                   disabled={busy}
-                  onChange={(e) => setSettleSiteId(e.target.value)}
+                  onChange={(e) => {
+                    setSettleSiteId(e.target.value);
+                    setSettleDraft(null);
+                  }}
                 >
                   {(receivables || []).map((b) => (
                     <option key={b.store_id} value={String(b.store_id)}>
@@ -1377,7 +1376,7 @@ function CenteredPopupModal({
                   className={styles.input}
                   value={settleAmount}
                   disabled={busy}
-                  onChange={(e) => setSettleDraft({ storeId: selectedRec?.store_id, value: e.target.value })}
+                  onChange={(e) => setSettleDraft(e.target.value)}
                 />
               </div>
               <button
@@ -1850,7 +1849,7 @@ export default function DailyWorkbench({
     return undefined;
   }
 
-  const headerTitle = role === 'admin'
+  const headerTitle = role === 'admin' && sites.length > 0
     ? (isEn ? `All Stores (${formatNum(sites.length)}): Home` : `الرئيسية · جميع المتاجر (${formatNum(sites.length)})`)
     : primarySite?.store_name
       ? (isEn ? <><bdi>{storeDisplayName(primarySite, true)}</bdi>: Home</> : <>الرئيسية · <bdi>{primarySite.store_name}</bdi></>)
@@ -1952,22 +1951,24 @@ export default function DailyWorkbench({
             </>
           ) : null}
 
-          {role === 'admin' && primarySite ? (
+          {role === 'admin' ? (
             <button
               type="button"
               className={styles.secondaryBtn}
               data-testid="open-treasury-popup"
+              disabled={!primarySite || Boolean(error)}
               onClick={() => setModal({ type: 'site', siteId: primarySite.store_id })}
             >
               <Eye size={16} aria-hidden="true" />
               <span>{isEn ? 'Audit a Store' : 'تدقيق حركة متجر'}</span>
             </button>
           ) : null}
-          {role === 'admin' && treasuryActions?.withdrawSite ? (
+          {role === 'admin' && !managementTreasuryError ? (
             <button
               type="button"
               className={styles.primaryBtn}
               data-testid="open-withdraw-dialog"
+              disabled={!primarySite || Boolean(error) || !treasuryActions?.withdrawSite}
               onClick={() => treasuryActions.withdrawSite(null)}
             >
               <ArrowDownToLine size={16} aria-hidden="true" />

@@ -150,7 +150,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
   const retryTreasury = useCallback(() => setTreasuryRevision((current) => current + 1), []);
 
   const treasuryActions = useMemo(() => {
-    if (!treasurySites) return null;
+    if (!treasurySites?.length || !treasuryData.management) return null;
     const siteFor = (storeId) => treasurySites.find((site) => site.store.id === storeId) ?? null;
     return {
       withdrawSite: (storeId) => {
@@ -167,7 +167,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
         setReverseTarget(reversalTarget({ ...movement, store: { id: site.store_id, name: site.store_name } }, 'store'));
       },
     };
-  }, [treasurySites, onNavigate]);
+  }, [treasurySites, treasuryData, onNavigate]);
 
   const posted = useCallback((message) => {
     setNotice(message);
