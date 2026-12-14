@@ -18,8 +18,8 @@ import { useToast } from '../ui/Toast.jsx';
 import styles from './AdminLayout.module.css';
 import { NAV_ITEMS } from '../../constants/navigation.js';
 import { formatNumber } from '../../utils/formatters.js';
-import { staffVariant } from '../../../../shared/staffPrototype/routes.mjs';
-import StaffPrototype from '../../../../shared/staffPrototype/StaffPrototype.jsx';
+import { BASELINE, prototypeShell, staffVariant } from '../../../../shared/staffPrototype/routes.mjs';
+import StaffPrototype, { BaselineSwitcher } from '../../../../shared/staffPrototype/StaffPrototype.jsx';
 
 function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
   const onNotifyRef = useRef(onNotify);
@@ -184,7 +184,8 @@ export default function AdminLayout({
     });
   }
 
-  const variant = staffVariant();
+  const variant = prototypeShell();
+  const baseline = staffVariant() === BASELINE;
   return (
     <div
       className={styles.layout}
@@ -259,6 +260,7 @@ export default function AdminLayout({
               {children}
             </main>
           </div>
+          {import.meta.env.DEV && baseline ? <BaselineSwitcher /> : null}
         </>
       )}
     </div>

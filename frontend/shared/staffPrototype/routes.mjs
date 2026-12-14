@@ -1,5 +1,7 @@
-// Three staff shells share the existing dashboard URLs. A plain URL keeps the baseline.
-export const variants = ['a', 'b', 'c'];
+// Three staff shells share the existing dashboard URLs. A plain URL keeps the baseline;
+// ?variant=k shows the same baseline with the switcher, so the owner can compare it.
+export const BASELINE = 'k';
+export const variants = ['a', 'b', 'c', BASELINE];
 
 export function staffVariant(search = window.location.search) {
   const value = new URLSearchParams(search).get('variant');
@@ -13,8 +15,14 @@ const notifications = {
   labels: { ar: 'كل الإشعارات', en: 'All notifications' },
 };
 
+/** The prototype shell to draw (a, b or c), or null for the baseline layout. */
+export function prototypeShell(search) {
+  const variant = staffVariant(search);
+  return variant === BASELINE ? null : variant;
+}
+
 export function previewRoutes(routes) {
-  return staffVariant() ? [...routes, notifications] : routes;
+  return prototypeShell() ? [...routes, notifications] : routes;
 }
 
 export function previewUrl(path, variant = staffVariant()) {

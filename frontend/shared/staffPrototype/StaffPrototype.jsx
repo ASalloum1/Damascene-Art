@@ -3,26 +3,33 @@ import { Bell, Box, ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Monito
 import { ChartNoAxesCombined, LayoutGrid, MessagesSquare, ShoppingBag } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials, profileMemberSince } from '../staffProfile.mjs';
-import { previewUrl, variants } from './routes.mjs';
+import { BASELINE, previewUrl, variants } from './routes.mjs';
 import PageLink from './PageLink.jsx';
 import { NotificationPage, NotificationPreview } from './Notifications.jsx';
 import s from './StaffPrototype.module.css';
 
-function Switcher({ variant, t, changeQuery }) {
+function Switcher({ variant, t, changeQuery, active }) {
   const index = variants.indexOf(variant);
   const names = {
     a: t('التسلسل الزمني', 'Timeline'),
     b: t('صندوق الوارد', 'Inbox'),
     c: t('حسب النوع', 'Topics'),
+    k: t('التصميم الحالي', 'Current design'),
   };
   const choice = offset => variants[(index + offset + variants.length) % variants.length];
-  const url = offset => previewUrl(window.location.href, choice(offset));
+  // The baseline has no «كل الإشعارات» page, so K opens the dashboard home from there.
+  const url = offset => previewUrl(
+    choice(offset) === BASELINE && active === 'notifications' ? import.meta.env.BASE_URL : window.location.href,
+    choice(offset),
+  );
+  // Moving to or from K swaps the whole layout, so it loads the page instead of changing the query.
+  const inPlace = offset => changeQuery && variant !== BASELINE && choice(offset) !== BASELINE;
   const switchDesign = useEffectEvent(offset => {
-    if (changeQuery) changeQuery({ variant: choice(offset) });
+    if (inPlace(offset)) changeQuery({ variant: choice(offset) });
     else window.location.assign(url(offset));
   });
   function follow(event, offset) {
-    if (!changeQuery || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (!inPlace(offset) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     changeQuery({ variant: choice(offset) });
   }
@@ -302,6 +309,13 @@ function TopicsHeader({ ui }) {
 
 const headers = { a: TimelineHeader, b: InboxHeader, c: TopicsHeader };
 
+/** The switcher alone, over the current staff layout (?variant=k). */
+export function BaselineSwitcher() {
+  const { preferences } = useAuthPreferences();
+  const t = (ar, en) => preferences.language === 'en' ? en : ar;
+  return <Switcher variant={BASELINE} t={t} changeQuery={null} />;
+}
+
 export default function StaffPrototype({ children, contentClass, navigationKey, showToast, ...props }) {
   const { preferences } = useAuthPreferences();
   const t = (ar, en) => preferences.language === 'en' ? en : ar;
@@ -319,7 +333,7 @@ export default function StaffPrototype({ children, contentClass, navigationKey, 
       <main id="main-content" tabIndex={-1} className={contentClass + ' ' + s.content}>
         {ui.active === 'notifications' ? <NotificationPage ui={ui} /> : children}
       </main>
-      <Switcher variant={ui.variant} t={t} changeQuery={ui.active ? ui.changeQuery : null} />
+      <Switcher variant={ui.variant} t={t} changeQuery={ui.active ? ui.changeQuery : null} active={ui.active} />
     </div>
   );
 }
