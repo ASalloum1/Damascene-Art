@@ -164,6 +164,8 @@ button.groupHead[aria-expanded='true'] .chevron {
 }
 
 .preview {
+  display: flex;
+  gap: 0.25em;
   flex: 1;
   min-inline-size: 0;
   overflow: hidden;
@@ -174,6 +176,11 @@ button.groupHead[aria-expanded='true'] .chevron {
 }
 
 .owner {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--im-text);
   font-weight: 700;
 }

@@ -121,9 +121,9 @@ const KPI_DATA = [
 
 // ── Product report data ──────────────────────────────────────────────
 const productReportHeaders = [
-  { key: 'name',        label: 'المنتج' },
-  { key: 'store',       label: 'المتجر' },
-  { key: 'category',    label: 'التصنيف', render: (val) => <Badge text={val} variant="default" /> },
+  { key: 'name', label: 'المنتج', render: (value) => <bdi>{value ?? '—'}</bdi> },
+  { key: 'store', label: 'المتجر', render: (value) => <bdi>{value ?? '—'}</bdi> },
+  { key: 'category',    label: 'التصنيف', render: (val) => <Badge text={<bdi>{val}</bdi>} variant="default" /> },
   { key: 'reviewCount', label: 'المبيعات', render: (val) => toLatinNum(val) },
   { key: 'price',       label: 'الإيرادات', render: (val, row) => formatCurrency(val * row.reviewCount) },
   { key: 'rating',      label: 'التقييم', render: (val) => `${toLatinNum(val.toFixed(1))} / 5` },
@@ -140,8 +140,8 @@ const customerReportData = mockUsers.filter((u) => u.role === 'عميل').map((u
 }));
 
 const customerReportHeaders = [
-  { key: 'fullName',    label: 'العميل' },
-  { key: 'email',       label: 'البريد الإلكتروني' },
+  { key: 'fullName', label: 'العميل', render: (value) => <bdi>{value ?? '—'}</bdi> },
+  { key: 'email', label: 'البريد الإلكتروني', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
   { key: 'ordersCount', label: 'عدد الطلبات', render: (val) => toLatinNum(val) },
   { key: 'totalSpend',  label: 'إجمالي الإنفاق', render: (val) => formatCurrency(val) },
   { key: 'ltv',         label: 'القيمة الدائمة (LTV)', render: (val) => formatCurrency(val) },
@@ -149,7 +149,7 @@ const customerReportHeaders = [
 
 // ── Store report data ────────────────────────────────────────────────
 const storeReportHeaders = [
-  { key: 'name',           label: 'المتجر' },
+  { key: 'name', label: 'المتجر', render: (value) => <bdi>{value ?? '—'}</bdi> },
   { key: 'monthlyRevenue', label: 'الإيرادات', render: (val) => formatCurrency(val) },
   { key: 'ordersCount',    label: 'الطلبات', render: (val) => toLatinNum(val) },
   { key: 'productsCount',  label: 'المنتجات', render: (val) => toLatinNum(val) },

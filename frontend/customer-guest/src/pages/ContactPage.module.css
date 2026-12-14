@@ -20,7 +20,6 @@
 
 .container:lang(en) input,
 .container:lang(en) textarea {
-  direction: ltr;
   text-align: start;
 }
 

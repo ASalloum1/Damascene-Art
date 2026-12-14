@@ -112,6 +112,7 @@ export default function ReturnFollowupsPage() {
         <label htmlFor="return-followup-search">بحث عن طلب إرجاع</label>
         <div>
           <input
+            dir="auto"
             id="return-followup-search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -137,7 +138,7 @@ export default function ReturnFollowupsPage() {
         <div className={styles.treasuryList} aria-label="أرصدة الخزائن الحالية">
           {treasury.map((entry) => (
             <div className={styles.treasuryRow} key={entry.store.id}>
-              <span>{entry.store.name}</span>
+              <span><bdi>{entry.store.name}</bdi></span>
               <strong>{formatCurrency(entry.balance)}</strong>
             </div>
           ))}
@@ -156,10 +157,10 @@ export default function ReturnFollowupsPage() {
             <div className={styles.promiseProduct}>
               {promise.product?.image ? <img src={promise.product.image} alt={promise.product.name ?? ''} /> : null}
               <div>
-                <h3>{promise.product?.name ?? 'قطعة من الطلب'} · القطعة {toLatinNum(promise.unit_ordinal)}</h3>
-                <p>الطلب {promise.order?.order_number} · الفرع {promise.store?.name}</p>
-                {promise.return_request ? <small>مرجع الإرجاع <bdi>{promise.return_request.reference_code}</bdi></small> : null}
-                {promise.note ? <p className={styles.note}>{promise.note}</p> : null}
+                <h3><bdi>{promise.product?.name ?? 'قطعة من الطلب'}</bdi> · القطعة {toLatinNum(promise.unit_ordinal)}</h3>
+                <p>الطلب <bdi dir="ltr">{promise.order?.order_number}</bdi> · الفرع <bdi>{promise.store?.name}</bdi></p>
+                {promise.return_request ? <small>مرجع الإرجاع <bdi dir="ltr">{promise.return_request.reference_code}</bdi></small> : null}
+                {promise.note ? <p dir="auto" className={styles.note}>{promise.note}</p> : null}
               </div>
             </div>
             <Button
@@ -188,25 +189,25 @@ export default function ReturnFollowupsPage() {
           <article className={styles.request} key={returnRequest.id}>
             <header className={styles.requestHeader}>
               <div>
-                <h3><bdi>{returnRequest.reference_code}</bdi></h3>
-                <p>طلب الأونلاين {returnRequest.order?.order_number} · أُرسل {formatDate(returnRequest.submitted_at)}</p>
+                <h3><bdi dir="ltr">{returnRequest.reference_code}</bdi></h3>
+                <p>طلب الأونلاين <bdi dir="ltr">{returnRequest.order?.order_number}</bdi> · أُرسل {formatDate(returnRequest.submitted_at)}</p>
               </div>
               <span className={styles.status} data-open={returnRequest.status === 'open'}>{returnRequest.status === 'open' ? 'قيد المتابعة' : 'مغلق'}</span>
             </header>
             {returnRequest.customer ? (
-              <p className={styles.customer}><strong>{returnRequest.customer.name}</strong><bdi>{returnRequest.customer.phone}</bdi><bdi>{returnRequest.customer.email}</bdi></p>
+              <p className={styles.customer}><strong><bdi>{returnRequest.customer.name}</bdi></strong><bdi dir="ltr">{returnRequest.customer.phone}</bdi><bdi dir="ltr">{returnRequest.customer.email}</bdi></p>
             ) : null}
             <ul className={styles.requestItems}>
               {returnRequest.items.map((item) => (
                 <li key={item.id}>
-                  <div><strong>{item.product?.name ?? 'قطعة من الطلب'} · القطعة {toLatinNum(item.unit_ordinal)}</strong><span>{REQUEST_REASON[item.reason] ?? item.reason} · {ITEM_STATUS[item.status] ?? item.status}</span></div>
-                  {item.note ? <p>{item.note}</p> : null}
+                  <div><strong><bdi>{item.product?.name ?? 'قطعة من الطلب'}</bdi> · القطعة {toLatinNum(item.unit_ordinal)}</strong><span>{REQUEST_REASON[item.reason] ?? item.reason} · {ITEM_STATUS[item.status] ?? item.status}</span></div>
+                  {item.note ? <p dir="auto">{item.note}</p> : null}
                 </li>
               ))}
             </ul>
             <div className={styles.paidSummary}>
               <div><span>مجموع ما دُفع عن هذا الطلب</span><strong>{formatCurrency(returnRequest.total_actual_paid)}</strong></div>
-              {returnRequest.visits.map((visit) => <small key={visit.id}>{visit.store?.name}: {formatCurrency(visit.actual_paid)} · {formatDate(visit.confirmed_at)}</small>)}
+              {returnRequest.visits.map((visit) => <small key={visit.id}><bdi>{visit.store?.name}</bdi>: {formatCurrency(visit.actual_paid)} · {formatDate(visit.confirmed_at)}</small>)}
             </div>
           </article>
         ))}

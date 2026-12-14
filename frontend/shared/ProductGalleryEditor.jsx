@@ -2,11 +2,12 @@
 // #98 card grid wired to the saved `product_images` routes. Each edit shows immediately and is
 // replaced by the gallery the server returns; a failed save restores the saved gallery, then
 // reloads it from the server.
+import { inlineValue } from './inlineValue.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverMessageOf } from './apiErrorMessages.mjs';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import ProductGalleryGrid from './ProductGalleryGrid.jsx';
-import { gallerySaveErrorMessage, imagesFromProductGallery } from './productGallery.mjs';
+import { galleryErrorMessage, gallerySaveErrorMessage, imagesFromProductGallery, rejectedUploadName } from './productGallery.mjs';
 import styles from './ProductGalleryEditor.module.css';
 
 function galleryRows(result) {
@@ -94,7 +95,11 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
       });
       setImages(savedRef.current);
       // The gallery's own copy in the staff language, never the server's English text.
-      const message = gallerySaveErrorMessage(saveError, files, englishRef.current ? 'en' : 'ar');
+      const lang = englishRef.current ? 'en' : 'ar';
+      const rejected = saveError?.status === 422 && rejectedUploadName(saveError.body?.errors, files);
+      const message = rejected
+        ? inlineValue((fileName) => galleryErrorMessage({ code: 'server-rejected', fileName }, lang), <bdi>{rejected}</bdi>)
+        : gallerySaveErrorMessage(saveError, files, lang);
       if (notifyRef.current) notifyRef.current({ message, type: 'error' });
       else setError(message);
       // The gallery may have changed elsewhere (another window, a published request): show what is saved now.

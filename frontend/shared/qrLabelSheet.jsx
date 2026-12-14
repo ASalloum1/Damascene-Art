@@ -1,5 +1,6 @@
 // R-QR fc183b12, renderLabelPages. Scale the design coordinates to PDF points
 // before drawing text and real QR images. Paper colors stay fixed across UI themes.
+import { pdfTextStyle } from './textDirection.js';
 import { MAX_LABEL_COPIES } from './useLabelQueue.js';
 
 const A4_PAGE = { width: 595.28, height: 841.89 };
@@ -244,11 +245,11 @@ export function createQrLabelsDocument(props) {
           Damascene Art
         </Text>
         <View style={{ ...styles.labelText, left: textLeft, top: textTop, width: maxTextWidth, maxHeight: height - textTop - priceHeight - innerPad }}>
-          <Text style={{ ...styles.productName, fontSize: nameFontSize, maxLines: 2, textOverflow: 'ellipsis', ...directions }}>
+          <Text style={{ ...styles.productName, fontSize: nameFontSize, maxLines: 2, textOverflow: 'ellipsis', ...pdfTextStyle(item.name, textDirection) }}>
             {item.name}
           </Text>
           {category ? (
-            <Text style={{ ...styles.category, marginTop: (isThermal ? 12 : 8) * scaleY, fontSize: categoryFontSize, maxLines: 1, ...directions }}>
+            <Text style={{ ...styles.category, marginTop: (isThermal ? 12 : 8) * scaleY, fontSize: categoryFontSize, maxLines: 1, ...pdfTextStyle(category, textDirection) }}>
               {category}
             </Text>
           ) : null}

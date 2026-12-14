@@ -77,6 +77,7 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
           <Search size={16} aria-hidden="true" />
           <span className={styles.srOnly}>{t.pickerSearch}</span>
           <input
+            dir="auto"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

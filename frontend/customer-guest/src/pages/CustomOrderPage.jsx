@@ -162,11 +162,11 @@ function ReviewSection({ title, onEdit, editLabel, t, children }) {
   );
 }
 
-function ReviewRow({ label, value }) {
+function ReviewRow({ label, value, dir }) {
   return (
     <div className={own.reviewRow}>
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd dir={dir}>{value}</dd>
     </div>
   );
 }
@@ -449,10 +449,10 @@ export function CustomOrderPage({ onNavigate }) {
                   <ReviewSection title={labels[2]} t={t} editLabel={t.editStep(labels[2])} onEdit={() => goTo(2)}>
                     {isWholesale ? (
                       <dl className={own.reviewList}>
-                        <ReviewRow label={t.orgName} value={values.orgName} />
+                        <ReviewRow label={t.orgName} value={<bdi>{values.orgName}</bdi>} />
                         <ReviewRow label={t.orgType} value={organizationTypeLabel(values.orgType, english)} />
                         <ReviewRow label={t.phone} value={<bdi dir="ltr">{values.phone}</bdi>} />
-                        <ReviewRow label={t.deliveryCity} value={values.city} />
+                        <ReviewRow label={t.deliveryCity} value={<bdi>{values.city}</bdi>} />
                         <ReviewRow label={t.deliveryDate} value={values.date ? <bdi dir="ltr">{values.date}</bdi> : notProvided} />
                         <ReviewRow
                           label={t.wholesaleBudget}
@@ -467,14 +467,14 @@ export function CustomOrderPage({ onNavigate }) {
                             : t.none}
                         />
                         {values.customizations.includes('other') ? (
-                          <ReviewRow label={t.customizationOtherNote} value={<bdi>{values.notes}</bdi>} />
+                          <ReviewRow label={t.customizationOtherNote} dir="auto" value={values.notes} />
                         ) : null}
-                        <ReviewRow label={t.photoLabel} value={values.photo ? values.photo.name : notProvided} />
+                        <ReviewRow label={t.photoLabel} value={values.photo ? <bdi>{values.photo.name}</bdi> : notProvided} />
                       </dl>
                     ) : (
                       <dl className={own.reviewList}>
                         <ReviewRow label={t.budget} value={`${values.budget.trim()} $`} />
-                        <ReviewRow label={t.photoLabel} value={values.photo ? values.photo.name : notProvided} />
+                        <ReviewRow label={t.photoLabel} value={values.photo ? <bdi>{values.photo.name}</bdi> : notProvided} />
                       </dl>
                     )}
                   </ReviewSection>

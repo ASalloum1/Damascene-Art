@@ -14,7 +14,9 @@ import styles from '../../../../shared/inventoryTable.module.css';
 
 const without = (map, id) => Object.fromEntries(Object.entries(map).filter(([key]) => key !== String(id)));
 const differs = (typed, offered) => !/^\d+$/.test(typed.trim()) || Number(typed) !== offered;
-const quoted = (names, english) => names.map((name) => (english ? `“${name}”` : `«${name}»`)).join(english ? ', ' : '، ');
+const quoted = (names, english) => names.map((name, index) => (
+  <span key={index}>{index ? (english ? ', ' : '، ') : ''}{english ? '“' : '«'}<bdi>{name}</bdi>{english ? '”' : '»'}</span>
+));
 
 /** @param allowances rows of GET /admin/warehouse-allowances */
 export default function GrantBatchModal({ allowances, english, onClose, onSaved }) {
@@ -140,7 +142,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
       <div ref={contentRef} tabIndex={-1} className={`${styles.modalForm} ${stepperStyles.preview}`} data-approved-theme="" data-approved-type-scale="">
         {preview ? (
           <>
-            {note?.removed ? <p className={stepperStyles.note} role="status">{english ? `${quoted([note.removed], english)} was removed from this batch. Its grant is unchanged.` : `أُزيل ${quoted([note.removed], english)} من هذه الدفعة. بقيت منحته كما هي.`}</p> : null}
+            {note?.removed ? <p className={stepperStyles.note} role="status">{english ? <>{quoted([note.removed], english)} was removed from this batch. Its grant is unchanged.</> : <>أُزيل {quoted([note.removed], english)} من هذه الدفعة. بقيت منحته كما هي.</>}</p> : null}
             {note?.saved?.length ? <p className={stepperStyles.noteSaved} role="status">{english ? `Saved ${note.saved.length}: ` : `حُفظت ${toLatinNum(note.saved.length)}: `}{quoted(note.saved, english)}.</p> : null}
             {note?.open ? <p className={stepperStyles.note} role="status">{english ? `${note.open} still needs fixing. Correct the quantity and confirm again, or remove the product.` : `يحتاج ${toLatinNum(note.open)} إلى تصحيح. صحّح الكمية ثم أكّد من جديد، أو احذف المنتج.`}</p> : null}
             {note?.gone?.length ? <p className={stepperStyles.note} role="alert">{english ? 'No longer available, not saved: ' : 'لم يعد موجوداً ولم يُحفظ: '}{quoted(note.gone, english)}.</p> : null}
@@ -159,7 +161,7 @@ export default function GrantBatchModal({ allowances, english, onClose, onSaved 
           <>
             <div className={stepperStyles.search}>
               <Search size={15} aria-hidden="true" className={styles.searchIcon} />
-              <input type="text" className={`${styles.searchInput} ${query ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
+              <input dir="auto" type="text" className={`${styles.searchInput} ${query ? styles.searchInputHasValue : ''}`} aria-label={label.search} placeholder={label.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
               {query ? <button type="button" aria-label={label.clearSearch} onClick={() => setQuery('')} className={styles.searchClearBtn}><X size={14} aria-hidden="true" /></button> : null}
             </div>
             {visible.map((product) => row(product, { meta: <small>{label.stock}: {toLatinNum(product.available_quantity)}</small> }))}

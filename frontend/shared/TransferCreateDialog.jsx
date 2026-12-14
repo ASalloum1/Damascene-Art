@@ -18,7 +18,7 @@ function ProductSummary({ product, imageFor }) {
         ? <img src={src} alt="" width={46} height={46} loading="lazy" onError={() => setFailedSrc(src)} />
         : <Package size={24} aria-hidden="true" />}
       <span className={t.productSummary}>
-        <strong><bdi>{product.name}</bdi></strong>
+        <strong><bdi dir="auto">{product.name}</bdi></strong>
         <small><bdi dir="ltr" translate="no">{productCode(product.id)}</bdi></small>
       </span>
     </>
@@ -32,7 +32,7 @@ export default function TransferCreateDialog({
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
   const tx = (ar, en) => (english ? en : ar);
   const senderOptions = sources ?? (source ? [source] : []);
-  const siteOption = (site) => <option dir="auto" key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>;
+  const siteOption = (site) => <option key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>;
   const count = Number(draft.quantity);
   const disabled = !source || !selectedProduct || !destinations.some((site) => String(site.id) === draft.destinationId)
     || !Number.isInteger(count) || count < 1 || count > available;

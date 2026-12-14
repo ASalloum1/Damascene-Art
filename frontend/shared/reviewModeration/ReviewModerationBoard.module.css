@@ -114,9 +114,7 @@
 .rowSource { line-height: 1.2; }
 
 .rowText {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
+  min-inline-size: 0;
   overflow: hidden;
   font-size: var(--font-size-xs);
   line-height: 1.6;

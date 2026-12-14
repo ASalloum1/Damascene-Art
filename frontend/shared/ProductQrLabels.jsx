@@ -125,8 +125,8 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
           <QrCodePreview value={product.qr_code} size={86} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
           <div className={styles.inlineQrMeta} data-approved-type-scale="">
             <div className={styles.inlineQrTitleRow}>
-              <strong>{product.name}</strong>
-              <span className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</span>
+              <strong><bdi>{product.name}</bdi></strong>
+              <bdi className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</bdi>
             </div>
             <strong className={styles.singleQrPrice}>{displayQrCurrency(product.price, english)}</strong>
             <small>{english ? 'Shared QR across all units of this item' : 'رمز QR واحد مشترك لكل وحدات هذا الصنف'}</small>
@@ -182,8 +182,8 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
                 <QrCodePreview value={product.qr_code} size={48} className={styles.qrSvg} label={english ? `QR code for ${product.name}` : `رمز QR للصنف ${product.name}`} />
                 <div className={styles.inlineQrMeta} data-approved-type-scale="">
                   <div className={styles.inlineQrTitleRow}>
-                    <strong>{product.name}</strong>
-                    <span className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</span>
+                    <strong><bdi>{product.name}</bdi></strong>
+                    <bdi className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</bdi>
                   </div>
                   <small>{displayQrCurrency(product.price, english)}</small>
                 </div>

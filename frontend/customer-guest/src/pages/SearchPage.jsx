@@ -86,7 +86,7 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
       {status === 'ready' && results.length > 0 ? (
         <p className={styles.resultsMeta} aria-live="polite">
           {formatCount(results.length)} {results.length === 1 ? 'نتيجة' : 'نتائج'} للبحث عن{' '}
-          <span className={styles.resultsKeyword} dir="auto">«{query}»</span>
+          <span className={styles.resultsKeyword}>«<bdi>{query}</bdi>»</span>
         </p>
       ) : null}
 
@@ -108,7 +108,7 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
         <EmptyState
           icon={SearchX}
           title="لا توجد نتائج"
-          description={`لا توجد منتجات تطابق «${query}»، جرّب كلمة أخرى أو تصفّح المتجر`}
+          description={<>لا توجد منتجات تطابق «<bdi>{query}</bdi>»، جرّب كلمة أخرى أو تصفّح المتجر</>}
           actionLabel="تصفّح المتجر"
           onAction={() => onNavigate?.('shop')}
         />

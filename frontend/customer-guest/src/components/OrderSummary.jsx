@@ -47,7 +47,7 @@ export function OrderSummary({
               <li key={idx} className={styles.itemRow}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
                   <span className={styles.itemName}>
-                    {item.name}
+                    <bdi>{item.name}</bdi>
                   </span>
                   <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-stone)' }}>
                     {item.unitPrice} $ ×{item.qty} = {item.subtotal} $
@@ -82,7 +82,7 @@ export function OrderSummary({
         <div>
           {appliedCoupon ? (
             <div className={styles.appliedCoupon}>
-              <span>كود الخصم المطبّق: <bdi>{appliedCoupon}</bdi></span>
+              <span>كود الخصم المطبّق: <bdi dir="ltr">{appliedCoupon}</bdi></span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -96,6 +96,7 @@ export function OrderSummary({
           ) : (
             <div className={styles.couponRow}>
               <InputField
+                dir="ltr"
                 placeholder="كوبون الخصم"
                 value={couponCode}
                 onChange={(e) => onCouponChange?.(e.target.value)}

@@ -2,6 +2,7 @@
 // owner's fixes: the attach button, the text box and an icon-only send on one level.
 // Refs travel as their own props, never inside `inbox`.
 
+import TruncatedValue from '../TruncatedValue.jsx';
 import { ImagePlus, Lock, MessageSquare, Send, X } from 'lucide-react';
 import StartPhotoField from './StartPhotoField.jsx';
 import { formatPhotoSize } from './useStartPhoto.js';
@@ -16,7 +17,7 @@ export function ReplyComposer({ inbox, fileInputRef }) {
         <div className={s.chip}>
           <img src={reply.imagePreviewUrl} alt="" className={s.chipThumb} />
           <span className={s.chipText}>
-            <span className={s.chipName} dir="auto" title={reply.imageFile.name}>{reply.imageFile.name}</span>
+            <span className={s.chipName} title={reply.imageFile.name}><TruncatedValue>{reply.imageFile.name}</TruncatedValue></span>
             <span className={s.chipSize}>{formatPhotoSize(reply.imageFile.size, english)}</span>
           </span>
           <button type="button" className={s.iconBtn} aria-label={english ? 'Remove image' : 'إزالة الصورة'} onClick={reply.clearImage}>
@@ -43,6 +44,7 @@ export function ReplyComposer({ inbox, fileInputRef }) {
           <ImagePlus size={18} aria-hidden="true" />
         </button>
         <textarea
+          dir="auto"
           className={s.input}
           rows={1}
           value={reply.body}
@@ -210,6 +212,7 @@ export function StartFields({ inbox }) {
         <label className={s.field}>
           <span className={s.fieldLabel}>{english ? 'Subject' : 'الموضوع'}</span>
           <input
+            dir="auto"
             type="text"
             className="im-search-input"
             value={start.subject}

@@ -270,7 +270,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
                     <div>
                       <strong><bdi>{product.name}</bdi></strong>
                       <div className={styles.modalProductMeta}>
-                        <small dir="ltr">{productCode(product.id)}</small>
+                        <small><bdi dir="ltr">{productCode(product.id)}</bdi></small>
                         <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={stockVariant(balance)} />
                       </div>
                     </div>

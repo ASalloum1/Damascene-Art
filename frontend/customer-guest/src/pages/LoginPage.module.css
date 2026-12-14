@@ -23,7 +23,6 @@
 }
 
 .preview:lang(en) input {
-  direction: ltr;
   text-align: start;
 }
 

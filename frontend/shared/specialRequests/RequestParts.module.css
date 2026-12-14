@@ -475,11 +475,9 @@
 
 .contactWho strong { color: var(--rq-heading); font-size: 14px; }
 
-/* The email and phone read left to right and sit on the left in both languages (owner,
-   round 5: «الايميل والرقم دائما خليهن على اليسار»). The block spans the card, and each
-   link aligns to its own start, which its dir="ltr" makes the left. */
 .contact:not([data-layout='row']) .contactWho { align-self: stretch; }
-.contactWho a[dir='ltr'] { align-self: self-start; }
+.contactWho a { align-self: flex-start; max-inline-size: 100%; }
+.contactWho a svg { flex: none; }
 
 /* Buttons (same shape as the Messages and kit buttons) */
 

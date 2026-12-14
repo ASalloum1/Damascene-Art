@@ -41,6 +41,7 @@ export default function TextArea({
         </label>
       ) : null}
       <textarea
+        dir="auto"
         id={textareaId}
         name={name}
         placeholder={placeholder}

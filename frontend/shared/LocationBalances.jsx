@@ -86,8 +86,8 @@ function BalanceTable({ balances, locations, site, allLocations, english }) {
                 <tr key={`${balance.store_id}:${balance.product_id}`}>
                   {allLocations ? <td><bdi>{locationName(balance)}</bdi></td> : null}
                   <th scope="row">
-                    <bdi>{balance.product_name}</bdi>
-                    <small dir="ltr">{productCode(balance.product_id)}</small>
+                    <span><bdi>{balance.product_name}</bdi></span>
+                    <small><bdi dir="ltr">{productCode(balance.product_id)}</bdi></small>
                   </th>
                   <td>{qty(balance.quantity)}</td>
                   <td>{qty(balance.reserved_quantity)}</td>

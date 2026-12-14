@@ -1,3 +1,4 @@
+import TruncatedValue from './TruncatedValue.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, ChevronDown, LogOut, UserCircle } from 'lucide-react';
 import { useAuthPreferences } from './authPreferencesContext.js';
@@ -133,8 +134,8 @@ export default function StaffHeaderControls({
         >
           <Bell size={19} strokeWidth={1.8} aria-hidden="true" />
           {notificationCount > 0 ? (
-            <span className="staff-header-controls__badge" dir="ltr" aria-hidden="true">
-              {displayCount}
+            <span className="staff-header-controls__badge" aria-hidden="true">
+              <bdi dir="ltr">{displayCount}</bdi>
             </span>
           ) : null}
         </button>
@@ -149,8 +150,8 @@ export default function StaffHeaderControls({
               <h2 className="staff-header-controls__popoverTitle">
                 {english ? 'Notifications' : 'الإشعارات'}
                 {notificationCount > 0 ? (
-                  <span className="staff-header-controls__countPill" dir="ltr">
-                    {notificationCount}
+                  <span className="staff-header-controls__countPill">
+                    <bdi dir="ltr">{notificationCount}</bdi>
                   </span>
                 ) : null}
               </h2>
@@ -206,11 +207,11 @@ export default function StaffHeaderControls({
                       onClick={() => openNotification(notification)}
                     >
                       <span className="staff-header-controls__notifTitle">
-                        {notification.title || (english ? 'Notification' : 'إشعار')}
+                        {notification.title ? <bdi>{notification.title}</bdi> : (english ? 'Notification' : 'إشعار')}
                       </span>
                       {bodyText ? (
                         <span className="staff-header-controls__notifBody">
-                          {bodyText}
+                          <bdi>{bodyText}</bdi>
                         </span>
                       ) : null}
                     </button>
@@ -234,7 +235,7 @@ export default function StaffHeaderControls({
         >
           <span className="staff-header-controls__avatar" aria-hidden="true">{avatarLetter}</span>
           <span className="staff-header-controls__userMeta">
-            <span className="staff-header-controls__userName">{displayName}</span>
+            <span className="staff-header-controls__userName"><TruncatedValue>{displayName}</TruncatedValue></span>
             {roleLabel ? <span className="staff-header-controls__roleLabel">{roleLabel}</span> : null}
           </span>
           <ChevronDown size={15} strokeWidth={1.8} className="staff-header-controls__chevron" aria-hidden="true" />

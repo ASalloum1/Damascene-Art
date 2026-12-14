@@ -335,7 +335,7 @@ export function AccountPage({ onNavigate, onLogout }) {
     }
   };
 
-  const greeting = profile?.first_name ? `مرحباً، ${profile.first_name}` : 'مرحباً بك';
+  const greeting = profile?.first_name ? <>مرحباً، <bdi>{profile.first_name}</bdi></> : 'مرحباً بك';
   const profileDisabled = profileLoad !== 'ready' || savingProfile;
 
   return (
@@ -396,7 +396,7 @@ export function AccountPage({ onNavigate, onLogout }) {
               const status = orderStatus(order.status);
               return (
                 <li key={order.id} className={styles.orderRow}>
-                  <span className={styles.orderId}>{order.order_number ?? `#${order.id}`}</span>
+                  <span className={styles.orderId}><bdi dir="ltr">{order.order_number ?? `#${order.id}`}</bdi></span>
                   <span className={styles.orderDate}>{formatDate(order.created_at)}</span>
                   <span className={styles.orderTotal}>{formatTotal(order.total_price)}</span>
                   <Badge text={status.label} variant={status.variant} />

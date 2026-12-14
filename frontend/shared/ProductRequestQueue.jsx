@@ -118,10 +118,10 @@ export default function ProductRequestQueue({
                   ) : null}
                 </div>
                 <div className={styles.cardInfo}>
-                  <span className={styles.requestMeta}><span dir="ltr">{number}</span><span>{requestDateText(item, english)}</span></span>
-                  <h3>{title}</h3>
+                  <span className={styles.requestMeta}><span><bdi dir="ltr">{number}</bdi></span><span>{requestDateText(item, english)}</span></span>
+                  <h3><bdi>{title}</bdi></h3>
                   {item.proposal?.marketing_scene?.preview_url ? <span className={styles.sceneMeta}>{english ? 'Marketing scene attached' : 'مشهد تسويقي مرفق'}</span> : null}
-                  <p className={styles.store}><Store size={15} aria-hidden="true" />{storeName(item)}<span>{summary(item)}</span></p>
+                  <p className={styles.store}><Store size={15} aria-hidden="true" /><bdi>{storeName(item)}</bdi><span>{summary(item)}</span></p>
                   <div className={styles.cardBottom}>
                     <strong>{highlight(item)}</strong>
                     <button type="button" className={styles.cardTrigger} onClick={() => openRequest(item)} aria-label={`${triggerLabel}: ${title} (${number})`}>
@@ -140,7 +140,7 @@ export default function ProductRequestQueue({
               <div className={styles.alphaGroupHead}>
                 <div className={styles.groupProduct}>
                   <QueueImage src={imageFor(group.image)} alt={group.name} placeholderClassName={styles.thumbPlaceholder} />
-                  <strong>{group.name}</strong>
+                  <strong><bdi>{group.name}</bdi></strong>
                 </div>
                 <span className={lineStyles.statusPill}>{countWords('request', group.requests.length, lang)}</span>
               </div>
@@ -148,8 +148,8 @@ export default function ProductRequestQueue({
                 {group.requests.map((row) => (
                   <div key={row.key} className={styles.alphaRow}>
                     <div className={styles.alphaRowMeta}>
-                      <strong>{row.storeName || fallbackStoreName}</strong>
-                      <span dir="ltr" className={styles.alphaRowId}>{row.requestNumber}</span>
+                      <strong><bdi>{row.storeName || fallbackStoreName}</bdi></strong>
+                      <span className={styles.alphaRowId}><bdi dir="ltr">{row.requestNumber}</bdi></span>
                       <span className={lineStyles.statusPill}>{typeLabel(row.type, english)}</span>
                       {row.line ? (
                         <>

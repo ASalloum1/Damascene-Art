@@ -1,6 +1,7 @@
 // Building blocks of the custom-order and wholesale-request form (spec #245), ported from the approved
 // prototype (#244, 59788eac): the themed surface, send states and form controls.
 
+import { inlineValue } from '../../../../shared/inlineValue.jsx';
 import { useRef } from 'react';
 import { AlertCircle, Minus, Paperclip, Plus, Sparkles, X } from 'lucide-react';
 import { Button } from '../../components/Button.jsx';
@@ -59,7 +60,7 @@ export function PhotoPicker({ t, file, onChange, disabled, error, fromScene = fa
           onChange={(event) => onChange(event.target.files?.[0] ?? null)}
         />
         <Paperclip size={28} className={styles.photoIcon} aria-hidden="true" />
-        <span className={styles.photoText}>{file ? t.chosen(file.name) : t.upload}</span>
+        <span className={styles.photoText}>{file ? inlineValue(t.chosen, <bdi>{file.name}</bdi>) : t.upload}</span>
         <span className={styles.photoHint}>{t.uploadHint}</span>
       </label>
       {file ? (

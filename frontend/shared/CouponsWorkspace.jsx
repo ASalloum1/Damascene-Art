@@ -2,6 +2,7 @@
 // coupon rights), approved prototype variant B of #96: coupons as ticket cards
 // filtered by audience, status switched on the card, delete confirmed inside
 // the card, and a form that asks for the audience first.
+import { inlineValue } from './inlineValue.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Crown, Globe, Lock, Pencil, Plus, RefreshCw, TicketPercent, Trash2 } from 'lucide-react';
 import { formatCouponValue, normalizeCouponCode } from './coupons.mjs';
@@ -64,7 +65,7 @@ function TicketCard({ coupon, copy, ui, confirming, deleting, toggling, onEdit, 
 
       {confirming ? (
         <div className={styles.confirm} role="group" aria-label={copy.deleteTitle} onKeyDown={onConfirmKeyDown}>
-          <p className={styles.confirmTitle}>{copy.deleteInline(coupon.code)}</p>
+          <p className={styles.confirmTitle}>{inlineValue(copy.deleteInline, <bdi dir="ltr">{coupon.code}</bdi>)}</p>
           <p className={styles.confirmHint}>{copy.deleteInlineHint}</p>
           <div className={styles.confirmActions}>
             <Button variant="danger" size="sm" icon={Trash2} loading={deleting} onClick={onConfirmDelete}>{copy.delete}</Button>
@@ -74,12 +75,12 @@ function TicketCard({ coupon, copy, ui, confirming, deleting, toggling, onEdit, 
       ) : (
         <div className={styles.body}>
           <div className={styles.bodyTop}>
-            <h3 className={styles.name}>{coupon.name}</h3>
-            <bdi className={styles.code}>{coupon.code}</bdi>
+            <h3 className={styles.name}><bdi>{coupon.name}</bdi></h3>
+            <bdi dir="ltr" className={styles.code}>{coupon.code}</bdi>
           </div>
           <p className={`${styles.audience} ${vip ? styles.audienceVip : ''}`}>
             {vip ? <Crown size={14} aria-hidden="true" /> : <Globe size={14} aria-hidden="true" />}
-            {vip ? copy.vipCustomer(coupon.customers?.[0]?.name ?? '') : copy.allCustomers}
+            {vip ? inlineValue(copy.vipCustomer, <bdi>{coupon.customers?.[0]?.name ?? ''}</bdi>) : copy.allCustomers}
           </p>
           <div className={styles.bodyFoot}>
             <StatusSwitch

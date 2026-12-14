@@ -176,7 +176,7 @@ export function TransferRoute({ transfer, english = false }) {
               )}
             </span>
             <span className={styles.stopLabel}>
-              <strong><bdi>{step.title}</bdi>{active ? <span className={styles.mobileHereNow}> · {hereNow}</span> : null}</strong>
+              <strong>{index === 1 ? step.title : <bdi>{step.title}</bdi>}{active ? <span className={styles.mobileHereNow}> · {hereNow}</span> : null}</strong>
               <span>{step.caption}</span>
             </span>
           </div>
@@ -208,7 +208,7 @@ export function transferEventText(event, english = false) {
     case 'receipt': return english ? `Confirmed receipt of ${qty}` : `أكد استلام ${qty}`;
     case 'found_reported': return english ? `Reported ${qty} as found` : `أبلغ عن العثور على ${qty}`;
     case 'found_released': return english ? `Released ${qty}` : `اعتمد فك ${qty}`;
-    case 'lost': return english ? `Recorded a loss: ${event.reason || ''}` : `سجل فاقدًا: ${event.reason || ''}`;
+    case 'lost': return english ? <>Recorded a loss: <bdi>{event.reason || ''}</bdi></> : <>سجل فاقدًا: <bdi>{event.reason || ''}</bdi></>;
     case 'cancelled': return english ? 'Cancelled the transfer' : 'ألغى التحويل';
     default: return english ? 'Created the transfer' : 'أنشأ التحويل';
   }

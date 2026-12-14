@@ -146,20 +146,20 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
             >
               <div className={styles.taskHeading}>
                 <div>
-                  <p>الطلب {task.order_number}</p>
-                  <h2>{task.product_name}</h2>
+                  <p>الطلب <bdi dir="ltr">{task.order_number}</bdi></p>
+                  <h2><bdi>{task.product_name}</bdi></h2>
                 </div>
                 <span className={styles.status} data-status={task.status}>{statusName(task)}</span>
               </div>
               <dl className={styles.facts}>
                 <div><dt>الكمية</dt><dd>{toLatinNum(task.quantity)} قطعة</dd></div>
-                <div><dt>وجهة التسليم</dt><dd>{task.destination.name}</dd></div>
+                <div><dt>وجهة التسليم</dt><dd><bdi>{task.destination.name}</bdi></dd></div>
               </dl>
-              {task.shortage_note ? <p className={styles.note}><AlertTriangle size={16} />{task.shortage_note}</p> : null}
+              {task.shortage_note ? <p className={styles.note}><AlertTriangle size={16} /><bdi>{task.shortage_note}</bdi></p> : null}
               {task.order_cancelled && task.status === 'in_transit' ? <p className={styles.transit}>أُلغي الطلب أثناء النقل. أبقِ الحصة في عهدة النقل حتى تسليمها للأونلاين.</p> : null}
               {task.messages?.length ? (
                 <div className={styles.messages} aria-label="رسائل التنسيق">
-                  {task.messages.map((message) => <p key={message.id}><strong>{message.sender}</strong><span>{message.body}</span></p>)}
+                  {task.messages.map((message) => <p key={message.id}><strong><bdi>{message.sender}</bdi></strong><span dir="auto">{message.body}</span></p>)}
                 </div>
               ) : null}
               {task.status === 'reserved' && !task.order_cancelled ? (
@@ -168,7 +168,7 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
                   {shortageId === task.id ? (
                     <form className={styles.shortageForm} onSubmit={(event) => submitShortage(event, task)}>
                       <label htmlFor={`warehouse-shortage-${task.id}`}>ملاحظة عن النقص (اختياري)</label>
-                      <textarea id={`warehouse-shortage-${task.id}`} value={shortageNote} onChange={(event) => setShortageNote(event.target.value)} maxLength={1000} rows={2} />
+                      <textarea dir="auto" id={`warehouse-shortage-${task.id}`} value={shortageNote} onChange={(event) => setShortageNote(event.target.value)} maxLength={1000} rows={2} />
                       <div>
                         <Button type="submit" variant="danger" loading={savingId === task.id}>إرسال بلاغ النقص</Button>
                         <Button variant="outline" onClick={() => setShortageId(null)}>إلغاء</Button>
@@ -182,7 +182,7 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
               <form className={styles.messageForm} onSubmit={(event) => submitMessage(event, task)}>
                 <label htmlFor={`warehouse-message-${task.id}`}>ملاحظة لفريق الأونلاين</label>
                 <div>
-                  <input id={`warehouse-message-${task.id}`} value={messageDrafts[task.id] ?? ''} onChange={(event) => setMessageDrafts((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={2000} placeholder="اكتب رسالة عن هذه الحصة" />
+                  <input dir="auto" id={`warehouse-message-${task.id}`} value={messageDrafts[task.id] ?? ''} onChange={(event) => setMessageDrafts((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={2000} placeholder="اكتب رسالة عن هذه الحصة" />
                   <Button type="submit" size="sm" variant="outline" loading={savingId === task.id} disabled={!(messageDrafts[task.id] ?? '').trim()}>إرسال</Button>
                 </div>
               </form>

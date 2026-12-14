@@ -69,7 +69,7 @@ export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange,
       {couponError ? <p className={styles.couponError} role="alert">{couponError}</p> : null}
       {appliedCoupon ? (
         <p className={styles.couponApplied} role="status">
-          <bdi>{appliedCoupon.code}</bdi> · {description}
+          <bdi dir="ltr">{appliedCoupon.code}</bdi> · {description}
         </p>
       ) : null}
     </section>

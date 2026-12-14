@@ -225,7 +225,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
       setDeleteBusy(false);
     }
     setDeleteId(null);
-    showToast({ message: english ? `${product.name} was deleted.` : `حُذف ${product.name}`, type: 'success' });
+    showToast({ message: english ? <><bdi>{product.name}</bdi> was deleted.</> : <>حُذف <bdi>{product.name}</bdi></>, type: 'success' });
     reload();
   }
 
@@ -271,7 +271,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
         onClose={closeDelete}
         onConfirm={confirmDelete}
         title={english ? 'Delete card' : 'حذف البطاقة'}
-        message={deleting ? (english ? `Delete ${deleting.name}? This cannot be undone.` : `حذف ${deleting.name}؟ لا يمكن التراجع.`) : ''}
+        message={deleting ? (english ? <>Delete <bdi>{deleting.name}</bdi>? This cannot be undone.</> : <>حذف <bdi>{deleting.name}</bdi>؟ لا يمكن التراجع.</>) : ''}
         confirmLabel={english ? 'Delete' : 'حذف'}
         cancelLabel={english ? 'Cancel' : 'إلغاء'}
         loading={deleteBusy}

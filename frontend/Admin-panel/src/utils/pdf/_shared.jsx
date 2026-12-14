@@ -2,6 +2,7 @@
 // page X of Y). Reused by every admin PDF document so headers and footers stay
 // visually consistent.
 
+import { pdfTextStyle } from '../../../../shared/textDirection.js';
 import { Text, View } from '@react-pdf/renderer';
 import { formatDate, toLatinNum } from '../formatters.js';
 import { styles, PDF_COLORS } from './theme.js';
@@ -59,7 +60,7 @@ export function ReportHeader({
           {metaItems.map((item, idx) => (
             <View key={`${item.label}-${idx}`} style={styles.metaItem}>
               <Text style={styles.metaLabel}>{item.label}:</Text>
-              <Text style={styles.metaValue}>{item.value}</Text>
+              <Text style={[styles.metaValue, item.label === 'المتجر' ? pdfTextStyle(item.value) : null]}>{item.value}</Text>
             </View>
           ))}
         </View>

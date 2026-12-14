@@ -32,7 +32,7 @@ function SiteChips({ product, english }) {
     <div className={catalog.siteList}>
       {product.locations.map((site) => (
         <span key={site.key}>
-          <span>{english ? site.nameEn : site.name}</span>
+          <span><bdi>{english ? site.nameEn : site.name}</bdi></span>
           <b>{site.quantity}</b>
         </span>
       ))}
@@ -166,8 +166,8 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
       label: english ? 'Product' : 'اسم المنتج',
       render: (_, card) => (
         <button type="button" className={catalog.productName} onClick={() => openDetails(card)}>
-          <strong>{card.name}</strong>
-          <small dir="ltr">{productCode(card.id)}</small>
+          <strong><bdi>{card.name}</bdi></strong>
+          <small><bdi dir="ltr">{productCode(card.id)}</bdi></small>
         </button>
       ),
     },
@@ -175,10 +175,10 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
       key: 'store',
       label: english ? 'Store' : 'المتجر',
       render: (_, product) => (location
-        ? (english ? sites.find((site) => String(site.key) === location)?.nameEn : sites.find((site) => String(site.key) === location)?.name)
+        ? <bdi>{english ? sites.find((site) => String(site.key) === location)?.nameEn : sites.find((site) => String(site.key) === location)?.name}</bdi>
         : <SiteChips product={product} english={english} />),
     }] : []),
-    { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName || (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
+    { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
     { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => money(product.price, english) },
     { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => pieces(stockAt(product, location), english) },
     { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => statusBadge(product) },
@@ -261,9 +261,9 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
                   )}
                 </button>
                 <div className={catalog.cardContent}>
-                  <h3 className={catalog.cardName}>{card.name}</h3>
+                  <h3 className={catalog.cardName}><bdi>{card.name}</bdi></h3>
                   <div className={catalog.cardMeta}>
-                    <Badge text={card.categoryName || (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
+                    <Badge text={card.categoryName ? <bdi>{card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
                     <strong>{money(card.price, english)}</strong>
                   </div>
                   <div className={catalog.cardFooter}>

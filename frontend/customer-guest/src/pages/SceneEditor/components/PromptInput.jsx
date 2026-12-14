@@ -1,12 +1,3 @@
-// PromptInput — RTL-aware textarea with a 1..1000 char counter.
-//
-// The textarea's `dir` attribute is recomputed from the current value on
-// every render via the `isRTL` helper. We do NOT cache the dir on a state
-// flag — the input is short, the regex is cheap, and a derived value
-// keeps mid-edit edge cases (paste, IME, partial Arabic) correct without
-// extra effects.
-
-import { isRTL } from '../../../utils/rtl.js';
 import { sceneEditorCopy } from '../sceneEditorCopy.js';
 import styles from '../SceneEditor.module.css';
 
@@ -19,7 +10,6 @@ export function PromptInput({
   id = 'scene-prompt',
   t = sceneEditorCopy(false),
 }) {
-  const dir = isRTL(value) ? 'rtl' : 'ltr';
   const len = value?.length ?? 0;
   const tooShort = len === 0;
   const tooLong = len > MAX_LEN;
@@ -46,7 +36,7 @@ export function PromptInput({
         className={styles.promptTextarea}
         value={value}
         onChange={handleChange}
-        dir={dir}
+        dir="auto"
         rows={4}
         maxLength={MAX_LEN + 100 /* let the user paste then trim */}
         placeholder={t.promptPlaceholder}

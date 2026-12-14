@@ -180,7 +180,7 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
     <Modal
       isOpen={Boolean(request)}
       onClose={close}
-      title={selectedSite ? `${copy.dialogPrefix} ${storeDisplayName(selectedSite.store, english)}` : copy.withdrawalTitle}
+      title={selectedSite ? <>{copy.dialogPrefix} <bdi>{storeDisplayName(selectedSite.store, english)}</bdi></> : copy.withdrawalTitle}
       theme={theme}
       {...modalLocale(english)}
       size="md"
@@ -241,7 +241,7 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
 
           <label className={styles.field}>
             <span>{copy.note}</span>
-            <textarea aria-label={copy.note} maxLength={500} rows={1} value={note} onChange={(event) => { setNote(event.target.value); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }} />
+            <textarea dir="auto" aria-label={copy.note} maxLength={500} rows={1} value={note} onChange={(event) => { setNote(event.target.value); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }} />
           </label>
 
           <dl className={styles.preview}>
@@ -373,7 +373,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
     <Modal
       isOpen={Boolean(operation)}
       onClose={close}
-      title={text ? (operation.type === 'funding' && operation.site ? `${text.title}: ${storeDisplayName(operation.site.store, english)}` : text.title) : ''}
+      title={text ? (operation.type === 'funding' && operation.site ? <>{text.title}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></> : text.title) : ''}
       theme={theme}
       {...modalLocale(english)}
       size="md"
@@ -395,7 +395,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
               {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({money(site.balance, currency)})</option>)}
             </select>
           </label>
-          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: {storeDisplayName(operation.site.store, english)}</span><strong>{money(operation.siteBalance, currency)}</strong></p> : null}
+          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></span><strong>{money(operation.siteBalance, currency)}</strong></p> : null}
         </> : null}
 
         {operation.type === 'spending' ? <label className={styles.field}>
@@ -413,6 +413,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
         <label className={styles.field}>
           <span>{text.note}</span>
           <textarea
+            dir="auto"
             aria-label={text.note}
             maxLength={500}
             rows={2}

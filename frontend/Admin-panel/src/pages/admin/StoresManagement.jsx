@@ -1,3 +1,4 @@
+import TruncatedValue from '../../../../shared/TruncatedValue.jsx';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   PlusCircle,
@@ -188,10 +189,10 @@ export default function StoresManagementPage() {
     try {
       if (isNew) {
         await createStore(fields);
-        showToast({ message: `تمت إضافة المتجر "${fields.name}"`, type: 'success' });
+        showToast({ message: <>تمت إضافة المتجر "<bdi>{fields.name}</bdi>"</>, type: 'success' });
       } else {
         await updateStore(editingStore.id, fields);
-        showToast({ message: `تم تحديث بيانات المتجر "${fields.name}"`, type: 'success' });
+        showToast({ message: <>تم تحديث بيانات المتجر "<bdi>{fields.name}</bdi>"</>, type: 'success' });
       }
       setFormOpen(false);
       setEditingStore(null);
@@ -219,8 +220,8 @@ export default function StoresManagementPage() {
       await updateStoreStatus(statusTarget.id, nextStatus);
       showToast({
         message: nextStatus === 'active'
-          ? `تم تفعيل المتجر "${statusTarget.name}"`
-          : `تم تعطيل المتجر "${statusTarget.name}"`,
+          ? <>تم تفعيل المتجر "<bdi>{statusTarget.name}</bdi>"</>
+          : <>تم تعطيل المتجر "<bdi>{statusTarget.name}</bdi>"</>,
         type: 'success',
       });
       setStatusTarget(null);
@@ -272,8 +273,8 @@ export default function StoresManagementPage() {
                 <Store size={22} strokeWidth={1.5} className={styles.storeIcon} />
               </div>
               <div className={styles.storeInfo}>
-                <h3 className={styles.storeName}>{store.name}</h3>
-                <span className={styles.storeManager}>المدير: {store.manager?.name || '—'}</span>
+                <h3 className={styles.storeName}><TruncatedValue>{store.name}</TruncatedValue></h3>
+                <span className={styles.storeManager}>المدير: <bdi>{store.manager?.name || '—'}</bdi></span>
               </div>
               <div className={styles.headerActions}>
                 <Badge
@@ -351,7 +352,7 @@ export default function StoresManagementPage() {
       <Modal
         isOpen={formOpen}
         onClose={closeFormModal}
-        title={isNew ? 'إضافة متجر جديد' : `تعديل بيانات "${editingStore?.name}"`}
+        title={isNew ? 'إضافة متجر جديد' : <>تعديل بيانات "<bdi>{editingStore?.name}</bdi>"</>}
         size="md"
         footer={
           <div className={styles.modalFooter}>
@@ -434,7 +435,7 @@ export default function StoresManagementPage() {
         onConfirm={handleConfirmToggle}
         loading={isTogglingStatus}
         title={targetActive ? 'تعطيل المتجر' : 'تفعيل المتجر'}
-        message={`هل أنت متأكد من ${targetActive ? 'تعطيل' : 'تفعيل'} متجر "${statusTarget?.name}"؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.`}
+        message={<>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تفعيل'} متجر "<bdi>{statusTarget?.name}</bdi>"؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.</>}
         confirmLabel={targetActive ? 'تعطيل' : 'تفعيل'}
         danger={targetActive}
       />

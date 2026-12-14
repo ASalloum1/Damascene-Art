@@ -77,7 +77,7 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
     : 'التصنيفات';
   const subtitle = categoryId
     ? category?.store?.name
-      ? `منتجات من ${category.store.name}`
+      ? <>منتجات من <bdi>{category.store.name}</bdi></>
       : null
     : 'اختر تصنيفًا لتتصفّح منتجاته';
 
@@ -145,7 +145,7 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
 
   return (
     <div className={styles.page}>
-      <PageHero icon={Layers} title={title} subtitle={subtitle} />
+      <PageHero icon={Layers} title={category?.name || params?.categoryName ? <bdi>{title}</bdi> : title} subtitle={subtitle} />
       <div className={styles.container}>{body}</div>
     </div>
   );

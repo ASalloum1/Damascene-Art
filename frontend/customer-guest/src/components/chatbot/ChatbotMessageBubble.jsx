@@ -17,7 +17,6 @@
  *   copy?: object                — chatbotCopy dictionary (Arabic by default)
  *
  * Behaviour:
- *   - Auto-detects per-bubble `dir`: counts Arabic characters; ratio > 0.3 → rtl, else ltr.
  *   - Assistant replies render a safe Markdown subset (chatbotMarkdown.js) as
  *     React elements: no raw HTML, http(s) links only. User text stays plain.
  *   - Errored messages are not rendered here (ChatbotMessageList skips them): the drawer
@@ -30,22 +29,7 @@ import { parseMarkdown } from './chatbotMarkdown.js';
 import { CHATBOT_COPY_AR } from './chatbotCopy.js';
 import styles from './ChatbotMessageBubble.module.css';
 
-// Arabic Unicode block: U+0600–U+06FF (and supplementary forms via the same range here).
-const ARABIC_RE = /[؀-ۿ]/g;
 const URL_RE = /https?:\/\/[^\s<]+/g;
-
-/**
- * Returns 'rtl' when at least 30% of the (alphabetic) characters in `text` are Arabic.
- * Falls back to 'rtl' for empty strings to match the storefront default.
- */
-function detectDir(text) {
-  if (!text) return 'rtl';
-  const arabicMatches = text.match(ARABIC_RE);
-  const arabicCount = arabicMatches ? arabicMatches.length : 0;
-  // Count non-whitespace as the denominator so emoji/URLs don't dominate the ratio.
-  const meaningful = text.replace(/\s+/g, '').length || 1;
-  return arabicCount / meaningful > 0.3 ? 'rtl' : 'ltr';
-}
 
 function renderInline(nodes) {
   return nodes.map((node, index) => {
@@ -59,7 +43,7 @@ function renderInline(nodes) {
       case 'link':
         return (
           <a key={index} className={styles.link} href={node.href} target="_blank" rel="noopener noreferrer">
-            {renderInline(node.children)}
+            <bdi>{renderInline(node.children)}</bdi>
           </a>
         );
       default:
@@ -83,17 +67,17 @@ function renderMarkdown(text) {
     if (block.type === 'heading') {
       // The drawer title is an h2, so reply headings start at h3.
       const Heading = block.level <= 2 ? 'h3' : 'h4';
-      return <Heading key={index} className={styles.heading}>{renderInline(block.children)}</Heading>;
+      return <Heading key={index} className={styles.heading}><bdi>{renderInline(block.children)}</bdi></Heading>;
     }
     if (block.type === 'list') {
-      const items = block.items.map((item, itemIndex) => <li key={itemIndex}>{renderInline(item)}</li>);
+      const items = block.items.map((item, itemIndex) => <li dir="auto" key={itemIndex}>{renderInline(item)}</li>);
       return block.ordered ? (
         <ol key={index} className={styles.list} start={block.start}>{items}</ol>
       ) : (
         <ul key={index} className={styles.list}>{items}</ul>
       );
     }
-    return <p key={index} className={styles.paragraph}>{renderLines(block.lines)}</p>;
+    return <p dir="auto" key={index} className={styles.paragraph}>{renderLines(block.lines)}</p>;
   });
 }
 
@@ -121,7 +105,6 @@ function ChatbotMessageBubbleImpl({ message, isStreaming = false, notSent = fals
   const isSystem = role === 'system';
   const text = message?.content || '';
 
-  const dir = detectDir(text);
 
   // Parse only when the text changes: while a reply streams, earlier
   // bubbles keep their memoized output.
@@ -148,7 +131,7 @@ function ChatbotMessageBubbleImpl({ message, isStreaming = false, notSent = fals
           disabled={resendDisabled}
           aria-label={copy.resendLabel(text)}
         >
-          <span className={`${styles.bubble} ${variantClass} ${styles.notSentBubble}`} dir={dir}>
+          <span className={`${styles.bubble} ${variantClass} ${styles.notSentBubble}`} dir="auto">
             <span className={`${styles.content} ${styles.paragraph}`}>{text}</span>
           </span>
           <span className={styles.notSent} aria-hidden="true">
@@ -167,7 +150,7 @@ function ChatbotMessageBubbleImpl({ message, isStreaming = false, notSent = fals
     >
       <div
         className={`${styles.bubble} ${variantClass} ${notSent ? styles.notSentBubble : ''}`}
-        dir={dir}
+        dir="auto"
         aria-busy={isStreaming || undefined}
       >
         <div className={styles.content}>

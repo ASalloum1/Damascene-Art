@@ -24,7 +24,7 @@ export function SceneHistoryLedger({ items, currentId, onRestore, t, className =
                 >
                   <img src={image} alt="" />
                   <span className={styles.entryText}>
-                    <span className={styles.entryWords}>{item.prompt}</span>
+                    <span dir="auto" className={styles.entryWords}>{item.prompt}</span>
                     {current ? <span className={styles.entryNow}>{t.showingNow}</span> : null}
                   </span>
                 </button>

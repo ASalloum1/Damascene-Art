@@ -265,10 +265,11 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     { label: 'المتجر', pageId: 'shop' },
     {
       label: productData.category,
+      isolate: true,
       pageId: 'category',
       params: productData.categoryId ? { categoryId: productData.categoryId, categoryName: productData.category } : undefined,
     },
-    { label: productData.name, pageId: null },
+    { label: productData.name, pageId: null, isolate: true },
   ];
 
   return (
@@ -341,7 +342,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
             )}
           </div>
 
-          <h1 className={styles.productTitle}>{productData.name}</h1>
+          <h1 className={styles.productTitle}><bdi>{productData.name}</bdi></h1>
 
           <div className={styles.ratingWrap}>
             <ProductRatingSlot reviews={reviews} />

@@ -43,7 +43,7 @@ const isDark = (colour: string) => {
 /** The text colour of the open dialog's first QR code chip (`QR-…`). */
 function codeChipColour(browser) {
   return browser.evaluate(() => {
-    const chip = [...document.querySelectorAll('[role="dialog"] span[dir="ltr"]')].find((node) => node.textContent?.startsWith('QR-'));
+    const chip = [...document.querySelectorAll('[role="dialog"] bdi[dir="ltr"]')].find((node) => node.textContent?.startsWith('QR-'));
     return chip ? getComputedStyle(chip).color : 'missing';
   });
 }

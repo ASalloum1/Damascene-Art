@@ -57,7 +57,7 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
 
   const subtitle = isOnlineManager
     ? (english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR')
-    : (english ? `Manage products & QR labels for ${storeName}` : `عرض وتتبع منتجات ${storeName} وملصقات QR`);
+    : (english ? <>Manage products &amp; QR labels for <bdi>{storeName}</bdi></> : <>عرض وتتبع منتجات <bdi>{storeName}</bdi> وملصقات QR</>);
 
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>

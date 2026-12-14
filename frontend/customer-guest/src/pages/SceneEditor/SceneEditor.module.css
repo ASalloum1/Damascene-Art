@@ -244,7 +244,7 @@
   font-family: var(--font-arabic);
   font-size: var(--font-size-sm);
   color: var(--color-navy);
-  text-align: center;
+  text-align: start;
 }
 
 .thumbClear {
@@ -363,7 +363,7 @@
 .catalogCardName {
   font-size: var(--font-size-xs);
   color: var(--color-navy);
-  text-align: center;
+  text-align: start;
   width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;

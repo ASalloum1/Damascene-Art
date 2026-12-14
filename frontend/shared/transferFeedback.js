@@ -1,3 +1,4 @@
+import { isolateText } from './textDirection.js';
 import { apiErrorMessage } from './apiErrorMessages.mjs';
 import { transferQty } from './StockTransferParts.jsx';
 
@@ -29,7 +30,7 @@ export function transferSuccess(english, action, transfer, amount) {
 
 export function cancellationMessage(transfer, english) {
   if (!transfer) return '';
-  const item = `${transfer.reference} (${transfer.product_name}${english ? ',' : '،'} ${transferQty(transfer.quantity, english)})`;
+  const item = `${transfer.reference} (${isolateText(transfer.product_name)}${english ? ',' : '،'} ${transferQty(transfer.quantity, english)})`;
   const message = english
     ? `Transfer ${item} will be cancelled before dispatch, and no stock will move. This cannot be undone.`
     : `سيُلغى التحويل ${item} قبل إرساله، ولن تتحرك أي كمية. لا يمكن التراجع عن الإلغاء.`;

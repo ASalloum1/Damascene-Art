@@ -253,14 +253,14 @@ export default function NotificationsPage({ onNavigate }) {
                       </div>
                       <div className={styles.notifBody}>
                         <div className={styles.notifTitleRow}>
-                          <span className={styles.notifTitle}>{notif.title}</span>
+                          <span className={styles.notifTitle}><bdi>{notif.title}</bdi></span>
                           <Badge
                             text={getNotifTypeLabel(notif.type)}
                             variant={getNotifVariant(notif.type)}
                             size="sm"
                           />
                         </div>
-                        <p className={styles.notifDesc}>{notif.description}</p>
+                        <p className={styles.notifDesc}><bdi>{notif.description}</bdi></p>
                         <span className={styles.notifTime}>{relativeTime(notif.timestamp)}</span>
                       </div>
                       {!notif.read ? (

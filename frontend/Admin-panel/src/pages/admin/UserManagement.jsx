@@ -308,7 +308,7 @@ export default function UserManagementPage() {
           password: form.password,
           password_confirmation: form.passwordConfirmation,
         });
-        showToast({ message: `تمت إضافة المستخدم ${fields.first_name} ${fields.last_name}`, type: 'success' });
+        showToast({ message: <>تمت إضافة المستخدم <bdi>{fields.first_name} {fields.last_name}</bdi></>, type: 'success' });
       } else {
         await updateUser(editingUser.id, fields);
         showToast({ message: 'تم حفظ تعديلات المستخدم', type: 'success' });
@@ -337,8 +337,8 @@ export default function UserManagementPage() {
       await updateUserStatus(user.id, nextStatus);
       showToast({
         message: nextStatus === 'active'
-          ? `تم تفعيل حساب ${user.fullName}`
-          : `تم تعطيل حساب ${user.fullName}`,
+          ? <>تم تفعيل حساب <bdi>{user.fullName}</bdi></>
+          : <>تم تعطيل حساب <bdi>{user.fullName}</bdi></>,
         type: 'success',
       });
       reload();
@@ -367,7 +367,7 @@ export default function UserManagementPage() {
     setIsResetting(true);
     try {
       await resetUserPassword(resetUser.id, resetForm.password, resetForm.passwordConfirmation);
-      showToast({ message: `تم تعيين كلمة مرور جديدة لـ ${resetUser.fullName}`, type: 'success' });
+      showToast({ message: <>تم تعيين كلمة مرور جديدة لـ <bdi>{resetUser.fullName}</bdi></>, type: 'success' });
       setResetUser(null);
     } catch (error) {
       console.error(`UserManagementPage.handleResetPassword: user ${resetUser.id}`, error);
@@ -402,8 +402,8 @@ export default function UserManagementPage() {
         <div className={styles.userCell}>
           <div className={styles.avatar}>{row.firstName?.[0]}{row.lastName?.[0]}</div>
           <div>
-            <div className={styles.userName}>{row.fullName}</div>
-            <div className={styles.userEmail}>{row.email}</div>
+            <div className={styles.userName}><bdi>{row.fullName}</bdi></div>
+            <div className={styles.userEmail}><bdi dir="ltr">{row.email}</bdi></div>
           </div>
         </div>
       ),
@@ -416,7 +416,7 @@ export default function UserManagementPage() {
     {
       key: 'store',
       label: 'المتجر',
-      render: (val) => val ? val : '—',
+      render: (val) => val ? <bdi>{val}</bdi> : '—',
     },
     {
       key: 'status',
@@ -698,8 +698,8 @@ export default function UserManagementPage() {
                 {viewUser.firstName?.[0]}{viewUser.lastName?.[0]}
               </div>
               <div>
-                <div className={styles.userName}>{viewUser.fullName}</div>
-                <div className={styles.userEmail}>{viewUser.email}</div>
+                <div className={styles.userName}><bdi>{viewUser.fullName}</bdi></div>
+                <div className={styles.userEmail}><bdi dir="ltr">{viewUser.email}</bdi></div>
               </div>
             </div>
 
@@ -714,11 +714,11 @@ export default function UserManagementPage() {
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>المتجر</span>
-                <span className={styles.viewUserValue}>{viewUser.store || '—'}</span>
+                <span className={styles.viewUserValue}><bdi>{viewUser.store || '—'}</bdi></span>
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>رقم الهاتف</span>
-                <span className={styles.viewUserValue} dir="ltr">{viewUser.phone || '—'}</span>
+                <span className={styles.viewUserValue}><bdi dir="ltr">{viewUser.phone || '—'}</bdi></span>
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>تاريخ التسجيل</span>
@@ -757,8 +757,8 @@ export default function UserManagementPage() {
             <div className={styles.formFull}>
               <p className={styles.resetNotice}>
                 ستُستبدل كلمة مرور{' '}
-                <strong>{resetUser.fullName}</strong>
-                {' '}({resetUser.email}) بكلمة المرور الجديدة، فأبلغه بها بنفسك
+                <strong><bdi>{resetUser.fullName}</bdi></strong>
+                {' '}(<bdi dir="ltr">{resetUser.email}</bdi>) بكلمة المرور الجديدة، فأبلغه بها بنفسك
               </p>
             </div>
             <div className={styles.formFull}>

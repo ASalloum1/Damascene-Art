@@ -15,10 +15,10 @@ export function Breadcrumb({ items = [], onNavigate }) {
                 className={styles.link}
                 onClick={() => onNavigate?.(item.pageId, item.params)}
               >
-                {item.label}
+                {item.isolate ? <bdi>{item.label}</bdi> : item.label}
               </button>
             ) : (
-              <span className={styles.current}>{item.label}</span>
+              <span className={styles.current}>{item.isolate ? <bdi>{item.label}</bdi> : item.label}</span>
             )}
 
             {!isLast ? (
