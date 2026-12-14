@@ -2,6 +2,10 @@
 
 Branch manager, `/store/pos`, based on `9fdb65a3`. The paired scanner is outside this change.
 
+## Round 3
+
+Returns now uses the unpaired phone button’s class and a 16 px Undo2 icon. Both controls matched in [Arabic dark](pos-polish/48b0b264/ar-dark-header.png) and [Arabic light](pos-polish/48b0b264/ar-light-header.png) at 1440 × 900 (dashboard Git tree `48b0b264`), and «الإرجاعات والتالف» still opened `/store/returns`.
+
 ## Round 2
 
 After the owner's dark-mode review on 2026-12-15, `b7e25e10` extends the POS surface to the edge of the content area, tints Returns gold beside phone pairing and replaces the cream Apply button with solid gold. The shared shell is unchanged. Arabic captures at 1440 × 900 show [system dark, empty](pos-polish/b7e25e10/ar-dark-empty.png), [system dark, two lines](pos-polish/b7e25e10/ar-dark-two-lines.png) and [explicit light, two lines](pos-polish/b7e25e10/ar-light.png).

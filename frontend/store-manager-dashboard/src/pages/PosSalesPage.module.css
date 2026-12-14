@@ -77,18 +77,6 @@
 
 .pageHeading { flex-wrap: wrap; }
 
-.pageHeading .returnsButton {
-  background-color: var(--color-gold-bg);
-  color: var(--color-navy-light);
-  border-color: var(--color-gold-dark);
-  font-weight: var(--font-weight-bold);
-}
-
-.pageHeading .returnsButton:hover:not(:disabled) {
-  background-color: var(--color-gold);
-  color: var(--color-text-on-gold);
-}
-
 .workbench {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.9fr);

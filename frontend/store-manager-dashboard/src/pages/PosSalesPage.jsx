@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
-import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Trash2 } from 'lucide-react';
+import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Trash2, Undo2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
@@ -671,9 +671,10 @@ export default function PosSalesPage({ onNavigate }) {
         <h2>{english ? 'In-Store Sale' : 'البيع الحضوري'}</h2>
         <div className={pairStyles.headerMetaGroup}>
           <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
-          <Button variant="outline" className={styles.returnsButton} onClick={() => onNavigate('returns')}>
+          <button type="button" className={pairStyles.pairTriggerBtn} onClick={() => onNavigate('returns')}>
+            <Undo2 size={16} aria-hidden="true" />
             {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
-          </Button>
+          </button>
         </div>
       </div>
 
