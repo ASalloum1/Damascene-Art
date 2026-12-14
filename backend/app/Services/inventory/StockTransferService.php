@@ -31,7 +31,6 @@ class StockTransferService
             'locations' => $this->activeLocations(),
             'products' => $this->productsAt($location->id),
             'balances' => $this->balancesAt($location->id),
-            'notifications' => $this->transferNotifications($location->id),
             'transfers' => $this->mapTransfers(
                 StockTransfer::query()
                     ->where(fn ($query) => $query
@@ -58,7 +57,6 @@ class StockTransferService
                 ->values()
                 ->all(),
             'balances' => $this->balancesAt(),
-            'notifications' => $this->transferNotifications(),
             'transfers' => $this->mapTransfers(StockTransfer::query()->latest('id')->get()),
         ];
     }
@@ -896,26 +894,5 @@ class StockTransferService
     private function adminLocation(): Store
     {
         return Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-    }
-
-    /** @return array<int,array<string,mixed>> */
-    private function transferNotifications(?int $storeId = null): array
-    {
-        return SystemNotification::query()
-            ->where('audience', $storeId ? 'store-manager' : 'admin')
-            ->where('type', 'transfer')
-            ->when($storeId, fn ($query) => $query->where('store_id', $storeId))
-            ->latest('id')
-            ->limit(10)
-            ->get()
-            ->map(fn (SystemNotification $notification): array => [
-                'title' => $notification->title,
-                'description' => $notification->description,
-                'link' => $notification->link,
-                'read' => (bool) $notification->is_read,
-                'created_at' => $notification->created_at?->toIso8601String(),
-            ])
-            ->values()
-            ->all();
     }
 }

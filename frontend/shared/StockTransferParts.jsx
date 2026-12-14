@@ -6,6 +6,7 @@ import gsap from 'gsap';
 import { Flip } from 'gsap/Flip';
 import { useGSAP } from '@gsap/react';
 import { CheckCircle2, MapPin, Package, Truck } from 'lucide-react';
+import { storeDisplayName } from './storeDisplayName.mjs';
 import './approvedRestockTheme.css';
 import styles from './stockTransfers.module.css';
 
@@ -104,37 +105,29 @@ export function transferTime(value, english = false) {
 export function actualActor(location, english = false) {
   if (location?.kind === 'online') return english ? 'Online Manager' : 'مدير الأونلاين';
   if (location?.kind === 'warehouse') return english ? 'Stores Manager' : 'مدير المتاجر';
-  return english ? `${location?.name ?? ''} Branch Manager` : `مدير فرع ${location?.name ?? ''}`;
+  const name = <bdi>{location?.name}</bdi>;
+  return english ? <>{name} Branch Manager</> : <>مدير فرع {name}</>;
 }
 
 export function TransferSummary({ transfer, english = false }) {
   const status = STATUS[transfer.status] ?? STATUS.awaiting_sender;
   const pending = transfer.outstanding_quantity;
   const qty = (value) => transferQty(value, english);
-  const meta = (english ? [
-    transfer.reference,
-    transfer.request_number ? `Req ${transfer.request_number}` : null,
-    transfer.creator_name ? `By ${transfer.creator_name}` : null,
-    `From ${transfer.from.name}`,
-    `Qty: ${qty(transfer.quantity)}`,
-    `Received: ${qty(transfer.received_quantity)}`,
-    pending > 0 ? `Remaining: ${qty(pending)}` : null,
-  ] : [
-    transfer.reference,
-    transfer.request_number ? `طلب ${transfer.request_number}` : null,
-    transfer.creator_name ? `أنشأه ${transfer.creator_name}` : null,
-    `من ${transfer.from.name}`,
-    `الكمية: ${qty(transfer.quantity)}`,
-    `وصل ${qty(transfer.received_quantity)}`,
-    pending > 0 ? `باقي ${qty(pending)}` : null,
-  ]).filter(Boolean).join(' · ');
   return (
     <header className={styles.transferSummary}>
       <div className={styles.productHeading}>
         <span className={styles.productIcon}><Package size={26} aria-hidden="true" /></span>
         <span className={styles.productDetails}>
-          <strong>{transfer.product_name}</strong>
-          <span className={styles.productMeta}>{meta}</span>
+          <strong><bdi>{transfer.product_name}</bdi></strong>
+          <span className={styles.productMeta}>
+            <bdi dir="ltr">{transfer.reference}</bdi>
+            {transfer.request_number ? <> · {english ? 'Req' : 'طلب'} <bdi dir="ltr">{transfer.request_number}</bdi></> : null}
+            {transfer.creator_name ? <> · {english ? 'By' : 'أنشأه'} <bdi>{transfer.creator_name}</bdi></> : null}
+            {' · '}{english ? 'From' : 'من'} <bdi>{storeDisplayName(transfer.from, english)}</bdi>
+            {' · '}{english ? 'Qty:' : 'الكمية:'} {qty(transfer.quantity)}
+            {' · '}{english ? 'Received:' : 'وصل'} {qty(transfer.received_quantity)}
+            {pending > 0 ? <> · {english ? 'Remaining:' : 'باقي'} {qty(pending)}</> : null}
+          </span>
         </span>
       </div>
       <span className={`${styles.status} ${styles[status.tone]}`}>
@@ -153,8 +146,9 @@ export function TransferRoute({ transfer, english = false }) {
   const transitCaption = english
     ? { awaiting_sender: 'Awaiting confirmation', in_transit: 'Reserved in transit', shortage: 'Under verification', received: 'Transfer complete', resolved: 'Follow-up closed', cancelled: 'Cancelled before dispatch' }[status]
     : { awaiting_sender: 'بانتظار التأكيد', in_transit: 'الكمية محجوزة', shortage: 'قيد التحقق', received: 'اكتمل النقل', resolved: 'أُغلقت المتابعة', cancelled: 'أُلغي قبل الإرسال' }[status];
+  const receiver = storeDisplayName(transfer.to, english);
   const receiverCaption = status === 'received' || status === 'resolved'
-    ? (english ? `Received at ${transfer.to.name}` : `مستلم لدى ${transfer.to.name}`)
+    ? <>{english ? 'Received at' : 'مستلم لدى'} <bdi>{receiver}</bdi></>
     : status === 'cancelled'
       ? (english ? 'Will not arrive' : 'لن يصل')
       : status === 'shortage'
@@ -162,9 +156,9 @@ export function TransferRoute({ transfer, english = false }) {
         : (english ? 'Awaiting receipt' : 'بانتظار الاستلام');
   const hereNow = english ? 'Here now' : 'هنا الآن';
   const steps = [
-    { title: transfer.from.name, caption: english ? 'Held at source' : 'محجوز في المصدر', icon: <Package size={21} /> },
+    { title: storeDisplayName(transfer.from, english), caption: english ? 'Held at source' : 'محجوز في المصدر', icon: <Package size={21} /> },
     { title: english ? 'Transit' : 'النقل', caption: transitCaption, icon: <Truck size={21} /> },
-    { title: transfer.to.name, caption: receiverCaption, icon: <MapPin size={21} /> },
+    { title: receiver, caption: receiverCaption, icon: <MapPin size={21} /> },
   ];
   return (
     <div className={styles.route} aria-label={english ? `Route for ${transfer.product_name}` : `مسار ${transfer.product_name}`}>
@@ -182,7 +176,7 @@ export function TransferRoute({ transfer, english = false }) {
               )}
             </span>
             <span className={styles.stopLabel}>
-              <strong>{step.title}{active ? <span className={styles.mobileHereNow}> · {hereNow}</span> : null}</strong>
+              <strong><bdi>{step.title}</bdi>{active ? <span className={styles.mobileHereNow}> · {hereNow}</span> : null}</strong>
               <span>{step.caption}</span>
             </span>
           </div>
@@ -198,10 +192,10 @@ export function waitingText(transfer, english = false) {
     return english ? 'Cancelled before dispatch. No stock moved.' : 'أُلغي التحويل قبل الإرسال، ولم تتحرك أي كمية.';
   }
   if (transfer.status === 'awaiting_sender') {
-    return english ? `Waiting for ${actualActor(transfer.from, true)} to confirm dispatch.` : `بانتظار ${actualActor(transfer.from)} لتأكيد الإرسال.`;
+    return english ? <>Waiting for {actualActor(transfer.from, true)} to confirm dispatch.</> : <>بانتظار {actualActor(transfer.from)} لتأكيد الإرسال.</>;
   }
   if (transfer.status === 'in_transit' || transfer.status === 'shortage') {
-    return english ? `Waiting for ${actualActor(transfer.to, true)} to count the shipment.` : `بانتظار ${actualActor(transfer.to)} ليعدّ الشحنة.`;
+    return english ? <>Waiting for {actualActor(transfer.to, true)} to count the shipment.</> : <>بانتظار {actualActor(transfer.to)} ليعدّ الشحنة.</>;
   }
   return english ? 'Receipt confirmed after count.' : 'الاستلام مؤكّد بعد العدّ.';
 }
@@ -221,13 +215,13 @@ export function transferEventText(event, english = false) {
 }
 
 /** The create window's balances block: every location for the stores manager, only the viewer's own otherwise. */
-export function TransferBalances({ productName, rows, allLocations, english = false }) {
+export function TransferBalances({ productName, rows, locations, allLocations, english = false }) {
   const qty = (value) => transferQty(value, english);
   return (
     <section className={styles.balance} aria-label={english ? 'Selected product balances' : 'أرصدة الصنف المختار'}>
       <div className={styles.balanceHeading}>
         <div>
-          <h3>{english ? `${productName} Stock` : `رصيد ${productName}`}</h3>
+          <h3>{english ? <><bdi>{productName}</bdi> Stock</> : <>رصيد <bdi>{productName}</bdi></>}</h3>
           <p>{allLocations
             ? (english ? 'Stores Manager sees all locations.' : 'مدير المتاجر يشوف كل المواقع.')
             : (english ? 'Only your site balance is shown.' : 'المعروض رصيد موقعك فقط. أسماء الوجهات ما بتكشف أرصدتها.')}</p>
@@ -237,7 +231,7 @@ export function TransferBalances({ productName, rows, allLocations, english = fa
       <div className={styles.balanceRows}>
         {rows.map((row) => (
           <div key={row.store_id}>
-            <span>{row.store_name}</span>
+            <span><bdi>{storeDisplayName(locations.find((site) => site.id === row.store_id) ?? row, english)}</bdi></span>
             <strong>{qty(row.quantity)}</strong>
             <small>{english ? 'Available:' : 'المتاح للتحويل'} {qty(row.available_quantity)}</small>
           </div>

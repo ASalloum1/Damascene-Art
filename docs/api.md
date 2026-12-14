@@ -295,7 +295,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
 | `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
 | `POST` | `/store-manager/damaged-inventory/{unit}/repair-receipt` | Receive a repaired unit into the assigned branch's physical stock once. |
-| `GET` | `/store-manager/transfers` | Assigned branch transfer history, its own balances, and transfer notices. |
+| `GET` | `/store-manager/transfers` | Assigned branch transfer history and its own balances. Transfer notices appear in `/store-manager/notifications`. |
 | `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
 | `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
 | `POST` | `/store-manager/transfers/{transfer}/receipt` | Recipient records the actual quantity received; stock moves once from sender to destination. |
@@ -332,7 +332,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/online-manager/product-requests/mine` | Read-only request history submitted by the signed-in Online Manager, including restock requests. |
 | `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
 | `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
-| `GET` | `/online-manager/transfers` | Assigned Online-store transfer history, its own balances, and incoming transfer notices. |
+| `GET` | `/online-manager/transfers` | Assigned Online-store transfer history and its own balances. Transfer notices appear in `/online-manager/notifications`. |
 | `POST` | `/online-manager/transfers` | Create a transfer from the Online store to another active location. |
 | `POST` | `/online-manager/transfers/{transfer}/ship` | Online manager confirms shipment from the Online store. |
 | `POST` | `/online-manager/transfers/{transfer}/receipt` | Online manager records the actual quantity received into the Online store. |
@@ -3600,6 +3600,8 @@ Routes:
 
 Integration note: use on the store manager catalog page. Branch managers change products through product requests, not directly.
 
+Both manager product lists include the full catalog. Filter inventory by `has_site_balance`, which is true when the manager’s own location has a balance row, even at 0. Products without a row are still eligible for restock requests.
+
 Query params for `GET /store-manager/products`:
 
 - `search` optional product-name search
@@ -3618,6 +3620,7 @@ Success shape:
         "name": "Copper Tray",
         "price": 90,
         "stock": 8,
+        "has_site_balance": true,
         "status": "active",
         "store": {
           "id": 1,
@@ -3958,6 +3961,7 @@ Success `200` contains `sources` for global source status and `products` with a 
         "qr_code": "QR-DA-011",
         "online_visible": true,
         "own_stock": 0,
+        "has_site_balance": true,
         "available_quantity": 8,
         "sources": [
           {

@@ -1050,7 +1050,7 @@ class BackofficeService
 
     public function markAllOnlineManagerNotificationsRead(?User $actor = null): void
     {
-        $this->notificationService->markAllRead('online-manager', null, $actor?->id);
+        $this->visibleNotificationsQuery('online-manager', null, $actor?->id)->update(['is_read' => true]);
     }
 
     /**
@@ -1090,6 +1090,16 @@ class BackofficeService
                     ->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId))
                     ->when($audience === 'store-manager', fn ($q) => $q->where('type', '!=', 'message'));
             });
+
+            // Transfer notices are addressed to the physical location, including the online store.
+            if ($audience === 'online-manager') {
+                $query->orWhere(function ($transfer): void {
+                    $transfer->whereNull('user_id')
+                        ->where('audience', 'store-manager')
+                        ->where('type', 'transfer')
+                        ->whereHas('store', fn ($store) => $store->where('system_key', 'online-store'));
+                });
+            }
 
             if ($userId !== null) {
                 $query->orWhere('user_id', $userId);
@@ -1479,6 +1489,7 @@ class BackofficeService
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
+            ...($inventoryStore ? ['has_site_balance' => $product->stockBalances->isNotEmpty()] : []),
             'stock' => $inventoryStore
                 ? (int) ($product->stockBalances->first()?->quantity ?? 0)
                 : (int) $product->amount,

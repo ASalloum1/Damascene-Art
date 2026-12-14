@@ -18,6 +18,10 @@
 .detailStock dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
 .detailActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-block-start: 20px; padding-block-start: 20px; border-block-start: 1px solid var(--color-cream-deep); }
 
+.disabledAction { display: grid; gap: var(--space-1); text-align: center; }
+.disabledAction > button:disabled { color: var(--color-text-primary); border-color: var(--color-cream-deep); }
+.disabledAction small { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+
 @media (max-width: 768px) {
   .detail { grid-template-columns: 1fr; }
 }
@@ -25,5 +29,5 @@
 @media (max-width: 600px) {
   .detailStock dl { grid-template-columns: minmax(0, 1fr); }
   .detailPhoto > img, .noPhoto { height: 180px; }
-  .detailActions > button { flex: 1 1 100%; }
+  .detailActions > button, .disabledAction { flex: 1 1 100%; }
 }

@@ -43,15 +43,55 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await navigation.getByRole('button', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'التحويلات').tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
+  await expect(main).not.toContainText('الموقع الذي تديره');
+  await expect(main).not.toContainText('صلاحية مدير المتاجر: كل الأرصدة');
+  await expect(main).toContainText('مدير المتاجر يشوف كل المواقع.');
+  await expect(main).not.toContainText('من دون كشف رصيدها');
 
   await main.getByRole('button', 'نقل بضاعة').tap();
   const dialog = screen.getByRole('dialog', 'نقل بضاعة');
-  // The approved window (#130): product search with photos, from/to, quantity and every location's balance.
-  await dialog.getByLabel('ابحث عن الصنف بالاسم أو الرقم').fill('Mosaic Mirror');
-  await dialog.getByRole('option', /Mosaic Mirror/).tap();
+  // Only a transfer started from a product's details has an initial selection.
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toHaveCount(0);
+  await expect(dialog.getByRole('button', 'إنشاء تحويل')).toBeDisabled();
+  const field = dialog.getByRole('button', /اختر المنتج/);
+  await expect(field.getByText('المنتج', { exact: true })).toBeVisible();
+  await field.tap();
+  const picker = screen.getByRole('dialog', 'اختيار المنتج');
+  const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
+  await expect(search).toBeFocused();
+  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  await expect(picker.getByRole('button', 'إنشاء تحويل')).toHaveCount(0);
+  await search.fill('no-such-product');
+  await expect(picker.getByRole('status')).toContainText('ما لقينا صنف');
+  await search.fill('DA-001');
+  const mirror = picker.getByRole('option', /Mosaic Mirror/);
+  await expect(mirror).toContainText('DA-001');
+  await expect(mirror).toHaveAttribute('aria-selected', 'false');
+  await expect.poll(() => browser.evaluate(() =>
+    [...document.querySelectorAll<HTMLImageElement>('[role="option"] img')].some((img) =>
+      img.closest('[role="option"]')?.textContent?.includes('Mosaic Mirror') && img.naturalWidth > 0 && img.clientWidth > 0)
+  )).toBe(true);
+  await search.press('ArrowDown');
+  await expect(mirror).toBeFocused();
+  await mirror.press('Enter');
+  const selected = dialog.getByRole('button', /Mosaic Mirror/);
+  await expect(selected).toBeFocused();
+  await expect(selected).toContainText('DA-001');
+  await selected.tap();
+  await expect(mirror).toHaveAttribute('aria-selected', 'true');
+  await picker.getByRole('button', 'رجوع').tap();
+  await expect(selected).toBeFocused();
   await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
   await dialog.getByLabel('إلى موقع').selectOption({ label: 'Damascene Art Downtown' });
+  await dialog.getByLabel('من موقع').selectOption({ label: 'Damascene Art Coast' });
+  await dialog.getByLabel('من موقع').selectOption({ label: 'المستودع المركزي' });
+  expect(await browser.evaluate(() => document.querySelectorAll<HTMLSelectElement>('[role="dialog"] select')[1].selectedOptions[0].textContent)).toBe('Damascene Art Downtown');
   await dialog.getByLabel('الكمية').fill('1');
+  await selected.tap();
+  await search.fill('Tray');
+  await search.press('Escape');
+  await expect(selected).toBeFocused();
   await expect(dialog.getByText(/المتاح من المستودع المركزي: 7 قطعة/)).toBeVisible();
   await expect(dialog.getByRole('region', 'أرصدة الصنف المختار')).toContainText('Damascene Art Downtown');
   await dialog.getByRole('button', 'إنشاء تحويل').tap();
@@ -61,17 +101,43 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   const reference = await browser.evaluate(async () => (await (await fetch('/api/admin/transfers', { credentials: 'include', headers: { Accept: 'application/json' } })).json())
     .data.transfers.reduce((latest, item) => (item.id > latest.id ? item : latest)).reference);
   const transfer = main.getByRole('article', `التحويل ${reference}`);
+  const toasts = screen.getByRole('region', 'الإشعارات');
+  const created = toasts.getByRole('alert').filter({ hasText: `أُنشئ التحويل ${reference}` });
+  await expect(created).toBeVisible();
+  await expect(created.getByRole('button')).toHaveCount(1);
+  await expect(main).not.toContainText(`أُنشئ التحويل ${reference}`);
   await expect(transfer).toContainText('من المستودع المركزي');
   await expect(transfer.getByLabel('مسار Mosaic Mirror')).toContainText('Damascene Art Downtown');
   await expect(transfer).toContainText('بانتظار تأكيد المرسل');
   await transfer.getByRole('button', 'تأكيد إرسال 1 قطعة').tap();
+  await expect(toasts.getByRole('alert').filter({ hasText: 'بقيت محجوزة خارج المتاح' })).toBeVisible();
   await expect(transfer).toContainText('بالطريق');
+  await expect(main.getByRole('region', 'إشعارات التحويلات')).toHaveCount(0);
 
-  await main.getByText('عرض أرصدة المواقع').click();
-  const warehouseRow = main.getByRole('row').filter({ hasText: 'المستودع المركزي' }).filter({ hasText: 'Mosaic Mirror' });
+  const showBalances = main.getByRole('button', 'عرض أرصدة المواقع');
+  await showBalances.tap();
+  const balances = screen.getByRole('dialog', 'أرصدة المواقع');
+  await expect(balances).toBeFocused();
+  await expect(balances.getByRole('columnheader')).toHaveCount(5);
+  const warehouseRow = balances.getByRole('row').filter({ hasText: 'المستودع المركزي' }).filter({ hasText: 'Mosaic Mirror' });
   await expect(warehouseRow).toContainText('7 قطعة');
   await expect(warehouseRow).toContainText('1 قطعة');
   await expect(warehouseRow).toContainText('6 قطعة');
+  const searchBalances = balances.getByLabel('بحث في أرصدة المواقع');
+  for (const term of ['mosaic mirror', 'DA-001', 'QR-DA-001']) {
+    await searchBalances.fill(term);
+    await expect(warehouseRow).toBeVisible();
+    await expect(balances.getByRole('row').filter({ hasText: 'Fulfillment Test Bowl' })).toHaveCount(0);
+  }
+  await searchBalances.fill('المستودع المركزي');
+  await expect(warehouseRow).toBeVisible();
+  await expect(balances.getByRole('row').filter({ hasText: 'Downtown' })).toHaveCount(0);
+  await searchBalances.fill('no-such-location');
+  await expect(balances.getByRole('status')).toContainText('لا توجد أرصدة مطابقة للبحث');
+  await balances.getByRole('button', 'مسح البحث').tap();
+  await expect(balances.getByRole('row').filter({ hasText: 'Downtown' }).first()).toBeVisible();
+  await balances.press('Escape');
+  await expect(showBalances).toBeFocused();
 
   await browser.setViewport({ width: 390, height: 844 });
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -84,7 +150,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   const englishTransfer = main.getByRole('article', `Transfer ${reference}`);
   await expect(englishTransfer).toContainText('In Transit');
   await expect(englishTransfer).toContainText('Qty: 1 pcs');
-  await expect(englishTransfer).toContainText('From المستودع المركزي');
+  await expect(englishTransfer).toContainText('From Central Warehouse');
   await expect(await browser.evaluate(() => getComputedStyle(document.querySelector('section[aria-labelledby="stock-transfers-heading"]')).direction)).toBe('ltr');
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -128,9 +194,14 @@ test('an admin reports found stock on a warehouse transfer in shortage, then app
   await expect(transfer.getByRole('button', 'تسجيل فاقد')).toHaveCount(0);
   await transfer.getByRole('button', 'اعتماد فك الحجز').tap();
   await expect(transfer).toContainText('أُغلقت المتابعة', { timeout: 10_000 });
-  await transfer.getByText(/^سجل الحركة/).click();
-  await expect(transfer).toContainText('أبلغ عن العثور على 2 قطعة');
-  await expect(transfer).toContainText('اعتمد فك 2 قطعة');
+  const historyButton = transfer.getByRole('button', /^سجل الحركة/);
+  await historyButton.tap();
+  const history = screen.getByRole('dialog', /سجل الحركة/);
+  await expect(history).toBeFocused();
+  await expect(history).toContainText('أبلغ عن العثور على 2 قطعة');
+  await expect(history).toContainText('اعتمد فك 2 قطعة');
+  await history.press('Escape');
+  await expect(historyButton).toBeFocused();
 });
 
 // #243: a transfer still awaiting its sender can be cancelled, which unblocks deleting its product.
@@ -170,6 +241,8 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
   await screen.getByRole('dialog', 'إلغاء التحويل').getByRole('button', 'إلغاء التحويل').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
   await expect(transfer).toContainText('أُلغي التحويل', { timeout: 10_000 });
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: `أُلغي التحويل ${planned.reference}. لم تتحرك أي كمية.` })).toBeVisible();
+  await expect(main).not.toContainText(`أُلغي التحويل ${planned.reference}`);
   // The badge's dot is painted from a token the Admin app defines (an undefined one leaves it blank).
   const dotColor = await browser.evaluate((id) => {
     const dot = document.querySelector(`[data-transfer-id="${id}"] [class*="statusDot"]`);
@@ -182,8 +255,8 @@ test('an admin cancels a transfer awaiting its sender, and its product can be de
 
   await app.open('/products?tab=transfers');
   await expect(transfer).toContainText('أُلغي التحويل', { timeout: 15_000 });
-  await transfer.getByText(/^سجل الحركة/).click();
-  await expect(transfer).toContainText('ألغى التحويل');
+  await transfer.getByRole('button', /^سجل الحركة/).tap();
+  await expect(screen.getByRole('dialog', /سجل الحركة/)).toContainText('ألغى التحويل');
   expect(await deleteProduct(browser, planned.productId)).toBe(200);
 });
 

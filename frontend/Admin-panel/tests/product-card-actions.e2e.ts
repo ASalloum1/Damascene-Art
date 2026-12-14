@@ -187,7 +187,7 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
   await details.getByRole('button', 'نقل بضاعة').tap();
   const transfer = screen.getByRole('dialog', 'نقل بضاعة');
   await expect(transfer).toBeVisible({ timeout: 10_000 });
-  await expect(transfer.getByText(product!, { exact: true })).toBeVisible();
+  await expect(transfer.getByRole('button', /تغيير المنتج/).getByText(product!, { exact: true })).toBeVisible();
   await expect(transfer.getByRole('button', 'إنشاء تحويل')).toBeEnabled();
   await transfer.getByRole('button', 'إغلاق').first().tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
