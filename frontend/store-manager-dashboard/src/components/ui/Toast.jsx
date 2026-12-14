@@ -73,8 +73,14 @@ export function ToastProvider({ children }) {
       setToasts((prev) => {
         // The toast keeps the language of the page that raised it (#131 owner review).
         const updated = [...prev, { id, message, type, duration, locale: documentToastLocale() }];
-        return updated.slice(-5); // max 5 visible
+        // Keep persistent notices until dismissed, even during a burst of notifications.
+        if (updated.length > 5) {
+          const oldestTimed = updated.findIndex((toast) => toast.duration > 0);
+          updated.splice(Math.max(0, oldestTimed), 1);
+        }
+        return updated;
       });
+      if (duration === 0) return () => dismiss(id);
       if (duration > 0) {
         setTimeout(() => dismiss(id), duration);
       }
