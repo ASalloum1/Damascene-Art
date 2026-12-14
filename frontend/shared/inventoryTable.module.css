@@ -90,7 +90,7 @@
 .modalFooterHint { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
 .modalFooterActions { display: flex; align-items: center; gap: var(--space-2); }
 .modalFooterActions:only-child { margin-inline-start: auto; }
-.addProduct { justify-self: start; }
+.addProduct { justify-self: end; }
 .modalForm { display: grid; gap: var(--space-3); min-width: 0; }
 .qtyError { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-error-bg); color: var(--color-danger-text); font-size: var(--font-size-xs); font-weight: 600; }
 .modalItemRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: 10px var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-cream); }

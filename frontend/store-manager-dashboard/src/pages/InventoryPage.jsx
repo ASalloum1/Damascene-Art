@@ -259,12 +259,6 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
           />
         ) : (
           <form id="restock-form" noValidate className={styles.modalForm} onSubmit={submitRequest}>
-            <Button
-              ref={trigger} type="button" className={styles.addProduct} variant="outline" icon={Plus}
-              onClick={openPicker} disabled={submitting}
-            >
-              {english ? 'Add Product' : 'إضافة منتج'}
-            </Button>
             {formError ? (
               <p id="restock-quantity-error" className={styles.qtyError} role="alert">
                 <AlertTriangle size={15} aria-hidden="true" />
@@ -308,6 +302,12 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
                 </article>
               );
             })}
+            <Button
+              ref={trigger} type="button" className={styles.addProduct} variant="outline" icon={Plus}
+              onClick={openPicker} disabled={submitting}
+            >
+              {english ? 'Add Product' : 'إضافة منتج'}
+            </Button>
           </form>
         )}
       </Modal>
