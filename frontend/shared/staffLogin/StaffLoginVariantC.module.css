@@ -2,7 +2,7 @@
    No decorative side panel; elevation declared once via crisp 1px border (no heavy shadow). */
 
 .surface {
-  min-height: 100svh;
+  min-height: calc(100svh - var(--navbar-height, 0px));
   display: grid;
   grid-template-rows: auto 1fr;
 }

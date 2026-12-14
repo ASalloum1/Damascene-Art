@@ -1,7 +1,7 @@
 /* Variant A (#276): Split brand panel adapted from approved Customer Login B (#250). */
 
 .surface {
-  min-height: 100svh;
+  min-height: calc(100svh - var(--navbar-height, 0px));
   display: grid;
   align-items: center;
   padding: var(--space-10) var(--space-6) var(--space-16);

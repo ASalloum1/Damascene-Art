@@ -62,7 +62,7 @@
 
 .staff-login-surface[data-auth-theme='dark'] {
   color-scheme: dark;
-  --sl-page-bg: color-mix(in srgb, var(--color-navy), var(--color-black-alpha-40) 35%);
+  --sl-page-bg: var(--color-navy-deep, var(--color-navy-deepest, var(--color-navy)));
   --sl-card-bg: var(--color-navy-light);
   --sl-subtle-bg: var(--color-navy-mid);
   --sl-input-bg: var(--color-navy);
@@ -94,7 +94,7 @@
 @media (prefers-color-scheme: dark) {
   .staff-login-surface[data-auth-theme='system'] {
     color-scheme: dark;
-    --sl-page-bg: color-mix(in srgb, var(--color-navy), var(--color-black-alpha-40) 35%);
+    --sl-page-bg: var(--color-navy-deep, var(--color-navy-deepest, var(--color-navy)));
     --sl-card-bg: var(--color-navy-light);
     --sl-subtle-bg: var(--color-navy-mid);
     --sl-input-bg: var(--color-navy);
