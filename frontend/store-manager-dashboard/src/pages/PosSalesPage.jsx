@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
-import { ArrowLeft, ArrowRight, Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Trash2 } from 'lucide-react';
+import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
@@ -664,11 +664,6 @@ export default function PosSalesPage({ onNavigate }) {
               <h1 className={hub.pageTitle}>{english ? 'In-Store Sale (POS)' : 'البيع الحضوري'}</h1>
               <p className={hub.pageSubtitle}>{english ? 'In-store cash sale, physical QR scanner & mobile camera' : 'تسجيل البيع الحضوري ومسح QR وإصدار الفاتورة'}</p>
             </div>
-          </div>
-          <div className={hub.headerActions}>
-            <Button variant="outline" icon={english ? ArrowLeft : ArrowRight} onClick={() => onNavigate('products')}>
-              {english ? 'Back to Products' : 'رجوع للمنتجات'}
-            </Button>
           </div>
         </header>
       </div>
