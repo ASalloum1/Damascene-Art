@@ -17,7 +17,10 @@ function ProductSummary({ product, imageFor }) {
       {src && failedSrc !== src
         ? <img src={src} alt="" loading="lazy" onError={() => setFailedSrc(src)} />
         : <Package size={24} aria-hidden="true" />}
-      <span><strong><bdi>{product.name}</bdi></strong><small dir="ltr">{productCode(product.id)}</small></span>
+      <span>
+        <strong><bdi>{product.name}</bdi></strong>
+        <small><bdi dir="ltr">{productCode(product.id)}</bdi></small>
+      </span>
     </>
   );
 }
