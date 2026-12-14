@@ -73,7 +73,7 @@ const REPORT_TABS = [
 
 // ── Module-scope render helpers (no inline components) ───────────────
 function renderCategoryCell(value) {
-  return <Badge text={value} variant="default" />;
+  return <Badge text={<bdi>{value}</bdi>} variant="default" />;
 }
 
 function renderRatingCell(value) {
@@ -115,7 +115,7 @@ function renderStatusCell(value) {
 }
 
 const PRODUCT_HEADERS = [
-  { key: 'name', label: 'المنتج' },
+  { key: 'name', dir: 'auto', label: 'المنتج' },
   { key: 'category', label: 'التصنيف', render: renderCategoryCell },
   { key: 'sold', label: 'المبيعات', render: renderArabicNumberCell },
   { key: 'revenue', label: 'الإيرادات', render: renderCurrencyCell },
@@ -123,16 +123,16 @@ const PRODUCT_HEADERS = [
 ];
 
 const CUSTOMER_HEADERS = [
-  { key: 'fullName', label: 'العميل' },
-  { key: 'email', label: 'البريد الإلكتروني' },
+  { key: 'fullName', dir: 'auto', label: 'العميل' },
+  { key: 'email', dir: 'ltr', label: 'البريد الإلكتروني' },
   { key: 'ordersCount', label: 'عدد الطلبات', render: renderArabicNumberCell },
   { key: 'totalSpend', label: 'إجمالي الإنفاق', render: renderCurrencyCell },
   { key: 'ltv', label: 'القيمة الدائمة', render: renderCurrencyCell },
 ];
 
 const ORDER_HEADERS = [
-  { key: 'orderNumber', label: 'رقم الطلب' },
-  { key: 'customer', label: 'العميل' },
+  { key: 'orderNumber', dir: 'ltr', label: 'رقم الطلب' },
+  { key: 'customer', dir: 'auto', label: 'العميل' },
   { key: 'amount', label: 'المبلغ', render: renderCurrencyCell },
   { key: 'paymentMethod', label: 'طريقة الدفع' },
   { key: 'status', label: 'الحالة', render: renderStatusCell },
@@ -463,7 +463,7 @@ export default function ReportsPage() {
             <h1 className={styles.pageTitle}>التقارير والتحليلات</h1>
             <span className={styles.storePill} aria-label={`متجر ${storeName}`}>
               <span className={styles.storePillDot} aria-hidden="true" />
-              تقرير متجر: {storeName || '—'}
+              تقرير متجر: <bdi>{storeName || '—'}</bdi>
             </span>
             {isMockMode ? (
               <span className={styles.modeBadge} title="بيانات تجريبية">

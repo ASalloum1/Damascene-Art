@@ -90,7 +90,7 @@ function ReviewDialog({
           {lines.map((line) => (
             <div className={styles.reviewLine} key={line.product.id}>
               <div className={styles.reviewProduct}>
-                <h3>{line.product.name}</h3>
+                <h3 dir="auto">{line.product.name}</h3>
                 <span>{english ? `Catalog price ${displayCurrency(line.product.price)}` : `سعر الكتالوج ${displayCurrency(line.product.price)}`}</span>
               </div>
               {!appliedCoupon ? <label className={styles.moneyField}>
@@ -191,7 +191,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
         <header className={styles.receiptHeader}>
           <div>
             <h2 id="confirmed-sale-title">الفن الدمشقي</h2>
-            <p>{sale.store.name}</p>
+            <p dir="auto">{sale.store.name}</p>
           </div>
           <div className={styles.receiptMeta}>
             <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>
@@ -204,7 +204,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
           {sale.items.map((line) => (
             <div className={styles.receiptLine} key={`${line.product_id}-${line.product_name}`}>
               <div>
-                <strong>{line.product_name}</strong>
+                <strong dir="auto">{line.product_name}</strong>
                 <span>{displayNumber(line.quantity)} × {displayCurrency(line.unit_price)}</span>
               </div>
               <strong>{displayCurrency(line.line_total)}</strong>
@@ -346,9 +346,9 @@ export default function PosSalesPage({ onNavigate }) {
     if (!result?.outcome) return;
     const name = result.name ?? '';
     const text = result.outcome === 'added'
-      ? (english ? `Scanned by phone: ${name} (invoice qty: ${result.quantity})` : `مسح من الهاتف: ${name} (الكمية في الفاتورة: ${result.quantity})`)
+      ? (english ? <>Scanned by phone: <bdi>{name}</bdi> (invoice qty: {result.quantity})</> : <>مسح من الهاتف: <bdi>{name}</bdi> (الكمية في الفاتورة: {result.quantity})</>)
       : result.outcome === 'stock_limit'
-        ? (english ? `Phone scan: ${name} reached the available stock (${result.quantity}).` : `مسح من الهاتف: بلغ «${name}» الحد المتاح بالمخزون (${result.quantity}).`)
+        ? (english ? <>Phone scan: <bdi>{name}</bdi> reached the available stock ({result.quantity}).</> : <>مسح من الهاتف: بلغ «<bdi>{name}</bdi>» الحد المتاح بالمخزون ({result.quantity}).</>)
         : (english ? 'Phone scan: the code is not in the branch catalog.' : 'مسح من الهاتف: الرمز غير موجود في كتالوج الفرع.');
     setPhoneToast({ kind: result.outcome === 'added' ? 'ok' : 'warn', text });
     window.clearTimeout(phoneToastTimerRef.current);
@@ -638,7 +638,7 @@ export default function PosSalesPage({ onNavigate }) {
         <div className={styles.cartLineInfo}>
           <ProductPhoto product={line.product} />
           <div className={styles.cartLineDetails}>
-            <strong>{line.product.name}</strong>
+            <strong dir="auto">{line.product.name}</strong>
             <p>
               {line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : <>{displayNumber(line.quantity)} × {displayCurrency(line.product.price)}</>}
               {line.product.qr_code ? <small className={styles.qrCodeText} dir="ltr">{line.product.qr_code}</small> : null}
@@ -678,7 +678,7 @@ export default function PosSalesPage({ onNavigate }) {
           <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
           <div className={styles.storeBadge}>
             <Store size={17} aria-hidden="true" />
-            <span>{storeName}</span>
+            <span dir="auto">{storeName}</span>
           </div>
         </div>
       </div>
@@ -720,6 +720,7 @@ export default function PosSalesPage({ onNavigate }) {
               <Search size={17} aria-hidden="true" />
               <span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span>
               <input
+                dir="auto"
                 aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'}
                 type="search"
                 value={search}
@@ -745,7 +746,7 @@ export default function PosSalesPage({ onNavigate }) {
                   <li className={styles.productRow} key={product.id}>
                     <ProductPhoto product={product} />
                     <div className={styles.productInfo}>
-                      <strong>{product.name}</strong>
+                      <strong dir="auto">{product.name}</strong>
                       <span>
                         {product.category ? <>{product.category} · </> : null}
                         <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
@@ -772,10 +773,10 @@ export default function PosSalesPage({ onNavigate }) {
           <section className={styles.ticketPanel} aria-labelledby="pos-ticket-title">
             <section className={styles.mobileQuick} aria-label={english ? 'Quick add from catalog' : 'إضافة سريعة من الكتالوج'}>
               <strong>{english ? 'Add a product from the catalog' : 'أضف قطعة من الكتالوج'}</strong>
-              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم الصنف'} autoComplete="off" /></label>
+              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم الصنف'} autoComplete="off" /></label>
               {products.slice(0, 2).map((product) => {
                 const inCart = cart.find((line) => line.product.id === product.id);
-                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span>{product.name}</span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
+                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span dir="auto">{product.name}</span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
               })}
             </section>
             <div className={styles.sectionHeading}>
@@ -791,7 +792,7 @@ export default function PosSalesPage({ onNavigate }) {
               <>
                 <div className={styles.desktopCart}>{cartList}</div>
                 <div className={styles.mobileCart}>
-                  {cart.map((line) => <div className={styles.mobileCartLine} key={line.product.id}><span>{line.product.name} × {displayNumber(line.quantity)}</span><strong>{displayCurrency(lineSubtotal(line))}</strong></div>)}
+                  {cart.map((line) => <div className={styles.mobileCartLine} key={line.product.id}><span><bdi>{line.product.name}</bdi> × {displayNumber(line.quantity)}</span><strong>{displayCurrency(lineSubtotal(line))}</strong></div>)}
                   <details aria-label={english ? 'Edit invoice items' : 'تعديل بنود الفاتورة'}><summary>{english ? 'Edit quantities or remove products' : 'تعديل الكميات أو حذف صنف'}</summary>{cartList}</details>
                 </div>
               </>

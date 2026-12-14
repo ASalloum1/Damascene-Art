@@ -231,7 +231,7 @@ export default function ExpensesVendorsPage() {
         <Metric label="مصروفات الفرع" value={data?.totals?.expenses_paid} note="المبالغ المدفوعة من الصندوق" />
         <div className={styles.metricCard}>
           <span>نطاق العرض</span>
-          <strong>{data?.stores?.[0]?.name || 'فرعي'}</strong>
+          <strong dir={data?.stores?.[0]?.name ? 'auto' : undefined}>{data?.stores?.[0]?.name || 'فرعي'}</strong>
           <small>بيانات المتجر المرتبط بحسابك</small>
         </div>
       </section>
@@ -265,7 +265,7 @@ export default function ExpensesVendorsPage() {
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <span className={styles.srOnly}>بحث في السجلات</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? 'ابحث باسم التاجر أو رقم الفاتورة' : 'ابحث في السجلات'} />
+            <input dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? 'ابحث باسم التاجر أو رقم الفاتورة' : 'ابحث في السجلات'} />
           </label>
         </div>
 
@@ -292,8 +292,8 @@ export default function ExpensesVendorsPage() {
                       onClick={() => setSelectedInvoiceId(invoice.id)}
                     >
                       <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
-                      <b>{invoice.vendor.name}</b>
-                      <small>{invoice.invoice_number} · {formatDate(invoice.received_at)}</small>
+                      <b dir="auto">{invoice.vendor.name}</b>
+                      <small><bdi dir="ltr">{invoice.invoice_number}</bdi> · {formatDate(invoice.received_at)}</small>
                       <strong>{formatCurrency(invoice.remaining_amount)}</strong>
                     </button>
                   ))}
@@ -311,7 +311,7 @@ export default function ExpensesVendorsPage() {
                 <thead><tr><th>تفاصيل المشتريات</th><th>التصنيف</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th></tr></thead>
                 <tbody>{filteredExpenses.map((expense) => (
                   <tr key={expense.id}>
-                    <td><b>{expense.description}</b><small>{expense.expense_number}</small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>تصحيح: {correction.reason}</small>)}</td>
+                    <td><b dir="auto">{expense.description}</b><small dir="ltr">{expense.expense_number}</small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>تصحيح: <bdi>{correction.reason}</bdi></small>)}</td>
                     <td>{CATEGORY_LABELS[expense.category] || expense.category}</td>
                     <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
                     <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
@@ -342,7 +342,7 @@ export default function ExpensesVendorsPage() {
                     return (
                       <tr key={movement.id}>
                         <td><span className={`${styles.movementType} ${isExpense ? styles.expenseType : ''}`}>{isExpense ? 'مصروف' : 'دفعة تاجر'}</span></td>
-                        <td>{expense?.description || `${payment?.invoice?.invoice_number || '—'} · ${payment?.invoice?.vendor?.name || 'تاجر'}`}</td>
+                        <td dir={expense?.description ? 'auto' : undefined}>{expense?.description || <><bdi dir="ltr">{payment?.invoice?.invoice_number || '—'}</bdi> · <bdi>{payment?.invoice?.vendor?.name || 'تاجر'}</bdi></>}</td>
                         <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
                         <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
                       </tr>
@@ -360,7 +360,7 @@ export default function ExpensesVendorsPage() {
               {visibleVendors.map((vendor) => (
                 <section className={styles.vendorGroup} key={vendor.id} aria-label={`فواتير ${vendor.name}`}>
                   <div className={styles.vendorHeader}>
-                    <h3>{vendor.name}</h3>
+                    <h3 dir="auto">{vendor.name}</h3>
                     <span>{toLatinNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
                   </div>
                   <div className={styles.invoiceList}>
@@ -371,7 +371,7 @@ export default function ExpensesVendorsPage() {
                         setSelectedInvoiceId(invoice.id);
                         setSection('invoices');
                       }}>
-                        <b>{invoice.invoice_number}</b>
+                        <b dir="ltr">{invoice.invoice_number}</b>
                         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
                         <small>{formatDate(invoice.received_at)} · الإجمالي {formatCurrency(invoice.total_amount)} · المدفوع {formatCurrency(invoice.paid_amount)}</small>
                         <strong>المتبقي {formatCurrency(invoice.remaining_amount)}</strong>
@@ -423,13 +423,13 @@ function InvoiceDetails({ invoice, onAction }) {
     <article className={styles.invoiceDetails}>
       <header className={styles.invoiceHeader}>
         <div>
-          <span>{invoice.invoice_number} · استلام {formatDate(invoice.received_at)}</span>
-          <h3>{invoice.vendor.name}</h3>
+          <span><bdi dir="ltr">{invoice.invoice_number}</bdi> · استلام {formatDate(invoice.received_at)}</span>
+          <h3 dir="auto">{invoice.vendor.name}</h3>
           <small>تاريخ إدخال الفاتورة: <bdi>{dateLabel(invoice.created_at)}</bdi></small>
         </div>
         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
       </header>
-      {invoice.hold_reason ? <div className={styles.holdReason}><CircleAlert size={16} />سبب التعليق: {invoice.hold_reason}</div> : null}
+      {invoice.hold_reason ? <div className={styles.holdReason}><CircleAlert size={16} />سبب التعليق: <bdi>{invoice.hold_reason}</bdi></div> : null}
       <div className={styles.balanceGrid}>
         <div className={styles.balancePrimary} role="group" aria-label="المتبقي للتاجر"><span>المتبقي للتاجر</span><strong>{formatCurrency(invoice.remaining_amount)}</strong></div>
         <div role="group" aria-label="إجمالي الفاتورة"><span>إجمالي الفاتورة</span><strong>{formatCurrency(invoice.total_amount)}</strong></div>
@@ -462,10 +462,10 @@ function InvoiceDetails({ invoice, onAction }) {
               <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />
               <div>
                 <b>{entry.kind === 'payment' ? `دفعة للتاجر · ${formatCurrency(entry.amount)}` : entry.kind === 'discount' ? `حسم · ${formatCurrency(entry.amount)}` : 'ملاحظة استلام'}</b>
-                <small><bdi>{dateLabel(entry.date)}</bdi>{entry.kind === 'discount' ? ` · ${entry.reason}` : entry.kind === 'payment' && entry.note ? ` · ${entry.note}` : ''}</small>
-                {entry.kind === 'note' ? <p>{entry.body}</p> : null}
+                <small><bdi>{dateLabel(entry.date)}</bdi>{entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
+                {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
                 {entry.corrections?.map((correction) => (
-                  <small className={styles.auditNote} key={correction.id}>تصحيح بواسطة مدير المتاجر: {correction.reason} · {formatCurrency(correction.amount_before)} ← {formatCurrency(correction.amount_after)}</small>
+                  <small className={styles.auditNote} key={correction.id}>تصحيح بواسطة مدير المتاجر: <bdi>{correction.reason}</bdi> · {formatCurrency(correction.amount_before)} ← {formatCurrency(correction.amount_after)}</small>
                 ))}
               </div>
             </li>

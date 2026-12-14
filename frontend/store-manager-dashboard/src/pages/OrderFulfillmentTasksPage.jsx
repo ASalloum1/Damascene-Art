@@ -124,22 +124,22 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
             <article id={`dashboard-allocation-${task.id}`} tabIndex={-1} className={styles.task} key={task.id}>
               <div className={styles.taskHeader}>
                 <div>
-                  <p className={styles.orderNumber}>الطلب {task.order_number}</p>
-                  <h2>{task.product_name}</h2>
+                  <p className={styles.orderNumber}>الطلب <bdi dir="ltr">{task.order_number}</bdi></p>
+                  <h2 dir="auto">{task.product_name}</h2>
                 </div>
                 <span className={styles.status} data-status={task.status}>{task.status_label}</span>
               </div>
 
               <dl className={styles.facts}>
                 <div><dt>الكمية المطلوبة</dt><dd>{toLatinNum(task.quantity)} قطعة</dd></div>
-                <div><dt>المصدر</dt><dd>{task.source_name}</dd></div>
-                <div><dt>وجهة التسليم</dt><dd>{task.destination.name}</dd></div>
+                <div><dt>المصدر</dt><dd dir="auto">{task.source_name}</dd></div>
+                <div><dt>وجهة التسليم</dt><dd dir="auto">{task.destination.name}</dd></div>
               </dl>
 
               <FulfillmentTimeline status={task.status} />
 
               {task.shortage_note ? (
-                <p className={styles.shortageNote}><AlertTriangle size={16} aria-hidden="true" />{task.shortage_note}</p>
+                <p className={styles.shortageNote}><AlertTriangle size={16} aria-hidden="true" /><bdi>{task.shortage_note}</bdi></p>
               ) : null}
               {task.order_cancelled && task.status === 'in_transit' ? (
                 <p className={styles.transitNote}>أُلغي الطلب أثناء النقل. أبقِ الحصة في عهدة النقل وأكّد الاستلام عند وصولها، وسيُعاد رصيدها إلى الأونلاين.</p>
@@ -148,7 +148,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
               {task.messages?.length ? (
                 <div className={styles.messages} aria-label="رسائل تنسيق الحصة">
                   {task.messages.map((message) => (
-                    <p key={message.id}><strong>{message.sender}</strong><span>{message.body}</span></p>
+                    <p key={message.id}><strong dir="auto">{message.sender}</strong><span dir="auto">{message.body}</span></p>
                   ))}
                 </div>
               ) : null}
@@ -162,6 +162,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
                     <form className={styles.shortageForm} onSubmit={(event) => submitShortage(event, task)}>
                       <label htmlFor={`shortage-${task.id}`}>ما الكمية غير المتاحة؟ (اختياري)</label>
                       <textarea
+                        dir="auto"
                         id={`shortage-${task.id}`}
                         value={shortageNote}
                         onChange={(event) => setShortageNote(event.target.value)}
@@ -185,6 +186,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
                 <label htmlFor={`message-${task.id}`}><MessageSquare size={16} aria-hidden="true" />رسالة عن هذه الحصة</label>
                 <div>
                   <input
+                    dir="auto"
                     id={`message-${task.id}`}
                     value={messageDrafts[task.id] ?? ''}
                     onChange={(event) => setMessageDrafts((current) => ({ ...current, [task.id]: event.target.value }))}

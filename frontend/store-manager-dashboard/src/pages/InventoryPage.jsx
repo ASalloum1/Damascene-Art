@@ -268,7 +268,7 @@ export default function InventoryPage({ onProductAction, initialProductId = null
                   <div className={styles.productCell}>
                     <ProductImage product={product} imageFor={resolveImageUrl} />
                     <div>
-                      <strong><bdi>{product.name}</bdi></strong>
+                      <strong dir="auto">{product.name}</strong>
                       <div className={styles.modalProductMeta}>
                         <small dir="ltr">{productCode(product.id)}</small>
                         <Badge text={`${label.current}: ${toLatinNum(balance)}`} variant={stockVariant(balance)} />

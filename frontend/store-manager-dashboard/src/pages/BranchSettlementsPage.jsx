@@ -51,8 +51,8 @@ function SettlementHistory({ settlements }) {
         <article id={`dashboard-settlement-${settlement.id}`} tabIndex={-1} className={styles.settlement} key={settlement.id} data-status={settlement.status}>
           <header className={styles.settlementHeader}>
             <div>
-              <h3>{settlement.reference}</h3>
-              <p>{settlement.branch?.name} · {formatDate(settlement.sent_at)}</p>
+              <h3 dir="ltr">{settlement.reference}</h3>
+              <p><bdi>{settlement.branch?.name}</bdi> · {formatDate(settlement.sent_at)}</p>
             </div>
             <span className={styles.status} data-status={settlement.status}>{STATUS_LABELS[settlement.status] || settlement.status}</span>
           </header>
@@ -76,9 +76,9 @@ function SettlementEvents({ settlement }) {
       {settlement.events.map((event) => (
         <li key={event.id}>
           {event.type === 'receipt' ? (
-            <><strong>استلام {formatCurrency(event.amount)}</strong><span>المستلم: {event.actual_recipient} · الموقع: {event.received_at_store?.name}</span></>
+            <><strong>استلام {formatCurrency(event.amount)}</strong><span>المستلم: <bdi>{event.actual_recipient}</bdi> · الموقع: <bdi>{event.received_at_store?.name}</bdi></span></>
           ) : (
-            <><strong>تحرير {formatCurrency(event.amount)} من الفرق</strong><span>{event.reason}</span></>
+            <><strong>تحرير {formatCurrency(event.amount)} من الفرق</strong><span dir="auto">{event.reason}</span></>
           )}
         </li>
       ))}
@@ -146,7 +146,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
       });
       delete actionKeys.current[actionId];
       setAmountDrafts((current) => ({ ...current, [branch.id]: '' }));
-      showToast({ message: `أُرسلت دفعة إلى ${branch.name}`, type: 'success' });
+      showToast({ message: <>أُرسلت دفعة إلى <bdi>{branch.name}</bdi></>, type: 'success' });
       refresh();
     } catch (error) {
       console.error('BranchSettlementsPage.sendToBranch: failed to send settlement', { branchStoreId: branch.id, status: error?.status, message: error?.message });
@@ -221,7 +221,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
               <div className={styles.branchList}>
                 {branches.map((branch) => (
                   <article className={styles.branch} key={branch.id}>
-                    <header><h3>{branch.name}</h3><span>متاح للإرسال <strong>{formatCurrency(branch.available_amount)}</strong></span></header>
+                    <header><h3 dir="auto">{branch.name}</h3><span>متاح للإرسال <strong>{formatCurrency(branch.available_amount)}</strong></span></header>
                     <dl className={styles.branchFacts}>
                       <div><dt>مستحق الفرع</dt><dd>{formatCurrency(branch.receivable_amount)}</dd></div>
                       <div><dt>بالطريق</dt><dd>{formatCurrency(branch.in_transit_amount)}</dd></div>
@@ -266,7 +266,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
       ) : (
         <>
           <section className={styles.section} aria-labelledby="branch-balance-heading">
-            <div className={styles.sectionHeader}><div><h2 id="branch-balance-heading">مستحق الفرع</h2><p>{data?.branch?.name}</p></div></div>
+            <div className={styles.sectionHeader}><div><h2 id="branch-balance-heading">مستحق الفرع</h2><p dir="auto">{data?.branch?.name}</p></div></div>
             <SummaryFacts summary={data?.summary} />
           </section>
           <section className={styles.section} aria-labelledby="incoming-settlements-heading">
@@ -275,7 +275,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
               <div className={styles.branchList}>
                 {settlements.map((settlement) => (
                   <article id={`dashboard-settlement-${settlement.id}`} tabIndex={-1} className={styles.branch} key={settlement.id} data-status={settlement.status}>
-                    <header><h3>{settlement.reference}</h3><span className={styles.status} data-status={settlement.status}>{STATUS_LABELS[settlement.status] || settlement.status}</span></header>
+                    <header><h3 dir="ltr">{settlement.reference}</h3><span className={styles.status} data-status={settlement.status}>{STATUS_LABELS[settlement.status] || settlement.status}</span></header>
                     <dl className={styles.branchFacts}>
                       <div><dt>أُرسل</dt><dd>{formatCurrency(settlement.sent_amount)}</dd></div>
                       <div><dt>وصل سابقاً</dt><dd>{formatCurrency(settlement.received_amount)}</dd></div>
@@ -305,7 +305,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
                           <Button type="submit" icon={Check} loading={busyAction === `receipt:${settlement.id}`}>تأكيد الاستلام الفعلي</Button>
                         </div>
                         {actionErrors[`receipt:${settlement.id}`] ? <p id={`receipt-error-${settlement.id}`} className={styles.error} role="alert"><AlertTriangle size={18} />{actionErrors[`receipt:${settlement.id}`]}</p> : null}
-                        <small>سيُسجل الاستلام باسم {user?.fullName || 'المستخدم الحالي'} وفي {data?.branch?.name}.</small>
+                        <small>سيُسجل الاستلام باسم <bdi>{user?.fullName || 'المستخدم الحالي'}</bdi> وفي <bdi>{data?.branch?.name}</bdi>.</small>
                       </form>
                     ) : null}
                     <SettlementEvents settlement={settlement} />

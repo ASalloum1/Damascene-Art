@@ -26,6 +26,7 @@ export default function Modal({
   isOpen,
   onClose,
   title,
+  titleDir,
   size = 'md',
   children,
   footer,
@@ -117,7 +118,7 @@ export default function Modal({
       >
         {/* Header */}
         <div className={styles.header}>
-          <h2 id={titleId} className={styles.title}>
+          <h2 id={titleId} className={styles.title} dir={titleDir}>
             {title}
           </h2>
           <button

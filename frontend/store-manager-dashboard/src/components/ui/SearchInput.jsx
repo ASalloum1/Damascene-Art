@@ -65,6 +65,7 @@ export default function SearchInput({
         aria-hidden="true"
       />
       <input
+        dir="auto"
         type="search"
         placeholder={placeholder}
         value={value}

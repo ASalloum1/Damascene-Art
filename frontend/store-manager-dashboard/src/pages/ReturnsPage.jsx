@@ -74,7 +74,7 @@ function ReturnInvoice({ visit, items, dirty = false, savingKey, actualPaid, onA
           <thead><tr><th scope="col">القطعة وقرار الفحص</th><th scope="col">قيمة الاسترداد</th></tr></thead>
           <tbody>{items.map((item) => (
             <tr key={unitKey(item.product_cart_id, item.unit_ordinal)}>
-              <td>{item.name}، القطعة {toLatinNum(item.unit_ordinal)}<br /><small>{decisionLabel(item.decision)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · {item.note || 'لا توجد ملاحظات'}</small></td>
+              <td><bdi>{item.name}</bdi>، القطعة {toLatinNum(item.unit_ordinal)}<br /><small>{decisionLabel(item.decision)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · <bdi>{item.note || 'لا توجد ملاحظات'}</bdi></small></td>
               <td>{formatCurrency(item.refundable_amount ?? 0)}</td>
             </tr>
           ))}</tbody>
@@ -429,6 +429,7 @@ export default function ReturnsPage() {
           <label htmlFor="return-order-number">رقم الطلب</label>
           <div className={styles.searchRow}>
             <input
+              dir="ltr"
               id="return-order-number"
               value={orderNumber}
               onChange={(event) => { setOrderNumber(event.target.value); setOrderNumberError(''); }}
@@ -473,7 +474,7 @@ export default function ReturnsPage() {
                     <div className={styles.unitIntro}>
                       {line.snapshot.image ? <img src={line.snapshot.image} alt={line.snapshot.name ?? ''} /> : <div className={styles.imageFallback} aria-hidden="true"><PackageCheck size={22} /></div>}
                       <div className={styles.unitIdentity}>
-                        <h3>{line.snapshot.name || 'قطعة من الطلب'}</h3>
+                        <h3 dir={line.snapshot.name ? 'auto' : undefined}>{line.snapshot.name || 'قطعة من الطلب'}</h3>
                         <p>القطعة {toLatinNum(unit.unit_ordinal)} · من لقطة الشراء المحفوظة</p>
                         <p>سعر الشراء {formatCurrency(unit.gross_unit_amount)} · قيمة الاسترداد {formatCurrency(unit.refundable_amount)}</p>
                         {requestItem ? <small>سبب الزبون: {REQUEST_REASONS[requestItem.reason] ?? requestItem.reason} · {requestItem.status === 'promised' ? 'موعد إحضار لاحق' : 'طلب اختياري'}</small> : null}
@@ -520,6 +521,7 @@ export default function ReturnsPage() {
                         <label className={styles.noteField}>
                           ملاحظة الفحص
                           <textarea
+                            dir="auto"
                             aria-label={`ملاحظة الوحدة ${unit.unit_ordinal}: ${line.snapshot.name}`}
                             rows={2}
                             maxLength={1000}
@@ -541,7 +543,7 @@ export default function ReturnsPage() {
               <div className={styles.summaryCount}><span>القطع المحددة</span><strong>{toLatinNum(selectedItems.length)}</strong></div>
               {selectedItems.length ? <ul>{selectedItems.map((item) => {
                 const line = orderItemsByKey.linesByProductCartId.get(item.product_cart_id);
-                return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}><strong>{line?.snapshot.name}، القطعة {toLatinNum(item.unit_ordinal)}</strong><span>{item.decision === 'accepted' ? 'اختر حالة القطعة' : decisionLabel(item.decision) || 'اختر قرار الفحص'}</span></li>;
+                return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}><strong><bdi>{line?.snapshot.name}</bdi>، القطعة {toLatinNum(item.unit_ordinal)}</strong><span>{item.decision === 'accepted' ? 'اختر حالة القطعة' : decisionLabel(item.decision) || 'اختر قرار الفحص'}</span></li>;
               })}</ul> : <p>اختر قطعة أو أكثر من الطلب للفحص.</p>}
               {!currentVisit ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== '' || !selectedItems.length || selectedItems.some((item) => !DECISIONS.some(([decision]) => decision === item.decision))} onClick={saveDraft}>حفظ مسودة الفحص</Button> : null}
               <small>لا تتغير الأرصدة حتى تأكيد الاستلام والصرف.</small>
@@ -575,7 +577,7 @@ export default function ReturnsPage() {
           <div className={styles.sectionTitle}><div><h2 id="drafts-heading">مسودات بانتظار التأكيد</h2><p>يمكن استكمال الفاتورة هنا بعد حفظ المسودة.</p></div><span>{toLatinNum(drafts.length)}</span></div>
           {drafts.map((draft) => (
             <article className={styles.draftRow} key={draft.id}>
-              <div><strong>{draft.order_number}</strong><span>{toLatinNum(draft.items.length)} وحدات · {formatDate(draft.created_at)}</span></div>
+              <div><strong dir="ltr">{draft.order_number}</strong><span>{toLatinNum(draft.items.length)} وحدات · {formatDate(draft.created_at)}</span></div>
               <div className={styles.draftActions}>
                 <Button size="sm" variant="outline" disabled={savingKey !== ''} onClick={() => { setOrder(null); setCurrentVisit(draft); setActualPaid(''); }}>فتح الفاتورة</Button>
                 <Button size="sm" variant="ghost" icon={Trash2} disabled={savingKey !== ''} onClick={() => setDraftToDelete(draft)}>حذف المسودة</Button>
@@ -599,13 +601,13 @@ export default function ReturnsPage() {
           <label htmlFor="damage-product">المنتج</label>
           <select id="damage-product" value={productId} onChange={(event) => setProductId(event.target.value)} required>
             <option value="">اختر منتجاً</option>
-            {products.map((product) => <option value={product.id} key={product.id}>{product.name}</option>)}
+            {products.map((product) => <option dir="auto" value={product.id} key={product.id}>{product.name}</option>)}
           </select>
           <div className={styles.damageFormFields}>
             <label>الكمية المتضررة<input type="number" min="1" max="100" value={damageQuantity} onChange={(event) => setDamageQuantity(event.target.value)} required /></label>
             <label>سبب التلف<select value={damageReason} onChange={(event) => setDamageReason(event.target.value)}><option value="in_store_damage">تلف داخل الفرع</option><option value="handling_damage">تلف أثناء المناولة</option><option value="other">سبب آخر</option></select></label>
           </div>
-          <label htmlFor="damage-note">ملاحظة اختيارية<textarea id="damage-note" rows={2} maxLength={1000} value={damageNote} onChange={(event) => setDamageNote(event.target.value)} /></label>
+          <label htmlFor="damage-note">ملاحظة اختيارية<textarea dir="auto" id="damage-note" rows={2} maxLength={1000} value={damageNote} onChange={(event) => setDamageNote(event.target.value)} /></label>
           <small>تُخصم الكمية من المتاح بعد الحجوزات، ولا يمكن تصنيف القطع المحجوزة كتالف.</small>
           <Button type="submit" icon={ShieldAlert} loading={savingKey === 'damage'} disabled={savingKey !== '' || !productId}>تسجيل التالف وخصمه</Button>
         </form>
@@ -618,23 +620,23 @@ export default function ReturnsPage() {
               <article className={styles.damagedItem} key={item.id}>
                 {item.product_image ? <img src={item.product_image} alt={item.product_name} /> : <div className={styles.imageFallback} aria-hidden="true"><AlertTriangle size={20} /></div>}
                 <div className={styles.damagedDetails}>
-                  <h3>{item.product_name}</h3>
+                  <h3 dir="auto">{item.product_name}</h3>
                   <p>{DAMAGE_REASONS[item.classification_reason] ?? 'سبب غير محدد'} · {item.status === 'damaged' ? 'بانتظار الإصلاح والفحص' : 'عادت إلى المخزون السليم'}</p>
                   <dl>
-                    <div><dt>صنّفها</dt><dd>{item.classified_by?.name ?? 'غير معروف'}</dd></div>
-                    <div><dt>فرع التصنيف</dt><dd>{item.classified_store?.name ?? 'غير معروف'}</dd></div>
-                    <div><dt>الموقع الحالي</dt><dd>{item.current_store?.name ?? 'غير معروف'}</dd></div>
-                    {item.repair_received_by ? <div><dt>استلمها بعد الإصلاح</dt><dd>{item.repair_received_by.name} · {item.repair_received_store?.name}</dd></div> : null}
+                    <div><dt>صنّفها</dt><dd dir={item.classified_by?.name ? 'auto' : undefined}>{item.classified_by?.name ?? 'غير معروف'}</dd></div>
+                    <div><dt>فرع التصنيف</dt><dd dir={item.classified_store?.name ? 'auto' : undefined}>{item.classified_store?.name ?? 'غير معروف'}</dd></div>
+                    <div><dt>الموقع الحالي</dt><dd dir={item.current_store?.name ? 'auto' : undefined}>{item.current_store?.name ?? 'غير معروف'}</dd></div>
+                    {item.repair_received_by ? <div><dt>استلمها بعد الإصلاح</dt><dd><bdi>{item.repair_received_by.name}</bdi> · <bdi>{item.repair_received_store?.name}</bdi></dd></div> : null}
                   </dl>
                   {item.status === 'damaged' ? (
                     <div className={styles.repairAction}>
                       <label>
                         ملاحظة فحص الإصلاح
-                        <input value={repairNotes[item.id] ?? ''} onChange={(event) => setRepairNotes((current) => ({ ...current, [item.id]: event.target.value }))} maxLength={1000} />
+                        <input dir="auto" value={repairNotes[item.id] ?? ''} onChange={(event) => setRepairNotes((current) => ({ ...current, [item.id]: event.target.value }))} maxLength={1000} />
                       </label>
                       <Button size="sm" loading={savingKey === `repair-${item.id}`} disabled={savingKey !== ''} onClick={() => receiveRepair(item)}>استلام بعد الإصلاح</Button>
                     </div>
-                  ) : <small>أضيفت إلى رصيد {item.repair_received_store?.name ?? item.current_store?.name ?? 'الفرع المستلم'} · {formatDate(item.released_to_stock_at)}</small>}
+                  ) : <small>أضيفت إلى رصيد <bdi>{item.repair_received_store?.name ?? item.current_store?.name ?? 'الفرع المستلم'}</bdi> · {formatDate(item.released_to_stock_at)}</small>}
                 </div>
               </article>
             ))}
