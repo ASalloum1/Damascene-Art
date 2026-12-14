@@ -124,7 +124,8 @@ function Entry({ inbox, item, close }) {
         <span dir="auto">{item.description}</span>
         <time dateTime={item.timestamp}>{close || inbox.variant === 'c' ? date.format(stamp) + ' · ' : ''}{time.format(stamp)}</time>
         {!item.read ? <span className="visually-hidden">{t('غير مقروء', 'Unread')}</span> : null}
-        {item.link ? <ArrowUpRight size={16} aria-hidden="true" /> : null}
+        {/* A's notifications page drops the arrow: the whole entry opens its page. */}
+        {item.link && !(inbox.variant === 'a' && !close) ? <ArrowUpRight size={16} aria-hidden="true" /> : null}
       </button>
       {!item.read && item.link && !(close && inbox.variant === 'a') ? (
         <button type="button" aria-label={t('تحديد كمقروء', 'Mark as read')} title={t('تحديد كمقروء', 'Mark as read')}
