@@ -2,6 +2,16 @@
 
 Branch manager, `/store/pos`, based on `9fdb65a3`. The paired scanner is outside this change.
 
+## Round 4
+
+The owner requested a toast that disappears when the other tab closes, with no Retry action. A competing lease (HTTP 409) now shows one persistent notification. Closing it only hides the message. The POS remains blocked until the server returns the draft. Other lease failures keep their existing inline retry.
+
+- [Arabic dark](pos-polish/d59369a5/ar-dark-lease.png) and [Arabic light](pos-polish/d59369a5/ar-light-lease.png), 1440 × 900 on `d59369a5`. The toast stayed visible across 45 seconds of lease checks. Closing the holder tab restored the Mosaic Mirror line and removed the toast about 90 ms after the storage event. A separate check confirmed that closing the toast leaves Add disabled and automatic recovery active.
+- `backend/routes/StoreManager.php:29–30` maps POST and DELETE to `PosDraftController.php`. Lines 222–270 reject another live owner, renew for 15 seconds or resume the draft after release or expiry. Lines 273–287 expire the matching lease immediately. The POS sends a keepalive DELETE on pagehide and signals other tabs to recheck. The existing 5-second poll covers missed signals and separate devices.
+- The updated `pos-sales.e2e.ts:490–526` acquired a real competing lease and failed on the original page at line 516 with zero matching toast nodes. After the change, releasing it via DELETE restored Add without a click. The six isolated files passed with fresh databases, strict cache and zero retries. Counts were 4 POS sales, 1 draft recovery, 2 coupon, 5 pairing conformance, 5 phone pairing and 2 returns, plus 6 setups. No agent steps, model calls, tokens or reported cache hits.
+- Both staff apps passed lint and build. Existing warnings cover both MarketingScenePage effects, Admin Toast Fast Refresh and large bundles. The added-line scan below found 0 matches.
+- Web Interface Guidelines review found a polite live region, one labeled close button and text contrast of 13.09:1 dark and 11.62:1 light. Both existing `Toast.module.css:47` transitions lack a reduced-motion rule. The timed progress animation at line 70 uses width. No shared styling changed. Independent design review, English and mobile rendering of the conflict, and physical cross-device expiry remain unverified.
+
 ## Round 3
 
 Returns now uses the unpaired phone button’s class and a 16 px Undo2 icon. Both controls matched in [Arabic dark](pos-polish/48b0b264/ar-dark-header.png) and [Arabic light](pos-polish/48b0b264/ar-light-header.png) at 1440 × 900 (dashboard Git tree `48b0b264`), and «الإرجاعات والتالف» still opened `/store/returns`.
