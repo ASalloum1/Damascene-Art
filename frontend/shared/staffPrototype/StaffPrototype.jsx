@@ -1,68 +1,17 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Bell, Box, Check, ChevronDown, ChevronLeft, ChevronRight, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
-import { ChartNoAxesCombined, LayoutGrid, MessagesSquare, ShoppingBag } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Bell, Box, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
-import { profileInitials, profileMemberSince } from '../staffProfile.mjs';
-import { BASELINE, previewUrl, variants } from './routes.mjs';
+import { profileInitials } from '../staffProfile.mjs';
 import PageLink from './PageLink.jsx';
 import { NotificationPage, NotificationPreview } from './Notifications.jsx';
 import s from './StaffPrototype.module.css';
-
-function Switcher({ variant, t, changeQuery, active }) {
-  const index = variants.indexOf(variant);
-  const names = {
-    a: t('التسلسل الزمني', 'Timeline'),
-    b: t('صندوق الوارد', 'Inbox'),
-    c: t('حسب النوع', 'Topics'),
-    k: t('التصميم الحالي', 'Current design'),
-  };
-  const choice = offset => variants[(index + offset + variants.length) % variants.length];
-  // The baseline has no notifications page, so K opens the dashboard home from there.
-  const url = offset => previewUrl(
-    choice(offset) === BASELINE && active === 'notifications' ? import.meta.env.BASE_URL : window.location.href,
-    choice(offset),
-  );
-  // Moving to or from K swaps the whole layout, so it loads the page instead of changing the query.
-  const inPlace = offset => changeQuery && variant !== BASELINE && choice(offset) !== BASELINE;
-  const switchDesign = useEffectEvent(offset => {
-    if (inPlace(offset)) changeQuery({ variant: choice(offset) });
-    else window.location.assign(url(offset));
-  });
-  function follow(event, offset) {
-    if (!inPlace(offset) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    event.preventDefault();
-    changeQuery({ variant: choice(offset) });
-  }
-
-  useEffect(() => {
-    function cycle(event) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
-        || event.target.closest('input, textarea, select, [contenteditable], [role="tablist"], dialog, [popover]')
-        || document.querySelector('dialog[open], :popover-open')) return;
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        switchDesign(event.key === 'ArrowLeft' ? -1 : 1);
-      }
-    }
-    window.addEventListener('keydown', cycle);
-    return () => window.removeEventListener('keydown', cycle);
-  }, []);
-
-  return (
-    <nav className={s.switcher} dir="ltr" aria-label={t('تبديل التصميم', 'Switch design')}>
-      <a href={url(-1)} onClick={event => follow(event, -1)} aria-label={t('التصميم السابق', 'Previous design')}><ChevronLeft /></a>
-      <b>{variant.toUpperCase()}</b><span dir="auto">{names[variant]}</span>
-      <a href={url(1)} onClick={event => follow(event, 1)} aria-label={t('التصميم التالي', 'Next design')}><ChevronRight /></a>
-    </nav>
-  );
-}
 
 function Brand({ t }) {
   return <strong className={s.brand} translate="no"><Box size={26} aria-hidden="true" /><span>{t('الفن الدمشقي', 'Damascene Art')}</span></strong>;
 }
 
-function Destinations({ ui, items = ui.items }) {
-  const { active, navigate, t, badges, formatNumber, MenuIcon } = ui;
+function Destinations({ ui }) {
+  const { active, navigate, t, items, badges, formatNumber, MenuIcon } = ui;
   return items.map(({ id, slug, label, labelEn, icon: Glyph, badge, badgeHint, badgeHintEn }) => {
     const name = t(label, labelEn);
     const count = badges[badge || id];
@@ -70,7 +19,7 @@ function Destinations({ ui, items = ui.items }) {
     return (
       <PageLink key={id} page={id} slug={slug} navigate={navigate} className={s.destination}
         aria-current={active === id ? 'page' : undefined} aria-label={hint ? name + ' (' + hint + ')' : name}>
-        {MenuIcon ? <MenuIcon name={Glyph} size={21} className={ui.variant === 'a' ? s.railIcon : undefined} /> : <Glyph size={21} aria-hidden="true" />}
+        {MenuIcon ? <MenuIcon name={Glyph} size={21} className={s.railIcon} /> : <Glyph size={21} aria-hidden="true" />}
         <span>{name}</span>
         {count > 0 ? <b title={hint} dir="ltr">{formatNumber(count)}</b> : null}
       </PageLink>
@@ -78,74 +27,25 @@ function Destinations({ ui, items = ui.items }) {
   });
 }
 
-function Directory({ ui }) {
-  const { t, items } = ui;
-  const [query, setQuery] = useState('');
-  const matches = items.filter(item => t(item.label, item.labelEn).toLowerCase().includes(query.trim().toLowerCase()));
-  return (
-    <div className={s.directory}>
-      <input type="search" autoComplete="off" name="destination" placeholder={t('بحث في القائمة…', 'Search navigation…')}
-        aria-label={t('بحث في القائمة', 'Search navigation')} value={query} onChange={event => setQuery(event.target.value)} />
-      {matches.length ? <Destinations ui={ui} items={matches} /> : <p role="status">{t('لا توجد نتائج', 'No results')}</p>}
-    </div>
-  );
-}
-
-function Sections({ ui }) {
-  const { t, items, active } = ui;
-  const groups = [
-    [LayoutGrid, t('الإدارة', 'Manage')],
-    [ShoppingBag, t('المبيعات', 'Sales')],
-    [ChartNoAxesCombined, t('المالية', 'Finance')],
-    [MessagesSquare, t('التواصل', 'Outreach')],
-  ];
-  function groupOf({ id }) {
-    if (['orders', 'online-orders', 'special-requests', 'order-fulfillment-tasks', 'pos', 'coupons'].includes(id)) return 1;
-    if (['daily-log', 'reports', 'expenses-vendors', 'treasury-management'].includes(id)) return 2;
-    if (['messages', 'reviews', 'marketing-scene'].includes(id)) return 3;
-    return 0;
-  }
-  const [selected, setSelected] = useState(() => groupOf({ id: active }));
-  return (
-    <div className={s.sections}>
-      <div>
-        {groups.map(([Glyph, name], index) => (
-          <button type="button" key={index} aria-pressed={selected === index}
-            onMouseEnter={() => setSelected(index)} onClick={() => setSelected(index)}>
-            <Glyph size={22} />{name}
-          </button>
-        ))}
-      </div>
-      <div>
-        <h2>{groups[selected][1]}</h2>
-        <Destinations ui={ui} items={items.filter(item => groupOf(item) === selected)} />
-      </div>
-    </div>
-  );
-}
-
 function revealCurrent(container) {
   container.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
 }
 
-function Navigation({ ui, List = Destinations }) {
+function Navigation({ ui }) {
   const { t } = ui;
   const drawer = useRef(null);
   const rail = useRef(null);
   const label = t('القائمة الرئيسية', 'Main navigation');
   useEffect(() => {
-    if (ui.variant === 'a') revealCurrent(rail.current);
-  }, [ui.active, ui.variant]);
+    revealCurrent(rail.current);
+  }, [ui.active]);
 
   return (
     <>
       <aside className={s.rail} ref={rail}
-        onPointerEnter={event => revealCurrent(event.currentTarget)}
-        onPointerLeave={event => {
-          if (event.pointerType === 'mouse') rail.current.querySelector('input:focus')?.blur();
-        }}>
-        {ui.variant === 'b' ? <div className={s.handle}><Menu size={21} /><span>{label}</span></div> : <Brand t={t} />}
-        <nav aria-label={label}><List ui={ui} /></nav>
+        onPointerEnter={event => revealCurrent(event.currentTarget)}>
+        <Brand t={t} />
+        <nav aria-label={label}><Destinations ui={ui} /></nav>
       </aside>
       <button type="button" className={s.menu} aria-label={t('فتح القائمة', 'Open menu')}
         onClick={() => { drawer.current.showModal(); revealCurrent(drawer.current); }}><Menu /></button>
@@ -156,7 +56,7 @@ function Navigation({ ui, List = Destinations }) {
             <Brand t={t} />
             <button type="button" aria-label={t('إغلاق', 'Close')} onClick={() => drawer.current.close()}><X /></button>
           </div>
-          <nav aria-label={label}><List ui={{ ...ui, navigate(id) { drawer.current.close(); ui.navigate(id); } }} /></nav>
+          <nav aria-label={label}><Destinations ui={{ ...ui, navigate(id) { drawer.current.close(); ui.navigate(id); } }} /></nav>
         </div>
       </dialog>
     </>
@@ -181,28 +81,26 @@ function Account({ ui }) {
     <>
       <button type="button" className={s.account} popoverTarget="staff-account" aria-label={t('قائمة الحساب', 'Account menu')}>
         <b>{profileInitials({ first_name: name, last_name: name.trim().split(/\s+/)[1] })}</b>
-        <span>{name}<small>{ui.variant === 'c' ? identity.store || role : role}</small></span><ChevronDown size={16} />
+        <span>{name}<small>{role}</small></span><ChevronDown size={16} />
       </button>
       <div id="staff-account" ref={panel} popover="auto" className={s.accountPanel}
         onToggle={event => { if (event.newState === 'closed') setSubmenu(null); }}>
-        <div className={ui.variant === 'a' ? s.mobileIdentity : undefined}>
+        <div className={s.mobileIdentity}>
           <strong>{name}</strong><small>{role}</small>
         </div>
         {identity.store ? <small dir="auto">{identity.store}</small> : null}
         <PageLink page="profile" navigate={id => { panel.current.hidePopover(); navigate(id); }}>
           <UserRound size={18} />{t('الملف الشخصي', 'Profile')}
         </PageLink>
-        {ui.variant === 'a' ? (
-          <div className={s.accountPreferences} onBlur={event => {
-            // Keep the second row in place between touch focus and click.
-            if (!event.currentTarget.contains(event.relatedTarget)) setSubmenu(null);
-          }}>
-            <PreferenceRow name="language" label={t('اللغة', 'Language')} options={{ ar: [Languages, 'العربية'], en: [Languages, 'English'] }}
-              submenu={submenu} setSubmenu={setSubmenu} panel={panel} />
-            <PreferenceRow name="theme" label={t('المظهر', 'Appearance')} options={themeOptions(t)}
-              submenu={submenu} setSubmenu={setSubmenu} panel={panel} />
-          </div>
-        ) : null}
+        <div className={s.accountPreferences} onBlur={event => {
+          // Keep the second row in place between touch focus and click.
+          if (!event.currentTarget.contains(event.relatedTarget)) setSubmenu(null);
+        }}>
+          <PreferenceRow name="language" label={t('اللغة', 'Language')} options={{ ar: [Languages, 'العربية'], en: [Languages, 'English'] }}
+            submenu={submenu} setSubmenu={setSubmenu} panel={panel} />
+          <PreferenceRow name="theme" label={t('المظهر', 'Appearance')} options={themeOptions(t)}
+            submenu={submenu} setSubmenu={setSubmenu} panel={panel} />
+        </div>
         <button type="button" onClick={signOut} disabled={pending}>
           <LogOut size={18} />{t('تسجيل الخروج', 'Sign out')}
         </button>
@@ -265,46 +163,11 @@ function PreferenceRow({ name, label, options, submenu, setSubmenu, panel }) {
   );
 }
 
-function Preferences({ t }) {
-  const { preferences, setPreference } = useAuthPreferences();
-  const themePanel = useRef(null);
-  const themes = themeOptions(t);
-  const [Theme, current] = themes[preferences.theme];
-  const choices = Object.entries(themes).map(([key, [Icon, label]]) => (
-    <button key={key} type="button" aria-pressed={preferences.theme === key} onClick={() => {
-      themePanel.current.hidePopover();
-      setPreference('theme', key);
-    }}>
-      <Icon size={18} />{label}
-    </button>
-  ));
-  return (
-    <>
-      <button type="button" className={s.language} lang={t('en', 'ar')} aria-label={t('English', 'العربية')}
-        onClick={() => setPreference('language', t('en', 'ar'))}>{t('EN', 'ع')}</button>
-      <button type="button" popoverTarget="staff-theme" aria-label={t('المظهر', 'Appearance') + ', ' + current} title={current}>
-        <Theme size={21} />
-      </button>
-      <div ref={themePanel} popover="auto" id="staff-theme" className={s.themePanel}>
-        {choices}
-      </div>
-    </>
-  );
-}
-
 function Alerts({ ui }) {
   const { feed, formatNumber, t } = ui;
   const count = feed.unreadCount;
   const panel = useRef(null);
   const label = t('الإشعارات', 'Notifications');
-  if (ui.variant === 'c') {
-    return (
-      <PageLink page="notifications" className={s.direct} aria-label={label + ' (' + formatNumber(count) + ')'}
-        navigate={id => { void feed.refresh(); ui.navigate(id); }}>
-        <Bell size={20} /><span>{label}</span>{count > 0 ? <b dir="ltr">{formatNumber(count)}</b> : null}
-      </PageLink>
-    );
-  }
   return (
     <>
       <button type="button" className={s.bell} popoverTarget="staff-alerts"
@@ -322,66 +185,17 @@ function Alerts({ ui }) {
 }
 
 function TimelineHeader({ ui }) {
-  const { title } = ui;
   return (
     <header className={s.header}>
       <Navigation ui={ui} />
       <div className={s.title}>
-        <strong>{title}</strong>
+        <strong>{ui.title}</strong>
       </div>
       <div className={s.controls}>
         <Alerts ui={ui} /><Account ui={ui} />
       </div>
     </header>
   );
-}
-
-function InboxHeader({ ui }) {
-  const { title, identity, role, t, items } = ui;
-  return (
-    <header className={s.mast}>
-      <div className={s.header}>
-        <Navigation ui={ui} List={Directory} />
-        <Brand t={t} />
-        <div className={s.title}>
-          <strong>{identity.store || role}</strong>
-          <small>{identity.role === 'admin' ? profileMemberSince(identity.registeredAt, t(false, true)) : role}</small>
-        </div>
-        <div className={s.controls}>
-          <Preferences t={t} /><Alerts ui={ui} /><Account ui={ui} />
-        </div>
-      </div>
-      <div className={s.shortcuts}>
-        <strong>{title}</strong>
-        <nav aria-label={t('وصول سريع', 'Quick access')}><Destinations ui={ui} items={items.slice(0, 3)} /></nav>
-      </div>
-    </header>
-  );
-}
-
-function TopicsHeader({ ui }) {
-  return (
-    <header className={s.header}>
-      <Navigation ui={ui} List={Sections} />
-      <Account ui={ui} />
-      <div className={s.title}>
-        <strong>{ui.title}</strong>
-        <small>{ui.identity.store || ui.role}</small>
-      </div>
-      <div className={s.controls}>
-        <Alerts ui={ui} /><Preferences t={ui.t} />
-      </div>
-    </header>
-  );
-}
-
-const headers = { a: TimelineHeader, b: InboxHeader, c: TopicsHeader };
-
-/** The switcher alone, over the current staff layout (?variant=k). */
-export function BaselineSwitcher() {
-  const { preferences } = useAuthPreferences();
-  const t = (ar, en) => preferences.language === 'en' ? en : ar;
-  return <Switcher variant={BASELINE} t={t} changeQuery={null} />;
 }
 
 export default function StaffPrototype({ children, contentClass, navigationKey, showToast, ...props }) {
@@ -393,15 +207,13 @@ export default function StaffPrototype({ children, contentClass, navigationKey, 
     'online-manager': t('مدير الأونلاين', 'Online Manager'),
   }[props.identity.role];
   const ui = { ...props, t, role, fail: message => showToast({ message, type: 'error' }) };
-  const Header = headers[ui.variant];
   return (
-    <div className={s.shell} data-variant={ui.variant}>
+    <div className={s.shell}>
       {ui.identity.role === 'admin' ? <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a> : null}
-      <Header key={navigationKey} ui={ui} />
+      <TimelineHeader key={navigationKey} ui={ui} />
       <main id="main-content" tabIndex={-1} className={contentClass + ' ' + s.content}>
         {ui.active === 'notifications' ? <NotificationPage ui={ui} /> : children}
       </main>
-      <Switcher variant={ui.variant} t={t} changeQuery={ui.active ? ui.changeQuery : null} active={ui.active} />
     </div>
   );
 }

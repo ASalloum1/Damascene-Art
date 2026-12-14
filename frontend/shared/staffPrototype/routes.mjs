@@ -1,11 +1,6 @@
-// Three staff shells share the existing dashboard URLs. A plain URL keeps the baseline;
-// ?variant=k shows the same baseline with the switcher, so the owner can compare it.
-export const BASELINE = 'k';
-export const variants = ['a', 'b', 'c', BASELINE];
-
-export function staffVariant(search = window.location.search) {
-  const value = new URLSearchParams(search).get('variant');
-  return import.meta.env.DEV && variants.includes(value) ? value : null;
+// Only the approved timeline opts into the development preview.
+export function isStaffPreview() {
+  return import.meta.env.DEV && new URLSearchParams(window.location.search).get('variant') === 'a';
 }
 
 const notifications = {
@@ -15,19 +10,13 @@ const notifications = {
   labels: { ar: 'الإشعارات', en: 'Notifications' },
 };
 
-/** The prototype shell to draw (a, b or c), or null for the baseline layout. */
-export function prototypeShell(search) {
-  const variant = staffVariant(search);
-  return variant === BASELINE ? null : variant;
-}
-
 export function previewRoutes(routes) {
-  return prototypeShell() ? [...routes, notifications] : routes;
+  return isStaffPreview() ? [...routes, notifications] : routes;
 }
 
-export function previewUrl(path, variant = staffVariant()) {
-  if (!variant) return path;
+export function previewUrl(path) {
+  if (!isStaffPreview()) return path;
   const url = new URL(path, window.location.origin);
-  url.searchParams.set('variant', variant);
+  url.searchParams.set('variant', 'a');
   return url.pathname + url.search + url.hash;
 }

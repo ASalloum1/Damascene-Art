@@ -235,7 +235,6 @@ function AdminShell() {
       onSelectNotification={handleSelectNotification}
       adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
       adminId={profile?.id ?? null}
-      registeredAt={profile?.registered_at}
       broadcastChannelKey={broadcastChannelKey}
       onLogout={logout}
       navigationKey={navigationKey}

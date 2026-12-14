@@ -18,8 +18,8 @@ import { useToast } from '../ui/Toast.jsx';
 import styles from './AdminLayout.module.css';
 import { NAV_ITEMS } from '../../constants/navigation.js';
 import { formatNumber } from '../../utils/formatters.js';
-import { BASELINE, prototypeShell, staffVariant } from '../../../../shared/staffPrototype/routes.mjs';
-import StaffPrototype, { BaselineSwitcher } from '../../../../shared/staffPrototype/StaffPrototype.jsx';
+import { isStaffPreview } from '../../../../shared/staffPrototype/routes.mjs';
+import StaffPrototype from '../../../../shared/staffPrototype/StaffPrototype.jsx';
 
 function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
   const onNotifyRef = useRef(onNotify);
@@ -49,7 +49,6 @@ export default function AdminLayout({
   onSelectNotification,
   adminName,
   adminId,
-  registeredAt,
   broadcastChannelKey,
   onLogout,
   navigationKey = '',
@@ -184,8 +183,6 @@ export default function AdminLayout({
     });
   }
 
-  const variant = prototypeShell();
-  const baseline = staffVariant() === BASELINE;
   return (
     <div
       className={styles.layout}
@@ -200,18 +197,17 @@ export default function AdminLayout({
           onNotify={handleRealtimeNotification}
         />
       ) : null}
-      {import.meta.env.DEV && variant ? (
+      {import.meta.env.DEV && isStaffPreview() ? (
         <StaffPrototype
           query={previewQuery}
           changeQuery={changePreviewQuery}
-          variant={variant}
           active={activePage}
           title={pageTitle}
           navigate={setActivePage}
           navigationKey={navigationKey}
           items={NAV_ITEMS}
           badges={{ messages: messagesUnreadCount, specialRequests: specialRequestsCount }}
-          identity={{ role: 'admin', name: adminName, registeredAt }}
+          identity={{ role: 'admin', name: adminName }}
           logout={onLogout}
           formatNumber={formatNumber}
           showToast={showToast}
@@ -260,7 +256,6 @@ export default function AdminLayout({
               {children}
             </main>
           </div>
-          {import.meta.env.DEV && baseline ? <BaselineSwitcher /> : null}
         </>
       )}
     </div>

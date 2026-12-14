@@ -20,8 +20,8 @@ import { fetchInternalConversations, fetchSupportConversations } from '../../sha
 import { ensureStaffEcho } from './utils/staffEcho.js';
 import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
-import StaffPrototype, { BaselineSwitcher } from '../../shared/staffPrototype/StaffPrototype.jsx';
-import { BASELINE, previewRoutes, previewUrl, prototypeShell, staffVariant } from '../../shared/staffPrototype/routes.mjs';
+import StaffPrototype from '../../shared/staffPrototype/StaffPrototype.jsx';
+import { previewRoutes, previewUrl, isStaffPreview } from '../../shared/staffPrototype/routes.mjs';
 import { Icon } from './components/SvgIcons.jsx';
 import { formatNumber } from './utils/formatters.js';
 import {
@@ -329,8 +329,6 @@ function Dashboard() {
 
   const navigationKey = `${routeState.status}:${routeState.canonicalUrl}`;
 
-  const variant = prototypeShell();
-  const baseline = staffVariant() === BASELINE;
   const page = routeState.status === 'ok' && ActivePage ? (
     <div key={activePageId} className={styles.pageWrapper}>
       <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
@@ -364,11 +362,10 @@ function Dashboard() {
           onNotify={handleRealtimeNotification}
         />
       ) : null}
-      {import.meta.env.DEV && variant ? (
+      {import.meta.env.DEV && isStaffPreview() ? (
         <StaffPrototype
           query={routeState.query}
           changeQuery={replaceQuery}
-          variant={variant}
           active={activePageId}
           title={pageTitle}
           navigate={navigateToPage}
@@ -423,7 +420,6 @@ function Dashboard() {
               {page}
             </main>
           </div>
-          {import.meta.env.DEV && baseline ? <BaselineSwitcher /> : null}
         </>
       )}
     </div>
