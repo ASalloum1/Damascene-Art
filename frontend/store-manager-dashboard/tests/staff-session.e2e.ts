@@ -162,6 +162,23 @@ test('store dashboard checking state keeps auth preferences available and retrie
   expect(await browser.evaluate(() => localStorage.getItem('damascene.auth.staff.language.v1'))).toBe('en');
 });
 
+function gateStatus() {
+  return {
+    status: document.querySelector('main [data-route-status]')?.getAttribute('data-route-status') ?? null,
+    legacy: document.querySelectorAll('.auth-state__card, main select').length,
+    actions: Array.from(document.querySelectorAll('main button, main a'), el => el.textContent),
+  };
+}
+
+test('a branch manager denied at the admin gate can return to the branch dashboard', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/admin/pos');
+  const main = screen.getByRole('main');
+  await expect.soft(main.getByRole('region', 'لا تملك صلاحية الوصول لهذه الصفحة')).toBeVisible({ timeout: 10_000 });
+  expect.soft(await browser.evaluate(gateStatus)).toEqual({ status: '403', legacy: 0, actions: ['العودة إلى الرئيسية'] });
+  await main.getByRole('button', 'العودة إلى الرئيسية').tap();
+  await expect(browser).toHaveURL('/store/');
+});
+
 test('store dashboard explains an admin role denial in the saved staff language', async ({ app, browser, screen }) => {
   const admin = credentials.user('admin');
   await browser.emulateMedia({ colorScheme: 'dark' });
@@ -177,14 +194,14 @@ test('store dashboard explains an admin role denial in the saved staff language'
 
   await app.open('/store/');
   await expect(screen.getByRole('heading', 'You do not have permission to view this page')).toBeVisible({ timeout: 10_000 });
-  await expect(screen.getByRole('link', 'Return to your dashboard')).toBeVisible();
-  await expect(screen.getByLabel('Language')).toHaveValue('en');
-  await expect(screen.getByLabel('Appearance')).toHaveValue('light');
+  expect.soft(await browser.evaluate(gateStatus)).toEqual({ status: '403', legacy: 0, actions: ['Return to Home'] });
   expect(await browser.evaluate(() => ({
     language: localStorage.getItem('damascene.auth.staff.language.v1'),
     theme: localStorage.getItem('damascene.auth.staff.theme.v1'),
     scheme: getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme,
   }))).toEqual({ language: 'en', theme: 'light', scheme: 'light' });
+  await screen.getByRole('button', 'Return to Home').tap();
+  await expect(browser).toHaveURL('/admin/');
 });
 
 test('online manager product image API reuses one staff upload bootstrap across concurrent calls', { session: 'online-manager' }, async ({ app, browser, screen }) => {
