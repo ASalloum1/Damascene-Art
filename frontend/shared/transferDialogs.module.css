@@ -55,29 +55,37 @@
   .history th:last-child { inline-size: 34%; }
 }
 
-.site { margin-block-end: var(--space-4); }
-.site h3 { margin: 0 0 var(--space-1); color: var(--color-navy); font-size: var(--font-size-lg); }
-.site p { margin: 0; color: var(--color-stone-dark); line-height: 1.7; }
-.search { margin-block-end: var(--space-4); }
-.tableWrap { overflow-x: auto; }
-
-.balanceTable {
-  width: 100%;
-  min-inline-size: 26rem;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.balanceTable thead th:first-child { width: 40%; }
-.balanceTable[data-all="true"] { min-inline-size: 36rem; }
-.balanceTable[data-all="true"] thead th:first-child { width: 22%; }
-.balanceTable[data-all="true"] thead th:nth-child(2) { width: 30%; }
-.balanceTable :is(th, td) {
-  padding: var(--space-3) var(--space-2);
-  border-block-start: 1px solid var(--color-cream-dark);
-  text-align: center;
-  white-space: normal;
+.site {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-block-end: var(--space-4);
   overflow-wrap: anywhere;
 }
-.balanceTable thead th { color: var(--color-stone-dark); font-size: var(--font-size-sm); }
-.balanceTable tbody th { color: var(--color-navy); font-weight: var(--font-weight-semibold); }
+.site > svg { flex: none; margin-block-start: var(--space-1); color: var(--color-gold-dark); }
+.site h3 { margin: 0; color: var(--color-text-primary); font-size: var(--font-size-xl); line-height: 1.5; }
+.site p { margin: 0; margin-block-start: var(--space-1); color: var(--color-text-secondary); line-height: 1.6; }
+
+.search { display: grid; margin-block-end: var(--space-4); }
+.search input { inline-size: 100%; min-block-size: 44px; padding-inline-end: 44px; }
+.search button { inset-inline-end: 0; inline-size: 44px; block-size: 44px; }
+
+.balances { max-block-size: clamp(10rem, 90svh - 18rem, 30rem); }
+.balanceTable { min-inline-size: 21rem; }
+.balanceTable thead th:first-child { inline-size: 34%; }
+.balanceTable[data-all="true"] { min-inline-size: 36rem; }
+.balanceTable[data-all="true"] thead th:first-child { inline-size: 22%; }
+.balanceTable[data-all="true"] thead th:nth-child(2) { inline-size: 26%; }
+.balances .balanceTable :is(th, td) {
+  padding-inline: var(--space-2);
+  text-align: center;
+}
+.balanceTable tbody th { font-weight: var(--font-weight-semibold); }
+.balanceTable small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+}
+.balanceTable td:last-child { background: var(--color-cream); }
+.balanceTable strong { font-size: var(--font-size-md); }

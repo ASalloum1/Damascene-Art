@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Package } from 'lucide-react';
+import { MapPin, Package, Search } from 'lucide-react';
 import { productCode } from './productCode.mjs';
 import StockSearch from './StockSearch.jsx';
 import { transferQty } from './StockTransferParts.jsx';
 import { storeDisplayName } from './storeDisplayName.mjs';
+import inventory from './inventoryTable.module.css';
 import styles from './transferDialogs.module.css';
 
 export default function LocationBalances({ Button, Modal, english, loaded, balances, locations, currentLocation, allLocations }) {
@@ -21,16 +22,22 @@ export default function LocationBalances({ Button, Modal, english, loaded, balan
         size={allLocations ? 'xl' : 'lg'} variant="approved-restock"
         dir={english ? 'ltr' : 'rtl'} closeLabel={tx('إغلاق', 'Close')}
       >
-        {!allLocations ? (
-          <div className={styles.site}>
-            <h3>{english ? <><bdi>{site}</bdi> Stock</> : <>رصيد <bdi>{site}</bdi></>}</h3>
+        <div className={styles.site}>
+          <MapPin size={20} aria-hidden="true" />
+          <div>
+            <h3>{allLocations
+              ? tx('جميع المواقع', 'All locations')
+              : english ? <><bdi>{site}</bdi> Stock</> : <>رصيد <bdi>{site}</bdi></>}</h3>
             <p>{tx('المتاح للبيع أو للتحويل يخصم الكمية المحجوزة.', 'Available to sell or transfer excludes the reserved quantity.')}</p>
           </div>
-        ) : null}
+        </div>
         {!balances.length ? (
-          <p>{allLocations
-            ? tx('لا توجد أرصدة مسجلة.', 'No balances recorded.')
-            : tx('لا توجد أرصدة مسجلة في هذا الموقع.', 'No balances recorded at this location.')}</p>
+          <div className={inventory.empty} role="status">
+            <Package size={28} aria-hidden="true" />
+            {allLocations
+              ? tx('لا توجد أرصدة مسجلة.', 'No balances recorded.')
+              : tx('لا توجد أرصدة مسجلة في هذا الموقع.', 'No balances recorded at this location.')}
+          </div>
         ) : (
           <BalanceTable balances={balances} locations={locations} site={site} allLocations={allLocations} english={english} />
         )}
@@ -63,7 +70,7 @@ function BalanceTable({ balances, locations, site, allLocations, english }) {
         />
       </div>
       {rows.length ? (
-        <div className={styles.tableWrap} tabIndex={0} role="region" aria-label={tx('الأرصدة حسب الصلاحية', 'Balances by permission')}>
+        <div className={`${styles.scrollRegion} ${styles.balances}`} tabIndex={0} role="region" aria-label={tx('الأرصدة حسب الصلاحية', 'Balances by permission')}>
           <table className={styles.balanceTable} data-all={allLocations}>
             <thead>
               <tr>
@@ -78,7 +85,10 @@ function BalanceTable({ balances, locations, site, allLocations, english }) {
               {rows.map((balance) => (
                 <tr key={`${balance.store_id}:${balance.product_id}`}>
                   {allLocations ? <td><bdi>{locationName(balance)}</bdi></td> : null}
-                  <th scope="row"><bdi>{balance.product_name}</bdi></th>
+                  <th scope="row">
+                    <bdi>{balance.product_name}</bdi>
+                    <small dir="ltr">{productCode(balance.product_id)}</small>
+                  </th>
                   <td>{qty(balance.quantity)}</td>
                   <td>{qty(balance.reserved_quantity)}</td>
                   <td><strong>{qty(balance.available_quantity)}</strong></td>
@@ -88,7 +98,10 @@ function BalanceTable({ balances, locations, site, allLocations, english }) {
           </table>
         </div>
       ) : (
-        <p role="status">{tx('لا توجد أرصدة مطابقة للبحث', 'No balances match your search')}</p>
+        <div className={inventory.empty} role="status">
+          <Search size={28} aria-hidden="true" />
+          {tx('لا توجد أرصدة مطابقة للبحث', 'No balances match your search')}
+        </div>
       )}
     </>
   );
