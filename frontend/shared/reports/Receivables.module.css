@@ -137,3 +137,18 @@
   .lane { min-block-size: 0; padding-block-start: 10px; }
   .card { padding: var(--space-1) var(--space-2); }
 }
+
+/* B pairs the payment history with the receipt and release controls. */
+@media (min-width: 800px) {
+  .detail[data-variant="B"] {
+    inline-size: min(58rem, calc(100vw - 3rem));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: var(--space-6);
+    padding: var(--space-6);
+  }
+  .detail[data-variant="B"] header { grid-column: 1 / -1; padding-block-end: var(--space-3); border-block-end: 1px solid var(--r-line); }
+  .detail[data-variant="B"] > :is(dl, ol, span) { grid-column: 1; }
+  .detail[data-variant="B"] > :is(div, p) { grid-column: 2; grid-row: 2 / span 3; }
+  .detail[data-variant="B"]:not(:has(> div, > p)) > ol { grid-column: 2; grid-row: 2 / span 2; }
+}

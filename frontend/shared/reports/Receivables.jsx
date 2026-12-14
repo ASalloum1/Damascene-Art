@@ -113,7 +113,7 @@ export default function Receivables({ role, english, api, notify, userName, navi
   const model = useMemo(() => (load.data ? deriveReceivables(load.data, role) : null), [load.data, role]);
   const selected = model?.settlements.find((item) => item.id === navigationOptions.settlementId);
   const close = () => onFilterChange({ settlement: undefined, settlementId: undefined, event: undefined });
-  const variant = 'A';
+  const variant = navigationOptions.detailsVariant === 'B' ? 'B' : 'A';
 
   const title = role === 'branch' ? t('مستحقّاتي على الأونلاين', 'What online owes this branch') : t('مستحقّات الفروع', 'Branch dues');
 
