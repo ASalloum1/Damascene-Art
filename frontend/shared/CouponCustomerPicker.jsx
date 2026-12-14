@@ -75,8 +75,8 @@ export default function CouponCustomerPicker({ copy, customers, current, value, 
                 />
                 <span className={styles.avatar} aria-hidden="true">{initialsOf(customer.name)}</span>
                 <span className={styles.who}>
-                  <strong dir="auto">{customer.name}</strong>
-                  {customer.email ? <span dir="ltr">{customer.email}</span> : null}
+                  <strong><bdi>{customer.name}</bdi></strong>
+                  {customer.email ? <span><bdi dir="ltr">{customer.email}</bdi></span> : null}
                 </span>
               </label>
             );

@@ -396,7 +396,7 @@ export function AccountPage({ onNavigate, onLogout }) {
               const status = orderStatus(order.status);
               return (
                 <li key={order.id} className={styles.orderRow}>
-                  <span dir="ltr" className={styles.orderId}>{order.order_number ?? `#${order.id}`}</span>
+                  <span className={styles.orderId}><bdi dir="ltr">{order.order_number ?? `#${order.id}`}</bdi></span>
                   <span className={styles.orderDate}>{formatDate(order.created_at)}</span>
                   <span className={styles.orderTotal}>{formatTotal(order.total_price)}</span>
                   <Badge text={status.label} variant={status.variant} />

@@ -92,7 +92,7 @@ function QuickRating({ order, rated, textMax, english, onDismiss }) {
   return (
     <form className={styles.quick} onSubmit={submit} aria-labelledby={`${baseId}-q`}>
       <div className={styles.quickHead}>
-        <p id={`${baseId}-q`} className={styles.question}>{before}<bdi>{order.order_number}</bdi>{after}</p>
+        <p id={`${baseId}-q`} className={styles.question}>{before}<bdi dir="ltr">{order.order_number}</bdi>{after}</p>
         <p className={styles.hint}>{pick(english, COPY.scope)}</p>
         <p className={styles.hint}>{pick(english, COPY.scopeProducts)}</p>
       </div>

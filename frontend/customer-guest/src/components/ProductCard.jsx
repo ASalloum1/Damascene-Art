@@ -101,8 +101,8 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
       </div>
 
       <div className={styles.body}>
-        <p dir="auto" className={styles.category}>{cat || category}</p>
-        <h3 dir="auto" className={styles.name}>{name}</h3>
+        <p className={styles.category}><bdi>{cat || category}</bdi></p>
+        <h3 className={styles.name}><bdi>{name}</bdi></h3>
 
         <div className={styles.stars}>
           <StarRating rating={rating} reviewCount={reviews} size="sm" />

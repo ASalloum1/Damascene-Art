@@ -15,7 +15,7 @@ const SIZE_MAP = {
  *
  * @param {boolean} isOpen
  * @param {function} onClose
- * @param {string} title — Arabic title
+ * @param {React.ReactNode} title — Dialog heading
  * @param {'sm'|'md'|'lg'|'xl'} [size='md']
  * @param {ReactNode} children
  * @param {ReactNode} [footer] — custom footer
@@ -26,7 +26,6 @@ export default function Modal({
   isOpen,
   onClose,
   title,
-  titleDir,
   size = 'md',
   children,
   footer,
@@ -120,7 +119,7 @@ export default function Modal({
       >
         {/* Header */}
         <div className={styles.header}>
-          <h2 id={titleId} className={styles.title} dir={titleDir}>
+          <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
           <button

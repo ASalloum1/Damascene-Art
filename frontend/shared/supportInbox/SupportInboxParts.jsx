@@ -2,6 +2,7 @@
 // owner's fixes: the attach button, the text box and an icon-only send on one level.
 // Refs travel as their own props, never inside `inbox`.
 
+import TruncatedValue from '../TruncatedValue.jsx';
 import { ImagePlus, Lock, MessageSquare, Send, X } from 'lucide-react';
 import StartPhotoField from './StartPhotoField.jsx';
 import { formatPhotoSize } from './useStartPhoto.js';
@@ -16,7 +17,7 @@ export function ReplyComposer({ inbox, fileInputRef }) {
         <div className={s.chip}>
           <img src={reply.imagePreviewUrl} alt="" className={s.chipThumb} />
           <span className={s.chipText}>
-            <span className={s.chipName} dir="auto" title={reply.imageFile.name}>{reply.imageFile.name}</span>
+            <span className={s.chipName} title={reply.imageFile.name}><TruncatedValue>{reply.imageFile.name}</TruncatedValue></span>
             <span className={s.chipSize}>{formatPhotoSize(reply.imageFile.size, english)}</span>
           </span>
           <button type="button" className={s.iconBtn} aria-label={english ? 'Remove image' : 'إزالة الصورة'} onClick={reply.clearImage}>
@@ -193,7 +194,7 @@ export function StartFields({ inbox }) {
         >
           <option value="">{english ? 'Choose registered customer...' : 'اختر زبوناً مسجّلاً...'}</option>
           {start.customers.map((c) => (
-            <option dir="auto" key={c.id} value={c.id}>{c.full_name} ({c.email})</option>
+            <option key={c.id} value={c.id}>{c.full_name} ({c.email})</option>
           ))}
         </select>
       </label>

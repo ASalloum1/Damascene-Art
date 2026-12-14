@@ -162,7 +162,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
                 checked={storeId === String(store.id)}
                 onChange={() => selectStore(String(store.id))}
               />
-              <span dir="auto">{store.name}</span>
+              <span><bdi>{store.name}</bdi></span>
             </label>
           ))}
         </fieldset>
@@ -179,7 +179,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
               checked={categoryId === String(cat.id)}
               onChange={() => updateFilters({ categoryId: String(cat.id) })}
             />
-            <span dir="auto">{cat.name}</span>
+            <span><bdi>{cat.name}</bdi></span>
           </label>
         ))}
       </fieldset>

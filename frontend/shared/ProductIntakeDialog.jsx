@@ -19,7 +19,7 @@ export function ProductSummary(props) {
         ? <img className={styles.photo} src={imageSrc} alt={selected.name} onError={() => setFailed(true)} />
         : <span className={styles.photo}><Package aria-hidden="true" size={40} /></span>}
       <div>
-        <h3 dir="auto">{selected.name}</h3>
+        <h3><bdi>{selected.name}</bdi></h3>
         <p>
           {!selected.qr_code && <><bdi dir="ltr">{productCode(selected.id)}</bdi> · </>}
           {moneyText(selected.price, english)}
@@ -150,7 +150,7 @@ export default function ProductIntakeDialog({
               <select required value={draft.store_id} onChange={(event) => change('store_id', event.target.value)}>
                 <option value="">{english ? 'Choose a store or the warehouse' : 'اختر متجرًا أو مستودعًا'}</option>
                 {locations.map((site) => (
-                  <option dir="auto" key={site.id} value={site.id}>{site.name}{site.kind === 'warehouse' ? (english ? ' · Warehouse' : ' · مستودع') : ''}</option>
+                  <option key={site.id} value={site.id}>{site.name}{site.kind === 'warehouse' ? (english ? ' · Warehouse' : ' · مستودع') : ''}</option>
                 ))}
               </select>
             ) : (

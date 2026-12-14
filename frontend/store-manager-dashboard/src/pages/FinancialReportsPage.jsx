@@ -74,7 +74,7 @@ function MoneyTable({ label, rows, columns, emptyText = 'لا توجد حركا�
         <tbody>
           {rows?.length ? rows.map((row) => (
             <tr key={`${row.channel ?? row.kind ?? row.type ?? 'row'}-${row.id ?? row.reference ?? row.counted_at ?? row.sold_at ?? row.posted_at}`}>
-              {columns.map((column) => <td key={column.key} dir={column.dir}>{column.render ? column.render(row[column.key], row) : (row[column.key] ?? '—')}</td>)}
+              {columns.map((column) => <td key={column.key}>{column.render ? column.render(row[column.key], row) : (row[column.key] ?? '—')}</td>)}
             </tr>
           )) : <tr><td colSpan={columns.length} className={styles.emptyCell}>{emptyText}</td></tr>}
         </tbody>
@@ -218,11 +218,11 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   const managementMovements = treasury?.management_movements || [];
   const siteMovements = (treasury?.movements || []).filter((movement) => !MANAGEMENT_LEG_TYPES.has(movement.type));
   const returnColumns = [
-    { key: 'order_number', dir: 'ltr', label: 'رقم الطلب' },
-    { key: 'store', dir: 'auto', label: 'موقع ردّ المبلغ', render: (value) => value?.name || '—' },
+    { key: 'order_number', label: 'رقم الطلب', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+    { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => <bdi>{value?.name || '—'}</bdi> },
     { key: 'amount', label: 'المبلغ المردود', render: formatCurrency },
     { key: 'refunded_at', label: 'تاريخ ردّ المبلغ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
-    { key: 'recorded_by', dir: 'auto', label: 'سجّله' },
+    { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
   ];
 
   return (
@@ -271,7 +271,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               { key: 'amount', label: english ? 'Amount' : 'المبلغ', render: (value, row) => row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
               { key: 'source_type', label: english ? 'Source' : 'المصدر', render: (value) => treasurySourceLabel(value, english ? 'en' : 'ar') },
               { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: formatTreasuryDateTime },
-              { key: 'recorded_by', dir: 'auto', label: english ? 'Recorded by' : 'سجّله' },
+              { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
             ]} emptyText={english ? 'No movements in the selected period.' : undefined} />
             {managementMovements.length ? <section className={styles.managementMovements} aria-label={english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
               <div className={styles.sectionHeader}>
@@ -283,15 +283,15 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <MoneyTable label={english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'} rows={managementMovements} columns={[
                 { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value, row) => <>
                   {movementTypeLabel(value, english)}
-                  {row.reverses_reference ? <span className={styles.movementLink}> · {english ? 'Reverses' : 'يعكس'} <bdi>{row.reverses_reference}</bdi></span> : null}
+                  {row.reverses_reference ? <span className={styles.movementLink}> · {english ? 'Reverses' : 'يعكس'} <bdi dir="ltr">{row.reverses_reference}</bdi></span> : null}
                   {row.reversed_by ? <span className={styles.reversedBadge}>{english ? 'Reversed' : 'معكوسة'} (<bdi>{row.reversed_by}</bdi>)</span> : null}
                 </> },
                 { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
-                { key: 'reference', dir: 'ltr', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi>{value || '—'}</bdi> },
+                { key: 'reference', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi dir="ltr">{value || '—'}</bdi> },
                 { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: formatWithdrawalCurrency },
                 { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatManagementTimestamp(value, english) },
-                { key: 'recorded_by', dir: 'auto', label: english ? 'Recorded by' : 'سجّله' },
-                { key: 'note', dir: 'auto', label: english ? 'Note' : 'الملاحظة' },
+                { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
+                { key: 'note', label: english ? 'Note' : 'الملاحظة', render: (value) => <bdi>{value ?? '—'}</bdi> },
               ]} />
             </section> : null}
             <div className={styles.sectionHeader}><div><h3>سجل العدّ الفعلي</h3><p>تُحفظ كل إعادة عدّ مع وقتها والرصيد الذي تمت مقارنته به.</p></div></div>
@@ -300,7 +300,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               { key: 'actual_amount', label: 'النقد الفعلي', render: formatTreasuryCurrency },
               { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatTreasuryCurrency },
               { key: 'variance_amount', label: 'الفرق', render: formatTreasuryCurrency },
-              { key: 'counted_by', dir: 'auto', label: 'الفاعل' },
+              { key: 'counted_by', label: 'الفاعل', render: (value) => <bdi>{value ?? '—'}</bdi> },
             ]} emptyText="لم يُسجّل عدّ فعلي لهذا اليوم." />
           </> : null}
         </section>
@@ -315,8 +315,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <h3>المبيعات المسجّلة بعد المفاصلة</h3>
               <MoneyTable label="تفاصيل المبيعات" rows={reportSales} columns={[
                 { key: 'channel', label: 'القناة', render: (value) => value === 'online' ? 'أونلاين' : 'حضوري' },
-                { key: 'reference', dir: 'ltr', label: 'المرجع' },
-                { key: 'store', dir: 'auto', label: 'الموقع', render: (value) => value?.name || '—' },
+                { key: 'reference', label: 'المرجع', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+                { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
                 { key: 'amount', label: 'قيمة البيع', render: formatCurrency },
                 { key: 'sold_at', label: 'تاريخ البيع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
               ]} emptyText="لا توجد مبيعات ضمن الفترة المحددة." />
@@ -324,8 +324,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <p className={styles.inlineTotals}>مصاريف: {formatCurrency(report.expenses?.expense_total)} · دفعات التجار: {formatCurrency(report.expenses?.vendor_payment_total)}</p>
               <MoneyTable label="المصاريف ودفعات التجار" rows={report.expenses?.items} columns={[
                 { key: 'kind', label: 'النوع', render: (value) => value === 'expense' ? 'مصروف' : 'دفعة تاجر' },
-                { key: 'store', dir: 'auto', label: 'الموقع', render: (value) => value?.name || '—' },
-                { key: 'description', dir: 'auto', label: 'التفاصيل' },
+                { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
+                { key: 'description', label: 'التفاصيل', render: (value) => <bdi>{value ?? '—'}</bdi> },
                 { key: 'amount', label: 'المبلغ', render: formatCurrency },
                 { key: 'paid_at', label: 'تاريخ الدفع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
               ]} />
@@ -333,14 +333,14 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
             {report && activeTab === 'returns' ? <MoneyTable label="تفاصيل المبالغ المردودة" rows={report.returns} columns={returnColumns} /> : null}
             {report && activeTab === 'settlements' ? <>
               {isOnlineManager ? <MoneyTable label="مستحقات الفروع" rows={report.receivables} columns={[
-                { key: 'store', dir: 'auto', label: 'الفرع', render: (value) => value?.name },
+                { key: 'store', label: 'الفرع', render: (value) => <bdi>{value?.name}</bdi> },
                 { key: 'accrued_amount', label: 'مستحق من الإرجاعات', render: formatCurrency },
                 { key: 'received_amount', label: 'مقبوض', render: formatCurrency },
                 { key: 'receivable_amount', label: 'المتبقي', render: formatCurrency },
                 { key: 'in_transit_amount', label: 'بالطريق', render: formatCurrency },
                 { key: 'under_review_amount', label: 'قيد التحقق', render: formatCurrency },
               ]} emptyText="لا توجد مستحقات للفروع." /> : <MoneyTable label="مستحقات الفرع" rows={report.receivables} columns={[
-                { key: 'store', dir: 'auto', label: 'الموقع', render: (value) => value?.name },
+                { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name}</bdi> },
                 { key: 'accrued_amount', label: 'المستحق من الإرجاعات', render: formatCurrency },
                 { key: 'received_amount', label: 'المقبوض بتسويات موثقة', render: formatCurrency },
                 { key: 'receivable_amount', label: 'الرصيد المستحق', render: formatCurrency },
@@ -348,8 +348,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
                 { key: 'under_review_amount', label: 'قيد التحقق', render: formatCurrency },
               ]} />}
               <MoneyTable label="تفاصيل دفعات التسوية" rows={report.settlements} columns={[
-                { key: 'reference', dir: 'ltr', label: 'مرجع التسوية' },
-                { key: 'branch', dir: 'auto', label: 'الفرع', render: (value) => value?.name },
+                { key: 'reference', label: 'مرجع التسوية', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+                { key: 'branch', label: 'الفرع', render: (value) => <bdi>{value?.name}</bdi> },
                 { key: 'sent_amount', label: 'أُرسل', render: formatCurrency },
                 { key: 'received_amount', label: 'استلمه الفرع', render: formatCurrency },
                 { key: 'outstanding_amount', label: 'بالطريق أو قيد التحقق', render: formatCurrency },

@@ -524,7 +524,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   onChange={handleAddressSelect}
                   options={[...addresses.map((address) => {
                     const label = formatAddressLabel(address);
-                    return { label, value: label, dir: 'auto' };
+                    return { label, value: label };
                   }), ADD_NEW_OPTION]}
                   required
                   error={checkoutErrors.address_id}

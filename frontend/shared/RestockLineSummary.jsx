@@ -32,8 +32,8 @@ export default function RestockLineSummary({ line, english, imageSrc, children }
         <div className={styles.restockProduct}>
           <LineImage src={imageSrc} alt={name} />
           <div>
-            <strong dir="auto">{name}</strong>
-            {line.product?.id ? <div className={styles.productSku} dir="ltr">{productCode(line.product.id)}</div> : null}
+            <strong><bdi>{name}</bdi></strong>
+            {line.product?.id ? <div className={styles.productSku}><bdi dir="ltr">{productCode(line.product.id)}</bdi></div> : null}
           </div>
         </div>
         <span className={lineStatusClass(line.status)}>{lineStatusLabel(line, english)}</span>
@@ -47,10 +47,10 @@ export default function RestockLineSummary({ line, english, imageSrc, children }
         {line.received_quantity > 0 ? metric(english ? 'Received' : 'المستلم فعلياً', qtyText(line.received_quantity, english)) : null}
         {line.remaining_quantity > 0 && isLineOpen(line) ? metric(english ? 'Remaining' : 'المتبقي', qtyText(line.remaining_quantity, english)) : null}
         {line.closed_quantity > 0 ? metric(english ? 'Closed unmet' : 'المتبقي المغلق', qtyText(line.closed_quantity, english)) : null}
-        {references.length > 0 ? <span className={styles.restockMetric} dir="ltr">{english ? 'Transfers:' : 'تحويلات:'} {references.join(', ')}</span> : null}
+        {references.length > 0 ? <span className={styles.restockMetric}>{english ? 'Transfers:' : 'تحويلات:'} <bdi dir="ltr">{references.join(', ')}</bdi></span> : null}
       </div>
 
-      {line.close_reason ? <p className={styles.closeReasonNote}>{english ? 'Close reason' : 'سبب الإغلاق'}: <strong dir="auto">{line.close_reason}</strong></p> : null}
+      {line.close_reason ? <p className={styles.closeReasonNote}>{english ? 'Close reason' : 'سبب الإغلاق'}: <strong><bdi>{line.close_reason}</bdi></strong></p> : null}
 
       {children}
     </div>
@@ -62,7 +62,7 @@ export function RestockRequestHead({ request, english }) {
   return (
     <div className={styles.restockModalHead}>
       <p className={styles.restockModalMeta}>
-        {english ? 'Requested by' : 'جهة الطلب'}: <strong dir="auto">{request.store?.name}</strong> · {requestDateText(request, english)}
+        {english ? 'Requested by' : 'جهة الطلب'}: <strong><bdi>{request.store?.name}</bdi></strong> · {requestDateText(request, english)}
       </p>
       <span className={styles.statusPill}>{requestStatusLabel(request, english)}</span>
     </div>

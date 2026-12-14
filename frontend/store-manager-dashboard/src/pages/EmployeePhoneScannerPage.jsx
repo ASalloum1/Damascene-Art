@@ -1,3 +1,4 @@
+import TruncatedValue from '../../../shared/TruncatedValue.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, BatteryCharging, Camera, CameraOff, CheckCircle2, Pause, Play, QrCode, ShieldCheck, Store, Unlink, Volume2, VolumeX, WifiOff, XCircle } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -83,14 +84,14 @@ function RecentScans({ scanHistory, lang }) {
               ) : (
                 <AlertTriangle size={14} className={styles.iconWarn} aria-hidden="true" />
               )}
-              <span dir="auto">{entry.name}</span>
+              <span><bdi>{entry.name}</bdi></span>
             </span>
             <span className={styles.recentScanMeta}>
               {entry.status === 'ok'
                 ? (isEn ? `Qty ${toLatinNum(entry.qty)}` : `الكمية ${toLatinNum(entry.qty)}`)
                 : entry.note}
               {' · '}
-              <span dir="ltr">{formatClockTime(entry.at, lang)}</span>
+              <span><bdi dir="ltr">{formatClockTime(entry.at, lang)}</bdi></span>
             </span>
           </li>
         ))}
@@ -358,7 +359,7 @@ export default function EmployeePhoneScannerPage() {
   const feedback = pairingError ? note('error', pairingError) : scanFeedback;
   const FeedbackIcon = feedback ? FEEDBACK_ICON[feedback.kind] : null;
   return <section className={`${styles.phoneViewport} ${styles.phoneViewportStandalone} employeePhoneViewport`} dir={english ? 'ltr' : 'rtl'} data-staff-theme={preferences.theme}>
-    <header className={styles.phoneHeader}><div className={styles.phoneHeaderPrimary}><h1 dir={device?.label ? 'auto' : undefined} className={styles.phoneTitle}>{device?.label || (english ? 'Employee QR Scanner' : 'قارئ QR على هاتف الموظف')}</h1>{device?.store_name ? <span className={styles.phoneBranchSub}><Store size={12} /><bdi>{device.store_name}</bdi></span> : null}</div>{device ? <div className={styles.phoneHeaderTools}><span className={`${styles.phoneHeaderStatus} ${!device.ready ? styles.phoneHeaderStatusWarn : paused ? styles.phoneHeaderStatusPaused : ''}`}><span className={styles.phoneHeaderStatusDot} />{!device.ready ? (english ? 'Waiting' : 'بانتظار اللابتوب') : paused ? (english ? 'Paused' : 'متوقف') : (english ? 'Connected' : 'متصل')}</span><button type="button" className={styles.phoneIconBtn} onClick={toggleSound} aria-pressed={!sound} aria-label={sound ? (english ? 'Mute scan sound' : 'كتم صوت المسح') : (english ? 'Enable scan sound' : 'تفعيل صوت المسح')}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div> : null}</header>
+    <header className={styles.phoneHeader}><div className={styles.phoneHeaderPrimary}><h1 className={styles.phoneTitle}>{device?.label ? <TruncatedValue>{device.label}</TruncatedValue> : (english ? 'Employee QR Scanner' : 'قارئ QR على هاتف الموظف')}</h1>{device?.store_name ? <span className={styles.phoneBranchSub}><Store size={12} /><bdi>{device.store_name}</bdi></span> : null}</div>{device ? <div className={styles.phoneHeaderTools}><span className={`${styles.phoneHeaderStatus} ${!device.ready ? styles.phoneHeaderStatusWarn : paused ? styles.phoneHeaderStatusPaused : ''}`}><span className={styles.phoneHeaderStatusDot} />{!device.ready ? (english ? 'Waiting' : 'بانتظار اللابتوب') : paused ? (english ? 'Paused' : 'متوقف') : (english ? 'Connected' : 'متصل')}</span><button type="button" className={styles.phoneIconBtn} onClick={toggleSound} aria-pressed={!sound} aria-label={sound ? (english ? 'Mute scan sound' : 'كتم صوت المسح') : (english ? 'Enable scan sound' : 'تفعيل صوت المسح')}>{sound ? <Volume2 size={16} /> : <VolumeX size={16} />}</button></div> : null}</header>
     <div className={`${styles.phoneBody} employeePhoneBody`}>
       {device ? <>
         <div className={`${styles.cameraStage} ${paused ? styles.cameraStagePaused : ''} employeeCameraStage`}>

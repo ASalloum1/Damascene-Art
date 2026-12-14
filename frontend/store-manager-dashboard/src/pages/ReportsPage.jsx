@@ -115,7 +115,7 @@ function renderStatusCell(value) {
 }
 
 const PRODUCT_HEADERS = [
-  { key: 'name', dir: 'auto', label: 'المنتج' },
+  { key: 'name', label: 'المنتج', render: (value) => <bdi>{value ?? '—'}</bdi> },
   { key: 'category', label: 'التصنيف', render: renderCategoryCell },
   { key: 'sold', label: 'المبيعات', render: renderArabicNumberCell },
   { key: 'revenue', label: 'الإيرادات', render: renderCurrencyCell },
@@ -123,16 +123,16 @@ const PRODUCT_HEADERS = [
 ];
 
 const CUSTOMER_HEADERS = [
-  { key: 'fullName', dir: 'auto', label: 'العميل' },
-  { key: 'email', dir: 'ltr', label: 'البريد الإلكتروني' },
+  { key: 'fullName', label: 'العميل', render: (value) => <bdi>{value ?? '—'}</bdi> },
+  { key: 'email', label: 'البريد الإلكتروني', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
   { key: 'ordersCount', label: 'عدد الطلبات', render: renderArabicNumberCell },
   { key: 'totalSpend', label: 'إجمالي الإنفاق', render: renderCurrencyCell },
   { key: 'ltv', label: 'القيمة الدائمة', render: renderCurrencyCell },
 ];
 
 const ORDER_HEADERS = [
-  { key: 'orderNumber', dir: 'ltr', label: 'رقم الطلب' },
-  { key: 'customer', dir: 'auto', label: 'العميل' },
+  { key: 'orderNumber', label: 'رقم الطلب', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+  { key: 'customer', label: 'العميل', render: (value) => <bdi>{value ?? '—'}</bdi> },
   { key: 'amount', label: 'المبلغ', render: renderCurrencyCell },
   { key: 'paymentMethod', label: 'طريقة الدفع' },
   { key: 'status', label: 'الحالة', render: renderStatusCell },

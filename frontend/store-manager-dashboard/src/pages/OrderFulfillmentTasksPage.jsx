@@ -125,15 +125,15 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
               <div className={styles.taskHeader}>
                 <div>
                   <p className={styles.orderNumber}>الطلب <bdi dir="ltr">{task.order_number}</bdi></p>
-                  <h2 dir="auto">{task.product_name}</h2>
+                  <h2><bdi>{task.product_name}</bdi></h2>
                 </div>
                 <span className={styles.status} data-status={task.status}>{task.status_label}</span>
               </div>
 
               <dl className={styles.facts}>
                 <div><dt>الكمية المطلوبة</dt><dd>{toLatinNum(task.quantity)} قطعة</dd></div>
-                <div><dt>المصدر</dt><dd dir="auto">{task.source_name}</dd></div>
-                <div><dt>وجهة التسليم</dt><dd dir="auto">{task.destination.name}</dd></div>
+                <div><dt>المصدر</dt><dd><bdi>{task.source_name}</bdi></dd></div>
+                <div><dt>وجهة التسليم</dt><dd><bdi>{task.destination.name}</bdi></dd></div>
               </dl>
 
               <FulfillmentTimeline status={task.status} />
@@ -148,7 +148,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
               {task.messages?.length ? (
                 <div className={styles.messages} aria-label="رسائل تنسيق الحصة">
                   {task.messages.map((message) => (
-                    <p key={message.id}><strong dir="auto">{message.sender}</strong><span dir="auto">{message.body}</span></p>
+                    <p key={message.id}><strong><bdi>{message.sender}</bdi></strong><span dir="auto">{message.body}</span></p>
                   ))}
                 </div>
               ) : null}

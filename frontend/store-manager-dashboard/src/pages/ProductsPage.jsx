@@ -447,7 +447,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           {!productsResource.isLoading && filteredProducts.length > 0 ? <div className={styles.grid}>{filteredProducts.map((product) => (
             <button type="button" className={styles.intakeCard} key={product.id} onClick={() => openIntake(product)} aria-label={english ? `Add a stock batch for ${product.name}` : `إضافة دفعة ${product.name}`}>
               <ProductImage image={product.image} name={product.name} className={styles.cardImage} english={english} />
-              <span className={styles.intakeCardBody}><strong dir="auto">{product.name}</strong><small>#{displayNumber(product.id, english)} · <bdi>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</bdi></small><span>{english ? <>Stock at <bdi>{storeName}</bdi>:</> : <>رصيد <bdi>{storeName}</bdi>:</>} {displayNumber(product.stock ?? 0, english)} {english ? 'units' : 'قطعة'}</span><span>{displayCurrency(product.price, english)} · {english ? 'Add stock' : 'إضافة دفعة'}</span></span>
+              <span className={styles.intakeCardBody}><strong><bdi>{product.name}</bdi></strong><small>#{displayNumber(product.id, english)} · <bdi>{product.details || (english ? 'No details recorded' : 'لا توجد مواصفات مسجلة')}</bdi></small><span>{english ? <>Stock at <bdi>{storeName}</bdi>:</> : <>رصيد <bdi>{storeName}</bdi>:</>} {displayNumber(product.stock ?? 0, english)} {english ? 'units' : 'قطعة'}</span><span>{displayCurrency(product.price, english)} · {english ? 'Add stock' : 'إضافة دفعة'}</span></span>
             </button>
           ))}</div> : null}
         </section>

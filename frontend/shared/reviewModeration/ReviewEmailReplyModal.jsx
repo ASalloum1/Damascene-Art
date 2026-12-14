@@ -98,15 +98,15 @@ export default function ReviewEmailReplyModal({ review, rules, ui, english, subj
           <div className={styles.summary}>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>{t('العميل', 'Customer')}</span>
-              <span dir={review.customer ? 'auto' : undefined} className={styles.metaValue}>{customerName(review, english)}</span>
+              <span className={styles.metaValue}>{review.customer ? <bdi>{review.customer}</bdi> : customerName(review, english)}</span>
             </div>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>{t('البريد الإلكتروني', 'Email')}</span>
-              <span className={styles.metaValue} dir="ltr">{review.email}</span>
+              <span className={styles.metaValue}><bdi dir="ltr">{review.email}</bdi></span>
             </div>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>{review.source === 'product' ? t('المنتج', 'Product') : t('نوع التقييم', 'Review of')}</span>
-              <span dir={review.source === 'product' && review.product ? 'auto' : undefined} className={styles.metaValue}>{reviewSubject(review, english)}</span>
+              <span className={styles.metaValue}>{review.source === 'product' && review.product ? <bdi>{review.product}</bdi> : reviewSubject(review, english)}</span>
             </div>
             <p className={styles.quote} dir="auto">{review.text}</p>
           </div>

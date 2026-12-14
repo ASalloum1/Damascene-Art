@@ -118,7 +118,7 @@ export function TransferSummary({ transfer, english = false }) {
       <div className={styles.productHeading}>
         <span className={styles.productIcon}><Package size={26} aria-hidden="true" /></span>
         <span className={styles.productDetails}>
-          <strong dir="auto">{transfer.product_name}</strong>
+          <strong><bdi>{transfer.product_name}</bdi></strong>
           <span className={styles.productMeta}>
             <bdi dir="ltr">{transfer.reference}</bdi>
             {transfer.request_number ? <> · {english ? 'Req' : 'طلب'} <bdi dir="ltr">{transfer.request_number}</bdi></> : null}
@@ -231,7 +231,7 @@ export function TransferBalances({ productName, rows, locations, allLocations, e
       <div className={styles.balanceRows}>
         {rows.map((row) => (
           <div key={row.store_id}>
-            <span dir="auto">{storeDisplayName(locations.find((site) => site.id === row.store_id) ?? row, english)}</span>
+            <span><bdi>{storeDisplayName(locations.find((site) => site.id === row.store_id) ?? row, english)}</bdi></span>
             <strong>{qty(row.quantity)}</strong>
             <small>{english ? 'Available:' : 'المتاح للتحويل'} {qty(row.available_quantity)}</small>
           </div>

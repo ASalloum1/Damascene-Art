@@ -1,3 +1,4 @@
+import TruncatedValue from '../../../../shared/TruncatedValue.jsx';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
   PlusCircle,
@@ -272,7 +273,7 @@ export default function StoresManagementPage() {
                 <Store size={22} strokeWidth={1.5} className={styles.storeIcon} />
               </div>
               <div className={styles.storeInfo}>
-                <h3 dir="auto" className={styles.storeName}>{store.name}</h3>
+                <h3 className={styles.storeName}><TruncatedValue>{store.name}</TruncatedValue></h3>
                 <span className={styles.storeManager}>المدير: <bdi>{store.manager?.name || '—'}</bdi></span>
               </div>
               <div className={styles.headerActions}>

@@ -42,8 +42,8 @@ function renderInline(nodes) {
         return <code key={index} className={styles.code}>{node.value}</code>;
       case 'link':
         return (
-          <a dir="auto" key={index} className={styles.link} href={node.href} target="_blank" rel="noopener noreferrer">
-            {renderInline(node.children)}
+          <a key={index} className={styles.link} href={node.href} target="_blank" rel="noopener noreferrer">
+            <bdi>{renderInline(node.children)}</bdi>
           </a>
         );
       default:
@@ -67,7 +67,7 @@ function renderMarkdown(text) {
     if (block.type === 'heading') {
       // The drawer title is an h2, so reply headings start at h3.
       const Heading = block.level <= 2 ? 'h3' : 'h4';
-      return <Heading dir="auto" key={index} className={styles.heading}>{renderInline(block.children)}</Heading>;
+      return <Heading key={index} className={styles.heading}><bdi>{renderInline(block.children)}</bdi></Heading>;
     }
     if (block.type === 'list') {
       const items = block.items.map((item, itemIndex) => <li dir="auto" key={itemIndex}>{renderInline(item)}</li>);

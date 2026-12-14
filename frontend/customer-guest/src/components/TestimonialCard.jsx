@@ -11,8 +11,8 @@ export function TestimonialCard({ name, text, rating, location }) {
       <p dir="auto" className={styles.text}>"{text}"</p>
 
       <footer className={styles.footer}>
-        <p dir="auto" className={styles.name}>{name}</p>
-        {location ? <p dir="auto" className={styles.location}>{location}</p> : null}
+        <p className={styles.name}><bdi>{name}</bdi></p>
+        {location ? <p className={styles.location}><bdi>{location}</bdi></p> : null}
       </footer>
     </article>
   );

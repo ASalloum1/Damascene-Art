@@ -1,3 +1,4 @@
+import TruncatedValue from '../../../shared/TruncatedValue.jsx';
 import {
   useCallback,
   useEffect,
@@ -156,7 +157,7 @@ function ProductPicker({ products, productId, thumbnail, onChange, t }) {
         <div className={styles.pickerChosen}>
           <ChosenThumb src={thumbnail} />
           <span className={styles.pickerChosenText}>
-            <span dir="auto" className={styles.pickerChosenName}>{selected.name}</span>
+            <span className={styles.pickerChosenName}><bdi>{selected.name}</bdi></span>
             <span className={styles.pickerChosenMeta}>{productOptionMeta(selected)}</span>
           </span>
           <button
@@ -215,7 +216,7 @@ function ProductPicker({ products, productId, thumbnail, onChange, t }) {
                 role="option"
                 aria-selected={p.id === productId}
               >
-                <span dir="auto" className={styles.pickerOptionName}>{p.name}</span>
+                <span className={styles.pickerOptionName}><bdi>{p.name}</bdi></span>
                 <span className={styles.pickerOptionMeta}>
                   {productOptionMeta(p)}
                 </span>
@@ -699,8 +700,8 @@ function DirectMarketingScenePage() {
                     className={styles.uploaderPreviewImg}
                   />
                   <span className={styles.uploaderText}>
-                    <span dir="auto" className={styles.uploaderPreviewName}>{imageFile ? imageFile.name : ''}</span>
-                    <span className={styles.uploaderSub} dir="ltr">{imageFile ? formatBytes(imageFile.size) : ''}</span>
+                    <span className={styles.uploaderPreviewName}><TruncatedValue>{imageFile ? imageFile.name : ''}</TruncatedValue></span>
+                    <span className={styles.uploaderSub}><bdi dir="ltr">{imageFile ? formatBytes(imageFile.size) : ''}</bdi></span>
                   </span>
                   <button
                     type="button"
@@ -973,7 +974,7 @@ function RequestMarketingScenePage() {
             <label className={styles.requestSelectLabel} htmlFor="marketing-scene-request">{t.requestLabel}</label>
             <select id="marketing-scene-request" className={styles.requestSelect} value={requestId} onChange={(event) => selectRequest(event.target.value)}>
               <option value="">{t.requestPlaceholder}</option>
-              {attachableRequests.map((item) => <option dir="auto" key={item.id} value={item.id}>{item.number} · {item.proposal?.name || item.product?.name || t.requestFallbackName}</option>)}
+              {attachableRequests.map((item) => <option key={item.id} value={item.id}>{item.number} · {item.proposal?.name || item.product?.name || t.requestFallbackName}</option>)}
             </select>
             {requestsResource.error ? <p className={styles.errorBanner} role="alert">{t.requestsError}</p> : null}
             {requestsResource.isLoading ? <p role="status" className={styles.note}>{t.requestsLoading}</p> : null}

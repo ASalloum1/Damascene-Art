@@ -138,7 +138,7 @@ export default function ReturnFollowupsPage() {
         <div className={styles.treasuryList} aria-label="أرصدة الخزائن الحالية">
           {treasury.map((entry) => (
             <div className={styles.treasuryRow} key={entry.store.id}>
-              <span dir="auto">{entry.store.name}</span>
+              <span><bdi>{entry.store.name}</bdi></span>
               <strong>{formatCurrency(entry.balance)}</strong>
             </div>
           ))}
@@ -159,7 +159,7 @@ export default function ReturnFollowupsPage() {
               <div>
                 <h3><bdi>{promise.product?.name ?? 'قطعة من الطلب'}</bdi> · القطعة {toLatinNum(promise.unit_ordinal)}</h3>
                 <p>الطلب <bdi dir="ltr">{promise.order?.order_number}</bdi> · الفرع <bdi>{promise.store?.name}</bdi></p>
-                {promise.return_request ? <small>مرجع الإرجاع <bdi>{promise.return_request.reference_code}</bdi></small> : null}
+                {promise.return_request ? <small>مرجع الإرجاع <bdi dir="ltr">{promise.return_request.reference_code}</bdi></small> : null}
                 {promise.note ? <p dir="auto" className={styles.note}>{promise.note}</p> : null}
               </div>
             </div>
@@ -189,13 +189,13 @@ export default function ReturnFollowupsPage() {
           <article className={styles.request} key={returnRequest.id}>
             <header className={styles.requestHeader}>
               <div>
-                <h3><bdi>{returnRequest.reference_code}</bdi></h3>
+                <h3><bdi dir="ltr">{returnRequest.reference_code}</bdi></h3>
                 <p>طلب الأونلاين <bdi dir="ltr">{returnRequest.order?.order_number}</bdi> · أُرسل {formatDate(returnRequest.submitted_at)}</p>
               </div>
               <span className={styles.status} data-open={returnRequest.status === 'open'}>{returnRequest.status === 'open' ? 'قيد المتابعة' : 'مغلق'}</span>
             </header>
             {returnRequest.customer ? (
-              <p className={styles.customer}><strong dir="auto">{returnRequest.customer.name}</strong><bdi dir="ltr">{returnRequest.customer.phone}</bdi><bdi dir="ltr">{returnRequest.customer.email}</bdi></p>
+              <p className={styles.customer}><strong><bdi>{returnRequest.customer.name}</bdi></strong><bdi dir="ltr">{returnRequest.customer.phone}</bdi><bdi dir="ltr">{returnRequest.customer.email}</bdi></p>
             ) : null}
             <ul className={styles.requestItems}>
               {returnRequest.items.map((item) => (

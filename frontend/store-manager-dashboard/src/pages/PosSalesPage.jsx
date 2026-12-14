@@ -85,12 +85,12 @@ function ReviewDialog({
       )}
     >
       <div className={styles.reviewContent}>
-        {appliedCoupon ? <p className={styles.reviewHint}>{english ? 'Coupon' : 'كوبون'} <bdi>{appliedCoupon.code}</bdi></p> : <p className={styles.reviewHint}>{english ? 'Review each line price, then enter the agreed total if it differs from the sum.' : 'راجع سعر كل بند، ثم أدخل الإجمالي المتفق عليه إن اختلف عن المجموع.'}</p>}
+        {appliedCoupon ? <p className={styles.reviewHint}>{english ? 'Coupon' : 'كوبون'} <bdi dir="ltr">{appliedCoupon.code}</bdi></p> : <p className={styles.reviewHint}>{english ? 'Review each line price, then enter the agreed total if it differs from the sum.' : 'راجع سعر كل بند، ثم أدخل الإجمالي المتفق عليه إن اختلف عن المجموع.'}</p>}
         <div className={styles.reviewLines} aria-label={english ? 'Invoice items' : 'بنود الفاتورة'}>
           {lines.map((line) => (
             <div className={styles.reviewLine} key={line.product.id}>
               <div className={styles.reviewProduct}>
-                <h3 dir="auto">{line.product.name}</h3>
+                <h3><bdi>{line.product.name}</bdi></h3>
                 <span>{english ? `Catalog price ${displayCurrency(line.product.price)}` : `سعر الكتالوج ${displayCurrency(line.product.price)}`}</span>
               </div>
               {!appliedCoupon ? <label className={styles.moneyField}>
@@ -191,7 +191,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
         <header className={styles.receiptHeader}>
           <div>
             <h2 id="confirmed-sale-title">الفن الدمشقي</h2>
-            <p dir="auto">{sale.store.name}</p>
+            <p><bdi>{sale.store.name}</bdi></p>
           </div>
           <div className={styles.receiptMeta}>
             <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>
@@ -204,7 +204,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
           {sale.items.map((line) => (
             <div className={styles.receiptLine} key={`${line.product_id}-${line.product_name}`}>
               <div>
-                <strong dir="auto">{line.product_name}</strong>
+                <strong><bdi>{line.product_name}</bdi></strong>
                 <span>{displayNumber(line.quantity)} × {displayCurrency(line.unit_price)}</span>
               </div>
               <strong>{displayCurrency(line.line_total)}</strong>
@@ -218,8 +218,8 @@ function SaleReceipt({ sale, onNewSale, english }) {
         </div>
         {sale.coupon_code ? (
           <div className={styles.receiptSubtotal}>
-            <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi>{sale.coupon_code}</bdi></span>
-            <strong dir="ltr">−{displayCurrency(sale.coupon_discount)}</strong>
+            <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi dir="ltr">{sale.coupon_code}</bdi></span>
+            <strong><bdi dir="ltr">−{displayCurrency(sale.coupon_discount)}</bdi></strong>
           </div>
         ) : null}
         <div className={styles.receiptTotal}>
@@ -638,10 +638,10 @@ export default function PosSalesPage({ onNavigate }) {
         <div className={styles.cartLineInfo}>
           <ProductPhoto product={line.product} />
           <div className={styles.cartLineDetails}>
-            <strong dir="auto">{line.product.name}</strong>
+            <strong><bdi>{line.product.name}</bdi></strong>
             <p>
               {line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : <>{displayNumber(line.quantity)} × {displayCurrency(line.product.price)}</>}
-              {line.product.qr_code ? <small className={styles.qrCodeText} dir="ltr">{line.product.qr_code}</small> : null}
+              {line.product.qr_code ? <small className={styles.qrCodeText}><bdi dir="ltr">{line.product.qr_code}</bdi></small> : null}
             </p>
           </div>
         </div>
@@ -678,7 +678,7 @@ export default function PosSalesPage({ onNavigate }) {
           <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
           <div className={styles.storeBadge}>
             <Store size={17} aria-hidden="true" />
-            <span dir="auto">{storeName}</span>
+            <span><bdi>{storeName}</bdi></span>
           </div>
         </div>
       </div>
@@ -746,11 +746,11 @@ export default function PosSalesPage({ onNavigate }) {
                   <li className={styles.productRow} key={product.id}>
                     <ProductPhoto product={product} />
                     <div className={styles.productInfo}>
-                      <strong dir="auto">{product.name}</strong>
+                      <strong><bdi>{product.name}</bdi></strong>
                       <span>
                         {product.category ? <>{product.category} · </> : null}
                         <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
-                        {product.qr_code ? <> · <code dir="ltr">{product.qr_code}</code></> : null}
+                        {product.qr_code ? <> · <code><bdi dir="ltr">{product.qr_code}</bdi></code></> : null}
                       </span>
                     </div>
                     <strong className={styles.productPrice}>{displayCurrency(product.price)}</strong>
@@ -776,7 +776,7 @@ export default function PosSalesPage({ onNavigate }) {
               <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم الصنف'} autoComplete="off" /></label>
               {products.slice(0, 2).map((product) => {
                 const inCart = cart.find((line) => line.product.id === product.id);
-                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span dir="auto">{product.name}</span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
+                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span><bdi>{product.name}</bdi></span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
               })}
             </section>
             <div className={styles.sectionHeading}>
@@ -818,8 +818,8 @@ export default function PosSalesPage({ onNavigate }) {
                 </div>
                 {appliedCoupon ? (
                   <div>
-                    <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi>{appliedCoupon.code}</bdi></span>
-                    <strong dir="ltr">−{displayCurrency(Math.round((subtotal - total) * 100) / 100)}</strong>
+                    <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi dir="ltr">{appliedCoupon.code}</bdi></span>
+                    <strong><bdi dir="ltr">−{displayCurrency(Math.round((subtotal - total) * 100) / 100)}</bdi></strong>
                   </div>
                 ) : null}
                 <div className={styles.summaryTotal}>

@@ -34,7 +34,7 @@ function MoneyTable({ label, rows, columns, emptyText = 'لا توجد بيان�
         <thead><tr>{columns.map((column) => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>{rows?.length ? rows.map((row) => (
             <tr key={`${row.kind ?? row.channel ?? row.type ?? 'row'}-${row.id ?? row.reference ?? row.counted_at ?? row.sold_at ?? row.posted_at}`}>
-            {columns.map((column) => <td key={column.key} dir={column.dir}>{column.render ? column.render(row[column.key], row) : (row[column.key] ?? '—')}</td>)}
+            {columns.map((column) => <td key={column.key}>{column.render ? column.render(row[column.key], row) : (row[column.key] ?? '—')}</td>)}
           </tr>
         )) : <tr><td colSpan={columns.length} className={styles.emptyCell}>{emptyText}</td></tr>}</tbody>
       </table>
@@ -49,7 +49,7 @@ function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId }
       <label>إلى تاريخ<input aria-label="إلى تاريخ" type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
       <label>الموقع<select aria-label="الموقع" value={storeId} onChange={(event) => setStoreId(event.target.value)}>
         <option value="">كل المواقع</option>
-        {stores.map((store) => <option dir="auto" key={store.id} value={store.id}>{store.name}</option>)}
+        {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
       </select></label>
     </div>
   );
@@ -58,7 +58,7 @@ function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId }
 function TreasurySite({ site }) {
   return (
     <section className={styles.site} aria-label={`خزينة ${site.store?.name}`}>
-      <div className={styles.siteHeading}><div><h3 dir="auto">{site.store?.name}</h3><p>{site.date} · حتى {formatTime(site.as_of)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
+      <div className={styles.siteHeading}><div><h3><bdi>{site.store?.name}</bdi></h3><p>{site.date} · حتى {formatTime(site.as_of)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
       <dl className={styles.balanceLine}>
         <div><dt>رصيد بداية اليوم</dt><dd>{formatCurrency(site.opening_balance)}</dd></div>
         <div><dt>داخل</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
@@ -71,7 +71,7 @@ function TreasurySite({ site }) {
         { key: 'amount', label: 'المبلغ', render: formatCurrency },
         { key: 'source_type', label: 'المصدر', render: (value) => treasurySourceLabel(value, 'ar') },
         { key: 'posted_at', label: 'الوقت', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
-        { key: 'recorded_by', dir: 'auto', label: 'سجّله' },
+        { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
       ]} />
     </section>
   );
@@ -221,7 +221,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       </div>
       {activeTab !== 'treasury' ? <ReportFilters from={from} to={to} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} /> : (
         <label className={styles.siteFilter}>الموقع<select aria-label="الموقع" value={storeId} onChange={(event) => handleStoreIdChange(event.target.value)}>
-          <option value="">كل المواقع</option>{stores.map((store) => <option dir="auto" key={store.id} value={store.id}>{store.name}</option>)}
+          <option value="">كل المواقع</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
         </select></label>
       )}
       {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل التقرير…</p> : null}
@@ -239,8 +239,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         <h2>المبيعات المسجّلة بعد المفاصلة</h2>
         <MoneyTable label="تفاصيل المبيعات" rows={rows} columns={[
           { key: 'channel', label: 'القناة', render: (value) => value === 'online' ? 'أونلاين' : 'حضوري' },
-          { key: 'reference', dir: 'ltr', label: 'المرجع' },
-          { key: 'store', dir: 'auto', label: 'الموقع', render: (value) => value?.name || '—' },
+          { key: 'reference', label: 'المرجع', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+          { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
           { key: 'amount', label: 'قيمة البيع', render: formatCurrency },
           { key: 'sold_at', label: 'تاريخ البيع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
         ]} />
@@ -248,8 +248,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         <p className={styles.inlineTotals}>مصاريف: {formatCurrency(report.expenses.expense_total)} · دفعات التجار: {formatCurrency(report.expenses.vendor_payment_total)}</p>
         <MoneyTable label="المصاريف ودفعات التجار" rows={report.expenses.items} columns={[
           { key: 'kind', label: 'النوع', render: (value) => value === 'expense' ? 'مصروف' : 'دفعة تاجر' },
-          { key: 'store', dir: 'auto', label: 'الموقع', render: (value) => value?.name || '—' },
-          { key: 'description', dir: 'auto', label: 'التفاصيل' },
+          { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
+          { key: 'description', label: 'التفاصيل', render: (value) => <bdi>{value ?? '—'}</bdi> },
           { key: 'amount', label: 'المبلغ', render: formatCurrency },
           { key: 'paid_at', label: 'تاريخ الدفع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
         ]} />
@@ -258,11 +258,11 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       {activeTab === 'returns' && report ? <section className={styles.section}>
         <h2>المبالغ المردودة في تاريخ دفعها</h2>
         <MoneyTable label="تفاصيل المبالغ المردودة" rows={report.returns} columns={[
-          { key: 'order_number', dir: 'ltr', label: 'رقم الطلب' },
-          { key: 'store', dir: 'auto', label: 'موقع ردّ المبلغ', render: (value) => value?.name || '—' },
+          { key: 'order_number', label: 'رقم الطلب', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+          { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => <bdi>{value?.name || '—'}</bdi> },
           { key: 'amount', label: 'المبلغ المردود', render: formatCurrency },
           { key: 'refunded_at', label: 'تاريخ ردّ المبلغ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
-          { key: 'recorded_by', dir: 'auto', label: 'سجّله' },
+          { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
         ]} />
       </section> : null}
 
@@ -276,12 +276,12 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         </article> : null}
         <MoneyTable label="سجل العدّ الفعلي" rows={counts} columns={[
           { key: 'id', label: 'رقم العدّ', render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => handleSelectCount(row.id)}>عرض #{value}</button> },
-          { key: 'store', dir: 'auto', label: 'الموقع', render: (value) => value?.name },
+          { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name}</bdi> },
           { key: 'counted_at', label: 'وقت العدّ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
           { key: 'actual_amount', label: 'النقد الفعلي', render: formatCurrency },
           { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatCurrency },
           { key: 'variance_amount', label: 'الفرق', render: formatCurrency },
-          { key: 'counted_by', dir: 'auto', label: 'الفاعل' },
+          { key: 'counted_by', label: 'الفاعل', render: (value) => <bdi>{value ?? '—'}</bdi> },
         ]} emptyText="لم يُسجّل عدّ فعلي للفترة المحددة." />
       </section> : null}
 
@@ -289,7 +289,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         <h2>مستحقات المواقع</h2>
         <p className={styles.caption}>الأرصدة وحالة التسويات الحالية حتى {formatDate(report.settlement_balances_as_of)} · {formatTime(report.settlement_balances_as_of)}. تشمل التفاصيل التسويات المرتبطة بالفترة المحددة.</p>
         <MoneyTable label="مستحقات الفروع" rows={report.receivables} columns={[
-          { key: 'store', dir: 'auto', label: 'الفرع', render: (value) => value?.name },
+          { key: 'store', label: 'الفرع', render: (value) => <bdi>{value?.name}</bdi> },
           { key: 'accrued_amount', label: 'مستحق من الإرجاعات', render: formatCurrency },
           { key: 'received_amount', label: 'مقبوض', render: formatCurrency },
           { key: 'receivable_amount', label: 'المتبقي', render: formatCurrency },

@@ -82,7 +82,7 @@ export function InputField({
               // A plain string, or { value, label } to show a translated label for a stable value.
               const value = typeof opt === 'object' ? opt.value : opt;
               return (
-                <option key={value} value={value} dir={opt.dir}>
+                <option key={value} value={value}>
                   {typeof opt === 'object' ? opt.label : opt}
                 </option>
               );

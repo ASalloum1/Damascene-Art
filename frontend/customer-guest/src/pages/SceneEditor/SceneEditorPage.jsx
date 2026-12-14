@@ -106,7 +106,7 @@ export default function SceneEditorPage(props) {
                   >
                     <img src={view.source} alt={productName || t.chosenImageAlt} className={a.thumbImg} />
                   </button>
-                  {productName ? <div dir="auto" className={a.thumbCaption}>{productName}</div> : null}
+                  {productName ? <div className={a.thumbCaption}><bdi>{productName}</bdi></div> : null}
                   <button
                     type="button"
                     className={a.thumbClear}

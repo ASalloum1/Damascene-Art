@@ -70,7 +70,7 @@ export function Sidebar({
                   <span className={styles.navLabel}>{label}</span>
                 ) : null}
                 {!collapsed && hasBadge ? (
-                  <span className={styles.badge} dir="ltr" aria-hidden="true">{displayCount}</span>
+                  <span className={styles.badge} aria-hidden="true"><bdi dir="ltr">{displayCount}</bdi></span>
                 ) : null}
               </button>
             );

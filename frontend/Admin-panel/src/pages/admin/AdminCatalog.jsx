@@ -132,8 +132,8 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
       change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
       metadata={(
         <>
-          <label className={formStyles.field}>{english ? 'Store' : 'المتجر'}<select value={form.store_id} onChange={(event) => change('store_id', event.target.value)}><option value="">{english ? 'Choose a store' : 'اختر المتجر'}</option>{stores.map((store) => <option dir="auto" key={store.id} value={store.id}>{store.name}</option>)}</select><FieldError message={errors.store_id} /></label>
-          <label className={formStyles.field}>{english ? 'Category' : 'التصنيف'}<select value={form.category_id} onChange={(event) => change('category_id', event.target.value)}><option value="">{english ? 'Choose a category' : 'اختر التصنيف'}</option>{storeCategories.map((category) => <option dir="auto" key={category.id} value={category.id}>{category.name}</option>)}</select><FieldError message={errors.category_id} /></label>
+          <label className={formStyles.field}>{english ? 'Store' : 'المتجر'}<select value={form.store_id} onChange={(event) => change('store_id', event.target.value)}><option value="">{english ? 'Choose a store' : 'اختر المتجر'}</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select><FieldError message={errors.store_id} /></label>
+          <label className={formStyles.field}>{english ? 'Category' : 'التصنيف'}<select value={form.category_id} onChange={(event) => change('category_id', event.target.value)}><option value="">{english ? 'Choose a category' : 'اختر التصنيف'}</option>{storeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select><FieldError message={errors.category_id} /></label>
         </>
       )}
     >

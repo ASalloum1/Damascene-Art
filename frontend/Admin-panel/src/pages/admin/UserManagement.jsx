@@ -249,7 +249,7 @@ export default function UserManagementPage() {
   }, []);
 
   const storeOptions = useMemo(
-    () => stores.map((s) => ({ value: String(s.id), label: s.name, dir: 'auto' })),
+    () => stores.map((s) => ({ value: String(s.id), label: s.name })),
     [stores]
   );
 
@@ -698,8 +698,8 @@ export default function UserManagementPage() {
                 {viewUser.firstName?.[0]}{viewUser.lastName?.[0]}
               </div>
               <div>
-                <div dir="auto" className={styles.userName}>{viewUser.fullName}</div>
-                <div dir="ltr" className={styles.userEmail}>{viewUser.email}</div>
+                <div className={styles.userName}><bdi>{viewUser.fullName}</bdi></div>
+                <div className={styles.userEmail}><bdi dir="ltr">{viewUser.email}</bdi></div>
               </div>
             </div>
 
@@ -714,11 +714,11 @@ export default function UserManagementPage() {
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>المتجر</span>
-                <span dir="auto" className={styles.viewUserValue}>{viewUser.store || '—'}</span>
+                <span className={styles.viewUserValue}><bdi>{viewUser.store || '—'}</bdi></span>
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>رقم الهاتف</span>
-                <span className={styles.viewUserValue} dir="ltr">{viewUser.phone || '—'}</span>
+                <span className={styles.viewUserValue}><bdi dir="ltr">{viewUser.phone || '—'}</bdi></span>
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>تاريخ التسجيل</span>
@@ -757,7 +757,7 @@ export default function UserManagementPage() {
             <div className={styles.formFull}>
               <p className={styles.resetNotice}>
                 ستُستبدل كلمة مرور{' '}
-                <strong dir="auto">{resetUser.fullName}</strong>
+                <strong><bdi>{resetUser.fullName}</bdi></strong>
                 {' '}(<bdi dir="ltr">{resetUser.email}</bdi>) بكلمة المرور الجديدة، فأبلغه بها بنفسك
               </p>
             </div>

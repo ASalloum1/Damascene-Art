@@ -159,7 +159,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
           <div className={styles.branchList}>
             {branches.map((branch) => (
               <article className={styles.branch} key={branch.id}>
-                <h3 dir="auto">{branch.name}</h3>
+                <h3><bdi>{branch.name}</bdi></h3>
                 <dl>
                   <div><dt>مستحق الفرع</dt><dd>{formatCurrency(branch.receivable_amount)}</dd></div>
                   <div><dt>بالطريق</dt><dd>{formatCurrency(branch.in_transit_amount)}</dd></div>

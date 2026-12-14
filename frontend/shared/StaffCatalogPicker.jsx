@@ -1,5 +1,6 @@
 // Port of SceneEditor/components/CatalogDialog (#252 A′). The staff page owns
 // the product data and modal. Keep its transfer or refill scope intact.
+import TruncatedValue from './TruncatedValue.jsx';
 import { useId, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ImageIcon, Search } from 'lucide-react';
 import { productCode } from './productCode.mjs';
@@ -85,7 +86,7 @@ export default function StaffCatalogPicker({ products, selectedId, excludedIds, 
               className={styles.option} onClick={() => onPick(p)}
             >
               <span className={styles.photo}><Photo src={imageFor(p.image)} /></span>
-              <strong dir="auto" className={styles.name}>{p.name}</strong>
+              <strong className={styles.name}><TruncatedValue>{p.name}</TruncatedValue></strong>
               <small className={styles.code}><bdi dir="ltr">{productCode(p.id)}</bdi></small>
             </button>
           ))}

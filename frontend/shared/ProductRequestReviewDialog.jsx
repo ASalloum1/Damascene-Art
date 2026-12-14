@@ -87,15 +87,15 @@ function ImpactTable({ rows, failed, onRetry, english }) {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <th scope="row" dir={row.kind === 'warehouse_grant' ? undefined : 'auto'}>{row.kind === 'warehouse_grant' ? (english ? 'Warehouse allowance' : 'منحة المستودع') : row.name}</th>
-                <td dir="ltr">{row.before}</td>
-                <td dir="ltr" className={row.before !== row.after ? styles.changedQuantity : ''}>{row.after}</td>
+                <th scope="row">{row.kind === 'warehouse_grant' ? (english ? 'Warehouse allowance' : 'منحة المستودع') : <bdi>{row.name}</bdi>}</th>
+                <td><bdi dir="ltr">{row.before}</bdi></td>
+                <td className={row.before !== row.after ? styles.changedQuantity : ''}><bdi dir="ltr">{row.after}</bdi></td>
               </tr>
             ))}
             <tr className={styles.totalRow}>
               <th scope="row">{english ? 'Total' : 'المجموع'}</th>
-              <td dir="ltr">{before}</td>
-              <td dir="ltr">{after}</td>
+              <td><bdi dir="ltr">{before}</bdi></td>
+              <td><bdi dir="ltr">{after}</bdi></td>
             </tr>
           </tbody>
         </table>
@@ -323,7 +323,7 @@ export default function ProductRequestReviewDialog({
 
   const footerDir = english ? 'ltr' : 'rtl';
   const footerContext = addition ? <div className={styles.footerContext}>
-    <strong dir="auto">{item.store?.name}</strong>
+    <strong><bdi>{item.store?.name}</bdi></strong>
     <span>{linking && !candidate
       ? (english ? 'Select the existing product to link' : 'اختر المنتج الذي ستُضاف كميته إلى هذا المتجر')
       : (english ? `Add ${item.quantity} pcs to this site only` : `إضافة ${qtyText(item.quantity, false)} إلى رصيد هذا المتجر فقط`)}</span>
@@ -370,8 +370,8 @@ export default function ProductRequestReviewDialog({
           </button>
           <div>
             <p>{requestStatusLabel(item, english)}</p>
-            <h3 dir="auto">{title}</h3>
-            <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong dir="auto">{item.store?.name}</strong></p>
+            <h3><bdi>{title}</bdi></h3>
+            <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong><bdi>{item.store?.name}</bdi></strong></p>
             {addition ? <p>{english ? 'Quantity to add' : 'الكمية المطلوب إضافتها'}: {qtyText(item.quantity, english)}</p> : null}
             {details ? <p dir="auto">{details}</p> : null}
           </div>
@@ -462,7 +462,7 @@ export default function ProductRequestReviewDialog({
                 <button type="button" key={product.id} aria-pressed={candidate?.id === product.id} onClick={() => setCandidateId(product.id)}>
                   <Photo src={imageFor(product.image)} alt="" />
                   <span>
-                    <strong dir="auto">{product.name}</strong>
+                    <strong><bdi>{product.name}</bdi></strong>
                     <small>{productCode(product.id)} · {moneyText(product.price, english)}</small>
                     {product.details ? <small dir="auto">{product.details}</small> : null}
                   </span>

@@ -121,10 +121,10 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       const result = await allocateRestockLine(line.id, { source_store_id: source.id, quantity: value, idempotency_key: key });
       const reference = result?.allocation?.transfer?.reference ?? '';
       onFeedback({
-        title: english ? <>Transfer Created (<bdi>{reference}</bdi>)</> : <>تم إنشاء التحويل (<bdi>{reference}</bdi>)</>,
+        title: english ? <>Transfer Created (<bdi dir="ltr">{reference}</bdi>)</> : <>تم إنشاء التحويل (<bdi dir="ltr">{reference}</bdi>)</>,
         message: english
-          ? <>Transfer <bdi>{reference}</bdi> created for <bdi>{name}</bdi> ({value} pcs from <bdi>{source.name}</bdi> to <bdi>{requesterName}</bdi>).</>
-          : <>تم إنشاء التحويل <bdi>{reference}</bdi> للصنف «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{source.name}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
+          ? <>Transfer <bdi dir="ltr">{reference}</bdi> created for <bdi>{name}</bdi> ({value} pcs from <bdi>{source.name}</bdi> to <bdi>{requesterName}</bdi>).</>
+          : <>تم إنشاء التحويل <bdi dir="ltr">{reference}</bdi> للصنف «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{source.name}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
         showTransfers: true,
       });
       clearTransfer();
@@ -257,7 +257,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                 {comparison.locations.map((location) => (
                   <tr key={location.id} className={location.is_recommended ? styles.compareBest : undefined}>
                     <th scope="row">
-                      <strong dir="auto">{location.name}</strong>
+                      <strong><bdi>{location.name}</bdi></strong>
                       {location.is_requester ? <span className={`${styles.statusPill} ${styles.compareTag}`}>{english ? 'Requester' : 'الفرع الطالب'}</span> : null}
                       {location.is_recommended ? <span className={`${lineStatusClass('fulfilled')} ${styles.compareTag}`}>{english ? 'Best Surplus' : 'أنسب مصدر'}</span> : null}
                     </th>
@@ -280,8 +280,8 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
             <form className={styles.inlinePanelForm} onSubmit={submitTransfer} noValidate>
               <strong>{english ? `Confirm Transfer for ${requestNumber}` : `تأكيد تحويل مرتبط بالطلب ${requestNumber}`}</strong>
               <div className={styles.inlineFormRow}>
-                <span>{english ? 'From' : 'من'}: <strong dir="auto">{source.name}</strong></span>
-                <span>{english ? 'To' : 'إلى'}: <strong dir="auto">{requesterName}</strong></span>
+                <span>{english ? 'From' : 'من'}: <strong><bdi>{source.name}</bdi></strong></span>
+                <span>{english ? 'To' : 'إلى'}: <strong><bdi>{requesterName}</bdi></strong></span>
                 <label className={styles.inlineQtyLabel}>
                   {english ? 'Qty' : 'الكمية'}:
                   <input

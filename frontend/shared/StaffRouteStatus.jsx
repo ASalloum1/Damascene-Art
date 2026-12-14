@@ -49,7 +49,7 @@ export default function StaffRouteStatus({ status = 'not-found', language = 'ar'
         <div className="staff-route-status__icon" aria-hidden="true">
           <Icon size={28} strokeWidth={1.8} />
         </div>
-        <span className="staff-route-status__code" dir="ltr">{code}</span>
+        <span className="staff-route-status__code"><bdi dir="ltr">{code}</bdi></span>
         <Heading id="staff-route-status-heading" className="staff-route-status__title">{heading}</Heading>
         <p className="staff-route-status__description">{description}</p>
         {onGoHome ? (

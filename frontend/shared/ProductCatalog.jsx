@@ -32,7 +32,7 @@ function SiteChips({ product, english }) {
     <div className={catalog.siteList}>
       {product.locations.map((site) => (
         <span key={site.key}>
-          <span dir="auto">{english ? site.nameEn : site.name}</span>
+          <span><bdi>{english ? site.nameEn : site.name}</bdi></span>
           <b>{site.quantity}</b>
         </span>
       ))}
@@ -166,17 +166,16 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
       label: english ? 'Product' : 'اسم المنتج',
       render: (_, card) => (
         <button type="button" className={catalog.productName} onClick={() => openDetails(card)}>
-          <strong dir="auto">{card.name}</strong>
-          <small dir="ltr">{productCode(card.id)}</small>
+          <strong><bdi>{card.name}</bdi></strong>
+          <small><bdi dir="ltr">{productCode(card.id)}</bdi></small>
         </button>
       ),
     },
     ...(canPublish ? [{
       key: 'store',
-      dir: location ? 'auto' : undefined,
       label: english ? 'Store' : 'المتجر',
       render: (_, product) => (location
-        ? (english ? sites.find((site) => String(site.key) === location)?.nameEn : sites.find((site) => String(site.key) === location)?.name)
+        ? <bdi>{english ? sites.find((site) => String(site.key) === location)?.nameEn : sites.find((site) => String(site.key) === location)?.name}</bdi>
         : <SiteChips product={product} english={english} />),
     }] : []),
     { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
@@ -213,7 +212,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
         filters={[
           { type: 'search', label: english ? 'Search' : 'البحث', placeholder: english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...', value: search, onChange: filterChange(setSearch) },
           ...(canPublish
-            ? [{ type: 'select', label: english ? 'Store' : 'المتجر', value: location, onChange: filterChange(setLocation), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name, dir: 'auto' })) }]
+            ? [{ type: 'select', label: english ? 'Store' : 'المتجر', value: location, onChange: filterChange(setLocation), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name })) }]
             : []),
           { type: 'select', label: english ? 'Category' : 'التصنيف', value: category, onChange: filterChange(setCategory), options: categories.map((name) => ({ value: name, label: name })) },
           {
@@ -262,7 +261,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
                   )}
                 </button>
                 <div className={catalog.cardContent}>
-                  <h3 dir="auto" className={catalog.cardName}>{card.name}</h3>
+                  <h3 className={catalog.cardName}><bdi>{card.name}</bdi></h3>
                   <div className={catalog.cardMeta}>
                     <Badge text={card.categoryName ? <bdi>{card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
                     <strong>{money(card.price, english)}</strong>

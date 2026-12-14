@@ -36,6 +36,10 @@ select {
 
 select option,
 select optgroup {
+  /* Keep native option labels as plain text, isolated from the picker controls. */
+  direction: inherit;
+  unicode-bidi: isolate;
+  text-align: start;
   background-color: var(--select-surface);
   color: var(--select-text);
 }
@@ -98,9 +102,6 @@ select optgroup {
 
   select option {
     display: flex;
-    /* A location name can have dir="auto". Keep the check on the menu's
-       trailing side even when the name uses the other writing direction. */
-    direction: inherit;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
@@ -112,7 +113,6 @@ select optgroup {
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
     line-height: 1.4;
-    text-align: start;
     white-space: normal;
     overflow-wrap: anywhere;
     cursor: pointer;

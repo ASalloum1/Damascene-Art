@@ -46,8 +46,8 @@ export function OrderSummary({
             {items.map((item, idx) => (
               <li key={idx} className={styles.itemRow}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
-                  <span dir="auto" className={styles.itemName}>
-                    {item.name}
+                  <span className={styles.itemName}>
+                    <bdi>{item.name}</bdi>
                   </span>
                   <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-stone)' }}>
                     {item.unitPrice} $ ×{item.qty} = {item.subtotal} $

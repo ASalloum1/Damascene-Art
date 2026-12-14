@@ -98,7 +98,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
       const lang = englishRef.current ? 'en' : 'ar';
       const rejected = saveError?.status === 422 && rejectedUploadName(saveError.body?.errors, files);
       const message = rejected
-        ? inlineValue((fileName) => galleryErrorMessage({ code: 'server-rejected', fileName }, lang), rejected)
+        ? inlineValue((fileName) => galleryErrorMessage({ code: 'server-rejected', fileName }, lang), <bdi>{rejected}</bdi>)
         : gallerySaveErrorMessage(saveError, files, lang);
       if (notifyRef.current) notifyRef.current({ message, type: 'error' });
       else setError(message);

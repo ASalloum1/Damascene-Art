@@ -15,7 +15,7 @@ const SIZE_MAP = {
  *
  * @param {boolean} isOpen
  * @param {function} onClose
- * @param {string} title — Arabic title
+ * @param {React.ReactNode} title — Dialog heading
  * @param {string} [lang] — language of the dialog content; inherits the document language when omitted
  * @param {'ltr'|'rtl'} [dir] — direction of the dialog content; inherits the document direction when omitted
  * @param {'sm'|'md'|'lg'|'xl'} [size='md']
@@ -27,7 +27,6 @@ export default function Modal({
   isOpen,
   onClose,
   title,
-  titleDir,
   closeLabel = 'إغلاق',
   theme,
   lang,
@@ -121,7 +120,7 @@ export default function Modal({
       >
         {/* Header */}
         <div className={styles.header}>
-          <h2 id={titleId} className={styles.title} dir={titleDir}>
+          <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
           <button

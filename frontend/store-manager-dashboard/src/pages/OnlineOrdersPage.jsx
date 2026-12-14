@@ -155,8 +155,8 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                 onClick={() => { setSelectedId(order.id); setCancelPrompt(false); setActionError(''); }}
                 aria-current={selectedOrder.id === order.id ? 'true' : undefined}
               >
-                <strong dir="ltr">{order.order_number}</strong>
-                <span dir="auto">{order.customer.name}</span>
+                <strong><bdi dir="ltr">{order.order_number}</bdi></strong>
+                <span><bdi>{order.customer.name}</bdi></span>
                 <small>{order.status_label} · {formatDate(order.placed_at)}</small>
               </button>
             ))}
@@ -177,10 +177,10 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
             <section className={styles.customer} aria-labelledby="customer-title">
               <h3 id="customer-title">بيانات العميل والتوصيل</h3>
               <div className={styles.customerGrid}>
-                <p><span>العميل</span><strong dir="auto">{selectedOrder.customer.name}</strong></p>
-                <p><span>البريد الإلكتروني</span><strong dir="ltr">{selectedOrder.customer.email}</strong></p>
-                <p><span>الهاتف</span><strong dir="ltr">{selectedOrder.shipping?.recipient_phone ?? selectedOrder.customer.phone}</strong></p>
-                <p className={styles.address}><span><MapPin size={15} aria-hidden="true" />عنوان التسليم</span><strong dir="auto">{selectedOrder.shipping?.street}، <bdi>{selectedOrder.shipping?.city}</bdi>، <bdi>{selectedOrder.shipping?.country}</bdi></strong></p>
+                <p><span>العميل</span><strong><bdi>{selectedOrder.customer.name}</bdi></strong></p>
+                <p><span>البريد الإلكتروني</span><strong><bdi dir="ltr">{selectedOrder.customer.email}</bdi></strong></p>
+                <p><span>الهاتف</span><strong><bdi dir="ltr">{selectedOrder.shipping?.recipient_phone ?? selectedOrder.customer.phone}</bdi></strong></p>
+                <p className={styles.address}><span><MapPin size={15} aria-hidden="true" />عنوان التسليم</span><strong><bdi>{selectedOrder.shipping?.street}</bdi>، <bdi>{selectedOrder.shipping?.city}</bdi>، <bdi>{selectedOrder.shipping?.country}</bdi></strong></p>
               </div>
             </section>
 
@@ -203,7 +203,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                 <div className={styles.item} key={item.id}>
                   <div className={styles.itemHeading}>
                     <div>
-                      <h4 dir="auto">{item.product_name}</h4>
+                      <h4><bdi>{item.product_name}</bdi></h4>
                       <p>{toLatinNum(item.quantity)} قطعة · {formatCurrency(item.line_total)}</p>
                     </div>
                   </div>
@@ -211,7 +211,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                     <section id={`dashboard-allocation-${allocation.id}`} tabIndex={-1} className={styles.allocation} key={allocation.id} aria-label={`${item.product_name} من ${allocation.source.name}`}>
                       <div className={styles.allocationHeader}>
                         <div>
-                          <strong dir="auto">{allocation.source.name}</strong>
+                          <strong><bdi>{allocation.source.name}</bdi></strong>
                           <span>{toLatinNum(allocation.quantity)} قطعة إلى <bdi>{allocation.destination.name}</bdi></span>
                         </div>
                         <span className={styles.status} data-tone={statusTone(allocation.status)}>{allocation.status_label}</span>
@@ -234,7 +234,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                       {allocation.messages?.length ? (
                         <div className={styles.messages} aria-label="سجل الرسائل">
                           {allocation.messages.map((message) => (
-                            <p key={message.id}><strong dir="auto">{message.sender}</strong><span dir="auto">{message.body}</span></p>
+                            <p key={message.id}><strong><bdi>{message.sender}</bdi></strong><span dir="auto">{message.body}</span></p>
                           ))}
                         </div>
                       ) : null}
@@ -256,7 +256,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                             >
                               <option value="">اختر مصدراً</option>
                               {allocation.alternatives.map((source) => (
-                                <option dir="auto" key={source.store_id} value={source.store_id}>
+                                <option key={source.store_id} value={source.store_id}>
                                   {source.name} · المتاح {toLatinNum(source.available_quantity)}
                                 </option>
                               ))}

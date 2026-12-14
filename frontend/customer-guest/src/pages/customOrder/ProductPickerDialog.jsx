@@ -122,7 +122,7 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
                 >
                   <img className={styles.thumb} src={product.image} alt="" width="56" height="56" loading="lazy" />
                   <span className={styles.rowText}>
-                    <span className={styles.rowName} dir="auto">{t.productName(product)}</span>
+                    <span className={styles.rowName}><bdi>{t.productName(product)}</bdi></span>
                     {meta ? <span className={styles.rowMeta}>{meta}</span> : null}
                   </span>
                   <span className={styles.rowEnd}>

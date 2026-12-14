@@ -200,19 +200,19 @@ export function AddressesPage() {
                 <div className={styles.itemBody}>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>البلد:</span>
-                    <span dir="auto" className={styles.itemValue}>{address.country}</span>
+                    <span className={styles.itemValue}><bdi>{address.country}</bdi></span>
                   </div>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>المدينة:</span>
-                    <span dir="auto" className={styles.itemValue}>{address.city}</span>
+                    <span className={styles.itemValue}><bdi>{address.city}</bdi></span>
                   </div>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>الشارع:</span>
-                    <span dir="auto" className={styles.itemValue}>{address.street}</span>
+                    <span className={styles.itemValue}><bdi>{address.street}</bdi></span>
                   </div>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>الرمز البريدي:</span>
-                    <span dir="ltr" className={styles.itemValue}>{address.zip_code}</span>
+                    <span className={styles.itemValue}><bdi dir="ltr">{address.zip_code}</bdi></span>
                   </div>
                 </div>
                 <button

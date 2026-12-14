@@ -11,8 +11,8 @@ export default function ProfileHeader({ profile, role, copy, initials, joined })
       <div className={styles.stripIdentity}>
         <div className={styles.stripAvatar} aria-hidden="true">{initials}</div>
         <div className={styles.stripNames}>
-          <h2 dir="auto" id="profile-name" className={styles.stripName}>{profileDisplayName(profile)}</h2>
-          <p className={styles.stripEmail} dir="ltr">{profile?.email}</p>
+          <h2 id="profile-name" className={styles.stripName}><bdi>{profileDisplayName(profile)}</bdi></h2>
+          <p className={styles.stripEmail}><bdi dir="ltr">{profile?.email}</bdi></p>
         </div>
       </div>
       <dl className={styles.stripFacts}>
@@ -23,7 +23,7 @@ export default function ProfileHeader({ profile, role, copy, initials, joined })
         {profile?.store?.name ? (
           <div className={styles.stripFact}>
             <dt><StoreIcon size={15} aria-hidden="true" />{copy.store}</dt>
-            <dd dir="auto">{profile.store.name}</dd>
+            <dd><bdi>{profile.store.name}</bdi></dd>
           </div>
         ) : null}
         {joined ? (

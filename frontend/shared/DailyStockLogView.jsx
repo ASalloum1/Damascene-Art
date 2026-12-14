@@ -130,7 +130,7 @@ export default function DailyStockLogView({
               >
                 <option value="">{english ? 'All locations' : 'الكل'}</option>
                 {stores.map((store) => (
-                  <option dir="auto" key={store.id} value={String(store.id)}>
+                  <option key={store.id} value={String(store.id)}>
                     {store.name}
                   </option>
                 ))}
@@ -200,13 +200,13 @@ export default function DailyStockLogView({
                 const delta = Number(row.quantity_delta || 0);
                 return (
                   <tr key={row.id}>
-                    <td dir="ltr">{formatTimeWestern(row.occurred_at, english)}</td>
-                    <td dir="auto">{row.product_name || '-'}</td>
+                    <td><bdi dir="ltr">{formatTimeWestern(row.occurred_at, english)}</bdi></td>
+                    <td><bdi>{row.product_name || '-'}</bdi></td>
                     <td>{label}</td>
-                    <td dir="ltr" className="daily-log-page__qtyIn">{Math.max(0, delta)}</td>
-                    <td dir="ltr" className="daily-log-page__qtyOut">{Math.max(0, -delta)}</td>
-                    {showStoreFilter ? <td dir="auto">{row.store_name || '-'}</td> : null}
-                    <td dir="ltr">{row.reference || '-'}</td>
+                    <td className="daily-log-page__qtyIn"><bdi dir="ltr">{Math.max(0, delta)}</bdi></td>
+                    <td className="daily-log-page__qtyOut"><bdi dir="ltr">{Math.max(0, -delta)}</bdi></td>
+                    {showStoreFilter ? <td><bdi>{row.store_name || '-'}</bdi></td> : null}
+                    <td><bdi dir="ltr">{row.reference || '-'}</bdi></td>
                   </tr>
                 );
               })}

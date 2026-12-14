@@ -84,10 +84,10 @@ function BalanceTable({ balances, locations, site, allLocations, english }) {
             <tbody>
               {rows.map((balance) => (
                 <tr key={`${balance.store_id}:${balance.product_id}`}>
-                  {allLocations ? <td dir="auto">{locationName(balance)}</td> : null}
+                  {allLocations ? <td><bdi>{locationName(balance)}</bdi></td> : null}
                   <th scope="row">
-                    <span dir="auto">{balance.product_name}</span>
-                    <small dir="ltr">{productCode(balance.product_id)}</small>
+                    <span><bdi>{balance.product_name}</bdi></span>
+                    <small><bdi dir="ltr">{productCode(balance.product_id)}</bdi></small>
                   </th>
                   <td>{qty(balance.quantity)}</td>
                   <td>{qty(balance.reserved_quantity)}</td>

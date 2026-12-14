@@ -2,6 +2,7 @@
 // field over the catalog's product photos. Picking a product puts its photo in the photo box.
 // The read aborts on close and shows an error with retry instead of placeholders;
 // GET /api/customers/products returns the whole catalog, so filtering it here misses no product.
+import TruncatedValue from '../../../../../shared/TruncatedValue.jsx';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { ImageIcon, RotateCcw, Search } from 'lucide-react';
 import Modal from '../../../components/Modal.jsx';
@@ -102,7 +103,7 @@ export function CatalogDialog({ open, onClose, onPick, selectedId, theme, t }) {
                 <span className={styles.photo}>
                   {p.image ? <img src={p.image} alt="" loading="lazy" decoding="async" /> : <ImageIcon size={28} aria-hidden="true" />}
                 </span>
-                <span dir="auto" className={styles.name}>{p.name}</span>
+                <span className={styles.name}><TruncatedValue>{p.name}</TruncatedValue></span>
               </button>
             ))}
           </div>

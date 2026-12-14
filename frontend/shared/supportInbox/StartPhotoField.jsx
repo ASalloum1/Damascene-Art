@@ -3,6 +3,7 @@
 // a drop zone that also opens the picker while empty, a row with change and remove
 // once filled. Text or a photo starts the conversation (owner decision, 2026-12-10).
 
+import TruncatedValue from '../TruncatedValue.jsx';
 import { useState } from 'react';
 import { ImageUp, LoaderCircle } from 'lucide-react';
 import { START_PHOTO_ACCEPT, formatPhotoSize, photoErrorText } from './useStartPhoto.js';
@@ -70,7 +71,7 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
           <div className={styles.fileRow} data-dragging={dragging ? 'true' : 'false'}>
             <img src={photo.previewUrl} alt="" className={styles.fileRowThumb} />
             <span className={styles.fileText}>
-              <span className={styles.fileName} title={photo.file.name} dir="auto">{photo.file.name}</span>
+              <span className={styles.fileName} title={photo.file.name}><TruncatedValue>{photo.file.name}</TruncatedValue></span>
               <span className={styles.fileSize}>
                 {english
                   ? `${formatPhotoSize(photo.file.size, english)} of 5 MB`

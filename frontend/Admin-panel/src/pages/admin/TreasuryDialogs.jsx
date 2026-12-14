@@ -197,7 +197,7 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
           <span>{copy.store}</span>
           <select aria-label={copy.store} value={selectedSite?.store.id ?? ''} disabled={saveState.loading} onChange={(event) => selectSite(event.target.value)}>
             <option value="">{copy.chooseStore}</option>
-            {sites.map((site) => <option dir="auto" key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({money(site.balance, currency)})</option>)}
+            {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({money(site.balance, currency)})</option>)}
           </select>
         </label>
         {selectedSite ? <>
@@ -392,7 +392,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
             <span>{copy.store}</span>
             <select aria-label={copy.store} value={operation.site?.store.id ?? ''} onChange={(event) => selectFundingSite(event.target.value)}>
               <option value="">{copy.chooseStore}</option>
-              {sites.map((site) => <option dir="auto" key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({money(site.balance, currency)})</option>)}
+              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({money(site.balance, currency)})</option>)}
             </select>
           </label>
           {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></span><strong>{money(operation.siteBalance, currency)}</strong></p> : null}

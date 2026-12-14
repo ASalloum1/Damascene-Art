@@ -128,16 +128,16 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
       {target ? <form id="treasury-reversal-form" className={styles.operationForm} onSubmit={submit}>
         <p className={`${styles.notice} ${styles.noticeWarn}`}>{copy.reverseIntro}</p>
         <dl className={styles.kvList}>
-          <div><dt>{copy.originalReference}</dt><dd><bdi>{target.reference}</bdi> · {formatDateTime(target.postedAt, english)}</dd></div>
+          <div><dt>{copy.originalReference}</dt><dd><bdi dir="ltr">{target.reference}</bdi> · {formatDateTime(target.postedAt, english)}</dd></div>
           <div><dt>{copy.movementType}</dt><dd><TypePill type={target.type} english={english} /></dd></div>
-          {storeName ? <div><dt>{copy.affectedStore}</dt><dd dir="auto">{storeName}</dd></div> : null}
+          {storeName ? <div><dt>{copy.affectedStore}</dt><dd><bdi>{storeName}</bdi></dd></div> : null}
           <div><dt>{copy.originalNote}</dt><dd dir="auto">{target.note}</dd></div>
           {managementAfter !== null ? <div><dt>{copy.managementEffect}</dt><dd className={target.managementDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-management-effect"><bdi dir="ltr">{signedMoneyCents(target.managementDelta, currency)} ({money(managementCents / 100, currency)} → {money(managementAfter / 100, currency)})</bdi></dd></div> : null}
-          {storeAfter !== null ? <div><dt>{inlineValue(copy.storeEffect, storeName)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
+          {storeAfter !== null ? <div><dt>{inlineValue(copy.storeEffect, <bdi>{storeName}</bdi>)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
         </dl>
         {blocked ? <p className={styles.validation} role="alert">{managementInsufficient
           ? copy.managementInsufficient(money(managementCents / 100, currency), money(Math.abs(target.managementDelta) / 100, currency))
-          : inlineValue(copy.storeInsufficient, storeName, money(storeBalanceCents / 100, currency), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
+          : inlineValue(copy.storeInsufficient, <bdi>{storeName}</bdi>, money(storeBalanceCents / 100, currency), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
         <label className={styles.field}>
           <span>{copy.reverseReason}</span>
           <textarea dir="auto" aria-label={copy.reverseReason} rows={3} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />

@@ -1,3 +1,4 @@
+import TruncatedValue from './TruncatedValue.jsx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import {
@@ -852,7 +853,7 @@ export default function InternalMessagesWorkspace({
                         onClick={() => void handleStartConversation(contact.id)}
                       >
                         <div>
-                          <div dir="auto" className="im-conv-name">{contact.full_name}</div>
+                          <div className="im-conv-name"><bdi>{contact.full_name}</bdi></div>
                           <div className="im-conv-role">
                             {roleLabel(contact.role, contact.store_name, english)}
                           </div>
@@ -897,14 +898,14 @@ export default function InternalMessagesWorkspace({
                         onClick={() => setSelectedId(conv.id)}
                       >
                         <div className="im-conv-top">
-                          <span dir="auto" className="im-conv-name">{conv.peer?.full_name || conv.peer?.email || `#${conv.id}`}</span>
+                          <span className="im-conv-name">{conv.peer?.full_name ? <bdi>{conv.peer.full_name}</bdi> : <bdi dir="ltr">{conv.peer?.email || `#${conv.id}`}</bdi>}</span>
                           <span className="im-conv-time">{formatLatinTime(conv.last_message_at, english)}</span>
                         </div>
                         <span className="im-conv-role">
                           {roleLabel(conv.peer?.role, conv.peer?.store_name, english)}
                         </span>
                         <div className="im-conv-preview-row">
-                          <p dir={conv.last_message?.body ? 'auto' : undefined} className="im-conv-preview">{preview}</p>
+                          <p className="im-conv-preview">{conv.last_message?.body ? <TruncatedValue>{preview}</TruncatedValue> : preview}</p>
                           {conv.unread_count > 0 ? (
                             <span className="im-badge">{conv.unread_count}</span>
                           ) : null}
@@ -943,7 +944,11 @@ export default function InternalMessagesWorkspace({
                       <BackIcon size={16} />
                     </button>
                     <div className="im-thread-peer-meta">
-                      <div dir="auto" className="im-conv-name">{activeConversation.peer?.full_name || activeConversation.peer?.email}</div>
+                      <div className="im-conv-name">
+                        {activeConversation.peer?.full_name
+                          ? <bdi>{activeConversation.peer.full_name}</bdi>
+                          : <bdi dir="ltr">{activeConversation.peer?.email}</bdi>}
+                      </div>
                       <div className="im-conv-role">
                         {roleLabel(activeConversation.peer?.role, activeConversation.peer?.store_name, english)}
                       </div>
@@ -1005,7 +1010,7 @@ export default function InternalMessagesWorkspace({
                   {imagePreviewUrl ? (
                     <div className="im-attachment-preview">
                       <img src={imagePreviewUrl} alt={imageFile?.name || 'Preview'} className="im-attachment-thumb" />
-                      <span dir="auto">{imageFile?.name}</span>
+                      <span><bdi>{imageFile?.name}</bdi></span>
                       <button
                         type="button"
                         className="im-secondary-btn"

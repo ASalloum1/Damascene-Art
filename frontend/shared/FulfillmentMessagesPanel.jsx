@@ -1,3 +1,4 @@
+import TruncatedValue from './TruncatedValue.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMessagingApi.mjs';
 
@@ -211,8 +212,8 @@ export default function FulfillmentMessagesPanel({
                         </span>
                       </div>
                       <div className="im-conv-preview-row">
-                        <p dir={lastMsg?.body ? 'auto' : undefined} className="im-conv-preview">
-                          {lastMsg?.body || (english ? 'No task messages yet' : 'لا توجد رسائل على المهمة بعد')}
+                        <p className="im-conv-preview">
+                          {lastMsg?.body ? <TruncatedValue>{lastMsg.body}</TruncatedValue> : (english ? 'No task messages yet' : 'لا توجد رسائل على المهمة بعد')}
                         </p>
                       </div>
                     </button>
@@ -252,7 +253,7 @@ export default function FulfillmentMessagesPanel({
                     <div className="im-conv-name">
                       <bdi dir="ltr">{activeThread.order_number}</bdi> · <bdi>{activeThread.product_name}</bdi> (×{activeThread.quantity})
                     </div>
-                    <div dir="auto" className="im-conv-role">{activeThread.source_store_name}</div>
+                    <div className="im-conv-role"><bdi>{activeThread.source_store_name}</bdi></div>
                   </div>
                 </div>
                 <div className="im-thread-actions">

@@ -29,7 +29,7 @@ export default function ProductDetailsDialog(props) {
   const category = product.category?.name ?? product.category;
 
   return (
-    <Modal isOpen onClose={onClose} title={product.name} titleDir="auto" size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
+    <Modal isOpen onClose={onClose} title={<bdi>{product.name}</bdi>} size={size} variant="approved-restock" dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'}>
       <div className={styles.detail} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
         <div className={styles.detailPhoto}>
           <ProductGalleryViewer
@@ -41,7 +41,7 @@ export default function ProductDetailsDialog(props) {
             english={english}
             placeholder={<Photo src="" alt={product.name} />}
           />
-          <span dir="ltr">{productCode(product.id)}</span>
+          <span><bdi dir="ltr">{productCode(product.id)}</bdi></span>
         </div>
         <div className={styles.detailInfo}>
           <Badge text={category ? <bdi>{category}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
@@ -58,7 +58,7 @@ export default function ProductDetailsDialog(props) {
               <dl>
                 {rows.map((row) => (
                   <div key={row.id}>
-                    <dt dir="auto">{row.name}</dt>
+                    <dt><bdi>{row.name}</bdi></dt>
                     <dd>{qtyText(row.quantity, english)}</dd>
                   </div>
                 ))}

@@ -224,7 +224,7 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
           <table className={styles.table}>
             <thead><tr><th scope="col">{copy.store}</th><th scope="col">{copy.cashKind}</th><th scope="col">{copy.balance}</th><th scope="col">{correctionCopy.countColumn}</th><th scope="col">{copy.action}</th></tr></thead>
             <tbody>{sites.map((site) => <tr key={site.store.id} data-testid={`treasury-site-${site.store.id}`}>
-              <th dir="auto" scope="row">{storeDisplayName(site.store, english)}</th>
+              <th scope="row"><bdi>{storeDisplayName(site.store, english)}</bdi></th>
               <td>{site.store.cash_type === 'cod' ? copy.onlineCash : copy.branchCash}</td>
               <td className={styles.number}>{money(site.balance, currency)}</td>
               <td><CountStatusPill site={site} copy={correctionCopy} currency={currency} /></td>
@@ -245,13 +245,13 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
           <table className={styles.table}>
             <thead><tr><th scope="col">{copy.reference}</th><th scope="col">{copy.movement}</th><th scope="col">{copy.store}</th><th scope="col">{copy.amount}</th><th scope="col">{copy.destinationBalance}</th><th scope="col">{copy.recordedBy}</th><th scope="col">{copy.noteColumn}</th><th scope="col">{copy.date}</th><th scope="col">{copy.action}</th></tr></thead>
             <tbody>{ledgerMovements.map((movement) => <tr key={`${movement.type}-${movement.id}`} data-testid={`ledger-row-${movement.reference}`}>
-              <th scope="row"><bdi>{movement.reference}</bdi></th>
+              <th scope="row"><bdi dir="ltr">{movement.reference}</bdi></th>
               <td>{ledgerLabel(movement)}
                 {movement.reversed_by ? <> <span className={`${styles.pill} ${styles.pillNeutral}`}>{correctionCopy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span></> : null}</td>
-              <td dir="auto">{storeDisplayName(movement.store ?? movement.source_store, english) || '—'}</td>
+              <td><bdi>{storeDisplayName(movement.store ?? movement.source_store, english) || '—'}</bdi></td>
               <td className={styles.number}>{money(movement.signed_amount ?? movement.amount, currency)}</td>
               <td className={styles.number}>{money(movement.balance_after ?? movement.management_balance_after, currency)}</td>
-              <td dir="auto">{movement.recorded_by || movement.withdrawn_by || '—'}</td>
+              <td><bdi>{movement.recorded_by || movement.withdrawn_by || '—'}</bdi></td>
               <td dir={movement.reverses_reference || movement.type === 'movement_reversal' ? undefined : 'auto'}>{movementNote(movement, english)}</td>
               <td><time dateTime={movement.posted_at}>{formatDateTime(movement.posted_at, english)}</time></td>
               <td>{movement.type !== 'movement_reversal' && !movement.reversed_by && movement.movement_id

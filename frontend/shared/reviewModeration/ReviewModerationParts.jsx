@@ -88,7 +88,7 @@ export function SourceLabel({ review, english }) {
   const copy = moderationCopy(english);
   return review.source === 'customer'
     ? <span className={styles.source}><Store size={12} aria-hidden="true" />{copy.storeExperience}</span>
-    : <span dir={review.source === 'product' && review.product ? 'auto' : undefined} className={styles.source}>{reviewSubject(review, english)}</span>;
+    : <span className={styles.source}>{review.source === 'product' && review.product ? <bdi>{review.product}</bdi> : reviewSubject(review, english)}</span>;
 }
 
 /** Customer text, never edited. Long text folds behind «اقرأ الكل». */
@@ -119,7 +119,7 @@ export function DecisionLine({ review, english }) {
   return (
     <p className={styles.decision} data-action={m.action}>
       {m.action === 'hidden' ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
-      {m.action === 'hidden' ? inlineValue(copy.hiddenBy, m.by, when) : inlineValue(copy.publishedBy, m.by, when)}
+      {m.action === 'hidden' ? inlineValue(copy.hiddenBy, <bdi>{m.by}</bdi>, when) : inlineValue(copy.publishedBy, <bdi>{m.by}</bdi>, when)}
     </p>
   );
 }
@@ -133,7 +133,7 @@ export function PublicReplyView({ reply, english, clamp }) {
       <p className={styles.replyHead}>
         <MessageSquareReply size={14} aria-hidden="true" />
         <span>{copy.publicReplyTitle}</span>
-        <span className={styles.replyMeta}>{inlineValue(copy.publicReplyBy, reply.by, timeAgo(reply.at, english))}</span>
+        <span className={styles.replyMeta}>{inlineValue(copy.publicReplyBy, <bdi>{reply.by}</bdi>, timeAgo(reply.at, english))}</span>
       </p>
       <ReviewText text={reply.text} english={english} clamp={clamp ?? 4} />
     </div>

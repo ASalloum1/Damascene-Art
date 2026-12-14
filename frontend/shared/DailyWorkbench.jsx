@@ -435,8 +435,8 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
               <div key={payment.id} className={styles.kvRow}>
                 <span>
                   {isEn
-                    ? <><bdi>{payment.branch_name}</bdi> · <bdi>{payment.reference}</bdi> ({payment.time})</>
-                    : <><bdi>{payment.branch_name}</bdi> · دفعة <bdi>{payment.reference}</bdi> ({payment.time})</>}
+                    ? <><bdi>{payment.branch_name}</bdi> · <bdi dir="ltr">{payment.reference}</bdi> ({payment.time})</>
+                    : <><bdi>{payment.branch_name}</bdi> · دفعة <bdi dir="ltr">{payment.reference}</bdi> ({payment.time})</>}
                 </span>
                 <strong className={styles.amountOut}>-{formatMoney(payment.amount, lang)}</strong>
               </div>
@@ -621,7 +621,7 @@ function BranchReceivablesTable({ icons, receivables, lang, isEn, onOpenReceivab
                 <td>
                   <div className={styles.siteNameInner}>
                     <Store size={15} aria-hidden="true" />
-                    <span dir="auto">{b.store_name}</span>
+                    <span><bdi>{b.store_name}</bdi></span>
                   </div>
                 </td>
                 <td className={styles.num}><strong>{formatMoney(b.receivable_amount, lang)}</strong></td>
@@ -706,7 +706,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
                   <td>
                     <div className={styles.siteNameInner}>
                       <Store size={15} aria-hidden="true" />
-                      <span dir="auto">{storeDisplayName(site, isEn)}</span>
+                      <span><bdi>{storeDisplayName(site, isEn)}</bdi></span>
                       {site.kind === 'online' ? (
                         <span className={`${styles.pill} ${styles.pillInfo}`}>{isEn ? 'Online' : 'أونلاين'}</span>
                       ) : null}
@@ -1178,7 +1178,7 @@ function CenteredPopupModal({
           {(receivables || []).map((b) => (
             <div key={b.store_id} className={styles.kvRow}>
               <div>
-                <strong className={styles.blockStrong} dir="auto">{b.store_name}</strong>
+                <strong className={styles.blockStrong}><bdi>{b.store_name}</bdi></strong>
                 <span className={styles.textXs}>
                   {isEn
                     ? `Available ${formatMoney(b.available_amount, lang)} · Transit ${formatMoney(b.in_transit_amount, lang)} · Verify ${formatMoney(b.under_review_amount, lang)}`
@@ -1205,7 +1205,7 @@ function CenteredPopupModal({
                 onChange={(e) => setSettleSiteId(e.target.value)}
               >
                 {(receivables || []).map((b) => (
-                  <option dir="auto" key={b.store_id} value={String(b.store_id)}>
+                  <option key={b.store_id} value={String(b.store_id)}>
                     {b.store_name} ({isEn ? 'Available' : 'متاح'}: {formatMoney(b.available_amount, lang)})
                   </option>
                 ))}
@@ -1253,14 +1253,13 @@ function CenteredPopupModal({
               <div className={styles.filterChips} data-testid="audit-site-switcher">
                 {sites.map((s) => (
                   <button
-                    dir="auto"
                     key={s.store_id}
                     type="button"
                     className={`${styles.chip} ${s.store_id === site.store_id ? styles.chipActive : ''}`}
                     aria-pressed={s.store_id === site.store_id}
                     onClick={() => onSwitchSite(s.store_id)}
                   >
-                    {storeDisplayName(s, isEn)}
+                    <bdi>{storeDisplayName(s, isEn)}</bdi>
                   </button>
                 ))}
               </div>
@@ -1742,8 +1741,8 @@ export default function DailyWorkbench({
                 <span className={`${styles.pill} ${pillClass(tone)}`}>{tCopy.type_label}</span>
                 {task.time ? <span className={styles.taskTime}>{task.time}</span> : null}
               </div>
-              <div dir="auto" className={styles.taskTitle}>{tCopy.title}</div>
-              <div dir="auto" className={styles.taskSub}>{tCopy.subtitle}</div>
+              <div className={styles.taskTitle}><bdi>{tCopy.title}</bdi></div>
+              <div className={styles.taskSub}><bdi>{tCopy.subtitle}</bdi></div>
             </div>
           </div>
           {isOpen ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
@@ -2320,7 +2319,7 @@ export default function DailyWorkbench({
                 ) : (
                   receivables.map((b) => (
                     <div key={b.store_id} className={styles.railRow}>
-                      <span dir="auto">{b.store_name}</span>
+                      <span><bdi>{b.store_name}</bdi></span>
                       <span className={styles.inlineCenter6}>
                         {Number(b.under_review_amount || 0) > 0 ? (
                           <span className={`${styles.pill} ${styles.pillWarning}`}>

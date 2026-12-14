@@ -147,19 +147,19 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
               <div className={styles.taskHeading}>
                 <div>
                   <p>الطلب <bdi dir="ltr">{task.order_number}</bdi></p>
-                  <h2 dir="auto">{task.product_name}</h2>
+                  <h2><bdi>{task.product_name}</bdi></h2>
                 </div>
                 <span className={styles.status} data-status={task.status}>{statusName(task)}</span>
               </div>
               <dl className={styles.facts}>
                 <div><dt>الكمية</dt><dd>{toLatinNum(task.quantity)} قطعة</dd></div>
-                <div><dt>وجهة التسليم</dt><dd dir="auto">{task.destination.name}</dd></div>
+                <div><dt>وجهة التسليم</dt><dd><bdi>{task.destination.name}</bdi></dd></div>
               </dl>
               {task.shortage_note ? <p className={styles.note}><AlertTriangle size={16} /><bdi>{task.shortage_note}</bdi></p> : null}
               {task.order_cancelled && task.status === 'in_transit' ? <p className={styles.transit}>أُلغي الطلب أثناء النقل. أبقِ الحصة في عهدة النقل حتى تسليمها للأونلاين.</p> : null}
               {task.messages?.length ? (
                 <div className={styles.messages} aria-label="رسائل التنسيق">
-                  {task.messages.map((message) => <p key={message.id}><strong dir="auto">{message.sender}</strong><span dir="auto">{message.body}</span></p>)}
+                  {task.messages.map((message) => <p key={message.id}><strong><bdi>{message.sender}</bdi></strong><span dir="auto">{message.body}</span></p>)}
                 </div>
               ) : null}
               {task.status === 'reserved' && !task.order_cancelled ? (

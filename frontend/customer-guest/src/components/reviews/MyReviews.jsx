@@ -152,7 +152,7 @@ function ProductReviewCard({ review, rules, english, actions }) {
       <div className={styles.cardHead}>
         <ProductThumb product={review.product} />
         <div className={styles.cardTitleBlock}>
-          <h3 className={styles.cardTitle} dir="auto">{review.product?.name ?? pick(english, COPY.productGone)}</h3>
+          <h3 className={styles.cardTitle}>{review.product?.name != null ? <bdi>{review.product.name}</bdi> : pick(english, COPY.productGone)}</h3>
           <div className={styles.metaLine}>
             <Stars rating={review.rating} size={15} english={english} />
             <time dateTime={review.submitted_at}>{formatDate(english, review.submitted_at)}</time>
@@ -177,7 +177,7 @@ function StoreReviewCard({ review, rules, english, actions }) {
         <span className={styles.orderMark} aria-hidden="true"><Receipt size={18} strokeWidth={1.6} /></span>
         <div className={styles.cardTitleBlock}>
           <h3 className={styles.cardTitle}>
-            {review.order ? <>{pick(english, COPY.order)} <bdi>{review.order.order_number}</bdi></> : pick(english, COPY.noOrder)}
+            {review.order ? <>{pick(english, COPY.order)} <bdi dir="ltr">{review.order.order_number}</bdi></> : pick(english, COPY.noOrder)}
           </h3>
           <div className={styles.metaLine}>
             <Stars rating={review.rating} size={15} english={english} />

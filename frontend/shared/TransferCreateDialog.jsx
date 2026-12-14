@@ -32,7 +32,7 @@ export default function TransferCreateDialog({
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
   const tx = (ar, en) => (english ? en : ar);
   const senderOptions = sources ?? (source ? [source] : []);
-  const siteOption = (site) => <option dir="auto" key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>;
+  const siteOption = (site) => <option key={site.id} value={site.id}>{storeDisplayName(site, english)}</option>;
   const count = Number(draft.quantity);
   const disabled = !source || !selectedProduct || !destinations.some((site) => String(site.id) === draft.destinationId)
     || !Number.isInteger(count) || count < 1 || count > available;

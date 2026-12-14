@@ -1,3 +1,4 @@
+import TruncatedValue from '../../../shared/TruncatedValue.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AR_LOCALE } from '../utils/locale.js';
 import {
@@ -765,7 +766,7 @@ export function ContactPage({ onNavigate }) {
                   {newImagePreview ? (
                     <div className={styles.previewChip}>
                       <img src={newImagePreview} alt={newImageFile?.name || 'Preview'} className={styles.previewThumb} />
-                      <span dir="auto">{newImageFile?.name}</span>
+                      <span><bdi>{newImageFile?.name}</bdi></span>
                       <button
                         type="button"
                         className={styles.iconBtn}
@@ -850,7 +851,7 @@ export function ContactPage({ onNavigate }) {
                             onClick={() => setSelectedId(conv.id)}
                           >
                             <div className={styles.threadTop}>
-                              <span dir="auto" className={styles.threadSubject}>{conv.subject}</span>
+                              <span className={styles.threadSubject}><bdi>{conv.subject}</bdi></span>
                               <span className={styles.threadTime}>{formatLatinTime(conv.last_message_at, english)}</span>
                             </div>
                             <div className={styles.pillRow}>
@@ -862,7 +863,7 @@ export function ContactPage({ onNavigate }) {
                               {linkText ? <span className={styles.pill} data-tone="link">{linkText}</span> : null}
                             </div>
                             <div className={styles.threadBottom}>
-                              <p dir={conv.last_message?.body ? 'auto' : undefined} className={styles.threadPreview}>{preview}</p>
+                              <p className={styles.threadPreview}>{conv.last_message?.body ? <TruncatedValue>{preview}</TruncatedValue> : preview}</p>
                               {conv.unread_count > 0 ? <span className={styles.unreadBadge}>{conv.unread_count}</span> : null}
                             </div>
                           </button>
@@ -897,7 +898,7 @@ export function ContactPage({ onNavigate }) {
                           <BackIcon size={16} />
                         </button>
                         <div>
-                          <div dir="auto" className={styles.threadSubject}>{activeConversation.subject}</div>
+                          <div className={styles.threadSubject}><bdi>{activeConversation.subject}</bdi></div>
                           <div className={styles.pillRow}>
                             <span className={styles.pill} data-tone={activeConversation.status === 'closed' ? 'closed' : 'open'}>
                               {activeConversation.status === 'closed'
@@ -977,7 +978,7 @@ export function ContactPage({ onNavigate }) {
                       {replyImagePreview ? (
                         <div className={styles.previewChip}>
                           <img src={replyImagePreview} alt={replyImage?.name || 'Preview'} className={styles.previewThumb} />
-                          <span dir="auto">{replyImage?.name}</span>
+                          <span><bdi>{replyImage?.name}</bdi></span>
                           <button
                             type="button"
                             className={styles.iconBtn}

@@ -51,7 +51,7 @@ function SettlementHistory({ settlements }) {
         <article id={`dashboard-settlement-${settlement.id}`} tabIndex={-1} className={styles.settlement} key={settlement.id} data-status={settlement.status}>
           <header className={styles.settlementHeader}>
             <div>
-              <h3 dir="ltr">{settlement.reference}</h3>
+              <h3><bdi dir="ltr">{settlement.reference}</bdi></h3>
               <p><bdi>{settlement.branch?.name}</bdi> · {formatDate(settlement.sent_at)}</p>
             </div>
             <span className={styles.status} data-status={settlement.status}>{STATUS_LABELS[settlement.status] || settlement.status}</span>
@@ -221,7 +221,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
               <div className={styles.branchList}>
                 {branches.map((branch) => (
                   <article className={styles.branch} key={branch.id}>
-                    <header><h3 dir="auto">{branch.name}</h3><span>متاح للإرسال <strong>{formatCurrency(branch.available_amount)}</strong></span></header>
+                    <header><h3><bdi>{branch.name}</bdi></h3><span>متاح للإرسال <strong>{formatCurrency(branch.available_amount)}</strong></span></header>
                     <dl className={styles.branchFacts}>
                       <div><dt>مستحق الفرع</dt><dd>{formatCurrency(branch.receivable_amount)}</dd></div>
                       <div><dt>بالطريق</dt><dd>{formatCurrency(branch.in_transit_amount)}</dd></div>
@@ -266,7 +266,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
       ) : (
         <>
           <section className={styles.section} aria-labelledby="branch-balance-heading">
-            <div className={styles.sectionHeader}><div><h2 id="branch-balance-heading">مستحق الفرع</h2><p dir="auto">{data?.branch?.name}</p></div></div>
+            <div className={styles.sectionHeader}><div><h2 id="branch-balance-heading">مستحق الفرع</h2><p><bdi>{data?.branch?.name}</bdi></p></div></div>
             <SummaryFacts summary={data?.summary} />
           </section>
           <section className={styles.section} aria-labelledby="incoming-settlements-heading">
@@ -275,7 +275,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
               <div className={styles.branchList}>
                 {settlements.map((settlement) => (
                   <article id={`dashboard-settlement-${settlement.id}`} tabIndex={-1} className={styles.branch} key={settlement.id} data-status={settlement.status}>
-                    <header><h3 dir="ltr">{settlement.reference}</h3><span className={styles.status} data-status={settlement.status}>{STATUS_LABELS[settlement.status] || settlement.status}</span></header>
+                    <header><h3><bdi dir="ltr">{settlement.reference}</bdi></h3><span className={styles.status} data-status={settlement.status}>{STATUS_LABELS[settlement.status] || settlement.status}</span></header>
                     <dl className={styles.branchFacts}>
                       <div><dt>أُرسل</dt><dd>{formatCurrency(settlement.sent_amount)}</dd></div>
                       <div><dt>وصل سابقاً</dt><dd>{formatCurrency(settlement.received_amount)}</dd></div>

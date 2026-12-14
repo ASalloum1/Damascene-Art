@@ -189,8 +189,8 @@ export default function AdminProfilePage() {
           <span className={styles.avatarInitials}>{initials}</span>
         </div>
         <div className={styles.profileInfo}>
-          <h2 dir="auto" className={styles.profileName}>{profileDisplayName(profile)}</h2>
-          <p className={styles.profileEmail} dir="ltr">{profile?.email}</p>
+          <h2 className={styles.profileName}><bdi>{profileDisplayName(profile)}</bdi></h2>
+          <p className={styles.profileEmail}><bdi dir="ltr">{profile?.email}</bdi></p>
           <div className={styles.profileMeta}>
             <Badge text={copy.roles.admin} variant="gold" />
             {since ? <span className={styles.profileSince}>{since}</span> : null}

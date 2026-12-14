@@ -1,3 +1,4 @@
+import { isolatedList } from '../../../shared/inlineValue.jsx';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '../components/Button.jsx';
 import styles from './ConfirmationPage.module.css';
@@ -29,8 +30,8 @@ export function ConfirmationPage({ onNavigate, params }) {
   const items = order.product_carts ?? [];
   const shipping = order.shipping;
   const address = shipping
-    ? [shipping.street, shipping.city, shipping.country].filter(Boolean).join('، ')
-    : '';
+    ? [shipping.street, shipping.city, shipping.country].filter(Boolean)
+    : [];
 
   return (
     <div className={styles.page}>
@@ -39,7 +40,7 @@ export function ConfirmationPage({ onNavigate, params }) {
       <h1 className={styles.title}>شكراً لك! تم تأكيد طلبك</h1>
 
       <p className={styles.orderNum}>
-        رقم الطلب: <span dir="ltr">{order.order_number}</span>
+        رقم الطلب: <span><bdi dir="ltr">{order.order_number}</bdi></span>
       </p>
 
       <section className={styles.detailsCard} aria-labelledby="confirmation-details-heading">
@@ -75,10 +76,10 @@ export function ConfirmationPage({ onNavigate, params }) {
             <dt className={styles.detailLabel}>طريقة الدفع</dt>
             <dd className={styles.detailValue}>{order.payment_method_label}</dd>
           </div>
-          {address ? (
+          {address.length ? (
             <div className={styles.detailRow}>
               <dt className={styles.detailLabel}>عنوان التوصيل</dt>
-              <dd dir="auto" className={styles.detailValue}>{address}</dd>
+              <dd className={styles.detailValue}>{isolatedList(address, '، ')}</dd>
             </div>
           ) : null}
         </dl>

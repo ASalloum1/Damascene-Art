@@ -231,7 +231,7 @@ export default function ExpensesVendorsPage() {
         <Metric label="مصروفات الفرع" value={data?.totals?.expenses_paid} note="المبالغ المدفوعة من الصندوق" />
         <div className={styles.metricCard}>
           <span>نطاق العرض</span>
-          <strong dir={data?.stores?.[0]?.name ? 'auto' : undefined}>{data?.stores?.[0]?.name || 'فرعي'}</strong>
+          <strong>{data?.stores?.[0]?.name ? <bdi>{data.stores[0].name}</bdi> : 'فرعي'}</strong>
           <small>بيانات المتجر المرتبط بحسابك</small>
         </div>
       </section>
@@ -292,7 +292,7 @@ export default function ExpensesVendorsPage() {
                       onClick={() => setSelectedInvoiceId(invoice.id)}
                     >
                       <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
-                      <b dir="auto">{invoice.vendor.name}</b>
+                      <b><bdi>{invoice.vendor.name}</bdi></b>
                       <small><bdi dir="ltr">{invoice.invoice_number}</bdi> · {formatDate(invoice.received_at)}</small>
                       <strong>{formatCurrency(invoice.remaining_amount)}</strong>
                     </button>
@@ -311,7 +311,7 @@ export default function ExpensesVendorsPage() {
                 <thead><tr><th>تفاصيل المشتريات</th><th>التصنيف</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th></tr></thead>
                 <tbody>{filteredExpenses.map((expense) => (
                   <tr key={expense.id}>
-                    <td><b dir="auto">{expense.description}</b><small dir="ltr">{expense.expense_number}</small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>تصحيح: <bdi>{correction.reason}</bdi></small>)}</td>
+                    <td><b><bdi>{expense.description}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi></small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>تصحيح: <bdi>{correction.reason}</bdi></small>)}</td>
                     <td>{CATEGORY_LABELS[expense.category] || expense.category}</td>
                     <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
                     <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
@@ -342,7 +342,7 @@ export default function ExpensesVendorsPage() {
                     return (
                       <tr key={movement.id}>
                         <td><span className={`${styles.movementType} ${isExpense ? styles.expenseType : ''}`}>{isExpense ? 'مصروف' : 'دفعة تاجر'}</span></td>
-                        <td dir={expense?.description ? 'auto' : undefined}>{expense?.description || <><bdi dir="ltr">{payment?.invoice?.invoice_number || '—'}</bdi> · <bdi>{payment?.invoice?.vendor?.name || 'تاجر'}</bdi></>}</td>
+                        <td>{expense?.description ? <bdi>{expense.description}</bdi> : <><bdi dir="ltr">{payment?.invoice?.invoice_number || '—'}</bdi> · <bdi>{payment?.invoice?.vendor?.name || 'تاجر'}</bdi></>}</td>
                         <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
                         <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
                       </tr>
@@ -360,7 +360,7 @@ export default function ExpensesVendorsPage() {
               {visibleVendors.map((vendor) => (
                 <section className={styles.vendorGroup} key={vendor.id} aria-label={`فواتير ${vendor.name}`}>
                   <div className={styles.vendorHeader}>
-                    <h3 dir="auto">{vendor.name}</h3>
+                    <h3><bdi>{vendor.name}</bdi></h3>
                     <span>{toLatinNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
                   </div>
                   <div className={styles.invoiceList}>
@@ -371,7 +371,7 @@ export default function ExpensesVendorsPage() {
                         setSelectedInvoiceId(invoice.id);
                         setSection('invoices');
                       }}>
-                        <b dir="ltr">{invoice.invoice_number}</b>
+                        <b><bdi dir="ltr">{invoice.invoice_number}</bdi></b>
                         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
                         <small>{formatDate(invoice.received_at)} · الإجمالي {formatCurrency(invoice.total_amount)} · المدفوع {formatCurrency(invoice.paid_amount)}</small>
                         <strong>المتبقي {formatCurrency(invoice.remaining_amount)}</strong>
@@ -424,7 +424,7 @@ function InvoiceDetails({ invoice, onAction }) {
       <header className={styles.invoiceHeader}>
         <div>
           <span><bdi dir="ltr">{invoice.invoice_number}</bdi> · استلام {formatDate(invoice.received_at)}</span>
-          <h3 dir="auto">{invoice.vendor.name}</h3>
+          <h3><bdi>{invoice.vendor.name}</bdi></h3>
           <small>تاريخ إدخال الفاتورة: <bdi>{dateLabel(invoice.created_at)}</bdi></small>
         </div>
         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>

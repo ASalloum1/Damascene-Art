@@ -72,7 +72,7 @@ export default function Sidebar({
                 <Icon size={22} strokeWidth={1.8} />
                 {!collapsed ? <span className={styles.navLabel}>{label}</span> : null}
                 {showBadge ? (
-                  <span className={styles.badge} dir="ltr" title={badgeHint}>{badgeCount}</span>
+                  <span className={styles.badge} title={badgeHint}><bdi dir="ltr">{badgeCount}</bdi></span>
                 ) : null}
                 {badgeHint ? <span id={badgeHintId} className="visually-hidden">{badgeHint}</span> : null}
               </button>

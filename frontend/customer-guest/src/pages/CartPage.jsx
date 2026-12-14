@@ -433,7 +433,7 @@ export function CartPage({ onNavigate, onCartChange }) {
                     )}
                   </div>
                   <div className={styles.itemInfo}>
-                    <p dir="auto" className={styles.itemName}>{productName}</p>
+                    <p className={styles.itemName}><bdi>{productName}</bdi></p>
                     <p className={styles.itemCat}>
                       السعر: {currentUnitPrice(item)} $
                     </p>

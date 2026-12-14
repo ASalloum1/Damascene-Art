@@ -4,6 +4,7 @@
 // A wholesale request («طلب جملة», #259) labels the line's text «ملاحظة على هذا السطر»,
 // asks for 2 of each product and says so in a note above the lines.
 
+import TruncatedValue from '../../../../shared/TruncatedValue.jsx';
 import { useId, useRef, useState } from 'react';
 import { ChevronDown, Info, PenLine, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../../components/Button.jsx';
@@ -53,7 +54,7 @@ function ProductButton({ t, line, labelId, error, disabled, onOpen }) {
         <>
           {thumb}
           <span id={valueId} className={own.productText}>
-            <span dir={product ? 'auto' : undefined} className={own.productName}>{name}</span>
+            <span className={own.productName}>{product ? <TruncatedValue>{name}</TruncatedValue> : name}</span>
             {meta ? <span className={own.productMeta}>{meta}</span> : null}
           </span>
           <span className={own.change}>{t.lineProductChange}</span>
@@ -232,7 +233,7 @@ export function ReviewLines({ t, lines }) {
                 <span className={own.reviewOtherThumb} aria-hidden="true"><PenLine size={16} /></span>
               )}
               <span className={own.reviewName}>
-                <span dir={product ? 'auto' : undefined}>{lineName(t, line)}</span>
+                <span>{product ? <bdi>{lineName(t, line)}</bdi> : lineName(t, line)}</span>
                 {line.description ? <small dir="auto">{line.description}</small> : null}
               </span>
               <span className={own.reviewQty}>{`× ${line.quantity}`}</span>
