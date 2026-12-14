@@ -19,6 +19,8 @@ import { useCatalogRows, useOnlineVisibility } from './productCatalogData.js';
 import InventoryTable, { ProductImage } from '../../../shared/InventoryTable.jsx';
 import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPicker.jsx';
 import useProductPicker from '../../../shared/useProductPicker.js';
+import usePickerVariant from '../../../shared/usePickerVariant.js';
+import RefillAddVariant from './RefillAddVariants.jsx';
 import { productCode } from '../../../shared/productCode.mjs';
 
 const balanceFor = (product) => Number(product.own_stock ?? product.stock ?? 0);
@@ -41,6 +43,7 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
   const [quantities, setQuantities] = useState({});
   const [modalOpen, setModalOpen] = useState(() => Boolean(initialProductId));
   const { picking, trigger, openPicker, closePicker } = useProductPicker();
+  const addVariant = usePickerVariant('addVariant');
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState('');
   const [sent, setSent] = useState(null);
@@ -302,12 +305,18 @@ export default function InventoryPage({ onNavigate, onProductAction, initialProd
                 </article>
               );
             })}
-            <Button
-              ref={trigger} type="button" className={styles.addProduct} variant="outline" icon={Plus}
-              onClick={openPicker} disabled={submitting}
-            >
-              {english ? 'Add Product' : 'إضافة منتج'}
-            </Button>
+            {addVariant === 'a' ? (
+              <Button
+                ref={trigger} type="button" className={styles.addProduct} variant="outline" icon={Plus}
+                onClick={openPicker} disabled={submitting}
+              >
+                {english ? 'Add Product' : 'إضافة منتج'}
+              </Button>
+            ) : (
+              <RefillAddVariant
+                variant={addVariant} english={english} ref={trigger} onClick={openPicker} disabled={submitting}
+              />
+            )}
           </form>
         )}
       </Modal>
