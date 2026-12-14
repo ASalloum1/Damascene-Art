@@ -124,16 +124,8 @@
   unicode-bidi: isolate;
 }
 
-/* ─── Utility Bar (Business Day + AR/EN + Light/Dark) ──────────── */
-.utilityBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .datePill {
+  align-self: flex-start;
   font-size: 12px;
   font-weight: 600;
   color: var(--wb-ink-muted);
@@ -142,33 +134,6 @@
   background: var(--wb-surface);
   border: 1px solid var(--wb-border);
   font-variant-numeric: tabular-nums;
-}
-
-.utilityControls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.controlBtn {
-  height: 34px;
-  padding-inline: 12px;
-  border-radius: 9999px;
-  border: 1px solid var(--wb-border);
-  background: var(--wb-surface);
-  color: var(--wb-ink);
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.controlBtn:hover {
-  background: var(--wb-surface-hover);
-  border-color: var(--wb-border-strong);
 }
 
 /* ─── Toast / Status Banner ────────────────────────────────────── */

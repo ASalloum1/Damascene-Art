@@ -7,6 +7,16 @@ Use this workflow when a ticket names an approved UI prototype.
 3. **Compare the prototype and app in review.** Use the pinned role and scenario with equivalent data and state in both. At desktop and mobile widths, compare layout, navigation, available actions, and state transitions. Link paired evidence in the PR and record the application commit SHA and viewport widths. Sign off when the implementation matches the pinned approval, with explicit approval and recorded rationale for each deviation. Resolve any remaining mismatch before signing off.
 4. **Recheck after integration changes.** If a merge, rebase, or conflict resolution changes the reviewed UI or its supporting flow, rerun the affected E2E checks and repeat the comparison on the integrated tree. The updated evidence supersedes the earlier evidence for that flow. Update the PR before sign-off.
 
+## Language and appearance controls
+
+When the app header offers language and appearance controls, keep them there only. Do not repeat them inside a page or add a refresh button alongside them. Keep retries in error states.
+
+Login, auth and status screens without those header controls keep their own. The customer navbar does not offer these preferences, so Contact keeps its controls too.
+
+> «هدول ممنوع ينحطوا ضمن الصفحة لان صاروا بالهيدر»
+
+> «اي شيلهن من الاتنين، شيلهن من اي صفحة بالتطبيق لان صاروا ضمن الهيدر»
+
 ## When a prototype is required
 
 Matching an approved design or keeping the current look needs no new prototype. When the owner needs to choose a design, use the scope of the change to decide where to build the options.

@@ -168,13 +168,8 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'}>
       <header className={styles.header}>
-        <div className={styles.titleGroup}>
-          <span className={styles.headerIcon}><WalletCards size={22} aria-hidden="true" /></span>
-          <div><h1>{copy.title}</h1><p>{copy.intro}</p></div>
-        </div>
-        <div className={styles.headerActions}>
-          <Button variant="ghost" icon={RefreshCw} onClick={refresh}>{copy.retry}</Button>
-        </div>
+        <span className={styles.headerIcon}><WalletCards size={22} aria-hidden="true" /></span>
+        <div><h1>{copy.title}</h1><p>{copy.intro}</p></div>
       </header>
 
       <section className={styles.summary} aria-label={copy.title}>
