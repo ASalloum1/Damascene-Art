@@ -175,8 +175,10 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await statement.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
     // English, dark and 390px states of the same section.
-    await main.getByTestId('workbench-lang-toggle').tap();
-    await main.getByTestId('workbench-theme-toggle').tap();
+    await screen.getByRole('button', 'قائمة الحساب').tap();
+    await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+    await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+    await screen.getByRole('button', 'Account menu').tap();
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
     await browser.setViewport({ width: 390, height: 844 });
@@ -197,8 +199,10 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await app.screenshot('manager-home-management-section-en-dark-390');
     await screen.getByTestId('centered-popup-dialog').getByRole('button', 'Close popup window').tap();
     await browser.setViewport({ width: 1280, height: 720 });
-    await main.getByTestId('workbench-theme-toggle').tap();
-    await main.getByTestId('workbench-lang-toggle').tap();
+    await screen.getByRole('button', 'Account menu').tap();
+    await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+    await screen.getByLabel('Language').selectOption({ value: 'ar' });
+    await screen.getByRole('button', 'قائمة الحساب').tap();
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
     await app.open('/store/?page=financial-reports&tab=treasury');

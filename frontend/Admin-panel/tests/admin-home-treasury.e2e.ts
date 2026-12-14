@@ -73,7 +73,9 @@ test('admin home shows the management treasury card and withdraws or funds from 
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
   // Dark theme reaches the portalled treasury dialog's fields, not only its frame.
-  await main.getByTestId('workbench-theme-toggle').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('المظهر').selectOption({ value: 'dark' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await main.getByTestId('open-withdraw-dialog').tap();
   const fieldLuminance = () => browser.evaluate(() => {
     const select = document.querySelector('[role="dialog"] select') as HTMLElement;
@@ -82,7 +84,9 @@ test('admin home shows the management treasury card and withdraws or funds from 
   });
   await expect.poll(fieldLuminance, { message: 'the dark dialog field text should be light' }).toBeGreaterThan(0.6);
   await screen.getByRole('dialog').getByRole('button', 'إلغاء').tap();
-  await main.getByTestId('workbench-theme-toggle').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('المظهر').selectOption({ value: 'light' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
 
   // Site row action: the dialog opens on that site.
@@ -118,13 +122,17 @@ test('admin home shows the management treasury card and withdraws or funds from 
   await expect(card.getByTestId('mgmt-treasury-out')).toHaveText('-60 $');
 
   // English and mobile: the card follows the workbench language and stays inside 390px.
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByRole('button', 'Account menu').tap();
   await expect(card).toContainText('Management Treasury');
   await expect(card).toContainText('Admin Only');
   await expect(card.getByRole('button', 'Fund Store')).toBeVisible();
   await browser.setViewport({ width: 390, height: 844 });
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= 390)).toBe(true);
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByRole('button', 'Account menu').tap();
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await browser.setViewport({ width: 1280, height: 720 });
 
   // The ledger shortcut lands on the management ledger tab.
