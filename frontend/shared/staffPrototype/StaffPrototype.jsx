@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Bell, Box, ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
+import { Bell, Box, Check, ChevronDown, ChevronLeft, ChevronRight, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
 import { ChartNoAxesCombined, LayoutGrid, MessagesSquare, ShoppingBag } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials, profileMemberSince } from '../staffProfile.mjs';
@@ -70,7 +70,7 @@ function Destinations({ ui, items = ui.items }) {
     return (
       <PageLink key={id} page={id} slug={slug} navigate={navigate} className={s.destination}
         aria-current={active === id ? 'page' : undefined} aria-label={hint ? name + ' (' + hint + ')' : name}>
-        {MenuIcon ? <MenuIcon name={Glyph} size={21} /> : <Glyph size={21} aria-hidden="true" />}
+        {MenuIcon ? <MenuIcon name={Glyph} size={21} className={ui.variant === 'a' ? s.railIcon : undefined} /> : <Glyph size={21} aria-hidden="true" />}
         <span>{name}</span>
         {count > 0 ? <b title={hint} dir="ltr">{formatNumber(count)}</b> : null}
       </PageLink>
@@ -166,6 +166,7 @@ function Navigation({ ui, List = Destinations }) {
 function Account({ ui }) {
   const { t, identity, role, logout, navigate, fail } = ui;
   const [pending, setPending] = useState(false);
+  const [submenu, setSubmenu] = useState(null);
   const name = identity.name || role;
   const panel = useRef(null);
   async function signOut() {
@@ -182,12 +183,26 @@ function Account({ ui }) {
         <b>{profileInitials({ first_name: name, last_name: name.trim().split(/\s+/)[1] })}</b>
         <span>{name}<small>{ui.variant === 'c' ? identity.store || role : role}</small></span><ChevronDown size={16} />
       </button>
-      <div id="staff-account" ref={panel} popover="auto" className={s.accountPanel}>
-        <strong>{name}</strong><small>{role}</small>
+      <div id="staff-account" ref={panel} popover="auto" className={s.accountPanel}
+        onToggle={event => { if (event.newState === 'closed') setSubmenu(null); }}>
+        <div className={ui.variant === 'a' ? s.mobileIdentity : undefined}>
+          <strong>{name}</strong><small>{role}</small>
+        </div>
         {identity.store ? <small dir="auto">{identity.store}</small> : null}
         <PageLink page="profile" navigate={id => { panel.current.hidePopover(); navigate(id); }}>
           <UserRound size={18} />{t('الملف الشخصي', 'Profile')}
         </PageLink>
+        {ui.variant === 'a' ? (
+          <div className={s.accountPreferences} onBlur={event => {
+            // Keep the second row in place between touch focus and click.
+            if (!event.currentTarget.contains(event.relatedTarget)) setSubmenu(null);
+          }}>
+            <PreferenceRow name="language" label={t('اللغة', 'Language')} options={{ ar: [Languages, 'العربية'], en: [Languages, 'English'] }}
+              submenu={submenu} setSubmenu={setSubmenu} panel={panel} />
+            <PreferenceRow name="theme" label={t('المظهر', 'Appearance')} options={themeOptions(t)}
+              submenu={submenu} setSubmenu={setSubmenu} panel={panel} />
+          </div>
+        ) : null}
         <button type="button" onClick={signOut} disabled={pending}>
           <LogOut size={18} />{t('تسجيل الخروج', 'Sign out')}
         </button>
@@ -196,14 +211,73 @@ function Account({ ui }) {
   );
 }
 
-function Preferences({ t }) {
-  const { preferences, setPreference } = useAuthPreferences();
-  const themes = {
+function themeOptions(t) {
+  return {
     system: [Monitor, t('النظام', 'System')],
     light: [Sun, t('فاتح', 'Light')],
     dark: [Moon, t('داكن', 'Dark')],
   };
+}
+
+function PreferenceRow({ name, label, options, submenu, setSubmenu, panel }) {
+  const { preferences, setPreference } = useAuthPreferences();
+  const trigger = useRef(null);
+  const current = preferences[name];
+  const [Glyph, value] = options[current];
+  const expanded = submenu?.name === name;
+  const id = 'staff-preference-' + name;
+  return (
+    <div className={s.preferenceRow}
+      onPointerEnter={event => {
+        if (event.pointerType === 'mouse' && !expanded && window.matchMedia('(min-width: 500px) and (min-height: 540px)').matches) {
+          setSubmenu({ name, hover: true });
+        }
+      }}
+      onPointerLeave={event => {
+        if (event.pointerType === 'mouse' && submenu?.hover && !event.currentTarget.querySelector(':focus-visible')) setSubmenu(null);
+      }}
+      onKeyDown={event => {
+        if (submenu && event.key === 'Escape') {
+          event.preventDefault();
+          setSubmenu(null);
+          trigger.current.focus();
+        }
+      }}>
+      <button ref={trigger} type="button" aria-expanded={expanded} aria-controls={id}
+        onClick={() => setSubmenu(expanded && !submenu.hover ? null : { name })}>
+        <Glyph size={18} aria-hidden="true" />{label}: {value}
+        <ChevronLeft size={16} aria-hidden="true" className={s.preferenceArrow} />
+      </button>
+      <div id={id} role="group" aria-label={label} hidden={!expanded} className={s.preferenceOptions}>
+        {Object.entries(options).map(([key, [Icon, text]]) => (
+          <button key={key} type="button" lang={name === 'language' ? key : undefined}
+            aria-pressed={current === key} onClick={() => {
+              panel.current.hidePopover();
+              setPreference(name, key);
+            }}>
+            {name === 'theme' ? <Icon size={18} aria-hidden="true" /> : null}
+            {text}
+            {current === key ? <Check size={16} aria-hidden="true" className={s.preferenceCheck} /> : null}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Preferences({ t }) {
+  const { preferences, setPreference } = useAuthPreferences();
+  const themePanel = useRef(null);
+  const themes = themeOptions(t);
   const [Theme, current] = themes[preferences.theme];
+  const choices = Object.entries(themes).map(([key, [Icon, label]]) => (
+    <button key={key} type="button" aria-pressed={preferences.theme === key} onClick={() => {
+      themePanel.current.hidePopover();
+      setPreference('theme', key);
+    }}>
+      <Icon size={18} />{label}
+    </button>
+  ));
   return (
     <>
       <button type="button" className={s.language} lang={t('en', 'ar')} aria-label={t('English', 'العربية')}
@@ -211,13 +285,8 @@ function Preferences({ t }) {
       <button type="button" popoverTarget="staff-theme" aria-label={t('المظهر', 'Appearance') + ', ' + current} title={current}>
         <Theme size={21} />
       </button>
-      <div popover="auto" id="staff-theme" className={s.themePanel}>
-        {Object.entries(themes).map(([key, [Icon, label]]) => (
-          <button key={key} type="button" aria-pressed={preferences.theme === key} onClick={event => {
-            event.currentTarget.parentElement.hidePopover();
-            setPreference('theme', key);
-          }}><Icon size={18} />{label}</button>
-        ))}
+      <div ref={themePanel} popover="auto" id="staff-theme" className={s.themePanel}>
+        {choices}
       </div>
     </>
   );
@@ -253,16 +322,15 @@ function Alerts({ ui }) {
 }
 
 function TimelineHeader({ ui }) {
-  const { title, identity, role, t } = ui;
+  const { title, t } = ui;
   return (
     <header className={s.header}>
       <Navigation ui={ui} />
       <div className={s.title}>
         <strong>{ui.active === 'notifications' ? t('الفن الدمشقي', 'Damascene Art') : title}</strong>
-        <small>{identity.store || (identity.role === 'admin' ? t('كل المتاجر', 'All stores') : role)}</small>
       </div>
       <div className={s.controls}>
-        <Preferences t={t} /><Alerts ui={ui} /><Account ui={ui} />
+        <Alerts ui={ui} /><Account ui={ui} />
       </div>
     </header>
   );

@@ -1,4 +1,8 @@
 .shell {
+  --status-selected: var(--color-navy);
+  --status-border: transparent;
+  --notification-body: var(--color-text-secondary);
+  --notification-unread: var(--color-gold-bg);
   --surface: var(--color-white);
   --ink: var(--color-navy);
   --muted: var(--color-text-secondary);
@@ -17,6 +21,10 @@
   font-variant-numeric: tabular-nums;
 }
 [data-staff-theme="dark"] .shell {
+  --status-selected: var(--color-navy-mid);
+  --status-border: var(--color-gold-alpha-40);
+  --notification-body: var(--color-gold-light);
+  --notification-unread: transparent;
   --surface: var(--color-navy-light);
   --ink: var(--color-cream);
   --muted: var(--color-cream-deep);
@@ -27,6 +35,10 @@
 }
 @media (prefers-color-scheme: dark) {
   [data-staff-theme="system"] .shell {
+    --status-selected: var(--color-navy-mid);
+    --status-border: var(--color-gold-alpha-40);
+    --notification-body: var(--color-gold-light);
+    --notification-unread: transparent;
     --surface: var(--color-navy-light);
     --ink: var(--color-cream);
     --muted: var(--color-cream-deep);
@@ -83,7 +95,7 @@
   color: var(--ink);
   border-block-end: 1px solid var(--line);
 }
-.header :is(button, a), .timeline button, .inbox button, .topics button, .filters select {
+.header :is(button, a), .timeline button:where(:not(.readStatus button)), .inbox button, .topics button, .filters select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -148,6 +160,40 @@
 .accountPanel { inline-size: 16rem; }
 .accountPanel strong, .accountPanel small { display: block; padding-inline: .75rem; overflow-wrap: anywhere; }
 .accountPanel small { margin-block-end: .6rem; }
+.mobileIdentity { display: none; }
+.accountPreferences {
+  border-block: 1px solid var(--line);
+  margin-block: .375rem;
+  padding-block: .375rem;
+}
+.preferenceRow { position: relative; }
+.preferenceArrow, .preferenceCheck { margin-inline-start: auto; }
+.preferenceArrow:dir(rtl) { transform: rotate(180deg); }
+.preferenceRow > button[aria-expanded=true] { background: var(--tint); }
+.preferenceOptions {
+  position: absolute;
+  inset-inline-end: 100%;
+  inset-block-start: -.4rem;
+  inline-size: 11rem;
+  padding: .4rem;
+  border-radius: .875rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-elevated);
+  z-index: 1;
+}
+@media (min-width: 500px) and (min-height: 540px) {
+  [data-variant=a] .header .accountPanel { overflow: visible; }
+}
+@media (width < 500px), (height < 540px) {
+  .preferenceOptions {
+    position: static;
+    inline-size: auto;
+    padding-inline-start: 1rem;
+    box-shadow: none;
+  }
+  .preferenceRow .preferenceArrow { transform: rotate(-90deg); }
+  .preferenceRow [aria-expanded=true] .preferenceArrow { transform: rotate(90deg); }
+}
 .header :is(.themePanel, .accountPanel) :is(button, a) { inline-size: 100%; justify-content: start; padding-inline: .75rem; }
 .header .menu { display: none; }
 .rail, .drawer {
@@ -196,6 +242,7 @@
 }
 .destination span { flex: 1; }
 .rail .destination span, .rail .brand span { visibility: hidden; white-space: nowrap; min-inline-size: 0; overflow: hidden; }
+.rail .destination .railIcon { visibility: visible; flex: none; overflow: visible; animation: none; }
 .rail .destination b { position: absolute; inset-inline-start: 1.5rem; inset-block-start: 0; }
 .header .destination[aria-current] { background: var(--color-gold-light); color: var(--color-navy); font-weight: 750; }
 .rail:is(:hover, :has(:focus-visible)) { inline-size: 19rem; box-shadow: var(--shadow-elevated); }
@@ -211,7 +258,7 @@
 .headline { justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-block-end: 1rem; }
 .headline h1 { font-size: 1.625rem; line-height: 1.45; }
 .headline h2 { font-size: 1.125rem; }
-.headline .readAll, .filters button, .filters select, .empty button {
+.headline .readAll, .filters > button, .filters select, .empty button {
   padding-inline: .875rem;
   font-size: .9375rem;
   font-weight: 650;
@@ -219,7 +266,16 @@
 .headline .readAll { color: var(--accent); }
 .headline .readAll:disabled { color: var(--muted); opacity: .7; }
 .filters { flex-wrap: wrap; gap: .375rem; }
-.shell .filters button[aria-pressed=true] { background: var(--ink); color: var(--surface); }
+.shell .filters > button[aria-pressed=true] { background: var(--ink); color: var(--surface); }
+.timeline .readStatus { background: var(--surface); border-color: var(--line); }
+.timeline .readStatus button { color: var(--muted); }
+.timeline .readStatus button:hover:enabled { color: var(--ink); background: var(--tint); }
+.timeline .readStatus button[aria-pressed=true]:enabled {
+  background: var(--status-selected);
+  color: var(--color-cream);
+  border-color: var(--status-border);
+}
+.timeline .readStatus b { color: inherit; font-variant-numeric: tabular-nums; }
 .filters select { margin-inline-start: auto; background-color: var(--surface); border: 1px solid var(--line); }
 .day { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 1rem; margin-block-start: 1.75rem; }
 .day h2 { font-size: .9375rem; padding-block-start: 1rem; color: var(--muted); }
@@ -264,7 +320,15 @@
 }
 .alertPanel .headline { margin: 0; padding: .75rem 1rem; border-block-end: 1px solid var(--line); }
 .alertPanel .entry { gap: .25rem; padding-inline: .75rem; }
-.alertPanel .message span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+[data-variant=b] .alertPanel .message span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+[data-variant=a] .alertPanel .entry[data-unread=true] { background: var(--notification-unread); }
+[data-variant=a] .alertPanel .message strong { font-size: 13px; font-weight: 700; }
+[data-variant=a] .alertPanel .message :is(span[dir], time) {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--notification-body);
+}
 .recent { overflow-y: auto; overscroll-behavior: contain; }
 .header .seeAll { flex: none; border-block-start: 1px solid var(--line); border-radius: 0; color: var(--accent); font-weight: 700; min-block-size: 3.25rem; }
 
@@ -278,7 +342,8 @@
   .controls { gap: 0; }
   .controls .account { padding: 0; margin: 0; }
   .account span, .account svg { display: none; }
-  .header .alertPanel:popover-open, .header .themePanel { inset-inline-end: .75rem; }
+  .mobileIdentity { display: block; }
+  .header .alertPanel:popover-open, .mast .themePanel { inset-inline-end: .75rem; }
   .day { grid-template-columns: minmax(0, 1fr); gap: .5rem; margin-block-start: .875rem; }
   .day h2 { padding: 0; }
   .entry { padding-inline: .5rem; gap: .25rem; }

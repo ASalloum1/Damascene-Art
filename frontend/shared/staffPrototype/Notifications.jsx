@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowUpRight, Bell, BellOff, Check, CheckCheck, ChevronDown, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet, X } from 'lucide-react';
+import hub from '../ProductsHubChrome.module.css';
 import s from './StaffPrototype.module.css';
 import PageLink from './PageLink.jsx';
 
@@ -67,12 +68,21 @@ function ReadAll({ inbox }) {
 
 function Filters({ inbox }) {
   const { types, t, feed, formatNumber, category, setCategory, unread, setUnread } = inbox;
-  return (
-    <div className={s.filters}>
+  const status = (
+    <>
       <button type="button" aria-pressed={!unread} onClick={() => setUnread(false)}>{t('الكل', 'All')}</button>
       <button type="button" aria-pressed={unread} onClick={() => setUnread(true)}>
         {t('غير مقروءة', 'Unread')} <b>{formatNumber(feed.unreadCount)}</b>
       </button>
+    </>
+  );
+  return (
+    <div className={s.filters}>
+      {inbox.variant === 'a' ? (
+        <div className={hub.workbench + ' ' + s.readStatus} role="group" aria-label={t('حالة القراءة', 'Read status')}>
+          {status}
+        </div>
+      ) : status}
       <select name="category" aria-label={t('نوع الإشعار', 'Notification type')} value={category} onChange={event => setCategory(event.target.value)}>
         <option value="all">{t('كل الأنواع', 'All types')}</option>
         {Object.entries(types).map(([type, [, label]]) => <option key={type} value={type}>{label}</option>)}
@@ -116,7 +126,7 @@ function Entry({ inbox, item, close }) {
         {!item.read ? <span className="visually-hidden">{t('غير مقروء', 'Unread')}</span> : null}
         {item.link ? <ArrowUpRight size={16} aria-hidden="true" /> : null}
       </button>
-      {!item.read && item.link ? (
+      {!item.read && item.link && !(close && inbox.variant === 'a') ? (
         <button type="button" aria-label={t('تحديد كمقروء', 'Mark as read')} title={t('تحديد كمقروء', 'Mark as read')}
           onClick={() => feed.markRead(item.id)}><Check size={18} /></button>
       ) : null}
