@@ -1,24 +1,29 @@
 .card {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   background: var(--color-white);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
   box-shadow: var(--shadow-xs);
-  border-top: 3px solid var(--color-gold);
+  border-block-start: 3px solid var(--color-gold);
 }
 
 .stars {
-  margin-bottom: var(--space-3);
+  margin-block-end: var(--space-3);
 }
 
 .text {
   font-size: var(--font-size-base);
   color: var(--color-navy-light);
   line-height: 1.8;
-  margin-bottom: var(--space-4);
-  margin-top: 0;
+  margin-block: 0 var(--space-4);
+  white-space: pre-line;
 }
 
 .footer {
+  margin-block-start: auto;
   display: flex;
   flex-direction: column;
   gap: 2px;
