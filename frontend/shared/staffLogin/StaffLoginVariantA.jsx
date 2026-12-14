@@ -1,6 +1,6 @@
 // Variant A (#276): Split brand panel adapted from approved Customer Login B (#250).
 // Supports 3 preference-control placements via ?variant=a&prefs=1|2|3.
-import { ArrowLeft, ArrowRight, Building2, Gem, Globe, Store } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Gem } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { InlayPattern } from './InlayPattern.jsx';
 import { STAFF_LOGIN_COPY } from './staffLoginCopy.js';
@@ -12,12 +12,6 @@ import {
 import { useStaffLogin } from './useStaffLogin.js';
 import './staffLoginSurface.css';
 import styles from './StaffLoginVariantA.module.css';
-
-const ROLE_ICONS = {
-  admin: Building2,
-  branch: Store,
-  online: Globe,
-};
 
 function resolveStoreHref(standaloneRole) {
   if (!standaloneRole) return '/';
@@ -67,20 +61,6 @@ export default function StaffLoginVariantA({ standaloneRole, prefsPlacement = '1
           <Gem size={32} strokeWidth={1.5} className={styles.mark} aria-hidden="true" />
           <p className={styles.brand}>{copy.brand}</p>
           <p className={styles.line}>{copy.brandLine}</p>
-          <ul className={styles.roles} aria-label={copy.rolesLabel}>
-            {copy.roles.map((role) => {
-              const Icon = ROLE_ICONS[role.id];
-              return (
-                <li key={role.id} className={styles.roleItem}>
-                  <Icon size={17} aria-hidden="true" className={styles.roleIcon} />
-                  <span>
-                    <span className={styles.roleTitle}>{role.title}</span>
-                    <span className={styles.roleDetail}>{role.detail}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       </aside>
 

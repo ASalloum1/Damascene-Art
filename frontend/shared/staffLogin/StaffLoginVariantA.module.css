@@ -132,42 +132,6 @@
   color: var(--sl-brand-ivory-muted);
 }
 
-.roles {
-  display: grid;
-  gap: var(--space-3);
-  margin: var(--space-2) 0 0;
-  padding: var(--space-4) 0 0;
-  list-style: none;
-  border-block-start: 1px solid var(--color-gold-alpha-35);
-}
-
-.roleItem {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.roleIcon {
-  color: var(--sl-brand-gold);
-  flex: none;
-  margin-block-start: 3px;
-}
-
-.roleTitle {
-  display: block;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  color: var(--sl-brand-ivory);
-  line-height: 1.4;
-}
-
-.roleDetail {
-  display: block;
-  font-size: var(--font-size-xs);
-  color: var(--sl-brand-ivory-muted);
-  line-height: 1.5;
-}
-
 .formSide {
   display: flex;
   align-items: center;
@@ -329,8 +293,7 @@
     max-width: none;
   }
 
-  .mark,
-  .roles {
+  .mark {
     display: none;
   }
 
