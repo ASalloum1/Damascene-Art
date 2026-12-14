@@ -7,6 +7,7 @@ import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
 import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
+import { previewRoutes, previewUrl } from '../../shared/staffPrototype/routes.mjs';
 import {
   buildNavigationOptions,
   buildRouteUrl,
@@ -65,7 +66,7 @@ function resolveAdminLocation(pathname, search, basePath) {
     search,
     basePath,
     role: 'admin',
-    routes: ADMIN_ROUTES,
+    routes: previewRoutes(ADMIN_ROUTES),
     forbiddenSlugs: ADMIN_FORBIDDEN_SLUGS,
     foreignPrefixes: ['/store'],
     legacyAliases: ADMIN_LEGACY_ALIASES,
@@ -176,7 +177,7 @@ function AdminShell() {
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
       : buildRouteUrl(basePath, String(targetId || ''), query);
-    pushRoute(nextUrl);
+    pushRoute(previewUrl(nextUrl));
     setLocationTick((tick) => tick + 1);
   }, [basePath]);
 
@@ -211,7 +212,7 @@ function AdminShell() {
       console.error('AdminShell.handleSelectNotification: the link names no page', { notificationId: notification.id });
       return false;
     }
-    pushRoute(resolved.canonicalUrl);
+    pushRoute(previewUrl(resolved.canonicalUrl));
     setLocationTick((tick) => tick + 1);
     return true;
   }, [basePath]);
@@ -232,6 +233,7 @@ function AdminShell() {
       onSelectNotification={handleSelectNotification}
       adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
       adminId={profile?.id ?? null}
+      registeredAt={profile?.registered_at}
       broadcastChannelKey={broadcastChannelKey}
       onLogout={logout}
       navigationKey={navigationKey}

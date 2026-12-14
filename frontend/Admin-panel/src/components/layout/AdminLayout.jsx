@@ -16,6 +16,10 @@ import { attentionCount, fromApi } from '../../../../shared/specialRequests/requ
 import { SPECIAL_REQUESTS_REFRESH, SPECIAL_REQUESTS_UPDATED } from '../../../../shared/specialRequests/events.js';
 import { useToast } from '../ui/Toast.jsx';
 import styles from './AdminLayout.module.css';
+import { NAV_ITEMS } from '../../constants/navigation.js';
+import { formatNumber } from '../../utils/formatters.js';
+import { staffVariant } from '../../../../shared/staffPrototype/routes.mjs';
+import StaffPrototype from '../../../../shared/staffPrototype/StaffPrototype.jsx';
 
 function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
   const onNotifyRef = useRef(onNotify);
@@ -43,6 +47,7 @@ export default function AdminLayout({
   onSelectNotification,
   adminName,
   adminId,
+  registeredAt,
   broadcastChannelKey,
   onLogout,
   navigationKey = '',
@@ -177,6 +182,7 @@ export default function AdminLayout({
     });
   }
 
+  const variant = staffVariant();
   return (
     <div
       className={styles.layout}
@@ -191,40 +197,66 @@ export default function AdminLayout({
           onNotify={handleRealtimeNotification}
         />
       ) : null}
-      <Sidebar
-        collapsed={sidebarCollapsed}
-        onToggle={toggleSidebar}
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-        activePage={activePage}
-        onNavigate={(page) => {
-          setMobileOpen(false);
-          setActivePage(page);
-        }}
-        badgeCounts={{ messages: messagesUnreadCount, specialRequests: specialRequestsCount }}
-      />
-      <div className={styles.main}>
-        <TopBar
+      {variant ? (
+        <StaffPrototype
+          variant={variant}
+          active={activePage}
           title={pageTitle}
-          notifications={notifications}
-          notificationCount={notificationCount}
-          notificationsLoading={notificationsLoading}
-          notificationsError={notificationsError}
-          adminName={adminName}
-          onOpenNotifications={() => refreshNotifications()}
-          onRetryNotifications={() => refreshNotifications()}
-          onMarkNotificationRead={handleMarkNotificationRead}
-          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
-          onSelectNotification={onSelectNotification}
-          onProfileClick={() => setActivePage('profile')}
-          onLogout={onLogout}
-          onMobileMenuOpen={() => setMobileOpen(true)}
+          navigate={setActivePage}
           navigationKey={navigationKey}
-        />
-        <main id="main-content" className={styles.content}>
+          items={NAV_ITEMS}
+          badges={{ messages: messagesUnreadCount, specialRequests: specialRequestsCount }}
+          identity={{ role: 'admin', name: adminName, registeredAt }}
+          logout={onLogout}
+          formatNumber={formatNumber}
+          showToast={showToast}
+          feed={{
+            notifications, unreadCount: notificationCount, loading: notificationsLoading,
+            error: notificationsError, refresh: refreshNotifications, markRead: handleMarkNotificationRead,
+            markAllRead: handleMarkAllNotificationsRead, select: onSelectNotification,
+          }}
+          contentClass={styles.content}
+        >
           {children}
-        </main>
-      </div>
+        </StaffPrototype>
+      ) : (
+        <>
+          <Sidebar
+            collapsed={sidebarCollapsed}
+            onToggle={toggleSidebar}
+            mobileOpen={mobileOpen}
+            onMobileClose={() => setMobileOpen(false)}
+            activePage={activePage}
+            onNavigate={(page) => {
+              setMobileOpen(false);
+              setActivePage(page);
+            }}
+            badgeCounts={{ messages: messagesUnreadCount, specialRequests: specialRequestsCount }}
+          />
+          <div className={styles.main}>
+            <TopBar
+              title={pageTitle}
+              notifications={notifications}
+              notificationCount={notificationCount}
+              notificationsLoading={notificationsLoading}
+              notificationsError={notificationsError}
+              adminName={adminName}
+              onOpenNotifications={() => refreshNotifications()}
+              onRetryNotifications={() => refreshNotifications()}
+              onMarkNotificationRead={handleMarkNotificationRead}
+              onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+              onSelectNotification={onSelectNotification}
+              onProfileClick={() => setActivePage('profile')}
+              onLogout={onLogout}
+              onMobileMenuOpen={() => setMobileOpen(true)}
+              navigationKey={navigationKey}
+            />
+            <main id="main-content" className={styles.content}>
+              {children}
+            </main>
+          </div>
+        </>
+      )}
     </div>
   );
 }

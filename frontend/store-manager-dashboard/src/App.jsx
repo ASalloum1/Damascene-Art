@@ -20,6 +20,10 @@ import { fetchInternalConversations, fetchSupportConversations } from '../../sha
 import { ensureStaffEcho } from './utils/staffEcho.js';
 import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
+import StaffPrototype from '../../shared/staffPrototype/StaffPrototype.jsx';
+import { previewRoutes, previewUrl, staffVariant } from '../../shared/staffPrototype/routes.mjs';
+import { Icon } from './components/SvgIcons.jsx';
+import { formatNumber } from './utils/formatters.js';
 import {
   buildNavigationOptions,
   buildRouteUrl,
@@ -89,7 +93,7 @@ function resolveCurrentLocation(basePath, role, isOnlineManager) {
     search: window.location.search,
     basePath,
     role,
-    routes: STORE_ROUTES,
+    routes: previewRoutes(STORE_ROUTES),
     forbiddenSlugs: STORE_FORBIDDEN_SLUGS,
     foreignPrefixes: ['/admin'],
     legacyAliases: getStoreLegacyAliases(isOnlineManager),
@@ -99,7 +103,7 @@ function resolveCurrentLocation(basePath, role, isOnlineManager) {
 function Dashboard() {
   const { user } = useAuth();
   const { preferences } = useAuthPreferences();
-  const { request } = useStoreManager();
+  const { request, logout } = useStoreManager();
   const english = preferences.language === 'en';
   const role = user?.role || 'store-manager';
   const isOnlineManager = role === 'online-manager';
@@ -174,7 +178,7 @@ function Dashboard() {
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
       : buildRouteUrl(basePath, String(targetId || ''), query);
-    pushRoute(nextUrl);
+    pushRoute(previewUrl(nextUrl));
     setMobileOpen(false);
     setLocationTick((tick) => tick + 1);
   }, [basePath, isOnlineManager]);
@@ -309,7 +313,7 @@ function Dashboard() {
       console.error('Dashboard.handleSelectNotification: the link names no page', { notificationId: notification.id });
       return false;
     }
-    pushRoute(resolved.canonicalUrl);
+    pushRoute(previewUrl(resolved.canonicalUrl));
     setLocationTick((tick) => tick + 1);
     return true;
   }, [basePath, role, isOnlineManager]);
@@ -325,6 +329,26 @@ function Dashboard() {
 
   const navigationKey = `${routeState.status}:${routeState.canonicalUrl}`;
 
+  const variant = staffVariant();
+  const page = routeState.status === 'ok' && ActivePage ? (
+    <div key={activePageId} className={styles.pageWrapper}>
+      <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
+        <ActivePage
+          onNavigate={navigateToPage}
+          navigationOptions={navigationOptions}
+          onTabChange={handleTabChange}
+          onFilterChange={replaceQuery}
+        />
+      </Suspense>
+    </div>
+  ) : (
+    <StaffRouteStatus
+      status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
+      language={preferences.language}
+      onGoHome={() => navigateToPage('dashboard')}
+    />
+  );
+
   return (
     <div
       className={styles.layout}
@@ -339,55 +363,65 @@ function Dashboard() {
           onNotify={handleRealtimeNotification}
         />
       ) : null}
-      <Sidebar
-        activePage={activePageId}
-        onNavigate={navigateToPage}
-        collapsed={sidebarCollapsed}
-        onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-        badgeCounts={{ messages: messagesUnreadCount }}
-        items={navigationItems}
-        subtitle={portalTitle}
-      />
-      <div className={styles.body}>
-        <Header
-          pageTitle={pageTitle}
-          pageIcon={activeNavItem?.icon}
-          onNavigate={navigateToPage}
-          onMobileMenuOpen={() => setMobileOpen(true)}
-          notifications={notifications}
-          notificationCount={unreadCount}
-          notificationsLoading={notificationsLoading}
-          notificationsError={notificationsError}
-          onOpenNotifications={() => refreshNotifications()}
-          onRetryNotifications={() => refreshNotifications()}
-          onMarkNotificationRead={handleMarkNotificationRead}
-          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
-          onSelectNotification={handleSelectNotification}
+      {variant ? (
+        <StaffPrototype
+          variant={variant}
+          active={activePageId}
+          title={pageTitle}
+          navigate={navigateToPage}
           navigationKey={navigationKey}
-        />
-        <main id="main-content" className={styles.content} aria-label={english ? 'Page content' : 'محتوى الصفحة'}>
-          {routeState.status === 'ok' && ActivePage ? (
-            <div key={activePageId} className={styles.pageWrapper}>
-              <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
-                <ActivePage
-                  onNavigate={navigateToPage}
-                  navigationOptions={navigationOptions}
-                  onTabChange={handleTabChange}
-                  onFilterChange={replaceQuery}
-                />
-              </Suspense>
-            </div>
-          ) : (
-            <StaffRouteStatus
-              status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
-              language={preferences.language}
-              onGoHome={() => navigateToPage('dashboard')}
+          items={navigationItems}
+          MenuIcon={Icon}
+          badges={{ messages: messagesUnreadCount }}
+          identity={{ role, name: user?.fullName, store: user?.storeName }}
+          logout={logout}
+          formatNumber={formatNumber}
+          showToast={showToast}
+          feed={{
+            notifications, unreadCount, loading: notificationsLoading, error: notificationsError,
+            refresh: refreshNotifications, markRead: handleMarkNotificationRead,
+            markAllRead: handleMarkAllNotificationsRead, select: handleSelectNotification,
+          }}
+          contentClass={styles.content}
+        >
+          {page}
+        </StaffPrototype>
+      ) : (
+        <>
+          <Sidebar
+            activePage={activePageId}
+            onNavigate={navigateToPage}
+            collapsed={sidebarCollapsed}
+            onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
+            mobileOpen={mobileOpen}
+            onMobileClose={() => setMobileOpen(false)}
+            badgeCounts={{ messages: messagesUnreadCount }}
+            items={navigationItems}
+            subtitle={portalTitle}
+          />
+          <div className={styles.body}>
+            <Header
+              pageTitle={pageTitle}
+              pageIcon={activeNavItem?.icon}
+              onNavigate={navigateToPage}
+              onMobileMenuOpen={() => setMobileOpen(true)}
+              notifications={notifications}
+              notificationCount={unreadCount}
+              notificationsLoading={notificationsLoading}
+              notificationsError={notificationsError}
+              onOpenNotifications={() => refreshNotifications()}
+              onRetryNotifications={() => refreshNotifications()}
+              onMarkNotificationRead={handleMarkNotificationRead}
+              onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+              onSelectNotification={handleSelectNotification}
+              navigationKey={navigationKey}
             />
-          )}
-        </main>
-      </div>
+            <main id="main-content" className={styles.content} aria-label={english ? 'Page content' : 'محتوى الصفحة'}>
+              {page}
+            </main>
+          </div>
+        </>
+      )}
     </div>
   );
 }
