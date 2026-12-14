@@ -4,9 +4,9 @@ import SessionScreen from './pages/SessionScreen.jsx';
 import { AdminProvider } from './context/AdminContext.jsx';
 import { useAdmin } from './context/adminContext.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
-import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
+import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
-import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
+import StaffRouteStatus, { StaffForbiddenPage } from '../../shared/StaffRouteStatus.jsx';
 import {
   buildNavigationOptions,
   buildRouteUrl,
@@ -263,8 +263,6 @@ function AdminShell() {
 // Role guard: the panel mounts only after the server confirms an admin session.
 function AdminGate() {
   const { status, retry } = useAdmin();
-  const { preferences } = useAuthPreferences();
-  const english = preferences.language === 'en';
 
   if (status === 'ready' || status === 'refreshing') {
     const visible = status === 'ready';
@@ -282,17 +280,7 @@ function AdminGate() {
   }
   if (status === 'forbidden') {
     const storeHome = adminStoreHome(window.location, import.meta.env.BASE_URL, import.meta.env.VITE_STANDALONE_STORE_PORT);
-    return (
-      <main className="auth-state auth-theme-surface" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-        <div className="auth-state__card auth-theme-card">
-          <AuthPreferenceControls />
-          <h1 className="auth-theme-title">{english ? 'You do not have permission to view this page' : 'لا تملك صلاحية الوصول لهذه الصفحة'}</h1>
-          {storeHome
-            ? <a href={storeHome}>{english ? 'Return to your dashboard' : 'العودة إلى الرئيسية'}</a>
-            : <p>{english ? 'Your dashboard is not available here.' : 'لوحة دورك غير متاحة حالياً.'}</p>}
-        </div>
-      </main>
-    );
+    return <StaffForbiddenPage homeHref={storeHome} />;
   }
   return <StaffLoginRedirect />;
 }

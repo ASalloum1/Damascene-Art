@@ -1,3 +1,8 @@
+.staff-route-status-page {
+  display: grid;
+  min-block-size: 100svh;
+}
+
 .staff-route-status {
   display: grid;
   place-items: center;

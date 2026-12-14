@@ -241,9 +241,11 @@ test('#243 stored and current branch order and low-stock notifications open thei
 
 test('#243 a branch notification whose page does not exist says so and stays put', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
+  // Stub before the page loads: a real first load still in flight would land after the bell's
+  // stubbed refresh and replace the stubbed list.
+  await stubNotifications(browser, 'store-manager', [{ id: 990211, type: 'alert', title: 'إشعار فرع صفحته غير موجودة', link: '/store/no-such-page' }]);
   await app.open('/store/daily-log');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
-  await stubNotifications(browser, 'store-manager', [{ id: 990211, type: 'alert', title: 'إشعار فرع صفحته غير موجودة', link: '/store/no-such-page' }]);
 
   const popover = await openNotification(screen, 'إشعار فرع صفحته غير موجودة');
   await expect(popover.getByRole('alert')).toContainText('تعذّر فتح هذا الإشعار: صفحته غير متاحة.');

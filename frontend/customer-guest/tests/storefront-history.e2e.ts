@@ -309,6 +309,18 @@ test('404 keeps the storefront shell and offers one way home in Arabic/light and
     noOverflow: true,
   });
 
+  // On tall screens the flex layout has space left over below the 60vh status.
+  await browser.setViewport({ width: 1440, height: 1080 });
+  expect(await browser.evaluate(() => {
+    const footer = document.querySelector('footer')!;
+    const above = document.elementFromPoint(innerWidth / 2, footer.getBoundingClientRect().top - 1);
+    for (let node = above; node; node = node.parentElement) {
+      const color = getComputedStyle(node).backgroundColor;
+      if (color !== 'rgba(0, 0, 0, 0)') return color === getComputedStyle(footer).backgroundColor;
+    }
+    return false;
+  })).toBe(true);
+  await browser.setViewport({ width: 390, height: 844 });
   await main.getByRole('button', 'Return to Home').tap();
   await expect(browser).toHaveURL('/');
   await expect(browser).toHaveTitle('Home | Customer Storefront: Damascene Art');

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { staffIdentityKey } from '../../../shared/staffAuth.mjs';
 import { staffHome } from '../../../shared/staffNavigation.mjs';
+import { StaffForbiddenPage } from '../../../shared/StaffRouteStatus.jsx';
 import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { disconnectStaffEcho } from '../utils/staffEcho.js';
@@ -121,17 +122,11 @@ function CookieAuthProvider({ children }) {
   }
   if (!identity.user) return <StaffLoginRedirect />;
   if (!isStoreManager(identity.user)) {
-    return (
-      <main className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-        <div className="auth-state__card auth-theme-card">
-          <AuthPreferenceControls />
-          <h1 className="auth-theme-title">{english ? 'You do not have permission to view this page' : 'لا تملك صلاحية الوصول لهذه الصفحة'}</h1>
-          {import.meta.env.BASE_URL === '/' && !import.meta.env.VITE_STANDALONE_ADMIN_PORT
-            ? <p>{english ? 'Your dashboard is not available here.' : 'لوحة دورك غير متاحة حالياً.'}</p>
-            : <a href={staffHome('admin', window.location, { admin: import.meta.env.VITE_STANDALONE_ADMIN_PORT })}>{english ? 'Return to your dashboard' : 'العودة إلى الرئيسية'}</a>}
-        </div>
-      </main>
-    );
+    const adminPort = import.meta.env.VITE_STANDALONE_ADMIN_PORT;
+    const adminHome = import.meta.env.BASE_URL === '/' && !adminPort
+      ? null
+      : staffHome('admin', window.location, { admin: adminPort });
+    return <StaffForbiddenPage homeHref={adminHome} />;
   }
   if (!user) {
     const profileError = Boolean(profileState.error);
