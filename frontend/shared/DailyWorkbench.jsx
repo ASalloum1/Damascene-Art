@@ -1038,7 +1038,7 @@ function CenteredPopupModal({
   onWithdrawSite,
   onReverseMovement,
 }) {
-  const { ArrowDownToLine, ChevronDown, Send, X } = icons;
+  const { ArrowDownToLine, Send, X } = icons;
   const dialogRef = useRef(null);
   const firstBranchId = receivables?.[0]?.store_id ? String(receivables[0].store_id) : '';
   const [settleSiteId, setSettleSiteId] = useState(() => (modal.focusSiteId ? String(modal.focusSiteId) : firstBranchId));
@@ -1192,22 +1192,19 @@ function CenteredPopupModal({
             </h3>
             <div className={styles.field}>
               <label htmlFor="settle-branch-select">{isEn ? 'Target Branch' : 'الفرع المستلم'}</label>
-              <div className={styles.selectWrap}>
-                <select
-                  id="settle-branch-select"
-                  className={styles.selectInput}
-                  value={settleSiteId}
-                  disabled={busy}
-                  onChange={(e) => setSettleSiteId(e.target.value)}
-                >
-                  {(receivables || []).map((b) => (
-                    <option key={b.store_id} value={String(b.store_id)}>
-                      {b.store_name} ({isEn ? 'Available' : 'متاح'}: {formatMoney(b.available_amount, lang)})
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown size={16} className={styles.selectChevron} aria-hidden="true" />
-              </div>
+              <select
+                id="settle-branch-select"
+                className={styles.selectInput}
+                value={settleSiteId}
+                disabled={busy}
+                onChange={(e) => setSettleSiteId(e.target.value)}
+              >
+                {(receivables || []).map((b) => (
+                  <option key={b.store_id} value={String(b.store_id)}>
+                    {b.store_name} ({isEn ? 'Available' : 'متاح'}: {formatMoney(b.available_amount, lang)})
+                  </option>
+                ))}
+              </select>
             </div>
             <div className={styles.formRow}>
               <div className={styles.field}>

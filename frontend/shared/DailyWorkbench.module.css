@@ -847,24 +847,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-.selectWrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-
 .selectInput {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  display: block;
   width: 100%;
   height: 40px;
-  line-height: 38px;
   padding-block: 0;
-  padding-inline-start: 12px;
-  padding-inline-end: 36px;
+  padding-inline: 12px;
   border-radius: 10px;
   border: 1px solid var(--wb-border-strong);
   background: var(--wb-surface);
@@ -872,15 +859,6 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-}
-
-.selectChevron {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  inset-inline-end: 12px;
-  color: var(--wb-ink-muted);
-  pointer-events: none;
 }
 
 .varianceNotice {
