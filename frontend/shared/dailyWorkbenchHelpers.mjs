@@ -17,15 +17,12 @@ export function toCents(value) {
   return Math.round(num * 100);
 }
 
+const moneyDigits = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+
 export function formatMoney(value, lang = 'ar') {
   const num = Number(value) || 0;
   const sign = num < 0 ? '-' : '';
-  const abs = Math.abs(num);
-  const hasDecimals = Math.round(abs * 100) % 100 !== 0;
-  const formatted = abs.toLocaleString('en-US', {
-    minimumFractionDigits: hasDecimals ? 2 : 0,
-    maximumFractionDigits: 2,
-  });
+  const formatted = moneyDigits.format(Math.abs(num));
   return lang === 'en' ? `${sign}$${formatted}` : `${sign}${formatted} $`;
 }
 
