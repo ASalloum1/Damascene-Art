@@ -7,6 +7,7 @@ import { useAuthPreferences } from './authPreferencesContext.js';
 import { useStaffLoginVariant } from './staffLogin/staffLoginPrototype.mjs';
 import { StaffLoginPrototypeSwitcher } from './staffLogin/StaffLoginPrototypeSwitcher.jsx';
 import StaffLoginVariantA from './staffLogin/StaffLoginVariantA.jsx';
+import StaffLoginVariantB from './staffLogin/StaffLoginVariantB.jsx';
 import './staffLogin.css';
 
 function BaselineStaffLoginForm({ standaloneRole }) {
@@ -158,6 +159,8 @@ export default function StaffLoginForm(props) {
     <>
       {variant === 'a' ? (
         <StaffLoginVariantA {...props} />
+      ) : variant === 'b' ? (
+        <StaffLoginVariantB {...props} />
       ) : (
         <BaselineStaffLoginForm {...props} />
       )}
