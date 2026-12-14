@@ -151,6 +151,9 @@ function CashCountForm({ site, lang, isEn, busy, onSave }) {
           </label>
           <input
             id={`cash-count-${site.store_id}`}
+            name="actual_amount"
+            autoComplete="off"
+            inputMode="decimal"
             data-testid={`cash-count-input-${site.store_id}`}
             type="number"
             min="0"
@@ -843,7 +846,7 @@ function WorkbenchTasks({
             </span>
             <div className={styles.taskCopy}>
               <div className={styles.taskTopLine}>
-                <span className={styles.taskRef}><bdi dir="ltr">{task.ref}</bdi></span>
+                <span className={styles.taskRef}><bdi dir="ltr" translate="no">{task.ref}</bdi></span>
                 <span className={`${styles.pill} ${pillClass(tone)}`}>{tCopy.type_label}</span>
                 {task.time ? <bdi dir="ltr" className={styles.taskTime}>{task.time}</bdi> : null}
               </div>
@@ -950,6 +953,9 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
             </label>
             <input
               id={`recv-${task.id}`}
+              name="received_amount"
+              autoComplete="off"
+              inputMode="decimal"
               type="number"
               min="0"
               max={expected}
@@ -1003,6 +1009,9 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
           </label>
           <input
             id={`send-${task.id}`}
+            name="settlement_amount"
+            autoComplete="off"
+            inputMode="decimal"
             type="number"
             min="0.01"
             max={maxAvail}
@@ -1030,6 +1039,11 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
     const outstanding = payload.outstanding_amount || '0.00';
     return (
       <div className={styles.stack10}>
+        <p className={styles.textSmMuted}>
+          {isEn
+            ? `If the missing ${formatMoney(outstanding, lang)} arrives later, confirm receipt on this payment. If it will not arrive, record the reason so Online can send a new payment.`
+            : `إذا وصلت الدفعة الناقصة (${formatMoney(outstanding, lang)}) لاحقاً، أكّد استلامها على الدفعة نفسها. إذا ثبت أنها لن تصل، سجّل السبب لتصبح متاحة للتسديد بدفعة جديدة.`}
+        </p>
         <div className={styles.field}>
           <label htmlFor={`reason-${task.id}`}>
             {isEn ? 'Verification note (required if releasing shortfall)' : 'سبب التحقق (مطلوب عند تثبيت أن المبلغ لن يصل)'}
@@ -1037,11 +1051,13 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
           <input
             dir="auto"
             id={`reason-${task.id}`}
+            name="reason"
+            autoComplete="off"
             type="text"
             className={styles.input}
             value={reason}
             disabled={busy}
-            placeholder={isEn ? 'e.g. Verified missing in transit' : 'مثال: ثبت النقص بعد المراجعة'}
+            placeholder={isEn ? 'e.g. Verified missing in transit…' : 'مثال: ثبت النقص بعد المراجعة…'}
             onChange={(e) => setReason(e.target.value)}
           />
         </div>
@@ -1116,6 +1132,9 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
           </label>
           <input
             id={`qty-${task.id}`}
+            name="received_quantity"
+            autoComplete="off"
+            inputMode="numeric"
             type="number"
             min="0"
             max={sentQty}
@@ -1178,6 +1197,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
 function CenteredPopupModal({
   icons,
   modal,
+  saveError,
   onClose,
   role,
   lang,
@@ -1347,6 +1367,8 @@ function CenteredPopupModal({
               <div className={styles.selectWrap}>
                 <select
                   id="settle-branch-select"
+                  name="branch_store_id"
+                  autoComplete="off"
                   className={styles.selectInput}
                   value={settleSiteId}
                   disabled={busy}
@@ -1369,6 +1391,9 @@ function CenteredPopupModal({
                 <label htmlFor="settle-amount-input">{isEn ? 'Amount to Pay' : 'قيمة الدفعة المدفوعة'}</label>
                 <input
                   id="settle-amount-input"
+                  name="amount"
+                  autoComplete="off"
+                  inputMode="decimal"
                   type="number"
                   min="0.01"
                   max={maxAvail}
@@ -1485,6 +1510,7 @@ function CenteredPopupModal({
             <X size={18} aria-hidden="true" />
           </button>
         </div>
+        {saveError ? <p className={`${styles.toastBanner} ${styles.toastError}`} role="alert">{saveError}</p> : null}
         <div className={styles.modalBody} data-testid="popup-modal-body">
           {body}
         </div>
@@ -1751,13 +1777,14 @@ export default function DailyWorkbench({
         await onRefresh?.();
         setFeedback({
           type: 'error',
+          popup: modal,
           text: isEn
             ? 'The treasury balance changed before saving. The dashboard has been refreshed; review the updated balance and retry.'
             : 'تغيّر رصيد الخزينة قبل الحفظ. تم تحديث البيانات تلقائياً، راجع الرصيد المحدّث ثم أعد المحاولة.',
         });
       } else {
         console.error('DailyWorkbench.runMutation: action failed', { status: err?.status, serverMessage: serverMessageOf(err) });
-        setFeedback({ type: 'error', text: actionErrorText(err, isEn) });
+        setFeedback({ type: 'error', popup: modal, text: actionErrorText(err, isEn) });
       }
     } finally {
       setBusy(false);
@@ -1881,7 +1908,7 @@ export default function DailyWorkbench({
         </div>
       ) : null}
 
-      {feedback ? (
+      {feedback && !modal ? (
         <div
           className={`${styles.toastBanner} ${feedback.type === 'error' ? styles.toastError : ''}`}
           role={feedback.type === 'error' ? 'alert' : 'status'}
@@ -1985,7 +2012,7 @@ export default function DailyWorkbench({
             <div className={`${styles.emptyGlyph} ${styles.emptyGlyphDanger}`}>
               <AlertTriangle size={24} aria-hidden="true" />
             </div>
-            <h3>{isEn ? 'Could not load dashboard' : 'تعذّر تحميل لوحة العمل'}</h3>
+            <h2 className={styles.panelTitle}>{isEn ? 'Could not load dashboard' : 'تعذّر تحميل لوحة العمل'}</h2>
             <p>{errorMessage || (isEn ? 'Check the server connection and try again.' : 'تحقق من الاتصال بالخادم ثم أعد المحاولة.')}</p>
             {onRefresh ? (
               <button type="button" className={styles.primaryBtn} onClick={() => onRefresh()}>
@@ -2247,6 +2274,7 @@ export default function DailyWorkbench({
                         type="button"
                         className={`${styles.primaryBtn} ${styles.smallBtn} ${styles.flex1}`}
                         data-testid="quick-cash-count-toggle"
+                        aria-expanded={inlineCashOpen}
                         onClick={() => setInlineCashOpen((o) => !o)}
                       >
                         <Calculator size={14} aria-hidden="true" />
@@ -2379,6 +2407,7 @@ export default function DailyWorkbench({
         <CenteredPopupModal
           icons={icons}
           modal={modal}
+          saveError={feedback?.popup === modal ? feedback.text : null}
           onClose={closeModal}
           role={role}
           lang={lang}
