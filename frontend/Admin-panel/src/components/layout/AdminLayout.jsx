@@ -44,6 +44,8 @@ export default function AdminLayout({
   activePage,
   pageTitle,
   setActivePage,
+  previewQuery,
+  changePreviewQuery,
   onSelectNotification,
   adminName,
   adminId,
@@ -197,8 +199,10 @@ export default function AdminLayout({
           onNotify={handleRealtimeNotification}
         />
       ) : null}
-      {variant ? (
+      {import.meta.env.DEV && variant ? (
         <StaffPrototype
+          query={previewQuery}
+          changeQuery={changePreviewQuery}
           variant={variant}
           active={activePage}
           title={pageTitle}

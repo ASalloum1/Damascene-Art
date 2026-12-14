@@ -363,8 +363,10 @@ function Dashboard() {
           onNotify={handleRealtimeNotification}
         />
       ) : null}
-      {variant ? (
+      {import.meta.env.DEV && variant ? (
         <StaffPrototype
+          query={routeState.query}
+          changeQuery={replaceQuery}
           variant={variant}
           active={activePageId}
           title={pageTitle}

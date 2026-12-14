@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpRight, Bell, BellOff, Check, CheckCheck, ChevronDown, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet, X } from 'lucide-react';
 import s from './StaffPrototype.module.css';
+import PageLink from './PageLink.jsx';
 
 function categories(t) {
   return {
@@ -23,11 +24,16 @@ function groupBy(rows, key) {
   return [...groups];
 }
 
-function useInbox(ui) {
+function useInbox(ui, pageQuery) {
   const { t, feed } = ui;
-  const [unread, setUnread] = useState(false);
-  const [category, setCategory] = useState('all');
+  const [panelQuery, setPanelQuery] = useState({});
+  const query = pageQuery ?? panelQuery;
+  const update = pageQuery ? ui.changeQuery : changes => setPanelQuery({ ...panelQuery, ...changes });
+  const unread = query.unread === '1';
+  const setUnread = value => update({ unread: value ? '1' : null, selected: null });
+  const setCategory = value => update({ category: value === 'all' ? null : value, selected: null });
   const types = categories(t);
+  const category = ui.variant !== 'c' && Object.hasOwn(types, query.category) ? query.category : 'all';
   const typeOf = item => Object.hasOwn(types, item.type) ? item.type : 'other';
   const rows = feed.notifications.filter(item =>
     (!unread || !item.read) && (category === 'all' || typeOf(item) === category));
@@ -67,7 +73,7 @@ function Filters({ inbox }) {
       <button type="button" aria-pressed={unread} onClick={() => setUnread(true)}>
         {t('غير مقروءة', 'Unread')} <b>{formatNumber(feed.unreadCount)}</b>
       </button>
-      <select aria-label={t('نوع الإشعار', 'Notification type')} value={category} onChange={event => setCategory(event.target.value)}>
+      <select name="category" aria-label={t('نوع الإشعار', 'Notification type')} value={category} onChange={event => setCategory(event.target.value)}>
         <option value="all">{t('كل الأنواع', 'All types')}</option>
         {Object.entries(types).map(([type, [, label]]) => <option key={type} value={type}>{label}</option>)}
       </select>
@@ -133,9 +139,9 @@ export function NotificationPreview({ ui, close }) {
           <ul>{rows.map(item => <Entry key={item.id} inbox={inbox} item={item} close={close} />)}</ul>
         </Results>
       </div>
-      <button className={s.seeAll} type="button" onClick={() => { close(); ui.navigate('notifications'); }}>
+      <PageLink className={s.seeAll} page="notifications" navigate={id => { close(); ui.navigate(id); }}>
         {t('كل الإشعارات', 'All notifications')}<ArrowUpRight size={17} />
-      </button>
+      </PageLink>
     </>
   );
 }
@@ -161,8 +167,7 @@ function Timeline({ inbox }) {
 
 function Inbox({ inbox }) {
   const { t, rows, typeOf, types, date, time, feed, open, title } = inbox;
-  const [selected, setSelected] = useState(null);
-  const current = rows.find(row => row.id === selected) || rows[0];
+  const current = rows.find(row => String(row.id) === inbox.query.selected) || rows[0];
   return (
     <section className={s.inbox}>
       <div className={s.headline}><h1>{title}</h1><ReadAll inbox={inbox} /></div>
@@ -172,7 +177,7 @@ function Inbox({ inbox }) {
           <ul>
             {rows.map(item => (
               <li key={item.id}>
-                <button type="button" aria-pressed={item === current} onClick={() => setSelected(item.id)}>
+                <button type="button" aria-pressed={item === current} onClick={() => inbox.changeQuery({ selected: String(item.id) })}>
                   <span>{types[typeOf(item)][1]}{item.read ? null : <b>{t('غير مقروء', 'Unread')}</b>}</span>
                   <strong dir="auto">{item.title}</strong>
                   <time dateTime={item.timestamp}>{date.format(new Date(item.timestamp))}</time>
@@ -208,7 +213,7 @@ function Topics({ inbox }) {
       <div className={s.topicActions}>
         <h1>{title}</h1>
         <label>
-          <input type="checkbox" checked={unread} onChange={event => setUnread(event.target.checked)} />
+          <input type="checkbox" name="unread" checked={unread} onChange={event => setUnread(event.target.checked)} />
           {t('غير المقروءة فقط', 'Unread only')} ({formatNumber(feed.unreadCount)})
         </label>
         <ReadAll inbox={inbox} />
@@ -231,7 +236,7 @@ function Topics({ inbox }) {
 }
 
 export function NotificationPage({ ui }) {
-  const inbox = useInbox(ui);
+  const inbox = useInbox(ui, ui.query);
   if (ui.variant === 'b') return <Inbox inbox={inbox} />;
   if (ui.variant === 'c') return <Topics inbox={inbox} />;
   return <Timeline inbox={inbox} />;
