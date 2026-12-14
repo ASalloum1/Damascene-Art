@@ -88,7 +88,9 @@
   text-align: start;
 }
 
-.passwordInput:focus {
+/* The shell draws the focus ring; the surface's :focus-visible rule would add a second one inside it. */
+.passwordInput:focus,
+.passwordShell .passwordInput:focus-visible {
   outline: none;
 }
 
