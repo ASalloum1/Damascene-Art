@@ -94,8 +94,8 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
     if (!Number.isInteger(value) || value < 1) return english ? 'Enter a whole number of at least 1 unit.' : 'أدخل عدداً صحيحاً لا يقل عن 1 قطعة.';
     const available = source.available_quantity;
     if (value > available) {
-      if (available === 0) return english ? `No units currently available for allocation at ${source.name}.` : `لا توجد قطع متاحة للتخصيص حالياً في ${source.name}.`;
-      return english ? `Only ${qtyText(available, true)} available at ${source.name}. Enter ${available} or less.` : `المتاح في ${source.name} هو ${qtyText(available, false)} فقط. أدخل ${available} أو أقل.`;
+      if (available === 0) return english ? <>No units currently available for allocation at <bdi>{source.name}</bdi>.</> : <>لا توجد قطع متاحة للتخصيص حالياً في <bdi>{source.name}</bdi>.</>;
+      return english ? <>Only {qtyText(available, true)} available at <bdi>{source.name}</bdi>. Enter {available} or less.</> : <>المتاح في <bdi>{source.name}</bdi> هو {qtyText(available, false)} فقط. أدخل {available} أو أقل.</>;
     }
     return '';
   }
@@ -121,10 +121,10 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       const result = await allocateRestockLine(line.id, { source_store_id: source.id, quantity: value, idempotency_key: key });
       const reference = result?.allocation?.transfer?.reference ?? '';
       onFeedback({
-        title: english ? `Transfer Created (${reference})` : `تم إنشاء التحويل (${reference})`,
+        title: english ? <>Transfer Created (<bdi>{reference}</bdi>)</> : <>تم إنشاء التحويل (<bdi>{reference}</bdi>)</>,
         message: english
-          ? `Transfer ${reference} created for ${name} (${value} pcs from ${source.name} to ${requesterName}).`
-          : `تم إنشاء التحويل ${reference} للصنف «${name}» (${qtyText(value, false)} من ${source.name} إلى ${requesterName}).`,
+          ? <>Transfer <bdi>{reference}</bdi> created for <bdi>{name}</bdi> ({value} pcs from <bdi>{source.name}</bdi> to <bdi>{requesterName}</bdi>).</>
+          : <>تم إنشاء التحويل <bdi>{reference}</bdi> للصنف «<bdi>{name}</bdi>» ({qtyText(value, false)} من <bdi>{source.name}</bdi> إلى <bdi>{requesterName}</bdi>).</>,
         showTransfers: true,
       });
       clearTransfer();
@@ -147,8 +147,8 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       return {
         title: english ? 'Line Marked Fulfilled' : 'تم تأكيد اكتمال التلبية',
         message: english
-          ? `${name} marked as fulfilled (${qtyText(line.transferred_quantity, true)} allocated).`
-          : `تم تأكيد اكتمال تلبية «${name}» (${qtyText(line.transferred_quantity, false)} محوّلة).`,
+          ? <><bdi>{name}</bdi> marked as fulfilled ({qtyText(line.transferred_quantity, true)} allocated).</>
+          : <>تم تأكيد اكتمال تلبية «<bdi>{name}</bdi>» ({qtyText(line.transferred_quantity, false)} محوّلة).</>,
       };
     }
     if (action === 'reopen') {
@@ -157,20 +157,20 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
         : (english ? 'Pending Action' : 'بانتظار المعالجة');
       return {
         title: english ? 'Reverted to Pending' : 'تمت الإعادة لبانتظار المعالجة',
-        message: english ? `${name} reverted to ${next}.` : `تمت إعادة «${name}» إلى حالة «${next}».`,
+        message: english ? <><bdi>{name}</bdi> reverted to {next}.</> : <>تمت إعادة «<bdi>{name}</bdi>» إلى حالة «{next}».</>,
       };
     }
     if (action === 'awaiting-purchase') {
       return {
         title: english ? 'Marked Awaiting Purchase' : 'تم التحديث إلى بانتظار الشراء',
-        message: english ? `${name} marked as Awaiting Purchase.` : `تم تحديث حالة «${name}» إلى بانتظار الشراء.`,
+        message: english ? <><bdi>{name}</bdi> marked as Awaiting Purchase.</> : <>تم تحديث حالة «<bdi>{name}</bdi>» إلى بانتظار الشراء.</>,
       };
     }
     return {
       title: english ? 'Restock Line Closed' : 'تم إغلاق البند',
       message: english
-        ? `${name} closed (${hasTransfers ? 'remaining quantity closed' : 'closed unfulfilled'}).`
-        : `تم إغلاق البند «${name}» (${hasTransfers ? 'إغلاق المتبقي' : 'إغلاق دون تلبية'}).`,
+        ? <><bdi>{name}</bdi> closed ({hasTransfers ? 'remaining quantity closed' : 'closed unfulfilled'}).</>
+        : <>تم إغلاق البند «<bdi>{name}</bdi>» ({hasTransfers ? 'إغلاق المتبقي' : 'إغلاق دون تلبية'}).</>,
     };
   }
 
@@ -236,7 +236,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
       {open && panel === 'compare' ? (
         <section className={styles.comparePanel} aria-label={english ? 'Branch comparison' : 'مقارنة الفروع'}>
           <div className={styles.compareTop}>
-            <strong>{english ? `Compare Branches — ${name}` : `مقارنة الفروع — ${name}`}</strong>
+            <strong>{english ? <>Compare Branches — <bdi>{name}</bdi></> : <>مقارنة الفروع — <bdi>{name}</bdi></>}</strong>
             <div className={styles.pillGroup} role="group" aria-label={english ? 'Sales period' : 'فترة المبيعات'}>
               {PERIODS.map((days) => (
                 <button key={days} type="button" aria-pressed={period === days} onClick={() => { setPeriod(days); clearTransfer(); }}>{PERIOD_LABELS[lang][days]}</button>
@@ -257,7 +257,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
                 {comparison.locations.map((location) => (
                   <tr key={location.id} className={location.is_recommended ? styles.compareBest : undefined}>
                     <th scope="row">
-                      <strong>{location.name}</strong>
+                      <strong dir="auto">{location.name}</strong>
                       {location.is_requester ? <span className={`${styles.statusPill} ${styles.compareTag}`}>{english ? 'Requester' : 'الفرع الطالب'}</span> : null}
                       {location.is_recommended ? <span className={`${lineStatusClass('fulfilled')} ${styles.compareTag}`}>{english ? 'Best Surplus' : 'أنسب مصدر'}</span> : null}
                     </th>
@@ -280,8 +280,8 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
             <form className={styles.inlinePanelForm} onSubmit={submitTransfer} noValidate>
               <strong>{english ? `Confirm Transfer for ${requestNumber}` : `تأكيد تحويل مرتبط بالطلب ${requestNumber}`}</strong>
               <div className={styles.inlineFormRow}>
-                <span>{english ? 'From' : 'من'}: <strong>{source.name}</strong></span>
-                <span>{english ? 'To' : 'إلى'}: <strong>{requesterName}</strong></span>
+                <span>{english ? 'From' : 'من'}: <strong dir="auto">{source.name}</strong></span>
+                <span>{english ? 'To' : 'إلى'}: <strong dir="auto">{requesterName}</strong></span>
                 <label className={styles.inlineQtyLabel}>
                   {english ? 'Qty' : 'الكمية'}:
                   <input
@@ -333,6 +333,7 @@ export default function RestockReviewLine({ line, requestNumber, requesterName, 
           <label className={styles.closeReasonField}>
             {english ? 'Close reason (optional — can be left blank)' : 'سبب الإغلاق (اختياري — يمكن تركه فارغاً)'}
             <input
+              dir="auto"
               type="text"
               maxLength={2000}
               value={closeReason}

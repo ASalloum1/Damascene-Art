@@ -26,9 +26,9 @@ function SettlementEvents({ settlement }) {
       {settlement.events.map((event) => (
         <li key={event.id}>
           {event.type === 'receipt' ? (
-            <><strong>استلام {formatCurrency(event.amount)}</strong><span>المستلم: {event.actual_recipient} · الموقع: {event.received_at_store?.name}</span></>
+            <><strong>استلام {formatCurrency(event.amount)}</strong><span>المستلم: <bdi>{event.actual_recipient}</bdi> · الموقع: <bdi>{event.received_at_store?.name}</bdi></span></>
           ) : (
-            <><strong>تحرير {formatCurrency(event.amount)} من الفرق</strong><span>{event.reason}</span></>
+            <><strong>تحرير {formatCurrency(event.amount)} من الفرق</strong><span dir="auto">{event.reason}</span></>
           )}
         </li>
       ))}
@@ -159,7 +159,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
           <div className={styles.branchList}>
             {branches.map((branch) => (
               <article className={styles.branch} key={branch.id}>
-                <h3>{branch.name}</h3>
+                <h3 dir="auto">{branch.name}</h3>
                 <dl>
                   <div><dt>مستحق الفرع</dt><dd>{formatCurrency(branch.receivable_amount)}</dd></div>
                   <div><dt>بالطريق</dt><dd>{formatCurrency(branch.in_transit_amount)}</dd></div>
@@ -179,7 +179,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
             {settlements.map((settlement) => (
               <article id={`dashboard-settlement-${settlement.id}`} tabIndex={-1} className={styles.settlement} key={settlement.id} data-status={settlement.status}>
                 <header>
-                  <div><h3>{settlement.reference} · {settlement.branch?.name}</h3><p>أرسلها {settlement.sent_by} في {formatDate(settlement.sent_at)}</p></div>
+                  <div><h3><bdi dir="ltr">{settlement.reference}</bdi> · <bdi>{settlement.branch?.name}</bdi></h3><p>أرسلها <bdi>{settlement.sent_by}</bdi> في {formatDate(settlement.sent_at)}</p></div>
                   <span className={styles.status} data-status={settlement.status}>{STATUS_LABELS[settlement.status] || settlement.status}</span>
                 </header>
                 <dl className={styles.settlementFacts}>
@@ -195,7 +195,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
                       <Button type="submit" icon={Check} loading={busyAction === `receipt:${settlement.id}`}>تأكيد الاستلام</Button>
                     </div>
                     {actionErrors[`receipt:${settlement.id}`] ? <p id={`receipt-error-${settlement.id}`} className={styles.error} role="alert"><AlertTriangle size={18} />{actionErrors[`receipt:${settlement.id}`]}</p> : null}
-                    <small>سيُسجل الاستلام باسمك وفي {settlement.branch?.name}.</small>
+                    <small>سيُسجل الاستلام باسمك وفي <bdi>{settlement.branch?.name}</bdi>.</small>
                   </form>
                 ) : null}
                 {settlement.status === 'shortage' ? (
@@ -206,7 +206,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
                       <Button type="submit" variant="outline" loading={busyAction === `release:${settlement.id}`}>تحرير المبلغ لدفعة جديدة</Button>
                     </div>
                     <label htmlFor={`release-reason-${settlement.id}`}>سبب الحسم الموثق</label>
-                    <textarea id={`release-reason-${settlement.id}`} aria-describedby={actionErrors[`release:${settlement.id}`] ? `release-error-${settlement.id}` : undefined} value={reasonDrafts[settlement.id] ?? ''} onChange={(event) => { delete actionKeys.current[`release:${settlement.id}`]; setReasonDrafts((current) => ({ ...current, [settlement.id]: event.target.value })); clearActionError(`release:${settlement.id}`); }} maxLength={1000} rows={2} required />
+                    <textarea dir="auto" id={`release-reason-${settlement.id}`} aria-describedby={actionErrors[`release:${settlement.id}`] ? `release-error-${settlement.id}` : undefined} value={reasonDrafts[settlement.id] ?? ''} onChange={(event) => { delete actionKeys.current[`release:${settlement.id}`]; setReasonDrafts((current) => ({ ...current, [settlement.id]: event.target.value })); clearActionError(`release:${settlement.id}`); }} maxLength={1000} rows={2} required />
                     {actionErrors[`release:${settlement.id}`] ? <p id={`release-error-${settlement.id}`} className={styles.error} role="alert"><AlertTriangle size={18} />{actionErrors[`release:${settlement.id}`]}</p> : null}
                   </form>
                 ) : null}

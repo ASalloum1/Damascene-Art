@@ -188,7 +188,7 @@ export default function DataTable({
                       </td>
                     ) : null}
                     {headers.map((col) => (
-                      <td key={col.key} className={styles.td}>
+                      <td key={col.key} className={styles.td} dir={col.dir}>
                         {col.render
                           ? col.render(row[col.key], row)
                           : row[col.key] ?? '—'}

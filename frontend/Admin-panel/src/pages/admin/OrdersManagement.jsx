@@ -180,7 +180,7 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
 
   const storeOptions = useMemo(() => {
     const names = new Set(orders.flatMap((o) => o.storeNames));
-    return [...names].sort().map((name) => ({ value: name, label: name }));
+    return [...names].sort().map((name) => ({ value: name, label: name, dir: 'auto' }));
   }, [orders]);
 
   const tabs = useMemo(() => {
@@ -277,15 +277,15 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
   }
 
   const headers = useMemo(() => [
-    { key: 'orderNumber', label: 'رقم الطلب' },
-    { key: 'store',       label: 'المتجر' },
+    { key: 'orderNumber', dir: 'ltr', label: 'رقم الطلب' },
+    { key: 'store', dir: 'auto', label: 'المتجر' },
     {
       key: 'customer',
       label: 'العميل',
       render: (val, row) => (
         <div className={styles.customerCell}>
-          <span className={styles.customerName}>{val}</span>
-          {row.email ? <span className={styles.customerEmail}>{row.email}</span> : null}
+          <span dir="auto" className={styles.customerName}>{val}</span>
+          {row.email ? <span dir="ltr" className={styles.customerEmail}>{row.email}</span> : null}
         </div>
       ),
     },
@@ -496,19 +496,19 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
               <div className={styles.infoGrid}>
                 <div className={styles.infoItem}>
                   <label>رقم الطلب</label>
-                  <p>{viewOrder.order_number}</p>
+                  <p dir="ltr">{viewOrder.order_number}</p>
                 </div>
                 <div className={styles.infoItem}>
                   <label>العميل</label>
-                  <p>{viewOrder.customer || '—'}</p>
+                  <p dir="auto">{viewOrder.customer || '—'}</p>
                 </div>
                 <div className={styles.infoItem}>
                   <label>البريد الإلكتروني</label>
-                  <p>{viewOrder.email || '—'}</p>
+                  <p dir="ltr">{viewOrder.email || '—'}</p>
                 </div>
                 <div className={styles.infoItem}>
                   <label>المتجر</label>
-                  <p>{viewOrder.store || '—'}</p>
+                  <p dir="auto">{viewOrder.store || '—'}</p>
                 </div>
                 <div className={styles.infoItem}>
                   <label>تاريخ الطلب</label>
@@ -554,7 +554,7 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
               <div className={styles.timelineSection}>
                 <h3 className={styles.sectionTitle}>مراحل الطلب</h3>
                 {timeline.note ? (
-                  <div className={styles.timelineCancelledNote}>{timeline.note}</div>
+                  <div dir="auto" className={styles.timelineCancelledNote}>{timeline.note}</div>
                 ) : null}
                 <Timeline steps={timeline.steps} />
               </div>
@@ -567,15 +567,15 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
                 <div className={styles.infoGrid}>
                   <div className={styles.infoItem}>
                     <label>المستلم</label>
-                    <p>{shipping.recipient_name || viewOrder.customer || '—'}</p>
+                    <p dir="auto">{shipping.recipient_name || viewOrder.customer || '—'}</p>
                   </div>
                   <div className={styles.infoItem}>
                     <label>الهاتف</label>
-                    <p>{shipping.recipient_phone || '—'}</p>
+                    <p dir="ltr">{shipping.recipient_phone || '—'}</p>
                   </div>
                   <div className={styles.infoItem}>
                     <label>العنوان</label>
-                    <p>{[shipping.country, shipping.city, shipping.street].filter(Boolean).join('، ') || '—'}</p>
+                    <p dir="auto">{[shipping.country, shipping.city, shipping.street].filter(Boolean).join('، ') || '—'}</p>
                   </div>
                   <div className={styles.infoItem}>
                     <label>نوع الشحن</label>
@@ -611,7 +611,7 @@ export default function OrdersManagementPage({ navigationOptions = {} }) {
                   const quantity = Number(item.quantity || 0);
                   return (
                     <div key={`${item.product_id}-${idx}`} className={styles.tableRow}>
-                      <span className={styles.colProduct}>{item.product_name || 'منتج محذوف'}</span>
+                      <span dir={item.product_name ? 'auto' : undefined} className={styles.colProduct}>{item.product_name || 'منتج محذوف'}</span>
                       <span className={styles.colQuantity}>{toLatinNum(quantity)}</span>
                       <span className={styles.colPrice}>
                         {quantity > 0 ? formatCurrency(lineTotal / quantity) : '—'}

@@ -2,6 +2,7 @@
 // Ported from the approved prototype (prototype/treasury-withdrawal @ a4e996fd): the withdrawal
 // modal's count/variance section, ReverseMovementForm and the ledger's reverse action. The store
 // statement ("كشف") is the shared workbench site audit popup.
+import { inlineValue } from '../../../../shared/inlineValue.jsx';
 import { useRef, useState } from 'react';
 import { Scale, Undo2 } from 'lucide-react';
 import { createTreasuryReversal, createTreasuryVarianceAdjustment, describeApiError } from '../../api/adminApi.js';
@@ -50,7 +51,7 @@ export function VarianceClosureFields({ diffCents, calculatedCents, closeVarianc
       {closeVariance ? (
         <label className={styles.field}>
           <span>{copy.varianceReason}</span>
-          <input aria-label={copy.varianceReason} type="text" maxLength={1000} placeholder={copy.varianceReasonPlaceholder} value={reason} disabled={disabled} onChange={(event) => onReasonChange(event.target.value)} />
+          <input dir="auto" aria-label={copy.varianceReason} type="text" maxLength={1000} placeholder={copy.varianceReasonPlaceholder} value={reason} disabled={disabled} onChange={(event) => onReasonChange(event.target.value)} />
         </label>
       ) : null}
     </div>
@@ -129,17 +130,17 @@ export function ReverseMovementDialog({ target, sites, managementBalance, englis
         <dl className={styles.kvList}>
           <div><dt>{copy.originalReference}</dt><dd><bdi>{target.reference}</bdi> · {formatDateTime(target.postedAt, english)}</dd></div>
           <div><dt>{copy.movementType}</dt><dd><TypePill type={target.type} english={english} /></dd></div>
-          {storeName ? <div><dt>{copy.affectedStore}</dt><dd>{storeName}</dd></div> : null}
-          <div><dt>{copy.originalNote}</dt><dd>{target.note}</dd></div>
+          {storeName ? <div><dt>{copy.affectedStore}</dt><dd dir="auto">{storeName}</dd></div> : null}
+          <div><dt>{copy.originalNote}</dt><dd dir="auto">{target.note}</dd></div>
           {managementAfter !== null ? <div><dt>{copy.managementEffect}</dt><dd className={target.managementDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-management-effect"><bdi dir="ltr">{signedMoneyCents(target.managementDelta, currency)} ({money(managementCents / 100, currency)} → {money(managementAfter / 100, currency)})</bdi></dd></div> : null}
-          {storeAfter !== null ? <div><dt>{copy.storeEffect(storeName)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
+          {storeAfter !== null ? <div><dt>{inlineValue(copy.storeEffect, storeName)}</dt><dd className={target.storeDelta >= 0 ? styles.amountIn : styles.amountOut} data-testid="reversal-store-effect"><bdi dir="ltr">{signedMoneyCents(target.storeDelta, currency)} ({money(storeBalanceCents / 100, currency)} → {money(storeAfter / 100, currency)})</bdi></dd></div> : null}
         </dl>
         {blocked ? <p className={styles.validation} role="alert">{managementInsufficient
           ? copy.managementInsufficient(money(managementCents / 100, currency), money(Math.abs(target.managementDelta) / 100, currency))
-          : copy.storeInsufficient(storeName, money(storeBalanceCents / 100, currency), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
+          : inlineValue(copy.storeInsufficient, storeName, money(storeBalanceCents / 100, currency), money(Math.abs(target.storeDelta) / 100, currency))}</p> : null}
         <label className={styles.field}>
           <span>{copy.reverseReason}</span>
-          <textarea aria-label={copy.reverseReason} rows={3} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />
+          <textarea dir="auto" aria-label={copy.reverseReason} rows={3} maxLength={1000} required placeholder={copy.reverseReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />
         </label>
         {state.error ? <p className={styles.validation} role="alert">{state.error}</p> : null}
       </form> : null}
@@ -202,7 +203,7 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
       {count ? <form id="treasury-variance-form" className={styles.operationForm} onSubmit={submit}>
         <p className={`${styles.notice} ${styles.noticeWarn}`}>{copy.adjustmentIntro}</p>
         <dl className={styles.kvList}>
-          <div><dt>{copy.countedAt}</dt><dd>{formatDateTime(count.counted_at, english)} · {count.counted_by || '—'}</dd></div>
+          <div><dt>{copy.countedAt}</dt><dd>{formatDateTime(count.counted_at, english)} · <bdi>{count.counted_by || '—'}</bdi></dd></div>
           <div><dt>{copy.countedCash}</dt><dd>{money(count.actual_amount, currency)}</dd></div>
           <div><dt>{copy.calculatedAtCount}</dt><dd>{money(count.calculated_amount, currency)}</dd></div>
           <div><dt>{copy.currentBalance}</dt><dd>{money(site.balance, currency)}</dd></div>
@@ -212,7 +213,7 @@ export function VarianceAdjustmentDialog({ site, english, theme, onClose, onPost
         {negative ? <p className={styles.validation} role="alert">{copy.adjustmentNegative}</p> : null}
         <label className={styles.field}>
           <span>{copy.varianceReason}</span>
-          <input aria-label={copy.varianceReason} type="text" maxLength={1000} placeholder={copy.varianceReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />
+          <input dir="auto" aria-label={copy.varianceReason} type="text" maxLength={1000} placeholder={copy.varianceReasonPlaceholder} value={reason} disabled={state.loading} onChange={(event) => { setReason(event.target.value); key.current = newIdempotencyKey(); }} />
         </label>
         {state.error ? <p className={styles.validation} role="alert">{state.error}</p> : null}
       </form> : null}

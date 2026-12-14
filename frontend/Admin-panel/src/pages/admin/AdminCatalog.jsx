@@ -132,8 +132,8 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
       change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
       metadata={(
         <>
-          <label className={formStyles.field}>{english ? 'Store' : 'المتجر'}<select value={form.store_id} onChange={(event) => change('store_id', event.target.value)}><option value="">{english ? 'Choose a store' : 'اختر المتجر'}</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select><FieldError message={errors.store_id} /></label>
-          <label className={formStyles.field}>{english ? 'Category' : 'التصنيف'}<select value={form.category_id} onChange={(event) => change('category_id', event.target.value)}><option value="">{english ? 'Choose a category' : 'اختر التصنيف'}</option>{storeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select><FieldError message={errors.category_id} /></label>
+          <label className={formStyles.field}>{english ? 'Store' : 'المتجر'}<select value={form.store_id} onChange={(event) => change('store_id', event.target.value)}><option value="">{english ? 'Choose a store' : 'اختر المتجر'}</option>{stores.map((store) => <option dir="auto" key={store.id} value={store.id}>{store.name}</option>)}</select><FieldError message={errors.store_id} /></label>
+          <label className={formStyles.field}>{english ? 'Category' : 'التصنيف'}<select value={form.category_id} onChange={(event) => change('category_id', event.target.value)}><option value="">{english ? 'Choose a category' : 'اختر التصنيف'}</option>{storeCategories.map((category) => <option dir="auto" key={category.id} value={category.id}>{category.name}</option>)}</select><FieldError message={errors.category_id} /></label>
         </>
       )}
     >
@@ -225,7 +225,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
       setDeleteBusy(false);
     }
     setDeleteId(null);
-    showToast({ message: english ? `${product.name} was deleted.` : `حُذف ${product.name}`, type: 'success' });
+    showToast({ message: english ? <><bdi>{product.name}</bdi> was deleted.</> : <>حُذف <bdi>{product.name}</bdi></>, type: 'success' });
     reload();
   }
 
@@ -271,7 +271,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
         onClose={closeDelete}
         onConfirm={confirmDelete}
         title={english ? 'Delete card' : 'حذف البطاقة'}
-        message={deleting ? (english ? `Delete ${deleting.name}? This cannot be undone.` : `حذف ${deleting.name}؟ لا يمكن التراجع.`) : ''}
+        message={deleting ? (english ? <>Delete <bdi>{deleting.name}</bdi>? This cannot be undone.</> : <>حذف <bdi>{deleting.name}</bdi>؟ لا يمكن التراجع.</>) : ''}
         confirmLabel={english ? 'Delete' : 'حذف'}
         cancelLabel={english ? 'Cancel' : 'إلغاء'}
         loading={deleteBusy}

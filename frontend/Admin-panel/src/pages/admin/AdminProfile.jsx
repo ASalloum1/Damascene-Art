@@ -189,7 +189,7 @@ export default function AdminProfilePage() {
           <span className={styles.avatarInitials}>{initials}</span>
         </div>
         <div className={styles.profileInfo}>
-          <h2 className={styles.profileName}>{profileDisplayName(profile)}</h2>
+          <h2 dir="auto" className={styles.profileName}>{profileDisplayName(profile)}</h2>
           <p className={styles.profileEmail} dir="ltr">{profile?.email}</p>
           <div className={styles.profileMeta}>
             <Badge text={copy.roles.admin} variant="gold" />
@@ -275,6 +275,7 @@ export default function AdminProfilePage() {
         <div className={styles.cardBody}>
           <div className={styles.formGrid}>
             <InputField
+              dir="ltr"
               label={copy.currentPassword}
               type={shown.current ? 'text' : 'password'}
               autoComplete="current-password"
@@ -283,6 +284,7 @@ export default function AdminProfilePage() {
               suffix={<RevealButton shown={shown.current} copy={copy} onToggle={() => setShown((s) => ({ ...s, current: !s.current }))} />}
             />
             <InputField
+              dir="ltr"
               label={copy.newPassword}
               type={shown.newPass ? 'text' : 'password'}
               autoComplete="new-password"
@@ -291,6 +293,7 @@ export default function AdminProfilePage() {
               suffix={<RevealButton shown={shown.newPass} copy={copy} onToggle={() => setShown((s) => ({ ...s, newPass: !s.newPass }))} />}
             />
             <InputField
+              dir="ltr"
               label={copy.confirmPassword}
               type={shown.confirm ? 'text' : 'password'}
               autoComplete="new-password"

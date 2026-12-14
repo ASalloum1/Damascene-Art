@@ -249,7 +249,7 @@ export default function UserManagementPage() {
   }, []);
 
   const storeOptions = useMemo(
-    () => stores.map((s) => ({ value: String(s.id), label: s.name })),
+    () => stores.map((s) => ({ value: String(s.id), label: s.name, dir: 'auto' })),
     [stores]
   );
 
@@ -308,7 +308,7 @@ export default function UserManagementPage() {
           password: form.password,
           password_confirmation: form.passwordConfirmation,
         });
-        showToast({ message: `تمت إضافة المستخدم ${fields.first_name} ${fields.last_name}`, type: 'success' });
+        showToast({ message: <>تمت إضافة المستخدم <bdi>{fields.first_name} {fields.last_name}</bdi></>, type: 'success' });
       } else {
         await updateUser(editingUser.id, fields);
         showToast({ message: 'تم حفظ تعديلات المستخدم', type: 'success' });
@@ -337,8 +337,8 @@ export default function UserManagementPage() {
       await updateUserStatus(user.id, nextStatus);
       showToast({
         message: nextStatus === 'active'
-          ? `تم تفعيل حساب ${user.fullName}`
-          : `تم تعطيل حساب ${user.fullName}`,
+          ? <>تم تفعيل حساب <bdi>{user.fullName}</bdi></>
+          : <>تم تعطيل حساب <bdi>{user.fullName}</bdi></>,
         type: 'success',
       });
       reload();
@@ -367,7 +367,7 @@ export default function UserManagementPage() {
     setIsResetting(true);
     try {
       await resetUserPassword(resetUser.id, resetForm.password, resetForm.passwordConfirmation);
-      showToast({ message: `تم تعيين كلمة مرور جديدة لـ ${resetUser.fullName}`, type: 'success' });
+      showToast({ message: <>تم تعيين كلمة مرور جديدة لـ <bdi>{resetUser.fullName}</bdi></>, type: 'success' });
       setResetUser(null);
     } catch (error) {
       console.error(`UserManagementPage.handleResetPassword: user ${resetUser.id}`, error);
@@ -402,8 +402,8 @@ export default function UserManagementPage() {
         <div className={styles.userCell}>
           <div className={styles.avatar}>{row.firstName?.[0]}{row.lastName?.[0]}</div>
           <div>
-            <div className={styles.userName}>{row.fullName}</div>
-            <div className={styles.userEmail}>{row.email}</div>
+            <div dir="auto" className={styles.userName}>{row.fullName}</div>
+            <div dir="ltr" className={styles.userEmail}>{row.email}</div>
           </div>
         </div>
       ),
@@ -414,7 +414,7 @@ export default function UserManagementPage() {
       render: (val, row) => <Badge text={val} variant={ROLE_VARIANT[row.roleKey] || 'default'} />,
     },
     {
-      key: 'store',
+      key: 'store', dir: 'auto',
       label: 'المتجر',
       render: (val) => val ? val : '—',
     },
@@ -698,8 +698,8 @@ export default function UserManagementPage() {
                 {viewUser.firstName?.[0]}{viewUser.lastName?.[0]}
               </div>
               <div>
-                <div className={styles.userName}>{viewUser.fullName}</div>
-                <div className={styles.userEmail}>{viewUser.email}</div>
+                <div dir="auto" className={styles.userName}>{viewUser.fullName}</div>
+                <div dir="ltr" className={styles.userEmail}>{viewUser.email}</div>
               </div>
             </div>
 
@@ -714,7 +714,7 @@ export default function UserManagementPage() {
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>المتجر</span>
-                <span className={styles.viewUserValue}>{viewUser.store || '—'}</span>
+                <span dir="auto" className={styles.viewUserValue}>{viewUser.store || '—'}</span>
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>رقم الهاتف</span>
@@ -757,8 +757,8 @@ export default function UserManagementPage() {
             <div className={styles.formFull}>
               <p className={styles.resetNotice}>
                 ستُستبدل كلمة مرور{' '}
-                <strong>{resetUser.fullName}</strong>
-                {' '}({resetUser.email}) بكلمة المرور الجديدة، فأبلغه بها بنفسك
+                <strong dir="auto">{resetUser.fullName}</strong>
+                {' '}(<bdi dir="ltr">{resetUser.email}</bdi>) بكلمة المرور الجديدة، فأبلغه بها بنفسك
               </p>
             </div>
             <div className={styles.formFull}>
