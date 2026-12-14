@@ -18,7 +18,7 @@ function ProductSummary({ product, imageFor }) {
         ? <img src={src} alt="" width={46} height={46} loading="lazy" onError={() => setFailedSrc(src)} />
         : <Package size={24} aria-hidden="true" />}
       <span className={t.productSummary}>
-        <strong dir="auto">{product.name}</strong>
+        <strong><bdi dir="auto">{product.name}</bdi></strong>
         <small><bdi dir="ltr" translate="no">{productCode(product.id)}</bdi></small>
       </span>
     </>
