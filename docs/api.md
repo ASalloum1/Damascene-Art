@@ -184,7 +184,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/product-requests/restock/{productRequest}/close` | Close an unfulfilled remainder with an optional requester-visible reason. |
 | `POST` | `/admin/products` | Admin create-product form. Optional `name_en`, the English name, at most 70 characters in Latin letters, digits 0-9 and a name's punctuation ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
-| `PUT` | `/admin/products/{product}` | Admin product edit form («تعديل البطاقة»). Optional `name_en`, at most 70 characters in Latin letters, digits 0-9 and a name's punctuation; an empty value removes it, and the queue then translates the Arabic name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The product's JSON returns the staff's `name_en`. |
+| `PUT` | `/admin/products/{product}` | Admin product edit form («تعديل المنتج وصوره»). Optional `name_en`, at most 70 characters in Latin letters, digits 0-9 and a name's punctuation; an empty value removes it, and the queue then translates the Arabic name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The product's JSON returns the staff's `name_en`. |
 | `DELETE` | `/admin/products/{product}` | Admin delete-product action. |
 | `POST` | `/admin/products/{product}/status` | Admin quick product visibility/stock state action. |
 | `GET` | `/admin/orders` | Admin order list page with search, payment, and status filtering. |
@@ -295,7 +295,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
 | `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
 | `POST` | `/store-manager/damaged-inventory/{unit}/repair-receipt` | Receive a repaired unit into the assigned branch's physical stock once. |
-| `GET` | `/store-manager/transfers` | Assigned branch transfer history, its own balances, and transfer notices. |
+| `GET` | `/store-manager/transfers` | Assigned branch transfer history and its own balances. Transfer notices appear in `/store-manager/notifications`. |
 | `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
 | `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
 | `POST` | `/store-manager/transfers/{transfer}/receipt` | Recipient records the actual quantity received; stock moves once from sender to destination. |
@@ -332,7 +332,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/online-manager/product-requests/mine` | Read-only request history submitted by the signed-in Online Manager, including restock requests. |
 | `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
 | `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
-| `GET` | `/online-manager/transfers` | Assigned Online-store transfer history, its own balances, and incoming transfer notices. |
+| `GET` | `/online-manager/transfers` | Assigned Online-store transfer history and its own balances. Transfer notices appear in `/online-manager/notifications`. |
 | `POST` | `/online-manager/transfers` | Create a transfer from the Online store to another active location. |
 | `POST` | `/online-manager/transfers/{transfer}/ship` | Online manager confirms shipment from the Online store. |
 | `POST` | `/online-manager/transfers/{transfer}/receipt` | Online manager records the actual quantity received into the Online store. |
@@ -3511,6 +3511,9 @@ Success `200`:
       {
         "id": 5,
         "name": "Mosaic Mirror",
+        "category": "Handmade Decor",
+        "qr_enabled": true,
+        "qr_code": "QR-DA-005",
         "image": "mosaic-mirror.jpg",
         "price": 120,
         "available_quantity": 3
@@ -3528,12 +3531,13 @@ All `/store-manager/pos/...` routes below require the staff cookie, staff CSRF f
 
 - `POST /store-manager/pos/pairing-codes` returns an `id`, a one-use `code`, and `expires_in: 120`. The code is a secret; place it in the phone scanner URL fragment, never in a query string or server log. Generating a new code invalidates the previous unused code for the branch.
 - `GET /store-manager/pos/pairing-codes/{id}` returns `pending`, `consumed`, or `expired` for the issuing session.
-- `GET /store-manager/pos/phones` lists active paired grants and their labels, expiry, last scan, last heartbeat and scan count, plus `pos_ready` for the current validated branch POS lease. `PATCH /store-manager/pos/phones/{id}` updates `label`; `DELETE` on that path or on `/store-manager/pos/phones` revokes one or all branch phones.
-- `POST /store-manager/pos/draft/lease` accepts a UUID `tab_id` and boolean `realtime_ready`. It acquires or renews the exclusive 15-second lease and returns the draft state, generation, revision, lines, product details and a saved receipt when present. `DELETE` releases it. A different active tab receives `409`.
+- `GET /store-manager/pos/phones` lists active paired grants and their labels, optional automatic `device_name`, expiry, last scan, last heartbeat and scan count, plus `pos_ready` for the current validated branch POS lease. `PATCH /store-manager/pos/phones/{id}` updates `label`; `DELETE` on that path or on `/store-manager/pos/phones` revokes one or all branch phones.
+- `POST /store-manager/pos/draft/lease` accepts a UUID `tab_id` and boolean `realtime_ready`. It acquires or renews the exclusive 15-second lease and returns the draft state, generation, revision, lines, product details, optional `coupon` (ID, code, type and value) and a saved receipt when present. `DELETE` releases it. A different active tab receives `409`.
+- `PUT /store-manager/pos/draft/coupon` takes `tab_id`, `revision` and `coupon_code` (null removes). An accepted edit advances the revision and returns the selected coupon or null. A stale edit returns 409 and an unavailable public code returns 422. No usage is spent before confirmation.
 - `PUT /store-manager/pos/draft/line` accepts `tab_id`, `revision`, `product_id`, and `quantity` (zero removes the line); stale revisions or unavailable quantities return `409`. `POST /store-manager/pos/draft/review` freezes the current revision; `POST /store-manager/pos/draft/edit` returns a review to editing or starts a fresh invoice after a receipt.
-- `POST /store-manager/pos/draft/scans/{id}/ack` accepts `tab_id` and atomically applies an eligible pending scan once. `POST /store-manager/pos/draft/sale` confirms the frozen draft with `tab_id`, `revision`, `confirmation_key`, `prices` (product ID and optional overridden unit price entries), and optional `final_total`. Retrying the same confirmation key is idempotent.
+- `POST /store-manager/pos/draft/scans/{id}/ack` accepts `tab_id` and atomically applies an eligible pending scan once. `POST /store-manager/pos/draft/sale` confirms the frozen draft with `tab_id`, `revision`, `confirmation_key`, `prices` (product ID and optional overridden unit price entries), and optional `final_total`. For a coupon sale send `coupon_code`, an empty `prices` array and no manual total. The code must match any applied draft coupon. Confirmation rechecks availability, terms and POS limits, then returns `sale.coupon_code`, `sale.coupon_discount` and the net `sale.total`. An identical retry is idempotent. A different code with that confirmation key returns 409.
 
-The phone first exchanges `{ "code": "…", "label": "…" }` at `POST /pos/phone-pairings`; this returns a seven-day bearer token with `pos:scan` only. Subsequent phone endpoints require that persisted device token, not a staff or customer cookie: `GET /pos/phone`, `POST /pos/phone/heartbeat`, `DELETE /pos/phone`, `POST /pos/phone/scans`, and `GET /pos/phone/scans/{request_id}`. A scan includes a UUID `request_id` and product `code`; the result contains only its outcome and nonfinancial product/quantity feedback. No ready desktop returns `409`, and an unacknowledged request expires rather than being replayed. Camera access on a phone requires HTTPS. See [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md) for the lease, revocation and in-flight boundaries.
+The phone first exchanges `{ "code": "…", "label": "…", "device_name": "…" }` at `POST /pos/phone-pairings`; this returns a seven-day bearer token with `pos:scan` only. The optional `device_name` (up to 80 characters) describes the model or device family separately from the editable label. Subsequent phone endpoints require that persisted device token, not a staff or customer cookie: `GET /pos/phone`, `POST /pos/phone/heartbeat`, `DELETE /pos/phone`, `PUT /pos/phone/coupon`, `POST /pos/phone/scans`, and `GET /pos/phone/scans/{request_id}`. When ready, the phone status and heartbeat include `generation`, `revision` and `coupon_code`. PUT the generation, revision and a public coupon code (or null) to the phone coupon endpoint. Only the code and new revision are returned. The endpoint rejects stale or non-editable drafts with 409. A scan includes a UUID `request_id` and product `code`; the result contains only its outcome and nonfinancial product/quantity feedback. A rejected scan returns HTTP 409 with `readiness` set to one of `away`, `logged_out`, `review`, `receipt`, `offline`. A conflicting request ID returns 409 without a readiness reason. Unacknowledged requests expire without replay. Camera access on a phone requires HTTPS. See [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md) for the lease, revocation and in-flight boundaries.
 
 ### GET `/store-manager/dashboard`
 
@@ -3601,6 +3605,8 @@ Routes:
 
 Integration note: use on the store manager catalog page. Branch managers change products through product requests, not directly.
 
+Both manager product lists include the full catalog. Filter inventory by `has_site_balance`, which is true when the manager’s own location has a balance row, even at 0. Products without a row are still eligible for restock requests.
+
 Query params for `GET /store-manager/products`:
 
 - `search` optional product-name search
@@ -3619,6 +3625,7 @@ Success shape:
         "name": "Copper Tray",
         "price": 90,
         "stock": 8,
+        "has_site_balance": true,
         "status": "active",
         "store": {
           "id": 1,
@@ -3934,7 +3941,7 @@ Return the signed-in online manager's profile and Online-store assignment.
 
 Return products with source availability and manager-editable visibility choices.
 
-Success `200` contains `sources` for global source status and `products` with a per-product `sources` array:
+Success `200` contains `sources` for global source status and `products` with a per-product `sources` array. `images` lists the product's gallery URLs, primary first, as in the other staff product lists:
 
 ```json
 {
@@ -3952,9 +3959,14 @@ Success `200` contains `sources` for global source status and `products` with a 
       {
         "id": 11,
         "name": "Copper Tray",
+        "images": [
+          "http://localhost/storage/product-images/11/front.png",
+          "http://localhost/storage/product-images/11/side.png"
+        ],
         "qr_code": "QR-DA-011",
         "online_visible": true,
         "own_stock": 0,
+        "has_site_balance": true,
         "available_quantity": 8,
         "sources": [
           {

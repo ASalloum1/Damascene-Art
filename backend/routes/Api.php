@@ -74,6 +74,7 @@ Route::middleware(AuthenticatePhoneScanner::class)->group(function (): void {
     Route::get('pos/phone', [PhonePairingController::class, 'phone']);
     Route::post('pos/phone/heartbeat', [PhonePairingController::class, 'heartbeat']);
     Route::delete('pos/phone', [PhonePairingController::class, 'end']);
+    Route::put('pos/phone/coupon', [PhoneScanController::class, 'coupon'])->middleware('throttle:30,1');
     Route::post('pos/phone/scans', [PhoneScanController::class, 'store']);
     Route::get('pos/phone/scans/{requestId}', [PhoneScanController::class, 'show'])->whereUuid('requestId');
 });

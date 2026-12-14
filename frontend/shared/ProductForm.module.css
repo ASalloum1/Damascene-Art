@@ -1,0 +1,90 @@
+/* R-IMG ProductIntakeCardsPrototype, plus R-QR variant A */
+.form{display:flex;flex-direction:column;gap:18px;color:var(--color-navy)}
+.field{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.field input,.field textarea,.field select{min-height:46px;padding:12px;border:1px solid var(--color-cream-deep);border-radius:var(--radius-sm);background:var(--color-white);color:var(--color-navy);width:100%}
+.field input[readonly]{background:var(--color-cream)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.summary{display:flex;align-items:center;gap:20px;padding-block-end:20px;border-block-end:1px solid var(--color-cream-mid)}
+.summary>.photo{width:120px;height:120px;object-fit:contain}
+.summary h3{font-size:18px;line-height:1.8}
+.summary p{font-size:13px;line-height:1.9;margin-block-start:6px}
+.formFooter{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.formFooter>span{font-size:12px;color:var(--color-text-secondary)}
+
+.inlineQrBox {
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  overflow: hidden;
+}
+
+.inlineQrHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.inlineQrTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inlineQrTitle strong {
+  display: block;
+  font-size: var(--font-size-md);
+}
+
+.inlineQrTitle small {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.qrToggleBtn {
+  min-height: 34px;
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-cream);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.qrToggleBtn[aria-pressed="true"] {
+  background: var(--color-gold);
+  border-color: var(--color-gold-dark);
+  color: var(--color-text-on-gold);
+}
+.field { min-inline-size:0; }
+.field :is(input,textarea,select) { font:inherit; }
+.fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.form :focus-visible,.formFooter :focus-visible { outline:2px solid var(--color-focus-ring); outline-offset:3px; }
+.summary { overflow-wrap:anywhere; }
+.summary>.photo { flex:none; display:grid; place-items:center; background:var(--color-cream); border-radius:var(--radius-sm); }
+.summary h3,.summary p { margin-block-end:0; }
+.summaryQr { display:grid; gap:var(--space-2); justify-items:center; margin-inline-start:auto; }
+.summaryQr img { background:var(--color-white); }
+.qrToggleBtn, .inlineQrTitle svg { flex:none; }
+.error { color:var(--color-red); font-size:var(--font-size-sm); }
+.retry { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); padding:var(--space-3); background:var(--color-cream); border-radius:var(--radius-sm); }
+@media(max-width:850px) { .formFooter { align-items:stretch; flex-direction:column; } }
+@media(max-width:600px) {
+  .fields { grid-template-columns:minmax(0,1fr); }
+  .summary { gap:12px; display:grid; grid-template-columns:90px minmax(0,1fr); }
+  .summary>.photo { width:90px; height:100px; }
+  .summaryQr { display:flex; flex-wrap:wrap; align-items:center; grid-column:1/-1; margin-inline-start:0; }
+  .inlineQrHeader,.inlineQrTitle { align-items:flex-start; }
+  .inlineQrHeader { flex-wrap:wrap; }
+}
+
+.form.editForm { grid-template-columns:minmax(0,1fr); display:grid; gap:20px; }
+.editForm .field { display:grid; gap:8px; }
+.editForm .field input,.editForm .field textarea { border:1px solid var(--color-cream-deep); border-radius:8px; padding:12px; background:var(--color-white); color:var(--color-text-primary); font:inherit; width:100%; }
+
+/* #264: the naming rule's hints under the Admin's name fields. */
+.hint { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); line-height:1.5; }

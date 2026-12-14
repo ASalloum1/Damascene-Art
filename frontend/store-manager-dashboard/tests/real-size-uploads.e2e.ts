@@ -94,12 +94,12 @@ test('an online manager adds a card with five photos at the size limit and repla
   expect(response.status).toBe(201);
   const productId = (await response.json()).data.request.resolved_product.id as number;
 
-  // The «تعديل البطاقة» window uploads straight to the saved gallery.
+  // The «تعديل المنتج وصوره» window uploads straight to the saved gallery.
   await main.getByLabel('بحث عن منتج أو رمز QR...').fill(product);
   const row = main.getByRole('row').filter({ hasText: product });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'خيارات').tap();
-  await row.getByRole('menuitem', 'تعديل البطاقة').tap();
+  await row.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const gallery = screen.getByRole('dialog').getByRole('region', 'إدارة صور المنتج');
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES, { timeout: 10_000 });
   await gallery.getByRole('button', 'حذف الصورة 5').tap();
@@ -133,7 +133,7 @@ test('a branch proposes a gallery photo at the size limit and the online manager
   await expect(row).toBeVisible({ timeout: 10_000 });
   await row.getByRole('button', 'خيارات').tap();
   await row.getByRole('menuitem', 'طلب تعديل').tap();
-  const editDialog = screen.getByRole('dialog', 'طلب تعديل بطاقة الصنف');
+  const editDialog = screen.getByRole('dialog', `طلب تعديل: ${product}`);
   const branchGallery = editDialog.getByRole('region', 'صور المنتج المقترحة');
   await expect(branchGallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
   await branchGallery.getByLabel('اختيار صور المعرض').setInputFiles(realSizePhoto(SOURCE, 'branch-proposal.png', MAX_PHOTO_BYTES));

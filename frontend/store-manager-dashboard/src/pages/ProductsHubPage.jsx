@@ -35,16 +35,17 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
 
   // The approved quick "refill" product action opens the inventory request modal with that product.
   const [refillProductId, setRefillProductId] = useState(null);
+  // Details actions chosen in the inventory tab run where the products tab keeps them.
+  const [productAction, setProductAction] = useState(null);
   const selectTab = (tabId) => {
     setRefillProductId(null);
+    setProductAction(null);
     onTabChange?.(tabId);
   };
   const requestRefill = (productId) => {
     setRefillProductId(productId);
     onTabChange?.('inventory');
   };
-  // Details actions chosen in the inventory tab run where the products tab keeps them.
-  const [productAction, setProductAction] = useState(null);
   const runProductAction = (action, id) => {
     setRefillProductId(null);
     setProductAction({ action, id });
@@ -68,9 +69,9 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         {activeTab === 'catalog' ? (
           <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
-          <InventoryPage onNavigate={onNavigate} onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
+          <InventoryPage onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={productAction?.action === 'transfer' ? productAction.id : null} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (
           <ProductRequestsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (

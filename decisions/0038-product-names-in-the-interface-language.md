@@ -21,8 +21,8 @@ Before the fields were settled, the owner and the coordinator looked at how larg
 - **The fields.**
   - The Arabic name (`name`) is required, and staff write it.
   - The English name (`name_en`) is optional, at most 70 characters, in Latin letters with digits 0-9 and a name's punctuation.
-  - Only the Admin's routes take it: the add window («إضافة صنف جديد», `POST /api/admin/product-requests/direct-add`), the edit window («تعديل البطاقة», `PUT /api/admin/products/{id}`) and `POST /api/admin/products`.
-  - The fields live in `ProductNameFields.jsx`, so a re-ported product form can take them as they are.
+  - Only the Admin's routes take it: the add window («إضافة صنف جديد», `POST /api/admin/product-requests/direct-add`), the edit window («تعديل المنتج وصوره», `PUT /api/admin/products/{id}`) and `POST /api/admin/products`.
+  - The field lives in the shared `ProductFields` (`frontend/shared/ProductIntakeDialog.jsx`), shown only when the Admin's windows pass `withEnglishName`; the store manager's windows do not, since its routes do not take `name_en`.
   - The 70-character limit is enforced on the English name only. The Arabic name keeps its 255-character limit, so existing names stay valid.
 - **Customers get the name to show, not the fields.** Product JSON carries `english_name`: the staff's English name, else the translation of the current Arabic name, else null. `name_en` and the stored translation stay hidden. A request line's product carries the same `english_name`. The English interface shows `english_name` and falls back to `name`.
 - **The chatbot service translates, on the queue.**

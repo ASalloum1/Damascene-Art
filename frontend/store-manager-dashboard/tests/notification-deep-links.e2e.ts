@@ -179,7 +179,8 @@ async function branchRecords(browser) {
     const [tasks, products] = await Promise.all([read('/api/store-manager/order-fulfillment-tasks'), read('/api/store-manager/products')]);
     return {
       task: tasks.tasks[0] as { id: number } | undefined,
-      product: products.products[0] as { id: number; name: string },
+      // This journey ends by opening a transfer, so link a product the branch can send.
+      product: products.products.find((item) => item.stock > 0) as { id: number; name: string },
     };
   });
 }

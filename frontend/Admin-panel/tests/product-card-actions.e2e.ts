@@ -162,7 +162,7 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
     return data.products.find((item: any) => item.id === id)?.name ?? null;
   }, ids);
   expect(product).not.toBeNull();
-  const editWindow = screen.getByRole('dialog', `تعديل البطاقة: ${product}`);
+  const editWindow = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
 
   for (let round = 1; round <= 2; round += 1) {
     const details = await openInventoryDetails(screen, product!);
@@ -187,7 +187,7 @@ test('inventory details reopen «تعديل البطاقة» on every click and 
   await details.getByRole('button', 'نقل بضاعة').tap();
   const transfer = screen.getByRole('dialog', 'نقل بضاعة');
   await expect(transfer).toBeVisible({ timeout: 10_000 });
-  await expect(transfer.getByText(product!, { exact: true })).toBeVisible();
+  await expect(transfer.getByRole('button', /تغيير المنتج/).getByText(product!, { exact: true })).toBeVisible();
   await expect(transfer.getByRole('button', 'إنشاء تحويل')).toBeEnabled();
   await transfer.getByRole('button', 'إغلاق').first().tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -236,4 +236,65 @@ test('the English catalog names the central warehouse by kind', { session: 'admi
     if (await main.getByTestId('daily-workbench').getAttribute('dir') === 'ltr') await main.getByTestId('workbench-lang-toggle').tap();
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
   }
+});
+
+test('Admin can edit a warehouse card without assigning a store or category', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const name = `E2E Warehouse Lamp ${Date.now()}`;
+  await app.open('/products');
+  const id = await directAdd({ browser, screen, main }, name, [PHOTO]);
+  const readCard = () => browser.evaluate(async (productId) => {
+    const response = await fetch('/api/admin/products/' + productId, { headers: { Accept: 'application/json' } });
+    const { store, category, price, status } = (await response.json()).data.product;
+    return { store, category, price, status };
+  }, id);
+  const original = await readCard();
+  expect(original.store).toBeNull();
+  expect(original.category).toBeNull();
+  const details = await openInventoryDetails(screen, name);
+  await details.getByRole('button', 'تعديل البطاقة').tap();
+  const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${name}`);
+  await dialog.getByLabel('السعر').fill('235');
+  const [response] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${id}`),
+    dialog.getByRole('button', 'حفظ التعديلات').tap(),
+  ]);
+  expect(response.status, (await response.json()).message).toBe(200);
+  await expect(dialog).toHaveCount(0);
+  expect(await readCard()).toEqual({ ...original, price: 235 });
+});
+
+test('Admin hides and restores a stocked card from the row menu', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const name = `E2E Status Lamp ${Date.now()}`;
+  await app.open('/products');
+  const id = await directAdd({ browser, screen, main }, name, [PHOTO]);
+  const row = main.getByRole('row').filter({ hasText: name });
+  const search = main.getByLabel('بحث عن منتج أو رمز QR...');
+  await search.fill(name);
+  await expect(row.getByRole('cell', 'نشط')).toBeVisible();
+
+  for (const [action, status, label] of [['تعطيل البطاقة', 'hidden', 'مخفي'], ['تفعيل البطاقة', 'active', 'نشط']]) {
+    await row.getByRole('button', 'خيارات').tap();
+    const [response] = await Promise.all([
+      browser.waitForResponse(`**/api/admin/products/${id}/status`),
+      row.getByRole('menuitem', action).tap(),
+    ]);
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.product.status).toBe(status);
+    await browser.reload();
+    await search.fill(name);
+    await expect(row.getByRole('cell', label)).toBeVisible();
+    await expect(row).toContainText('2 قطعة');
+  }
+});
+
+test('Admin inventory prints the selected product in the single QR dialog', { session: 'admin' }, async ({ app, screen }) => {
+  await app.open('/products');
+  const details = await openInventoryDetails(screen, 'Mosaic Mirror');
+  await details.getByRole('button', 'طباعة ملصقات QR').tap();
+  const labels = screen.getByRole('dialog', 'طباعة ملصقات QR لصنف واحد');
+  await expect(labels).toBeVisible();
+  await expect(labels.getByRole('img', 'رمز QR للصنف Mosaic Mirror')).toBeVisible();
+  await expect(labels).toContainText('QR-DA-001');
 });

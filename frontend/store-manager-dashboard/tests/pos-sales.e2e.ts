@@ -32,7 +32,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await navigation.getByRole('button', 'Point of Sale').tap();
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-store sale', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'In-Store Sale (POS)', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'Scan with camera')).toBeHidden();
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByRole('button', 'Scan with camera')).toBeVisible();
@@ -213,13 +213,13 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   }, { firstUrl: cameraQrImage, secondUrl: secondCameraQrImage });
 
   await main.getByRole('button', 'Scan with camera').tap();
-  const camera = screen.getByRole('dialog', 'Scan products with your camera');
+  const camera = screen.getByRole('dialog', 'Continuous Mobile Camera Scan');
   const runningTotalInFooter = await browser.evaluate(() => {
     const footer = document.querySelector('[role="dialog"] footer');
     return footer?.textContent.includes('Invoice:') ?? false;
   });
   expect(runningTotalInFooter).toBe(true);
-  await expect(camera.getByRole('button', 'Finish scanning and return to invoice')).toBeVisible();
+  await expect(camera.getByRole('button', 'Done Scanning, Return to Invoice')).toBeVisible();
   const englishTotal = `$${(Number(product.price) * 3).toLocaleString('en-US')}`;
   await expect(camera.getByText(englishTotal, { exact: true })).toBeVisible();
   await expect(camera.getByText(`Scanned ${product.qr_code}`, { exact: true })).toBeVisible({ timeout: 10_000 });
@@ -349,7 +349,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
     callback: Number(document.documentElement.dataset.e2eCallbackErrors),
   }));
   expect(finalCameraErrors).toEqual({ fatal: 0, callback: 0 });
-  await camera.getByRole('button', 'Finish scanning and return to invoice').tap();
+  await camera.getByRole('button', 'Done Scanning, Return to Invoice').tap();
   await expect(camera).toBeHidden();
   await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
   await expect(main.getByText('Stock Transfer Test Tray × 2')).toBeVisible();
@@ -402,7 +402,7 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   });
 
   await main.getByRole('button', 'مسح بالكاميرا').tap();
-  const camera = screen.getByRole('dialog', 'مسح الأصناف بكاميرا الهاتف');
+  const camera = screen.getByRole('dialog', 'مسح QR المتتالي بكاميرا الهاتف');
   await expect(camera.getByText('الفاتورة الحالية: 1 قطعة', { exact: true })).toBeVisible();
   await expect(camera.getByText('95 $', { exact: true })).toBeVisible();
   await app.screenshot('pos-camera-footer-ar-light-mobile-western-digits');
@@ -446,6 +446,8 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   const mosaicResult = catalogResults.getByRole('listitem').filter({ hasText: 'Mosaic Mirror' });
   await expect(mosaicResult).toHaveCount(1);
   await expect(mosaicResult.getByText('المتاح في الفرع 3', { exact: true })).toBeVisible();
+  await expect(mosaicResult).toContainText('Handmade Decor');
+  await expect(mosaicResult).toContainText('QR-DA-001');
   await addMirror.tap();
   await addMirror.tap();
   await expect(main.getByText('2 قطعة')).toBeVisible();

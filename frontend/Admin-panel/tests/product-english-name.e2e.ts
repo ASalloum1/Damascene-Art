@@ -63,14 +63,14 @@ test('an admin adds a card with an English name at the length limit and changes 
 
   // The edit window shows the English name and saves a new one.
   await openEditWindow({ screen, main }, name);
-  const edit = screen.getByRole('dialog', `تعديل البطاقة: ${name}`);
+  const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${name}`);
   await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue(englishName);
   await edit.getByLabel('الاسم بالإنجليزية (اختياري)').fill(`Engraved Copper Tray, Round, 30 cm ${stamp}`);
   // A card added to the warehouse has no store yet, and the window saves only with one.
   await edit.getByLabel('المتجر').selectOption({ index: 1 });
   const [saved] = await Promise.all([
     browser.waitForResponse(`**/api/admin/products/${productId}`, { timeout: 30_000 }),
-    edit.getByRole('button', 'حفظ التغييرات').tap(),
+    edit.getByRole('button', 'حفظ التعديلات').tap(),
   ]);
   expect(saved.status).toBe(200);
   await expect(edit).toBeHidden();

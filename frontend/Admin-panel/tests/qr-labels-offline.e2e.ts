@@ -33,14 +33,14 @@ test('QR label download and print work with Google Fonts blocked', { session: 'a
     return `${text.startsWith('%PDF') ? 'pdf' : 'not a pdf'} ${/Tajawal/.test(text) ? 'with Tajawal' : 'without Tajawal'}`;
   }, href);
 
-  // Any two products will do: earlier tests in the same run add products that sort first.
-  const qrPicks = main.getByRole('button', /^تحديد ملصق QR للصنف /);
+  // Earlier flows can add products without a QR code at the top of the catalog.
+  const qrPicks = main.getByRole('button', /^تحديد ملصق QR للصنف /, { disabled: false });
   await expect(qrPicks.first()).toBeVisible({ timeout: 15_000 });
   await qrPicks.nth(0).tap();
   await qrPicks.nth(1).tap();
   const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
   await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
-  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (2 ملصق)');
+  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (4 ملصق)');
   const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
 
   await qrReview.getByRole('button', 'تنزيل PDF للمطبعة').tap();
@@ -50,6 +50,8 @@ test('QR label download and print work with Google Fonts blocked', { session: 'a
   expect(downloads).toHaveLength(1);
   expect(await pdfStartsAndEmbedsTajawal(downloads[0])).toBe('pdf with Tajawal');
 
+  await expect(qrReview).toHaveCount(0);
+  await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
   await qrReview.getByRole('button', 'طباعة').tap();
   const printFrame = () => browser.evaluate(() => (document.querySelector('iframe[title="معاينة طباعة ملصقات QR"]') as HTMLIFrameElement | null)?.src ?? '');
   await expect.poll(printFrame, { timeout: 30_000, message: 'the print frame holds the PDF' }).toMatch(/^blob:/);

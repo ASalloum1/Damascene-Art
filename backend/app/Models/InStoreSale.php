@@ -13,6 +13,9 @@ class InStoreSale extends Model
         'confirmed_by_user_id',
         'confirmation_key',
         'request_fingerprint',
+        'coupon_id',
+        'coupon_code',
+        'coupon_discount',
         'subtotal',
         'total',
         'confirmed_at',
@@ -21,6 +24,7 @@ class InStoreSale extends Model
     protected function casts(): array
     {
         return [
+            'coupon_discount' => 'decimal:2',
             'subtotal' => 'decimal:2',
             'total' => 'decimal:2',
             'confirmed_at' => 'datetime',

@@ -23,7 +23,7 @@ export function adminCatalogRows(products, stock, online) {
       categoryName: product.category?.name ?? '',
       stock: allSites.reduce((sum, site) => sum + site.quantity, 0),
       allSites,
-      locations: allSites.filter((site) => site.quantity > 0),
+      locations: allSites,
       onlineVisible: visibility.get(product.id)?.online_visible !== false,
       sources: visibility.get(product.id)?.sources ?? [],
     };
@@ -58,7 +58,8 @@ export function useAdminOnlineVisibility({ english, reload }) {
       const ids = sources.map((source) => source.store_id);
       const target = index + offset;
       if (target < 0 || target >= ids.length) return;
-      [ids[index], ids[target]] = [ids[target], ids[index]];
+      const [moved] = ids.splice(index, 1);
+      ids.splice(target, 0, moved);
       run('source-order', () => updateOnlineSourceOrder(ids), english ? 'The source order could not be saved.' : 'تعذّر حفظ ترتيب المصادر.');
     },
   };

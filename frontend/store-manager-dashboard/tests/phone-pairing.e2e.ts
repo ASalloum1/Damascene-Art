@@ -11,7 +11,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await browser.reload();
   await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-store sale')).toBeVisible();
+  await expect(main.getByRole('heading', 'In-Store Sale (POS)')).toBeVisible();
   const pairingResponse = browser.waitForResponse('**/api/store-manager/pos/pairing-codes');
   await main.getByRole('button', 'Pair phone scanner').tap();
   const pairing = await (await pairingResponse).json();
@@ -32,11 +32,11 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await screen.getByRole('dialog').getByRole('button', 'Close').last().tap();
   await expect(main.getByRole('button', '1 phone connected')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', '1 phone connected').tap();
-  await expect(screen.getByRole('dialog', 'Manage paired phones').getByText('Counter phone')).toBeVisible();
-  await expect(screen.getByRole('dialog', 'Manage paired phones').getByText('Connected · Ready')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'Paired Employee Phones').getByText('Counter phone')).toBeVisible();
+  await expect(screen.getByRole('dialog', 'Paired Employee Phones').getByText('Connected · Ready')).toBeVisible();
   await expect.poll(() => browser.evaluate(() => document.querySelector('[role="dialog"]')?.getAnimations().every((animation) => animation.playState === 'finished'))).toBe(true);
   await app.screenshot('manage-desktop-en-dark');
-  await screen.getByRole('dialog', 'Manage paired phones').getByRole('button', 'Close').last().tap();
+  await screen.getByRole('dialog', 'Paired Employee Phones').getByRole('button', 'Close').last().tap();
   const requestId = crypto.randomUUID();
   const scanResponse = await fetch(new URL('/api/pos/phone/scans', app.baseUrl), {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
@@ -44,6 +44,9 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   });
   expect(scanResponse.status).toBe(202);
   await expect(main.getByRole('list', 'Products in invoice').getByText('Mosaic Mirror')).toBeVisible();
+  await expect(main.getByRole('list', 'Products in invoice')).toContainText('QR-DA-001');
+  // R-PH: the laptop names what the phone added.
+  await expect(main.getByRole('status').filter({ hasText: 'Scanned by phone: Mosaic Mirror (invoice qty: 1)' })).toBeVisible();
   const resultUrl = new URL(`/api/pos/phone/scans/${requestId}`, app.baseUrl);
   await expect.poll(async () => (await (await fetch(resultUrl, { headers: { authorization: `Bearer ${token}` } })).json()).status).toBe('completed');
   const result = await (await fetch(resultUrl, { headers: { authorization: `Bearer ${token}` } })).json();
@@ -51,10 +54,11 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   expect(result.result.price).toBeUndefined();
   await main.getByRole('button', 'Review invoice').tap();
   const rejected = await fetch(new URL('/api/pos/phone/scans', app.baseUrl), {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    method: 'POST', headers: { accept: 'application/json', 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ request_id: crypto.randomUUID(), code: 'QR-DA-001' }),
   });
   expect(rejected.status).toBe(409);
+  expect.soft((await rejected.json()).readiness).toBe('review');
   await screen.getByRole('dialog', 'Review invoice prices').getByRole('button', 'Back to editing').tap();
   await browser.evaluate((phoneToken) => localStorage.setItem('damascene-phone-scanner-token', phoneToken), token);
   await browser.setViewport({ width: 390, height: 844 });
@@ -92,7 +96,10 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   }
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'Pause camera').tap();
-  await expect(screen.getByRole('button', 'Resume scanning')).toBeVisible();
+  await expect(screen.getByRole('button', /Resume scanning/i)).toHaveCount(2);
+  // R-PH: a paused camera shows the released-camera panel in place of the viewfinder.
+  await expect(screen.getByText('Camera paused to save battery')).toBeVisible();
+  await expect(screen.getByLabel('Live camera view')).toBeHidden();
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
     localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
@@ -116,8 +123,8 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
   await app.screenshot('phone-en-light');
   await screen.getByRole('button', 'End pairing').tap();
-  await screen.getByRole('button', 'Confirm').tap();
-  await expect(screen.getByText('Scan a pairing QR from the laptop to begin.')).toBeVisible();
+  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
 });
 
 test('phone opens the issued QR and redeems it without a staff login', { session: 'store-manager', requires: ['browser'] }, async ({ app, screen, browser }) => {
@@ -138,12 +145,23 @@ test('phone opens the issued QR and redeems it without a staff login', { session
     return new BrowserQRCodeReader().decodeFromCanvas(canvas).getText();
   });
   await browser.clearCookies();
+  await browser.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgentData', { value: {
+      getHighEntropyValues: async () => ({ model: 'Pixel 8 Pro' }),
+    } });
+  });
+  let model = '';
+  await browser.route('**/api/pos/phone-pairings', async (route) => {
+    model = JSON.parse(route.request.postData || '{}').device_name;
+    await route.continue();
+  });
   await browser.goto(scannerUrl);
   await expect(screen.getByRole('heading', 'Employee phone')).toBeVisible();
+  expect.soft(model).toBe('Pixel 8 Pro');
   await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
   await screen.getByRole('button', 'End pairing').tap();
-  await screen.getByRole('button', 'Confirm').tap();
-  await expect(screen.getByText('Scan a pairing QR from the laptop to begin.')).toBeVisible();
+  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
 });
 
 test('displayed pairing QR images decode across varied payloads', { session: 'store-manager', requires: ['browser'] }, async ({ app, browser }) => {

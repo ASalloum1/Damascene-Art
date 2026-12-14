@@ -111,18 +111,18 @@ export default function ImageLightbox({
         <header className={styles.header}>
           <div className={styles.titleBlock}>
             <h2 id={titleId}>{title}</h2>
-            {currentItem?.isPrimary ? (
+            {currentItem?.isPrimary && (
               <span className={styles.primaryTag}>
                 <Crown size={12} aria-hidden="true" />
                 {english ? 'Primary' : 'رئيسية'}
               </span>
-            ) : null}
-            {currentItem?.source === 'marketing_scene' ? (
+            )}
+            {currentItem?.source === 'marketing_scene' && (
               <span className={styles.sceneTag}>
                 <Sparkles size={12} aria-hidden="true" />
                 {english ? 'Marketing Scene' : 'مشهد تسويقي'}
               </span>
-            ) : null}
+            )}
           </div>
           <button
             ref={closeButtonRef}
@@ -135,7 +135,7 @@ export default function ImageLightbox({
           </button>
         </header>
         <div className={styles.imageStage}>
-          {hasGallery ? (
+          {hasGallery && (
             <button
               type="button"
               className={`${styles.navBtn} ${styles.navPrev}`}
@@ -144,9 +144,9 @@ export default function ImageLightbox({
             >
               <PrevIcon size={20} aria-hidden="true" />
             </button>
-          ) : null}
+          )}
           <img src={resolvedSrc} alt={resolvedAlt} />
-          {hasGallery ? (
+          {hasGallery && (
             <button
               type="button"
               className={`${styles.navBtn} ${styles.navNext}`}
@@ -155,28 +155,28 @@ export default function ImageLightbox({
             >
               <NextIcon size={20} aria-hidden="true" />
             </button>
-          ) : null}
+          )}
         </div>
         <div className={styles.footerBar}>
-          <p className={styles.caption}>
+          <p className={styles.caption} aria-live="polite">
             {hasGallery ? `${activeIndex + 1} / ${gallery.length} · ${resolvedAlt}` : resolvedAlt}
           </p>
-          {hasGallery ? (
-            <div className={styles.thumbStrip} aria-label={english ? 'Gallery thumbnails' : 'صور المعرض'}>
-              {gallery.map((item, index) => (
+          {hasGallery && (
+            <div className={styles.thumbStrip} role="group" aria-label={english ? 'Gallery thumbnails' : 'صور المعرض'}>
+              {gallery.map((item, idx) => (
                 <button
-                  key={item.id || index}
+                  key={item.id || idx}
                   type="button"
-                  className={`${styles.thumbBtn} ${index === activeIndex ? styles.thumbBtnActive : ''}`}
-                  aria-label={english ? `View photo ${index + 1}` : `عرض الصورة ${index + 1}`}
-                  aria-pressed={index === activeIndex}
-                  onClick={() => onIndexChange?.(index)}
+                  className={`${styles.thumbBtn} ${idx === activeIndex ? styles.thumbBtnActive : ''}`}
+                  aria-label={english ? `View photo ${idx + 1}` : `عرض الصورة ${idx + 1}`}
+                  aria-pressed={idx === activeIndex}
+                  onClick={() => onIndexChange?.(idx)}
                 >
                   <img src={item.url || item.src} alt="" />
                 </button>
               ))}
             </div>
-          ) : null}
+          )}
         </div>
       </section>
     </div>,
