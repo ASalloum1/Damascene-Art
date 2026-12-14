@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, Bell, BellOff, Check, CheckCheck, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet } from 'lucide-react';
+import { ArrowUpRight, Bell, BellOff, Check, CheckCheck, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet, X } from 'lucide-react';
 import s from './StaffPrototype.module.css';
 
 function categories(t) {
@@ -123,7 +123,11 @@ export function NotificationPreview({ ui, close }) {
   const { t, rows } = inbox;
   return (
     <>
-      <div className={s.headline}><h2>{t('الإشعارات', 'Notifications')}</h2><ReadAll inbox={inbox} /></div>
+      <div className={s.headline}>
+        <h2>{t('الإشعارات', 'Notifications')}</h2><ReadAll inbox={inbox} />
+        {ui.variant === 'b' ? <button type="button" onClick={close} aria-label={t('إغلاق', 'Close')}><X /></button> : null}
+      </div>
+      {ui.variant === 'b' ? <Filters inbox={inbox} /> : null}
       <div className={s.recent}>
         <Results inbox={inbox}>
           <ul>{rows.map(item => <Entry key={item.id} inbox={inbox} item={item} close={close} />)}</ul>
@@ -155,7 +159,50 @@ function Timeline({ inbox }) {
   );
 }
 
+function Inbox({ inbox }) {
+  const { t, rows, typeOf, types, date, time, feed, open, title } = inbox;
+  const [selected, setSelected] = useState(null);
+  const current = rows.find(row => row.id === selected) || rows[0];
+  return (
+    <section className={s.inbox}>
+      <div className={s.headline}><h1>{title}</h1><ReadAll inbox={inbox} /></div>
+      <Filters inbox={inbox} />
+      <Results inbox={inbox}>
+        <div className={s.split}>
+          <ul>
+            {rows.map(item => (
+              <li key={item.id}>
+                <button type="button" aria-pressed={item === current} onClick={() => setSelected(item.id)}>
+                  <span>{types[typeOf(item)][1]}{item.read ? null : <b>{t('غير مقروء', 'Unread')}</b>}</span>
+                  <strong dir="auto">{item.title}</strong>
+                  <time dateTime={item.timestamp}>{date.format(new Date(item.timestamp))}</time>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {current ? (
+            <article aria-live="polite">
+              <h2 dir="auto">{current.title}</h2>
+              <time dateTime={current.timestamp}>{date.format(new Date(current.timestamp))} · {time.format(new Date(current.timestamp))}</time>
+              <p dir="auto">{current.description}</p>
+              <div>
+                {current.link ? (
+                  <button type="button" onClick={() => open(current)}><ArrowUpRight size={18} />{t('فتح السجل', 'Open record')}</button>
+                ) : null}
+                {!current.read ? (
+                  <button type="button" onClick={() => feed.markRead(current.id)}><Check size={18} />{t('تحديد كمقروء', 'Mark as read')}</button>
+                ) : null}
+              </div>
+            </article>
+          ) : null}
+        </div>
+      </Results>
+    </section>
+  );
+}
+
 export function NotificationPage({ ui }) {
   const inbox = useInbox(ui);
+  if (ui.variant === 'b') return <Inbox inbox={inbox} />;
   return <Timeline inbox={inbox} />;
 }

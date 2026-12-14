@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Box, ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
-import { profileInitials } from '../staffProfile.mjs';
+import { profileInitials, profileMemberSince } from '../staffProfile.mjs';
 import { previewUrl, variants } from './routes.mjs';
 import { NotificationPage, NotificationPreview } from './Notifications.jsx';
 import s from './StaffPrototype.module.css';
 
 function Switcher({ variant, t }) {
   const index = variants.indexOf(variant);
-  const names = { a: t('التسلسل الزمني', 'Timeline') };
+  const names = { a: t('التسلسل الزمني', 'Timeline'), b: t('صندوق الوارد', 'Inbox') };
   const url = (offset) => previewUrl(window.location.href, variants[(index + offset + variants.length) % variants.length]);
 
   useEffect(() => {
@@ -55,7 +55,20 @@ function Destinations({ ui, items = ui.items }) {
   });
 }
 
-function Navigation({ ui }) {
+function Directory({ ui }) {
+  const { t, items } = ui;
+  const [query, setQuery] = useState('');
+  const matches = items.filter(item => t(item.label, item.labelEn).toLowerCase().includes(query.trim().toLowerCase()));
+  return (
+    <div className={s.directory}>
+      <input type="search" autoComplete="off" name="destination" placeholder={t('بحث في القائمة…', 'Search navigation…')}
+        aria-label={t('بحث في القائمة', 'Search navigation')} value={query} onChange={event => setQuery(event.target.value)} />
+      {matches.length ? <Destinations ui={ui} items={matches} /> : <p role="status">{t('لا توجد نتائج', 'No results')}</p>}
+    </div>
+  );
+}
+
+function Navigation({ ui, List = Destinations }) {
   const { t } = ui;
   const drawer = useRef(null);
   const rail = useRef(null);
@@ -67,8 +80,8 @@ function Navigation({ ui }) {
   return (
     <>
       <aside className={s.rail} ref={rail}>
-        <Brand t={t} />
-        <nav aria-label={label}><Destinations ui={ui} /></nav>
+        {ui.variant === 'b' ? <div className={s.handle}><Menu size={21} /><span>{label}</span></div> : <Brand t={t} />}
+        <nav aria-label={label}><List ui={ui} /></nav>
       </aside>
       <button type="button" className={s.menu} aria-label={t('فتح القائمة', 'Open menu')}
         onClick={() => drawer.current.showModal()}><Menu /></button>
@@ -79,7 +92,7 @@ function Navigation({ ui }) {
             <Brand t={t} />
             <button type="button" aria-label={t('إغلاق', 'Close')} onClick={() => drawer.current.close()}><X /></button>
           </div>
-          <nav aria-label={label}><Destinations ui={{ ...ui, navigate(id) { drawer.current.close(); ui.navigate(id); } }} /></nav>
+          <nav aria-label={label}><List ui={{ ...ui, navigate(id) { drawer.current.close(); ui.navigate(id); } }} /></nav>
         </div>
       </dialog>
     </>
@@ -182,6 +195,31 @@ function TimelineHeader({ ui }) {
   );
 }
 
+function InboxHeader({ ui }) {
+  const { title, identity, role, t, items } = ui;
+  return (
+    <header className={s.mast}>
+      <div className={s.header}>
+        <Navigation ui={ui} List={Directory} />
+        <Brand t={t} />
+        <div className={s.title}>
+          <strong>{identity.store || role}</strong>
+          <small>{identity.role === 'admin' ? profileMemberSince(identity.registeredAt, t(false, true)) : role}</small>
+        </div>
+        <div className={s.controls}>
+          <Preferences t={t} /><Alerts ui={ui} /><Account ui={ui} />
+        </div>
+      </div>
+      <div className={s.shortcuts}>
+        <strong>{title}</strong>
+        <nav aria-label={t('وصول سريع', 'Quick access')}><Destinations ui={ui} items={items.slice(0, 3)} /></nav>
+      </div>
+    </header>
+  );
+}
+
+const headers = { a: TimelineHeader, b: InboxHeader };
+
 export default function StaffPrototype({ children, contentClass, navigationKey, showToast, ...props }) {
   const { preferences } = useAuthPreferences();
   const t = (ar, en) => preferences.language === 'en' ? en : ar;
@@ -191,10 +229,11 @@ export default function StaffPrototype({ children, contentClass, navigationKey, 
     'online-manager': t('مدير الأونلاين', 'Online Manager'),
   }[props.identity.role];
   const ui = { ...props, t, role, fail: message => showToast({ message, type: 'error' }) };
+  const Header = headers[ui.variant];
   return (
     <div className={s.shell} data-variant={ui.variant}>
       <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a>
-      <TimelineHeader key={navigationKey} ui={ui} />
+      <Header key={navigationKey} ui={ui} />
       <main id="main-content" tabIndex={-1} className={contentClass + ' ' + s.content}>
         {ui.active === 'notifications' ? <NotificationPage ui={ui} /> : children}
       </main>

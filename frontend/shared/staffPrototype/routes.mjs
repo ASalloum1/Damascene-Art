@@ -1,5 +1,5 @@
 // Three staff shells share the existing dashboard URLs. A plain URL keeps the baseline.
-export const variants = ['a'];
+export const variants = ['a', 'b'];
 
 export function staffVariant(search = window.location.search) {
   const value = new URLSearchParams(search).get('variant');
