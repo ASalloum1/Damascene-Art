@@ -41,7 +41,7 @@ export default function ProductDetailsDialog(props) {
             english={english}
             placeholder={<Photo src="" alt={product.name} />}
           />
-          <span><bdi dir="ltr">{productCode(product.id)}</bdi></span>
+          <span className={styles.productCode}><bdi dir="ltr">{productCode(product.id)}</bdi></span>
         </div>
         <div className={styles.detailInfo}>
           <Badge text={category ? <bdi>{category}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />

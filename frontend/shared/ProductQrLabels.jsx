@@ -126,7 +126,7 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
           <div className={styles.inlineQrMeta} data-approved-type-scale="">
             <div className={styles.inlineQrTitleRow}>
               <strong><bdi>{product.name}</bdi></strong>
-              <span className={styles.qrCodeBadge}><bdi dir="ltr">{product.qr_code}</bdi></span>
+              <bdi className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</bdi>
             </div>
             <strong className={styles.singleQrPrice}>{displayQrCurrency(product.price, english)}</strong>
             <small>{english ? 'Shared QR across all units of this item' : 'رمز QR واحد مشترك لكل وحدات هذا الصنف'}</small>
@@ -183,7 +183,7 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
                 <div className={styles.inlineQrMeta} data-approved-type-scale="">
                   <div className={styles.inlineQrTitleRow}>
                     <strong><bdi>{product.name}</bdi></strong>
-                    <span className={styles.qrCodeBadge}><bdi dir="ltr">{product.qr_code}</bdi></span>
+                    <bdi className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</bdi>
                   </div>
                   <small>{displayQrCurrency(product.price, english)}</small>
                 </div>
