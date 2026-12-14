@@ -4,9 +4,12 @@ import { staffIdentityKey } from './staffAuth.mjs';
 import { staffHome } from './staffNavigation.mjs';
 import { AuthPreferenceControls } from './AuthPreferences.jsx';
 import { useAuthPreferences } from './authPreferencesContext.js';
+import { useStaffLoginVariant } from './staffLogin/staffLoginPrototype.mjs';
+import { StaffLoginPrototypeSwitcher } from './staffLogin/StaffLoginPrototypeSwitcher.jsx';
+import StaffLoginVariantA from './staffLogin/StaffLoginVariantA.jsx';
 import './staffLogin.css';
 
-export default function StaffLoginForm({ standaloneRole }) {
+function BaselineStaffLoginForm({ standaloneRole }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const [email, setEmail] = useState('');
@@ -145,5 +148,20 @@ export default function StaffLoginForm({ standaloneRole }) {
         <button type="submit" disabled={submitting}>{english ? 'Sign in' : 'تسجيل الدخول'}</button>
       </form>
     </div>
+  );
+}
+
+export default function StaffLoginForm(props) {
+  const variant = useStaffLoginVariant();
+
+  return (
+    <>
+      {variant === 'a' ? (
+        <StaffLoginVariantA {...props} />
+      ) : (
+        <BaselineStaffLoginForm {...props} />
+      )}
+      <StaffLoginPrototypeSwitcher current={variant} />
+    </>
   );
 }

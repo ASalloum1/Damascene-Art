@@ -1,0 +1,252 @@
+/* Variant A (#276): Split brand panel adapted from approved Customer Login B (#250). */
+
+.surface {
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding: var(--space-10) var(--space-6) var(--space-16);
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  width: 100%;
+  max-width: 1080px;
+  min-height: 600px;
+  margin-inline: auto;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background-color: var(--sl-card-bg);
+  box-shadow: var(--sl-shadow);
+}
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--space-12) var(--space-10);
+  background-color: var(--sl-brand-navy);
+  color: var(--sl-brand-ivory);
+  overflow: hidden;
+}
+
+.pattern {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: -2;
+  color: var(--sl-brand-gold);
+  opacity: 0.32;
+}
+
+.panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to top,
+    var(--sl-brand-navy) 38%,
+    color-mix(in srgb, var(--sl-brand-navy), transparent 34%) 70%,
+    color-mix(in srgb, var(--sl-brand-navy), transparent 68%)
+  );
+}
+
+.panelBody {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 38ch;
+  text-align: start;
+}
+
+.mark {
+  color: var(--sl-brand-gold);
+}
+
+.brand {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  line-height: 1.2;
+  color: var(--sl-brand-ivory);
+}
+
+.line {
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: 1.75;
+  color: var(--sl-brand-ivory-muted);
+}
+
+.roles {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-4) 0 0;
+  list-style: none;
+  border-block-start: 1px solid var(--color-gold-alpha-35);
+}
+
+.roleItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.roleIcon {
+  color: var(--sl-brand-gold);
+  flex: none;
+  margin-block-start: 3px;
+}
+
+.roleTitle {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--sl-brand-ivory);
+  line-height: 1.4;
+}
+
+.roleDetail {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--sl-brand-ivory-muted);
+  line-height: 1.5;
+}
+
+.formSide {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-10) var(--space-10);
+}
+
+.topBar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.formColumn {
+  display: grid;
+  gap: var(--space-5);
+  inline-size: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+  margin-block: auto;
+}
+
+.header {
+  display: grid;
+  gap: var(--space-2);
+  text-align: start;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  line-height: 1.25;
+  color: var(--sl-text);
+  text-wrap: balance;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.65;
+  color: var(--sl-text-muted);
+  max-width: 46ch;
+}
+
+.footerNote {
+  margin: 0;
+  padding-block-start: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--sl-text-muted);
+  text-align: start;
+}
+
+.footerLink {
+  color: var(--sl-link);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.footerLink:hover {
+  color: var(--sl-link-hover);
+}
+
+/* Dark theme: keep a subtle gold hairline around the frame so navy separates cleanly from the ground. */
+.surface[data-auth-theme='dark'] .frame {
+  box-shadow: 0 0 0 1px var(--color-gold-alpha-25), var(--sl-shadow);
+}
+
+@media (prefers-color-scheme: dark) {
+  .surface[data-auth-theme='system'] .frame {
+    box-shadow: 0 0 0 1px var(--color-gold-alpha-25), var(--sl-shadow);
+  }
+}
+
+@media (max-width: 900px) {
+  .surface {
+    align-items: start;
+    padding: var(--space-6) var(--space-4) var(--space-16);
+  }
+
+  .frame {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .panel {
+    padding: var(--space-6);
+    align-items: center;
+  }
+
+  .panelBody {
+    gap: var(--space-2);
+    max-width: none;
+  }
+
+  .mark,
+  .roles {
+    display: none;
+  }
+
+  .brand {
+    font-size: var(--font-size-xl);
+  }
+
+  .line {
+    font-size: var(--font-size-sm);
+    line-height: 1.65;
+  }
+
+  .formSide {
+    padding: var(--space-5) var(--space-6) var(--space-8);
+  }
+
+  .formColumn {
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 520px) {
+  .surface {
+    padding: var(--space-4) var(--space-3) var(--space-16);
+  }
+
+  .formSide {
+    padding: var(--space-4) var(--space-4) var(--space-6);
+  }
+
+  .heading {
+    font-size: var(--font-size-xl);
+  }
+}
