@@ -2,7 +2,7 @@
 
 .bar {
   position: fixed;
-  inset-block-end: 16px;
+  inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px));
   inset-inline-start: 50%;
   transform: translateX(-50%);
   z-index: 10000;
@@ -61,6 +61,7 @@
   font: inherit;
   font-weight: var(--font-weight-bold);
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .icon:hover,
@@ -82,7 +83,7 @@
 
 @media (max-width: 600px) {
   .bar {
-    inset-block-end: 80px;
+    inset-block-end: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 
   .tag {

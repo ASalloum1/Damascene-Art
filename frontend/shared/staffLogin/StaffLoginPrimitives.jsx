@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import {
   CircleAlert,
   Clock,
@@ -97,19 +97,20 @@ export function SegmentedPreferenceControls() {
         </button>
       </div>
       <div className={styles.segmentedControl} role="group" aria-label={copy.appearanceLabel}>
-        {themeItems.map(({ value, label, Icon }) => {
-          const active = preferences.theme === value;
+        {themeItems.map((item) => {
+          const active = preferences.theme === item.value;
+          const Glyph = item.Icon;
           return (
             <button
-              key={value}
+              key={item.value}
               type="button"
               className={`${styles.segmentedBtn} ${active ? styles.segmentedBtnActive : ''}`}
               aria-pressed={active}
-              aria-label={label}
-              title={label}
-              onClick={() => setPreference('theme', value)}
+              aria-label={item.label}
+              title={item.label}
+              onClick={() => setPreference('theme', item.value)}
             >
-              <Icon size={15} aria-hidden="true" />
+              <Glyph size={15} aria-hidden="true" />
             </button>
           );
         })}
@@ -186,7 +187,18 @@ export function StaffCredentialsForm({ login, lang, rememberStyle = 'hint' }) {
   const emailErrorId = useId();
   const passwordId = useId();
   const passwordErrorId = useId();
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
   const dir = lang === 'en' ? 'ltr' : 'rtl';
+
+  useEffect(() => {
+    if (!login.validationCount) return;
+    if (login.fieldErrors.email) {
+      emailRef.current?.focus();
+    } else if (login.fieldErrors.password) {
+      passwordRef.current?.focus();
+    }
+  }, [login.validationCount, login.fieldErrors.email, login.fieldErrors.password]);
 
   const errorMessage = login.error === 'throttled'
     ? copy.errors.throttled(login.retryAfterSeconds)
@@ -217,9 +229,11 @@ export function StaffCredentialsForm({ login, lang, rememberStyle = 'hint' }) {
             {copy.emailLabel}
           </label>
           <input
+            ref={emailRef}
             id={emailId}
             name="email"
             type="email"
+            inputMode="email"
             autoComplete="username"
             spellCheck={false}
             placeholder={copy.emailPlaceholder}
@@ -243,6 +257,7 @@ export function StaffCredentialsForm({ login, lang, rememberStyle = 'hint' }) {
           </label>
           <div className={`${styles.passwordShell} ${passwordErrText ? styles.inputError : ''}`}>
             <input
+              ref={passwordRef}
               id={passwordId}
               name="password"
               type={login.showPassword ? 'text' : 'password'}

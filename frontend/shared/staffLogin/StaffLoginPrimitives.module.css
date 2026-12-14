@@ -106,6 +106,7 @@
   background: transparent;
   color: var(--sl-text-muted);
   cursor: pointer;
+  touch-action: manipulation;
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
@@ -187,6 +188,7 @@
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);
   cursor: pointer;
+  touch-action: manipulation;
   transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
 }
 
@@ -286,6 +288,8 @@
 
 .compactSelectWrap:focus-within {
   border-color: var(--sl-brand-gold);
+  outline: 2px solid var(--sl-focus);
+  outline-offset: 2px;
 }
 
 .compactSelectWrap select {
@@ -351,6 +355,7 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   cursor: pointer;
+  touch-action: manipulation;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 

@@ -24,6 +24,7 @@ export function useStaffLogin({ standaloneRole } = {}) {
   const [error, setError] = useState('');
   const [retryAfterSeconds, setRetryAfterSeconds] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({ email: '', password: '' });
+  const [validationCount, setValidationCount] = useState(0);
   const [wrongPortal, setWrongPortal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
@@ -123,6 +124,7 @@ export function useStaffLogin({ standaloneRole } = {}) {
     };
     if (nextFieldErrors.email || nextFieldErrors.password) {
       setFieldErrors(nextFieldErrors);
+      setValidationCount((count) => count + 1);
       setError('validation');
       return;
     }
@@ -145,6 +147,7 @@ export function useStaffLogin({ standaloneRole } = {}) {
           email: serverErrors.email ? 'emailInvalid' : '',
           password: serverErrors.password ? 'passwordRequired' : '',
         });
+        setValidationCount((count) => count + 1);
         setError('validation');
         return;
       }
@@ -195,6 +198,7 @@ export function useStaffLogin({ standaloneRole } = {}) {
     error,
     retryAfterSeconds,
     fieldErrors,
+    validationCount,
     wrongPortal,
     submitting,
     checking,

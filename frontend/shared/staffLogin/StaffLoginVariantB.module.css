@@ -11,7 +11,9 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   gap: var(--space-8);
-  padding: var(--space-6) var(--space-10) var(--space-16);
+  padding-block-start: calc(var(--space-6) + env(safe-area-inset-top, 0px));
+  padding-block-end: calc(var(--space-16) + env(safe-area-inset-bottom, 0px));
+  padding-inline: var(--space-10);
   background-color: var(--sl-page-bg);
   border-inline-end: 1px solid var(--sl-border-subtle);
   min-width: 0;
