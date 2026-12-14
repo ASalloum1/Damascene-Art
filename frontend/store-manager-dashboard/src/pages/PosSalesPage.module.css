@@ -845,8 +845,27 @@
 }
 
 .ticketPanel .couponPanel { margin-inline: 0; padding: var(--space-4) 0; border: 0; border-block-start: 1px solid var(--color-cream-dark); border-radius: 0; background: transparent; }
-.ticketPanel .couponEntry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.ticketPanel .couponEntry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
 .ticketPanel .couponEntry input { min-width: 0; width: 100%; }
+.ticketPanel .couponEntry > button {
+  block-size: auto;
+  background-color: var(--color-navy);
+  border-color: var(--color-navy);
+  color: var(--color-white);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ticketPanel .couponEntry > button:hover:not(:disabled) {
+  background-color: var(--color-navy-light);
+  border-color: var(--color-navy-light);
+}
+
+.ticketPanel .couponEntry > button:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
+}
+
 .couponEntry > button { flex-shrink: 0; }
 .couponApplied { overflow-wrap: anywhere; }
 :global(body[data-theme="dark"] .employeePhoneBody) .couponPanel {
