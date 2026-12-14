@@ -83,6 +83,20 @@
   gap: var(--space-3);
 }
 
+/* On wide screens the brand text sits in the middle of the panel, level with the form;
+   the utility row stays pinned to the top. Narrow screens keep the stacked band. */
+@media (min-width: 901px) {
+  .panelWithUtility {
+    justify-content: center;
+  }
+
+  .panelWithUtility .panelUtility {
+    position: absolute;
+    inset-block-start: var(--space-6);
+    inset-inline: var(--space-10);
+  }
+}
+
 .pattern {
   position: absolute;
   inset: 0;
