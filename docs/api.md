@@ -1849,6 +1849,7 @@ Notes:
 
 - `type` is optional and defaults to `inquiry`
 - `store_id` is optional and lets the frontend attach the message to a specific store
+- `linked_type` and `linked_id` together identify the customer's own `order`, `return_request` or `special_order`. Only the admin receives a `special_order` contact on the staff side, even when a store is specified. This applies to both the support conversation and its Contact inbox entry.
 
 Success `201`:
 
