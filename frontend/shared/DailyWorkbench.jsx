@@ -675,8 +675,8 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
           </h2>
           <p className={styles.panelHint}>
             {isEn
-              ? 'Online Store sales are reported separately from physical branch POS sales (Central Warehouse excluded). Select any store to open its treasury audit popup.'
-              : 'مبيعات الأونلاين منفصلة عن مبيعات الفروع الحضورية (مع استبعاد المستودع المركزي). اضغط على أي رقم أو زر «تدقيق» لعرض كشف المتجر.'}
+              ? 'Online COD cash and physical branches only. The Central Warehouse and Management Treasury are excluded. Select a figure to audit a store.'
+              : 'خزينة الأونلاين النقدية والفروع الحضورية فقط، دون المستودع المركزي وخزينة الإدارة. اضغط على أي رقم أو زر «تدقيق» لعرض كشف المتجر.'}
           </p>
         </div>
       </div>
@@ -708,7 +708,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
                       <Store size={15} aria-hidden="true" />
                       <span><bdi>{storeDisplayName(site, isEn)}</bdi></span>
                       {site.kind === 'online' ? (
-                        <span className={`${styles.pill} ${styles.pillInfo}`}>{isEn ? 'Online' : 'أونلاين'}</span>
+                        <span className={`${styles.pill} ${styles.pillInfo}`}>{isEn ? 'COD Cash' : 'أونلاين COD'}</span>
                       ) : null}
                     </div>
                   </td>
@@ -1093,7 +1093,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
           onClick={() => onAuditSite(payload.store_id)}
         >
           <Eye size={15} aria-hidden="true" />
-          <span>{isEn ? 'Inspect Treasury Statement' : 'فتح كشف الخزينة'}</span>
+          <span>{task[lang].cta}</span>
         </button>
         <button
           type="button"
@@ -1513,42 +1513,68 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
             {isEn ? 'Management Treasury' : 'خزينة الإدارة'}
           </h2>
         </div>
-        <span className={`${styles.pill} ${styles.pillGold}`}>{isEn ? 'Admin Only' : 'للمدير حصراً'}</span>
+        <span className={`${styles.pill} ${styles.pillGold}`}>
+          {isEn ? 'Admin Only' : 'للمدير حصراً'}
+        </span>
       </div>
 
       <div className={styles.railSection}>
         <div className={styles.railRow}>
-          <span className={styles.textBold}>{isEn ? 'Available Central Cash' : 'الرصيد النقدي المتاح'}</span>
+          <span className={styles.textMutedBold}>
+            {isEn ? 'Available Central Cash' : 'الرصيد النقدي المتاح'}
+          </span>
         </div>
-        <div className={styles.railBigNum} data-testid="mgmt-treasury-balance">{formatMoney(treasury.balance, lang)}</div>
+        <div className={styles.railBigNum} data-testid="mgmt-treasury-balance">
+          {formatMoney(treasury.balance, lang)}
+        </div>
         <p className={styles.railSubNote}>
           {isEn
-            ? '5th treasury isolated from sales stores (prevents double counting). Hidden from Branch & Online managers.'
-            : 'الخزينة الخامسة المستقلة عن المتاجر منعاً للعدّ المزدوج، ومخفية عن مدراء الفروع والأونلاين.'}
+            ? 'Separate from store cash to prevent double counting. Hidden from branch and online managers.'
+            : 'خزينة مستقلة عن المتاجر منعاً للعدّ المزدوج، ومخفية عن مدراء الفروع والأونلاين.'}
         </p>
+
         <div className={styles.railRow}>
           <span>{isEn ? 'Opening + Inflows Today' : 'الافتتاحي + الوارد اليوم'}</span>
           <strong className={styles.amountIn} data-testid="mgmt-treasury-opening-in">{formatMoney(openingPlusIn / 100, lang)}</strong>
         </div>
         <div className={styles.railRow}>
           <span>{isEn ? 'Disbursed & Store Funding' : 'الصرف وتغذية المتاجر'}</span>
-          <strong className={styles.amountOut} data-testid="mgmt-treasury-out">{toCents(today.outgoing_amount) > 0 ? '-' : ''}{formatMoney(today.outgoing_amount, lang)}</strong>
+          <strong className={styles.amountOut} data-testid="mgmt-treasury-out">
+            {toCents(today.outgoing_amount) > 0 ? '-' : ''}{formatMoney(today.outgoing_amount, lang)}
+          </strong>
         </div>
+
         {actions ? (
           <div className={styles.mgmtQuickGrid}>
-            <button type="button" className={`${styles.primaryBtn} ${styles.smallBtn}`} onClick={() => actions.openOperation('spending')}>
+            <button
+              type="button"
+              className={`${styles.primaryBtn} ${styles.smallBtn}`}
+              onClick={() => actions.openOperation('spending')}
+            >
               <ArrowUpFromLine size={13} aria-hidden="true" />
               <span>{isEn ? 'Disburse' : 'صرف'}</span>
             </button>
-            <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={() => actions.openOperation('funding')}>
+            <button
+              type="button"
+              className={`${styles.secondaryBtn} ${styles.smallBtn}`}
+              onClick={() => actions.openOperation('funding')}
+            >
               <Send size={13} aria-hidden="true" />
               <span>{isEn ? 'Fund Store' : 'تغذية متجر'}</span>
             </button>
-            <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={() => actions.openOperation('deposit')}>
+            <button
+              type="button"
+              className={`${styles.secondaryBtn} ${styles.smallBtn}`}
+              onClick={() => actions.openOperation('deposit')}
+            >
               <PlusCircle size={13} aria-hidden="true" />
               <span>{isEn ? 'Direct Deposit' : 'إيداع مباشر'}</span>
             </button>
-            <button type="button" className={`${styles.secondaryBtn} ${styles.smallBtn}`} onClick={() => actions.openLedger()}>
+            <button
+              type="button"
+              className={`${styles.secondaryBtn} ${styles.smallBtn}`}
+              onClick={actions.openLedger}
+            >
               <BarChart2 size={13} aria-hidden="true" />
               <span>{isEn ? 'Full Ledger' : 'فتح السجل'}</span>
             </button>
@@ -1702,6 +1728,7 @@ export default function DailyWorkbench({
   const primarySite = sites[0] || null;
   const receivables = useMemo(() => workbench?.receivables || [], [workbench?.receivables]);
   const totals = workbench?.totals || {};
+  const branchCount = sites.filter((site) => site.kind === 'branch').length;
   const roleCopy = ROLE_COPY[role]?.[lang] || ROLE_COPY.branch.ar;
 
   const primaryCashStatus = useMemo(
@@ -2105,7 +2132,7 @@ export default function DailyWorkbench({
                       <strong>{formatMoney(totals.online_direct_net_sales, lang)}</strong>
                     </div>
                     <div className={styles.railRow}>
-                      <span>{isEn ? 'Physical Branches POS' : 'الفروع الحضورية'}</span>
+                      <span>{isEn ? 'Physical Branches' : 'الفروع الحضورية'} ({formatNum(branchCount)})</span>
                       <strong>{formatMoney(totals.branch_pos_sales, lang)}</strong>
                     </div>
                     <div className={styles.railRow}>
@@ -2183,6 +2210,14 @@ export default function DailyWorkbench({
                       : formatMoney(primarySite?.treasury?.calculated_balance, lang)}
                   </strong>
                 </div>
+
+                {role === 'admin' ? (
+                  <p className={styles.railSubNote}>
+                    {isEn
+                      ? 'Store cash only (Online COD and branches). Excludes e-wallets and Management Treasury.'
+                      : 'مجموع نقد المتاجر فقط (خزينة الأونلاين COD والفروع)، منفصل عن المحافظ الإلكترونية وخزينة الإدارة.'}
+                  </p>
+                ) : null}
 
                 {role === 'branch' && primarySite ? (
                   <>
