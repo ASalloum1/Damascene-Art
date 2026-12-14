@@ -402,8 +402,8 @@ export default function UserManagementPage() {
         <div className={styles.userCell}>
           <div className={styles.avatar}>{row.firstName?.[0]}{row.lastName?.[0]}</div>
           <div>
-            <div dir="auto" className={styles.userName}>{row.fullName}</div>
-            <div dir="ltr" className={styles.userEmail}>{row.email}</div>
+            <div className={styles.userName}><bdi>{row.fullName}</bdi></div>
+            <div className={styles.userEmail}><bdi dir="ltr">{row.email}</bdi></div>
           </div>
         </div>
       ),
@@ -414,9 +414,9 @@ export default function UserManagementPage() {
       render: (val, row) => <Badge text={val} variant={ROLE_VARIANT[row.roleKey] || 'default'} />,
     },
     {
-      key: 'store', dir: 'auto',
+      key: 'store',
       label: 'المتجر',
-      render: (val) => val ? val : '—',
+      render: (val) => val ? <bdi>{val}</bdi> : '—',
     },
     {
       key: 'status',
