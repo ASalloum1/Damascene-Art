@@ -5,11 +5,12 @@ export function isolateText(value) {
 
 // Ask the browser to resolve the same first-strong direction as an HTML block.
 // The final mark supplies the report's direction if the value has no strong character.
-export function pdfTextStyle(value, fallback = 'rtl') {
+export function pdfTextStyle(value, reportDir = 'rtl') {
   const probe = document.createElement('span');
   probe.dir = 'auto';
-  probe.textContent = String(value ?? '') + (fallback === 'rtl' ? '\u200f' : '\u200e');
-  return probe.matches(':dir(rtl)')
-    ? { direction: 'rtl', textAlign: 'right' }
-    : { direction: 'ltr', textAlign: 'left' };
+  probe.textContent = String(value ?? '') + (reportDir === 'rtl' ? '\u200f' : '\u200e');
+  return {
+    direction: probe.matches(':dir(rtl)') ? 'rtl' : 'ltr',
+    textAlign: reportDir === 'rtl' ? 'right' : 'left',
+  };
 }

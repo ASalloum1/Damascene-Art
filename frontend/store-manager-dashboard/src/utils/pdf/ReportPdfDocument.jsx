@@ -170,7 +170,7 @@ const PRODUCT_COLS = [
 
 const CUSTOMER_COLS = [
   { key: 'fullName', textStyle: pdfTextStyle, label: 'العميل', flex: 1.4 },
-  { key: 'email', textStyle: () => ({ direction: 'ltr', textAlign: 'left' }), label: 'البريد الإلكتروني', flex: 2 },
+  { key: 'email', textStyle: () => ({ direction: 'ltr' }), label: 'البريد الإلكتروني', flex: 2 },
   {
     key: 'ordersCount',
     label: 'عدد الطلبات',
@@ -191,7 +191,7 @@ const CUSTOMER_COLS = [
 ];
 
 const ORDER_COLS = [
-  { key: 'orderNumber', textStyle: () => ({ direction: 'ltr', textAlign: 'left' }), label: 'رقم الطلب', flex: 1.4 },
+  { key: 'orderNumber', textStyle: () => ({ direction: 'ltr' }), label: 'رقم الطلب', flex: 1.4 },
   { key: 'customer', textStyle: pdfTextStyle, label: 'العميل', flex: 1.4 },
   {
     key: 'amount',
