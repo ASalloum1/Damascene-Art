@@ -64,8 +64,8 @@
   inset-inline-start: 0;
   width: 100%;
   height: 2px;
-  background-color: var(--toast-muted, var(--color-text-secondary));
-  opacity: 0.8;
+  background-color: currentColor;
+  opacity: 0.2;
   /* The toast's own display time (set per toast in Toast.jsx); 4 s is the default. */
   animation: progressShrink var(--toast-duration, 4s) linear forwards;
 }
@@ -117,7 +117,6 @@
 
 .toastIcon {
   flex-shrink: 0;
-  color: color-mix(in srgb, currentColor 75%, var(--toast-text, var(--color-text-primary)));
 }
 
 .toastMessage {
@@ -141,4 +140,25 @@
 .dismissBtn:hover {
   color: var(--toast-text, var(--color-text-primary));
   background-color: var(--toast-hover, var(--color-cream-dark));
+}
+
+/* Dark only: a readable progress bar and icon on the navy surface. Light keeps the faint accent bar. */
+:global(body[data-auth-theme='dark']) .toast::after {
+  background-color: var(--toast-muted);
+  opacity: 0.8;
+}
+
+:global(body[data-auth-theme='dark']) .toastIcon {
+  color: color-mix(in srgb, currentColor 75%, var(--toast-text));
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(body[data-auth-theme='system']) .toast::after {
+    background-color: var(--toast-muted);
+    opacity: 0.8;
+  }
+
+  :global(body[data-auth-theme='system']) .toastIcon {
+    color: color-mix(in srgb, currentColor 75%, var(--toast-text));
+  }
 }
