@@ -69,20 +69,9 @@
 
 .pageHeading { flex-wrap: wrap; }
 
-.storeBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
+.pageHeading .returnsButton {
   color: var(--color-navy);
-  white-space: nowrap;
-}
-
-.storeBadge svg {
-  color: var(--color-gold-dark);
+  border-color: var(--color-gold-dark);
 }
 
 .workbench {
