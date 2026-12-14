@@ -1062,6 +1062,7 @@ function CenteredPopupModal({
     }
 
     function onKeyDown(e) {
+      if (e.target instanceof HTMLOptionElement) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();

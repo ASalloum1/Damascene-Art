@@ -46,7 +46,7 @@ export default function StaffHeaderControls({
       }
     }
     function handleKeyDown(event) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !(event.target instanceof HTMLOptionElement)) {
         setOpenPanel(null);
       }
     }
