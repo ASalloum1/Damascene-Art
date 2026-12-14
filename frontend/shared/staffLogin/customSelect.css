@@ -1,0 +1,162 @@
+/* Reusable token-driven customizable <select> styling for /staff/login (#276).
+   Designed as a progressive enhancement ready for future app-wide reuse:
+   - Browsers supporting CSS Customizable Select (`appearance: base-select`, Chrome/Edge 135+, Safari 27+)
+     render the fully themed top-layer picker with logical RTL/LTR alignment and gold selected checkmark.
+   - Browsers without `base-select` (e.g. Firefox) keep a clean, accessible, theme-matched native <select>.
+   - Preserves native <select> semantics, keyboard navigation, typeahead, and E2E `.selectOption()` support. */
+
+.staff-custom-select {
+  --cs-trigger-bg: var(--sl-input-bg);
+  --cs-trigger-hover-bg: var(--sl-subtle-bg);
+  --cs-trigger-border: var(--sl-border);
+  --cs-trigger-hover-border: var(--sl-brand-gold);
+  --cs-text: var(--sl-text);
+  --cs-icon-color: var(--sl-text-muted);
+  --cs-picker-bg: var(--sl-card-bg);
+  --cs-picker-border: var(--sl-border);
+  --cs-picker-shadow: var(--sl-shadow);
+  --cs-option-hover-bg: var(--color-gold-alpha-12);
+  --cs-option-checked-bg: var(--color-gold-alpha-15);
+  --cs-option-checked-text: var(--sl-text);
+  --cs-check-color: var(--sl-link);
+
+  box-sizing: border-box;
+  min-block-size: 36px;
+  padding-block: var(--space-1);
+  padding-inline-start: 30px;
+  padding-inline-end: var(--space-3);
+  border: 1px solid var(--cs-trigger-border);
+  border-radius: var(--radius-md);
+  background-color: var(--cs-trigger-bg);
+  color: var(--cs-text);
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.staff-custom-select:hover {
+  border-color: var(--cs-trigger-hover-border);
+  background-color: var(--cs-trigger-hover-bg);
+}
+
+.staff-custom-select:focus-visible {
+  outline: 2px solid var(--sl-focus);
+  outline-offset: 2px;
+}
+
+.staff-custom-select option {
+  background-color: var(--cs-picker-bg);
+  color: var(--cs-text);
+}
+
+.staff-custom-select--navy {
+  --cs-trigger-bg: var(--sl-brand-navy-soft);
+  --cs-trigger-hover-bg: var(--sl-brand-navy-mid);
+  --cs-trigger-border: var(--color-white-alpha-15);
+  --cs-trigger-hover-border: var(--color-gold-alpha-35);
+  --cs-text: var(--sl-brand-ivory);
+  --cs-icon-color: var(--sl-brand-gold-light);
+  --cs-picker-bg: var(--sl-brand-navy-soft);
+  --cs-picker-border: var(--color-gold-alpha-35);
+  --cs-picker-shadow: 0 12px 32px var(--color-black-alpha-40);
+  --cs-option-hover-bg: var(--color-white-alpha-15);
+  --cs-option-checked-bg: var(--color-gold-alpha-25);
+  --cs-option-checked-text: var(--sl-brand-gold-light);
+  --cs-check-color: var(--sl-brand-gold);
+  color-scheme: dark;
+}
+
+@supports (appearance: base-select) {
+  select.staff-custom-select,
+  select.staff-custom-select::picker(select) {
+    appearance: base-select;
+  }
+
+  select.staff-custom-select {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline-end: var(--space-2);
+  }
+
+  select.staff-custom-select:open {
+    border-color: var(--sl-brand-gold);
+    background-color: var(--cs-trigger-hover-bg);
+  }
+
+  select.staff-custom-select::picker-icon {
+    color: var(--cs-icon-color);
+    font-size: 0.72em;
+    margin-inline-start: var(--space-1);
+    transition: rotate var(--transition-fast);
+  }
+
+  select.staff-custom-select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select.staff-custom-select::picker(select) {
+    box-sizing: border-box;
+    margin-block-start: var(--space-1);
+    padding: var(--space-1);
+    min-inline-size: max(anchor-size(width), 144px);
+    border: 1px solid var(--cs-picker-border);
+    border-radius: var(--radius-md);
+    background-color: var(--cs-picker-bg);
+    color: var(--cs-text);
+    box-shadow: var(--cs-picker-shadow);
+    font-family: var(--font-arabic);
+  }
+
+  select.staff-custom-select option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-block-size: 36px;
+    padding-block: var(--space-2);
+    padding-inline: var(--space-3);
+    border-radius: calc(var(--radius-md) - 2px);
+    background-color: transparent;
+    color: var(--cs-text);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    line-height: 1.4;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+  }
+
+  select.staff-custom-select option:hover {
+    background-color: var(--cs-option-hover-bg);
+  }
+
+  select.staff-custom-select option:focus-visible {
+    background-color: var(--cs-option-hover-bg);
+    outline: 2px solid var(--sl-focus);
+    outline-offset: -2px;
+  }
+
+  select.staff-custom-select option:checked {
+    background-color: var(--cs-option-checked-bg);
+    color: var(--cs-option-checked-text);
+    font-weight: var(--font-weight-bold);
+  }
+
+  select.staff-custom-select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--cs-check-color);
+    font-size: 0.9em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    select.staff-custom-select::picker-icon {
+      transition: none;
+    }
+  }
+}

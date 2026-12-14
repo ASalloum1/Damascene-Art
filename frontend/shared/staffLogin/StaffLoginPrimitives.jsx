@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { STAFF_LOGIN_COPY } from './staffLoginCopy.js';
+import './customSelect.css';
 import styles from './StaffLoginPrimitives.module.css';
 
 export function StaffNotice({ tone = 'error', children }) {
@@ -28,18 +29,21 @@ export function StaffNotice({ tone = 'error', children }) {
   );
 }
 
-/** Compact language and theme selects; use `onNavy` when placed inside the dark navy bar. */
+/** Compact language and theme selects; use `onNavy` when placed inside the dark navy bar or panel. */
 export function CompactPreferenceSelects({ onNavy = false }) {
   const { preferences, setPreference } = useAuthPreferences();
   const lang = preferences.language === 'en' ? 'en' : 'ar';
   const copy = STAFF_LOGIN_COPY[lang];
   const ThemeIcon = preferences.theme === 'dark' ? Moon : preferences.theme === 'light' ? Sun : Monitor;
+  const selectClass = `staff-custom-select${onNavy ? ' staff-custom-select--navy' : ''}`;
+  const iconClass = `${styles.selectLeadingIcon}${onNavy ? ` ${styles.selectLeadingIconOnNavy}` : ''}`;
 
   return (
-    <div className={`${styles.compactPrefs} ${onNavy ? styles.compactPrefsOnNavy : ''}`}>
-      <label className={styles.compactSelectWrap}>
-        <Globe size={14} aria-hidden="true" />
+    <div className={styles.compactPrefs}>
+      <span className={styles.selectField}>
+        <Globe size={14} aria-hidden="true" className={iconClass} />
         <select
+          className={selectClass}
           aria-label={copy.languageLabel}
           value={preferences.language}
           onChange={(event) => setPreference('language', event.target.value)}
@@ -47,10 +51,11 @@ export function CompactPreferenceSelects({ onNavy = false }) {
           <option value="ar">العربية</option>
           <option value="en">English</option>
         </select>
-      </label>
-      <label className={styles.compactSelectWrap}>
-        <ThemeIcon size={14} aria-hidden="true" />
+      </span>
+      <span className={styles.selectField}>
+        <ThemeIcon size={14} aria-hidden="true" className={iconClass} />
         <select
+          className={selectClass}
           aria-label={copy.appearanceLabel}
           value={preferences.theme}
           onChange={(event) => setPreference('theme', event.target.value)}
@@ -59,7 +64,7 @@ export function CompactPreferenceSelects({ onNavy = false }) {
           <option value="light">{copy.themeOptions.light}</option>
           <option value="dark">{copy.themeOptions.dark}</option>
         </select>
-      </label>
+      </span>
     </div>
   );
 }

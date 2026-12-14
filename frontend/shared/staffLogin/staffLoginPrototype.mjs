@@ -1,15 +1,15 @@
 // Prototype-only (#276, branch prototype/276-staff-login).
-// Reads and updates ?variant=a|b|c and ?prefs=1|2|3 on /staff/login while preserving other params (e.g. ?next=).
+// Switcher cycles Baseline <-> A (A1 default); ?prefs=2|3 and ?variant=b|c remain reachable by URL.
 import { useSyncExternalStore } from 'react';
 
 export const STAFF_LOGIN_SWITCHER_ITEMS = [
-  { id: 'baseline', variant: null, prefs: null, label: 'Baseline', name: { ar: 'الشكل الحالي', en: 'Current baseline' } },
-  { id: 'a1', variant: 'a', prefs: '1', label: 'A1', name: { ar: 'في اللوحة الكحلية', en: 'In brand panel' } },
-  { id: 'a2', variant: 'a', prefs: '2', label: 'A2', name: { ar: 'شريط علوي رفيع', en: 'Slim top bar' } },
-  { id: 'a3', variant: 'a', prefs: '3', label: 'A3', name: { ar: 'أسفل النموذج', en: 'Under form' } },
+  { id: 'baseline', variant: null, label: 'Baseline', name: { ar: 'الشكل الحالي', en: 'Current baseline' } },
+  { id: 'a', variant: 'a', label: 'A', name: { ar: 'لوحة مقسومة (#250)', en: 'Split panel (#250)' } },
 ];
 
-export const LEGACY_VARIANT_META = {
+export const LEGACY_URL_META = {
+  a2: { label: 'A2', name: { ar: 'شريط علوي رفيع', en: 'Slim top bar' } },
+  a3: { label: 'A3', name: { ar: 'أسفل النموذج', en: 'Under form' } },
   b: { label: 'B', name: { ar: 'واجهة ممتدة', en: 'Full-bleed split' } },
   c: { label: 'C', name: { ar: 'ورقة عمل مركّزة', en: 'Focused sheet' } },
 };
@@ -34,21 +34,15 @@ export function readStaffLoginPrefs() {
   return VALID_PREFS.has(normalized) ? normalized : '1';
 }
 
-export function setStaffLoginSelection(nextVariant, nextPrefs = null) {
+export function setStaffLoginSelection(nextVariant) {
   if (typeof window === 'undefined') return;
   const variant = typeof nextVariant === 'string' ? nextVariant.trim().toLowerCase() : null;
-  const prefs = typeof nextPrefs === 'string' ? nextPrefs.trim() : null;
   const url = new URL(window.location.href);
+  url.searchParams.delete('prefs');
   if (variant && VALID_VARIANTS.has(variant)) {
     url.searchParams.set('variant', variant);
-    if (variant === 'a' && prefs && VALID_PREFS.has(prefs)) {
-      url.searchParams.set('prefs', prefs);
-    } else {
-      url.searchParams.delete('prefs');
-    }
   } else {
     url.searchParams.delete('variant');
-    url.searchParams.delete('prefs');
   }
   const nextUrl = `${url.pathname}${url.search}${url.hash}`;
   window.history.replaceState(window.history.state, '', nextUrl);
