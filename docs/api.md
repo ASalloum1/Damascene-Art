@@ -2607,7 +2607,7 @@ Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 character
 
 #### GET `/customers/store-feedback/highlights`
 
-Public. The newest six visible store ratings that have text, each tied to a received order: `{ "reviews": [ { "author", "rating", "text", "submitted_at" } ] }`.
+Public. Returns the latest 3 visible store ratings with text from received orders, regardless of stars ([ADR 0031](../decisions/0031-review-moderation-policy.md)). The response is `{ "reviews": [ { "author", "rating", "text", "submitted_at" } ] }`.
 
 ## Admin Portal APIs
 

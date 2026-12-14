@@ -94,6 +94,8 @@ class StoreFeedbackTest extends TestCase
         [, $rama] = $this->customer('Rama', 'Ali', 'rama@example.com');
         [, $omar] = $this->customer('Omar', 'Khaled', 'omar@example.com');
         [, $lina] = $this->customer('Lina', 'Saad', 'lina@example.com');
+        $this->storeReview($lina, 5, 'Older delivery.', 'published', $waitedAWeek->copy()->subDay(), $this->order($lina, 'completed'));
+        $this->storeReview($lina, 1, 'Damaged box.', 'published', now()->subHours(2), $this->order($lina, 'completed'));
         $this->storeReview($rama, 5, 'Beautiful wrapping.', 'published', now()->subDays(3), $this->order($rama, 'completed'));
         $this->storeReview($omar, 3, 'Slow courier.', 'pending', $waitedAWeek, $this->order($omar, 'returned'));
         $this->storeReview($lina, 4, 'Not decided yet.', 'pending', now()->subDay(), $this->order($lina, 'completed'));
@@ -106,6 +108,7 @@ class StoreFeedbackTest extends TestCase
         $this->getJson('/api/customers/store-feedback/highlights')
             ->assertOk()
             ->assertJsonPath('data.reviews', [
+                ['author' => 'Lina S.', 'rating' => 1, 'text' => 'Damaged box.', 'submitted_at' => now()->subHours(2)->toIso8601String()],
                 ['author' => 'Rama A.', 'rating' => 5, 'text' => 'Beautiful wrapping.', 'submitted_at' => now()->subDays(3)->toIso8601String()],
                 ['author' => 'Omar K.', 'rating' => 3, 'text' => 'Slow courier.', 'submitted_at' => $waitedAWeek->toIso8601String()],
             ]);

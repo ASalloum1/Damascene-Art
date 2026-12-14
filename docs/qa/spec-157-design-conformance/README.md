@@ -294,7 +294,7 @@ Sources: #134/#94 for permissions, `R-RM`, `R-CR`, ADR 0031. The analysis screen
 | B168-05 | Product page reviews `/products/:id` | customer, visitor | sticky side column (average, count, 5-to-1 distribution, disclosure line, form, own review) beside the list; not eligible; edit; list error | `R-CR` C-B `/products/:id?variant=B` | unverified |
 | B168-06 | Store-rating prompt and «قيّم تعاملك مع المتجر» | customer | floating prompt on every page after sign-in except cart, checkout, confirmation and product pages; wording of the question and the two-line note; «ليس الآن»; action on a delivered order in «طلباتي» | `R-CR` D-C `/?variant=C`, `/orders?variant=C`; [#96 7591998204](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7591998204) | unverified |
 | B168-07 | «تقييماتي» `/reviews` | customer | two columns: product reviews and store reviews; empty; error | `R-CR` E-C `/reviews?variant=C` | unverified |
-| B168-08 | Home «آراء زبائننا» | visitor, customer | every published store rating with text, no star filter | No prototype. Text: ADR 0031, [#96](https://github.com/ASalloum1/Damascene-Art/issues/96#issuecomment-7575411272) | waits for #251 → #254 |
+| B168-08 | Home «آراء زبائننا» | visitor, customer | latest 3 public store ratings with text, no star filter. Hidden when empty or unavailable | [#251 A, `83a7bb40`, decisions 29–31](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7666983069), ADR 0031 | #254, owner review pending |
 
 ### In scope but named by no batch
 
