@@ -90,7 +90,32 @@
 .modalFooterHint { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
 .modalFooterActions { display: flex; align-items: center; gap: var(--space-2); }
 .modalFooterActions:only-child { margin-inline-start: auto; }
-.addProduct { justify-self: end; }
+.addProduct {
+  display: inline-flex;
+  justify-self: end;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-sm);
+  background: var(--color-navy);
+  color: var(--color-on-media);
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: var(--color-gold-bg);
+  cursor: pointer;
+}
+.addProduct svg { flex: none; color: var(--color-gold-light); }
+.addProduct:enabled:hover { background: var(--color-navy-light); border-color: var(--color-gold); }
+.addProduct:disabled { opacity: .55; cursor: wait; }
+.addProduct:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 .modalForm { display: grid; gap: var(--space-3); min-width: 0; }
 .qtyError { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-error-bg); color: var(--color-danger-text); font-size: var(--font-size-xs); font-weight: 600; }
 .modalItemRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding: 10px var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-md); background: var(--color-cream); }

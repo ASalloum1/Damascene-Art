@@ -31,6 +31,17 @@ test('a branch manager adds a never-held catalog product to a refill and submits
   const add = form.getByRole('button', 'إضافة منتج');
   await form.getByLabel('كمية Mosaic Mirror').fill('4');
   await expect(add).toBeVisible();
+  // The solid Add action sits after the lines and above Send at the same RTL edge.
+  expect(await browser.evaluate(() => {
+    const form = document.getElementById('restock-form')!;
+    const button = form.lastElementChild!;
+    const bounds = button.getBoundingClientRect();
+    const send = document.querySelector('button[form="restock-form"]')!.getBoundingClientRect();
+    return button.textContent?.trim() === 'إضافة منتج'
+      && getComputedStyle(button).backgroundColor !== 'rgba(0, 0, 0, 0)'
+      && bounds.top >= form.querySelector('article')!.getBoundingClientRect().bottom
+      && bounds.bottom <= send.top && Math.abs(bounds.left - send.left) < 1;
+  })).toBe(true);
   await add.tap();
   const picker = screen.getByRole('dialog', 'اختيار المنتج');
   const search = picker.getByLabel('ابحث عن الصنف بالاسم أو الرقم');
