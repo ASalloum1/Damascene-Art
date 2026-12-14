@@ -86,8 +86,8 @@ export default function RequestPage({ request, english, actions, onDialog, onBac
             <StatusPill status={request.status} english={english} />
             <DeliveryFlag request={request} english={english} />
           </p>
-          <h2 dir="auto" className={s.pageTitle}>{request.organization?.name ?? request.customer.name}</h2>
-          <p dir="auto" className={s.pageWhat}>{whatLine(request, english)}</p>
+          <h2 className={s.pageTitle}><bdi>{request.organization?.name ?? request.customer.name}</bdi></h2>
+          <p className={s.pageWhat}>{whatLine(request, english)}</p>
         </div>
         {onMarkUnread ? (
           <button type="button" className={s.unreadBtn} onClick={onMarkUnread}>

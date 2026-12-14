@@ -258,8 +258,8 @@ function RequestCard({ request, english, actions, justMoved, onDialog, onStep, o
           {request.unread ? <UnreadDot english={english} /> : null}
           <span className={s.cardAge}>{formatAge(request.date, english)}</span>
         </span>
-        <strong dir="auto" className={s.cardTitle}>{request.organization?.name ?? request.customer.name}</strong>
-        <span dir="auto" className={s.cardWhat}>{whatLine(request, english)}</span>
+        <strong className={s.cardTitle}><bdi>{request.organization?.name ?? request.customer.name}</bdi></strong>
+        <span className={s.cardWhat}>{whatLine(request, english)}</span>
         <span className={s.cardFacts}>
           <StatusPill status={request.status} english={english} />
           {request.status === 'awaiting_customer' && request.quote ? (

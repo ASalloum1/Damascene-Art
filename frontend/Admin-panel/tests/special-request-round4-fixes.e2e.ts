@@ -377,31 +377,39 @@ test('a requested product\'s picture is bigger and opens larger', { session: 'ad
   await expect(viewer).toHaveCount(0);
 });
 
-test('the email and phone read left to right on the left, in Arabic and English', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('contact rows align with the interface while email and phone read left to right', { session: 'admin' }, async ({ app, browser, screen }) => {
   if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
   const id = await sendCustomOrder(app.baseUrl, uniqueText('A small inlaid mirror'));
-  /** Each contact link's direction, and how far its text starts from the contact section's left content edge. */
-  const links = () => browser.evaluate(() => {
+  const contact = () => browser.evaluate(() => {
     const links = Array.from(document.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]'))
       .filter((link) => link.parentElement?.querySelector('strong'));
-    return links.map((link) => {
-      const section = link.closest('section');
-      const style = getComputedStyle(section);
-      const contentLeft = section.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-      const text = document.createRange();
-      text.selectNodeContents(link);
-      return { direction: getComputedStyle(link).direction, fromLeft: Math.round(text.getBoundingClientRect().left - contentLeft) };
+    const name = links[0]?.parentElement?.querySelector('strong');
+    const section = name?.closest('section');
+    if (!section || !name) return [];
+    const style = getComputedStyle(section);
+    const box = section.getBoundingClientRect();
+    const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+    const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+    return [name, ...links].map((row) => {
+      const range = document.createRange();
+      range.selectNodeContents(row);
+      const content = range.getBoundingClientRect();
+      return {
+        direction: getComputedStyle(row.querySelector('bdi') ?? row).direction,
+        fromLeft: Math.round(content.left - left),
+        fromRight: Math.round(right - content.right),
+      };
     });
   });
   for (const language of ['ar', 'en'] as const) {
     await openIn(language, { app, browser }, `/special-requests?request=${id}`);
     await expect(screen.getByRole('main').getByRole('region', language === 'ar' ? 'حالة الطلب' : 'Request status')).toBeVisible({ timeout: 15_000 });
-    const found = await links();
-    expect(found.length).toBe(2);
-    for (const link of found) {
-      expect(link.direction).toBe('ltr');
-      expect(link.fromLeft).toBeLessThanOrEqual(1);
+    const rows = await contact();
+    expect(rows.length).toBe(3);
+    for (const row of rows) {
+      expect(Math.abs(language === 'ar' ? row.fromRight : row.fromLeft)).toBeLessThanOrEqual(1);
     }
+    for (const link of rows.slice(1)) expect(link.direction).toBe('ltr');
   }
 });
 

@@ -99,14 +99,15 @@ export function DeliveryFlag({ request, english }) {
   );
 }
 
-/** Leave the first name visible to the parent’s dir="auto". Isolate each later name. */
-export function whatLine(request, english) {
+/** Isolate each product and description separately from the list punctuation. */
+export function whatLine(request, english, Value = 'bdi') {
   return request.items.map((item, index) => {
     const name = productName(item, english);
     const other = !item.product && !item.product_name && item.description;
     return (
       <Fragment key={item.position}>
-        {index > 0 ? <>{english ? ', ' : '، '}<bdi>{name}</bdi></> : name}
+        {index > 0 ? (english ? ', ' : '، ') : ''}
+        {item.product || item.product_name ? <Value>{name}</Value> : name}
         {other ? <>: <bdi>{item.description}</bdi></> : null}
       </Fragment>
     );
@@ -145,7 +146,7 @@ export function RequestFacts({ request, english }) {
         </Fact>
         <Fact label={pick(english, 'الشخص المسؤول', 'Contact person')}>
           <bdi>{request.contact?.name}</bdi>
-          {request.contact?.phone ? <a className={s.factLink} href={telHref(request.contact.phone)} dir="ltr">{request.contact.phone}</a> : null}
+          {request.contact?.phone ? <a className={s.factLink} href={telHref(request.contact.phone)}><bdi dir="ltr">{request.contact.phone}</bdi></a> : null}
         </Fact>
         <Fact label={pick(english, 'موعد التسليم المطلوب', 'Requested delivery')}>
           {request.delivery?.date ? formatDate(request.delivery.date, english) : none}
@@ -213,7 +214,7 @@ export function RequestItems({ request, english }) {
                       ? <ItemPicture src={image} name={productName(item, english)} english={english} />
                       : <span className={s.itemThumb} data-empty="" aria-hidden="true"><Boxes size={14} /></span>}
                     <span>
-                      <strong dir={fromCatalog ? 'auto' : undefined}>{productName(item, english)}</strong>
+                      <strong>{fromCatalog ? <bdi>{productName(item, english)}</bdi> : productName(item, english)}</strong>
                       <span className={s.itemMeta}>{origin}</span>
                       {item.description ? <span className={s.itemNote} dir="auto">{item.description}</span> : null}
                     </span>
@@ -254,7 +255,7 @@ function ItemPicture({ src, name, english }) {
         <img src={src} alt="" loading="lazy" />
         <span className={s.itemPictureZoom} aria-hidden="true"><ZoomIn size={13} /></span>
       </button>
-      {open ? <ImageLightbox src={src} alt={name} title={name} titleDir="auto" english={english} onClose={() => setOpen(false)} /> : null}
+      {open ? <ImageLightbox src={src} alt={name} title={<bdi>{name}</bdi>} english={english} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
@@ -301,17 +302,17 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
   return (
     <div className={s.contact} data-layout={layout}>
       <div className={s.contactWho}>
-        <strong dir="auto">{request.customer.name}</strong>
+        <strong><bdi>{request.customer.name}</bdi></strong>
         {request.customer.email ? (
-          <a href={`mailto:${request.customer.email}`} dir="ltr" className={s.factLink}>
+          <a href={`mailto:${request.customer.email}`} className={s.factLink}>
             <Mail size={13} aria-hidden="true" />
-            {request.customer.email}
+            <bdi dir="ltr">{request.customer.email}</bdi>
           </a>
         ) : null}
         {phone ? (
-          <a href={telHref(phone)} dir="ltr" className={s.factLink}>
+          <a href={telHref(phone)} className={s.factLink}>
             <Phone size={13} aria-hidden="true" />
-            {phone}
+            <bdi dir="ltr">{phone}</bdi>
           </a>
         ) : null}
       </div>
