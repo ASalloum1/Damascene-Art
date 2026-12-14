@@ -7,10 +7,14 @@
 @import '../../../shared/styles/selectLists.css';
 
 :root {
-  --select-surface: light-dark(var(--color-white), var(--color-navy-light));
-  --select-border: light-dark(var(--color-cream-deep), var(--color-navy-mid));
-  --select-text: light-dark(var(--color-ink), var(--color-cream));
-  --select-accent: light-dark(var(--color-gold-dark), var(--color-gold-light));
+  --select-light-surface: var(--color-white);
+  --select-light-border: var(--color-cream-deep);
+  --select-light-text: var(--color-ink);
+  --select-light-accent: var(--color-gold-dark);
+  --select-dark-surface: var(--color-navy-light);
+  --select-dark-border: var(--color-navy-mid);
+  --select-dark-text: var(--color-cream);
+  --select-dark-accent: var(--color-gold-light);
   --select-shadow: var(--shadow-lg);
 }
 

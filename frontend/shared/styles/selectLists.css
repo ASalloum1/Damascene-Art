@@ -1,20 +1,36 @@
 /* Standard picker from the approved staff login (399e3160). Keep the closed
    field's layout and validation styles with its component. Staff portals
    inherit data-auth-theme from body, outside the data-staff-theme shell. */
+:root,
 :is([data-auth-theme="light"], [data-staff-theme="light"]) {
   --select-scheme: light;
+  --select-surface: var(--select-light-surface);
+  --select-border: var(--select-light-border);
+  --select-text: var(--select-light-text);
+  --select-accent: var(--select-light-accent);
 }
 
 :is([data-auth-theme="dark"], [data-staff-theme="dark"]) {
   --select-scheme: dark;
+  --select-surface: var(--select-dark-surface);
+  --select-border: var(--select-dark-border);
+  --select-text: var(--select-dark-text);
+  --select-accent: var(--select-dark-accent);
 }
 
-:is([data-auth-theme="system"], [data-staff-theme="system"]) {
-  --select-scheme: light dark;
+@media (prefers-color-scheme: dark) {
+  :root,
+  :is([data-auth-theme="system"], [data-staff-theme="system"]) {
+    --select-scheme: dark;
+    --select-surface: var(--select-dark-surface);
+    --select-border: var(--select-dark-border);
+    --select-text: var(--select-dark-text);
+    --select-accent: var(--select-dark-accent);
+  }
 }
 
 select {
-  color-scheme: var(--select-scheme, light dark);
+  color-scheme: var(--select-scheme);
   touch-action: manipulation;
 }
 
