@@ -102,7 +102,7 @@ if (CAPTURE_APP === 'customer') {
     await tray.getByRole('button', /^تأكيد إرسال/).tap();
     await expect(tray).toContainText('بالطريق');
     await tray.getByRole('button', /^سجل الحركة/).tap();
-    await expect(modal.getByRole('list')).toBeVisible();
+    await expect(modal).toContainText('أكد الإرسال');
     await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert')).toHaveCount(0, { timeout: 15_000 });
     await save(app, browser, 'app-history-light');
     await modal.press('Escape');
