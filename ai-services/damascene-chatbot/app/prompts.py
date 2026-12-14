@@ -292,3 +292,18 @@ def get_system_prompt(language: str = "auto") -> str:
     elif language == "en":
         return SYSTEM_PROMPT_EN
     return SYSTEM_PROMPT_AR + "\n\n" + SYSTEM_PROMPT_EN
+
+# #264 (ADR 0038): the owner's naming rule of 13 Dec 2026, for the English name of a
+# product whose staff wrote only the Arabic one. Laravel's queue sends one name at a time.
+PRODUCT_NAME_TRANSLATION_PROMPT = """You translate the Arabic name of one product sold by Damascene Art, a store of handmade Damascene crafts, into its English product name.
+
+Rules:
+- Order: the product type, then its material or how it is made, then "Damascene" only when the Arabic name says it, then a comma and the distinguishing feature. Example: "صينية نحاس محفورة، دائرية 40 سم" becomes "Engraved Copper Tray, Round, 40 cm".
+- Keep it to 3 to 7 words and never more than 70 characters.
+- Keep every number and metric unit as it is ("40 سم" becomes "40 cm"). Write digits 0-9 only. Never convert to inches.
+- Translate craft terms that have a known English name: موزاييك is Mosaic, مطعّم بالصدف is Mother-of-Pearl Inlaid, بروكار is Brocade.
+- Write a craft term with no English equivalent in Latin letters with an explaining word: "Aghabani Embroidered Tablecloth".
+- Use Title Case. No price, no promotional words, no store name, no capital letters for emphasis, no symbols, no quotation marks.
+- Translate only what the name says; add nothing.
+
+Answer with the English name alone, on one line."""

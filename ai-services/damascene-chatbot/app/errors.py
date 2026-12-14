@@ -62,3 +62,11 @@ class RetrievalUnavailableError(ChatbotError):
     status_code = 503
     code = "retrieval_unavailable"
     message = "The knowledge base is unavailable."
+
+
+class TranslationUnusableError(ChatbotError):
+    """The model answered, but not with one product name (#264). Asking again gives the same."""
+
+    status_code = 502
+    code = "translation_unusable"
+    message = "The language model did not answer with one product name."

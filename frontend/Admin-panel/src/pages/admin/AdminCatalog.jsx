@@ -79,6 +79,7 @@ function deleteFailureMessage(error, english) {
 function EditCardDialog({ product, stores, categories, english, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: product.name ?? '',
+    name_en: product.name_en ?? '',
     details: product.details ?? '',
     price: String(product.price ?? ''),
     store_id: product.store?.id ? String(product.store.id) : '',
@@ -107,6 +108,7 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
     try {
       await updateProduct(product.id, {
         name: form.name.trim(),
+        name_en: form.name_en.trim(),
         details: form.details.trim(),
         price: Number(form.price),
         ...(form.store_id ? { store_id: Number(form.store_id) } : {}),
@@ -127,7 +129,7 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
   return (
     <ProductEditDialog
       ui={labelUi} english={english} selected={product} draft={form}
-      change={change} errors={errors} onClose={close} onSubmit={save} busy={busy}
+      change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
       metadata={(
         <>
           <label className={formStyles.field}>{english ? 'Store' : 'المتجر'}<select value={form.store_id} onChange={(event) => change('store_id', event.target.value)}><option value="">{english ? 'Choose a store' : 'اختر المتجر'}</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select><FieldError message={errors.store_id} /></label>

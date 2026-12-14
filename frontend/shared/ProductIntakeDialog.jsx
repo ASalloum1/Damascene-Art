@@ -1,5 +1,5 @@
 // ProductIntakeDialogPrototype (R-IMG e13c4f18) and the R-QR fc183b12 inline toggle.
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ArrowLeft, ArrowRight, Package, QrCode } from 'lucide-react';
 import { productCode } from './productCode.mjs';
 import { moneyText } from './productRequestLabels.js';
@@ -36,14 +36,50 @@ export function ProductSummary(props) {
   );
 }
 
-export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true }) {
+/** The English name's limit, as the server's ProductNameTranslator::MAX_LENGTH (ADR 0038). */
+const ENGLISH_NAME_MAX = 70;
+
+/**
+ * #264 (ADR 0038): the Admin's optional English name, with the owner's naming rule of
+ * 13 Dec 2026 as hints. Without one the site translates the Arabic name on the queue.
+ */
+function EnglishNameField({ draft, english, change, errors, nameHintId }) {
+  const id = useId();
+  return (
+    <>
+      <p id={nameHintId} className={styles.hint}>
+        {english
+          ? 'The product type, then its material, then what sets it apart, in 3 to 7 words. Example: '
+          : 'نوع المنتج ثم المادة ثم السمة المميزة، من 3 إلى 7 كلمات. مثال: '}
+        <bdi dir="rtl">صينية نحاس محفورة، دائرية 40 سم</bdi>
+      </p>
+      <label className={styles.field}>
+        {english ? 'English name (optional)' : 'الاسم بالإنجليزية (اختياري)'}
+        <input dir="ltr" lang="en" maxLength={ENGLISH_NAME_MAX} value={draft.name_en} aria-describedby={`${id}-hint`}
+          onChange={(event) => change('name_en', event.target.value)} />
+        <FieldError message={errors.name_en} />
+      </label>
+      <p id={`${id}-hint`} className={styles.hint}>
+        {english
+          ? 'Leave it empty and the site translates the Arabic name. Example: '
+          : 'إن تركته فارغاً، يترجم الموقع الاسم العربي تلقائياً. مثال: '}
+        <bdi dir="ltr">Engraved Copper Tray, Round, 40 cm</bdi>
+      </p>
+    </>
+  );
+}
+
+export function ProductFields({ draft, english, change, priceLabel, errors, detailsRequired = true, withEnglishName = false }) {
+  const nameHintId = useId();
   return (
     <>
       <label className={styles.field}>
         {english ? 'Product Name' : 'اسم الصنف'}
-        <input required maxLength={255} value={draft.name} onChange={(event) => change('name', event.target.value)} />
+        <input required maxLength={255} value={draft.name} onChange={(event) => change('name', event.target.value)}
+          aria-describedby={withEnglishName ? nameHintId : undefined} />
         <FieldError message={errors.name} />
       </label>
+      {withEnglishName && <EnglishNameField draft={draft} english={english} change={change} errors={errors} nameHintId={nameHintId} />}
       <label className={styles.field}>
         {english ? 'Material & Specifications' : 'المادة والمواصفات'}
         <textarea required={detailsRequired} maxLength={10000} rows="3" value={draft.details} onChange={(event) => change('details', event.target.value)} />
@@ -60,7 +96,7 @@ export function ProductFields({ draft, english, change, priceLabel, errors, deta
 
 export default function ProductIntakeDialog({
   ui, english, theme, selected, imageSrc, draft, change, errors, onClose, onSubmit, busy,
-  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, children,
+  footerNote, submitLabel, locations, location, loadError, retry, qrEnabled, setQrEnabled, withEnglishName = false, children,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
   const admin = Boolean(locations);
@@ -90,7 +126,7 @@ export default function ProductIntakeDialog({
         ) : (
           <>
             {children}
-            <ProductFields draft={draft} english={english} change={change} errors={errors}
+            <ProductFields draft={draft} english={english} change={change} errors={errors} withEnglishName={withEnglishName}
               priceLabel={admin ? (english ? 'Approved price' : 'السعر المعتمد') : (english ? 'Suggested price' : 'السعر المقترح')} />
           </>
         )}

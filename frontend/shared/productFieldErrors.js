@@ -4,6 +4,7 @@ export function productFieldErrors(error, english) {
   if (error?.status !== 422 || !invalid) return {};
   const messages = {
     name: english ? 'Enter a product name up to 255 characters.' : 'أدخل اسم الصنف بما لا يتجاوز 255 حرفاً.',
+    name_en: english ? 'Write the English name in Latin letters, up to 70 characters.' : 'اكتب الاسم الإنجليزي بحروف لاتينية، بما لا يتجاوز 70 حرفاً.',
     details: english ? 'Check the product specifications.' : 'راجع مواصفات الصنف.',
     price: english ? 'Check the product price.' : 'راجع سعر الصنف.',
     quantity: english ? 'Enter a positive whole quantity.' : 'أدخل كمية صحيحة موجبة.',

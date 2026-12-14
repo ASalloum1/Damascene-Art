@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\shared\ProductNameTranslator;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -13,3 +14,9 @@ Schedule::command('product-images:sync-visual-search')
 
 Schedule::command('product-images:cleanup')
     ->everyMinute();
+
+// Retries product name translations that failed or were saved while the chatbot service
+// was down (ADR 0038). Each queued job calls the model once.
+Schedule::command('products:translate-names')
+    ->hourly()
+    ->when(fn (): bool => ProductNameTranslator::enabled());

@@ -427,6 +427,7 @@ class BackofficeService
             $product = Product::query()->create([
                 'category_id' => $categoryId,
                 'name' => $data['name'],
+                'name_en' => $data['name_en'] ?? null,
                 'old_price' => $data['old_price'] ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
                 'amount' => $quantity,
@@ -510,6 +511,8 @@ class BackofficeService
             $lockedProduct->forceFill([
                 'category_id' => $categoryId ?? $lockedProduct->category_id,
                 'name' => $data['name'] ?? $lockedProduct->name,
+                // Only the admin form sends it; an empty field removes it (ADR 0038).
+                'name_en' => array_key_exists('name_en', $data) ? $data['name_en'] : $lockedProduct->name_en,
                 'details' => array_key_exists('details', $data) ? $data['details'] : $lockedProduct->details,
                 'old_price' => $data['old_price'] ?? $lockedProduct->old_price ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
@@ -1481,6 +1484,8 @@ class BackofficeService
         return [
             'id' => $product->id,
             'name' => $product->name,
+            // What staff wrote; the form never shows the automatic translation as theirs.
+            'name_en' => $product->name_en,
             'details' => $product->details,
             'image' => $product->image,
             'images' => $product->images,

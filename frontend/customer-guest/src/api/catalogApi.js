@@ -41,6 +41,9 @@ export function mapCatalogProduct(product) {
   return {
     id: product.id,
     name: product.name,
+    // The name for the English interface, or null for the saved name (#264). Only the
+    // request flow shows it so far.
+    englishName: product.english_name || null,
     price,
     // Show a struck-through price only when it is really higher.
     oldPrice: oldPrice !== null && oldPrice > price ? oldPrice : null,

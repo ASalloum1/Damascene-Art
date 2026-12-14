@@ -12,8 +12,9 @@ from app.errors import (
     ProviderRequestError,
     ProviderTimeoutError,
     ProviderUnavailableError,
+    TranslationUnusableError,
 )
-from app.prompts import get_system_prompt
+from app.prompts import PRODUCT_NAME_TRANSLATION_PROMPT, get_system_prompt
 
 logger = logging.getLogger(__name__)
 
@@ -88,8 +89,31 @@ class LLMService:
         language: str = "ar",
     ) -> str:
         """Generate a reply grounded in the retrieved contexts."""
-        client = self._get_client()
         messages = self.build_messages(user_message, contexts, conversation_history, language)
+        return self._complete(messages, self.temperature, "generate_response")
+
+    def translate_product_name(self, name: str) -> str:
+        """The English name of a product from its Arabic one (#264, ADR 0038).
+
+        Synchronous, like the provider client: the route runs it in FastAPI's thread pool,
+        so a translation never holds up /chat.
+        """
+        messages = [
+            {"role": "system", "content": PRODUCT_NAME_TRANSLATION_PROMPT},
+            {"role": "user", "content": name},
+        ]
+        answer = self._complete(messages, 0.0, "translate_product_name")
+        # One line, without the quotes a model sometimes adds. Any other line ("Here is the
+        # name:") means the answer is not a name. Laravel checks the rest.
+        lines = [line.strip() for line in answer.splitlines() if line.strip()]
+        english = lines[0].strip('"\'“”').strip() if len(lines) == 1 else ""
+        if not english:
+            raise self._logged(TranslationUnusableError(), None, "translate_product_name")
+        return english
+
+    def _complete(self, messages: list[dict], temperature: float, caller: str) -> str:
+        """One streamed completion; failures raise the typed errors in app.errors."""
+        client = self._get_client()
 
         try:
             # Stream because the upstream proxy returns SSE chunks even when
@@ -98,7 +122,7 @@ class LLMService:
             stream = client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                temperature=self.temperature,
+                temperature=temperature,
                 top_p=0.8,
                 stream=True,
                 **options,
@@ -111,26 +135,27 @@ class LLMService:
                 if delta:
                     parts.append(delta)
         except (openai.AuthenticationError, openai.PermissionDeniedError) as exc:
-            raise self._logged(ProviderAuthError(), exc)
+            raise self._logged(ProviderAuthError(), exc, caller)
         except openai.RateLimitError as exc:
-            raise self._logged(ProviderRateLimitedError(), exc)
+            raise self._logged(ProviderRateLimitedError(), exc, caller)
         except openai.APITimeoutError as exc:
-            raise self._logged(ProviderTimeoutError(), exc)
+            raise self._logged(ProviderTimeoutError(), exc, caller)
         except openai.APIConnectionError as exc:
-            raise self._logged(ProviderUnavailableError(), exc)
+            raise self._logged(ProviderUnavailableError(), exc, caller)
         except openai.APIStatusError as exc:
             error = ProviderUnavailableError() if exc.status_code >= 500 else ProviderRequestError()
-            raise self._logged(error, exc)
+            raise self._logged(error, exc, caller)
 
         answer = "".join(parts).strip()
         if not answer:
-            raise self._logged(ProviderEmptyResponseError(), None)
+            raise self._logged(ProviderEmptyResponseError(), None, caller)
         return answer
 
-    def _logged(self, error, cause):
+    def _logged(self, error, cause, caller="generate_response"):
         # Class name and status only: the provider text can echo the key or the message.
         logger.error(
-            "LLMService.generate_response failed: %s (model=%s, cause=%s, status=%s)",
+            "LLMService.%s failed: %s (model=%s, cause=%s, status=%s)",
+            caller,
             error.code,
             self.model,
             type(cause).__name__ if cause else None,

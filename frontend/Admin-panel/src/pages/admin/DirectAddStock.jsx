@@ -14,7 +14,7 @@ import ProductIntakeDialog, { FieldError } from '../../../../shared/ProductIntak
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { labelUi } from './AdminQrLabels.jsx';
 
-const INITIAL = { store_id: '', name: '', details: '', price: '', quantity: '' };
+const INITIAL = { store_id: '', name: '', name_en: '', details: '', price: '', quantity: '' };
 
 /** @param product the existing card for a batch, or null for a new card */
 export default function DirectAddStock({ product = null, onClose, onAdded }) {
@@ -82,6 +82,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       body = new FormData();
       body.append('store_id', form.store_id);
       body.append('name', form.name.trim());
+      body.append('name_en', form.name_en.trim());
       body.append('details', form.details.trim());
       body.append('price', form.price);
       body.append('quantity', form.quantity);
@@ -113,7 +114,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}
       submitLabel={english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة'}
       locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}
-      qrEnabled={qrEnabled} setQrEnabled={setQrEnabled}
+      qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withEnglishName
     >
       <ProductGalleryDraftEditor images={images} onChange={changeImages} required busy={busy} productName={form.name.trim()} />
       <FieldError message={actionError} />

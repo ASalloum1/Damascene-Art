@@ -11,6 +11,11 @@ _Avoid_: الصنف (the interface uses it for a **Product**)
 
 One sellable design with its own name and specifications, such as a 28 cm round copper tray in the copperware **Category**. Three matching trays are three units of the same product. The Arabic interface calls it الصنف.
 
+**English name**
+
+The name a **Product** shows in the English interface: the one staff wrote, or else a translation of its Arabic name. Without either, the English interface shows the Arabic name. The Arabic interface calls it الاسم بالإنجليزية.
+_Avoid_: Translated name
+
 **Similar products**
 
 Up to four other in-stock **Products** shown on a product page: first those whose photos look most like this one, then others from the same **Category**, then others close in price. The Arabic interface calls them منتجات مشابهة.

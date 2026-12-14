@@ -85,3 +85,6 @@
 .form.editForm { grid-template-columns:minmax(0,1fr); display:grid; gap:20px; }
 .editForm .field { display:grid; gap:8px; }
 .editForm .field input,.editForm .field textarea { border:1px solid var(--color-cream-deep); border-radius:8px; padding:12px; background:var(--color-white); color:var(--color-text-primary); font:inherit; width:100%; }
+
+/* #264: the naming rule's hints under the Admin's name fields. */
+.hint { margin:0; color:var(--color-text-secondary); font-size:var(--font-size-sm); font-weight:var(--font-weight-normal); line-height:1.5; }
