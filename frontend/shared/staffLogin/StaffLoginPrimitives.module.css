@@ -43,11 +43,6 @@
   text-align: start;
 }
 
-.form[dir='rtl'] .input,
-.form[dir='rtl'] .passwordInput {
-  text-align: end;
-}
-
 .input::placeholder,
 .passwordInput::placeholder {
   color: var(--sl-text-muted);
@@ -75,6 +70,8 @@
   display: flex;
   align-items: stretch;
   overflow: hidden;
+  /* Emails and passwords are Latin even in Arabic: the whole field runs left to right. */
+  direction: ltr;
 }
 
 .passwordInput {
