@@ -604,7 +604,7 @@ function BranchReceivablesTable({ icons, receivables, lang, isEn, onOpenReceivab
         </div>
       </div>
       <div className={styles.tableWrap}>
-        <table className={styles.dataTable} data-testid="branch-receivables-table">
+        <table className={`${styles.dataTable} ${styles.receivablesTable}`} data-testid="branch-receivables-table">
           <thead>
             <tr>
               <th>{isEn ? 'Branch' : 'الفرع'}</th>
@@ -624,16 +624,16 @@ function BranchReceivablesTable({ icons, receivables, lang, isEn, onOpenReceivab
                     <span><bdi>{b.store_name}</bdi></span>
                   </div>
                 </td>
-                <td className={styles.num}><strong>{formatMoney(b.receivable_amount, lang)}</strong></td>
-                <td className={styles.num}>{formatMoney(b.available_amount, lang)}</td>
-                <td className={styles.num}>
+                <td><strong className={styles.num}>{formatMoney(b.receivable_amount, lang)}</strong></td>
+                <td><bdi dir="ltr" className={styles.num}>{formatMoney(b.available_amount, lang)}</bdi></td>
+                <td>
                   {Number(b.in_transit_amount || 0) > 0
-                    ? <span className={`${styles.pill} ${styles.pillInfo}`}>{formatMoney(b.in_transit_amount, lang)}</span>
+                    ? <span className={`${styles.pill} ${styles.pillInfo} ${styles.num}`}>{formatMoney(b.in_transit_amount, lang)}</span>
                     : formatMoney(0, lang)}
                 </td>
-                <td className={styles.num}>
+                <td>
                   {Number(b.under_review_amount || 0) > 0
-                    ? <span className={`${styles.pill} ${styles.pillWarning}`}>{formatMoney(b.under_review_amount, lang)}</span>
+                    ? <span className={`${styles.pill} ${styles.pillWarning} ${styles.num}`}>{formatMoney(b.under_review_amount, lang)}</span>
                     : formatMoney(0, lang)}
                 </td>
                 <td>
@@ -1864,6 +1864,7 @@ export default function DailyWorkbench({
   return (
     <div
       className={styles.workbench}
+      data-daily-home=""
       data-theme={theme}
       data-testid="daily-workbench"
       lang={lang}
@@ -2041,8 +2042,13 @@ export default function DailyWorkbench({
                 <h2 className={styles.panelTitle}>{roleCopy.summaryTitle}</h2>
                 <div className={styles.panelTitleRow}>
                   {businessDate ? (
-                    <time className={styles.datePill} dateTime={businessDate}>
-                      {isEn ? 'Business day' : 'يوم العمل'} <bdi dir="ltr">{formatBusinessDate(businessDate)}</bdi>
+                    <time
+                      className={styles.datePill}
+                      dateTime={businessDate}
+                      title={isEn ? 'Business day' : 'يوم العمل'}
+                      aria-label={isEn ? `Business day ${formatBusinessDate(businessDate)}` : `يوم العمل ${formatBusinessDate(businessDate)}`}
+                    >
+                      <bdi dir="ltr">{formatBusinessDate(businessDate)}</bdi>
                     </time>
                   ) : null}
                   <Wallet size={17} className={styles.goldIcon} aria-hidden="true" />

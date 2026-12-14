@@ -59,6 +59,18 @@
   border-radius: 16px;
 }
 
+/* R-HOME content is 1360px including the two 28px shell gutters. */
+.workbench[data-daily-home] {
+  max-width: 1304px;
+  padding: 0;
+  padding-block-end: 68px;
+  background: transparent;
+}
+
+.workbench :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+
 .workbench[data-theme="dark"] {
   color-scheme: dark;
   --wb-bg: #121628;
@@ -116,17 +128,17 @@
 }
 
 .num {
+  display: inline-block;
   font-variant-numeric: tabular-nums;
   direction: ltr;
   unicode-bidi: isolate;
 }
 
 .datePill {
-  align-self: flex-start;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--wb-ink-muted);
-  padding: 5px 12px;
+  padding: 3px 8px;
   border-radius: 9999px;
   background: var(--wb-surface);
   border: 1px solid var(--wb-border);
@@ -716,20 +728,19 @@
 }
 
 .dataTable th {
-  padding: 12px 16px;
+  padding: 12px 8px;
   text-align: start;
   font-size: 12px;
   font-weight: 700;
   color: var(--wb-ink-muted);
   background: var(--wb-surface-subtle);
   border-block-end: 1px solid var(--wb-border);
-  white-space: nowrap;
 }
 
 .dataTable td {
   display: table-cell;
   text-align: start;
-  padding: 13px 16px;
+  padding: 13px 8px;
   border-block-end: 1px solid var(--wb-border);
   color: var(--wb-ink-body);
   vertical-align: middle;
@@ -743,13 +754,28 @@
   background: var(--wb-surface-subtle);
 }
 
+.receivablesTable :is(th, td) {
+  padding-inline: 10px;
+}
+
+.dataTable :is(.smallBtn, .num, .tableMetricBtn) {
+  white-space: nowrap;
+}
+
 .siteNameInner {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-weight: 700;
   color: var(--wb-ink);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  min-inline-size: 7em;
+  flex-wrap: wrap;
+}
+
+.siteNameInner > span:first-of-type {
+  flex: 1;
+  min-inline-size: 5em;
 }
 
 .cellInlineWrap {
@@ -961,6 +987,7 @@
 }
 
 .modalBody {
+  overscroll-behavior: contain;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -1359,6 +1386,22 @@
     gap: 12px;
   }
 
+  .headerActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    inline-size: 100%;
+  }
+
+  .headerActions button {
+    padding: 6px 8px;
+    text-wrap: balance;
+  }
+
+  .headerActions svg {
+    flex-shrink: 0;
+  }
+
   .headerGlyph {
     width: 48px;
     height: 48px;
@@ -1438,7 +1481,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 
 .auditToolbar {
