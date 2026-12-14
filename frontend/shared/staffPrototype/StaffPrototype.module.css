@@ -310,9 +310,10 @@
 .message span, .message time { color: var(--muted); font-size: .9375rem; }
 .message time { font-size: .8125rem; margin-block-start: .25rem; }
 .message svg { grid-area: 1 / 2; }
-/* A's page: the text runs to the entry's end and the time sits on its own line below it. */
+/* A's page: the text runs to the entry's end; the time sits on its own line below it, at the
+   far end (the left in Arabic). */
 .timeline .message { grid-template-columns: minmax(0, 1fr); }
-.timeline .message time { grid-column: 1; justify-self: start; }
+.timeline .message time { grid-column: 1; justify-self: end; }
 .empty { display: grid; justify-items: center; text-align: center; gap: 1rem; padding: 3rem 1rem; color: var(--muted); }
 .header .alertPanel:popover-open {
   display: flex;
