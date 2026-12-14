@@ -864,16 +864,15 @@
 .ticketPanel .couponEntry input { min-width: 0; width: 100%; }
 .ticketPanel .couponEntry > button {
   block-size: auto;
-  background-color: var(--color-navy);
-  border-color: var(--color-navy);
-  color: var(--color-white);
+  background-color: var(--color-gold);
+  border-color: var(--color-gold-dark);
+  color: var(--color-text-on-gold);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
 }
 
 .ticketPanel .couponEntry > button:hover:not(:disabled) {
-  background-color: var(--color-navy-light);
-  border-color: var(--color-navy-light);
+  background-color: color-mix(in srgb, var(--color-gold) 75%, var(--color-gold-dark));
 }
 
 .ticketPanel .couponEntry > button:focus-visible {
