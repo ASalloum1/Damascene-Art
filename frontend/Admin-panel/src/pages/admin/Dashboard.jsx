@@ -12,17 +12,14 @@ import {
   ChevronUp,
   ClipboardCheck,
   Eye,
-  Globe,
   Landmark,
   LayoutDashboard,
-  Moon,
   PackageCheck,
   PlusCircle,
   ReceiptText,
   RefreshCw,
   Send,
   Store,
-  Sun,
   Truck,
   Undo2,
   Wallet,
@@ -60,17 +57,14 @@ const WORKBENCH_ICONS = {
   ChevronUp,
   ClipboardCheck,
   Eye,
-  Globe,
   Landmark,
   LayoutDashboard,
-  Moon,
   PackageCheck,
   PlusCircle,
   ReceiptText,
   RefreshCw,
   Send,
   Store,
-  Sun,
   Truck,
   Undo2,
   Wallet,
@@ -79,7 +73,7 @@ const WORKBENCH_ICONS = {
 
 export default function DashboardPage({ onNavigate = () => {} }) {
   const { profile } = useAdmin();
-  const { preferences, setPreference } = useAuthPreferences();
+  const { preferences } = useAuthPreferences();
   const adminScopeKey = profile?.id ? `${profile.id}:admin` : 'admin';
   const [state, setState] = useState({ scopeKey: adminScopeKey, data: null, error: null, loading: true });
   const [revision, setRevision] = useState(0);
@@ -221,7 +215,6 @@ export default function DashboardPage({ onNavigate = () => {} }) {
         error={error}
         errorMessage={error ? describeApiError(error) : ''}
         preferences={preferences}
-        setPreference={setPreference}
         onRefresh={refresh}
         onNavigate={onNavigate}
         actions={actions}

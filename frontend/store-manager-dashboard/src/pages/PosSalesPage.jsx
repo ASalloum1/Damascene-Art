@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
-import { ArrowLeft, ArrowRight, Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Store, Trash2 } from 'lucide-react';
+import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Trash2, Undo2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
@@ -17,6 +17,16 @@ import PhonePairingControls from './PhonePairingControls.jsx';
 import hub from '../../../shared/ProductsHubChrome.module.css';
 import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
+
+const leaseReleaseKey = 'damascene-pos-lease-release';
+
+function notifyLeaseRelease() {
+  try {
+    localStorage.setItem(leaseReleaseKey, window.crypto.randomUUID());
+  } catch {
+    // Other tabs still check the lease every 5 seconds if storage is unavailable.
+  }
+}
 
 function confirmationKey() {
   return window.crypto.randomUUID();
@@ -270,6 +280,7 @@ export default function PosSalesPage({ onNavigate }) {
   // HTTP status of the last failed lease renewal (409: the draft is open in another tab or
   // device), or null while this tab holds the lease.
   const [leaseFailure, setLeaseFailure] = useState(null);
+  const leaseBlocked = leaseFailure === 409;
   searchValueRef.current = search;
   cartRef.current = cart;
 
@@ -311,8 +322,35 @@ export default function PosSalesPage({ onNavigate }) {
     if (!activeRef.current) return;
     setDraftReady(false);
     setLeaseFailure(error?.status ?? 0);
-    console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
+    if (error?.status !== 409) console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
   }), [enqueueDraft, syncDraft]);
+
+  useEffect(() => {
+    if (!leaseBlocked) return;
+    return showToast({
+      duration: 0,
+      message: english
+        ? 'The POS is open in another tab or on another device. Close it there and the invoice will open here automatically.'
+        : 'نقطة البيع مفتوحة في تبويب أو جهاز آخر. أغلقها هناك لتفتح الفاتورة هنا تلقائيًا.',
+    });
+  }, [english, leaseBlocked, showToast]);
+
+  useEffect(() => {
+    if (!leaseBlocked) return;
+    let retry;
+    const onRelease = (event) => {
+      if (event.key !== leaseReleaseKey) return;
+      refreshDraft();
+      // The pagehide signal can reach us before the keepalive DELETE commits.
+      window.clearTimeout(retry);
+      retry = window.setTimeout(refreshDraft, 250);
+    };
+    window.addEventListener('storage', onRelease);
+    return () => {
+      window.removeEventListener('storage', onRelease);
+      window.clearTimeout(retry);
+    };
+  }, [leaseBlocked, refreshDraft]);
 
   useEffect(() => {
     activeRef.current = true;
@@ -325,6 +363,7 @@ export default function PosSalesPage({ onNavigate }) {
       staffSession.request('/api/store-manager/pos/draft/lease', {
         method: 'DELETE', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab_id: tabId }),
       }).catch(() => {});
+      notifyLeaseRelease();
     };
     const onPageShow = (event) => {
       if (!event.persisted) return;
@@ -338,7 +377,7 @@ export default function PosSalesPage({ onNavigate }) {
       window.clearInterval(timer);
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onPageShow);
-      enqueueDraft(() => request('posRelease', { tab_id: tabId })).catch(() => {});
+      enqueueDraft(() => request('posRelease', { tab_id: tabId })).then(notifyLeaseRelease).catch(() => {});
     };
   }, [enqueueDraft, refreshDraft, request]);
 
@@ -639,6 +678,7 @@ export default function PosSalesPage({ onNavigate }) {
           <ProductPhoto product={line.product} />
           <div className={styles.cartLineDetails}>
             <strong><bdi>{line.product.name}</bdi></strong>
+            <strong className={styles.cartLineTotal}>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
             <p>
               {line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : <>{displayNumber(line.quantity)} × {displayCurrency(line.product.price)}</>}
               {line.product.qr_code ? <small className={styles.qrCodeText}><bdi dir="ltr">{line.product.qr_code}</bdi></small> : null}
@@ -647,7 +687,6 @@ export default function PosSalesPage({ onNavigate }) {
         </div>
         <div className={styles.cartLineActions}>
           <QuantityControl line={line} english={english} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
-          <strong>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
           <button type="button" className={styles.removeButton} aria-label={english ? `Remove ${line.product.name} from invoice` : `حذف ${line.product.name} من الفاتورة`} onClick={() => removeProduct(line.product.id)}><Trash2 size={16} aria-hidden="true" /></button>
         </div>
       </li>
@@ -665,21 +704,16 @@ export default function PosSalesPage({ onNavigate }) {
               <p className={hub.pageSubtitle}>{english ? 'In-store cash sale, physical QR scanner & mobile camera' : 'تسجيل البيع الحضوري ومسح QR وإصدار الفاتورة'}</p>
             </div>
           </div>
-          <div className={hub.headerActions}>
-            <Button variant="outline" icon={english ? ArrowLeft : ArrowRight} onClick={() => onNavigate('products')}>
-              {english ? 'Back to Products' : 'رجوع للمنتجات'}
-            </Button>
-          </div>
         </header>
       </div>
       <div className={styles.pageHeading}>
         <h2>{english ? 'In-Store Sale' : 'البيع الحضوري'}</h2>
         <div className={pairStyles.headerMetaGroup}>
           <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
-          <div className={styles.storeBadge}>
-            <Store size={17} aria-hidden="true" />
-            <span><bdi>{storeName}</bdi></span>
-          </div>
+          <button type="button" className={pairStyles.pairTriggerBtn} onClick={() => onNavigate('returns')}>
+            <Undo2 size={16} aria-hidden="true" />
+            {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
+          </button>
         </div>
       </div>
 
@@ -689,16 +723,9 @@ export default function PosSalesPage({ onNavigate }) {
         </div>
       ) : null}
 
-      {leaseFailure !== null ? (
+      {leaseFailure !== null && !leaseBlocked ? (
         <div className={`${styles.errorMessage} ${styles.leaseAlert}`} role="alert">
-          <span>{apiErrorMessage({ status: leaseFailure }, {
-            lang: english ? 'en' : 'ar',
-            byStatus: {
-              409: english
-                ? 'The POS is open in another tab or device. Close it there or wait a moment, then try again.'
-                : 'نقطة البيع مفتوحة في تبويب أو جهاز آخر. أغلقها هناك أو انتظر قليلاً ثم أعد المحاولة.',
-            },
-          })}</span>
+          <span>{apiErrorMessage({ status: leaseFailure }, { lang: english ? 'en' : 'ar' })}</span>
           <Button size="sm" variant="outline" icon={RotateCcw} onClick={refreshDraft}>{english ? 'Try again' : 'إعادة المحاولة'}</Button>
         </div>
       ) : null}
@@ -838,10 +865,6 @@ export default function PosSalesPage({ onNavigate }) {
           </section>
         </div>
       )}
-
-      <div>
-        <Button variant="outline" onClick={() => onNavigate('returns')}>{english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}</Button>
-      </div>
 
       <ReviewDialog
         isOpen={reviewOpen}

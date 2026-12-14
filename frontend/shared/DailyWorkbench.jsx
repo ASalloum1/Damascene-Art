@@ -1503,7 +1503,6 @@ export default function DailyWorkbench({
   error,
   errorMessage,
   preferences,
-  setPreference,
   onRefresh,
   onNavigate = () => {},
   actions = {},
@@ -1521,12 +1520,8 @@ export default function DailyWorkbench({
     ChevronDown,
     ChevronUp,
     Eye,
-    Globe,
     LayoutDashboard,
-    Moon,
-    RefreshCw,
     Send,
-    Sun,
     Wallet,
   } = icons;
   const prefersDark = usePrefersDark();
@@ -1786,51 +1781,11 @@ export default function DailyWorkbench({
       lang={lang}
       dir={isEn ? 'ltr' : 'rtl'}
     >
-      <div className={styles.utilityBar}>
-        <span className={styles.datePill}>
-          {businessDate
-            ? (isEn ? `Business day ${formatBusinessDate(businessDate)}` : `يوم العمل ${formatBusinessDate(businessDate)}`)
-            : (isEn ? 'Daily Workbench' : 'لوحة العمل اليومية')}
-        </span>
-        <div className={styles.utilityControls}>
-          {setPreference ? (
-            <>
-              <button
-                type="button"
-                className={styles.controlBtn}
-                data-testid="workbench-lang-toggle"
-                onClick={() => setPreference('language', isEn ? 'ar' : 'en')}
-                aria-label={isEn ? 'Switch to Arabic' : 'التبديل إلى الإنكليزية'}
-              >
-                <Globe size={14} aria-hidden="true" />
-                <span>{isEn ? 'العربية' : 'English'}</span>
-              </button>
-              <button
-                type="button"
-                className={styles.controlBtn}
-                data-testid="workbench-theme-toggle"
-                onClick={() => setPreference('theme', theme === 'dark' ? 'light' : 'dark')}
-                aria-label={isEn ? 'Switch light or dark theme' : 'تبديل المظهر الفاتح والداكن'}
-              >
-                {theme === 'dark' ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
-                <span>{theme === 'dark' ? (isEn ? 'Light' : 'فاتح') : (isEn ? 'Dark' : 'داكن')}</span>
-              </button>
-            </>
-          ) : null}
-          {onRefresh ? (
-            <button
-              type="button"
-              className={styles.controlBtn}
-              disabled={isLoading || busy}
-              onClick={() => onRefresh()}
-              aria-label={isEn ? 'Refresh dashboard' : 'تحديث اللوحة'}
-            >
-              <RefreshCw size={14} aria-hidden="true" />
-              <span>{isEn ? 'Refresh' : 'تحديث'}</span>
-            </button>
-          ) : null}
-        </div>
-      </div>
+      <span className={styles.datePill}>
+        {businessDate
+          ? (isEn ? `Business day ${formatBusinessDate(businessDate)}` : `يوم العمل ${formatBusinessDate(businessDate)}`)
+          : (isEn ? 'Daily Workbench' : 'لوحة العمل اليومية')}
+      </span>
 
       {notice && !feedback ? (
         <div className={styles.toastBanner} role="status" aria-live="polite" data-testid="workbench-notice">

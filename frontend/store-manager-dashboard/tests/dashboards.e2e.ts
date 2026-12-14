@@ -86,15 +86,17 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await assertWesternDigitsOnly(browser);
   await app.screenshot('branch-dashboard-desktop');
 
-  // Verify AR/EN and Light/Dark switches on workbench
-  await main.getByTestId('workbench-lang-toggle').tap();
+  // The workbench follows the language and appearance selected in the account menu.
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('heading', /Home/, { level: 1 })).toBeVisible();
-  await main.getByTestId('workbench-theme-toggle').tap();
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
-  await main.getByTestId('workbench-theme-toggle').tap();
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
   await captureMobileDashboard(app, browser, screen, 'branch-dashboard-mobile');
@@ -170,11 +172,13 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await expect(main.getByTestId('daily-workbench')).not.toContainText(/مواقع البيع|موقع بيع/);
 
   // #243 (13b): in English the home names the online store by its kind, not by its stored Arabic name.
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByTestId('daily-workbench').getByRole('heading', 'Online Store: Home')).toBeVisible();
   await expect(main.getByTestId('daily-workbench')).not.toContainText('المتجر الإلكتروني');
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')

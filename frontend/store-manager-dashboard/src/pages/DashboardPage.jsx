@@ -9,15 +9,11 @@ import {
   ChevronUp,
   ClipboardCheck,
   Eye,
-  Globe,
   LayoutDashboard,
-  Moon,
   PackageCheck,
   ReceiptText,
-  RefreshCw,
   Send,
   Store,
-  Sun,
   Truck,
   Wallet,
   X,
@@ -39,15 +35,11 @@ const WORKBENCH_ICONS = {
   ChevronUp,
   ClipboardCheck,
   Eye,
-  Globe,
   LayoutDashboard,
-  Moon,
   PackageCheck,
   ReceiptText,
-  RefreshCw,
   Send,
   Store,
-  Sun,
   Truck,
   Wallet,
   X,
@@ -56,7 +48,7 @@ const WORKBENCH_ICONS = {
 export default function DashboardPage({ onNavigate = () => {} }) {
   const { user } = useAuth();
   const { request } = useStoreManager();
-  const { preferences, setPreference } = useAuthPreferences();
+  const { preferences } = useAuthPreferences();
   const { data, error, isLoading, refresh } = useStoreResource('dashboard');
   const isOnlineManager = user?.role === 'online-manager';
   const role = isOnlineManager ? 'online' : 'branch';
@@ -102,7 +94,6 @@ export default function DashboardPage({ onNavigate = () => {} }) {
       isLoading={isLoading}
       error={error}
       preferences={preferences}
-      setPreference={setPreference}
       onRefresh={refresh}
       onNavigate={onNavigate}
       actions={actions}

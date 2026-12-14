@@ -212,7 +212,9 @@ test('the English catalog names the central warehouse by kind', { session: 'admi
 
   await app.open('/');
   await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByRole('button', 'Account menu').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   try {
     await app.open('/products');
@@ -233,7 +235,11 @@ test('the English catalog names the central warehouse by kind', { session: 'admi
   } finally {
     await app.open('/');
     await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
-    if (await main.getByTestId('daily-workbench').getAttribute('dir') === 'ltr') await main.getByTestId('workbench-lang-toggle').tap();
+    if (await main.getByTestId('daily-workbench').getAttribute('dir') === 'ltr') {
+      await screen.getByRole('button', 'Account menu').tap();
+      await screen.getByLabel('Language').selectOption({ value: 'ar' });
+      await screen.getByRole('button', 'قائمة الحساب').tap();
+    }
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
   }
 });

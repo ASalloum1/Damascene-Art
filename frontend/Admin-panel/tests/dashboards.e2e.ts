@@ -57,8 +57,9 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(main.getByRole('button', 'تدقيق حركة متجر')).toBeVisible();
   await expect(workbench).not.toContainText('مواقع البيع');
 
-  // Verify AR/EN and Light/Dark toggles
-  await main.getByTestId('workbench-lang-toggle').tap();
+  // The workbench follows the language and appearance selected in the account menu.
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('heading', /^All Stores \(\d+\): Home$/, { level: 1 })).toBeVisible();
   await expect(workbench).toContainText('individual store auditing');
@@ -71,11 +72,12 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   const englishSites = main.getByTestId('admin-sites-table');
   await expect(englishSites.getByRole('row').filter({ hasText: 'Online Store' })).toHaveCount(1);
   await expect(englishSites).not.toContainText('المتجر الإلكتروني');
-  await main.getByTestId('workbench-theme-toggle').tap();
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
-  await main.getByTestId('workbench-theme-toggle').tap();
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
   // Mobile 390x844 layout check
