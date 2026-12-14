@@ -1,0 +1,198 @@
+/* Variant C (#276): Focused single-column utility sheet beneath a full-width navy staff bar.
+   No decorative side panel; elevation declared once via crisp 1px border (no heavy shadow). */
+
+.surface {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.topBar {
+  width: 100%;
+  background-color: var(--sl-brand-navy);
+  color: var(--sl-brand-ivory);
+  border-block-end: 1px solid var(--color-gold-alpha-35);
+}
+
+.topBarInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 1080px;
+  min-height: 60px;
+  margin-inline: auto;
+  padding: var(--space-2) var(--space-6);
+}
+
+.brandGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.brandMark {
+  color: var(--sl-brand-gold);
+  flex: none;
+}
+
+.brandName {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-black);
+  color: var(--sl-brand-ivory);
+  white-space: nowrap;
+}
+
+.brandDivider {
+  inline-size: 1px;
+  block-size: 18px;
+  background-color: var(--color-white-alpha-15);
+  flex: none;
+}
+
+.portalLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--sl-brand-gold-light);
+  white-space: nowrap;
+}
+
+.canvas {
+  display: grid;
+  place-items: center;
+  padding: var(--space-10) var(--space-4) var(--space-16);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 480px;
+  border: 1px solid var(--sl-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--sl-card-bg);
+  overflow: hidden;
+}
+
+.sheetHeader {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-8) var(--space-5);
+  border-block-end: 1px solid var(--sl-border-subtle);
+  text-align: start;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-black);
+  line-height: 1.25;
+  color: var(--sl-text);
+  text-wrap: balance;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.65;
+  color: var(--sl-text-muted);
+}
+
+.roleStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roleChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--sl-border-subtle);
+  border-radius: var(--radius-full);
+  background-color: var(--sl-subtle-bg);
+  color: var(--sl-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.roleChipIcon {
+  color: var(--sl-link);
+  flex: none;
+}
+
+.sheetBody {
+  padding: var(--space-6) var(--space-8);
+}
+
+.sheetFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-8);
+  border-block-start: 1px solid var(--sl-border-subtle);
+  background-color: var(--sl-subtle-bg);
+  font-size: var(--font-size-xs);
+  color: var(--sl-text-muted);
+}
+
+.sessionMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sessionIcon {
+  color: var(--sl-link);
+  flex: none;
+}
+
+.customerLink {
+  color: var(--sl-link);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.customerLink:hover {
+  color: var(--sl-link-hover);
+}
+
+@media (max-width: 560px) {
+  .topBarInner {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .brandDivider,
+  .portalLabel {
+    display: none;
+  }
+
+  .canvas {
+    align-items: start;
+    padding: var(--space-5) var(--space-3) var(--space-16);
+  }
+
+  .sheetHeader {
+    padding: var(--space-5) var(--space-5) var(--space-4);
+  }
+
+  .heading {
+    font-size: var(--font-size-xl);
+  }
+
+  .sheetBody {
+    padding: var(--space-5);
+  }
+
+  .sheetFooter {
+    padding: var(--space-4) var(--space-5);
+  }
+}

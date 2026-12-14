@@ -8,6 +8,7 @@ import { useStaffLoginVariant } from './staffLogin/staffLoginPrototype.mjs';
 import { StaffLoginPrototypeSwitcher } from './staffLogin/StaffLoginPrototypeSwitcher.jsx';
 import StaffLoginVariantA from './staffLogin/StaffLoginVariantA.jsx';
 import StaffLoginVariantB from './staffLogin/StaffLoginVariantB.jsx';
+import StaffLoginVariantC from './staffLogin/StaffLoginVariantC.jsx';
 import './staffLogin.css';
 
 function BaselineStaffLoginForm({ standaloneRole }) {
@@ -161,6 +162,8 @@ export default function StaffLoginForm(props) {
         <StaffLoginVariantA {...props} />
       ) : variant === 'b' ? (
         <StaffLoginVariantB {...props} />
+      ) : variant === 'c' ? (
+        <StaffLoginVariantC {...props} />
       ) : (
         <BaselineStaffLoginForm {...props} />
       )}
