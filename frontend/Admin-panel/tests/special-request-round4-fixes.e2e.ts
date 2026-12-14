@@ -377,39 +377,49 @@ test('a requested product\'s picture is bigger and opens larger', { session: 'ad
   await expect(viewer).toHaveCount(0);
 });
 
-test('contact rows align with the interface while email and phone read left to right', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('a Latin customer name aligns all contact rows and their icons to the left in both languages', { session: 'admin' }, async ({ app, browser, screen }) => {
   if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
   const id = await sendCustomOrder(app.baseUrl, uniqueText('A small inlaid mirror'));
   const contact = () => browser.evaluate(() => {
-    const links = Array.from(document.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]'))
-      .filter((link) => link.parentElement?.querySelector('strong'));
-    const name = links[0]?.parentElement?.querySelector('strong');
-    const section = name?.closest('section');
-    if (!section || !name) return [];
+    const section = document.querySelector('section[aria-labelledby="rq-contact"]');
+    const name = section?.querySelector('strong');
+    if (!section || !name) throw new Error('Missing customer contact');
+    const links = Array.from(section.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]'));
     const style = getComputedStyle(section);
     const box = section.getBoundingClientRect();
     const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
-    const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
-    return [name, ...links].map((row) => {
-      const range = document.createRange();
-      range.selectNodeContents(row);
-      const content = range.getBoundingClientRect();
-      return {
-        direction: getComputedStyle(row.querySelector('bdi') ?? row).direction,
-        fromLeft: Math.round(content.left - left),
-        fromRight: Math.round(right - content.right),
-      };
-    });
+    const range = document.createRange();
+    range.selectNodeContents(name);
+    return {
+      name: name.textContent,
+      nameOffset: range.getBoundingClientRect().left - left,
+      heading: getComputedStyle(section.querySelector('h3')!).direction,
+      action: getComputedStyle(section.querySelector('button')!).direction,
+      links: links.map((link) => {
+        const icon = link.querySelector('svg')!.getBoundingClientRect();
+        const value = link.querySelector('bdi')!;
+        return {
+          iconOffset: icon.left - left,
+          iconBeforeValue: icon.right <= value.getBoundingClientRect().left,
+          direction: getComputedStyle(value).direction,
+        };
+      }),
+    };
   });
   for (const language of ['ar', 'en'] as const) {
     await openIn(language, { app, browser }, `/special-requests?request=${id}`);
     await expect(screen.getByRole('main').getByRole('region', language === 'ar' ? 'حالة الطلب' : 'Request status')).toBeVisible({ timeout: 15_000 });
-    const rows = await contact();
-    expect(rows.length).toBe(3);
-    for (const row of rows) {
-      expect(Math.abs(language === 'ar' ? row.fromRight : row.fromLeft)).toBeLessThanOrEqual(1);
+    const block = await contact();
+    expect(block.name).toBe('Rama Ali');
+    expect(Math.abs(block.nameOffset)).toBeLessThanOrEqual(1);
+    expect(block.heading).toBe(language === 'ar' ? 'rtl' : 'ltr');
+    expect(block.action).toBe(block.heading);
+    expect(block.links.length).toBe(2);
+    for (const link of block.links) {
+      expect(Math.abs(link.iconOffset)).toBeLessThanOrEqual(1);
+      expect(link.iconBeforeValue).toBe(true);
+      expect(link.direction).toBe('ltr');
     }
-    for (const link of rows.slice(1)) expect(link.direction).toBe('ltr');
   }
 });
 

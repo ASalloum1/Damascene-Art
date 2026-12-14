@@ -10,6 +10,7 @@ On an Arabic special request, Lina Saad appeared on the right while her email an
 ## Decision
 
 - Keep one- and two-line values aligned with the interface, on the right in Arabic and the left in English. Use the same edge throughout a list, column or contact block, including avatars, names, email, phone, references, options, chips, card headings, subtitles and previews. Let the container inherit direction and use logical start alignment.
+- In the special-request contact block, align the name, email and phone as one unit using the customer’s name to set direction. Keep email and phone isolated LTR and the heading and message button in the interface direction.
 - Wrap just the value in `<bdi>`, using `<bdi dir="ltr">` for email, phone, URLs and codes. Keep translated words and sentence punctuation outside the isolate. Use Unicode isolates for plain text where markup is unavailable. Keep stored values, accessible names, sort keys and exports free of presentation markup.
 - Give paragraphs of three or more lines and free-form content such as messages, reviews, descriptions, request details and notes their own block with `dir="auto"`. Classify by content, so a short message remains a message and a clipped list preview remains a preview.
 - Use `dir="auto"` for free-text inputs, textareas and search. Use `dir="ltr"` for email, passwords, phone numbers, URLs, codes, SKUs and card numbers, including a revealed password.

@@ -301,8 +301,9 @@ export function ContactBlock({ request, english, actions, layout = 'stack' }) {
   const phone = request.contact?.phone ?? request.customer.phone;
   return (
     <div className={s.contact} data-layout={layout}>
-      <div className={s.contactWho}>
-        <strong><bdi>{request.customer.name}</bdi></strong>
+      {/* Only the name contributes to the group's direction. Keep the links' values isolated. */}
+      <div className={s.contactWho} dir="auto">
+        <strong>{request.customer.name}</strong>
         {request.customer.email ? (
           <a href={`mailto:${request.customer.email}`} className={s.factLink}>
             <Mail size={13} aria-hidden="true" />
