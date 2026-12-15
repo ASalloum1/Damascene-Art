@@ -30,31 +30,29 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
       [
         ['good', t('سليمة', 'Sellable')],
         ['damaged', t('تالفة', 'Damaged')],
+        ...(!unit.open_promise_item_id ? [['promise', t('إحضار لاحقاً', 'Bring later')]] : []),
       ],
     ],
-    [
+  ];
+  if (value.condition === 'good' || value.condition === 'damaged') {
+    options.push([
       'choice',
       t('قرارك', 'Your decision'),
       [
         ['accept', t('قبول الإرجاع', 'Accept return')],
         ['reject', t('رفض الإرجاع', 'Reject return')],
-        ...(!unit.open_promise_item_id ? [['promise', t('إحضار لاحقاً', 'Bring later')]] : []),
       ],
-    ],
-  ];
+    ]);
+  }
   function choose(key, option) {
-    const next = { ...value, [key]: option };
-    const decision =
-      next.choice === 'promise'
-        ? 'promised'
-        : next.choice === 'reject'
-          ? 'rejected'
-          : next.choice === 'accept' && next.condition
-            ? next.condition === 'good'
-              ? 'accepted_sellable'
-              : 'accepted_damaged'
-            : '';
-    update(entry.key, { [key]: option, decision });
+    if (value[key] === option) return;
+    if (key === 'condition') {
+      update(entry.key, { condition: option, choice: '', decision: option === 'promise' ? 'promised' : '' });
+      return;
+    }
+    const decision = option === 'reject' ? 'rejected'
+      : value.condition === 'good' ? 'accepted_sellable' : 'accepted_damaged';
+    update(entry.key, { choice: option, decision, fulfills_visit_item_id: unit.open_promise_item_id ?? null });
   }
   return (
     <article
@@ -154,10 +152,7 @@ export default function ReturnReceipt({
   const { t, dark } = useDesk();
   const [missing, setMissing] = useState(false);
   const chosen = units.filter((u) => u.value.selected && !u.complete && !locked);
-  const incomplete = chosen.filter(
-    // Only an accepted piece needs a condition; a rejected or promised one is complete with its decision.
-    ({ value }) => !value.decision || (value.choice === 'accept' && !value.condition),
-  );
+  const incomplete = chosen.filter(({ value }) => !value.condition || !value.decision);
   const ready = chosen.length > 0 && !incomplete.length;
   const remaining = units.filter((u) => !u.complete);
   const hint = locked

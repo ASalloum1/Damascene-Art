@@ -70,18 +70,23 @@ function unitKey(productCartId, ordinal) {
   return `${productCartId}:${ordinal}`;
 }
 
-function restoreSelection(visit) {
+function restoreSelection(visit, previous = {}) {
   return Object.fromEntries(
-    visit.items.map((item) => [
-      unitKey(item.product_cart_id, item.unit_ordinal),
-      {
+    visit.items.map((item) => {
+      const key = unitKey(item.product_cart_id, item.unit_ordinal);
+      const condition = {
+        accepted_sellable: 'good',
+        accepted_damaged: 'damaged',
+        promised: 'promise',
+        rejected: previous[key]?.condition ?? '',
+      }[item.decision];
+      return [key, {
         ...item,
         selected: true,
-        condition:
-          item.decision === 'accepted_sellable' ? 'good' : item.decision === 'accepted_damaged' ? 'damaged' : '',
-        choice: item.decision === 'promised' ? 'promise' : item.decision === 'rejected' ? 'reject' : 'accept',
-      },
-    ]),
+        condition,
+        choice: item.decision === 'promised' ? '' : item.decision === 'rejected' ? 'reject' : 'accept',
+      }];
+    }),
   );
 }
 
@@ -469,7 +474,7 @@ function BranchReturns({ canLeave, catalog }) {
         invoice = revised.visit;
         setCurrentVisit(invoice);
         setRefundChanges({});
-        setSelectedUnits(restoreSelection(invoice));
+        setSelectedUnits(restoreSelection(invoice, selectedUnits));
       }
       // Never let an older server default the payout to merchandise plus shipping.
       const result = await request('confirmReturnVisit', invoice.id, {
@@ -745,7 +750,7 @@ function BranchReturns({ canLeave, catalog }) {
                         restoreSelection({
                           ...currentVisit,
                           items: currentVisit.items.map((item) => ({ ...item, ...changes })),
-                        }),
+                        }, selectedUnits),
                       );
                       setDraftDirty(true);
                       setRefundChanges({});

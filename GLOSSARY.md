@@ -61,7 +61,7 @@ A branch's record of the units the customer physically presents for inspection. 
 
 **Return promise**
 
-A follow-up for one purchased unit the customer will bring later. It remains eligible for receipt at any branch and creates no current stock or payout.
+A follow-up for one purchased unit the customer will bring later. Its condition is unknown until a branch receives and inspects it. It remains eligible for receipt at any branch and creates no current stock or payout.
 
 **Refundable unit value**
 
