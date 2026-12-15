@@ -93,7 +93,7 @@ function copyRedacted(from, to, redact) {
   }
 }
 
-export async function collectRound({ layout, live, round, env, inputs, notRunReason, redact }) {
+export async function collectRound({ layout, live, round, env, inputs, notRunReason, stoppedReason, redact }) {
   const e2eDir = path.join(layout.frontendDir, 'customer-guest/.e2e/live');
 
   const logs = {};
@@ -118,6 +118,7 @@ export async function collectRound({ layout, live, round, env, inputs, notRunRea
     testSources: testSources(path.join(layout.frontendDir, 'customer-guest/tests-live')),
     run,
     notRunReason,
+    stoppedReason,
   };
   const report = path.join(round.dir, 'report.md');
   writeFileSync(report, redact(renderReport(facts)));

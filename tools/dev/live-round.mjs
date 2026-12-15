@@ -166,7 +166,8 @@ async function runE2e(layout, env, args, logFile, redact, onStart) {
     // waitForExit sees only flock. After the limit, e2e is still tearing down and writing its
     // report, so wait for its whole group before the round is collected.
     await stopping;
-    return status;
+    const cutShort = stopping ? `e2e ran for more than ${E2E_LIMIT_MS / 60_000} minutes and was stopped` : undefined;
+    return { status, cutShort };
   } finally {
     clearTimeout(timer);
   }
@@ -243,12 +244,12 @@ async function main() {
     const down = health.filter((row) => row.state === 'down');
     const notRunReason = down.length ? `${down.map((row) => row.name).join(', ')} did not come up` : undefined;
     const e2eLog = path.join(round.dir, 'e2e.log');
-    const status = notRunReason
-      ? (console.error(`✗ not running the tests: ${notRunReason}; every case is unverified`), 1)
+    const { status, cutShort } = notRunReason
+      ? (console.error(`✗ not running the tests: ${notRunReason}; every case is unverified`), { status: 1 })
       : await runE2e(layout, testEnv, options.e2eArgs, e2eLog, redact, (child) => { started.e2e = child; });
 
     resumeAll(layout.stateDir);
-    const report = await collectRound({ layout, live, round, env, inputs, notRunReason, redact });
+    const report = await collectRound({ layout, live, round, env, inputs, notRunReason, stoppedReason: cutShort, redact });
     console.log(`\nreport: ${report}`);
     return status;
   } finally {

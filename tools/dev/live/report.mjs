@@ -308,6 +308,7 @@ export function renderReport(collected) {
   return [
     `# Live AI round ${facts.round}`,
     '',
+    ...(facts.stoppedReason ? [`**The round was cut short**: ${facts.stoppedReason}. A case whose test did not finish is unverified.`, ''] : []),
     ...(facts.notRunReason ? [`**The tests did not run**: ${facts.notRunReason}. Every case is unverified.`, ''] : []),
     ...provenanceSection(facts),
     '',

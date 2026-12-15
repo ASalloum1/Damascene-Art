@@ -237,3 +237,13 @@ test('each case names the earlier live evidence it builds on, or that it is new 
   assert.match(line(report, '| Path A'), /\| unverified \| #118 and #119 server paths \(`live-report-118-119\.html`\) \|$/);
   assert.match(line(report, '| Leaving mid-generation'), /\| unverified \| none: new after #136 \|$/);
 });
+
+test('a round cut short says why at the top, so an unverified case is not left unexplained', () => {
+  const report = renderReport(facts({
+    stoppedReason: 'e2e ran for more than 45 minutes and was stopped',
+    results: [result('finds a product', ['case:vs-result'], 'passed')],
+  }));
+  assert.match(report, /^\*\*The round was cut short\*\*: e2e ran for more than 45 minutes and was stopped\./m);
+  assert.match(line(report, '| Unavailable'), /\| unverified \|/);
+  assert.doesNotMatch(renderReport(facts()), /cut short/);
+});
