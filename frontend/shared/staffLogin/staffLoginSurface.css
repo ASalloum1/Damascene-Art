@@ -1,4 +1,4 @@
-/* Shared token-only surface and light/dark/system palette for /staff/login variants (#276).
+/* Shared token-only surface and light/dark/system palette for /staff/login (#276).
    Works identically across Admin-panel, store-manager-dashboard, and customer-guest tokens.css
    with zero hardcoded hex values and WCAG AA text contrast in both themes. */
 

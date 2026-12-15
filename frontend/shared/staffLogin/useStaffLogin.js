@@ -13,10 +13,7 @@ function parseRetryAfter(response, body) {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-/**
- * Shared real staff authentication state and actions for /staff/login variants.
- * Uses the exact same scoped cookie + CSRF session flow as StaffLoginForm (ADR 0014).
- */
+/** Staff sign-in uses the staff-scoped session cookie and CSRF token (ADR 0014). */
 export function useStaffLogin({ standaloneRole } = {}) {
   const [email, setEmailState] = useState('');
   const [password, setPasswordState] = useState('');

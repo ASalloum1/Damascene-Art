@@ -1,4 +1,4 @@
-// Variant A (#276): Split brand panel adapted from approved Customer Login B (#250).
+// Staff login (#276) uses the split brand panel from customer login (#250).
 import { ArrowLeft, ArrowRight, Gem } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { InlayPattern } from './InlayPattern.jsx';
@@ -10,7 +10,7 @@ import {
 } from './StaffLoginPrimitives.jsx';
 import { useStaffLogin } from './useStaffLogin.js';
 import './staffLoginSurface.css';
-import styles from './StaffLoginVariantA.module.css';
+import styles from './StaffLoginPage.module.css';
 
 function resolveStoreHref(standaloneRole) {
   if (!standaloneRole) return '/';
@@ -33,7 +33,7 @@ function BackToStoreLink({ href, lang, label }) {
   );
 }
 
-export default function StaffLoginVariantA({ standaloneRole }) {
+export default function StaffLoginPage({ standaloneRole }) {
   const { preferences } = useAuthPreferences();
   const lang = preferences.language === 'en' ? 'en' : 'ar';
   const dir = lang === 'en' ? 'ltr' : 'rtl';

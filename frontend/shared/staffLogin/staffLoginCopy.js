@@ -1,4 +1,4 @@
-// Bilingual Arabic and English copy for /staff/login variant A (#276).
+// Arabic and English copy for /staff/login (#276).
 // Rules enforced: Western digits 0-9 only (ADR 0037), no em dashes, Glossary terms.
 
 export const STAFF_LOGIN_COPY = {

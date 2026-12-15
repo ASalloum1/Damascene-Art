@@ -1,1 +1,1 @@
-export { default } from './staffLogin/StaffLoginVariantA.jsx';
+export { default } from './staffLogin/StaffLoginPage.jsx';
