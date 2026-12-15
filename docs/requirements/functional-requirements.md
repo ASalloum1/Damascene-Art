@@ -241,23 +241,25 @@ The system shall provide category filtering that allows users to view products b
 - Category list displayed as:
   - Sidebar menu (desktop)
   - Dropdown or collapsible menu (mobile)
-- Each category shows item count (e.g., "Boxes (24)")
+- Each category shows how many of its products customers can see (e.g., "Boxes (24)")
 - "All Products" option to clear filter
 - Active category highlighted
 - Category filter updates product grid without page reload (AJAX)
-- URL updates with category parameter (e.g., /products?category=boxes)
+- URL updates with the category ID (e.g., /products?category=12)
 
 **Inputs:**
-- Category ID or slug (optional, string/integer)
+- Category ID (optional, integer)
 
 **Outputs:**
 - Filtered product list (same format as FR-001)
 - Updated pagination reflecting filtered results
 
 **Business Rules:**
-- Only categories with at least 1 active product are shown
+- Only active categories with at least 1 product customers can see are shown, in the order the admin saved
+- An inactive category and its products are hidden from customers
+- "Uncategorized" is never shown as a category
+- A link to an inactive or deleted category shows the "page not found" page
 - Category hierarchy: single level for MVP (no nested categories)
-- Empty categories hidden from filter menu
 
 **Acceptance Criteria:**
 - [ ] Category filter updates products instantly
