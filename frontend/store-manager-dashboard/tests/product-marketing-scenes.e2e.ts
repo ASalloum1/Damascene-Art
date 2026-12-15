@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
@@ -36,8 +37,8 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await main.getByRole('button', 'تسجيل الدخول').tap();
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await expect(navigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await openFromRail(screen, 'إدارة المنتجات');
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
@@ -111,7 +112,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   };
   await expect(requestCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });
 
-  await navigation.getByRole('button', 'توليد المشهد التسويقي').tap();
+  await openFromRail(screen, 'توليد المشهد التسويقي');
   await expect(main.getByRole('heading', 'إرفاق مشهد تسويقي بطلب المنتج', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await screen.getByLabel('طلب المنتج').selectOption({ value: String(requestId) });
   const sourceImageAlt = 'صورة المنتج المرفقة بالطلب';
@@ -173,16 +174,16 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(main.getByText('المشهد مرفق بالطلب وينتظر قرار المراجع المركزي.')).toBeVisible();
 
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('البريد الإلكتروني').fill(onlineManager.username);
   await main.getByLabel('كلمة المرور').fill(onlineManager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
 
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(onlineNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await expect(onlineNavigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
 
-  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await app.screenshot('online-review-queue-ar-light-desktop');
@@ -300,7 +301,7 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
     await route.continue();
   });
 
-  await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
+  await openFromRail(screen, 'توليد المشهد التسويقي');
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   const chooseProduct = async (name: string) => {
     await main.getByLabel('ابحث عن منتج').fill(name);
@@ -361,10 +362,10 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('alert')).toHaveCount(0);
 
-  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-  await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
+  await openFromRail(screen, 'توليد المشهد التسويقي');
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await chooseProduct('Mosaic Mirror');
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
@@ -378,10 +379,10 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
 
-  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-  await onlineNavigation.getByRole('button', 'توليد المشهد التسويقي').tap();
+  await openFromRail(screen, 'توليد المشهد التسويقي');
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await chooseProduct('Mosaic Mirror');
   // No upload: the product's primary photo is the default source, read through the real backend (#97 §3).
@@ -450,8 +451,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   }, [productName, await staffXsrfToken(browser)]);
 
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
-  const navigation = screen.getByRole('navigation').first();
-  await navigation.getByRole('button', 'Marketing Scene').tap();
+  await openFromRail(screen, 'Marketing Scene');
   await expect(main.getByRole('heading', 'Attach a Marketing Scene to a Product Request', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Product request').selectOption({ value: String(requestId) });
@@ -482,7 +482,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
     return { id: box.id as number, images: (await response.json()).data.images as { source: string; is_primary: boolean }[] };
   });
   const before = await gallery();
-  await screen.getByRole('navigation').first().getByRole('button', 'Marketing Scene').tap();
+  await openFromRail(screen, 'Marketing Scene');
   await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Search for a product').fill('Wooden Box');

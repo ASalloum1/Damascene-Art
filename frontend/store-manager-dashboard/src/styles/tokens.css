@@ -64,14 +64,7 @@
   --color-info:        var(--color-blue);
   --color-info-bg:     var(--color-blue-bg);
 
-  /* ─── Sidebar ────────────────────────────────────────────────── */
   --color-navy-deepest: #111528;
-  --sidebar-bg:        var(--color-navy);
-  --sidebar-active-bg: var(--color-navy-light);
-  --sidebar-text:      var(--color-stone-light);
-  --sidebar-accent:    var(--color-cream-dark);
-  --sidebar-width:     248px;
-  --sidebar-collapsed: 64px;
 
   /* ─── Typography ─────────────────────────────────────────────── */
   --font-arabic:       'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif;
@@ -126,7 +119,6 @@
   --transition-fast:   120ms ease;
   --transition-base:   200ms ease;
   --transition-slow:   320ms ease;
-  --transition-layout: 300ms cubic-bezier(0.4, 0, 0.2, 1);
 
   --delay-1: 100ms;
   --delay-2: 200ms;
@@ -135,7 +127,6 @@
   --delay-5: 500ms;
 
   /* ── Gradients ── */
-  --gradient-sidebar:      linear-gradient(180deg, var(--color-navy) 0%, var(--color-navy-deepest) 100%);
   --gradient-gold:         linear-gradient(135deg, var(--color-gold) 0%, var(--color-gold-light) 40%, var(--color-gold) 60%, var(--color-gold-dark) 100%);
   --gradient-gold-subtle:  linear-gradient(135deg, var(--color-gold-alpha-04) 0%, var(--color-gold-alpha-08) 50%, var(--color-gold-alpha-04) 100%);
 

@@ -28,7 +28,6 @@
 }
 
 html {
-  direction: rtl;
   font-size: 16px;
 }
 
@@ -37,7 +36,6 @@ body {
   font-size: var(--font-size-base);
   color: var(--color-ink-soft);
   background: var(--color-ivory);
-  direction: rtl;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -100,23 +98,20 @@ a:hover {
   flex-direction: column !important;
 }
 
-/* ─── Skip Link (Accessibility) ──────────────────────────────────── */
 .skip-link {
-  position: absolute;
-  top: -100%;
+  position: fixed;
+  inset-block-start: -8rem;
   inset-inline-start: var(--space-4);
-  background: var(--color-wood-dark);
-  color: var(--color-ivory);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  text-decoration: none;
   z-index: 9999;
-  transition: top var(--transition-fast);
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-bold);
 }
+
 .skip-link:focus {
-  top: var(--space-4);
+  inset-block-start: var(--space-4);
+  background: var(--color-navy);
+  color: var(--color-cream);
 }
 
 /* ─── Focus Ring (Accessible) ────────────────────────────────────── */

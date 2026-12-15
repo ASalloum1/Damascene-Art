@@ -3,6 +3,7 @@ import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { staffIdentityKey } from '../../../shared/staffAuth.mjs';
 import { staffHome } from '../../../shared/staffNavigation.mjs';
 import { StaffForbiddenPage } from '../../../shared/StaffRouteStatus.jsx';
+import StandaloneMain from '../components/StandaloneMain.jsx';
 import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { disconnectStaffEcho } from '../utils/staffEcho.js';
@@ -101,23 +102,23 @@ function CookieAuthProvider({ children }) {
   const value = useMemo(() => ({ user, token: '', isLoading: !user, error: profileState.error, storeId: user?.storeId ?? null, storeName: user?.storeName ?? '', logout, replaceProfile }), [user, profileState.error, logout, replaceProfile]);
   if (identity.status === 'checking') {
     return (
-      <div className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+      <StandaloneMain className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
         <div className="auth-state__card auth-theme-card" role="status">
           <AuthPreferenceControls />
           <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
         </div>
-      </div>
+      </StandaloneMain>
     );
   }
   if (identity.status === 'unavailable') {
     return (
-      <div className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+      <StandaloneMain className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
         <div className="auth-state__card auth-theme-card" role="alert">
           <AuthPreferenceControls />
           <p>{english ? 'Could not verify your session. Try again.' : 'تعذّر التحقق من الجلسة، حاول تحديث الصفحة.'}</p>
           <button type="button" onClick={() => staffSession.check()}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
         </div>
-      </div>
+      </StandaloneMain>
     );
   }
   if (!identity.user) return <StaffLoginRedirect />;
@@ -126,12 +127,12 @@ function CookieAuthProvider({ children }) {
     const adminHome = import.meta.env.BASE_URL === '/' && !adminPort
       ? null
       : staffHome('admin', window.location, { admin: adminPort });
-    return <StaffForbiddenPage homeHref={adminHome} />;
+    return <StaffForbiddenPage as={StandaloneMain} homeHref={adminHome} />;
   }
   if (!user) {
     const profileError = Boolean(profileState.error);
     return (
-      <div className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+      <StandaloneMain className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
         <div className="auth-state__card auth-theme-card" role={profileError ? 'alert' : 'status'}>
           <AuthPreferenceControls />
           <p>{profileError
@@ -139,7 +140,7 @@ function CookieAuthProvider({ children }) {
             : (english ? 'Loading your dashboard...' : 'جاري تحميل لوحة مدير المتجر...')}</p>
           {profileError ? <button type="button" onClick={() => staffSession.check()}>{english ? 'Try again' : 'إعادة المحاولة'}</button> : null}
         </div>
-      </div>
+      </StandaloneMain>
     );
   }
   const visible = identity.status === 'ready';
@@ -149,12 +150,12 @@ function CookieAuthProvider({ children }) {
         {children}
       </div>
       {!visible ? (
-        <div className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
+        <StandaloneMain className="auth-state auth-theme-surface" lang={preferences.language} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
           <div className="auth-state__card auth-theme-card" role="status">
             <AuthPreferenceControls />
             <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
           </div>
-        </div>
+        </StandaloneMain>
       ) : null}
     </AuthContext.Provider>
   );
@@ -165,7 +166,7 @@ function StaffLoginRedirect() {
     const next = `${window.location.pathname}${window.location.search}`;
     window.location.replace(`/staff/login?${new URLSearchParams({ next })}`);
   }, []);
-  return <div role="status">جارٍ التحويل إلى تسجيل الدخول...</div>;
+  return <StandaloneMain><div role="status">جارٍ التحويل إلى تسجيل الدخول...</div></StandaloneMain>;
 }
 
 export function AuthProvider({ children }) {

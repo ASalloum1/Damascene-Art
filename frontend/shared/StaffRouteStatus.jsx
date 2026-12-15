@@ -2,10 +2,10 @@ import { ShieldAlert, FileQuestion, Home } from 'lucide-react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import './StaffRouteStatus.css';
 
-export function StaffForbiddenPage({ homeHref }) {
+export function StaffForbiddenPage({ homeHref, as: Main = 'main' }) {
   const { preferences: { language, theme } } = useAuthPreferences();
   return (
-    <main
+    <Main
       className="staff-route-status-page auth-theme-surface"
       lang={language}
       dir={language === 'en' ? 'ltr' : 'rtl'}
@@ -18,7 +18,7 @@ export function StaffForbiddenPage({ homeHref }) {
         headingAs="h1"
         onGoHome={homeHref ? () => window.location.assign(homeHref) : null}
       />
-    </main>
+    </Main>
   );
 }
 

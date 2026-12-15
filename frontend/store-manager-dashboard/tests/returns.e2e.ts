@@ -1,3 +1,4 @@
+import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { browserApi, signInStaff } from './support/staffSignIn';
@@ -25,7 +26,7 @@ async function signOut(app, screen, main, customer = false) {
     await main.getByRole('button', 'تسجيل الخروج').tap();
   } else {
     await screen.getByRole('button', 'قائمة الحساب').tap();
-    await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+    await screen.getByRole('button', 'تسجيل الخروج').tap();
     await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   }
 }
@@ -68,8 +69,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
 
   await signOut(app, screen, main, true);
   await signInStaff({ app, browser, screen }, branchManager);
-  const branchNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await branchNavigation.getByRole('button', 'بيع حضوري').tap();
+  await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
   await expect(main.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
   await main.getByLabel('رقم الطلب').fill(orderNumber);
@@ -89,10 +89,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await app.screenshot('return-inspection-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
-  await expect.poll(() => browser.evaluate(() => {
-    const bounds = document.querySelector('[aria-label="القائمة الجانبية"]')?.getBoundingClientRect();
-    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await expect(screen.getByRole('navigation', 'مراجعة الاختيارات')).toContainText('قطع مختارة');
   await app.screenshot('return-inspection-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
@@ -107,10 +104,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await app.screenshot('return-reopened-invoice-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
-  await expect.poll(() => browser.evaluate(() => {
-    const bounds = document.querySelector('[aria-label="القائمة الجانبية"]')?.getBoundingClientRect();
-    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await browser.evaluate(() => { document.querySelector('[aria-label="بنود فاتورة الإرجاع"]')?.scrollIntoView({ block: 'start' }); window.scrollBy(0, -150); });
   await app.screenshot('return-reopened-invoice-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
@@ -133,8 +127,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
 
   await signOut(app, screen, main);
   await signInStaff({ app, browser, screen }, onlineManager);
-  const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await onlineNavigation.getByRole('button', 'طلبات الزبائن').tap();
+  await openFromRail(screen, 'طلبات الزبائن');
   await screen.getByRole('tab', 'المرتجعات').tap();
   await expect(main.getByRole('heading', 'متابعة الإرجاع والمستحقات', { level: 1 })).toBeVisible();
   await main.getByLabel('بحث عن طلب إرجاع').fill(orderNumber);
@@ -150,14 +143,10 @@ test('customer request, branch inspection and repair, and online follow-up stay 
 
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'فتح القائمة').tap();
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'طلبات الزبائن').tap();
+  await openFromRail(screen, 'طلبات الزبائن');
   await screen.getByRole('tab', 'المرتجعات').tap();
   await expectRtlViewport(browser, 390);
-  await expect.poll(() => browser.evaluate(() => {
-    const sidebar = document.querySelector('[aria-label="القائمة الجانبية"]');
-    const bounds = sidebar?.getBoundingClientRect();
-    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await app.screenshot('return-followups-mobile');
 });
 

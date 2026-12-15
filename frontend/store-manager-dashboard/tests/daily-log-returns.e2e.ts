@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
@@ -29,10 +30,9 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
   await main.getByLabel('البريد الإلكتروني').fill(branchManager.username);
   await main.getByLabel('كلمة المرور').fill(branchManager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
 
-  await navigation.getByRole('button', 'بيع حضوري').tap();
+  await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
   await expect(main.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
   await main.getByLabel('رقم الطلب').fill(orderNumber);
@@ -48,7 +48,7 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
   await main.getByRole('button', 'تأكيد الاستلام والصرف').tap();
   await expect(main.getByText(/^تم تأكيد الإرجاع · المدفوع فعلياً/)).toBeVisible({ timeout: 10_000 });
 
-  await navigation.getByRole('button', 'السجل اليومي').tap();
+  await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);
   const restock = main.getByRole('row').filter({ hasText: RETURN_RESTOCK });
   await expect(restock).toHaveCount(1, { timeout: 10_000 });

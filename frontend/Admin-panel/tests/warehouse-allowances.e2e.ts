@@ -28,7 +28,7 @@ test('an admin updates the online warehouse grant within physical stock', { sess
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'المخزون والمستودع').tap();
   // #86: the tab leads with the approved inventory view over every location.
   const levels = main.getByRole('region', 'أرصدة الأصناف');
@@ -197,7 +197,7 @@ test('an admin previews several grants, saves what the server accepts and fixes 
   const mirrorNow = before['Mosaic Mirror'].offered;
   const lampCode = `DA-${String(before['Grant Lamp'].id).padStart(3, '0')}`;
 
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'المخزون والمستودع').tap();
   await screen.getByRole('button', 'منح المتجر الإلكتروني').tap();
   const list = screen.getByRole('dialog', 'منح المتجر الإلكتروني من المستودع');

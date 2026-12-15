@@ -1,18 +1,9 @@
+import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
 // The approved catalog pages ten rows at a time (#86), so a journey searches for its product first.
 const findProduct = (main, name, english = false) => main.getByLabel(english ? 'Search name or QR...' : 'بحث عن منتج أو رمز QR...').fill(name);
-
-// The closed mobile drawer slides out with a visibility transition after a resize.
-async function expectMobileDrawerClosed(browser) {
-  await expect.poll(() => browser.evaluate(() => {
-    const drawer = document.querySelector('aside');
-    if (!drawer) return true;
-    const bounds = drawer.getBoundingClientRect();
-    return bounds.right <= 0 || bounds.left >= window.innerWidth || getComputedStyle(drawer).visibility === 'hidden';
-  })).toBe(true);
-}
 
 // Seeded by backend/database/seeders: branch and Online Manager accounts share
 // one seeded catalog. This test creates a pending intake, then resolves it as
@@ -33,9 +24,9 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await main.getByLabel('كلمة المرور').fill(manager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await expect(navigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
 
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await findProduct(main, 'Mosaic Mirror');
   const mosaicStock = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('cell', /قطعة$/);
@@ -73,7 +64,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   })).toBe(true);
   await app.screenshot('new-product-request-modal-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expectMobileDrawerClosed(browser);
+  await expectMobileDrawerClosed(screen);
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(await browser.evaluate(() => {
     const bounds = document.querySelector('[role="dialog"]')?.getBoundingClientRect();
@@ -91,15 +82,15 @@ test('a branch submits new stock and the Online Manager approves it once', async
   // The account page owns logout; signing in as the next role replaces the
   // current browser session without resetting the shared E2E database.
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('البريد الإلكتروني').fill(onlineManager.username);
   await main.getByLabel('كلمة المرور').fill(onlineManager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
 
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(onlineNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await expect(onlineNavigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await openFromRail(screen, 'إدارة المنتجات');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   const reviewCard = () => main.getByRole('article').filter({ has: screen.getByRole('heading', product, { exact: true }) });
@@ -131,10 +122,7 @@ test('a branch submits new stock and the Online Manager approves it once', async
   await browser.evaluate(() => document.querySelector('[role="dialog"] section[aria-label="أثر القرار على كل رصيد"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('reviewCard-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => {
-    const drawer = document.querySelector('aside[aria-label="القائمة الجانبية"]');
-    return !drawer || drawer.getBoundingClientRect().right <= 0 || drawer.getBoundingClientRect().left >= window.innerWidth;
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await browser.evaluate(() => document.querySelector('[role="dialog"] section[aria-label="أثر القرار على كل رصيد"]')?.scrollIntoView({ block: 'center' }));
   const viewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
@@ -158,7 +146,7 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   const transferModuleRequested = () => browser.evaluate(() => performance
     .getEntriesByType('resource')
     .some((entry) => entry.name.includes('/src/pages/StockTransfersPage.jsx')));
@@ -176,10 +164,7 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
   await expect(mosaicRow).toBeVisible();
   await app.screenshot('existing-intake-picker-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => {
-    const bounds = document.querySelector('aside')?.getBoundingClientRect();
-    return bounds && (bounds.right <= 0 || bounds.left >= window.innerWidth);
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('existing-intake-picker-mobile');
   await mosaicRow.getByRole('button', 'خيارات').tap();
@@ -210,15 +195,6 @@ test('a branch chooses an existing photo card and requests a stock addition', { 
 
 test('a manager selects approved product QR labels and downloads a print PDF', { session: 'store-manager' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
-  const mobileSidebarIsClosed = () => browser.evaluate(() => {
-    if (window.innerWidth > 768) return true;
-    const sidebar = document.querySelector('aside[aria-label="Sidebar"], aside[aria-label="القائمة الجانبية"]');
-    if (!sidebar) return true;
-    const bounds = sidebar.getBoundingClientRect();
-    const hidden = getComputedStyle(sidebar).visibility === 'hidden';
-    const closed = !Array.from(sidebar.classList).some((name) => name.includes('mobileOpen'));
-    return hidden && closed && (bounds.right <= 0 || bounds.left >= window.innerWidth);
-  });
   const dialogTransitionsAreSettled = () => browser.evaluate(() => {
     const dialog = document.querySelector('[role="dialog"]');
     if (!dialog) return true;
@@ -236,8 +212,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   });
   await browser.reload();
   const navigation = screen.getByRole('navigation', 'Main navigation');
-  await expect(navigation.getByRole('button', 'Products')).toBeVisible({ timeout: 15_000 });
-  await navigation.getByRole('button', 'Products').tap();
+  await expect(navigation.getByRole('link', 'Products')).toBeVisible({ timeout: 15_000 });
+  await openFromRail(screen, 'Products');
   await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser.locator('[data-auth-theme="dark"][lang="en"][dir="ltr"]')).toBeVisible();
 
@@ -261,7 +237,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     return dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   });
   await expect.poll(singleDialogFitsMobile).toBe(true);
-  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await expect.poll(dialogTransitionsAreSettled).toBe(true);
   await app.screenshot('single-label-modal-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
@@ -304,7 +280,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await expect(selection).toBeVisible();
   await app.screenshot('qr-selection-bar-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await browser.evaluate(() => document.querySelector('[aria-label="QR label selection"]')?.scrollIntoView({ block: 'center' }));
   await expect(selection).toBeVisible();
   await app.screenshot('qr-selection-bar-en-dark-mobile');
@@ -318,7 +294,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
       && wrapper && Math.abs(wrapper.scrollLeft) > 0
       && bounds && bounds.left >= 0 && bounds.right <= window.innerWidth);
   })).toBe(true);
-  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await app.screenshot('qr-selection-row-action-en-dark-mobile-scrolled');
   await browser.setViewport({ width: 1280, height: 800 });
   await reviewAndPrint.tap();
@@ -340,7 +316,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     return dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   });
   await expect.poll(batchDialogFitsMobile).toBe(true);
-  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await expect.poll(dialogTransitionsAreSettled).toBe(true);
   await app.screenshot('batch-label-modal-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });
@@ -394,8 +370,8 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   });
   await browser.reload();
   const arabicNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(arabicNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await arabicNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await expect(arabicNavigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await openFromRail(screen, 'إدارة المنتجات');
   await findProduct(main, 'Mosaic Mirror');
   const arabicRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   const arabicQrPrice = `${Number(productPrice.replace(/[^\d.]/g, '')).toLocaleString('en-US')} $`;
@@ -439,7 +415,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     return dialog.scrollWidth <= dialog.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
   });
   await expect.poll(arabicDialogFitsMobile).toBe(true);
-  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await expect.poll(dialogTransitionsAreSettled).toBe(true);
   await expect.poll(arabicFooterActionsAreLeftAligned).toBe(true);
   await app.screenshot('single-label-modal-ar-light-mobile');
@@ -479,7 +455,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
     await browser.evaluate(() => document.querySelector('[class*="qrSelectionBar"]')?.scrollIntoView({ block: 'center' }));
     await app.screenshot(`qr-selection-${suffix}-desktop`);
     await browser.setViewport({ width: 390, height: 844 });
-    await expect.poll(mobileSidebarIsClosed).toBe(true);
+    await expectMobileDrawerClosed(screen);
     await browser.evaluate(() => document.querySelector('[class*="qrSelectionBar"]')?.scrollIntoView({ block: 'center' }));
     await expect(selectionBar).toBeVisible();
     await app.screenshot(`qr-selection-${suffix}-mobile`);
@@ -500,7 +476,7 @@ test('a manager selects approved product QR labels and downloads a print PDF', {
   await app.screenshot('single-label-modal-ar-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expect.poll(arabicDialogFitsMobile).toBe(true);
-  await expect.poll(mobileSidebarIsClosed).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await expect.poll(dialogTransitionsAreSettled).toBe(true);
   await expect.poll(arabicFooterActionsAreLeftAligned).toBe(true);
   await app.screenshot('single-label-modal-ar-dark-mobile');
@@ -564,7 +540,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   await main.getByLabel('البريد الإلكتروني').fill(manager.username);
   await main.getByLabel('كلمة المرور').fill(manager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
 
   const initialGallery = await browser.evaluate(async () => {
     const productsResponse = await fetch('/api/store-manager/products', { headers: { Accept: 'application/json' } });
@@ -585,7 +561,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
     localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
   });
   await app.open('/store/');
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
+  await openFromRail(screen, 'Products');
   await findProduct(main, 'Mosaic Mirror', true);
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await productRow.getByRole('button', 'Options').tap();
@@ -651,7 +627,7 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
 
   // Reviewer: Arabic, light, the same proposal grid with change tags, editable before approval.
   await screen.getByRole('button', 'Account menu').tap();
-  await screen.getByRole('menuitem', 'Sign out').tap();
+  await screen.getByRole('button', 'Sign out').tap();
   // Wait for the sign-out navigation to finish, or the evaluate below can lose its page.
   await expect(screen.getByRole('heading', /^(Staff sign in|دخول المدراء)$/)).toBeVisible({ timeout: 10_000 });
   await browser.evaluate(() => {
@@ -663,8 +639,8 @@ test('a branch proposes a private gallery edit that a reviewer publishes for cus
   await main.getByLabel('كلمة المرور').fill(onlineManager.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
   const onlineNavigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(onlineNavigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await onlineNavigation.getByRole('button', 'إدارة المنتجات').tap();
+  await expect(onlineNavigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await openFromRail(screen, 'إدارة المنتجات');
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   const reviewCard = () => main.getByRole('article').filter({ hasText: submitted.number });
   await expect(reviewCard().getByText('بانتظار المراجعة')).toBeVisible({ timeout: 10_000 });

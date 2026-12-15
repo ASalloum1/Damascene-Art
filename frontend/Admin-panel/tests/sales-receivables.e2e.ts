@@ -16,7 +16,7 @@ test('admin sales opens on today with the report, the analytics view and the sto
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const firstReport = browser.waitForResponse(/\/api\/admin\/reports\/financial(?:\?|$)/);
-  await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'التقارير والإحصائيات').tap();
   const response = await firstReport;
   const requested = new URL(response.url).searchParams;
   expect(requested.has('from')).toBe(false);

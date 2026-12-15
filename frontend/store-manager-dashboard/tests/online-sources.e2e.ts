@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -20,10 +21,10 @@ test('an online manager controls global and per-product sales sources', { sessio
   await app.open('/store/');
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await expect(navigation.getByRole('button', 'طلبات الزبائن')).toBeVisible();
-  await expect(navigation.getByRole('button', 'بيع حضوري')).toHaveCount(0);
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await expect(navigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await expect(navigation.getByRole('link', 'طلبات الزبائن')).toBeVisible();
+  await expect(navigation.getByRole('link', 'بيع حضوري')).toHaveCount(0);
+  await openFromRail(screen, 'إدارة المنتجات');
   // The approved products tab (#86) holds the sales sources: store switches, their order and per-product switches.
   const storeSection = main.getByRole('region', 'ظهور منتجات المتاجر أونلاين');
   await expect(storeSection.getByRole('heading', 'ظهور منتجات المتاجر أونلاين', { level: 2 })).toBeVisible({ timeout: 10_000 });
@@ -109,7 +110,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   await closeDetails();
 
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'الملف الشخصي').tap();
+  await screen.getByRole('link', 'الملف الشخصي').tap();
   await expect(main.getByRole('heading', 'Online Manager', { level: 2 })).toBeVisible();
   await expect(main.getByText('مدير الأونلاين', { exact: true })).toBeVisible();
 
@@ -118,8 +119,7 @@ test('an online manager controls global and per-product sales sources', { sessio
   await expectRtlViewport(browser, 390);
 
   await screen.getByRole('button', 'فتح القائمة').tap();
-  await screen.getByRole('navigation', 'القائمة الرئيسية')
-    .getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('dialog', 'القائمة الرئيسية').getByRole('link', 'إدارة المنتجات').tap();
   await expect(storeSection).toBeVisible();
   await expect(warehouse).toHaveText('3');
   await search.fill('Mosaic Mirror');

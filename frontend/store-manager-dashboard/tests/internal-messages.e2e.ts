@@ -1,3 +1,4 @@
+import { choosePreference, openFromRail } from './support/staffShell.ts';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -27,7 +28,7 @@ test('two managers exchange text and image in real time via Reverb, persist afte
   const baseOrigin = await browser.evaluate(() => window.location.origin);
 
   // Open Messages as Store Manager (only Internal conversations tab — no Customer support tab).
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرسائل').tap();
+  await openFromRail(screen, 'الرسائل');
   await expect(screen.getByRole('tab', 'المحادثات الداخلية')).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('tab', 'دعم الزبائن')).not.toBeVisible();
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
@@ -67,7 +68,8 @@ test('two managers exchange text and image in real time via Reverb, persist afte
     await onlinePage.waitForURL('**/store/**', { timeout: 15_000 });
 
     // Navigate Online Manager to Messages and confirm both tabs exist + Reverb connects.
-    await onlinePage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('button', { name: 'الرسائل' }).click();
+    await onlinePage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
+    await onlinePage.getByRole('banner').hover();
     await onlinePage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
     await onlinePage.getByRole('tab', { name: /دعم الزبائن/ }).waitFor({ state: 'visible', timeout: 10_000 });
     await onlinePage.getByText('متصل لحظياً').waitFor({ state: 'visible', timeout: 15_000 });
@@ -136,7 +138,7 @@ test('two managers exchange text and image in real time via Reverb, persist afte
     // 6. Session 1 refreshes the page and opens the conversation again -> both messages and image persist.
     await browser.reload();
     await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
-    await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرسائل').tap();
+    await openFromRail(screen, 'الرسائل');
     await expect(screen.getByRole('tab', 'المحادثات الداخلية')).toBeVisible({ timeout: 15_000 });
     await screen.getByRole('button', /Online Manager/).tap();
     await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
@@ -179,10 +181,8 @@ test('two managers exchange text and image in real time via Reverb, persist afte
   // 8. Verify AR/EN, Light/Dark, Western 0-9 digits, non-transparent subtabs, and Mobile 390x844 layout via header Account Menu.
   const duplicatePrefCount = await browser.evaluate(() => document.querySelectorAll('.im-shell .auth-preferences').length);
   expect(duplicatePrefCount).toBe(0);
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
-  await screen.getByRole('button', 'Account menu').tap();
+  await choosePreference(screen, 'اللغة', 'English');
+  await choosePreference(screen, 'Appearance', 'Dark');
   await expect(screen.getByRole('tab', 'Internal conversations')).toBeVisible({ timeout: 5_000 });
 
   const uiChecks = await browser.evaluate(() => {
@@ -254,7 +254,7 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
   await expect(browser).toHaveURL('/store/', { timeout: 15_000 });
   const baseOrigin = await browser.evaluate(() => window.location.origin);
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرسائل').tap();
+  await openFromRail(screen, 'الرسائل');
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
@@ -296,7 +296,8 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
     await sessionBPage.getByLabel('كلمة المرور').fill(demoSeedPassword);
     await sessionBPage.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await sessionBPage.waitForURL('**/store/**', { timeout: 15_000 });
-    await sessionBPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('button', { name: 'الرسائل' }).click();
+    await sessionBPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
+    await sessionBPage.getByRole('banner').hover();
     await sessionBPage.getByText('متصل لحظياً').waitFor({ state: 'visible', timeout: 15_000 });
     await sessionBPage.locator('.im-conv-item').first().click();
     await sessionBPage.getByText('سجل خاص ثابت').waitFor({ state: 'visible', timeout: 10_000 });

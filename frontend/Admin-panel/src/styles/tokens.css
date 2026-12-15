@@ -123,9 +123,7 @@
   --shadow-modal:    0 8px 32px rgba(0, 0, 0, 0.15);
 
   /* ── Layout ── */
-  --sidebar-width:           252px;
-  --sidebar-width-collapsed: 65px;
-  --topbar-height:           60px;
+  --topbar-height: 64px;
 
   /* ── Transitions & Delays ── */
   --transition-fast: 150ms ease;

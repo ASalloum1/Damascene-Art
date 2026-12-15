@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEchoNotification } from '@laravel/echo-react';
-import Sidebar from './Sidebar.jsx';
-import TopBar from './TopBar.jsx';
 import {
   fetchNotifications,
   fetchSpecialRequests,
@@ -16,6 +14,9 @@ import { attentionCount, fromApi } from '../../../../shared/specialRequests/requ
 import { SPECIAL_REQUESTS_REFRESH, SPECIAL_REQUESTS_UPDATED } from '../../../../shared/specialRequests/events.js';
 import { useToast } from '../ui/Toast.jsx';
 import styles from './AdminLayout.module.css';
+import { NAV_ITEMS } from '../../constants/navigation.js';
+import { formatNumber } from '../../utils/formatters.js';
+import StaffShell from '../../../../shared/staffShell/StaffShell.jsx';
 
 function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
   const onNotifyRef = useRef(onNotify);
@@ -40,6 +41,8 @@ export default function AdminLayout({
   activePage,
   pageTitle,
   setActivePage,
+  query,
+  changeQuery,
   onSelectNotification,
   adminName,
   adminId,
@@ -49,14 +52,6 @@ export default function AdminLayout({
 }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem('sidebarCollapsed') === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
   // «الطلبات المخصصة والجملة»: new or unread requests on the board.
   const [specialRequestsCount, setSpecialRequestsCount] = useState(0);
@@ -65,22 +60,16 @@ export default function AdminLayout({
   const loadNotifications = useCallback((signal) => fetchNotifications({ signal }), []);
   const { showToast } = useToast();
   const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
-  const {
-    notifications,
-    unreadCount: notificationCount,
-    loading: notificationsLoading,
-    error: notificationsError,
-    refresh: refreshNotifications,
-    markRead: handleMarkNotificationRead,
-    markAllRead: handleMarkAllNotificationsRead,
-  } = useStaffNotifications({
+  const feed = useStaffNotifications({
     english,
     logContext: 'AdminLayout',
+    select: onSelectNotification,
     loadNotifications,
     markNotificationRead,
     markAllNotificationsRead,
     onReadFailed: reportReadFailure,
   });
+  const { refresh: refreshNotifications } = feed;
 
   const refreshMessagesUnread = useCallback(async (signal) => {
     try {
@@ -165,18 +154,6 @@ export default function AdminLayout({
     };
   }, [refreshMessagesUnread]);
 
-  function toggleSidebar() {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('sidebarCollapsed', String(next));
-      } catch {
-        // Ignore storage errors.
-      }
-      return next;
-    });
-  }
-
   return (
     <div
       className={styles.layout}
@@ -191,40 +168,24 @@ export default function AdminLayout({
           onNotify={handleRealtimeNotification}
         />
       ) : null}
-      <Sidebar
-        collapsed={sidebarCollapsed}
-        onToggle={toggleSidebar}
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-        activePage={activePage}
-        onNavigate={(page) => {
-          setMobileOpen(false);
-          setActivePage(page);
-        }}
-        badgeCounts={{ messages: messagesUnreadCount, specialRequests: specialRequestsCount }}
-      />
-      <div className={styles.main}>
-        <TopBar
-          title={pageTitle}
-          notifications={notifications}
-          notificationCount={notificationCount}
-          notificationsLoading={notificationsLoading}
-          notificationsError={notificationsError}
-          adminName={adminName}
-          onOpenNotifications={() => refreshNotifications()}
-          onRetryNotifications={() => refreshNotifications()}
-          onMarkNotificationRead={handleMarkNotificationRead}
-          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
-          onSelectNotification={onSelectNotification}
-          onProfileClick={() => setActivePage('profile')}
-          onLogout={onLogout}
-          onMobileMenuOpen={() => setMobileOpen(true)}
-          navigationKey={navigationKey}
-        />
-        <main id="main-content" className={styles.content}>
-          {children}
-        </main>
-      </div>
+      <StaffShell
+        query={query}
+        changeQuery={changeQuery}
+        active={activePage}
+        title={pageTitle}
+        navigate={setActivePage}
+        navigationKey={navigationKey}
+        items={NAV_ITEMS}
+        badges={{ messages: messagesUnreadCount, specialRequests: specialRequestsCount }}
+        identity={{ role: 'admin', name: adminName }}
+        logout={onLogout}
+        formatNumber={formatNumber}
+        showToast={showToast}
+        feed={feed}
+        contentClass={styles.content}
+      >
+        {children}
+      </StaffShell>
     </div>
   );
 }

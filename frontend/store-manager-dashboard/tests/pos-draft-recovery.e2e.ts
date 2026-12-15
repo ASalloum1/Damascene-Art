@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -7,7 +8,7 @@ test('a hidden product can be removed after reopening and a new sale can be comp
   await app.open('/store/');
   await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
   await browser.reload();
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
+  await openFromRail(screen, 'Point of Sale');
   const main = screen.getByRole('main');
   await expect(main.getByRole('button', 'Add Mosaic Mirror')).toBeVisible({ timeout: 15000 });
   const product = await browser.evaluate(async () => (await (await fetch('/api/store-manager/pos/products?search=Mosaic%20Mirror')).json()).data.products.find((item) => item.name === 'Mosaic Mirror'));
@@ -65,7 +66,7 @@ test('a hidden product can be removed after reopening and a new sale can be comp
   await browser.unroute('**/api/store-manager/pos/draft/lease');
 
   await browser.reload();
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
+  await openFromRail(screen, 'Point of Sale');
   await expect(main.getByRole('button', 'Remove Mosaic Mirror from invoice')).toBeVisible({ timeout: 15000 });
   await main.getByRole('button', 'Remove Mosaic Mirror from invoice').tap();
   await expect(main.getByText('Invoice is empty')).toBeVisible();
@@ -93,7 +94,7 @@ test('a hidden product can be removed after reopening and a new sale can be comp
     await route.fulfill({ status: response.status, json: body });
   });
   await browser.reload();
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
+  await openFromRail(screen, 'Point of Sale');
   const missingName = `Unavailable product #${tray.id}`;
   await expect(browser.locator('[class*="desktopCart"] strong').first()).toHaveText(missingName, { timeout: 15000 });
   await expect(browser.locator('[class*="desktopCart"]').getByText('Remove this item to continue')).toBeVisible();
