@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -45,7 +46,7 @@ test('a branch manager adds a generated scene to a new product request', { sessi
   const product = `E2E Branch Scene ${Date.now()}`;
   await usePreferences(app, browser, 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 800 });
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
@@ -109,7 +110,7 @@ test('a branch manager proposes a generated scene in an English dark edit reques
     return { id: product.id as number, images };
   }, productName);
 
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
+  await openFromRail(screen, 'Products');
   await main.getByLabel('Search name or QR...').fill(productName);
   const row = main.getByRole('row').filter({ hasText: productName });
   await row.getByRole('button', 'Options').tap();
@@ -155,7 +156,7 @@ test('an online manager fills the fifth photo with a generated scene in the add 
   const product = `E2E Online Scene ${Date.now()}`;
   await usePreferences(app, browser, 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 800 });
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');

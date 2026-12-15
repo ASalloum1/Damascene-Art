@@ -21,7 +21,7 @@ function Destinations({ ui }) {
     return (
       <PageLink key={id} page={id} slug={slug} navigate={navigate} className={s.destination}
         aria-current={active === id ? 'page' : undefined} aria-label={name} aria-describedby={hintId}>
-        {MenuIcon ? <MenuIcon name={Glyph} size={22} className={s.railIcon} /> : <Glyph size={22} aria-hidden="true" />}
+        {MenuIcon ? <MenuIcon name={Glyph} size={25} className={s.railIcon} /> : <Glyph size={22} aria-hidden="true" />}
         <span>{name}</span>
         {count > 0 ? <b title={hint}><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
         {hint ? <span id={hintId} className="visually-hidden">{hint}</span> : null}
@@ -214,8 +214,8 @@ export default function StaffShell({ children, contentClass, navigationKey, show
   }[props.identity.role];
   const ui = { ...props, t, role, fail: message => showToast({ message, type: 'error' }) };
   return (
-    <div className={s.shell}>
-      {ui.identity.role === 'admin' ? <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a> : null}
+    <div className={s.shell} data-role={ui.identity.role}>
+      <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a>
       <TimelineHeader key={navigationKey} ui={ui} />
       <main id="main-content" tabIndex={-1} className={contentClass + ' ' + s.content}>
         {ui.active === 'notifications' ? <NotificationPage ui={ui} /> : children}

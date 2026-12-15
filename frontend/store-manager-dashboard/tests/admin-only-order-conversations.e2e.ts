@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { chromium } from 'playwright-core';
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/web';
@@ -63,7 +64,7 @@ test('the online manager does not see a conversation about a custom order in the
   expect(created.status).toBe(201);
   expect(created.orderTalk).toBeGreaterThan(0);
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', /الرسائل/).tap();
+  await openFromRail(screen, /الرسائل/);
   await screen.getByRole('tab', /دعم الزبائن/).tap();
   await expect(browser).toHaveURL(/\/store\/messages\?.*tab=support/, { timeout: 5_000 });
   await expect(screen.getByRole('button', new RegExp(otherSubject))).toBeVisible({ timeout: 15_000 });

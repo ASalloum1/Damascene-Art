@@ -1,3 +1,4 @@
+import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -7,9 +8,9 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await expect(navigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
 
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('tablist', 'أقسام إدارة المنتجات').getByRole('tab', 'التحويلات', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(main).not.toContainText('الموقع الذي تديره');
@@ -100,7 +101,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(transfer).toContainText('أنشأه');
   await expect(transfer.getByLabel('مسار Stock Transfer Test Tray')).toContainText('هنا الآن');
   await expect(transfer).toContainText('إجراء المرسل الفعلي');
-  await navigation.getByRole('button', 'الرئيسية').tap();
+  await openFromRail(screen, 'الرئيسية');
   const task = main.getByTestId('dashboard-task-outgoing_transfers_awaiting_dispatch');
   await task.getByRole('button', /Stock Transfer Test Tray/).tap();
   await task.getByRole('button', 'فتح السجل', { exact: true }).tap();
@@ -134,10 +135,7 @@ test('a branch manager confirms shipment and sees the held quantity leave availa
   await expect(main.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' })).toBeVisible();
 
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => {
-    const bounds = document.querySelector('aside')?.getBoundingClientRect();
-    return bounds && (bounds.right <= 0 || bounds.left >= window.innerWidth);
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(transfer).toBeVisible();
   await app.screenshot('stock-transfers-branch-mobile');

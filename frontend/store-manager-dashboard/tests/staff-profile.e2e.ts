@@ -18,7 +18,7 @@ async function signIn(app, screen, email: string, password: string) {
 
 async function openProfile(screen) {
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'الملف الشخصي').tap();
+  await screen.getByRole('link', 'الملف الشخصي').tap();
 }
 
 test('a branch manager sees and edits their own profile', async ({ app, browser, screen }) => {

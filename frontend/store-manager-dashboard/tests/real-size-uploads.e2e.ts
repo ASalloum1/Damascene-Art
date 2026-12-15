@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { MAX_GALLERY_IMAGE_BYTES as MAX_PHOTO_BYTES, MAX_GALLERY_IMAGES as MAX_IMAGES } from '../../shared/productGallery.mjs';
@@ -27,7 +28,7 @@ const maxSizePhotos = (prefix: string) => Array.from(
 async function openProductsAs({ app, browser, screen }, account: 'manager' | 'online') {
   await browser.clearCookies();
   await signInStaff({ app, browser, screen }, credentials.user(account));
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await expect(screen.getByRole('main').getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
 }
 
@@ -46,7 +47,7 @@ async function openProducts({ app, browser, screen }) {
     localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
   });
   await app.open('/store/?real-size-uploads=ar');
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   return main;

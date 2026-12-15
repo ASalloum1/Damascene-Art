@@ -19,7 +19,7 @@ test.setup('save store and online manager sessions', { sessions: ['store-manager
 
     await expect(browser).toHaveURL('/store/');
     await expect(screen.getByRole('navigation', 'القائمة الرئيسية')
-      .getByRole('button', persona.navigation)).toBeVisible({ timeout: 15_000 });
+      .getByRole('link', persona.navigation)).toBeVisible({ timeout: 15_000 });
 
     const cookies = await browser.cookies();
     expect(cookies.find((cookie) => cookie.name === 'damascene_staff_session')?.httpOnly).toBe(true);

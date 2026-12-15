@@ -1,3 +1,4 @@
+import { choosePreference, expectMobileDrawerClosed } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -37,10 +38,7 @@ test('daily log retains separate actual incoming and outgoing columns and summar
   await expect(sale.getByRole('cell').nth(4)).toHaveText('2');
   await app.screenshot('spec127-daily-log-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => {
-    const bounds = document.querySelector('aside')?.getBoundingClientRect();
-    return !!bounds && (bounds.right <= 0 || bounds.left >= window.innerWidth);
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('spec127-daily-log-mobile');
 });
@@ -78,10 +76,8 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await app.screenshot('spec127-coupon-popup-mobile');
   await dialog.getByRole('button', 'إلغاء', { exact: true }).tap();
   await browser.setViewport({ width: 1280, height: 720 });
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
-  await screen.getByRole('button', 'Account menu').tap();
+  await choosePreference(screen, 'اللغة', 'English');
+  await choosePreference(screen, 'Appearance', 'Dark');
   await ticket.getByRole('button', `Edit ${code}`).tap();
   await expect(dialog.getByRole('heading', 'Edit coupon')).toBeVisible();
   await expect(dialog).toHaveAttribute('dir', 'ltr');
@@ -104,10 +100,8 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await expect(refunds).toBeVisible();
   await refunds.tap();
   await expect(browser).toHaveURL(/section=returns/);
-  await screen.getByRole('button', 'Account menu').tap();
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
-  await screen.getByLabel('المظهر').selectOption({ value: 'system' });
-  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await choosePreference(screen, 'Language', 'العربية');
+  await choosePreference(screen, 'المظهر', 'النظام');
 });
 
 for (const role of ['store-manager', 'online-manager']) {
@@ -115,21 +109,16 @@ for (const role of ['store-manager', 'online-manager']) {
     await app.open('/store/');
     const home = screen.getByTestId('daily-workbench');
     await expect(home).toBeVisible();
-    await screen.getByRole('button', /قائمة الحساب|Account menu/).tap();
-    await screen.getByLabel(/اللغة|Language/).selectOption({ value: 'en' });
-    await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
-    await screen.getByRole('button', 'Account menu').tap();
+    await choosePreference(screen, 'اللغة', 'English');
+    await choosePreference(screen, 'Appearance', 'Dark');
     await browser.setViewport({ width: 390, height: 844 });
-    const sidebarOffscreen = () => browser.evaluate(() => {
-      const bounds = document.querySelector('aside')?.getBoundingClientRect();
-      return !!bounds && (bounds.right <= 0 || bounds.left >= innerWidth);
-    });
-    await expect.poll(sidebarOffscreen).toBe(true);
+    const drawer = screen.getByRole('dialog', 'Main navigation');
+    await expectMobileDrawerClosed(screen);
     const menu = screen.getByRole('button', 'Open menu', { exact: true });
     await menu.tap();
-    await expect.poll(sidebarOffscreen).toBe(false);
-    await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Home', { exact: true }).tap();
-    await expect.poll(sidebarOffscreen).toBe(true);
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole('link', 'Home').tap();
+    await expectMobileDrawerClosed(screen);
     await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await app.screenshot(`${role}-settled-en-dark-mobile`);
     await home.getByTestId('open-treasury-popup').tap();

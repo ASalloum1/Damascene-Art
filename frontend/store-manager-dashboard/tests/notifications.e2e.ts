@@ -1,0 +1,66 @@
+import { test } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+import { browserApi, signInStaff, switchStaff } from './support/staffSignIn';
+
+for (const recipient of ['manager', 'online']) {
+  test(`the ${recipient} bell opens a daily timeline with persistent filters and read actions`, async ({ app, browser, screen }) => {
+    // Deliver two real notifications to the same manager, including the initially empty online inbox.
+    await signInStaff({ app, browser, screen }, credentials.user('manager2'));
+    const target = credentials.user(recipient);
+    const path = '/api/staff/internal-conversations';
+    const contacts = await browserApi(browser, path + '/contacts');
+    const contact = contacts.payload.data.contacts.find(person => person.email === target.username);
+    const conversation = await browserApi(browser, path, 'POST', { recipient_user_id: contact.id });
+    const id = conversation.payload.data.conversation.id;
+    const first = 'يرجى مراجعة أصناف الدفعة الأولى';
+    const second = 'تم تسليم الدفعة الثانية';
+    for (const body of [first, second]) {
+      const sent = await browserApi(browser, path + '/' + id + '/messages', 'POST', { body });
+      expect(sent.status).toBe(201);
+    }
+    await switchStaff({ app, browser, screen }, target);
+    const banner = screen.getByRole('banner');
+    await banner.getByRole('button', /^الإشعارات/).tap();
+    const panel = banner.getByRole('dialog', 'لوحة الإشعارات');
+    await expect(panel.getByRole('heading', 'الإشعارات')).toBeVisible();
+    await expect(panel.getByText(second)).toBeVisible();
+    await expect(panel.getByRole('button', 'تحديد كمقروء')).toHaveCount(0);
+    await panel.getByRole('link', 'جميع الإشعارات').tap();
+    await expect(browser).toHaveURL('/store/notifications');
+    await expect(banner.getByRole('heading', 'الإشعارات')).toBeVisible();
+    const main = screen.getByRole('main');
+    const status = main.getByRole('group', 'حالة القراءة');
+    const unread = status.getByRole('button', /^غير مقروءة \d+$/);
+    const type = main.getByRole('combobox', 'نوع الإشعار');
+    const allRead = main.getByRole('button', 'تحديد الكل كمقروء');
+    for (const control of [status, type, allRead]) expect((await control.boundingBox())?.height).toBe(42);
+    await unread.tap();
+    await type.selectOption({ label: 'الرسائل' });
+    await expect(browser).toHaveURL(/\/store\/notifications\?(?=.*unread=1)(?=.*category=message)/);
+    await browser.reload();
+    await expect(unread).toHaveAttribute('aria-pressed', 'true');
+    await expect(type).toHaveValue('message');
+    const day = main.getByRole('list').filter({ hasText: second });
+    await expect(day).toContainText(first);
+    await expect(main.getByRole('heading', /[0-9]+ .+ [0-9]{4}/, { level: 2 })).toBeVisible();
+    await day.getByRole('listitem').filter({ hasText: first }).getByRole('button', 'تحديد كمقروء').tap();
+    await expect(main.getByText(first)).toHaveCount(0);
+    await expect(main.getByText(second)).toBeVisible();
+    await browser.reload();
+    await expect(main.getByText(second)).toBeVisible();
+    await expect(main.getByText(first)).toHaveCount(0);
+    await allRead.tap();
+    await expect(main.getByRole('status')).toContainText('لا توجد إشعارات تطابق التصفية.');
+    await expect(allRead).toBeDisabled();
+    await expect(banner.getByRole('button', 'الإشعارات (0)')).toBeVisible();
+    await browser.reload();
+    await expect(main.getByRole('status')).toContainText('لا توجد إشعارات تطابق التصفية.');
+    await status.getByRole('button', 'الكل').tap();
+    await expect(day).toContainText(first);
+    await type.selectOption({ label: 'كل الأنواع' });
+    await expect(browser).toHaveURL('/store/notifications');
+    await main.getByText(second).tap();
+    await expect(browser).toHaveURL(new RegExp('/store/messages\\?.*conversation=' + id + '(?:&|$)'));
+    await expect(main.getByText(first).first()).toBeVisible();
+  });
+}

@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { browserApi } from './support/staffSignIn';
@@ -33,7 +34,7 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
 
   const today = await localToday(browser);
   const firstReport = browser.waitForResponse(/\/api\/store-manager\/reports\/financial\?/);
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
+  await openFromRail(screen, 'التقارير والإحصائيات');
   const requested = new URL((await firstReport).url).searchParams;
   expect(requested.get('from')).toBe(today);
   expect(requested.get('to')).toBe(today);
@@ -77,7 +78,7 @@ test('online sales opens on today with online sales only, and the dues board sor
 
   const today = await localToday(browser);
   const firstReport = browser.waitForResponse(/\/api\/online-manager\/reports\/financial\?/);
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
+  await openFromRail(screen, 'التقارير والإحصائيات');
   const requested = new URL((await firstReport).url).searchParams;
   expect(requested.get('from')).toBe(today);
   expect(requested.get('to')).toBe(today);

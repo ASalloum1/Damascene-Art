@@ -1,15 +1,6 @@
+import { choosePreference, expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-
-async function waitForMobileSidebarToClose(browser) {
-  await expect.poll(() => browser.evaluate(() => window.innerWidth)).toBe(390);
-  await expect.poll(() => browser.evaluate(() => {
-    const sidebar = document.querySelector('aside');
-    if (!sidebar) return false;
-    const bounds = sidebar.getBoundingClientRect();
-    return bounds.right <= 0 || bounds.left >= window.innerWidth;
-  }), { message: 'the mobile sidebar should finish moving offscreen' }).toBe(true);
-}
 
 async function assertNoHorizontalOverflow(browser) {
   const overflow = await browser.evaluate(() => (
@@ -28,7 +19,8 @@ async function assertWesternDigitsOnly(browser) {
 
 async function captureMobileDashboard(app, browser, screen, screenshotName) {
   await browser.setViewport({ width: 390, height: 844 });
-  await waitForMobileSidebarToClose(browser);
+  await expect.poll(() => browser.evaluate(() => window.innerWidth)).toBe(390);
+  await expectMobileDrawerClosed(screen);
   await expect(screen.getByRole('banner').getByRole('button', 'فتح القائمة')).toBeVisible();
   await assertNoHorizontalOverflow(browser);
   await app.screenshot(screenshotName);
@@ -87,16 +79,14 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await app.screenshot('branch-dashboard-desktop');
 
   // The workbench follows the language and appearance selected in the account menu.
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('heading', /Home/, { level: 1 })).toBeVisible();
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await choosePreference(screen, 'Appearance', 'Dark');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
-  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  await choosePreference(screen, 'Appearance', 'Light');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
-  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await choosePreference(screen, 'Language', 'العربية');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
   await captureMobileDashboard(app, browser, screen, 'branch-dashboard-mobile');
@@ -142,7 +132,7 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   const selectedTask = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(selectedTask).toContainText('Fulfillment Test Bowl');
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرئيسية').tap();
+  await openFromRail(screen, 'الرئيسية');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   const businessDate = await browser.evaluate(async () => {
     const response = await fetch('/api/store-manager/dashboard', { headers: { accept: 'application/json' } });
@@ -174,13 +164,11 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await expect(main.getByTestId('daily-workbench')).not.toContainText(/مواقع البيع|موقع بيع/);
 
   // #243 (13b): in English the home names the online store by its kind, not by its stored Arabic name.
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByTestId('daily-workbench').getByRole('heading', 'Online Store: Home')).toBeVisible();
   await expect(main.getByTestId('daily-workbench')).not.toContainText('المتجر الإلكتروني');
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
-  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await choosePreference(screen, 'Language', 'العربية');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
@@ -225,7 +213,7 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await expect(main.getByText('طلب رقم DA-E2E-70-001')).toBeVisible();
   await expect(main.getByRole('heading', 'Fulfillment Test Bowl', { level: 4 })).toBeVisible();
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرئيسية').tap();
+  await openFromRail(screen, 'الرئيسية');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();

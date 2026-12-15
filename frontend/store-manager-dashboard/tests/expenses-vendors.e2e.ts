@@ -1,3 +1,4 @@
+import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -21,8 +22,8 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await app.open('/store/');
 
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
-  await navigation.getByRole('button', 'المصاريف والدفعات').tap();
+  await expect(navigation.getByRole('link', 'إدارة المنتجات')).toBeVisible({ timeout: 15_000 });
+  await openFromRail(screen, 'المصاريف والدفعات');
   await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('مستحق للتجار')).toBeVisible();
   await expectRtlViewport(browser, 1440);
@@ -48,10 +49,7 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await expect(vendor).toContainText('1,000,000 $');
   await app.screenshot('expenses-vendor-ledger-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => {
-    const bounds = document.querySelector('aside')?.getBoundingClientRect();
-    return bounds && (bounds.right <= 0 || bounds.left >= window.innerWidth);
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await expectRtlViewport(browser, 390);
   await browser.evaluate(() => document.querySelector('section[aria-label^="فواتير "]')?.scrollIntoView());
   await app.screenshot('expenses-vendor-ledger-mobile');

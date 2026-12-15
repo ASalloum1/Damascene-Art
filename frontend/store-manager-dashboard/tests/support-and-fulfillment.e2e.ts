@@ -1,3 +1,4 @@
+import { choosePreference, openFromRail } from './support/staffShell.ts';
 import { chromium } from 'playwright-core';
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/web';
@@ -62,7 +63,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     await customerCtx.close();
 
     // 3. Online Manager opens Messages -> verifies tab URL/replaceState persistence across reload -> opens Customer support tab -> claims & replies!
-    await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', /الرسائل/).tap();
+    await openFromRail(screen, /الرسائل/);
     await expect(screen.getByRole('tab', /المحادثات الداخلية/)).toBeVisible({ timeout: 15_000 });
     await expect(screen.getByRole('tab', /دعم الزبائن/)).toBeVisible();
     const onlineHistoryBeforeTab = await browser.evaluate(() => window.history.length);
@@ -134,7 +135,8 @@ test('online manager claims shared support thread reflected to admin, while bran
     await branchPage.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await branchPage.waitForURL('**/store/**', { timeout: 15_000 });
 
-    await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('button', { name: 'الرسائل' }).click();
+    await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
+    await branchPage.getByRole('banner').getByRole('heading', { level: 1 }).hover();
     await branchPage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
     // Verify Branch Manager ?tab=support URL is clamped to allowed internal tab without exposing Support.
     await branchPage.goto(`${baseOrigin}/store/messages?tab=support`);
@@ -276,10 +278,8 @@ test('online manager claims shared support thread reflected to admin, while bran
   }
 
   // 6. Verify Online Manager EN + Dark + 390x844 mobile viewport via header Account Menu and non-overlapping support header.
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
-  await screen.getByRole('button', 'Account menu').tap();
+  await choosePreference(screen, 'اللغة', 'English');
+  await choosePreference(screen, 'Appearance', 'Dark');
   await expect(screen.getByRole('tab', /Customer support/)).toBeVisible({ timeout: 5_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to support list')).toBeVisible({ timeout: 5_000 });

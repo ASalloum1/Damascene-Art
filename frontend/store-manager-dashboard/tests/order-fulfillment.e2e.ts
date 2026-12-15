@@ -1,3 +1,4 @@
+import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -30,8 +31,8 @@ test('branch and online managers move split stock through one customer order', a
   await expect(balances.getByRole('columnheader')).toHaveCount(4);
   await expect(balances).toContainText('المتجر الإلكتروني');
   await balances.press('Escape');
-  await expect(onlineNavigation.getByRole('button', 'طلبات الزبائن')).toBeVisible();
-  await onlineNavigation.getByRole('button', 'طلبات الزبائن').tap();
+  await expect(onlineNavigation.getByRole('link', 'طلبات الزبائن')).toBeVisible();
+  await openFromRail(screen, 'طلبات الزبائن');
   await expect(main.getByRole('heading', 'طلبات الأونلاين', { level: 1 })).toBeVisible();
   const orderDetail = main.getByRole('article', 'تفاصيل الطلب DA-E2E-70-001');
   await expect(orderDetail.getByText('customer1@example.com')).toBeVisible();
@@ -47,7 +48,8 @@ test('branch and online managers move split stock through one customer order', a
     await branchPage.getByLabel('كلمة المرور').fill(process.env.E2E_USER_MANAGER_PASSWORD || 'password123');
     await branchPage.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await branchPage.waitForURL(/\/store\/$/, { timeout: 15_000 });
-    await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('button', { name: 'طلبات التجهيز' }).click();
+    await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'طلبات التجهيز' }).click();
+    await branchPage.getByRole('banner').getByRole('heading', { level: 1 }).hover();
     const branchMain = branchPage.getByRole('main');
     await branchMain.getByRole('heading', { name: 'تجهيز طلبات الأونلاين', level: 1 }).waitFor({ timeout: 15_000 });
     const sourceTask = branchMain.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
@@ -110,7 +112,7 @@ test('branch and online managers move split stock through one customer order', a
 
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
-  await expect.poll(() => browser.evaluate(() => document.querySelector('aside[aria-label="القائمة الجانبية"]')?.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
+  await expectMobileDrawerClosed(screen);
   await browser.evaluate(() => document.querySelector('section[aria-label="حالة التجميع"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('online-order-fulfillment-mobile');
   await main.getByRole('button', 'شحن الطلب في طرد واحد').tap();

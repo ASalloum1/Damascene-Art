@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { staffHome } from '../shared/staffNavigation.mjs';
 import { buildNavigationOptions, notificationLocation, resolveStaffRoute } from '../shared/staffRouter.mjs';
 import { ADMIN_FORBIDDEN_SLUGS, ADMIN_LEGACY_ALIASES, ADMIN_ROUTES, NAV_ITEMS } from '../Admin-panel/src/constants/navigation.js';
-import { STORE_FORBIDDEN_SLUGS, STORE_ROUTES, getStoreLegacyAliases } from '../store-manager-dashboard/src/data/menuData.js';
+import { STORE_FORBIDDEN_SLUGS, STORE_ROUTES, getStoreLegacyAliases, menuItems, onlineManagerMenuItems } from '../store-manager-dashboard/src/data/menuData.js';
 
 test('staff home uses only configured same-host sibling ports', () => {
   const location = new URL('http://127.0.0.1:18173/staff/login?next=%2Fstore%2F%3Fpage%3Dorders');
@@ -79,6 +79,16 @@ for (const basePath of ['/', '/admin/']) {
 }
 
 for (const basePath of ['/', '/store/']) {
+  for (const [role, items] of [['store-manager', menuItems], ['online-manager', onlineManagerMenuItems]]) {
+    test(`${role} notifications keep both filters outside the sidebar (base ${basePath})`, () => {
+      const resolved = openStoreLink('/store/notifications?unread=1&category=financial', basePath, role);
+      assert.equal(opened(resolved).route, 'notifications');
+      assert.equal(resolved.query.unread, '1');
+      assert.equal(resolved.query.category, 'financial');
+      assert.equal(items.some(item => item.id === 'notifications'), false);
+    });
+  }
+
   test(`branch order and low-stock notifications open their record (base ${basePath})`, () => {
     for (const link of ['/store/orders/41', '/store/fulfillment-tasks?order=41']) {
       const target = opened(openStoreLink(link, basePath, 'store-manager'));

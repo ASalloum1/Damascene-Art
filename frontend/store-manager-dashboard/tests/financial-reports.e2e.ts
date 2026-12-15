@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -64,7 +65,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
     await route.continue();
   });
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
+  await openFromRail(screen, 'التقارير والإحصائيات');
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
@@ -112,7 +113,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await expect.poll(() => browser.evaluate(() => localStorage.getItem('damascene.auth.staff.language.v1'))).toBe('en');
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'Open menu').tap();
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Reports & Statistics').tap();
+  await openFromRail(screen, 'Reports & Statistics');
   await main.getByRole('tab', 'Treasury', { exact: true }).tap();
   await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
   const englishManagementMovementRegion = main.getByRole('region', 'Administration treasury movements').first();
@@ -179,7 +180,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
     await route.continue();
   });
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
+  await openFromRail(screen, 'التقارير والإحصائيات');
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');

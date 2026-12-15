@@ -100,25 +100,6 @@ a:hover {
   flex-direction: column !important;
 }
 
-/* ─── Skip Link (Accessibility) ──────────────────────────────────── */
-.skip-link {
-  position: absolute;
-  top: -100%;
-  inset-inline-start: var(--space-4);
-  background: var(--color-wood-dark);
-  color: var(--color-ivory);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  text-decoration: none;
-  z-index: 9999;
-  transition: top var(--transition-fast);
-}
-.skip-link:focus {
-  top: var(--space-4);
-}
-
 /* ─── Focus Ring (Accessible) ────────────────────────────────────── */
 :focus-visible {
   outline: 2px solid var(--color-wood-mid);

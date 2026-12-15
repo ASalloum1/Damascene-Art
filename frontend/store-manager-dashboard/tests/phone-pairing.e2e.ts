@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { staffXsrfToken } from './support/staffSignIn';
@@ -9,7 +10,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
     localStorage.setItem('damascene.auth.staff.theme.v1', 'dark');
   });
   await browser.reload();
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
+  await openFromRail(screen, 'Point of Sale');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'In-Store Sale (POS)')).toBeVisible();
   const pairingResponse = browser.waitForResponse('**/api/store-manager/pos/pairing-codes');
@@ -131,7 +132,7 @@ test('phone opens the issued QR and redeems it without a staff login', { session
   await app.open('/store/');
   await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
   await browser.reload();
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
+  await openFromRail(screen, 'Point of Sale');
   await screen.getByRole('main').getByRole('button', 'Pair phone scanner').tap();
   await expect(screen.getByRole('img', 'Single-use phone pairing QR code')).toBeVisible();
   const scannerUrl = await browser.evaluate(async () => {

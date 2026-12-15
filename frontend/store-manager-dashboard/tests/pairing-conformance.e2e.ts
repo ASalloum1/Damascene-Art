@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -12,7 +13,7 @@ async function openPos({ app, browser, screen }) {
     localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
   });
   await browser.reload();
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Point of Sale').tap();
+  await openFromRail(screen, 'Point of Sale');
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'In-Store Sale (POS)')).toBeVisible({ timeout: 15_000 });
   return main;
@@ -46,7 +47,7 @@ test('the phone-width POS keeps the pairing control, fades expired QR and return
   expect(await browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"] img')!).opacity)).toBe('0.16');
   await dialog.getByRole('button', 'Close').last().tap();
   await screen.getByRole('button', 'Open menu').tap();
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
+  await openFromRail(screen, 'Products');
   await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible();
 });
 
@@ -121,7 +122,7 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
   const { token } = await response.json();
   await screen.getByRole('dialog').getByRole('button', 'Close').last().tap();
   await screen.getByRole('button', 'Open menu').tap();
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
+  await openFromRail(screen, 'Products');
   await expect(screen.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible();
   await expect.poll(async () => (await (await fetch(new URL('/api/pos/phone', app.baseUrl), {
     headers: { authorization: 'Bearer ' + token },

@@ -1,3 +1,4 @@
+import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
@@ -29,8 +30,8 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   });
   await browser.reload();
   const navigation = screen.getByRole('navigation', 'Main navigation');
-  await expect(navigation.getByRole('button', 'Point of Sale')).toBeVisible({ timeout: 15_000 });
-  await navigation.getByRole('button', 'Point of Sale').tap();
+  await expect(navigation.getByRole('link', 'Point of Sale')).toBeVisible({ timeout: 15_000 });
+  await openFromRail(screen, 'Point of Sale');
 
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'In-Store Sale (POS)', { level: 1 })).toBeVisible({ timeout: 10_000 });
@@ -360,7 +361,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await expect(main.getByText('Invoice is empty')).toBeVisible();
   await browser.setViewport({ width: 1280, height: 800 });
   const release = await watchLeaseRelease(browser);
-  await navigation.getByRole('button', 'Home').tap();
+  await openFromRail(screen, 'Home');
   expect(await release.status).toBe(204);
 });
 
@@ -372,8 +373,8 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   });
   await browser.reload();
   const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(navigation.getByRole('button', 'بيع حضوري')).toBeVisible({ timeout: 15_000 });
-  await navigation.getByRole('button', 'بيع حضوري').tap();
+  await expect(navigation.getByRole('link', 'بيع حضوري')).toBeVisible({ timeout: 15_000 });
+  await openFromRail(screen, 'بيع حضوري');
 
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
@@ -418,7 +419,7 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   await expect(main.getByText('الفاتورة فارغة')).toBeVisible();
   await browser.setViewport({ width: 1280, height: 800 });
   const release = await watchLeaseRelease(browser);
-  await navigation.getByRole('button', 'الرئيسية').tap();
+  await openFromRail(screen, 'الرئيسية');
   expect(await release.status).toBe(204);
 });
 
@@ -428,15 +429,12 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'بيع حضوري').tap();
+  await openFromRail(screen, 'بيع حضوري');
   await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'إضافة Mosaic Mirror')).toBeVisible();
   await app.screenshot('pos-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => {
-    const bounds = document.querySelector('aside')?.getBoundingClientRect();
-    return bounds && (bounds.right <= 0 || bounds.left >= window.innerWidth);
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await app.screenshot('pos-mobile');
   const quickAdd = main.getByRole('region', 'إضافة سريعة من الكتالوج');
   await quickAdd.getByLabel('البحث عن منتج بالاسم').fill('Mosaic Mirror');
