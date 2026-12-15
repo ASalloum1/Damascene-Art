@@ -1,10 +1,9 @@
 import { Calendar } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 
-export default function DateFilter({ query, onFilter, defaultMode = '', layout = 'unified' }) {
+export default function DateFilter({ query, onFilter, defaultMode = '' }) {
   const { t } = useDesk();
   const mode = query.dateMode || defaultMode || 'all';
-  const customMode = ['day', 'month', 'range'].includes(mode) ? mode : '';
 
   function selectMode(nextMode) {
     const resolved = nextMode || 'all';
@@ -66,48 +65,6 @@ export default function DateFilter({ query, onFilter, defaultMode = '', layout =
       ) : null}
     </>
   );
-
-  if (layout === 'segmented') {
-    const presets = [
-      ['today', t('اليوم', 'Today')],
-      ['this_month', t('هذا الشهر', 'This month')],
-      ['all', t('الكل', 'All')],
-    ];
-    return (
-      <div className="od-date-filter od-date-segmented-wrap" role="group" aria-label={t('تصفية التاريخ', 'Date filter')}>
-        <div className="od-date-segmented">
-          {presets.map(([key, text]) => (
-            <button
-              key={key}
-              type="button"
-              className="od-date-seg-btn"
-              aria-pressed={mode === key}
-              onClick={() => selectMode(key)}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-        <span className="od-date-select-wrap" data-active={Boolean(customMode)}>
-          <Calendar size={15} aria-hidden="true" />
-          <select
-            autoComplete="off"
-            name="dateMode"
-            className="od-date-mode"
-            aria-label={t('تاريخ مخصّص', 'Custom date')}
-            value={customMode}
-            onChange={(event) => selectMode(event.target.value || 'all')}
-          >
-            <option value="">{t('تاريخ مخصّص', 'Custom date')}</option>
-            <option value="day">{t('يوم محدد', 'Single day')}</option>
-            <option value="month">{t('شهر محدد', 'Month')}</option>
-            <option value="range">{t('فترة محددة', 'Date range')}</option>
-          </select>
-        </span>
-        {pickers}
-      </div>
-    );
-  }
 
   return (
     <div className="od-date-filter" role="group" aria-label={t('تصفية التاريخ', 'Date filter')}>

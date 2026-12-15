@@ -311,13 +311,12 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
 
 function AdminFilterBar({ query, filter, statuses, stores, methods }) {
   const { t } = useDesk();
-  const variant = query.filters === '2' ? '2' : '1';
   const [open, setOpen] = useState(false);
   const anchorRef = useRef(null);
   const activeCount = [query.status, query.store, query.payment].filter(Boolean).length;
 
   useEffect(() => {
-    if (!open || variant !== '1') return undefined;
+    if (!open) return undefined;
     function onDocClick(event) {
       if (anchorRef.current && !anchorRef.current.contains(event.target)) {
         setOpen(false);
@@ -332,7 +331,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods }) {
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open, variant]);
+  }, [open]);
 
   const clearSecondary = () => filter({ status: null, store: null, payment: null });
 
@@ -423,7 +422,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods }) {
     ) : null;
 
   return (
-    <div className="od-filters-stack" data-filter-variant={variant}>
+    <div className="od-filters-stack">
       <div className="od-actions od-filters">
         <label>
           <Search size={18} aria-hidden="true" />
@@ -438,64 +437,35 @@ function AdminFilterBar({ query, filter, statuses, stores, methods }) {
             placeholder={t('رقم الطلب، الزبون أو المنتج…', 'Order, customer or product…')}
           />
         </label>
-        <DateFilter
-          query={query}
-          onFilter={filter}
-          defaultMode="today"
-          layout={variant === '2' ? 'segmented' : 'unified'}
-        />
-        {variant === '1' ? (
-          <div className="od-popover-anchor" ref={anchorRef}>
-            <button
-              type="button"
-              className="od-control od-filter-btn"
-              aria-expanded={open}
-              aria-haspopup="dialog"
-              data-has-active={activeCount > 0}
-              onClick={() => setOpen((current) => !current)}
-            >
-              <SlidersHorizontal size={16} aria-hidden="true" />
-              <span>{t('فلاتر', 'Filters')}</span>
-              {activeCount > 0 ? <span className="od-filter-badge">{activeCount}</span> : null}
-            </button>
-            {open ? (
-              <div className="od-filter-popover" role="dialog" aria-label={t('فلاتر الطلبات', 'Order filters')}>
-                <div className="od-filter-popover-head">
-                  <strong>{t('تصفية النتائج', 'Refine orders')}</strong>
-                  {activeCount > 0 ? (
-                    <button type="button" className="od-filter-reset" onClick={clearSecondary}>
-                      {t('مسح الكل', 'Clear all')}
-                    </button>
-                  ) : null}
-                </div>
-                <div className="od-filter-popover-fields">{secondarySelects}</div>
-              </div>
-            ) : null}
-          </div>
-        ) : (
+        <DateFilter query={query} onFilter={filter} defaultMode="today" />
+        <div className="od-popover-anchor" ref={anchorRef}>
           <button
             type="button"
             className="od-control od-filter-btn"
             aria-expanded={open}
+            aria-haspopup="dialog"
             data-has-active={activeCount > 0}
             onClick={() => setOpen((current) => !current)}
           >
             <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>{t('تصفية متقدمة', 'More filters')}</span>
+            <span>{t('فلاتر', 'Filters')}</span>
             {activeCount > 0 ? <span className="od-filter-badge">{activeCount}</span> : null}
           </button>
-        )}
-      </div>
-      {variant === '2' && open ? (
-        <div className="od-filter-strip">
-          {secondarySelects}
-          {activeCount > 0 ? (
-            <button type="button" className="od-control" onClick={clearSecondary}>
-              {t('مسح الفلاتر', 'Reset')}
-            </button>
+          {open ? (
+            <div className="od-filter-popover" role="dialog" aria-label={t('فلاتر الطلبات', 'Order filters')}>
+              <div className="od-filter-popover-head">
+                <strong>{t('تصفية النتائج', 'Refine orders')}</strong>
+                {activeCount > 0 ? (
+                  <button type="button" className="od-filter-reset" onClick={clearSecondary}>
+                    {t('مسح الكل', 'Clear all')}
+                  </button>
+                ) : null}
+              </div>
+              <div className="od-filter-popover-fields">{secondarySelects}</div>
+            </div>
           ) : null}
         </div>
-      ) : null}
+      </div>
       {!open ? activeChips : null}
     </div>
   );
