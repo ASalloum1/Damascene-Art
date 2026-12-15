@@ -1,5 +1,34 @@
 # #165 · Home port
 
+## Round 3 · Admin store comparison table
+
+On 2026-12-15 the owner approved the rest of the home («باقي الاشياء كلها تمام») and requested two changes to «مقارنة المتاجر والأفرع وتدقيق حركتها» (owner log line 738).
+
+- «بس هاد ال table نصص عناصر كل عامود وكل سطر» — verify horizontal and vertical centering of every header, value, group and action cell, retaining isolation of store names per ADR 0039.
+- «خلي الزرين قد بعض» — measure both actions in every row, including disabled withdrawal, and require identical width and height in Arabic and English.
+
+Compare the Arabic light Admin home at 1440 × 900 with [R-TRS](http://127.0.0.1:5297/?prototype=treasury-withdrawal&role=admin&page=home&lang=ar&theme=light) from `a4e996fd`. Check the 1440 px English layout too. Preserve the approved role scope, real-data behavior and legibility of all seven columns.
+
+### Round 3 source comparison
+
+I diffed `SitesAuditTable` (R-TRS `ManagerHomePrototype.jsx:2412–2515`) and its CSS module (832–925, 1204–1273 and 1645–1650) against [DailyWorkbench.jsx](../../../frontend/shared/DailyWorkbench.jsx#L667) and [the table styles](../../../frontend/shared/DailyWorkbench.module.css#L726). The seven columns, order, controls, icons, COD badge, conditional verification badge and action labels follow the reference. I restored the reference's 13 px audit icon. Remaining differences follow the decisions below.
+
+| Difference from R-TRS | Reason |
+| --- | --- |
+| Injected Lucide icons, production callback names, API store keys, test IDs and store-kind attribute | #105 and #165 integrate the shared workbench with the real dashboard and existing test locators. The reference passes an unused focus argument. Each metric opens the selected store statement in both versions. |
+| Dynamic store count and scope copy, actual sales, refunds, ledger balance, count state, receivables and review amounts | #105, #132, ADR 0013 and ADR 0019. The deployed store set excludes management and the warehouse. No fixed four-store claim or example balances. |
+| English system names, isolated stored names, shared Western money/count formatting, integer-cent withdrawal check | #243, ADR 0037, ADR 0039 and ADR 0019. |
+| The action heading and buttons fall back to audit only when management actions are unavailable | #243 treasury-load failure behavior and the round 1 data gate. |
+| Workbench token namespace and explicit heading/button margin, border and background resets | #105 shared-shell integration reproduces the prototype's global reset locally. |
+| 8 px inline cell padding, wrapping headers and names, minimum name width, unbroken amounts and button labels | Round 1 #179 fit fix, accepted in the 2026-12-15 eye check. The reference table overflows at 982 px in a 686 px panel. |
+| Centered cells, centered wrapped groups, removal of the offset on metric buttons, equal intrinsic grid tracks and 8 px inline action padding | Both 2026-12-15 requests above. Keeping 12 px button padding with equal tracks overflowed the English panel by 9 px. The shared online receivables table retains its own alignment and buttons. |
+
+### Round 3 verification
+
+[Arabic light comparison at 1440 × 900](165/port/4b2abb1d/admin-AL-D-sites-table.jpg) shows R-TRS on the left, horizontally scrolled to its Actions column, and the app at `4b2abb1d` on the right. The reference has four illustrative stores. The API returned three. Before the change the Arabic actions measured about 96 and 79 px wide. After restarting the Admin stack, all 28 headers and cells reported center/middle in each language. Each of the 21 body cells had its content centered to the nearest pixel. Every pair, including disabled withdrawals, measured the same in its row (about 88 × 32 px in Arabic and 86 × 32 px in English). Both tables fit all seven columns at 686 px client and scroll width.
+
+Admin and store-manager lint and build passed, as did explicit shared JSX lint. The same staff lint and bundle warnings remain. Only Admin renders this table. The store preview was left running unchanged. Web Design Guidelines review found no new table issue at the tested width. Semantic cells, native buttons, focus styles, tabular numbers and isolated names remain in place. The dashboard E2E test now checks both languages. E2E, other viewport/theme combinations and owner sign-off on these two edits remain unverified. No live-model calls or cache replays ran. The added-line scan below returned zero matches.
+
 ## Round 2 · Admin withdrawal · acceptance checks
 
 The owner approved Q61 for this dialog on 2026-12-15 (owner log line 732), superseding the round 1 deferral below. Compare R-TRS `a4e996fd` from the Admin home with the same Arabic light 1440 × 900 state in the app.
