@@ -103,3 +103,19 @@ The port includes semantic guest headings, labeled icon controls, inline errors,
 - `ContactPage.jsx:286` and `contact/SupportParts.jsx:153` render full lists. Long-history performance is unmeasured. Thread selection has no deep link or draft departure warning.
 - `contact/SupportParts.jsx:175,186` caps images with CSS. Attachment dimensions are unavailable for reserving their exact space.
 - `contact/ReplyComposer.jsx:111` keeps B's Send button disabled when empty. The page inherits the shell's skip-navigation and browser color-scheme limitations.
+
+## Final QA, 2026-12-15
+
+Run at `87aeedb1` on sandbox `a5e14f87`, after the owner approved the design by eye. The design is unchanged. One defect from the port was fixed in `170dc1dd`: a refused support reply showed its error but the reply box no longer carried `aria-invalid` or `aria-describedby`.
+
+| Check | Result |
+| --- | --- |
+| Lint and build, all three apps; shared lint | pass, warnings only |
+| Root Node tests (`node --test tests/*.test.mjs` in `frontend/`) | 46 of 47. `e2e-reverb-lifecycle.test.mjs` needs an app folder as its working directory; `npm run test:reverb-lifecycle` passed in all three apps |
+| `composer lint`, `php artisan test` | pass, 849 tests |
+| Mock scan of the production diff | 0 matches |
+| E2E customer-guest, `--exclude-tag live-model --strict-cache` | 155 of 155, one replayed step, 0 model tokens |
+| E2E Admin-panel, same flags | 138 of 138, 0 model tokens |
+| E2E store-manager isolated runner, standalone staff login | 112 of 112 business tests, 3 of 3, 0 model tokens |
+
+The support, custom-order conversation, my-requests, upload and review tests now drive the approved page. They set language and theme through saved preferences because Contact has no controls, refresh by returning to the tab instead of switching language, and check the thread photo as a «صورة مرفقة» button. The assertions on the removed preference labels' contrast are gone with the controls, and the form width is now the desk's 1200 px. `E2EHomeHighlightsSeeder` gives the home page four eligible ratings. No live agent steps or exploration ran.
