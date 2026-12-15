@@ -9,6 +9,8 @@ test('admin home shows the management treasury card and withdraws or funds from 
   const main = screen.getByRole('main');
   const state = { balance: 80, opening: 100, incoming: 15, outgoing: 35 };
   const fundings: any[] = [];
+  // When set, the first store has no cash and the second does.
+  let firstStoreEmpty: number | undefined;
 
   await browser.route(/\/api\/admin\/treasury\/(management|funding)(\?|$)/, async (route) => {
     const { pathname } = new URL(route.request.url);
@@ -26,6 +28,11 @@ test('admin home shows the management treasury card and withdraws or funds from 
           outgoing_amount: state.outgoing.toFixed(2),
         },
       };
+      if (firstStoreEmpty !== undefined) {
+        payload.data.sites[0].balance = '0.00';
+        payload.data.sites[1].balance = '50.00';
+        firstStoreEmpty = payload.data.sites[1].store.id;
+      }
       await route.fulfill({ status: upstream.status, json: payload });
       return;
     }
@@ -84,6 +91,19 @@ test('admin home shows the management treasury card and withdraws or funds from 
   await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('open-withdraw-dialog');
+
+  // The header action skips a store with no cash, even when it is listed first.
+  firstStoreEmpty = 0;
+  await app.open('/');
+  await expect(card.getByTestId('mgmt-treasury-balance')).toHaveText('80 $');
+  await expect(main.getByTestId('open-withdraw-dialog')).toBeEnabled();
+  await main.getByTestId('open-withdraw-dialog').tap();
+  await expect.poll(() => firstStoreEmpty).toBeGreaterThan(0);
+  await expect(storeSelect(screen.getByRole('dialog'))).toHaveValue(String(firstStoreEmpty));
+  await screen.getByRole('dialog').getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  firstStoreEmpty = undefined;
+  await app.open('/');
+  await expect(main.getByTestId('open-withdraw-dialog')).toBeEnabled();
 
   // Dark theme reaches the withdrawal dialog's fields, not only its frame.
   await screen.getByRole('button', 'قائمة الحساب').tap();
