@@ -128,6 +128,9 @@ export function handRuns({ serveDir, defaultDir, startedAt }) {
     .filter((hand) => hand.run);
 }
 
+// Where a --serve round's runs write their output, one folder per run, inside the customer app.
+export const serveOutput = (stamp) => `.e2e/live-serve/${stamp}`;
+
 export async function collectRound({ layout, live, round, env, inputs, services, serve, notRunReason, stoppedReason, redact }) {
   const appDir = path.join(layout.frontendDir, 'customer-guest');
   const e2eDir = path.join(appDir, '.e2e/live');
@@ -135,7 +138,7 @@ export async function collectRound({ layout, live, round, env, inputs, services,
 
   const run = serve ? null : readJson(path.join(e2eDir, 'report.json'))?.run ?? null;
   const runs = serve
-    ? handRuns({ serveDir: path.join(appDir, '.e2e/live-serve', round.stamp), defaultDir: e2eDir, startedAt: round.startedAt })
+    ? handRuns({ serveDir: path.join(appDir, serveOutput(round.stamp)), defaultDir: e2eDir, startedAt: round.startedAt })
     : undefined;
   const facts = {
     round: round.stamp,

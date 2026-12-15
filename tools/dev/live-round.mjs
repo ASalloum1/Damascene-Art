@@ -25,7 +25,7 @@ import { sleep } from './wait.mjs';
 import { datasetEnv, liveLayout, prepareRound, stopIndexing, syncVisualSearch } from './live/dataset.mjs';
 import { HELD_OUT_PHOTOS, SCENE_INPUTS } from './live/inputs.mjs';
 import { resumeAll } from './live/services.mjs';
-import { collectRound, serviceHealth } from './live/collect.mjs';
+import { collectRound, serveOutput, serviceHealth } from './live/collect.mjs';
 
 const E2E_LOCK = path.join(homedir(), '.cache/damascene-art/e2e.lock');
 // How long e2e may run, counted from its first output so the wait behind the lock is not.
@@ -247,8 +247,9 @@ async function main() {
     if (options.serve) {
       console.log('\nThe stack is up on the round dataset. Run tests from frontend/customer-guest with:');
       for (const key of ['LIVE_ROUND_DIR', 'LIVE_ROUND_DB', 'LIVE_STATE_DIR', 'NODE_OPTIONS']) console.log(`  export ${key}='${testEnv[key]}'`);
-      // A folder per run: e2e clears its output folder at each run, and the report reads them all.
-      console.log(`  npx e2e run --config e2e.live.config.ts --no-cache --output .e2e/live-serve/${round.stamp}/$(date +%H%M%S) <file>:<line>`);
+      // A folder per run: e2e's runner (dist/run/runner.js) wipes the results folder and replaces
+      // report.json at each run, and the report reads every run's.
+      console.log(`  npx e2e run --config e2e.live.config.ts --no-cache --output ${serveOutput(round.stamp)}/$(date +%H%M%S) <file>:<line>`);
       console.log('Ctrl+C stops everything and writes the report.');
       await waitForExit(started.launcher);
       return 0;
