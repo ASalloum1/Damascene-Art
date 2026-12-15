@@ -333,6 +333,16 @@ done
 
 Run on this laptop with the same software, the metrics, epochs and thresholds should repeat exactly. The times, memory peaks and latencies will differ.
 
+## Part B: Jev
+
+After the [dev freeze](labelling-protocol.md#2-isolation-rules), run [the two Jev commands](../../../ai-services/review-emotion/README.md#part-b-jev) in order. Each request sends the preprocessed text alone in `state.review` and the six frozen English questions with their true and false criteria to `jev-1.14.0`. Each Noul gives one probability. The offline tests assume the HTTP response uses the SDK's named `nouls` mapping. This assumption and live performance remain unverified.
+
+The dev command tunes each threshold with the shared F1 grid search. Its dev scores describe calibration on those same items. The SemEval command uses those saved thresholds unchanged on the same Ekman test rows as the local models. The 300-review benchmark test remains separate under the scoring protocol.
+
+For self-consistency, the dev command asks twice about up to 30 confirmed edge reviews in ascending ID order. It reports the fraction of reviews with any decision change and the fraction of label decisions that change at the fitted thresholds. Dev has only 11 intended edge slots before human checks. Report the actual count as a partial check, leaving the 30-review target open.
+
+Latency p50 and p95 use the successful HTTP round trip for each first answer, excluding backoff and failed attempts. Cache hits reuse the original measurements. Cost per 1,000 reviews scales mean first-answer `usage.input_tokens` at $0.042 per million input tokens, with free output. The cumulative ledger includes repeats and retries. Each attempt reserves 65,536 tokens before sending. When usage is unknown the full reservation stays against the ceiling, separately from measured spend.
+
 ## References
 
 - Cho, K., et al. (2014). Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation. *Proceedings of EMNLP 2014*.

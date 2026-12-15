@@ -90,6 +90,19 @@ done
 
 The write-up is [`from-scratch-models.md`](../../docs/academic/review-emotion/from-scratch-models.md).
 
+## Part B: Jev
+
+These are paid TypeSafe calls. After the dev freeze, supply `TYPESAFE_API_KEY` through the process environment and run the commands below in order. Keep the same external `REVIEW_EMOTION_DATA_DIR` across all runs. The public SemEval ZIP must already be in the corpus folder.
+
+| Step | Command from this folder |
+| --- | --- |
+| Tune on verified dev gold and repeat confirmed edge cases | `.venv/bin/python -m review_emotion.jev dev` |
+| Score the public SemEval-2018 Arabic and English test with those thresholds | `.venv/bin/python -m review_emotion.jev semeval` |
+
+Both commands accept `--ceiling USD` to lower the cumulative $5 limit. Keep `<data>/jev/ledger.sqlite3` intact. It tracks all attempts and caches each successful answer by request hash, with a separate slot for the repeat. A refusal exits with status 2. Rerunning resumes from the cache. Neither command opens the benchmark test split.
+
+Each command prints an aggregate JSON report and saves it to `<data>/jev/<command>.json`. Scorer-compatible files live in `<data>/predictions/jev-ekman6.<command>.jsonl` and `<data>/models/jev-ekman6.thresholds.json`. See [Part B](../../docs/academic/review-emotion/from-scratch-models.md#part-b-jev) for measurement definitions and limits.
+
 ## Evaluation benchmark and labelling protocol
 
 The 300-review test set and the 48-review dev set are drafted by two language models, edited and labelled by people, then frozen. The order of operations, the isolation rules and the quotas are in [`labelling-protocol.md`](../../docs/academic/review-emotion/labelling-protocol.md); the labelling rules are in [`annotation-guideline.md`](../../docs/academic/review-emotion/annotation-guideline.md).
