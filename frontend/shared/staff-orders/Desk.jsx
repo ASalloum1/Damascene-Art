@@ -106,6 +106,7 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
         ...kit,
         catalog,
         dark,
+        theme: preferences.theme,
         variants: choices ?? ['D'],
         t,
         english,

@@ -256,7 +256,6 @@ export function PieceActions({ piece, order, run, pending }) {
               ))}
             </select>
             <Button
-             
               disabled={pending || !source}
               onClick={() => runWithFlip('replaceOrderAllocation', order.id, id, Number(source))}
             >

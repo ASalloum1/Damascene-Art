@@ -86,7 +86,7 @@ function restoreSelection(visit) {
 }
 
 export default function BranchReturnsPrototype() {
-  const { t, english, query, change, products = [] } = useDesk();
+  const { t, english, theme, query, change, products = [] } = useDesk();
   const { user } = useAuth();
   const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED } = returnLabels(t);
   const { parcels } = useRefusals();
@@ -668,7 +668,12 @@ export default function BranchReturnsPrototype() {
                     visit={currentVisit}
                     reasons={REASONS}
                     busy={Boolean(savingKey)}
-                    onEdit={(changes) => {
+                    onClose={(changes) => {
+                      // Closing after the payout ends this receipt; closing before it reopens the pieces.
+                      if (currentVisit.status === 'confirmed') {
+                        setCurrentVisit(null);
+                        return;
+                      }
                       setSelectedUnits(
                         restoreSelection({
                           ...currentVisit,
@@ -712,7 +717,6 @@ export default function BranchReturnsPrototype() {
                   </div>
                   <div className={styles.draftActions}>
                     <Button
-                     
                       variant="outline"
                       disabled={savingKey !== ''}
                       onClick={() => editDraft(draft)}
@@ -720,7 +724,6 @@ export default function BranchReturnsPrototype() {
                       {t('فتح الفاتورة', 'Open invoice')}
                     </Button>
                     <Button
-                     
                       variant="ghost"
                       icon={Trash2}
                       disabled={savingKey !== ''}
@@ -859,7 +862,6 @@ export default function BranchReturnsPrototype() {
                           />
                         </label>
                         <Button
-                         
                           loading={savingKey === `repair-${item.id}`}
                           disabled={savingKey !== ''}
                           onClick={() => receiveRepair(item)}
@@ -895,13 +897,14 @@ export default function BranchReturnsPrototype() {
           }
           size="lg"
           variant="approved-restock"
+          theme={theme}
           dir={english ? 'ltr' : 'rtl'}
           closeLabel={t('إغلاق', 'Close')}
           footer={
             picking ? (
               <PickerFooter Button={Button} english={english} onBack={closePicker} />
             ) : (
-              <div className="od-damage-modal-footer">
+              <div className="od-portal od-damage-modal-footer">
                 <Button type="button" variant="outline" disabled={savingKey === 'damage'} onClick={closeDamageModal}>
                   {t('إلغاء', 'Cancel')}
                 </Button>
@@ -930,7 +933,7 @@ export default function BranchReturnsPrototype() {
               }}
             />
           ) : (
-            <form id="branch-damage-form" className="od-damage-modal-form" onSubmit={classifyDamage}>
+            <form id="branch-damage-form" className="od-portal od-damage-modal-form" onSubmit={classifyDamage}>
               <button
                 ref={pickerTrigger}
                 className={transferStyles.selectedProduct}
