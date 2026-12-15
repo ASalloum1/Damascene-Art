@@ -29,7 +29,7 @@ function LedgerSummaryStrip({ rows, task }) {
   }
 
   return (
-    <div className="vg-summary-bar" role="status">
+    <div className="vg-summary-bar">
       <span>
         {t('السجلات المعروضة', 'Shown')}: <strong>{rows.length}</strong>
       </span>
@@ -73,11 +73,13 @@ function FocusedWorkbench({ rows, selected, select, close, details, task }) {
           <span>{t('العودة إلى الجدول', 'Back to ledger')}</span>
         </button>
         <div className="vg-stepper-nav">
-          <span className="vg-stepper-pos">
-            <bdi dir="ltr">
-              {index + 1} / {rows.length}
-            </bdi>
-          </span>
+          {index >= 0 ? (
+            <span className="vg-stepper-pos">
+              <bdi dir="ltr">
+                {index + 1} / {rows.length}
+              </bdi>
+            </span>
+          ) : null}
           <button
             type="button"
             className="od-control vg-step-btn"
@@ -133,6 +135,8 @@ export default function VariantG({ rows, role, selected, select, close, details,
     ) : (
       <ArrowDown size={13} aria-hidden="true" />
     );
+  const ariaSort = (key) =>
+    sort.key !== key ? 'none' : sort.direction === 'asc' ? 'ascending' : 'descending';
 
   // Online orders (owner, round 8): the whole row opens processing; the order number stays the
   // row's one focusable control, so Tab + Enter opens it too.
@@ -155,11 +159,10 @@ export default function VariantG({ rows, role, selected, select, close, details,
               <th>{task ? t('المسار', 'Route') : admin ? t('المتجر والدفع', 'Store & payment') : t('القطع', 'Items')}</th>
               <th>{t('الحالة', 'Status')}</th>
               {!task ? (
-                <th>
+                <th aria-sort={ariaSort('date')}>
                   <button
                     type="button"
                     className="vg-th-sort"
-                    aria-pressed={sort.key === 'date'}
                     onClick={() => sortBy('date')}
                   >
                     {t('التاريخ', 'Date')}
@@ -169,12 +172,11 @@ export default function VariantG({ rows, role, selected, select, close, details,
               ) : (
                 <th className="vg-col-end">{t('الكمية', 'Qty')}</th>
               )}
-              <th className="vg-col-end">
+              <th className="vg-col-end" aria-sort={task ? undefined : ariaSort('amount')}>
                 {!task ? (
                   <button
                     type="button"
                     className="vg-th-sort"
-                    aria-pressed={sort.key === 'amount'}
                     onClick={() => sortBy('amount')}
                   >
                     {t('المبلغ', 'Amount')}

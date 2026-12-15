@@ -200,19 +200,24 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
   );
 }
 
-export function Dialog({ title, close, className = '', headerEnd = null, backLabel = null, children }) {
+export function Dialog({ title, label = title, close, className = '', headerEnd = null, backLabel = null, children }) {
   const ref = useRef(null);
   const { t } = useDesk();
   useEffect(() => {
     const node = ref.current;
+    // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
+    const opener = document.activeElement;
     node.showModal();
-    return () => node.close();
+    return () => {
+      node.close();
+      if (opener?.isConnected) opener.focus();
+    };
   }, []);
   return (
     <dialog
       ref={ref}
       className={['od-dialog', className].filter(Boolean).join(' ')}
-      aria-label={title}
+      aria-label={label}
       onCancel={(event) => {
         event.preventDefault();
         close();

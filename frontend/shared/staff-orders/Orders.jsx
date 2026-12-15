@@ -740,7 +740,7 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
             ) : null}
           </div>
         ))}
-      {!results.length ? (
+      {!results.length && !(variant === 'G' && online && selected) ? (
         <State
           empty={t(
             'لا توجد طلبات مطابقة. جرّب رقماً آخر أو غيّر الفلاتر.',
@@ -803,7 +803,12 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
         <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       )}
       {admin && selected && !query.customer && !lightbox && (
-        <Dialog title={title} headerEnd={adminStepper} close={close}>
+        <Dialog
+          title={title}
+          label={`${t('الطلب', 'Order')} ${selected.order_number}`}
+          headerEnd={adminStepper}
+          close={close}
+        >
           <AdminDetails key={selected.id} row={selected}>
             {details}
           </AdminDetails>
