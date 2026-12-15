@@ -62,6 +62,22 @@
   color: var(--color-navy, #1A1F3A);
 }
 
+@media (prefers-color-scheme: dark) {
+  :global([data-staff-theme="system"]) .tabBar {
+    background: var(--color-navy-light);
+    border-color: var(--color-navy-mid);
+  }
+
+  :global([data-staff-theme="system"]) .tabBtn {
+    color: var(--color-cream);
+  }
+
+  :global([data-staff-theme="system"]) .tabActive {
+    background: var(--color-gold);
+    color: var(--color-navy);
+  }
+}
+
 .toolbarBetween {
   justify-content: space-between;
   align-items: center;
