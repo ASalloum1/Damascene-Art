@@ -53,6 +53,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
   });
   const [reloadTick, setReloadTick] = useState(0);
   const [busyReorder, setBusyReorder] = useState(false);
+  const [pendingVisibility, setPendingVisibility] = useState({});
 
   const [adding, setAdding] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -95,6 +96,13 @@ export default function CategoriesManagementPage({ onNavigate }) {
 
   const handleUpdate = useCallback(async (categoryId, payload) => {
     const result = await updateAdminCategory(categoryId, payload);
+    setState((prev) => ({
+      ...prev,
+      data: {
+        ...prev.data,
+        categories: prev.data.categories.map((item) => item.id === categoryId ? result.category : item),
+      },
+    }));
     showToast({
       type: 'success',
       message: english
@@ -103,6 +111,29 @@ export default function CategoriesManagementPage({ onNavigate }) {
     });
     reload();
   }, [english, reload, showToast]);
+
+  async function handleToggleVisibility(category) {
+    const { id, name, is_active: active } = category;
+    if (pendingVisibility[id] !== undefined) return;
+
+    // Keep pending switches independent even when search temporarily hides a card.
+    setPendingVisibility((current) => ({ ...current, [id]: !active }));
+    try {
+      await handleUpdate(id, { name, is_active: !active });
+    } catch (error) {
+      console.error('CategoriesManagementPage.handleToggleVisibility: update failed', { id, status: error?.status });
+      showToast({
+        type: 'error',
+        message: describeApiError(error, english ? 'Could not update category visibility.' : 'تعذّر تحديث ظهور التصنيف.'),
+      });
+    } finally {
+      setPendingVisibility((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
+    }
+  }
 
   const handleCreate = useCallback(async (payload) => {
     const result = await createAdminCategory(payload);
@@ -240,6 +271,8 @@ export default function CategoriesManagementPage({ onNavigate }) {
           busyReorder={busyReorder}
           onReorder={handleReorder}
           onSaveInline={handleUpdate}
+          pendingVisibility={pendingVisibility}
+          onToggleVisibility={handleToggleVisibility}
           onDelete={setDeleteTarget}
           onOpenProducts={openProductsForCategory}
         />

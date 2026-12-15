@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Trash2, X } from 'lucide-react';
+import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
 import { formatNumber } from '../../../utils/formatters.js';
 import {
   displayCategoryName,
@@ -23,18 +24,19 @@ function useDialogEscape(open, busy, onClose) {
   }, [open, busy, onClose]);
 }
 
-export function CategoryStatusField({ english, checked, onChange, disabled }) {
+export function CategoryStatusField({ english, checked, onChange, busy }) {
+  const label = english ? 'Active (it and its products show in the store)' : 'مفعّل (يظهر هو ومنتجاته في المتجر)';
   return (
-    <label className={styles.checkboxRow}>
-      <input
-        type="checkbox"
-        name="is_active"
+    <div className={styles.statusField}>
+      <VisibilitySwitch
+        english={english}
+        label={label}
+        name={label}
         checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
+        busy={busy}
+        onChange={() => onChange(!checked)}
       />
-      <span>{english ? 'Active (it and its products show in the store)' : 'مفعّل (يظهر هو ومنتجاته في المتجر)'}</span>
-    </label>
+    </div>
   );
 }
 
@@ -196,7 +198,7 @@ export function AddCategoryDialog({
               {errors.name_en ? <span role="alert" className={styles.fieldError}>{errors.name_en}</span> : null}
             </div>
 
-            <CategoryStatusField english={english} checked={active} onChange={setActive} disabled={busy} />
+            <CategoryStatusField english={english} checked={active} onChange={setActive} busy={busy} />
 
             {errors.form ? <span role="alert" className={styles.fieldError}>{errors.form}</span> : null}
 

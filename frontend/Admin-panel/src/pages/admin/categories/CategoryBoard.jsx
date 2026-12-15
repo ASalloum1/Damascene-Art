@@ -25,6 +25,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
 import { formatNumber } from '../../../utils/formatters.js';
 import { CategoryStatusField } from './CategoryDialogs.jsx';
 import {
@@ -105,13 +106,16 @@ function SortableBatchRow({ category, index, total, english, onMove }) {
   );
 }
 
-function CategoryCardTile({ category, index, english, onSaveInline, onDelete, onOpenProducts }) {
+function CategoryCardTile({
+  category, index, english, pendingActive, onToggleVisibility, onSaveInline, onDelete, onOpenProducts,
+}) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name ?? '');
   const [nameEn, setNameEn] = useState(category.name_en ?? '');
   const [active, setActive] = useState(category.is_active);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const toggling = pendingActive !== undefined;
 
   const primaryName = displayCategoryName(category, english);
   const secondaryName = english
@@ -200,7 +204,7 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
             />
             {errors.name_en ? <span role="alert" className={styles.fieldError}>{errors.name_en}</span> : null}
           </div>
-          <CategoryStatusField english={english} checked={active} onChange={setActive} disabled={saving} />
+          <CategoryStatusField english={english} checked={active} onChange={setActive} busy={saving} />
           <div className={styles.inlineRowActions}>
             <button type="submit" className={`${styles.primaryBtn} ${styles.smallBtn}`} disabled={saving}>
               <Check size={13} aria-hidden="true" />
@@ -229,9 +233,14 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
               </span>
             </div>
             <div className={styles.rowActions}>
-              {!category.is_active ? (
-                <span className={`${styles.pill} ${styles.pillWarning}`}>{english ? 'Inactive' : 'موقف'}</span>
-              ) : null}
+              <VisibilitySwitch
+                iconOnly
+                english={english}
+                name={english ? `Show ${primaryName} in the store` : `ظهور ${primaryName} في المتجر`}
+                checked={pendingActive ?? category.is_active}
+                busy={toggling}
+                onChange={() => onToggleVisibility(category)}
+              />
               <span className={styles.rankBadge}>#{formatNumber(index + 1)}</span>
             </div>
           </div>
@@ -253,6 +262,7 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
               <button
                 type="button"
                 className={`${styles.secondaryBtn} ${styles.smallBtn}`}
+                disabled={toggling}
                 onClick={startEdit}
               >
                 <Pencil size={13} aria-hidden="true" />
@@ -261,6 +271,7 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
               <button
                 type="button"
                 className={styles.dangerOutlineBtn}
+                disabled={toggling}
                 onClick={() => onDelete(category)}
               >
                 <Trash2 size={13} aria-hidden="true" />
@@ -281,6 +292,8 @@ export default function CategoryBoard({
   busyReorder,
   onReorder,
   onSaveInline,
+  pendingVisibility,
+  onToggleVisibility,
   onDelete,
   onOpenProducts,
 }) {
@@ -428,8 +441,10 @@ export default function CategoryBoard({
                   const realIndex = categories.findIndex((item) => item.id === category.id);
                   return (
                     <CategoryCardTile
-                      key={`${category.id}-${category.updated_at ?? ''}`}
+                      key={category.id}
                       category={category}
+                      pendingActive={pendingVisibility[category.id]}
+                      onToggleVisibility={onToggleVisibility}
                       index={realIndex}
                       english={english}
                       onSaveInline={onSaveInline}

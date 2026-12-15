@@ -489,27 +489,19 @@
   color: var(--wb-ink);
 }
 
-.checkboxRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--wb-border);
-  border-radius: var(--radius-md);
-  background: var(--wb-surface-subtle);
-  color: var(--wb-ink);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+.statusField > [role="switch"] {
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: 38px;
+  padding-block: var(--space-3);
+  justify-content: space-between;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.checkboxRow input {
-  flex: none;
-  inline-size: 1.05rem;
-  block-size: 1.05rem;
-  margin: 0;
-  accent-color: var(--wb-gold-text);
-  cursor: inherit;
+.statusField [role="switch"] strong {
+  font-size: 14px;
 }
 
 .input {
@@ -654,6 +646,23 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+}
+
+.cardTop .rowActions {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+.cardTop [role="switch"] {
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+}
+
+.cardTop [role="switch"] svg {
+  inline-size: 17px;
+  block-size: 17px;
 }
 
 .cardFoot {
