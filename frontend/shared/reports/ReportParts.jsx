@@ -39,9 +39,9 @@ export function PeriodControl({ from, to, onChange, english, idPrefix }) {
       {custom ? (
         <div className={styles.dates}>
           <label htmlFor={`${idPrefix}-from`}>{t('من', 'From')}</label>
-          <input name="from" autoComplete="off" id={`${idPrefix}-from`} type="date" lang="en" dir="ltr" value={from} max={to} onChange={(event) => event.target.value && onChange({ from: event.target.value, to })} />
+          <input id={`${idPrefix}-from`} type="date" lang="en" dir="ltr" value={from} max={to} onChange={(event) => event.target.value && onChange({ from: event.target.value, to })} />
           <label htmlFor={`${idPrefix}-to`}>{t('إلى', 'To')}</label>
-          <input name="to" autoComplete="off" id={`${idPrefix}-to`} type="date" lang="en" dir="ltr" value={to} min={from} onChange={(event) => event.target.value && onChange({ from, to: event.target.value })} />
+          <input id={`${idPrefix}-to`} type="date" lang="en" dir="ltr" value={to} min={from} onChange={(event) => event.target.value && onChange({ from, to: event.target.value })} />
         </div>
       ) : null}
     </div>
@@ -53,7 +53,7 @@ export function SiteFilter({ stores, storeId, onChange, english }) {
   return (
     <div className={styles.siteFilter}>
       <label htmlFor="report-site">{t('المتجر', 'Store')}</label>
-      <select name="storeId" autoComplete="off" id="report-site" value={storeId} onChange={(event) => onChange(event.target.value)}>
+      <select id="report-site" value={storeId} onChange={(event) => onChange(event.target.value)}>
         <option value="">{t('كل المتاجر', 'All stores')}</option>
         {stores.map((store) => <option key={store.id} value={store.id}>{`\u2068${store.name}\u2069`}</option>)}
       </select>
@@ -160,7 +160,6 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const amountInput = useRef(null);
   const keyRef = useRef(null);
   const Icon = kind === 'send' ? Send : kind === 'release' ? CircleSlash : Check;
   const disabled = max !== undefined && Number(max) <= 0;
@@ -181,23 +180,18 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
     } catch (failure) {
       console.error(`AmountForm.${kind}: request failed`, { id, status: failure?.status });
       setError(failure);
-      requestAnimationFrame(() => amountInput.current?.focus());
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form aria-busy={busy} className={styles.amountForm} onSubmit={onSubmit} data-kind={kind}>
+    <form className={styles.amountForm} onSubmit={onSubmit} data-kind={kind}>
       <label htmlFor={`report-${kind}-${id}`}>{label}</label>
       <div className={styles.amountRow}>
         <span className={styles.amountInput}>
           <input
             id={`report-${kind}-${id}`}
-            ref={amountInput}
-            aria-invalid={Boolean(error)}
-            name="amount"
-            autoComplete="off"
             type="number"
             inputMode="decimal"
             lang="en"
@@ -213,16 +207,16 @@ function AmountForm({ kind, id, label, hint, max, submitLabel, english, submit, 
           />
           <span aria-hidden="true">$</span>
         </span>
-        {withReason ? (
-          <>
-            <label htmlFor={`report-${kind}-${id}-reason`}>{t('سبب الحسم الموثّق', 'Documented reason')}</label>
-            <textarea name="reason" autoComplete="off" dir="auto" maxLength={1000} id={`report-${kind}-${id}-reason`} rows={2} required value={reason} disabled={busy} onChange={(event) => { keyRef.current = null; setReason(event.target.value); setError(null); }} />
-          </>
-        ) : null}
         <button type="submit" className={kind === 'release' ? styles.secondaryAction : styles.primaryAction} disabled={busy || disabled || (withReason && !reason.trim())}>
           <Icon size={16} aria-hidden="true" />{busy ? t('جارٍ الحفظ…', 'Saving…') : submitLabel}
         </button>
       </div>
+      {withReason ? (
+        <>
+          <label htmlFor={`report-${kind}-${id}-reason`}>{t('سبب الحسم الموثّق', 'Documented reason')}</label>
+          <textarea dir="auto" maxLength={1000} id={`report-${kind}-${id}-reason`} rows={2} required value={reason} disabled={busy} onChange={(event) => { keyRef.current = null; setReason(event.target.value); setError(null); }} />
+        </>
+      ) : null}
       {hint && !error ? <small id={`report-${kind}-${id}-hint`}>{hint}</small> : null}
       {error ? <p id={`report-${kind}-${id}-error`} className={styles.formError} role="alert"><AlertTriangle size={16} aria-hidden="true" />{errorText(error, english, kind)}</p> : null}
     </form>
@@ -243,8 +237,8 @@ export function SettlementActions({ settlement, role, english, api, onDone, noti
         max={settlement.outstanding_amount}
         label={role === 'admin' ? t('استلمتُ بنفسي نقداً', 'I received cash myself') : t('المبلغ الذي عددته واستلمته الآن', 'Amount you counted and received now')}
         hint={role === 'admin'
-          ? <>{t('يُسجّل باسمك في', 'Recorded under your name at')} <bdi>{settlement.branch?.name}</bdi>.</>
-          : <>{t('يُضاف إلى خزينة الفرع باسم', 'Added to the branch treasury under')} <bdi>{userName || t('المستخدم الحالي', 'the current user')}</bdi>.</>}
+          ? <>{t('يُسجل باسمك وفي', 'Recorded under your name at')} <bdi>{settlement.branch?.name}</bdi>.</>
+          : <>{t('يُسجل باسم', 'Recorded under')} <bdi>{userName || t('المستخدم الحالي', 'the current user')}</bdi> {t('ويُضاف إلى خزينة الفرع.', 'and added to the branch treasury.')}</>}
         submitLabel={t('تأكيد الاستلام', 'Confirm receipt')}
         successText={t(`سُجل استلام ${settlement.reference}`, `Receipt recorded for ${settlement.reference}`)}
         submit={(amount, key) => api.receive(settlement.id, { amount, idempotency_key: key })}

@@ -20,8 +20,6 @@
   --r-info: color-mix(in srgb, var(--color-blue) 58%, var(--color-navy));
   --r-info-bg: var(--color-blue-bg);
   --r-focus: var(--color-gold-dark);
-  grid-template-columns: minmax(0, 1fr);
-  overflow-wrap: anywhere;
   display: grid;
   gap: var(--space-5);
   color: var(--r-text);
@@ -46,10 +44,10 @@
   --r-accent: var(--color-gold);
   --r-accent-fill: var(--color-gold);
   --r-accent-bg: var(--color-gold-alpha-15);
-  --r-positive: color-mix(in srgb, var(--color-green) 56%, var(--color-white));
-  --r-negative: color-mix(in srgb, var(--color-red) 56%, var(--color-white));
-  --r-warning: color-mix(in srgb, var(--color-orange) 56%, var(--color-white));
-  --r-info: color-mix(in srgb, var(--color-blue) 56%, var(--color-white));
+  --r-positive: rgb(111 211 154);
+  --r-negative: rgb(240 140 128);
+  --r-warning: rgb(242 176 107);
+  --r-info: rgb(140 196 234);
   --r-focus: var(--color-gold-light);
 }
 
@@ -67,10 +65,10 @@
     --r-accent: var(--color-gold);
     --r-accent-fill: var(--color-gold);
     --r-accent-bg: var(--color-gold-alpha-15);
-    --r-positive: color-mix(in srgb, var(--color-green) 56%, var(--color-white));
-    --r-negative: color-mix(in srgb, var(--color-red) 56%, var(--color-white));
-    --r-warning: color-mix(in srgb, var(--color-orange) 56%, var(--color-white));
-    --r-info: color-mix(in srgb, var(--color-blue) 56%, var(--color-white));
+    --r-positive: rgb(111 211 154);
+    --r-negative: rgb(240 140 128);
+    --r-warning: rgb(242 176 107);
+    --r-info: rgb(140 196 234);
     --r-focus: var(--color-gold-light);
   }
 }
@@ -125,8 +123,6 @@
 
 .segmented {
   display: inline-flex;
-  max-inline-size: 100%;
-  overflow-x: auto;
   padding: 3px;
   border: 1px solid var(--r-line);
   border-radius: var(--radius-full);
@@ -161,12 +157,13 @@
   padding: 0 var(--space-3);
   border: 1px solid var(--r-line);
   border-radius: var(--radius-sm);
-  min-inline-size: 0;
   background: var(--r-card);
   color: var(--r-text);
   font: inherit;
   font-variant-numeric: tabular-nums;
 }
+
+.siteFilter select { min-inline-size: 12rem; }
 
 .textButton {
   display: inline-flex;
@@ -193,14 +190,14 @@
   display: block;
   block-size: 3.25rem;
   border-radius: var(--radius-md);
-  background: var(--r-raised);
-
-  animation: shimmer 1.4s ease-in-out 3;
+  background: linear-gradient(90deg, var(--r-raised), var(--r-line-soft), var(--r-raised));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
 }
 
 .skeleton:first-of-type { block-size: 6rem; }
 
-@keyframes shimmer { 50% { opacity: 0.45; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
 .errorBlock {
@@ -302,15 +299,13 @@
   background: var(--r-raised);
 }
 
-.amountForm[data-kind="release"] button { justify-self: start; }
 .amountForm label { color: var(--r-ink); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 .amountForm small { color: var(--r-muted); font-size: var(--font-size-xs); line-height: 1.6; }
-.amountForm textarea { inline-size: 100%; padding-block: var(--space-2); resize: vertical; }
-.amountForm[data-kind="release"] .amountRow { display: contents; }
+.amountForm textarea { padding-block: var(--space-2); resize: vertical; }
 .amountRow { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 .amountInput { direction: ltr; position: relative; flex: 1 1 9rem; }
-.amountInput input { min-inline-size: 0; inline-size: 100%; padding-inline-end: 2rem; }
+.amountInput input { inline-size: 100%; padding-inline-end: 2rem; }
 .amountInput span { position: absolute; inset-block: 0; inset-inline-end: var(--space-3); display: grid; place-items: center; color: var(--r-muted); }
 
 .primaryAction, .secondaryAction {
@@ -342,6 +337,7 @@
 .formError { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; color: var(--r-negative); font-size: var(--font-size-sm); }
 .formError svg { flex: none; margin-block-start: 2px; }
 
+/* Tables shared by the variants */
 .tableWrap { max-inline-size: 100%; overflow-x: auto; }
 
 .table { inline-size: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
@@ -350,12 +346,3 @@
 .table tbody th { color: var(--r-ink); font-weight: var(--font-weight-semibold); }
 .table td.num, .table th.num { text-align: end; }
 .table tfoot td, .table tfoot th { color: var(--r-ink); font-weight: var(--font-weight-bold); border-block-end: 0; }
-.dates { flex-wrap: wrap; }
-.siteFilter select { max-inline-size: 100%; min-inline-size: 0; }
-.surface :where(h2, h3) { text-wrap: balance; }
-.surface :where(button, select, input, textarea, a) { touch-action: manipulation; -webkit-tap-highlight-color: var(--r-accent-bg); }
-@media (max-width: 640px) {
-  .surface :is(input, select, textarea) { font-size: 1rem; }
-  .segment { padding-inline: var(--space-2); }
-  .dates { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-}
