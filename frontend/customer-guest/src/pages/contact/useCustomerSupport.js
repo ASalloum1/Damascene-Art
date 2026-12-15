@@ -11,6 +11,9 @@ import {
 import { ensureCustomerEcho } from '../../utils/customerEcho.js';
 import { customerErrorMessage, refusedField } from '../../utils/customerApi.js';
 import { checkImage } from './photo.js';
+import { CONTACT_COPY, t } from './contactCopy.js';
+
+const NO_FIELD_ERRORS = { subject: '', message: '', image: '' };
 
 function dedupeMessages(list) {
   const seen = new Set();
@@ -32,10 +35,7 @@ export function useCustomerSupport(customerUser, english) {
 
   // New Contact Us / Support form state
   const [viewMode, setViewMode] = useState('inbox'); // 'inbox' | 'new'
-  const [description, setDescription] = useState('');
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
-  const [linkedChoice, setLinkedChoice] = useState('');
+  const [draft, setDraft] = useState({ subject: '', message: '', description: '', linkType: '', linkId: '' });
   const [newImageFile, setNewImageFile] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // `error` holds only the form's own check; failed requests follow #243 round 2: a load
@@ -46,7 +46,7 @@ export function useCustomerSupport(customerUser, english) {
   const [replyError, setReplyError] = useState('');
   const [replyImageError, setReplyImageError] = useState('');
   const [success, setSuccess] = useState('');
-  const [fieldErrors, setFieldErrors] = useState({ subject: '', message: '', image: '' });
+  const [fieldErrors, setFieldErrors] = useState(NO_FIELD_ERRORS);
   const { showToast } = useToast();
 
   // Support inbox state
@@ -257,74 +257,71 @@ export function useCustomerSupport(customerUser, english) {
     }
   }, [loadConversations, loadThread]);
 
+  const updateDraft = useCallback((field, value) => {
+    setDraft((prev) => ({ ...prev, [field]: value, ...(field === 'linkType' ? { linkId: '' } : null) }));
+    if (field === 'subject' || field === 'message') {
+      setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: '' } : prev));
+    }
+  }, []);
+
+  const pickNewImage = useCallback((file) => {
+    const checked = checkImage(file, english);
+    setNewImageFile(checked.file);
+    setFieldErrors((prev) => ({ ...prev, image: checked.error }));
+  }, [english]);
+
   const handleSubmitNew = async (event) => {
     event?.preventDefault?.();
-    if (isSubmitting) return;
+    if (isSubmitting) return false;
     setError('');
     setSuccess('');
-
+    const subject = draft.subject.trim();
+    const message = draft.message.trim();
     const nextFieldErrors = {
-      subject: subject.trim() ? '' : (english ? 'This field is required.' : 'هذا الحقل مطلوب.'),
-      message: message.trim() ? '' : (english ? 'This field is required.' : 'هذا الحقل مطلوب.'),
+      subject: subject ? '' : t(CONTACT_COPY.required, english),
+      message: message ? '' : t(CONTACT_COPY.required, english),
       image: fieldErrors.image,
     };
     setFieldErrors(nextFieldErrors);
-
-    if (!subject.trim() || !message.trim()) {
-      event.currentTarget.elements.namedItem(!subject.trim() ? 'subject' : 'message')?.focus();
-      setError(english ? 'Please fill in the subject and message.' : 'يرجى تعبئة الموضوع والرسالة لإرسال طلب الدعم.');
-      return;
+    if (!subject || !message) {
+      setError(t(CONTACT_COPY.fillBoth, english));
+      return false;
     }
-    if (fieldErrors.image) {
-      event.currentTarget.querySelector('button[aria-describedby="contact-image-error"]')?.focus();
-      return;
-    }
-
-    let linkedType = null;
-    let linkedId = null;
-    if (linkedChoice) {
-      const [type, rawId] = linkedChoice.split(':');
-      if (type && rawId) {
-        linkedType = type;
-        linkedId = Number(rawId);
-      }
+    if (draft.linkType && !draft.linkId) {
+      setError(t(CONTACT_COPY.pickRecord, english));
+      return false;
     }
 
     setIsSubmitting(true);
     try {
       const data = await submitContactUsSupport({
-        subject,
-        message,
-        description,
-        linkedType,
-        linkedId,
+        subject: draft.subject,
+        message: draft.message,
+        description: draft.description,
+        linkedType: draft.linkType || null,
+        linkedId: draft.linkId ? Number(draft.linkId) : null,
         image: newImageFile,
       });
-
-      setSuccess(english
-        ? 'Your support conversation was created. You can follow replies here.'
-        : 'تم إرسال المراسلة وفتح محادثة الدعم بنجاح. يمكنك متابعة الردود هنا.');
-      setDescription('');
-      setSubject('');
-      setMessage('');
-      setLinkedChoice('');
+      setSuccess(t(CONTACT_COPY.sent, english));
+      setDraft({ subject: '', message: '', description: '', linkType: '', linkId: '' });
       setNewImageFile(null);
-      setFieldErrors({ subject: '', message: '', image: '' });
-
+      setFieldErrors(NO_FIELD_ERRORS);
       if (data.conversation) {
         setConversations((prev) => [data.conversation, ...prev.filter((c) => c.id !== data.conversation.id)]);
         setSelectedId(data.conversation.id);
         setViewMode('inbox');
       }
+      return true;
     } catch (err) {
       console.error('ContactPage.handleSubmitNew: submit failed', { status: err?.status });
-      const text = customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: english ? 'Failed to send your support request.' : 'فشل إرسال رسالتك. حاول مرة أخرى لاحقاً.' });
+      const text = customerErrorMessage(err, { lang: english ? 'en' : 'ar', fallback: t(CONTACT_COPY.sendFailed, english) });
       const field = refusedField(err, ['subject', 'message', 'image']);
       if (field) {
         setFieldErrors((prev) => ({ ...prev, [field]: text }));
       } else {
         showToast({ message: text, type: 'error', lang: english ? 'en' : 'ar', dismissLabel: english ? 'Close' : undefined });
       }
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -389,14 +386,9 @@ export function useCustomerSupport(customerUser, english) {
       setThreadError('');
     }
     setSuccess('');
+    setError('');
     setSelectedId(id);
     setViewMode(mode);
-  }
-
-  function pickNewImage(input) {
-    const { file, error } = checkImage(input, english);
-    setNewImageFile(file);
-    setFieldErrors((previous) => ({ ...previous, image: error }));
   }
 
   function pickReplyImage(input) {
@@ -413,11 +405,8 @@ export function useCustomerSupport(customerUser, english) {
     showList: () => selectConversation(null),
     openConversation: selectConversation,
     triggerAuthoritativeCatchUp, handleCustomerInboxUpdate, handleRealtimeSupportMessage,
-    form: {
-      subject, setSubject, description, setDescription, message, setMessage,
-      linkedChoice, setLinkedChoice, linkables, linkError, loadLinkables,
-      newImageFile, pickNewImage, fieldErrors, setFieldErrors, error, isSubmitting, handleSubmitNew,
-    },
+    draft, updateDraft, linkables, linkError, loadLinkables,
+    newImageFile, pickNewImage, fieldErrors, error, isSubmitting, handleSubmitNew,
     replyBody, setReplyBody: (body) => { setReplyBody(body); setReplyError(''); },
     replyImage, pickReplyImage, replyError, replyImageError, sendingReply, handleSendReply,
   };

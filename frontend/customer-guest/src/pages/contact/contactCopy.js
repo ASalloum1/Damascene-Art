@@ -47,12 +47,32 @@ export const CONTACT_COPY = {
   replyPlaceholder: { ar: 'اكتب ردّك إلى فريق الدعم', en: 'Write your reply to the Support Team' },
   replyLabel: { ar: 'ردّك', en: 'Your reply' },
   send: { ar: 'إرسال', en: 'Send' },
+  sending: { ar: 'جارٍ الإرسال', en: 'Sending' },
   enterHint: { ar: '\u2066Enter\u2069 للإرسال، و\u2066Shift+Enter\u2069 لسطر جديد', en: 'Enter to send, Shift+Enter for a new line' },
+  // New message
+  newTitle: { ar: 'رسالة جديدة إلى فريق الدعم', en: 'New message to the Support Team' },
+  topicLabel: { ar: 'عمّ تريد أن تسألنا؟', en: 'What is it about?' },
+  topicGeneral: { ar: 'استفسار أو شكوى عامة', en: 'General question or complaint' },
+  recordLabel: { ar: 'أيّ واحد؟', en: 'Which one?' },
+  recordPlaceholder: { ar: 'اختر من سجلّك', en: 'Choose from your records' },
+  subject: { ar: 'الموضوع', en: 'Subject' },
+  subjectPlaceholder: { ar: 'مثلاً: خدش على حافة الصندوق', en: 'For example: a scratch on the box edge' },
+  message: { ar: 'الرسالة', en: 'Message' },
+  messagePlaceholder: { ar: 'اكتب ما حدث وما تحتاجه منّا', en: 'Tell us what happened and what you need' },
+  details: { ar: 'وصف مختصر (اختياري)', en: 'Short description (optional)' },
+  photo: { ar: 'صورة (اختياري)', en: 'Photo (optional)' },
+  photoHint: { ar: 'JPG أو PNG أو WebP، حتى 5 ميغابايت', en: 'JPG, PNG or WebP, up to 5 MB' },
   addPhoto: { ar: 'إرفاق صورة', en: 'Attach a photo' },
   photoFile: { ar: 'ملف الصورة', en: 'Photo file' },
   removePhoto: { ar: 'إزالة الصورة', en: 'Remove the photo' },
   imageTooLarge: { ar: 'الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.', en: 'The photo is larger than 5 MB. Choose a smaller one.' },
   imageType: { ar: 'يُقبل JPG أو PNG أو WebP فقط.', en: 'Only JPG, PNG or WebP photos are accepted.' },
+  submit: { ar: 'إرسال الرسالة', en: 'Send message' },
+  required: { ar: 'هذا الحقل مطلوب.', en: 'This field is required.' },
+  fillBoth: { ar: 'اكتب الموضوع والرسالة لإرسالها.', en: 'Write a subject and a message to send it.' },
+  pickRecord: { ar: 'اختر السجل الذي تسأل عنه، أو غيّر النوع إلى استفسار عام.', en: 'Choose the record you are asking about, or switch to a general question.' },
+  sent: { ar: 'أُرسلت رسالتك وفُتحت محادثة مع فريق الدعم.', en: 'Your message was sent and a conversation with the Support Team is open.' },
+  sendFailed: { ar: 'تعذّر إرسال رسالتك. حاول مرة أخرى.', en: 'Your message was not sent. Try again.' },
   started: { ar: 'آخر نشاط', en: 'Last activity' },
   teamNote: {
     ar: 'يردّ عليك موظفو المتجر باسم «فريق الدعم».',
@@ -63,29 +83,32 @@ export const CONTACT_COPY = {
   connecting: { ar: 'جارٍ الاتصال', en: 'Connecting' },
 };
 
+// The record types a customer can link, in the order the picker shows them.
+export const RECORD_TYPES = [
+  { type: 'order', listKey: 'orders', label: { ar: 'طلب', en: 'An order' }, prefix: { ar: 'طلب', en: 'Order' } },
+  { type: 'return_request', listKey: 'return_requests', label: { ar: 'طلب إرجاع', en: 'A return' }, prefix: { ar: 'طلب إرجاع', en: 'Return' } },
+  { type: 'special_order', listKey: 'special_orders', label: { ar: 'طلب مخصص', en: 'A custom order' }, prefix: { ar: 'طلب مخصص', en: 'Custom order' } },
+];
+
+// Labels for a conversation's linked record; staff-linked kinds included.
+const LINKED_PREFIX = {
+  order: { ar: 'طلب', en: 'Order' },
+  return_request: { ar: 'طلب إرجاع', en: 'Return' },
+  special_order: { ar: 'طلب مخصص', en: 'Custom order' },
+  product_review: { ar: 'تقييمك للمنتج', en: 'Your review of' },
+};
+
 export const t = (entry, english) => (english ? entry.en : entry.ar);
 
-const LINKED_LABELS = {
-  order: ['طلب', 'Order'],
-  return_request: ['طلب إرجاع', 'Return'],
-  special_order: ['طلب مخصص', 'Custom order'],
-  product_review: ['تقييمك للمنتج', 'Your review of'],
-};
+/** Keeps a Latin reference such as "#12" whole inside Arabic text. */
+export const ltr = (value) => `\u2066${toLatinDigits(value)}\u2069`;
 
 export function linkedPrefix(record, english) {
   // A store rating has no reference the customer would recognise.
   if (record.type === 'store_rating') return english ? 'Your rating of our service' : 'تقييمك لخدمة المتجر';
-  // A custom order and a wholesale request share `special_order`; `order_type` tells them apart.
-  const labels = record.type === 'special_order' && record.order_type === 'wholesale'
-    ? ['طلب جملة', 'Wholesale request']
-    : LINKED_LABELS[record.type] ?? LINKED_LABELS.special_order;
-  return labels[english ? 1 : 0];
-}
-
-// The native select accepts plain text only. Its record codes always read LTR.
-export function linkedLabel(record, english) {
-  const label = record.type === 'return_request' && !english ? 'إرجاع' : linkedPrefix(record, english);
-  return `${label} \u2066${toLatinDigits(record.reference)}\u2069`;
+  if (record.type === 'special_order' && record.order_type === 'wholesale') return english ? 'Wholesale request' : 'طلب جملة';
+  const prefix = LINKED_PREFIX[record.type] ?? LINKED_PREFIX.special_order;
+  return t(prefix, english);
 }
 
 export const CONTACT_FACTS = [
@@ -99,4 +122,14 @@ export const CONTACT_FACTS = [
 export function previewText(conversation, english) {
   return conversation.last_message?.body
     || (conversation.last_message?.attachments?.length ? t(CONTACT_COPY.imageMessage, english) : '');
+}
+
+/** General first, then each record type the customer has at least one of. */
+export function availableTopics(linkables) {
+  return [
+    { type: '', label: CONTACT_COPY.topicGeneral, records: [] },
+    ...RECORD_TYPES
+      .map((entry) => ({ ...entry, records: linkables[entry.listKey] ?? [] }))
+      .filter((entry) => entry.records.length > 0),
+  ];
 }

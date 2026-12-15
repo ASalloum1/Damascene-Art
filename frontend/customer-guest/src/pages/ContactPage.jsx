@@ -1,5 +1,4 @@
-import { useEffect, useRef } from 'react';
-import { ArrowLeft, ArrowRight, Bot, ImagePlus, LogIn, MessageSquarePlus, Plus, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bot, ImagePlus, LogIn, MessageSquarePlus, Plus, UserPlus } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useApi } from '../context/apiContext.js';
 import { Button } from '../components/Button.jsx';
@@ -7,11 +6,12 @@ import { InputField } from '../components/InputField.jsx';
 import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { toLatinDigits } from '../utils/locale.js';
 import { formatNumber, formatShortStamp } from './contact/format.js';
-import { CONTACT_COPY, linkedLabel, t } from './contact/contactCopy.js';
+import { CONTACT_COPY, t } from './contact/contactCopy.js';
 import {
   ConnectionPill, ContactFacts, ConversationRow, LinkedTag, ListSkeleton, MessageList, StatusPill,
 } from './contact/SupportParts.jsx';
-import { ReplyComposer } from './contact/ReplyComposer.jsx';
+import { TopicPicker } from './contact/TopicPicker.jsx';
+import { PhotoChip, PhotoInput, ReplyComposer } from './contact/ReplyComposer.jsx';
 import { SupportRealtime } from './contact/SupportRealtime.jsx';
 import { useCustomerSupport } from './contact/useCustomerSupport.js';
 import './contact/surface.css';
@@ -44,154 +44,59 @@ function VisitorB({ english, onNavigate, onOpenChatbot }) {
   );
 }
 
-function NewMessageA({ form, english, onBack }) {
-  const {
-    subject, setSubject, description, setDescription, message, setMessage,
-    linkedChoice, setLinkedChoice, linkables, linkError, loadLinkables,
-    newImageFile, pickNewImage, fieldErrors, setFieldErrors, error, isSubmitting, handleSubmitNew,
-  } = form;
-  const newFileRef = useRef(null);
-  const previewRef = useRef(null);
-  useEffect(() => {
-    if (!newImageFile) return undefined;
-    const url = URL.createObjectURL(newImageFile);
-    previewRef.current.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [newImageFile]);
-
+function NewMessageB({ support, english, onBack }) {
+  const { draft, updateDraft, fieldErrors, newImageFile, pickNewImage, isSubmitting, handleSubmitNew, error } = support;
   return (
-    <form className={styles.formCard} onSubmit={handleSubmitNew} noValidate>
-      {onBack}
-      {error ? <p className={styles.formError} role="alert">{error}</p> : null}
-      <InputField
-        label={english ? 'Subject' : 'الموضوع'}
-        placeholder={english ? 'Message subject' : 'موضوع الرسالة'}
-        name="subject"
-        value={subject}
-        onChange={(e) => {
-          setSubject(e.target.value);
-          if (fieldErrors.subject) setFieldErrors((prev) => ({ ...prev, subject: '' }));
-        }}
-        required
-        error={fieldErrors.subject}
-      />
-
-      <label className={styles.fieldLabel}>
-        <span>{english ? 'Link to one of your records (optional)' : 'ربط بسجل يعود لك (اختياري)'}</span>
-        <select
-          className={styles.selectField}
-          value={linkedChoice}
-          onChange={(e) => setLinkedChoice(e.target.value)}
-        >
-          <option value="">{english ? 'General inquiry or complaint' : 'استفسار أو شكوى عامة'}</option>
-          {linkables.orders.length > 0 ? (
-            <optgroup label={english ? 'My Orders' : 'طلباتي'}>
-              {linkables.orders.map((o) => (
-                <option key={`order:${o.id}`} value={`order:${o.id}`}>
-                  {linkedLabel(o, english)}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-          {linkables.return_requests.length > 0 ? (
-            <optgroup label={english ? 'My Return Requests' : 'طلبات الإرجاع'}>
-              {linkables.return_requests.map((r) => (
-                <option key={`return_request:${r.id}`} value={`return_request:${r.id}`}>
-                  {linkedLabel(r, english)}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-          {linkables.special_orders.length > 0 ? (
-            <optgroup label={english ? 'My Custom and Wholesale Orders' : 'الطلبات المخصصة وطلبات الجملة'}>
-              {linkables.special_orders.map((s) => (
-                <option key={`special_order:${s.id}`} value={`special_order:${s.id}`}>
-                  {linkedLabel(s, english)}
-                </option>
-              ))}
-            </optgroup>
-          ) : null}
-        </select>
-      </label>
-      {linkError ? (
-        <LoadErrorCard compact title={linkError} retryLabel={t(CONTACT_COPY.retry, english)} onRetry={() => void loadLinkables()} />
-      ) : null}
-
-      <InputField
-        label={english ? 'Short description (optional)' : 'وصف مختصر (اختياري)'}
-        placeholder={english ? 'Brief summary of your request' : 'وصف موجز لطلبك أو استفسارك'}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-
-      <InputField
-        label={english ? 'Message' : 'الرسالة'}
-        textarea
-        placeholder={english ? 'Write your message here...' : 'اكتب رسالتك هنا...'}
-        rows={5}
-        name="message"
-        value={message}
-        onChange={(e) => {
-          setMessage(e.target.value);
-          if (fieldErrors.message) setFieldErrors((prev) => ({ ...prev, message: '' }));
-        }}
-        required
-        error={fieldErrors.message}
-      />
-
-      <div className={styles.attachRow}>
-        <input
-          ref={newFileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className={styles.hiddenFile}
-          aria-label={english ? 'Attach image to support request' : 'إرفاق صورة مع طلب الدعم'}
-          onChange={(e) => pickNewImage(e.target.files?.[0] ?? null)}
-        />
-        <button
-          type="button"
-          className={styles.secondaryBtn}
-          aria-describedby={fieldErrors.image ? 'contact-image-error' : undefined}
-          onClick={() => newFileRef.current?.click()}
-        >
-          <ImagePlus size={16} />
-          <span>{english ? 'Attach image (optional)' : 'إرفاق صورة (اختياري)'}</span>
-        </button>
-        {newImageFile ? (
-          <div className={styles.previewChip}>
-            <img ref={previewRef} alt={newImageFile?.name || 'Preview'} className={styles.previewThumb} />
-            <span><bdi>{toLatinDigits(newImageFile.name)}</bdi></span>
-            <button
-              type="button"
-              className={styles.iconBtn}
-              aria-label={english ? 'Remove image' : 'إزالة الصورة'}
-              onClick={() => {
-                pickNewImage(null);
-                if (newFileRef.current) newFileRef.current.value = '';
-              }}
-            >
-              <X size={14} />
-            </button>
-          </div>
-        ) : null}
+    <form className={styles.form} onSubmit={handleSubmitNew} noValidate aria-labelledby="contact-new-title">
+      <div className={styles.mainHead}>
+        {onBack}
+        <h2 id="contact-new-title" className={styles.mainTitle}>{t(CONTACT_COPY.newTitle, english)}</h2>
       </div>
-
-      {fieldErrors.image ? (
-        <p id="contact-image-error" className={styles.fieldError} role="alert">
-          {fieldErrors.image}
-          <button type="button" className={styles.iconBtn} aria-label={t(CONTACT_COPY.removePhoto, english)} onClick={() => {
-            pickNewImage(null);
-            newFileRef.current.value = '';
-          }}>
-            <X size={14} />
-          </button>
-        </p>
-      ) : null}
-      <Button variant="primary" full type="submit" disabled={isSubmitting}>
-        {isSubmitting
-          ? (english ? 'Sending...' : 'جاري الإرسال...')
-          : (english ? 'Send support message' : 'إرسال المراسلة')}
-      </Button>
+      <TopicPicker support={support} english={english} idPrefix="contact-b" />
+      <InputField
+        label={t(CONTACT_COPY.subject, english)}
+        placeholder={t(CONTACT_COPY.subjectPlaceholder, english)}
+        value={draft.subject}
+        onChange={(event) => updateDraft('subject', event.target.value)}
+        error={fieldErrors.subject}
+        required
+      />
+      <InputField
+        label={t(CONTACT_COPY.message, english)}
+        placeholder={t(CONTACT_COPY.messagePlaceholder, english)}
+        textarea
+        rows={6}
+        value={draft.message}
+        onChange={(event) => updateDraft('message', event.target.value)}
+        error={fieldErrors.message}
+        required
+      />
+      <InputField
+        label={t(CONTACT_COPY.details, english)}
+        value={draft.description}
+        onChange={(event) => updateDraft('description', event.target.value)}
+      />
+      <div className={styles.photoField}>
+        <span className={styles.fieldLabel}>{t(CONTACT_COPY.photo, english)}</span>
+        {newImageFile ? (
+          <PhotoChip file={newImageFile} english={english} onRemove={() => pickNewImage(null)} />
+        ) : (
+          <PhotoInput onPick={pickNewImage} fileLabel={t(CONTACT_COPY.photoFile, english)} label={t(CONTACT_COPY.addPhoto, english)} className={styles.photoDrop}>
+            <ImagePlus size={20} aria-hidden="true" />
+            <span>
+              <strong>{t(CONTACT_COPY.addPhoto, english)}</strong>
+              <small>{t(CONTACT_COPY.photoHint, english)}</small>
+            </span>
+          </PhotoInput>
+        )}
+        {fieldErrors.image ? <p className={styles.fieldError} role="alert">{fieldErrors.image}</p> : null}
+      </div>
+      {error ? <p className={styles.formError} role="alert">{error}</p> : null}
+      <div className={styles.formFooter}>
+        <Button variant="primary" type="submit" loading={isSubmitting}>
+          {t(isSubmitting ? CONTACT_COPY.sending : CONTACT_COPY.submit, english)}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -322,13 +227,11 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot }) {
               </section>
             </aside>
 
-            {threadOpen ? (
-              <div className={styles.main}>
-                <ThreadB key={selectedId} support={support} english={english} onBack={back} />
-              </div>
-            ) : (
-              <NewMessageA form={support.form} english={english} onBack={back} />
-            )}
+            <div className={styles.main}>
+              {threadOpen
+                ? <ThreadB key={selectedId} support={support} english={english} onBack={back} />
+                : <NewMessageB support={support} english={english} onBack={back} />}
+            </div>
           </div>
         )}
       </div>

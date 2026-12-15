@@ -190,104 +190,58 @@
 }
 
 /* ── New message form ──────────────────────────────── */
-.formCard {
-  --cs-surface: var(--color-white);
-  --cs-surface-2: var(--color-cream-mid);
-  --cs-border: var(--color-cream-deep);
-  --cs-text: var(--color-navy);
-  --cs-text-muted: var(--color-stone-mid);
-  background: var(--cs-surface);
-  border-radius: var(--radius-lg);
-  padding: var(--space-8);
-  box-shadow: var(--shadow-xs);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.page[data-auth-theme='dark'] .formCard {
-  --cs-surface-2: var(--color-ink);
-  --cs-text-muted: var(--color-ivory-deep);
-  border: 1px solid var(--cs-border);
-}
-
-@media (prefers-color-scheme: dark) {
-  .page[data-auth-theme='system'] .formCard {
-    --cs-surface-2: var(--color-ink);
-    --cs-text-muted: var(--color-ivory-deep);
-    border: 1px solid var(--cs-border);
-  }
+.form {
+  display: grid;
+  gap: var(--space-5);
+  max-inline-size: 44rem;
 }
 
 .fieldLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.photoField {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.photoDrop {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--cs-text);
-}
-
-.selectField {
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--cs-border);
-  background: var(--cs-surface);
-  color: var(--cs-text);
-  font-size: 14px;
-}
-
-.attachRow {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-}
-
-.hiddenFile {
-  display: none;
-}
-
-.secondaryBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--cs-border);
-  background: var(--cs-surface);
-  color: var(--cs-text);
-  font-size: 13px;
-  font-weight: 600;
+  gap: var(--space-3);
+  inline-size: 100%;
+  padding: var(--space-4);
+  border: 1px dashed var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  color: var(--color-gold-dark);
+  font: inherit;
+  text-align: start;
   cursor: pointer;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
 }
 
-.iconBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  color: var(--cs-text-muted);
-  cursor: pointer;
+.photoDrop span {
+  display: grid;
+  gap: 2px;
+  color: var(--color-navy);
 }
 
-.previewChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--cs-border);
-  background: var(--cs-surface-2);
-  font-size: 12px;
+.photoDrop small {
+  color: var(--color-stone-dark);
+  font-size: var(--font-size-xs);
 }
 
-.previewThumb {
-  inline-size: 28px;
-  block-size: 28px;
-  object-fit: cover;
-  border-radius: 6px;
+.photoDrop:hover {
+  border-color: var(--color-gold);
+  background: var(--color-gold-alpha-08, var(--color-cream-dark));
+}
+
+.photoDrop:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
 .fieldError,
@@ -301,6 +255,11 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-error), transparent 90%);
+}
+
+.formFooter {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* ── Thread ────────────────────────────────────────── */
@@ -443,8 +402,7 @@
   }
 
   .desk[data-mobile-view='main'] .side,
-  .desk[data-mobile-view='list'] .main,
-  .desk[data-mobile-view='list'] .formCard {
+  .desk[data-mobile-view='list'] .main {
     display: none;
   }
 
@@ -463,5 +421,9 @@
 
   .threadBody {
     max-block-size: none;
+  }
+
+  .formFooter > * {
+    inline-size: 100%;
   }
 }
