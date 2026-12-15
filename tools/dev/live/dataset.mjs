@@ -136,7 +136,8 @@ export function syncVisualSearch(layout, env, { out }) {
   throw new Error('syncVisualSearch: gallery changes are still pending after 5 runs of product-images:sync-visual-search');
 }
 
-function gitCommit(root) {
+// The checkout's commit, for the dataset's manifest and the round report.
+export function gitCommit(root) {
   const result = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
   return result.status === 0 ? result.stdout.trim() : 'unknown';
 }

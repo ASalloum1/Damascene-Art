@@ -10,6 +10,7 @@ import { codeDefaults } from '../checks/python.mjs';
 import { readEnvFile } from '../env-file.mjs';
 import { buildParts } from '../parts.mjs';
 import { SETTING_NAMES, renderReport, roundRun } from './report.mjs';
+import { gitCommit } from './dataset.mjs';
 import { AI_PARTS } from './services.mjs';
 
 function readJson(file) {
@@ -33,8 +34,8 @@ function testSources(testsDir) {
     .map((file) => ({ file: `tests-live/${file}`, text: readFileSync(path.join(testsDir, file), 'utf8') }));
 }
 
-function git(layout, args) {
-  return execFileSync('git', args, { cwd: layout.root, encoding: 'utf8' }).trim();
+function hasUncommittedChanges(root) {
+  return execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim() !== '';
 }
 
 // The defaults config/services.php gives its env() settings.
@@ -107,7 +108,7 @@ export async function collectRound({ layout, live, round, env, inputs, notRun, r
   const facts = {
     round: round.stamp,
     startedAt: round.startedAt,
-    commit: { sha: git(layout, ['rev-parse', 'HEAD']), dirty: git(layout, ['status', '--porcelain']) !== '' },
+    commit: { sha: gitCommit(layout.root), dirty: hasUncommittedChanges(layout.root) },
     settings: partSettings(layout, env),
     services: await serviceHealth(layout),
     base: readJson(live.base.manifest),
