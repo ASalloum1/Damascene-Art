@@ -1,5 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { createStaffJar } from './support/staff-jar.mjs';
 
 test('staff login has its own panel and both public exits', async ({ app, browser, screen }) => {
   await app.open('/staff/login');
@@ -57,6 +58,52 @@ test('staff login reports invalid credentials without starting a session', async
   await main.getByLabel('كلمة المرور').fill('incorrect-password');
   await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(main.getByRole('alert')).toContainText('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+});
+
+test('staff login directs a customer to customer sign-in from the alert', async ({ app, browser, screen }) => {
+  const customer = credentials.user('customer');
+  await app.open('/staff/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await screen.getByLabel('كلمة المرور').fill(customer.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  const alert = screen.getByRole('alert');
+  await expect(alert).toContainText('هذا الحساب مخصّص للزبائن.');
+  await alert.getByRole('link', 'دخول الزبائن').tap();
+  await expect(browser).toHaveURL('/login');
+  await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
+});
+
+test('staff login explains how a disabled staff member can get help', async ({ app, screen }) => {
+  const staff = createStaffJar(app.baseUrl);
+  await staff.login(credentials.user('admin').username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
+  const email = 'disabled-manager@example.com';
+  const password = crypto.randomUUID();
+  const created = await staff.request('/api/admin/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      first_name: 'Disabled', last_name: 'Manager', role: 'store-manager', status: 'disabled',
+      email, password, password_confirmation: password,
+    }),
+  });
+  expect(created.status).toBe(201);
+  await app.open('/staff/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(email);
+  await screen.getByLabel('كلمة المرور').fill(password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('alert')).toHaveText('هذا الحساب معطّل. تواصل مع مدير المتاجر.');
+});
+
+test('staff login reports a network failure on submit and allows another attempt', async ({ app, browser, screen }) => {
+  const admin = credentials.user('admin');
+  await browser.route('**/api/staff/login', (route) => route.abort());
+  await app.open('/staff/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
+  await screen.getByLabel('كلمة المرور').fill(admin.password);
+  const submit = screen.getByRole('button', 'تسجيل الدخول');
+  await submit.tap();
+  await expect(screen.getByRole('alert')).toHaveText('تعذّر الاتصال بالخادم، تحقّق من الاتصال وحاول مرة أخرى.');
+  await expect(submit).toBeEnabled();
 });
 
 test('staff login supports English and digits on a narrow dark screen', async ({ app, browser, screen }) => {
