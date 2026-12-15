@@ -158,5 +158,5 @@ test('«تواصل معنا» under a closed request opens the messages', async 
   await expect(closed.getByText('مغلق', { exact: true })).toBeVisible({ timeout: 10_000 });
   await closed.getByRole('link', 'تواصل معنا').tap();
   await expect(browser).toHaveURL('/contact');
-  await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('main').getByRole('complementary', /^محادثاتك/)).toBeVisible({ timeout: 15_000 });
 });

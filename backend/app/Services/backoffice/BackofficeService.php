@@ -23,10 +23,12 @@ use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
+use App\Services\messaging\SupportConversationService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\ReviewVisibility;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -1604,26 +1606,28 @@ class BackofficeService
         ];
     }
 
-    /**
-     * «تواصل معنا» messages only: custom orders and wholesale requests live on the
-     * admin's board (#258, routes/Admin.php `special-requests`), not in any `messages` route.
-     */
+    /** A contact's optional store address cannot override its conversation's audience. */
+    private function visibleContacts(?Store $store): Builder
+    {
+        $contacts = ContactUs::query()->with(['customer.user', 'store']);
+        if (! $store) {
+            return $contacts;
+        }
+
+        return $contacts->where('store_id', $store->id)
+            ->whereNotIn('id', Conversation::query()
+                ->select('contact_us_id')
+                ->whereNotNull('contact_us_id')
+                ->whereIn('linked_type', SupportConversationService::ADMIN_ONLY_LINKED_TYPES));
+    }
+
     private function messageItems(?Store $store = null): Collection
     {
-        $messages = ContactUs::query()
-            ->with(['customer.user', 'store'])
+        return $this->visibleContacts($store)
             ->latest('id')
             ->get()
             ->map(fn (ContactUs $contactUs): array => $this->mapMessage($contactUs))
             ->sortByDesc('date')
-            ->values();
-
-        if (! $store) {
-            return $messages;
-        }
-
-        return $messages
-            ->filter(fn (array $message) => (int) ($message['store_id'] ?? 0) === $store->id)
             ->values();
     }
 
@@ -1658,10 +1662,10 @@ class BackofficeService
     private function resolveMessageModel(string $kind, int $messageId, ?Store $store = null): ContactUs
     {
         $message = $kind === 'contact'
-            ? ContactUs::query()->with(['customer.user', 'store'])->find($messageId)
+            ? $this->visibleContacts($store)->find($messageId)
             : null;
 
-        if (! $message || ($store && (int) $message->store_id !== $store->id)) {
+        if (! $message) {
             throw new HttpException(404, 'Message not found.');
         }
 

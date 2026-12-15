@@ -10,6 +10,30 @@ import { toast } from './support/toast.ts';
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
 
+// The contact page has no language or appearance controls: the store header owns them (#251,
+// 15 Dec 2026). Until it has them, the page follows the saved preference, read on load.
+async function usePreferences(browser, preferences: { language?: 'ar' | 'en'; theme?: 'system' | 'light' | 'dark' }) {
+  await browser.evaluate((saved) => {
+    for (const [name, value] of Object.entries(saved)) localStorage.setItem(`damascene.auth.customer.${name}.v1`, value as string);
+  }, preferences);
+  await browser.reload();
+}
+
+async function expectNoPreferenceControls(screen) {
+  const main = screen.getByRole('main');
+  for (const name of ['اللغة', 'المظهر', 'Language', 'Appearance']) await expect(main.getByLabel(name, { exact: true })).toHaveCount(0);
+}
+
+/** Resolves once the page has subscribed to a private channel that starts with `prefix`. */
+async function expectSubscribed(browser, prefix: string) {
+  await expect.poll(() => browser.evaluate((wanted: string) => {
+    type PusherChannel = { name: string; subscribed: boolean };
+    const pusher = (window as unknown as { Pusher?: { instances?: Array<{ allChannels(): PusherChannel[] }> } }).Pusher;
+    return (pusher?.instances ?? []).some((client) => client.allChannels()
+      .some((channel) => channel.name.startsWith(wanted) && channel.subscribed));
+  }, prefix), { timeout: 10_000, message: `never subscribed to ${prefix}` }).toBe(true);
+}
+
 test('registered customer submits Contact Us with private image, receives live Support Team reply, auto-reopens closed thread, and passes AR/EN dark 390x844 checks', async ({ app, browser, screen }) => {
   const customer = credentials.user('customer');
   const admin = credentials.user('admin');
@@ -19,8 +43,9 @@ test('registered customer submits Contact Us with private image, receives live S
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
   await expect(screen.getByRole('button', /تسجيل الدخول/)).toBeVisible({ timeout: 15_000 });
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await expect(screen.getByRole('button', 'Sign in')).toBeVisible({ timeout: 5_000 });
+  await expectNoPreferenceControls(screen);
+  await usePreferences(browser, { language: 'en' });
+  await expect(screen.getByRole('button', 'Sign in')).toBeVisible({ timeout: 15_000 });
 
   const measurePrimaryBtnContrast = async (btnLabel: string) => {
     const btn = screen.getByRole('button', btnLabel);
@@ -42,7 +67,7 @@ test('registered customer submits Contact Us with private image, receives live S
         const l2 = lum(parseRgb(bg));
         return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
       };
-      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-support-theme] button')).find(
+      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('.support-surface button')).find(
         (b) => b.textContent?.trim() === label,
       );
       if (!el) return { found: false, ratio: 0, fg: '', bg: '' };
@@ -71,7 +96,7 @@ test('registered customer submits Contact Us with private image, receives live S
         const l2 = lum(parseRgb(bg));
         return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
       };
-      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-support-theme] button')).find(
+      const el = Array.from(document.querySelectorAll<HTMLButtonElement>('.support-surface button')).find(
         (b) => b.textContent?.trim() === label,
       );
       if (!el) return { found: false, ratio: 0, fg: '', bg: '' };
@@ -82,7 +107,7 @@ test('registered customer submits Contact Us with private image, receives live S
   };
 
   // Explicit dark on guest Sign in button + verify closed mobile drawer is hidden in EN desktop.
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await usePreferences(browser, { theme: 'dark' });
   const guestDark = await measurePrimaryBtnContrast('Sign in');
   expect(guestDark.rest.found).toBe(true);
   expect(guestDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
@@ -96,19 +121,19 @@ test('registered customer submits Contact Us with private image, receives live S
 
   // System dark & explicit light under dark OS media emulation on guest Sign in button.
   await browser.emulateMedia({ colorScheme: 'dark' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'system' });
+  await usePreferences(browser, { theme: 'system' });
   const guestSystemDark = await measurePrimaryBtnContrast('Sign in');
   expect(guestSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
   expect(guestSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
 
-  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  await usePreferences(browser, { theme: 'light' });
   const guestLightUnderDarkOs = await measurePrimaryBtnContrast('Sign in');
   expect(guestLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
   expect(guestLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
 
   // Restore AR + light + light OS before proceeding with customer sign-in flow.
   await browser.emulateMedia({ colorScheme: 'light' });
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await usePreferences(browser, { language: 'ar' });
 
   // 1. Sign in as registered customer.
   await app.open('/login');
@@ -119,33 +144,36 @@ test('registered customer submits Contact Us with private image, receives live S
 
   const baseOrigin = await browser.evaluate(() => window.location.origin);
 
-  // 2. Navigate to Contact Us page (with NO conversation selected yet -> empty inbox primary button check).
+  // 2. Navigate to Contact Us page (no conversation yet: empty list beside the new-message form).
   await screen.getByRole('button', /تواصل معنا/).first().tap();
-  await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 15_000 });
+  const main = screen.getByRole('main');
+  await expect(main.getByText('لا محادثات بعد', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'رسالة جديدة إلى فريق الدعم')).toBeVisible();
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  await expectNoPreferenceControls(screen);
 
-  // Check empty-inbox primary button ("Start a support conversation") across explicit dark, system dark, explicit light under dark OS.
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
-  const emptyInboxDark = await measurePrimaryBtnContrast('Start a support conversation');
+  // Check the list's primary button («New message») across explicit dark, system dark, explicit light under dark OS.
+  await usePreferences(browser, { language: 'en', theme: 'dark' });
+  const emptyInboxDark = await measurePrimaryBtnContrast('New message');
   expect(emptyInboxDark.rest.found).toBe(true);
   expect(emptyInboxDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
   expect(emptyInboxDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
 
   await browser.emulateMedia({ colorScheme: 'dark' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'system' });
-  const emptyInboxSystemDark = await measurePrimaryBtnContrast('Start a support conversation');
+  await usePreferences(browser, { theme: 'system' });
+  const emptyInboxSystemDark = await measurePrimaryBtnContrast('New message');
   expect(emptyInboxSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
   expect(emptyInboxSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
 
-  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
-  const emptyInboxLightUnderDarkOs = await measurePrimaryBtnContrast('Start a support conversation');
+  await usePreferences(browser, { theme: 'light' });
+  const emptyInboxLightUnderDarkOs = await measurePrimaryBtnContrast('New message');
   expect(emptyInboxLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
   expect(emptyInboxLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
 
   await browser.emulateMedia({ colorScheme: 'light' });
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
-  await expect(screen.getByRole('tab', /محادثات الدعم/)).toBeVisible({ timeout: 5_000 });
+  await usePreferences(browser, { language: 'ar' });
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  await expectSubscribed(browser, 'private-customer-support-inbox.');
 
   // 2b. Verify live proactive thread delivery when customer has NO conversation selected.
   const proactiveBrowser = await chromium.launch({ headless: true });
@@ -191,26 +219,64 @@ test('registered customer submits Contact Us with private image, receives live S
 
     // Proactive conversation and unread badge appear LIVE in the customer inbox without reloading.
     await expect(screen.getByRole('button', new RegExp(proactiveSubject))).toBeVisible({ timeout: 15_000 });
-    await expect(screen.getByRole('tab', /محادثات الدعم/).getByText('1')).toBeVisible({ timeout: 10_000 });
+    await expect(screen.getByRole('heading', /^محادثاتك/)).toContainText('1', { timeout: 10_000 });
   } finally {
     await proactiveBrowser.close();
   }
 
-  // 3. Submit a new Contact Us support request with a private image.
-  await screen.getByRole('tab', /مراسلة دعم جديدة/).tap();
+  // 3. The approved B «رسالة جديدة» form: topic chips over the customer's own records, then the fields.
+  await screen.getByRole('button', 'رسالة جديدة', { exact: true }).tap();
+  const form = main.getByRole('form', 'رسالة جديدة إلى فريق الدعم');
+  const topics = form.getByRole('radiogroup', 'عمّ تريد أن تسألنا؟');
+  const recordSelect = form.getByLabel('أيّ واحد؟');
+  await expect(topics.getByRole('radio', 'استفسار أو شكوى عامة')).toBeChecked();
+  await expect(recordSelect).toHaveCount(0);
+
+  // An empty send names both required fields and asks the server for nothing.
+  let contactPosts = 0;
+  await browser.route(/\/api\/customers\/contact-us$/, async (route) => {
+    contactPosts += 1;
+    await route.fallback();
+  });
+  const send = form.getByRole('button', 'إرسال الرسالة');
+  await send.tap();
+  await expect(form.getByText('هذا الحقل مطلوب.')).toHaveCount(2);
+  await expect(form.getByText('اكتب الموضوع والرسالة لإرسالها.')).toBeVisible();
+
+  // Choosing «طلب» asks which one, and switching the topic clears the choice.
+  const orderTopic = topics.getByText('طلب', { exact: true });
+  const firstRecord = () => browser.evaluate(() => document.querySelector<HTMLSelectElement>('form select')?.options[1]?.value ?? '');
+  await orderTopic.tap();
+  await expect(recordSelect).toBeVisible({ timeout: 10_000 });
+  await recordSelect.selectOption({ value: await firstRecord() });
+  await topics.getByText('استفسار أو شكوى عامة', { exact: true }).tap();
+  await expect(recordSelect).toHaveCount(0);
+  await orderTopic.tap();
+  await expect(recordSelect).toHaveValue('');
+
   const subjectText = 'Damaged walnut box 2026';
   const initialBody = 'Please inspect the inlaid lid photo attached.';
+  await form.getByLabel('الموضوع').fill(subjectText);
+  await form.getByLabel('الرسالة').fill(initialBody);
+  await send.tap();
+  await expect(form.getByText('اختر السجل الذي تسأل عنه، أو غيّر النوع إلى استفسار عام.')).toBeVisible();
+  expect(contactPosts).toBe(0);
 
+  const orderId = await firstRecord();
+  await recordSelect.selectOption({ value: orderId });
+  await form.getByLabel('ملف الصورة').setInputFiles(fixtureImagePath);
+  await expect(form.getByRole('button', 'إزالة الصورة')).toBeVisible();
   const submitPromise = browser.waitForResponse(/\/api\/customers\/contact-us$/);
-  await screen.getByLabel('الموضوع').fill(subjectText);
-  await screen.getByLabel('الرسالة').fill(initialBody);
-  await screen.getByLabel('إرفاق صورة مع طلب الدعم').setInputFiles(fixtureImagePath);
-  await screen.getByRole('button', 'إرسال المراسلة').tap();
+  await send.tap();
   const submitRes = await submitPromise;
   expect(submitRes.status).toBe(201);
   const submitJson = await submitRes.json();
   const conversationId = Number(submitJson.data.conversation.id);
   expect(conversationId).toBeGreaterThan(0);
+  expect(submitJson.data.conversation.linked_record).toMatchObject({ type: 'order', id: Number(orderId) });
+  await expect(main.getByText('أُرسلت رسالتك وفُتحت محادثة مع فريق الدعم.')).toBeVisible({ timeout: 10_000 });
+  const thread = main.getByRole('region', new RegExp(subjectText));
+  await expect(thread).toContainText('طلب ');
 
   // 4. Verify thread opens with decoded private attachment (no public /storage/ URL).
   await expect(screen.getByText(initialBody).first()).toBeVisible({ timeout: 10_000 });
@@ -271,7 +337,10 @@ test('registered customer submits Contact Us with private image, receives live S
 
     // 6. Customer receives Support Team reply LIVE without reloading, under unified Support Team identity!
     await expect(screen.getByText(staffReplyText).first()).toBeVisible({ timeout: 15_000 });
-    await expect(screen.getByText(/فريق الدعم/).first()).toBeVisible();
+    expect(await browser.evaluate((text) => {
+      const body = [...document.querySelectorAll('main p')].find((node) => node.textContent === text);
+      return body?.parentElement?.previousElementSibling?.textContent ?? '';
+    }, staffReplyText)).toContain('فريق الدعم');
 
     // Close the conversation as Admin.
     const closeStatus = await staffPage.evaluate(async (convId) => {
@@ -297,26 +366,25 @@ test('registered customer submits Contact Us with private image, receives live S
   await expect(screen.getByRole('button', /تواصل معنا/).first()).toBeVisible({ timeout: 15_000 });
   await screen.getByRole('button', /تواصل معنا/).first().tap();
   await screen.getByRole('button', new RegExp(subjectText)).tap();
-  await expect(screen.getByText('مغلقة').first()).toBeVisible({ timeout: 10_000 });
+  await expect(thread.getByText('مغلقة', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(thread.getByText('هذه المحادثة مغلقة. يعيد ردّك فتحها، أو ابدأ رسالة جديدة.')).toBeVisible();
 
   const reopenText = 'Thanks, please also include gift wrapping.';
   const reopenPromise = browser.waitForResponse(new RegExp(`/api/customers/support-conversations/${conversationId}/messages$`));
-  await screen.getByLabel('نص الرد على الدعم').fill(reopenText);
-  await screen.getByRole('button', 'إرسال').tap();
+  await thread.getByLabel('ردّك', { exact: true }).fill(reopenText);
+  await thread.getByRole('button', 'إرسال', { exact: true }).tap();
   const reopenRes = await reopenPromise;
   expect(reopenRes.status).toBe(201);
   const reopenJson = await reopenRes.json();
   expect(reopenJson.data.reopened).toBe(true);
-  await expect(screen.getByText('مفتوحة').first()).toBeVisible({ timeout: 10_000 });
+  await expect(thread.getByText('مفتوحة', { exact: true })).toBeVisible({ timeout: 10_000 });
 
   // 8. Verify EN + Dark mode + 390x844 mobile viewport + Western digits + dark-mode label contrast (B1) + baseline proportions (A2).
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
-  await expect(screen.getByRole('tab', /My support conversations/)).toBeVisible({ timeout: 5_000 });
-  await expect(screen.getByText(/Support Team/).first()).toBeVisible();
+  await usePreferences(browser, { language: 'en', theme: 'dark' });
+  await expect(screen.getByRole('heading', 'New message to the Support Team')).toBeVisible({ timeout: 15_000 });
+  await expectNoPreferenceControls(screen);
 
-  // Check New Support Message form dark-mode contrast for InputField and AuthPreferenceControls labels.
-  await screen.getByRole('tab', /New support message/).tap();
+  // Check New message form dark-mode label contrast and the desk's width.
   const darkFormMetrics = await browser.evaluate(() => {
     const parseRgb = (s: string) => {
       const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
@@ -334,50 +402,47 @@ test('registered customer submits Contact Us with private image, receives live S
       const l2 = lum(parseRgb(bg));
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     };
-    const container = document.querySelector<HTMLElement>('[data-support-theme="dark"]');
+    const container = document.querySelector<HTMLElement>('.support-surface[data-auth-theme="dark"]');
     const form = container?.querySelector('form');
     const subjectLabel = Array.from(form?.querySelectorAll('label') ?? []).find((l) => l.textContent?.includes('Subject'));
-    const prefLabel = container?.querySelector<HTMLElement>('.auth-preferences__field');
-    const prefSelect = container?.querySelector<HTMLSelectElement>('.auth-preferences__field select');
-    const containerBg = container ? getComputedStyle(container).backgroundColor : '';
-    const formBg = form ? getComputedStyle(form).backgroundColor : '';
+    // The first painted background behind the label.
+    let behind: HTMLElement | null = subjectLabel ?? null;
+    while (behind && getComputedStyle(behind).backgroundColor === 'rgba(0, 0, 0, 0)') behind = behind.parentElement;
+    const inner = container?.querySelector('h1')?.closest('header')?.parentElement;
     return {
-      containerMaxWidth: container ? getComputedStyle(container).maxWidth : '',
-      prefContrast: prefLabel && container ? contrast(getComputedStyle(prefLabel).color, containerBg) : 0,
-      prefSelectContrast: prefSelect ? contrast(getComputedStyle(prefSelect).color, getComputedStyle(prefSelect).backgroundColor) : 0,
-      subjectLabelContrast: subjectLabel && form ? contrast(getComputedStyle(subjectLabel).color, formBg) : 0,
+      deskMaxWidth: inner ? getComputedStyle(inner).maxWidth : '',
+      subjectLabelContrast: subjectLabel && behind ? contrast(getComputedStyle(subjectLabel).color, getComputedStyle(behind).backgroundColor) : 0,
     };
   });
-  expect(darkFormMetrics.containerMaxWidth).toBe('900px');
-  expect(darkFormMetrics.prefContrast).toBeGreaterThanOrEqual(4.5);
-  expect(darkFormMetrics.prefSelectContrast).toBeGreaterThanOrEqual(4.5);
+  expect(darkFormMetrics.deskMaxWidth).toBe('1200px');
   expect(darkFormMetrics.subjectLabelContrast).toBeGreaterThanOrEqual(4.5);
 
-  // Check enabled Send support message primary button (normal + hover) in explicit dark, system dark, and explicit light under dark OS.
-  const sendDark = await measurePrimaryBtnContrast('Send support message');
+  // Check the Send message primary button (normal + hover) in explicit dark, system dark, and explicit light under dark OS.
+  const sendDark = await measurePrimaryBtnContrast('Send message');
   expect(sendDark.rest.found).toBe(true);
   expect(sendDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
   expect(sendDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
 
   await browser.emulateMedia({ colorScheme: 'dark' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'system' });
-  const sendSystemDark = await measurePrimaryBtnContrast('Send support message');
+  await usePreferences(browser, { theme: 'system' });
+  const sendSystemDark = await measurePrimaryBtnContrast('Send message');
   expect(sendSystemDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
   expect(sendSystemDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
 
-  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
-  const sendLightUnderDarkOs = await measurePrimaryBtnContrast('Send support message');
+  await usePreferences(browser, { theme: 'light' });
+  const sendLightUnderDarkOs = await measurePrimaryBtnContrast('Send message');
   expect(sendLightUnderDarkOs.rest.ratio).toBeGreaterThanOrEqual(4.5);
   expect(sendLightUnderDarkOs.hovered.ratio).toBeGreaterThanOrEqual(4.5);
 
   await browser.emulateMedia({ colorScheme: 'light' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await usePreferences(browser, { theme: 'dark' });
 
-  await screen.getByRole('tab', /My support conversations/).tap();
+  await screen.getByRole('button', new RegExp(subjectText)).tap();
+  await expect(screen.getByText(/Support Team/).first()).toBeVisible();
   await browser.setViewport({ width: 390, height: 844 });
-  await expect(screen.getByRole('button', 'Back to list')).toBeVisible({ timeout: 5_000 });
+  await expect(screen.getByRole('button', 'Back to conversations')).toBeVisible({ timeout: 5_000 });
   const metrics = await browser.evaluate(() => {
-    const el = document.querySelector('[data-support-theme="dark"]');
+    const el = document.querySelector('.support-surface[data-auth-theme="dark"]');
     const text = el?.textContent || '';
     return {
       darkActive: Boolean(el),
@@ -399,8 +464,9 @@ test('customer mobile navigation drawer manages initial focus, Tab trap, Escape 
     for (const lang of ['ar', 'en'] as const) {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`${origin}/contact`);
-      await page.locator('[data-support-theme] select').first().waitFor({ state: 'visible', timeout: 15_000 });
-      await page.locator('select').filter({ has: page.locator('option[value="en"]') }).first().selectOption(lang);
+      await page.evaluate((language) => localStorage.setItem('damascene.auth.customer.language.v1', language), lang);
+      await page.reload();
+      await page.locator(`.support-surface[lang="${lang}"]`).waitFor({ state: 'visible', timeout: 15_000 });
 
       const openBtn = page.getByRole('button', { name: 'فتح القائمة', exact: true });
       const drawer = page.getByRole('dialog', { name: 'قائمة التنقل', exact: true });
@@ -494,7 +560,6 @@ test('a Support Team reply reaches the open conversation through its own broadca
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('tab', /محادثات الدعم/).tap();
   await screen.getByRole('button', new RegExp(subject)).tap();
   await expect(screen.getByText(openingBody).first()).toBeVisible({ timeout: 10_000 });
 
@@ -550,14 +615,16 @@ test('a support conversation started with a photo alone shows the photo to the c
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/contact');
-  await screen.getByRole('tab', /محادثات الدعم/).tap();
   const row = screen.getByRole('button', new RegExp(subject));
   await expect(row).toContainText('صورة مرفقة', { timeout: 10_000 });
   await row.tap();
 
-  await expect(screen.getByRole('img', 'engraving-photo.png')).toBeVisible({ timeout: 10_000 });
-  await expect.poll(() => browser.evaluate(() => document.querySelector<HTMLImageElement>('img[alt="engraving-photo.png"]')?.naturalWidth ?? 0)).toBeGreaterThan(0);
-  expect(await browser.evaluate(() => document.querySelector('img[alt="engraving-photo.png"]')?.parentElement?.textContent?.trim() ?? null)).toBe('');
+  // The approved thread shows the photo as a button named «صورة مرفقة» that opens it.
+  const thread = screen.getByRole('main').getByRole('region', subject);
+  await expect(thread.getByRole('button', 'صورة مرفقة')).toBeVisible({ timeout: 10_000 });
+  const attachment = 'img[src*="/api/customers/support-conversations/"]';
+  await expect.poll(() => browser.evaluate((selector) => document.querySelector<HTMLImageElement>(selector)?.naturalWidth ?? 0, attachment)).toBeGreaterThan(0);
+  expect(await browser.evaluate((selector) => document.querySelector(selector)?.parentElement?.parentElement?.textContent?.trim() ?? null, attachment)).toBe('');
 });
 
 // #243: support requests that fail show copy in the page's language, never the server's English.
@@ -565,8 +632,9 @@ test('a support conversation started with a photo alone shows the photo to the c
 // under it; a send that fails for any other reason is a Toast.
 test('failed support requests show Arabic or English copy, never the server text', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
+  let failList = true;
   await browser.route(/\/api\/customers\/support-conversations(?:\?.*)?$/, async (route) => {
-    if (route.request.method !== 'GET') {
+    if (route.request.method !== 'GET' || !failList) {
       await route.fallback();
       return;
     }
@@ -582,24 +650,27 @@ test('failed support requests show Arabic or English copy, never the server text
   await expect(main).not.toContainText('Service Unavailable');
 
   // The server allows a 255-character subject: it answers 422 «Validation failed.» with errors.subject.
-  await screen.getByRole('tab', /مراسلة دعم جديدة/).tap();
   await screen.getByLabel('الموضوع').fill('S'.repeat(256));
   await screen.getByLabel('الرسالة').fill('A subject longer than the server accepts.');
-  await screen.getByRole('button', 'إرسال المراسلة').tap();
+  await screen.getByRole('button', 'إرسال الرسالة').tap();
   await expect(main.getByText('الموضوع طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByLabel('الموضوع')).toHaveAttribute('aria-invalid', 'true');
   await expect(screen.getByLabel('الرسالة')).toHaveAttribute('aria-invalid', 'false');
   await expect(main).not.toContainText('Validation failed');
 
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByRole('button', 'Send support message').tap();
+  // The list loads from here on, so the Toast below is the only place its server-error copy shows.
+  failList = false;
+  await usePreferences(browser, { language: 'en' });
+  await screen.getByLabel('Subject').fill('S'.repeat(256));
+  await screen.getByLabel('Message').fill('A subject longer than the server accepts.');
+  await screen.getByRole('button', 'Send message').tap();
   await expect(main.getByText('The subject is too long. Shorten it and try again.')).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByLabel('Subject')).toHaveAttribute('aria-invalid', 'true');
   await expect(main).not.toContainText('Validation failed');
 
   await browser.route(/\/api\/customers\/contact-us$/, (route) => route.fulfill({ status: 500, json: { message: 'Unable to send support message right now.' } }));
   await screen.getByLabel('Subject').fill('A short subject');
-  await screen.getByRole('button', 'Send support message').tap();
+  await screen.getByRole('button', 'Send message').tap();
   await expect(toast(screen, 'Something went wrong on the server. Try again shortly.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('Something went wrong on the server. Try again shortly.')).toHaveCount(0);
   await expect(screen.getByLabel('Subject')).toHaveAttribute('aria-invalid', 'false');
@@ -648,7 +719,7 @@ test('a support conversation that fails to load offers a retry, a refused reply 
   await expect(main.getByText('Thread message 92430')).toBeVisible({ timeout: 10_000 });
   await expect(card).toHaveCount(0);
 
-  const replyBox = main.getByLabel('نص الرد على الدعم');
+  const replyBox = main.getByLabel('ردّك', { exact: true });
   await replyBox.fill('A reply that will not send');
   await main.getByRole('button', 'إرسال', { exact: true }).tap();
   await expect(main.getByText('الرد طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
@@ -660,15 +731,31 @@ test('a support conversation that fails to load offers a retry, a refused reply 
   await main.getByRole('button', 'إرسال', { exact: true }).tap();
   await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
-  await expect(main.getByLabel('نص الرد على الدعم')).toHaveValue('A reply that will not send');
+  await expect(replyBox).toHaveValue('A reply that will not send');
   await expect(screen.getByText('Unable to send reply')).toHaveCount(0);
 
-  // Switching the language reloads the list and the open conversation; both now fail.
+  // Coming back to the tab refreshes the list and the open conversation; both now fail.
+  const comeBack = () => browser.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   failList = true;
   failThread = true;
-  await main.getByLabel('اللغة').selectOption({ value: 'en' });
-  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load support conversations' })).toBeVisible({ timeout: 10_000 });
+  await comeBack();
+  await expect(main.getByRole('alert').filter({ hasText: 'تعذّر تحميل محادثات الدعم' })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('alert').filter({ hasText: 'تعذّر تحميل المحادثة' })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('button', /Round 2 stub conversation/)).toBeVisible();
+  await expect(main.getByText('Thread message 92430')).toBeVisible();
+
+  // The same two cards in English.
+  failList = false;
+  failThread = false;
+  await usePreferences(browser, { language: 'en' });
+  await main.getByRole('button', /Round 2 stub conversation/).tap();
+  await expect(main.getByText('Thread message 92430')).toBeVisible({ timeout: 10_000 });
+  failList = true;
+  failThread = true;
+  await comeBack();
+  await expect(main.getByRole('alert').filter({ hasText: 'Unable to load your support conversations' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('alert').filter({ hasText: 'Unable to load the conversation' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', /Round 2 stub conversation/)).toBeVisible();
   await expect(main.getByText('Thread message 92430')).toBeVisible();
+  await expect(main).not.toContainText('Unable to load support conversation');
 });

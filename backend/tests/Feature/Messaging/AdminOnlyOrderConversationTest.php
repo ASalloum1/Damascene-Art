@@ -138,6 +138,41 @@ class AdminOnlyOrderConversationTest extends TestCase
         $this->postJson("/api/staff/support-conversations/{$orderTalk}/messages", ['body' => 'We are on it.'])->assertCreated();
     }
 
+    public function test_a_custom_order_contact_stays_admin_only_even_when_addressed_to_the_online_store(): void
+    {
+        [$user, $customer] = $this->createCustomer('contact-order@example.com');
+        $online = $this->createOnlineManager();
+        $admin = $this->createAdmin();
+        $storeId = $online->storeManager->store->id;
+        $order = $this->createOrder($customer);
+
+        $this->signInPortal($user);
+        $contact = $this->postJson('/api/customers/contact-us', [
+            'subject' => 'My custom order',
+            'message' => 'Can the size change?',
+            'store_id' => $storeId,
+            'linked_type' => 'special_order',
+            'linked_id' => $order->id,
+        ])->assertCreated();
+        $id = $contact->json('data.contact_us.id');
+        $threadId = $contact->json('data.conversation.id');
+        $general = $this->postJson('/api/customers/contact-us', [
+            'subject' => 'Delivery times',
+            'message' => 'Do you deliver on Saturdays?',
+            'store_id' => $storeId,
+        ])->assertCreated();
+
+        $this->signInPortal($online);
+        $this->getJson("/api/staff/support-conversations/{$threadId}")->assertNotFound();
+        $messages = $this->getJson('/api/online-manager/messages')->assertOk();
+        $this->assertSame([$general->json('data.contact_us.id')], array_column($messages->json('data.messages'), 'id'));
+        $this->postJson("/api/online-manager/messages/contact/{$id}/status", ['status' => 'replied'])->assertNotFound();
+
+        $this->signInPortal($admin);
+        $this->getJson("/api/staff/support-conversations/{$threadId}")->assertOk();
+        $this->getJson('/api/admin/messages')->assertOk()->assertJsonFragment(['subject' => 'My custom order']);
+    }
+
     public function test_only_the_admin_starts_a_conversation_about_an_order_and_the_server_names_it_by_type(): void
     {
         [$customerUser, $customer] = $this->createCustomer('start-262@example.com');
