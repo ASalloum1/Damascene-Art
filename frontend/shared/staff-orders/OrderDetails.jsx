@@ -156,7 +156,10 @@ export function PieceActions({ piece, order, run, pending }) {
   }
 
   return (
-    <div className="piece-operations">
+    <div
+      className="piece-operations"
+      data-edited={Boolean(draft.trim() || (shortage && status === 'reserved' && note.trim()))}
+    >
       {online && (
         <div className="od-line piece-source-row">
           <span>
