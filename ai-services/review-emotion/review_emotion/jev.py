@@ -4,6 +4,7 @@ import argparse
 import sys
 from decimal import Decimal, InvalidOperation
 
+from review_emotion import scoring
 from review_emotion.benchmark import files
 from review_emotion.jev_client import MAX_USD, Client, send
 
@@ -16,10 +17,12 @@ def main(argv: list[str] | None = None, *, transport=send) -> int:
     try:
         client = Client(transport, ceiling=Decimal(args.ceiling))
         record = files.require_dev_frozen()
+        if args.command == "dev":
+            rows = scoring.load_gold("dev")
     except InvalidOperation:
         print("refused: invalid Jev ceiling", file=sys.stderr)
         return 2
-    except files.BenchmarkError as error:
+    except (files.BenchmarkError, scoring.ScoringError) as error:
         print(f"refused: {error}", file=sys.stderr)
         return 2
     return 0

@@ -158,3 +158,31 @@ def test_missing_dev_freeze_refuses_before_reading_data_or_sending(command, caps
     assert jev.main([command], transport=transport) == 2
     assert "dev split is not frozen" in capsys.readouterr().err
     assert transport.calls == []
+
+
+def freeze_dev():
+    gold = files.split_dir("dev") / "gold.jsonl"
+    files.write_jsonl(gold, [
+        {
+            "id": f"dev-{lang}", "language": lang, "split": "dev", "text": f"private-{lang}",
+            "source": "product_review", "stars": 2, "generator": "fixture",
+            "labels": {e: int(e == emotion) for e in EMOTIONS},
+            "edge_cases": ["star_text_conflict"] if lang == "syr" else [],
+        }
+        for lang, emotion in [("syr", "joy"), ("msa", "anger"), ("en", None)]
+    ])
+    files.save_manifest({"splits": {"dev": {
+        "frozen_at": "2026-12-10", "gold_sha256": files.sha256_file(gold),
+        "questions": {"sha256": files.sha256_file(files.QUESTIONS_PATH)},
+        "guideline": {"sha256": files.sha256_file(files.GUIDELINE_PATH)},
+    }}})
+    return gold
+
+
+def test_changed_dev_gold_stops_before_transport(capsys):
+    gold = freeze_dev()
+    gold.write_bytes(gold.read_bytes() + b"\n")
+    transport = Stub()
+    assert jev.main(["dev"], transport=transport) == 2
+    assert "sha256" in capsys.readouterr().err
+    assert transport.calls == []
