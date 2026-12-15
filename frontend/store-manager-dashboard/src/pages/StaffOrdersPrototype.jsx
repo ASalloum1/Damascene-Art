@@ -43,7 +43,7 @@ function ManagerOrders({ online, user }) {
   );
 }
 
-export default function StaffOrdersPrototype({ page, navigationOptions: query, onFilterChange }) {
+export default function StaffOrdersPrototype({ page, navigationOptions: query, onFilterChange, onNavigate }) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const catalog = useStoreResource('products');
@@ -68,6 +68,7 @@ export default function StaffOrdersPrototype({ page, navigationOptions: query, o
         Button,
         money,
         date,
+        onNavigate,
         currentList: online ? ordersList : taskList,
       }}
     >

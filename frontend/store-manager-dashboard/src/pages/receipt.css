@@ -239,3 +239,281 @@
 .od .receipt63 #refund-work:has(.refund-note-field:focus-within) {
   scroll-margin-block-end: 84px;
 }
+
+/* ── Round-5 D Receipt Polish (cohesive tokens, middle-ground scale, card framing) ── */
+.od[data-layout='D'] .receipt63 {
+  --bg: var(--wash);
+  --white: var(--paper);
+  --ink: var(--color-navy);
+  --muted: var(--quiet);
+  --line: var(--rule);
+  --gold: var(--color-gold-dark);
+  --wash: color-mix(in srgb, var(--color-cream) 86%, var(--paper));
+  --success: var(--color-green);
+  --error: var(--danger);
+  --thumb: 84px;
+  background: transparent;
+  font: 15.5px/1.6 var(--font-arabic);
+}
+.od[data-layout='D'] .receipt63[data-dark='true'] {
+  --bg: var(--color-navy);
+  --white: var(--color-navy-light);
+  --ink: var(--color-cream);
+  --muted: color-mix(in srgb, var(--color-cream) 72%, var(--color-navy-light));
+  --line: color-mix(in srgb, var(--color-cream) 18%, var(--color-navy-light));
+  --gold: var(--color-gold-light);
+  --wash: var(--color-navy);
+  --success: color-mix(in srgb, var(--color-green) 62%, var(--color-white));
+  --error: color-mix(in srgb, var(--color-red) 56%, var(--color-white));
+}
+@media (prefers-color-scheme: dark) {
+  .od[data-layout='D'][data-appearance='system'] .receipt63 {
+    --bg: var(--color-navy);
+    --white: var(--color-navy-light);
+    --ink: var(--color-cream);
+    --muted: color-mix(in srgb, var(--color-cream) 72%, var(--color-navy-light));
+    --line: color-mix(in srgb, var(--color-cream) 18%, var(--color-navy-light));
+    --gold: var(--color-gold-light);
+    --wash: var(--color-navy);
+    --success: color-mix(in srgb, var(--color-green) 62%, var(--color-white));
+    --error: color-mix(in srgb, var(--color-red) 56%, var(--color-white));
+  }
+}
+.od[data-layout='D'] .receipt63 .shell {
+  max-width: none;
+  padding: 0;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.od[data-layout='D'] .receipt63 .heading {
+  margin: 0;
+  padding: 18px 22px;
+  background: var(--wash);
+  border-block-end: 1px solid var(--line);
+}
+.od[data-layout='D'] .receipt63 .heading h1 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.od[data-layout='D'] .receipt63 .heading p {
+  margin-block-start: 5px;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 72ch;
+}
+.od[data-layout='D'] .receipt63 .workspace {
+  padding: 20px 22px 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(276px, 316px);
+  gap: 22px;
+  align-items: start;
+}
+.od[data-layout='D'] .receipt63 .search {
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+.od[data-layout='D'] .receipt63 .search label {
+  font-size: 14.5px;
+  font-weight: 600;
+  margin-block-end: 9px;
+}
+.od[data-layout='D'] .receipt63 .lookup {
+  gap: 10px;
+}
+.od[data-layout='D'] .receipt63 .lookup input {
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  background: var(--white);
+}
+.od[data-layout='D'] .receipt63 .lookup button.primary {
+  min-height: 44px;
+  padding: 9px 22px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  background: var(--color-navy);
+  border-color: var(--color-navy);
+  color: var(--color-cream);
+}
+.od[data-layout='D'] .receipt63 .lookup button.primary:hover:not(:disabled) {
+  background: var(--color-gold-dark);
+  border-color: var(--color-gold-dark);
+  color: var(--color-white);
+}
+.od[data-layout='D'] .receipt63[data-dark='true'] .lookup button.primary {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-text-on-gold);
+}
+.od[data-layout='D'] .receipt63 .search .text-button {
+  min-height: 36px;
+  margin-block-start: 6px;
+  font-size: 13.5px;
+  color: var(--gold);
+  font-weight: 600;
+}
+.od[data-layout='D'] .receipt63 .order-title {
+  margin-block: 20px 10px;
+}
+.od[data-layout='D'] .receipt63 .order-title h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.od[data-layout='D'] .receipt63 .order-title button {
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 9px;
+}
+.od[data-layout='D'] .receipt63 .piece {
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 18px;
+  margin-block: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.od[data-layout='D'] .receipt63 .piece:hover {
+  border-color: color-mix(in srgb, var(--color-gold) 55%, var(--line));
+}
+.od[data-layout='D'] .receipt63 .piece[data-selected='true'] {
+  background: var(--tint);
+  border-color: var(--gold);
+  outline: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
+  padding: 16px 18px;
+}
+.od[data-layout='D'] .receipt63 .piece .slip-photo {
+  width: 84px;
+  height: 84px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.od[data-layout='D'] .receipt63 .piece .slip-photo img {
+  max-height: 84px;
+}
+.od[data-layout='D'] .receipt63 .piece h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.od[data-layout='D'] .receipt63 .piece .muted {
+  font-size: 13.5px;
+}
+.od[data-layout='D'] .receipt63 .form-row {
+  gap: 14px 18px;
+  margin-block-start: 14px;
+  padding-block-start: 12px;
+  border-block-start: 1px dashed var(--line);
+}
+.od[data-layout='D'] .receipt63 .form-row legend {
+  font-size: 13px;
+  font-weight: 600;
+  margin-block-end: 7px;
+}
+.od[data-layout='D'] .receipt63 .form-row label {
+  min-height: 40px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.od[data-layout='D'] .receipt63 aside {
+  position: sticky;
+  inset-block-start: 78px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  background: var(--color-navy);
+  color: var(--color-cream);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 32%, transparent);
+}
+.od[data-layout='D'] .receipt63[data-dark='true'] aside {
+  background: var(--color-navy-deepest, var(--color-navy));
+  color: var(--color-cream);
+  border-color: color-mix(in srgb, var(--color-gold-light) 30%, transparent);
+}
+.od[data-layout='D'] .receipt63 aside h2 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-block-end: 14px;
+  color: var(--color-cream);
+}
+.od[data-layout='D'] .receipt63 aside .muted {
+  color: var(--color-gold-light);
+  font-size: 13px;
+}
+.od[data-layout='D'] .receipt63 aside .total {
+  padding-block: 12px;
+  border-block: 1px solid color-mix(in srgb, var(--color-cream) 16%, transparent);
+  font-size: 15.5px;
+}
+.od[data-layout='D'] .receipt63 aside .total strong {
+  font-size: 24px;
+  color: var(--color-gold-light);
+}
+.od[data-layout='D'] .receipt63 aside li {
+  border-block-end: 1px solid color-mix(in srgb, var(--color-cream) 14%, transparent);
+  padding-block: 10px;
+  font-size: 14px;
+}
+.od[data-layout='D'] .receipt63 aside #commit {
+  min-height: 46px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-text-on-gold);
+}
+.od[data-layout='D'] .receipt63 aside #commit:hover:not(:disabled) {
+  background: var(--color-gold-light);
+  border-color: var(--color-gold-light);
+  color: var(--color-text-on-gold);
+}
+.od[data-layout='D'] .receipt63 aside #commit:disabled {
+  background: color-mix(in srgb, var(--color-cream) 14%, transparent);
+  border-color: color-mix(in srgb, var(--color-cream) 22%, transparent);
+  color: color-mix(in srgb, var(--color-cream) 65%, transparent);
+  opacity: 1;
+}
+.od[data-layout='D'] .receipt63 aside #hint {
+  font-size: 14px;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--color-cream) 86%, transparent);
+}
+.od[data-layout='D'] .receipt63 .refund-work {
+  margin-block-start: 24px;
+  padding-block-start: 22px;
+}
+.od[data-layout='D'] .receipt63 .refund-layout-view-a {
+  padding: 22px 24px;
+  border-radius: 13px;
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+.od[data-layout='D'] .receipt63 .refund-layout-view-a .refund-total {
+  font-size: clamp(24px, 2.6vw, 30px);
+}
+.od[data-layout='D'] .receipt63 .refund-layout-view-a .refund-action {
+  min-height: 46px;
+  border-radius: 10px;
+  background: var(--color-gold-dark);
+  border-color: var(--color-gold-dark);
+  color: var(--color-white);
+}
+@container (max-width: 850px) {
+  .od[data-layout='D'] .receipt63 .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  .od[data-layout='D'] .receipt63 aside {
+    position: static;
+  }
+}

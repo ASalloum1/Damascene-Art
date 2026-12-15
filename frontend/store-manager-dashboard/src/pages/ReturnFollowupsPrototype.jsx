@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Mail, Phone, Search, Store, UserRound } from 'lucide-react';
+import { CheckCircle2, Mail, Phone, Search, Store, UserRound, WalletCards } from 'lucide-react';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Resource } from '../../../shared/staff-orders/Desk.jsx';
@@ -183,8 +183,9 @@ function PromiseRow({ item, saving, onClose }) {
 
 export default function ReturnFollowupsPrototype() {
   const { request } = useStoreManager();
-  const { t, query, change, Button, money, showToast } = useDesk();
+  const { t, query, change, Button, money, showToast, onNavigate } = useDesk();
   const [data, setData] = useState(null);
+  const [settlementsData, setSettlementsData] = useState(null);
   const [saving, setSaving] = useState(null);
   const [error, setError] = useState(false);
   const [search, setSearch] = useState(query.find ?? '');
@@ -192,10 +193,14 @@ export default function ReturnFollowupsPrototype() {
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   useEffect(() => {
     const controller = new AbortController();
-    request('returnRequests', query.find, controller.signal)
-      .then((result) => {
+    Promise.all([
+      request('returnRequests', query.find, controller.signal),
+      request('settlements', controller.signal),
+    ])
+      .then(([requestsResult, settlementsResult]) => {
         if (!controller.signal.aborted) {
-          setData(result);
+          setData(requestsResult);
+          setSettlementsData(settlementsResult);
           setError(false);
         }
       })
@@ -235,12 +240,16 @@ export default function ReturnFollowupsPrototype() {
   const pendingParcels = parcels.filter((p) => !p.inspection).length;
   const requests = data?.requests ?? [];
   const promises = data?.open_promises ?? [];
+  const branches = settlementsData?.branches ?? [];
+  const totalAccrued = branches.reduce((sum, branch) => sum + Number(branch.accrued_amount ?? 0), 0);
+  const totalReceivable = branches.reduce((sum, branch) => sum + Number(branch.receivable_amount ?? 0), 0);
+  const totalInTransit = branches.reduce((sum, branch) => sum + Number(branch.in_transit_amount ?? 0), 0);
   const section = query.section || 'parcels';
   const pages = {
     parcels: t('طرود المندوب', 'Courier parcels'),
     requests: t('طلبات الإرجاع', 'Return requests'),
     promises: t('قطع موعودة', 'Promised pieces'),
-    totals: t('المبالغ المدفوعة', 'Payouts'),
+    totals: t('المبالغ المدفوعة', 'Branch receivables'),
   };
   const sectionMeta = {
     parcels: pendingParcels
@@ -248,7 +257,7 @@ export default function ReturnFollowupsPrototype() {
       : t(`${parcels.length} طرود`, `${parcels.length} parcels`),
     requests: t(`${requests.length} طلب`, `${requests.length} requests`),
     promises: t(`${promises.length} مفتوحة`, `${promises.length} open`),
-    totals: money(data?.total_actual_paid ?? 0),
+    totals: t(`مستحق ${money(totalReceivable)}`, `Owed ${money(totalReceivable)}`),
   };
 
   const panels = {
@@ -308,51 +317,96 @@ export default function ReturnFollowupsPrototype() {
             <h2>{pages.totals}</h2>
             <p className="od-card-desc">
               {t(
-                'مجموع المبالغ التي صرفتها الفروع نقداً للزبائن في زيارات الإرجاع المؤكدة (وهي مستحقات الفروع للتسوية)، مع رصيد خزينة كل فرع الحالي.',
-                'Total cash refunded by branches on confirmed return visits (owed back on settlement), alongside each store’s current treasury balance.',
+                'ما صرفته الفروع نقداً للزبائن مقابل مرتجعات الأونلاين، وما تمّت تسويته، والمستحق المتبقي الذي يجب إرساله لكل فرع.',
+                'Online-return refunds paid out by each branch, amounts already settled, and the remaining balance owed to each branch.',
               )}
             </p>
           </div>
+          {onNavigate ? (
+            <Button
+              size="sm"
+              icon={WalletCards}
+              onClick={() => onNavigate('reports', { tab: 'settlements' })}
+            >
+              {t('تسديد مستحقات الفروع', 'Open branch settlements')}
+            </Button>
+          ) : null}
         </header>
         <div className="ret-panel-body ret-payouts-body">
           <div className="ret-payout-stats">
             <div className="ret-stat-box">
-              <span>{t('ما دفعته الفروع للزبائن (الزيارات المؤكدة)', 'Paid by branches on confirmed visits')}</span>
+              <span>{t('ما دفعته الفروع للزبائن (الزيارات المؤكدة)', 'Paid to customers by branches')}</span>
               <strong>
-                <bdi dir="ltr">{money(data?.total_actual_paid ?? 0)}</bdi>
+                <bdi dir="ltr">{money(totalAccrued || data?.total_actual_paid || 0)}</bdi>
+              </strong>
+            </div>
+            <div className="ret-stat-box" data-accent="true">
+              <span>{t('إجمالي المستحق المتبقي للفروع', 'Total still owed to branches')}</span>
+              <strong>
+                <bdi dir="ltr">{money(totalReceivable)}</bdi>
               </strong>
             </div>
             <div className="ret-stat-box">
-              <span>{t('طلبات الإرجاع في النتائج', 'Return requests in results')}</span>
-              <strong>{requests.length}</strong>
+              <span>{t('دفعات بالطريق', 'Settlements in transit')}</span>
+              <strong>
+                <bdi dir="ltr">{money(totalInTransit)}</bdi>
+              </strong>
             </div>
           </div>
           <div className="od-profile-orders">
-            <h3>{t('أرصدة الخزائن الحالية حسب المتجر', 'Current treasury balances by store')}</h3>
-            <div className="od-profile-table-wrap">
-              <table className="od-profile-table">
-                <thead>
-                  <tr>
-                    <th>{t('المتجر / الفرع', 'Store / Branch')}</th>
-                    <th className="od-col-end">{t('رصيد الخزينة الحالي', 'Current treasury balance')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(data?.treasury_by_store ?? []).map((entry) => (
-                    <tr key={entry.store.id}>
-                      <td>
-                        <bdi>{locationLabel(t, entry.store.name)}</bdi>
-                      </td>
-                      <td className="od-col-end">
-                        <strong>
-                          <bdi dir="ltr">{money(entry.balance)}</bdi>
-                        </strong>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="ret-settlement-head">
+              <h3>{t('مستحقات الإرجاع حسب الفرع', 'Return receivables by branch')}</h3>
             </div>
+            {!branches.length ? (
+              <p className="od-muted">{t('لا توجد فروع نشطة لعرض مستحقاتها.', 'No active branches to display.')}</p>
+            ) : (
+              <div className="od-profile-table-wrap">
+                <table className="od-profile-table">
+                  <thead>
+                    <tr>
+                      <th>{t('الفرع', 'Branch')}</th>
+                      <th className="od-col-end">{t('المدفوع للزبائن', 'Paid to customers')}</th>
+                      <th className="od-col-end">{t('تم تسويته', 'Already settled')}</th>
+                      <th className="od-col-end">{t('المستحق المتبقي', 'Still owed')}</th>
+                      <th className="od-col-end">{t('بالطريق', 'In transit')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {branches.map((branch) => (
+                      <tr key={branch.id}>
+                        <td>
+                          <div className="ret-branch-cell">
+                            <strong>
+                              <bdi>{locationLabel(t, branch.name)}</bdi>
+                            </strong>
+                            {Number(branch.shortage_amount ?? 0) > 0 ? (
+                              <small>
+                                {t('فرق قيد التحقق:', 'Shortage under review:')}{' '}
+                                <bdi dir="ltr">{money(branch.shortage_amount)}</bdi>
+                              </small>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="od-col-end">
+                          <bdi dir="ltr">{money(branch.accrued_amount ?? 0)}</bdi>
+                        </td>
+                        <td className="od-col-end">
+                          <bdi dir="ltr">{money(branch.received_amount ?? 0)}</bdi>
+                        </td>
+                        <td className="od-col-end">
+                          <strong className={Number(branch.receivable_amount ?? 0) > 0 ? 'ret-owed-strong' : undefined}>
+                            <bdi dir="ltr">{money(branch.receivable_amount ?? 0)}</bdi>
+                          </strong>
+                        </td>
+                        <td className="od-col-end">
+                          <bdi dir="ltr">{money(branch.in_transit_amount ?? 0)}</bdi>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       </section>

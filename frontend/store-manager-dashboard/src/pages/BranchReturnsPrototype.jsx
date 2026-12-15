@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, PackageCheck, ShieldAlert, Trash2 } from 'lucide-react';
+import { Check, LayoutGrid, Package, PackageCheck, ShieldAlert, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { productCode } from '../../../shared/productCode.mjs';
+import StaffCatalogPicker, { PickerFooter } from '../../../shared/StaffCatalogPicker.jsx';
+import useProductPicker from '../../../shared/useProductPicker.js';
+import transferStyles from '../../../shared/stockTransfers.module.css';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
+import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
+import { resolveImageUrl } from '../utils/imageUrl.js';
 import styles from './ReturnsPage.module.css';
 
 import { useAuth } from '../context/AuthContext.jsx';
@@ -117,6 +123,8 @@ export default function BranchReturnsPrototype() {
   const [damageQuantity, setDamageQuantity] = useState('1');
   const [damageReason, setDamageReason] = useState('in_store_damage');
   const [damageNote, setDamageNote] = useState('');
+  const [damageModalOpen, setDamageModalOpen] = useState(false);
+  const { picking, trigger: pickerTrigger, openPicker, closePicker } = useProductPicker();
   const [repairNotes, setRepairNotes] = useState({});
   const [draftToDelete, setDraftToDelete] = useState(null);
 
@@ -528,6 +536,9 @@ export default function BranchReturnsPrototype() {
       });
       setDamageNote('');
       setDamageQuantity('1');
+      setProductId('');
+      setDamageModalOpen(false);
+      closePicker();
       setNotice(t('نُقلت القطع المتاحة إلى سجل التالف.', 'Pieces moved to damaged inventory.'));
       await refreshOperations();
     } catch (damageError) {
@@ -572,6 +583,17 @@ export default function BranchReturnsPrototype() {
   }
 
   const locked = Boolean((currentVisit && !draftDirty && currentVisit.status === 'draft') || savingKey);
+  const selectedDamageProduct = products.find((p) => String(p.id) === String(productId)) ?? null;
+  const openDamageModal = () => {
+    setQuantityError('');
+    closePicker();
+    setDamageModalOpen(true);
+  };
+  const closeDamageModal = () => {
+    if (savingKey === 'damage') return;
+    closePicker();
+    setDamageModalOpen(false);
+  };
   const sectionMeta = {
     receipt: t('فحص إيصال الزبون', 'Inspect customer receipt'),
     parcels:
@@ -714,41 +736,243 @@ export default function BranchReturnsPrototype() {
             <p className="od-state">{t('لا توجد مسودات', 'No saved drafts')}</p>
           ))}
         {section === 'damage' && (
-          <section className={styles.damageWorkspace} aria-labelledby="damaged-inventory-heading">
-            <div className={styles.sectionTitle}>
-              <div>
-                <h2 id="damaged-inventory-heading">{t('سجل التالف المشترك', 'Shared damage register')}</h2>
-                <p>
+          <section className="od-section-card" aria-labelledby="damaged-inventory-heading">
+            <header className="od-card-head">
+              <div className="od-card-head-title">
+                <h2 id="damaged-inventory-heading">
+                  {t('سجل التالف المشترك', 'Shared damage register')} <small>({toLatinNum(damagedItems.length)})</small>
+                </h2>
+                <p className="od-card-desc">
                   {t(
-                    'تظهر هوية من صنّف القطعة والفرع الحالي. لا تدخل القطع التالفة في المتاح للبيع.',
-                    'See who classified each piece and its current location. Damaged goods stay out of available stock.',
+                    'تظهر هوية من صنّف القطعة والفرع الحالي: لا تدخل القطع التالفة في المخزون المتاح للبيع.',
+                    'See who classified each piece and its current location: damaged goods stay out of available stock.',
                   )}
                 </p>
               </div>
-              <ShieldAlert size={21} aria-hidden="true" />
-            </div>
+              <Button size="sm" icon={ShieldAlert} onClick={openDamageModal}>
+                {t('إتلاف منتج', 'Record damaged product')}
+              </Button>
+            </header>
 
-            <form className={styles.damageForm} onSubmit={classifyDamage}>
-              <h3>{t('تسجيل تلف داخل الفرع', 'Record in-store damage')}</h3>
-              <label htmlFor="damage-product">{t('المنتج', 'Product')}</label>
-              <select
-                name="product"
-                autoComplete="off"
-                id="damage-product"
-                value={productId}
-                onChange={(event) => setProductId(event.target.value)}
-                required
-              >
-                <option value="">{t('اختر منتجاً', 'Select product')}</option>
-                {products.map((product) => (
-                  <option value={product.id} key={product.id}>
-                    {product.name}
-                  </option>
+            {isLoading ? (
+              <p className={styles.loading} role="status">
+                {t('جارٍ تحميل سجل التالف...', 'Loading damage register…')}
+              </p>
+            ) : null}
+            {!isLoading && damagedItems.length === 0 ? (
+              <div className="od-damage-list">
+                <EmptyState
+                  icon={PackageCheck}
+                  title={t('لا توجد قطع تالفة مسجلة', 'No damaged pieces')}
+                  description={t(
+                    'ستظهر هنا القطع المصنفة داخل أي فرع أو المستلمة كتالف من طلب مرتجع.',
+                    'Damaged goods from branches and returns will appear here.',
+                  )}
+                />
+              </div>
+            ) : null}
+            {damagedItems.length ? (
+              <div className="od-damage-list">
+                {damagedItems.map((item) => (
+                  <article className="od-damage-card" key={item.id}>
+                    <div className="od-damage-top">
+                      <ProductLine item={item}>
+                        <small>
+                          {DAMAGE_REASONS[item.classification_reason] ?? t('سبب غير محدد', 'Unspecified')}
+                          {item.created_at ? (
+                            <>
+                              {' · '}
+                              <bdi dir="ltr">{formatDate(item.created_at)}</bdi>
+                            </>
+                          ) : null}
+                        </small>
+                      </ProductLine>
+                      <span
+                        className="od-status"
+                        data-status={item.status === 'damaged' ? 'refused' : 'completed'}
+                      >
+                        {item.status === 'damaged'
+                          ? t('بانتظار الإصلاح والفحص', 'Awaiting repair and inspection')
+                          : t('عادت إلى المخزون السليم', 'Restocked')}
+                      </span>
+                    </div>
+                    {item.note ? (
+                      <p className="ret-item-note" dir="auto">
+                        {item.note}
+                      </p>
+                    ) : null}
+                    <dl className="od-damage-meta">
+                      <div>
+                        <dt>{t('صنّفها', 'Classified by')}</dt>
+                        <dd>
+                          {item.classified_by?.name ? (
+                            <bdi>{item.classified_by.name}</bdi>
+                          ) : (
+                            t('غير معروف', 'Unknown')
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t('فرع التصنيف', 'Classifying branch')}</dt>
+                        <dd>
+                          {item.classified_store?.name ? (
+                            <bdi>{item.classified_store.name}</bdi>
+                          ) : (
+                            t('غير معروف', 'Unknown')
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{t('الموقع الحالي', 'Current location')}</dt>
+                        <dd>
+                          {item.current_store?.name ? (
+                            <bdi>{item.current_store.name}</bdi>
+                          ) : (
+                            t('غير معروف', 'Unknown')
+                          )}
+                        </dd>
+                      </div>
+                      {item.repair_received_by ? (
+                        <div>
+                          <dt>{t('استلمها بعد الإصلاح', 'Received after repair by')}</dt>
+                          <dd>
+                            <bdi>{item.repair_received_by.name}</bdi> ·{' '}
+                            <bdi>{item.repair_received_store?.name}</bdi>
+                          </dd>
+                        </div>
+                      ) : null}
+                    </dl>
+                    {item.status === 'damaged' ? (
+                      <div className="od-damage-repair">
+                        <label className="od-field">
+                          <span>{t('ملاحظة فحص الإصلاح', 'Repair inspection note')}</span>
+                          <input
+                            dir="auto"
+                            name={'repair-' + item.id}
+                            autoComplete="off"
+                            placeholder={t('ملاحظة اختيارية بعد الإصلاح…', 'Optional note after repair…')}
+                            value={repairNotes[item.id] ?? ''}
+                            onChange={(event) =>
+                              setRepairNotes((current) => ({ ...current, [item.id]: event.target.value }))
+                            }
+                            maxLength={1000}
+                          />
+                        </label>
+                        <Button
+                          size="sm"
+                          loading={savingKey === `repair-${item.id}`}
+                          disabled={savingKey !== ''}
+                          onClick={() => receiveRepair(item)}
+                        >
+                          {t('استلام بعد الإصلاح', 'Receive after repair')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <small className="od-muted">
+                        {t('أضيفت إلى رصيد', 'Restocked at')}{' '}
+                        <bdi>
+                          {item.repair_received_store?.name ??
+                            item.current_store?.name ??
+                            t('الفرع المستلم', 'Receiving branch')}
+                        </bdi>{' '}
+                        · <bdi dir="ltr">{formatDate(item.released_to_stock_at)}</bdi>
+                      </small>
+                    )}
+                  </article>
                 ))}
-              </select>
-              <div className={styles.damageFormFields}>
-                <label>
-                  {t('الكمية المتضررة', 'Damaged quantity')}
+              </div>
+            ) : null}
+          </section>
+        )}
+
+        <Modal
+          isOpen={damageModalOpen}
+          onClose={closeDamageModal}
+          title={
+            picking
+              ? t('اختيار المنتج', 'Choose Product')
+              : t('تسجيل تلف داخل الفرع', 'Record in-store damage')
+          }
+          size="lg"
+          variant="approved-restock"
+          dir={english ? 'ltr' : 'rtl'}
+          closeLabel={t('إغلاق', 'Close')}
+          footer={
+            picking ? (
+              <PickerFooter Button={Button} english={english} onBack={closePicker} />
+            ) : (
+              <div className="od-damage-modal-footer">
+                <Button type="button" variant="outline" disabled={savingKey === 'damage'} onClick={closeDamageModal}>
+                  {t('إلغاء', 'Cancel')}
+                </Button>
+                <Button
+                  type="submit"
+                  form="branch-damage-form"
+                  icon={ShieldAlert}
+                  loading={savingKey === 'damage'}
+                  disabled={savingKey !== '' || !productId}
+                >
+                  {t('تسجيل التالف وخصمه', 'Record and deduct damage')}
+                </Button>
+              </div>
+            )
+          }
+        >
+          {picking ? (
+            <StaffCatalogPicker
+              products={products}
+              selectedId={selectedDamageProduct?.id}
+              imageFor={resolveImageUrl}
+              english={english}
+              onPick={(product) => {
+                setProductId(String(product.id));
+                closePicker();
+              }}
+            />
+          ) : (
+            <form id="branch-damage-form" className="od-damage-modal-form" onSubmit={classifyDamage}>
+              <button
+                ref={pickerTrigger}
+                className={transferStyles.selectedProduct}
+                type="button"
+                disabled={savingKey === 'damage'}
+                onClick={openPicker}
+              >
+                {selectedDamageProduct ? (
+                  <>
+                    {resolveImageUrl(selectedDamageProduct.image) ? (
+                      <img
+                        src={resolveImageUrl(selectedDamageProduct.image)}
+                        alt=""
+                        width={46}
+                        height={46}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <Package size={24} aria-hidden="true" />
+                    )}
+                    <span className={transferStyles.productSummary}>
+                      <strong>
+                        <bdi dir="auto">{selectedDamageProduct.name}</bdi>
+                      </strong>
+                      <small>
+                        <bdi dir="ltr" translate="no">
+                          {productCode(selectedDamageProduct.id)}
+                        </bdi>
+                      </small>
+                    </span>
+                  </>
+                ) : (
+                  <strong aria-hidden="true">{t('المنتج', 'Product')}</strong>
+                )}
+                <span className={transferStyles.productAction}>
+                  <LayoutGrid size={17} aria-hidden="true" />
+                  {selectedDamageProduct ? t('تغيير المنتج', 'Change product') : t('اختر المنتج', 'Choose product')}
+                </span>
+              </button>
+              <div className="od-damage-modal-row">
+                <label className="od-field">
+                  <span>{t('الكمية المتضررة', 'Damaged quantity')}</span>
                   <input
                     type="number"
                     min="1"
@@ -767,8 +991,8 @@ export default function BranchReturnsPrototype() {
                     </span>
                   )}
                 </label>
-                <label>
-                  {t('سبب التلف', 'Cause of damage')}
+                <label className="od-field">
+                  <span>{t('سبب التلف', 'Cause of damage')}</span>
                   <select
                     name="damageReason"
                     autoComplete="off"
@@ -781,8 +1005,8 @@ export default function BranchReturnsPrototype() {
                   </select>
                 </label>
               </div>
-              <label htmlFor="damage-note">
-                {t('ملاحظة اختيارية', 'Optional note')}
+              <label className="od-field" htmlFor="damage-note">
+                <span>{t('ملاحظة اختيارية', 'Optional note')}</span>
                 <textarea
                   dir="auto"
                   id="damage-note"
@@ -794,132 +1018,15 @@ export default function BranchReturnsPrototype() {
                   onChange={(event) => setDamageNote(event.target.value)}
                 />
               </label>
-              <small>
+              <p className="od-damage-modal-note">
                 {t(
                   'تُخصم الكمية من المتاح بعد الحجوزات، ولا يمكن تصنيف القطع المحجوزة كتالف.',
                   'Only available stock can be classified as damaged. Reserved quantities are excluded.',
                 )}
-              </small>
-              <Button
-                type="submit"
-                icon={ShieldAlert}
-                loading={savingKey === 'damage'}
-                disabled={savingKey !== '' || !productId}
-              >
-                {t('تسجيل التالف وخصمه', 'Record and deduct damage')}
-              </Button>
-            </form>
-
-            {isLoading ? (
-              <p className={styles.loading} role="status">
-                {t('جارٍ تحميل سجل التالف...', 'Loading damage register…')}
               </p>
-            ) : null}
-            {!isLoading && damagedItems.length === 0 ? (
-              <EmptyState
-                icon={PackageCheck}
-                title={t('لا توجد قطع تالفة مسجلة', 'No damaged pieces')}
-                description={t(
-                  'ستظهر هنا القطع المصنفة داخل أي فرع أو المستلمة كتالف من طلب مرتجع.',
-                  'Damaged goods from branches and returns will appear here.',
-                )}
-              />
-            ) : null}
-            {damagedItems.length ? (
-              <div className={styles.damagedList}>
-                {damagedItems.map((item) => (
-                  <article className={styles.damagedItem + ' full-damage'} key={item.id}>
-                    <div className={styles.damagedDetails}>
-                      <ProductLine item={item} />
-                      <p>
-                        {DAMAGE_REASONS[item.classification_reason] ?? t('سبب غير محدد', 'Unspecified')} ·{' '}
-                        {item.status === 'damaged'
-                          ? t('بانتظار الإصلاح والفحص', 'Awaiting repair and inspection')
-                          : t('عادت إلى المخزون السليم', 'Restocked')}
-                      </p>
-                      <dl>
-                        <div>
-                          <dt>{t('صنّفها', 'Classified by')}</dt>
-                          <dd>
-                            {item.classified_by?.name ? (
-                              <bdi>{item.classified_by?.name}</bdi>
-                            ) : (
-                              t('غير معروف', 'Unknown')
-                            )}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t('فرع التصنيف', 'Classifying branch')}</dt>
-                          <dd>
-                            {item.classified_store?.name ? (
-                              <bdi>{item.classified_store?.name}</bdi>
-                            ) : (
-                              t('غير معروف', 'Unknown')
-                            )}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t('الموقع الحالي', 'Current location')}</dt>
-                          <dd>
-                            {item.current_store?.name ? (
-                              <bdi>{item.current_store?.name}</bdi>
-                            ) : (
-                              t('غير معروف', 'Unknown')
-                            )}
-                          </dd>
-                        </div>
-                        {item.repair_received_by ? (
-                          <div>
-                            <dt>{t('استلمها بعد الإصلاح', 'Received after repair by')}</dt>
-                            <dd>
-                              <bdi>{item.repair_received_by.name}</bdi> ·{' '}
-                              <bdi>{item.repair_received_store?.name}</bdi>
-                            </dd>
-                          </div>
-                        ) : null}
-                      </dl>
-                      {item.status === 'damaged' ? (
-                        <div className={styles.repairAction}>
-                          <label>
-                            {t('ملاحظة فحص الإصلاح', 'Repair inspection note')}
-                            <input
-                              dir="auto"
-                              name={'repair-' + item.id}
-                              autoComplete="off"
-                              value={repairNotes[item.id] ?? ''}
-                              onChange={(event) =>
-                                setRepairNotes((current) => ({ ...current, [item.id]: event.target.value }))
-                              }
-                              maxLength={1000}
-                            />
-                          </label>
-                          <Button
-                            size="sm"
-                            loading={savingKey === `repair-${item.id}`}
-                            disabled={savingKey !== ''}
-                            onClick={() => receiveRepair(item)}
-                          >
-                            {t('استلام بعد الإصلاح', 'Receive after repair')}
-                          </Button>
-                        </div>
-                      ) : (
-                        <small>
-                          {t('أضيفت إلى رصيد', 'Restocked at')}{' '}
-                          <bdi>
-                            {item.repair_received_store?.name ??
-                              item.current_store?.name ??
-                              t('الفرع المستلم', 'Receiving branch')}
-                          </bdi>{' '}
-                          · {formatDate(item.released_to_stock_at)}
-                        </small>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : null}
-          </section>
-        )}
+            </form>
+          )}
+        </Modal>
 
         <ConfirmModal
           isOpen={Boolean(draftToDelete)}
