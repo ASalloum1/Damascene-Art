@@ -1111,6 +1111,54 @@
     padding: 12px 14px;
   }
 }
+@container (max-width: 640px) {
+  .vf-table thead,
+  .vg-table thead {
+    display: none;
+  }
+  .vf-table,
+  .vg-table,
+  .vf-table tbody,
+  .vg-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .vf-table tbody tr,
+  .vg-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 10px 12px;
+    border-block-end: 1px solid var(--rule);
+  }
+  .vf-table tbody tr:last-child,
+  .vg-table tbody tr:last-child {
+    border-block-end: 0;
+  }
+  .vf-table tbody td,
+  .vg-table tbody td {
+    display: block;
+    padding: 0;
+    border: 0;
+    max-width: 100%;
+  }
+  .vf-table tbody td:nth-child(2),
+  .vg-table tbody td:nth-child(2) {
+    flex: 1 1 100%;
+    order: 2;
+  }
+  .vf-table tbody td:nth-child(3),
+  .vg-table tbody td:nth-child(3) {
+    flex: 1 1 100%;
+    order: 3;
+  }
+  .vf-table tbody td:nth-child(n + 4),
+  .vg-table tbody td:nth-child(n + 4) {
+    order: 4;
+  }
+}
 @container (max-width: 560px) {
   .od-dialog.od-drawer {
     width: 100vw;
