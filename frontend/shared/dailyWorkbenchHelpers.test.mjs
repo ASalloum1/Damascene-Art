@@ -13,7 +13,9 @@ import {
 
 test('formats Western 0-9 numerals in both Arabic and English without Arabic-Indic digits', () => {
   assert.equal(formatMoney('1420.00', 'ar'), '1,420 $');
-  assert.equal(formatMoney('1420.50', 'en'), '$1,420.5');
+  assert.equal(formatMoney('1420.50', 'en'), '$1,420.50');
+  assert.equal(formatMoney('1420.5', 'ar'), '1,420.50 $');
+  assert.equal(formatMoney('-0.10', 'en'), '-$0.10');
   assert.equal(formatMoney('1420.05', 'ar'), '1,420.05 $');
   assert.equal(formatSignedMoney('-10.00', 'ar'), '-10 $');
   assert.equal(formatSignedMoney('25', 'en'), '+$25');

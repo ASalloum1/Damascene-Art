@@ -1164,14 +1164,16 @@ class DashboardService
         return ($matches[1] ?? '') === '-' ? -$cents : $cents;
     }
 
-    // Localized task text follows the home's formatMoney. Action payloads keep fixed decimal strings.
+    // Localized task text follows the home's formatMoney: whole amounts show no
+    // decimals (1,180), any other amount always shows two (1,420.50).
+    // Action payloads keep fixed decimal strings.
     private function taskAmount(string $decimal): string
     {
         [$whole, $fraction] = array_pad(explode('.', $decimal, 2), 2, '');
-        $fraction = rtrim($fraction, '0');
+        $fraction = substr(str_pad($fraction, 2, '0'), 0, 2);
 
         return (str_starts_with($whole, '-') ? '-' : '').number_format(abs((int) $whole))
-            .($fraction === '' ? '' : '.'.$fraction);
+            .($fraction === '00' ? '' : '.'.$fraction);
     }
 
     private function moneyString(int $cents): string

@@ -638,8 +638,8 @@ class RoleDashboardSystemTest extends TestCase
         $updated = $this->signInPortal($admin)->getJson('/api/admin/dashboard')->assertOk();
         $surplus = collect($updated->json('data.workbench.tasks'))->firstWhere('sub_type', 'cash_count');
         $this->assertSame('1010.50', $surplus['action_payload']['diff']);
-        $this->assertStringStartsWith('زيادة 1,010.5 $ في العدّ الفعلي', $surplus['ar']['title']);
-        $this->assertStringStartsWith('$1,010.5 surplus', $surplus['en']['title']);
+        $this->assertStringStartsWith('زيادة 1,010.50 $ في العدّ الفعلي', $surplus['ar']['title']);
+        $this->assertStringStartsWith('$1,010.50 surplus', $surplus['en']['title']);
 
         // Cross-role authorization checks
         $this->signInPortal($branchManager)->getJson('/api/admin/dashboard')->assertStatus(403);
