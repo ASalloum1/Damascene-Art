@@ -276,7 +276,6 @@ export default function CategoryVariantC({
   onOpenProducts,
 }) {
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
   const [reorderMode, setReorderMode] = useState(false);
   const [draftOrder, setDraftOrder] = useState([]);
 
@@ -288,11 +287,9 @@ export default function CategoryVariantC({
 
   const query = search.trim().toLocaleLowerCase(english ? 'en' : 'ar');
   const filtered = useMemo(() => categories.filter((item) => {
-    if (filter === 'populated' && Number(item.products_count) === 0) return false;
-    if (filter === 'empty' && Number(item.products_count) > 0) return false;
     if (!query) return true;
     return `${item.name} ${item.name_en ?? ''}`.toLocaleLowerCase(english ? 'en' : 'ar').includes(query);
-  }), [categories, filter, query, english]);
+  }), [categories, query, english]);
 
   function enterReorderMode() {
     setDraftOrder(categories);
@@ -329,58 +326,11 @@ export default function CategoryVariantC({
 
   return (
     <div className={styles.splitMain} data-testid="category-variant-c">
-      <section className={styles.panel} aria-labelledby="storefront-order-heading">
-        <div className={styles.panelHead}>
-          <div className={styles.panelHeadText}>
-            <div className={styles.panelTitleRow}>
-              <h2 id="storefront-order-heading" className={styles.panelTitle}>
-                {english ? 'Storefront Category Bar Order' : 'ترتيب ظهور التصنيفات في المتجر الإلكتروني'}
-              </h2>
-              <span className={`${styles.pill} ${styles.pillGold}`}>
-                {formatNumber(displayOrder.length)} {english ? 'items' : 'تصنيفات'}
-              </span>
-            </div>
-            <p className={styles.panelHint}>
-              {english
-                ? 'Customers browse categories in this exact sequence.'
-                : 'هذا هو التسلسل الذي يظهر به شريط التصنيفات للزبون في المتجر.'}
-            </p>
-          </div>
-
-          {!reorderMode ? (
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              disabled={categories.length < 2}
-              onClick={enterReorderMode}
-            >
-              <ArrowUpDown size={15} aria-hidden="true" />
-              <span>{english ? 'Reorder Categories' : 'وضع إعادة الترتيب'}</span>
-            </button>
-          ) : (
-            <div className={styles.rowActions}>
-              <button
-                type="button"
-                className={styles.secondaryBtn}
-                disabled={busyReorder}
-                onClick={cancelReorderMode}
-              >
-                {english ? 'Cancel' : 'إلغاء'}
-              </button>
-              <button
-                type="button"
-                className={styles.primaryBtn}
-                disabled={busyReorder || !orderChanged}
-                onClick={saveReorderMode}
-              >
-                <Check size={15} aria-hidden="true" />
-                <span>{busyReorder ? (english ? 'Saving…' : 'جارٍ الحفظ…') : (english ? 'Save Order' : 'حفظ الترتيب')}</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className={styles.storefrontStripBody} aria-label={english ? 'Storefront preview order' : 'معاينة ترتيب المتجر'}>
+      <section
+        className={styles.panel}
+        aria-label={english ? 'Storefront Category Bar Order' : 'ترتيب ظهور التصنيفات في المتجر الإلكتروني'}
+      >
+        <div className={styles.storefrontStripBody}>
           {displayOrder.map((category, index) => (
             <span key={category.id} className={styles.storefrontPill}>
               <span className={styles.storefrontPillRank}>{formatNumber(index + 1)}</span>
@@ -390,7 +340,11 @@ export default function CategoryVariantC({
         </div>
       </section>
 
-      <section className={styles.panel} aria-labelledby="cards-grid-heading">
+      <section
+        className={styles.panel}
+        aria-label={reorderMode ? (english ? 'Reorder Categories' : 'وضع إعادة الترتيب') : undefined}
+        aria-labelledby={reorderMode ? undefined : 'cards-grid-heading'}
+      >
         {reorderMode ? (
           <>
             <div className={styles.reorderBanner}>
@@ -399,6 +353,25 @@ export default function CategoryVariantC({
                   ? 'Drag items or use up/down arrows, then press "Save Order" to apply.'
                   : 'اسحب التصنيفات أو استخدم الأسهم لتعديل الترتيب، ثم اضغط «حفظ الترتيب» لاعتماده دفعة واحدة.'}
               </span>
+              <div className={styles.rowActions}>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  disabled={busyReorder}
+                  onClick={cancelReorderMode}
+                >
+                  {english ? 'Cancel' : 'إلغاء'}
+                </button>
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  disabled={busyReorder || !orderChanged}
+                  onClick={saveReorderMode}
+                >
+                  <Check size={15} aria-hidden="true" />
+                  <span>{busyReorder ? (english ? 'Saving…' : 'جارٍ الحفظ…') : (english ? 'Save Order' : 'حفظ الترتيب')}</span>
+                </button>
+              </div>
             </div>
             <div className={styles.reorderRail}>
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDraftDragEnd}>
@@ -444,33 +417,15 @@ export default function CategoryVariantC({
                     onChange={(event) => setSearch(event.target.value)}
                   />
                 </div>
-                <div className={styles.filterChips}>
-                  <button
-                    type="button"
-                    className={`${styles.chip} ${filter === 'all' ? styles.chipActive : ''}`}
-                    aria-pressed={filter === 'all'}
-                    onClick={() => setFilter('all')}
-                  >
-                    <span>{english ? 'All' : 'الكل'}</span>
-                    <span className={styles.chipCount}>{formatNumber(categories.length)}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.chip} ${filter === 'populated' ? styles.chipActive : ''}`}
-                    aria-pressed={filter === 'populated'}
-                    onClick={() => setFilter('populated')}
-                  >
-                    <span>{english ? 'With products' : 'بها منتجات'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.chip} ${filter === 'empty' ? styles.chipActive : ''}`}
-                    aria-pressed={filter === 'empty'}
-                    onClick={() => setFilter('empty')}
-                  >
-                    <span>{english ? 'Empty' : 'فارغة'}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  disabled={categories.length < 2}
+                  onClick={enterReorderMode}
+                >
+                  <ArrowUpDown size={15} aria-hidden="true" />
+                  <span>{english ? 'Reorder Categories' : 'وضع إعادة الترتيب'}</span>
+                </button>
               </div>
             </div>
 
@@ -493,7 +448,7 @@ export default function CategoryVariantC({
               </div>
             ) : (
               <div className={styles.stateBox}>
-                {english ? 'No categories match the current search or filter.' : 'لا توجد تصنيفات تطابق البحث أو التصفية.'}
+                {english ? 'No categories match the search.' : 'لا توجد تصنيفات تطابق البحث.'}
               </div>
             )}
           </>
