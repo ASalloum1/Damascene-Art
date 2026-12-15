@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { ImageOff, ZoomIn } from 'lucide-react';
 import { useDesk } from './deskContext.js';
-import { Dialog } from './Desk.jsx';
 
 export function ProductPhoto({ item }) {
-  const { catalog, t } = useDesk();
-  const [large, setLarge] = useState(false);
+  const { catalog, t, openPhoto } = useDesk();
   const [failed, setFailed] = useState(null);
   const name = item.product_name ?? item.name;
   const product = catalog.get(item.product_id ?? name);
@@ -17,25 +15,18 @@ export function ProductPhoto({ item }) {
       </span>
     );
   return (
-    <>
-      <button
-        className="slip-photo"
-        type="button"
-        aria-label={t('تكبير صورة ', 'Enlarge photo of ') + name}
-        onClick={(event) => {
-          event.stopPropagation();
-          setLarge(true);
-        }}
-      >
-        <img src={src} width="52" height="52" loading="lazy" alt={name} onError={() => setFailed(src)} />
-        <ZoomIn aria-hidden="true" size={14} />
-      </button>
-      {large && (
-        <Dialog title={name} className="od-dialog-photo" close={() => setLarge(false)}>
-          <img className="slip-full" width="720" height="720" src={src} alt={name} />
-        </Dialog>
-      )}
-    </>
+    <button
+      className="slip-photo"
+      type="button"
+      aria-label={t('تكبير صورة ', 'Enlarge photo of ') + name}
+      onClick={(event) => {
+        event.stopPropagation();
+        openPhoto(src, name);
+      }}
+    >
+      <img src={src} width="64" height="64" loading="lazy" alt={name} onError={() => setFailed(src)} />
+      <ZoomIn aria-hidden="true" size={14} />
+    </button>
   );
 }
 

@@ -1,5 +1,18 @@
-import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Eye, Mail, Phone, Search } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Mail,
+  Phone,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
 import { contact, label, locationLabel, matchesDateFilter, merchandiseOrder } from './labels.js';
@@ -216,7 +229,7 @@ function AdminDetails({ row, children }) {
   return children(merchandiseOrder(record));
 }
 
-function CustomerRecord({ row, rows, close }) {
+function CustomerRecord({ row, rows, close, backToOrder = false }) {
   const { t, money, date } = useDesk();
   const customer = contact(row);
   const phoneValue = customer.phone ?? row.shipping?.recipient_phone;
@@ -224,7 +237,11 @@ function CustomerRecord({ row, rows, close }) {
     customer.email ? contact(item).email === customer.email : item.id === row.id,
   );
   return (
-    <Dialog title={t('بيانات الزبون', 'Customer profile')} close={close}>
+    <Dialog
+      title={t('بيانات الزبون', 'Customer profile')}
+      backLabel={backToOrder ? t('رجوع للطلب', 'Back to order') : null}
+      close={close}
+    >
       <div className="od-surface od-stack od-customer-profile">
         <div className="od-line">
           <h2>
@@ -292,8 +309,200 @@ function CustomerRecord({ row, rows, close }) {
   );
 }
 
+function AdminFilterBar({ query, filter, statuses, stores, methods }) {
+  const { t } = useDesk();
+  const variant = query.filters === '2' ? '2' : '1';
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef(null);
+  const activeCount = [query.status, query.store, query.payment].filter(Boolean).length;
+
+  useEffect(() => {
+    if (!open || variant !== '1') return undefined;
+    function onDocClick(event) {
+      if (anchorRef.current && !anchorRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+    function onKey(event) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, variant]);
+
+  const clearSecondary = () => filter({ status: null, store: null, payment: null });
+
+  const secondarySelects = (
+    <>
+      <label className="od-field">
+        <span>{t('الحالة', 'Status')}</span>
+        <select
+          autoComplete="off"
+          name="status"
+          aria-label={t('الحالة', 'Status')}
+          value={query.status || ''}
+          onChange={(event) => filter({ status: event.target.value || null })}
+        >
+          <option value="">{t('كل الحالات', 'All statuses')}</option>
+          {statuses.map((key) => (
+            <option key={key} value={key}>
+              {label(t, key)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="od-field">
+        <span>{t('المتجر', 'Store')}</span>
+        <select
+          autoComplete="off"
+          name="store"
+          aria-label={t('المتجر', 'Store')}
+          value={query.store || ''}
+          onChange={(event) => filter({ store: event.target.value || null })}
+        >
+          <option value="">{t('كل المتاجر', 'All stores')}</option>
+          {stores.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="od-field">
+        <span>{t('طريقة الدفع', 'Payment method')}</span>
+        <select
+          autoComplete="off"
+          name="payment"
+          aria-label={t('طريقة الدفع', 'Payment method')}
+          value={query.payment || ''}
+          onChange={(event) => filter({ payment: event.target.value || null })}
+        >
+          <option value="">{t('كل طرق الدفع', 'All payment methods')}</option>
+          {methods.map((key) => (
+            <option value={key} key={key}>
+              {label(t, key)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+
+  const activeChips =
+    activeCount > 0 ? (
+      <div className="od-active-chips">
+        {query.status ? (
+          <button type="button" className="od-active-chip" onClick={() => filter({ status: null })}>
+            <span>
+              {t('الحالة:', 'Status:')} {label(t, query.status)}
+            </span>
+            <X size={13} aria-hidden="true" />
+          </button>
+        ) : null}
+        {query.store ? (
+          <button type="button" className="od-active-chip" onClick={() => filter({ store: null })}>
+            <span>
+              {t('المتجر:', 'Store:')} <bdi>{query.store}</bdi>
+            </span>
+            <X size={13} aria-hidden="true" />
+          </button>
+        ) : null}
+        {query.payment ? (
+          <button type="button" className="od-active-chip" onClick={() => filter({ payment: null })}>
+            <span>
+              {t('الدفع:', 'Payment:')} {label(t, query.payment)}
+            </span>
+            <X size={13} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+    ) : null;
+
+  return (
+    <div className="od-filters-stack" data-filter-variant={variant}>
+      <div className="od-actions od-filters">
+        <label>
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="search"
+            autoComplete="off"
+            dir="auto"
+            name="q"
+            value={query.q || ''}
+            onChange={(event) => filter({ q: event.target.value || null })}
+            aria-label={t('بحث', 'Search')}
+            placeholder={t('رقم الطلب، الزبون أو المنتج…', 'Order, customer or product…')}
+          />
+        </label>
+        <DateFilter
+          query={query}
+          onFilter={filter}
+          defaultMode="today"
+          layout={variant === '2' ? 'segmented' : 'unified'}
+        />
+        {variant === '1' ? (
+          <div className="od-popover-anchor" ref={anchorRef}>
+            <button
+              type="button"
+              className="od-control od-filter-btn"
+              aria-expanded={open}
+              aria-haspopup="dialog"
+              data-has-active={activeCount > 0}
+              onClick={() => setOpen((current) => !current)}
+            >
+              <SlidersHorizontal size={16} aria-hidden="true" />
+              <span>{t('فلاتر', 'Filters')}</span>
+              {activeCount > 0 ? <span className="od-filter-badge">{activeCount}</span> : null}
+            </button>
+            {open ? (
+              <div className="od-filter-popover" role="dialog" aria-label={t('فلاتر الطلبات', 'Order filters')}>
+                <div className="od-filter-popover-head">
+                  <strong>{t('تصفية النتائج', 'Refine orders')}</strong>
+                  {activeCount > 0 ? (
+                    <button type="button" className="od-filter-reset" onClick={clearSecondary}>
+                      {t('مسح الكل', 'Clear all')}
+                    </button>
+                  ) : null}
+                </div>
+                <div className="od-filter-popover-fields">{secondarySelects}</div>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="od-control od-filter-btn"
+            aria-expanded={open}
+            data-has-active={activeCount > 0}
+            onClick={() => setOpen((current) => !current)}
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            <span>{t('تصفية متقدمة', 'More filters')}</span>
+            {activeCount > 0 ? <span className="od-filter-badge">{activeCount}</span> : null}
+          </button>
+        )}
+      </div>
+      {variant === '2' && open ? (
+        <div className="od-filter-strip">
+          {secondarySelects}
+          {activeCount > 0 ? (
+            <button type="button" className="od-control" onClick={clearSecondary}>
+              {t('مسح الفلاتر', 'Reset')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {!open ? activeChips : null}
+    </div>
+  );
+}
+
 export default function Orders({ records, role, request, refresh }) {
-  const { query, change, t, variant, date, showToast, currentList } = useDesk();
+  const { query, change, t, variant, date, showToast, currentList, lightbox } = useDesk();
   const { outcomes } = useRefusals();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
@@ -327,7 +536,7 @@ export default function Orders({ records, role, request, refresh }) {
       (!query.status || row.status === query.status) &&
       (!query.store || row.stores?.some((store) => store.name === query.store)) &&
       (!query.payment || row.payment_method === query.payment) &&
-      (!admin || matchesDateFilter(row.date ?? row.placed_at, query)) &&
+      (!admin || matchesDateFilter(row.date ?? row.placed_at, query, 'today')) &&
       [
         row.order_number,
         row.product_name,
@@ -351,7 +560,11 @@ export default function Orders({ records, role, request, refresh }) {
         (['refuse', 'delivery'].includes(requested) && (row.status === 'shipped' || outcomes[row.id])) ||
         (query.allocationId &&
           row.items?.some((item) => item.allocations?.some((a) => a.id === query.allocationId))),
-    ) ?? (requested === 'first' || (variant === 'A' && online) ? results[0] : null);
+    ) ??
+    (requested && requested !== 'first'
+      ? rows.find((row) => String(row.id) === String(requested))
+      : null) ??
+    (requested === 'first' || (variant === 'A' && online) ? results[0] : null);
   const selectedId = selected?.id;
   useEffect(() => {
     if (!selectedId || admin || variant === 'A') return;
@@ -478,74 +691,52 @@ export default function Orders({ records, role, request, refresh }) {
           ))}
         </nav>
       )}
-      {(variant !== 'A' || admin) && (
-        <div className="od-actions od-filters">
-          <label>
-            <Search size={18} aria-hidden="true" />
-            <input
-              type="search"
-              autoComplete="off"
-              dir="auto"
-              name="q"
-              value={query.q || ''}
-              onChange={(event) => filter({ q: event.target.value })}
-              aria-label={t('بحث', 'Search')}
-              placeholder={
-                task
-                  ? t('رقم الطلب أو المنتج…', 'Order or product…')
-                  : t('رقم الطلب، الزبون أو المنتج…', 'Order, customer or product…')
-              }
-            />
-          </label>
-          {variant !== 'A' && (
-            <select
-              autoComplete="off"
-              name="status"
-              aria-label={t('الحالة', 'Status')}
-              value={query.status || ''}
-              onChange={(event) => filter({ status: event.target.value })}
-            >
-              <option value="">{t('كل الحالات', 'All statuses')}</option>
-              {statuses.map((key) => (
-                <option key={key} value={key}>
-                  {label(t, key)}
-                </option>
-              ))}
-            </select>
-          )}
-          {admin && (
-            <>
+      {(variant !== 'A' || admin) &&
+        (admin ? (
+          <AdminFilterBar
+            query={query}
+            filter={filter}
+            statuses={statuses}
+            stores={stores}
+            methods={methods}
+          />
+        ) : (
+          <div className="od-actions od-filters">
+            <label>
+              <Search size={18} aria-hidden="true" />
+              <input
+                type="search"
+                autoComplete="off"
+                dir="auto"
+                name="q"
+                value={query.q || ''}
+                onChange={(event) => filter({ q: event.target.value })}
+                aria-label={t('بحث', 'Search')}
+                placeholder={
+                  task
+                    ? t('رقم الطلب أو المنتج…', 'Order or product…')
+                    : t('رقم الطلب، الزبون أو المنتج…', 'Order, customer or product…')
+                }
+              />
+            </label>
+            {variant !== 'A' && (
               <select
                 autoComplete="off"
-                name="store"
-                aria-label={t('المتجر', 'Store')}
-                value={query.store || ''}
-                onChange={(event) => filter({ store: event.target.value })}
+                name="status"
+                aria-label={t('الحالة', 'Status')}
+                value={query.status || ''}
+                onChange={(event) => filter({ status: event.target.value })}
               >
-                <option value="">{t('كل المتاجر', 'All stores')}</option>
-                {stores.map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
-              <select
-                autoComplete="off"
-                name="payment"
-                aria-label={t('طريقة الدفع', 'Payment method')}
-                value={query.payment || ''}
-                onChange={(event) => filter({ payment: event.target.value })}
-              >
-                <option value="">{t('كل طرق الدفع', 'All payment methods')}</option>
-                {methods.map((key) => (
-                  <option value={key} key={key}>
+                <option value="">{t('كل الحالات', 'All statuses')}</option>
+                {statuses.map((key) => (
+                  <option key={key} value={key}>
                     {label(t, key)}
                   </option>
                 ))}
               </select>
-              <DateFilter query={query} onFilter={filter} />
-            </>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        ))}
       {!results.length ? (
         <State
           empty={t(
@@ -608,15 +799,20 @@ export default function Orders({ records, role, request, refresh }) {
       ) : (
         <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       )}
-      {admin && selected && (
+      {admin && selected && !query.customer && !lightbox && (
         <Dialog title={title} headerEnd={adminStepper} close={close}>
           <AdminDetails key={selected.id} row={selected}>
             {details}
           </AdminDetails>
         </Dialog>
       )}
-      {!task && selected && query.customer && (
-        <CustomerRecord row={selected} rows={rows} close={() => change({ customer: null })} />
+      {!task && selected && query.customer && !lightbox && (
+        <CustomerRecord
+          row={selected}
+          rows={rows}
+          backToOrder={admin}
+          close={() => change({ customer: null })}
+        />
       )}
     </div>
   );

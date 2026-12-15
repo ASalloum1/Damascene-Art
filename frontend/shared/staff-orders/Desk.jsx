@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Inbox, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
@@ -85,6 +85,7 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
   const { preferences } = useAuthPreferences();
   const systemDark = useSyncExternalStore(watchScheme, () => scheme.matches);
   const catalog = useMemo(() => catalogIndex(kit.products), [kit.products]);
+  const [lightbox, setLightbox] = useState(null);
   const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark);
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
@@ -111,6 +112,9 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
         query,
         change,
         variant: query.variant,
+        lightbox,
+        openPhoto: (src, name) => setLightbox({ src, name }),
+        closePhoto: () => setLightbox(null),
       }}
     >
       <div
@@ -166,13 +170,23 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
           </nav>
         )}
         {children}
+        {lightbox && (
+          <Dialog
+            title={lightbox.name}
+            className="od-dialog-photo"
+            backLabel={query.open ? t('رجوع', 'Back') : null}
+            close={() => setLightbox(null)}
+          >
+            <img className="slip-full" width="720" height="720" src={lightbox.src} alt={lightbox.name} />
+          </Dialog>
+        )}
         {import.meta.env.DEV && choices?.length !== 0 && createPortal(<Switcher />, document.body)}
       </div>
     </DeskContext.Provider>
   );
 }
 
-export function Dialog({ title, close, className = '', headerEnd = null, children }) {
+export function Dialog({ title, close, className = '', headerEnd = null, backLabel = null, children }) {
   const ref = useRef(null);
   const { t } = useDesk();
   useEffect(() => {
@@ -191,10 +205,23 @@ export function Dialog({ title, close, className = '', headerEnd = null, childre
       }}
     >
       <header className="od-line">
-        <strong>{title}</strong>
+        <div className="od-actions">
+          {backLabel ? (
+            <button type="button" className="od-control od-dialog-back" onClick={close}>
+              <ArrowRight aria-hidden="true" size={15} />
+              <span>{backLabel}</span>
+            </button>
+          ) : null}
+          <strong>{title}</strong>
+        </div>
         <div className="od-actions">
           {headerEnd}
-          <button className="od-control od-dialog-close" aria-label={t('إغلاق', 'Close')} onClick={close}>
+          <button
+            type="button"
+            className="od-control od-dialog-close"
+            aria-label={t('إغلاق', 'Close')}
+            onClick={close}
+          >
             <X aria-hidden="true" size={16} />
           </button>
         </div>

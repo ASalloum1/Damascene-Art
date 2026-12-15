@@ -184,18 +184,6 @@ export function PieceActions({ piece, order, run, pending }) {
           {t('بدلاً من', 'Replaces')} <bdi>{piece.replacement_for.source_name}</bdi>
         </p>
       )}
-      {status === 'in_transit' && (
-        <p className="piece-hint">
-          {piece.order_cancelled
-            ? t(
-                'أُلغي الطلب. تعود القطع لرصيد الأونلاين عند استلامها.',
-                'Cancelled. Stock returns online upon receipt.',
-              )
-            : online
-              ? t('عند وصول القطع، عدّها ثم أكّد الاستلام.', 'Count the pieces before confirming receipt.')
-              : t('بانتظار تأكيد استلام الأونلاين', 'Awaiting receipt at the online store')}
-        </p>
-      )}
       {online && status === 'shortage' && order.can_cancel && !piece.alternatives.length && (
         <p className="piece-hint">{t('لا يوجد مصدر يملك الكمية المطلوبة.', 'No source has enough stock.')}</p>
       )}
@@ -206,15 +194,34 @@ export function PieceActions({ piece, order, run, pending }) {
           aria-expanded={messagesOpen}
           onClick={() => setMessagesOpen((open) => !open)}
         >
-          <ChevronDown size={14} aria-hidden="true" className="op-messages-caret" />
-          <MessageSquare size={14} aria-hidden="true" />
+          <ChevronDown size={15} aria-hidden="true" className="op-messages-caret" />
+          <MessageSquare size={15} aria-hidden="true" />
           <span>
             {t('رسائل التجهيز', 'Messages')} ({messages.length})
           </span>
         </button>
 
+        {status === 'in_transit' && !online && (
+          <p className="piece-hint piece-hint-inline">
+            {piece.order_cancelled
+              ? t(
+                  'أُلغي الطلب. تعود القطع لرصيد الأونلاين عند استلامها.',
+                  'Cancelled. Stock returns online upon receipt.',
+                )
+              : t('بانتظار تأكيد استلام الأونلاين', 'Awaiting receipt at the online store')}
+          </p>
+        )}
+
         {status === 'in_transit' && online && (
           <div className="od-actions piece-cta">
+            <span className="piece-cta-hint">
+              {piece.order_cancelled
+                ? t(
+                    'أُلغي الطلب. تعود القطع لرصيد الأونلاين عند استلامها.',
+                    'Cancelled. Stock returns online upon receipt.',
+                  )
+                : t('عند وصول القطع، عدّها ثم أكّد الاستلام.', 'Count the pieces before confirming receipt.')}
+            </span>
             <Button size="sm" disabled={pending} onClick={() => runWithFlip('receiveOrderAllocation', order.id, id)}>
               {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
             </Button>

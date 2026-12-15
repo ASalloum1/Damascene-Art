@@ -1,56 +1,24 @@
-import { Calendar, X } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 
-export default function DateFilter({ query, onFilter }) {
+export default function DateFilter({ query, onFilter, defaultMode = '', layout = 'unified' }) {
   const { t } = useDesk();
-  const mode = query.dateMode || '';
+  const mode = query.dateMode || defaultMode || 'all';
   const customMode = ['day', 'month', 'range'].includes(mode) ? mode : '';
 
   function selectMode(nextMode) {
+    const resolved = nextMode || 'all';
     onFilter({
-      dateMode: nextMode || null,
-      dateDay: nextMode === 'day' ? query.dateDay || null : null,
-      dateMonth: nextMode === 'month' ? query.dateMonth || null : null,
-      dateFrom: nextMode === 'range' ? query.dateFrom || null : null,
-      dateTo: nextMode === 'range' ? query.dateTo || null : null,
+      dateMode: resolved,
+      dateDay: resolved === 'day' ? query.dateDay || null : null,
+      dateMonth: resolved === 'month' ? query.dateMonth || null : null,
+      dateFrom: resolved === 'range' ? query.dateFrom || null : null,
+      dateTo: resolved === 'range' ? query.dateTo || null : null,
     });
   }
 
-  return (
-    <div className="od-date-filter" role="group" aria-label={t('تصفية التاريخ', 'Date filter')}>
-      <div className="od-date-presets">
-        <button
-          type="button"
-          className="od-date-preset"
-          aria-pressed={mode === 'today'}
-          onClick={() => selectMode(mode === 'today' ? '' : 'today')}
-        >
-          {t('اليوم', 'Today')}
-        </button>
-        <button
-          type="button"
-          className="od-date-preset"
-          aria-pressed={mode === 'this_month'}
-          onClick={() => selectMode(mode === 'this_month' ? '' : 'this_month')}
-        >
-          {t('هذا الشهر', 'This month')}
-        </button>
-      </div>
-      <span className="od-date-select-wrap">
-        <Calendar size={14} aria-hidden="true" />
-        <select
-          autoComplete="off"
-          name="dateMode"
-          aria-label={t('نوع تصفية التاريخ', 'Date filter type')}
-          value={customMode}
-          onChange={(event) => selectMode(event.target.value)}
-        >
-          <option value="">{t('كل التواريخ', 'All dates')}</option>
-          <option value="day">{t('يوم محدد', 'Single day')}</option>
-          <option value="month">{t('شهر محدد', 'Month')}</option>
-          <option value="range">{t('فترة محددة', 'Date range')}</option>
-        </select>
-      </span>
+  const pickers = (
+    <>
       {mode === 'day' ? (
         <input
           type="date"
@@ -58,7 +26,7 @@ export default function DateFilter({ query, onFilter }) {
           autoComplete="off"
           aria-label={t('اليوم', 'Day')}
           value={query.dateDay || ''}
-          onChange={(event) => onFilter({ dateDay: event.target.value || null })}
+          onChange={(event) => onFilter({ dateMode: 'day', dateDay: event.target.value || null })}
         />
       ) : null}
       {mode === 'month' ? (
@@ -68,7 +36,7 @@ export default function DateFilter({ query, onFilter }) {
           autoComplete="off"
           aria-label={t('الشهر', 'Month')}
           value={query.dateMonth || ''}
-          onChange={(event) => onFilter({ dateMonth: event.target.value || null })}
+          onChange={(event) => onFilter({ dateMode: 'month', dateMonth: event.target.value || null })}
         />
       ) : null}
       {mode === 'range' ? (
@@ -80,7 +48,7 @@ export default function DateFilter({ query, onFilter }) {
             aria-label={t('من تاريخ', 'From date')}
             value={query.dateFrom || ''}
             max={query.dateTo || undefined}
-            onChange={(event) => onFilter({ dateFrom: event.target.value || null })}
+            onChange={(event) => onFilter({ dateMode: 'range', dateFrom: event.target.value || null })}
           />
           <span className="od-date-sep" aria-hidden="true">
             {t('إلى', 'to')}
@@ -92,20 +60,76 @@ export default function DateFilter({ query, onFilter }) {
             aria-label={t('إلى تاريخ', 'To date')}
             value={query.dateTo || ''}
             min={query.dateFrom || undefined}
-            onChange={(event) => onFilter({ dateTo: event.target.value || null })}
+            onChange={(event) => onFilter({ dateMode: 'range', dateTo: event.target.value || null })}
           />
         </span>
       ) : null}
-      {mode ? (
-        <button
-          type="button"
-          className="od-date-clear"
-          aria-label={t('مسح فلتر التاريخ', 'Clear date filter')}
-          onClick={() => selectMode('')}
+    </>
+  );
+
+  if (layout === 'segmented') {
+    const presets = [
+      ['today', t('اليوم', 'Today')],
+      ['this_month', t('هذا الشهر', 'This month')],
+      ['all', t('الكل', 'All')],
+    ];
+    return (
+      <div className="od-date-filter od-date-segmented-wrap" role="group" aria-label={t('تصفية التاريخ', 'Date filter')}>
+        <div className="od-date-segmented">
+          {presets.map(([key, text]) => (
+            <button
+              key={key}
+              type="button"
+              className="od-date-seg-btn"
+              aria-pressed={mode === key}
+              onClick={() => selectMode(key)}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+        <span className="od-date-select-wrap" data-active={Boolean(customMode)}>
+          <Calendar size={15} aria-hidden="true" />
+          <select
+            autoComplete="off"
+            name="dateMode"
+            className="od-date-mode"
+            aria-label={t('تاريخ مخصّص', 'Custom date')}
+            value={customMode}
+            onChange={(event) => selectMode(event.target.value || 'all')}
+          >
+            <option value="">{t('تاريخ مخصّص', 'Custom date')}</option>
+            <option value="day">{t('يوم محدد', 'Single day')}</option>
+            <option value="month">{t('شهر محدد', 'Month')}</option>
+            <option value="range">{t('فترة محددة', 'Date range')}</option>
+          </select>
+        </span>
+        {pickers}
+      </div>
+    );
+  }
+
+  return (
+    <div className="od-date-filter" role="group" aria-label={t('تصفية التاريخ', 'Date filter')}>
+      <span className="od-date-select-wrap" data-active={mode !== 'all'}>
+        <Calendar size={15} aria-hidden="true" />
+        <select
+          autoComplete="off"
+          name="dateMode"
+          className="od-date-mode"
+          aria-label={t('الفترة الزمنية', 'Date range')}
+          value={mode}
+          onChange={(event) => selectMode(event.target.value)}
         >
-          <X size={14} aria-hidden="true" />
-        </button>
-      ) : null}
+          <option value="today">{t('اليوم', 'Today')}</option>
+          <option value="this_month">{t('هذا الشهر', 'This month')}</option>
+          <option value="day">{t('يوم محدد', 'Single day')}</option>
+          <option value="month">{t('شهر محدد', 'Month')}</option>
+          <option value="range">{t('فترة محددة', 'Date range')}</option>
+          <option value="all">{t('كل التواريخ', 'All dates')}</option>
+        </select>
+      </span>
+      {pickers}
     </div>
   );
 }

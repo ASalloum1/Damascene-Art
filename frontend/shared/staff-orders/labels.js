@@ -64,9 +64,9 @@ export function toIsoDay(raw) {
   return `${year}-${month}-${day}`;
 }
 
-export function matchesDateFilter(rawDate, query) {
-  const mode = query.dateMode || '';
-  if (!mode) return true;
+export function matchesDateFilter(rawDate, query, defaultMode = '') {
+  const mode = query.dateMode || defaultMode;
+  if (!mode || mode === 'all') return true;
   const day = toIsoDay(rawDate);
   if (!day) return false;
   if (mode === 'today') return day === toIsoDay(new Date());
