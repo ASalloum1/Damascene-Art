@@ -77,6 +77,7 @@ class SpecialOrder extends Model
         'cancelled_at' => 'datetime',
         'delivery_date' => 'date:Y-m-d',
         'customizations' => 'array',
+        'shipped_at' => 'datetime',
         'collected_at' => 'datetime',
         'quoted_at' => 'datetime',
     ];
