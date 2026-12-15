@@ -436,12 +436,6 @@ body:has(.od-dialog[open]) > .od-switch,
 .od-portal button[class*='_btn_'][class*='_variant-outline_'] {
   color: var(--color-navy);
 }
-/* Shared product picker pill: --color-on-media is undefined in the store app, so its text fell back
-   to body ink (dark on navy in light, cream on cream in dark). */
-.od-portal [class*='_productAction_'] {
-  background: var(--color-navy-deepest);
-  color: var(--color-gold-light);
-}
 .od [class*='_sectionTitle_'] > span {
   color: var(--accent);
 }

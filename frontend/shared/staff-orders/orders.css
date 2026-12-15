@@ -88,12 +88,28 @@
   position: relative;
   display: inline-flex;
 }
+/* Icon-only square filter button (owner, round 7): same 46px as the search field. */
 .od-filter-btn {
+  position: relative;
   min-height: var(--od-input-h);
+  inline-size: var(--od-input-h);
+  padding: 0;
+  justify-content: center;
 }
 .od-filter-btn[data-has-active='true'] {
-  border-color: color-mix(in srgb, var(--color-gold) 52%, var(--line));
+  border-color: var(--accent);
   background: var(--tint);
+}
+.od-filter-btn .od-filter-badge {
+  position: absolute;
+  inset-block-start: -7px;
+  inset-inline-end: -7px;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+/* Sort buttons share the search row and sit at its inline end (left in RTL). */
+.od-filters-end {
+  margin-inline-start: auto;
+  flex-wrap: nowrap;
 }
 .od-filter-badge {
   display: inline-grid;

@@ -614,7 +614,6 @@ export default function BranchReturnsPrototype() {
       }}
     >
       <div className="od-stack od-branch-returns">
-        <h1>{t('الإرجاعات والتالف', 'Returns & damaged goods')}</h1>
         <div className="parcel-sections parcel-sections-D od-receipt">
           <nav className="od-return-nav" aria-label={t('أقسام الإرجاع', 'Return sections')}>
             {sections.map(([key, title]) => (
@@ -934,13 +933,7 @@ export default function BranchReturnsPrototype() {
             />
           ) : (
             <form id="branch-damage-form" className="od-portal od-damage-modal-form" onSubmit={classifyDamage}>
-              <button
-                ref={pickerTrigger}
-                className={transferStyles.selectedProduct}
-                type="button"
-                disabled={savingKey === 'damage'}
-                onClick={openPicker}
-              >
+              <div className="od-damage-product">
                 {selectedDamageProduct ? (
                   <>
                     {resolveImageUrl(selectedDamageProduct.image) ? (
@@ -966,13 +959,19 @@ export default function BranchReturnsPrototype() {
                     </span>
                   </>
                 ) : (
-                  <strong aria-hidden="true">{t('المنتج', 'Product')}</strong>
+                  <strong className="od-damage-product-empty">{t('المنتج', 'Product')}</strong>
                 )}
-                <span className={transferStyles.productAction}>
-                  <LayoutGrid size={17} aria-hidden="true" />
+                <button
+                  ref={pickerTrigger}
+                  className="od-damage-product-change"
+                  type="button"
+                  disabled={savingKey === 'damage'}
+                  onClick={openPicker}
+                >
+                  <LayoutGrid size={16} aria-hidden="true" />
                   {selectedDamageProduct ? t('تغيير المنتج', 'Change product') : t('اختر المنتج', 'Choose product')}
-                </span>
-              </button>
+                </button>
+              </div>
               <div className="od-damage-modal-row">
                 <label className="od-field">
                   <span>{t('الكمية المتضررة', 'Damaged quantity')}</span>

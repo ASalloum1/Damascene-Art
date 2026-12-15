@@ -309,7 +309,7 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
   );
 }
 
-function AdminFilterBar({ query, filter, statuses, stores, methods }) {
+function AdminFilterBar({ query, filter, statuses, stores, methods, children }) {
   const { t } = useDesk();
   const [open, setOpen] = useState(false);
   const anchorRef = useRef(null);
@@ -444,12 +444,17 @@ function AdminFilterBar({ query, filter, statuses, stores, methods }) {
             className="od-control od-filter-btn"
             aria-expanded={open}
             aria-haspopup="dialog"
+            aria-label={t('فلاتر', 'Filters')}
+            title={t('فلاتر', 'Filters')}
             data-has-active={activeCount > 0}
             onClick={() => setOpen((current) => !current)}
           >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>{t('فلاتر', 'Filters')}</span>
-            {activeCount > 0 ? <span className="od-filter-badge">{activeCount}</span> : null}
+            <SlidersHorizontal size={18} aria-hidden="true" />
+            {activeCount > 0 ? (
+              <span className="od-filter-badge" aria-hidden="true">
+                {activeCount}
+              </span>
+            ) : null}
           </button>
           {open ? (
             <div className="od-filter-popover" role="dialog" aria-label={t('فلاتر الطلبات', 'Order filters')}>
@@ -465,6 +470,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods }) {
             </div>
           ) : null}
         </div>
+        {children ? <div className="od-actions od-filters-end">{children}</div> : null}
       </div>
       {!open ? activeChips : null}
     </div>
@@ -601,6 +607,13 @@ export default function Orders({ records, role, request, refresh }) {
     );
   };
   const hideHeaderSort = variant === 'G';
+  const showSort = !task && !(admin && variant === 'A') && !hideHeaderSort;
+  const sortControls = (
+    <>
+      {sortControl('amount', t('المبلغ', 'Amount'))}
+      {sortControl('date', t('التاريخ', 'Date'))}
+    </>
+  );
   const selectedIndex = selected ? results.findIndex((r) => r.id === selected.id) : -1;
   const prevRow = selectedIndex > 0 ? results[selectedIndex - 1] : null;
   const nextRow = selectedIndex >= 0 && selectedIndex < results.length - 1 ? results[selectedIndex + 1] : null;
@@ -639,12 +652,7 @@ export default function Orders({ records, role, request, refresh }) {
         <h1>
           {title} <small>({results.length})</small>
         </h1>
-        {!task && !(admin && variant === 'A') && !hideHeaderSort && (
-          <div className="od-actions">
-            {sortControl('amount', t('المبلغ', 'Amount'))}
-            {sortControl('date', t('التاريخ', 'Date'))}
-          </div>
-        )}
+        {showSort && !admin && <div className="od-actions">{sortControls}</div>}
       </header>
       {variant === 'A' && admin && (
         <nav className="od-actions" aria-label={t('حالات الطلبات', 'Order statuses')}>
@@ -669,7 +677,9 @@ export default function Orders({ records, role, request, refresh }) {
             statuses={statuses}
             stores={stores}
             methods={methods}
-          />
+          >
+            {showSort ? sortControls : null}
+          </AdminFilterBar>
         ) : (
           <div className="od-actions od-filters">
             <label>
