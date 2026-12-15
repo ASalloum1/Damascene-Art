@@ -78,6 +78,35 @@ test('admin sales opens on today with the report, the analytics view and the sto
   await expect(summary).toContainText('مستحق على الأونلاين، لا يُخصم');
 });
 
+test('sales keeps the selected preset during reload and usable presets after an error', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const period = main.getByRole('group', 'الفترة');
+  const week = period.getByRole('button', 'آخر 7 أيام');
+  const month = period.getByRole('button', 'هذا الشهر');
+  await app.open('/reports?tab=sales');
+  await expect(main.getByRole('region', 'ملخص الفترة')).toBeVisible();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await browser.route('**/api/admin/reports/financial?**', async (route) => {
+    await held;
+    await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
+  });
+  try {
+    await week.tap();
+    await expect(main.getByText('جارٍ تحميل التقرير…')).toBeVisible();
+    await expect(week).toHaveAttribute('aria-pressed', 'true');
+    await expect(period.getByRole('button', 'فترة أخرى')).toHaveAttribute('aria-pressed', 'false');
+    await expect(main.getByLabel('من', { exact: true })).toHaveCount(0);
+    await expect(main.getByLabel('إلى', { exact: true })).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(week).toBeEnabled();
+  await expect(month).toBeEnabled();
+  await expect(week).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('old settlement links open the dues tab, whose board sorts every payment by its state', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });

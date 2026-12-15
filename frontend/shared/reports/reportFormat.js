@@ -85,7 +85,8 @@ export function presetRange(id, today) {
 }
 
 export function presetOf(from, to, today) {
-  if (!today) return from && to ? 'custom' : 'today';
+  if (!from && !to) return 'today';
+  if (!today) return null;
   return PERIOD_PRESETS.find((preset) => {
     if (preset.id === 'custom') return false;
     const range = presetRange(preset.id, today);

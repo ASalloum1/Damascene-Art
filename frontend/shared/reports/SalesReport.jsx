@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ReceiptText } from 'lucide-react';
 import { deriveSales } from './salesModel.js';
 import { tr, formatDay, formatTime, formatMoney, formatMoneyCents, formatShortDay } from './reportFormat.js';
@@ -195,7 +195,13 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
   const t = tr(english);
   const view = filters.view === 'analytics' ? 'analytics' : 'report';
   const { from, to, storeId, stores, setPeriod, setStore, revision, refresh } = useSalesScope({ role, api, filters, onFilterChange });
-  const fetchReport = useCallback((signal) => api.report({ from, to, storeId, signal }), [api, from, to, storeId]);
+  // Keep the site calendar available across reloads without retaining stale totals.
+  const [today, setToday] = useState();
+  const fetchReport = useCallback(async (signal) => {
+    const report = await api.report({ from, to, storeId, signal });
+    if (!signal.aborted) setToday(report.period.today);
+    return report;
+  }, [api, from, to, storeId]);
   const load = useReportLoad(fetchReport, `${role}:${from}:${to}:${storeId}:${revision}`, 'SalesReport');
   const period = load.data?.period;
   const model = useMemo(() => (load.data ? deriveSales(load.data) : null), [load.data]);
@@ -222,7 +228,7 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
         </div>
       </div>
       <div className={parts.toolbar}>
-        <PeriodControl from={period?.from || from || ''} to={period?.to || to || ''} today={period?.today} onChange={setPeriod} english={english} idPrefix="report-sales" />
+        <PeriodControl from={period?.from || from || ''} to={period?.to || to || ''} today={today} onChange={setPeriod} english={english} idPrefix="report-sales" />
         {role === 'admin' && stores.data ? <SiteFilter stores={stores.data} storeId={storeId} onChange={setStore} english={english} /> : null}
       </div>
       {stores.status === 'error' ? <ErrorBlock error={stores.error} english={english} onRetry={refresh} /> : null}
