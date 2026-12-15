@@ -650,6 +650,31 @@
   transform: scaleX(-1);
 }
 
+/* Online orders G table (owner, round 8): every cell centred; the whole row opens processing. */
+.vg-table[data-row-open] tbody tr {
+  cursor: pointer;
+}
+.vg-table[data-row-open] tbody tr:focus-within {
+  background: var(--tint);
+}
+.vg-order-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+@container (min-width: 641px) {
+  .vg-table[data-row-open] :is(thead th, tbody td),
+  .vg-table[data-row-open] thead th.vg-col-end {
+    text-align: center;
+  }
+  .vg-table[data-row-open] :is(.vg-primary-cell, .vg-route-text) {
+    justify-content: center;
+  }
+  .vg-table[data-row-open] .vg-primary-cell > div {
+    justify-items: center;
+  }
+}
+
 /* ── Variant G: Ledger + Focused Stepper Workbench ───────────────────────── */
 .vg-ledger,
 .vg-workbench {

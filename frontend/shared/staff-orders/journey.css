@@ -526,3 +526,11 @@
     justify-content: flex-end;
   }
 }
+
+/* G (owner, round 8): an order line split across sources reads as one product with a block per
+   source, so each source line is a small heading (name · quantity) rather than muted meta text. */
+.od[data-layout='G'] .piece-source-row > span:first-child {
+  color: var(--ink);
+  font-size: var(--od-fs-body);
+  font-weight: 700;
+}

@@ -682,8 +682,10 @@
 .od-damage-product-empty {
   font-size: var(--od-fs-body);
 }
-/* #165 secondary button: surface fill, ink text, strong edge. Inside the store Modal the
-   --color-* tokens swap for dark, so the same declarations stay AA in both themes. */
+/* Round-6 gold pill (owner, round 8) at the round-7 size. Its fill uses --color-navy-deepest, which
+   the dark Modal does not swap, so the pill and every state read the same in light and dark.
+   The old hover set background to --color-navy-light, which the dark Modal swaps to gold-light:
+   gold-light text on a gold-light fill vanished. */
 .od-damage-product-change {
   display: inline-flex;
   align-items: center;
@@ -693,26 +695,30 @@
   margin-inline-start: auto;
   min-height: var(--od-btn-h);
   padding: 0 14px;
-  border-radius: 10px;
-  border: 1px solid var(--field-line);
-  background: var(--color-white);
-  color: var(--color-navy);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-gold);
+  background: var(--color-navy-deepest);
+  color: var(--color-gold-light);
   font: inherit;
   font-size: var(--od-fs-body);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 .od-damage-product-change:hover:not(:disabled) {
-  background: var(--color-cream);
+  background: color-mix(in srgb, var(--color-gold) 18%, var(--color-navy-deepest));
+  border-color: var(--color-gold-light);
+}
+.od-damage-product-change:active:not(:disabled) {
+  background: color-mix(in srgb, var(--color-gold) 28%, var(--color-navy-deepest));
 }
 .od-damage-product-change:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .od-damage-product-change:disabled {
-  opacity: 0.45;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 .od-damage-modal-row {

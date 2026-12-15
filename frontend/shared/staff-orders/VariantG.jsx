@@ -134,11 +134,20 @@ export default function VariantG({ rows, role, selected, select, close, details,
       <ArrowDown size={13} aria-hidden="true" />
     );
 
+  // Online orders (owner, round 8): the whole row opens processing; the order number stays the
+  // row's one focusable control, so Tab + Enter opens it too.
+  const rowOpens = !admin && !task;
+  const openFromRow = (event, row) => {
+    if (event.target.closest('button, a, input, select, textarea, label, summary')) return;
+    if (window.getSelection()?.toString()) return;
+    select(row);
+  };
+
   return (
     <div className="vg-ledger">
       <LedgerSummaryStrip rows={rows} task={task} />
       <div className="vg-table-shell">
-        <table className="vg-table">
+        <table className="vg-table" data-row-open={rowOpens || undefined}>
           <thead>
             <tr>
               <th>{t('رقم الطلب', 'Order')}</th>
@@ -175,9 +184,11 @@ export default function VariantG({ rows, role, selected, select, close, details,
                   t('القيمة', 'Value')
                 )}
               </th>
-              <th className="vg-col-end">
-                <span className="vf-sr-only">{t('فتح', 'Open')}</span>
-              </th>
+              {rowOpens ? null : (
+                <th className="vg-col-end">
+                  <span className="vf-sr-only">{t('فتح', 'Open')}</span>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -189,9 +200,18 @@ export default function VariantG({ rows, role, selected, select, close, details,
                   : null;
               const storesText = row.stores?.map((s) => locationLabel(t, s.name)).join(t('، ', ', '));
               return (
-                <tr key={row.id} data-selected={selected?.id === row.id}>
+                <tr
+                  key={row.id}
+                  data-selected={selected?.id === row.id}
+                  onClick={rowOpens ? (event) => openFromRow(event, row) : undefined}
+                >
                   <td>
-                    <button type="button" className="vg-order-btn" onClick={() => select(row)}>
+                    <button
+                      type="button"
+                      className="vg-order-btn"
+                      aria-label={rowOpens ? t('فتح ', 'Open ') + row.order_number : undefined}
+                      onClick={() => select(row)}
+                    >
                       <bdi dir="ltr">{row.order_number}</bdi>
                     </button>
                   </td>
@@ -258,17 +278,19 @@ export default function VariantG({ rows, role, selected, select, close, details,
                       </bdi>
                     </strong>
                   </td>
-                  <td className="vg-col-end">
-                    <button
-                      type="button"
-                      className="od-control vg-open-btn"
-                      aria-label={t('فتح ', 'Open ') + row.order_number}
-                      onClick={() => select(row)}
-                    >
-                      {admin ? <Eye size={14} aria-hidden="true" /> : <ChevronLeft size={14} aria-hidden="true" />}
-                      <span>{admin ? t('تفاصيل', 'Details') : t('معالجة', 'Work')}</span>
-                    </button>
-                  </td>
+                  {rowOpens ? null : (
+                    <td className="vg-col-end">
+                      <button
+                        type="button"
+                        className="od-control vg-open-btn"
+                        aria-label={t('فتح ', 'Open ') + row.order_number}
+                        onClick={() => select(row)}
+                      >
+                        {admin ? <Eye size={14} aria-hidden="true" /> : <ChevronLeft size={14} aria-hidden="true" />}
+                        <span>{admin ? t('تفاصيل', 'Details') : t('معالجة', 'Work')}</span>
+                      </button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
