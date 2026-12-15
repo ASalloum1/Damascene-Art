@@ -1,51 +1,57 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useImperativeHandle } from 'react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import styles from './HubTabs.module.css';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useStoreResource } from '../context/StoreManagerContext.jsx';
+import { useToast } from '../components/ui/toastContext.js';
+import { formatCurrency as money, formatDate as date } from '../utils/formatters.js';
+import Button from '../components/ui/Button.jsx';
+import tabs from './HubTabs.module.css';
+import Desk, { State } from '../../../shared/staff-orders/Desk.jsx';
 
 const OnlineOrdersPage = lazy(() => import('./OnlineOrdersPage.jsx'));
-const ReturnFollowupsPage = lazy(() => import('./ReturnFollowupsPage.jsx'));
-
-const TABS = [
-  { id: 'orders', ar: 'الطلبات', en: 'Orders' },
-  { id: 'returns', ar: 'المرتجعات', en: 'Returns' },
+const Followups = lazy(() => import('./ReturnFollowupsPage.jsx'));
+const sections = [
+  ['orders', 'الطلبات', 'Orders'],
+  ['returns', 'المرتجعات', 'Returns'],
 ];
 
-export default function CustomerOrdersHubPage({ onNavigate, navigationOptions = {}, onTabChange }) {
+export default function CustomerOrdersHubPage({ navigationOptions: query, onFilterChange, onNavigate, canLeave }) {
+  const { user } = useAuth();
   const { preferences } = useAuthPreferences();
-  const english = preferences.language === 'en';
-  const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
-    ? navigationOptions.tab
-    : 'orders';
-
-  const fallback = (
-    <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
-  );
-
+  const { showToast } = useToast();
+  const catalog = useStoreResource('products');
+  const onlineReturns = query.tab === 'returns';
+  function confirmLeave() {
+    return !document.querySelector('.od [data-edited=true]') || window.confirm(
+      preferences.language === 'en'
+        ? 'Discard unsent fulfilment messages?'
+        : 'هل تريد تجاهل رسائل التجهيز التي لم تُرسل؟',
+    );
+  }
+  useImperativeHandle(canLeave, () => confirmLeave);
+  function change(values) {
+    if ('open' in values && !values.customer && !confirmLeave()) return;
+    onFilterChange(values);
+  }
   return (
-    <div className={styles.hub}>
-      <div className={styles.tabBar} role="tablist" aria-label={english ? 'Customer order sections' : 'أقسام طلبات الزبائن'}>
-        {TABS.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => onTabChange?.(tab.id)}
-            >
-              {english ? tab.en : tab.ar}
-            </button>
-          );
-        })}
-      </div>
-
-      <Suspense fallback={fallback}>
-        {activeTab === 'returns'
-          ? <ReturnFollowupsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
-          : <OnlineOrdersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />}
+    <Desk
+      query={query}
+      variant={onlineReturns ? 'D' : 'G'}
+      change={change}
+      tabs={sections}
+      kit={{
+        products: catalog.data?.products,
+        tabs,
+        showToast,
+        Button,
+        money,
+        date,
+        onNavigate,
+      }}
+    >
+      <Suspense fallback={<State loading />}>
+        {onlineReturns ? <Followups /> : <OnlineOrdersPage user={user} />}
       </Suspense>
-    </div>
+    </Desk>
   );
 }

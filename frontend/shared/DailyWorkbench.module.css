@@ -995,8 +995,8 @@
 }
 
 .modalClose {
-  width: 34px;
-  height: 34px;
+  inline-size: var(--od-btn-h, 34px);
+  block-size: var(--od-btn-h, 34px);
   border-radius: 9px;
   border: 1px solid rgba(212, 176, 98, 0.34);
   background: rgba(255, 255, 255, 0.08);

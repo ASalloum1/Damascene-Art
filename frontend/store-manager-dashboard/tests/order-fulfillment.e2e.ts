@@ -33,7 +33,19 @@ test('branch and online managers move split stock through one customer order', a
   await balances.press('Escape');
   await expect(onlineNavigation.getByRole('link', 'طلبات الزبائن')).toBeVisible();
   await openFromRail(screen, 'طلبات الزبائن');
-  await expect(main.getByRole('heading', 'طلبات الأونلاين', { level: 1 })).toBeVisible();
+  const tabs = main.getByRole('navigation', 'طلبات الزبائن');
+  await expect(tabs.getByRole('button', /الطلبات\s*\d+/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('heading', 'طلبات الزبائن', { level: 1 })).toHaveCount(0);
+  const ledger = main.getByRole('table');
+  const row = ledger.getByRole('row').filter({ hasText: 'DA-E2E-70-001' });
+  await expect(row.getByRole('button', 'فتح DA-E2E-70-001')).toBeVisible();
+  await expect(row.getByRole('button', 'معالجة')).toHaveCount(0);
+  await expect(row.getByText('190 $')).toBeVisible();
+  const [detail] = await Promise.all([
+    browser.waitForResponse(/\/api\/online-manager\/orders\/\d+$/),
+    row.getByText('Fulfillment Test Bowl').tap(),
+  ]);
+  expect(detail.status).toBe(200);
   const orderDetail = main.getByRole('article', 'تفاصيل الطلب DA-E2E-70-001');
   await expect(orderDetail.getByText('customer1@example.com')).toBeVisible();
   await browser.evaluate(() => { (window as unknown as { __noReload?: boolean }).__noReload = true; });
@@ -66,58 +78,47 @@ test('branch and online managers move split stock through one customer order', a
     await sourceTask.getByRole('button', { name: 'تسجيل التسليم إلى الأونلاين' }).click();
     await sourceTask.getByText('بالطريق إلى الأونلاين').waitFor({ timeout: 10_000 });
     const branchAllocation = main.getByRole('region', 'Fulfillment Test Bowl من Damascene Art Downtown');
-    await expect(branchAllocation.getByText('بالطريق إلى الأونلاين')).toBeVisible({ timeout: 10_000 });
+    await expect(branchAllocation.getByRole('status')).toHaveText('بالطريق إلى الأونلاين', { timeout: 10_000 });
     expect(await browser.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
 
     // The online store receives it; the branch's open task card shows it received without a reload.
-    await branchAllocation.getByRole('button', 'تأكيد استلام الكمية').tap();
-    await expect(branchAllocation.getByText('مستلم لدى الأونلاين')).toBeVisible({ timeout: 10_000 });
+    await branchAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
+    await expect(branchAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
     await sourceTask.getByText('مستلم لدى الأونلاين').waitFor({ timeout: 10_000 });
     expect(await branchPage.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
   } finally {
     await peerBrowser.close();
   }
 
-  await expect(orderDetail.getByRole('region', 'بيانات العميل والتوصيل').getByText('Rama Ali')).toBeVisible();
-  await expect(orderDetail.getByText('38.5 $')).toBeVisible();
-  await expect(orderDetail.getByRole('region', 'حالة التجميع')).toContainText('بانتظار استكمال: Fulfillment Test Bowl');
-  const assemblyBannerStyle = await browser.evaluate(() => {
-    const banner = document.querySelector('section[aria-label="حالة التجميع"]');
-    if (!banner) return null;
-    const heading = banner.querySelector('h3');
-    const body = banner.querySelector('p');
-    const icon = banner.querySelector('svg');
-    return {
-      background: getComputedStyle(banner).backgroundColor,
-      headingColor: heading ? getComputedStyle(heading).color : '',
-      bodyColor: body ? getComputedStyle(body).color : '',
-      iconColor: icon ? getComputedStyle(icon).color : '',
-    };
-  });
-  expect(assemblyBannerStyle).toEqual({
-    background: 'rgb(26, 31, 58)',
-    headingColor: 'rgb(255, 248, 240)',
-    bodyColor: 'rgb(237, 227, 212)',
-    iconColor: 'rgb(232, 213, 163)',
-  });
+  await expect(orderDetail.getByRole('region', 'بيانات الزبون والتوصيل').getByText('Rama Ali')).toBeVisible();
+  await expect(orderDetail.getByText('38.5 $')).toHaveCount(0);
+  await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('190 $');
+  const tally = orderDetail.getByRole('status').filter({ hasText: 'المستلم بعد العدّ' });
+  await expect(tally).toContainText('1 / 2');
+  await expect(orderDetail.getByText('بانتظار اكتمال التجميع')).toBeVisible();
+  const ship = orderDetail.getByRole('button', 'تأكيد تسليم الطرد لشركة الشحن');
+  await expect(ship).toBeDisabled();
   await expectRtlViewport(browser, 1440);
-  await browser.evaluate(() => document.querySelector('section[aria-label="حالة التجميع"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('online-order-fulfillment-desktop');
 
   const warehouseAllocation = main.getByRole('region', 'Fulfillment Test Bowl من المستودع المركزي');
-  await warehouseAllocation.getByRole('button', 'تأكيد استلام الكمية').tap();
-  await expect(warehouseAllocation.getByText('مستلم لدى الأونلاين')).toBeVisible({ timeout: 10_000 });
-  await expect(orderDetail.getByRole('region', 'حالة التجميع')).toContainText('اكتمل الاستلام');
-  await expect(main.getByRole('button', 'شحن الطلب في طرد واحد')).toBeEnabled();
+  await warehouseAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
+  await expect(warehouseAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
+  await expect(tally).toContainText('2 / 2');
+  await expect(orderDetail.getByText('الطلب جاهز للشحن')).toBeVisible();
+  await expect(ship).toBeEnabled();
 
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
-  await browser.evaluate(() => document.querySelector('section[aria-label="حالة التجميع"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('online-order-fulfillment-mobile');
-  await main.getByRole('button', 'شحن الطلب في طرد واحد').tap();
-  await expect(main.getByText('تم شحن الطلب في طرد واحد', { exact: false })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('38.5 $')).toBeVisible();
+  await ship.tap();
+  await expect(orderDetail.getByText('تم الشحن')).toBeVisible({ timeout: 10_000 });
+  await expect(ship).toHaveCount(0);
+  await main.getByRole('button', 'العودة إلى الجدول').tap();
+  await row.getByRole('button', 'فتح DA-E2E-70-001').tap();
+  await expect(orderDetail.getByText('تم الشحن')).toBeVisible();
+  await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('190 $');
   await expectRtlViewport(browser, 390);
 });
 
