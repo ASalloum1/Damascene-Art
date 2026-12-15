@@ -155,7 +155,7 @@ a:hover {
 }
 
 .page-enter {
-  animation: pageFadeIn var(--transition-slow) ease both;
+  animation: pageFadeIn var(--transition-slow);
 }
 
 /* ─── Skeleton Pulse ─────────────────────────────────────────────── */

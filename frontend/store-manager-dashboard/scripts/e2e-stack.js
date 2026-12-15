@@ -63,6 +63,7 @@ await stack.startBackend({
   seeders: [
     'E2EOnlineInventorySeeder',
     'E2EOnlineManagerSeeder',
+    'E2EReviewAnalysisSeeder',
     'E2EBranchSettlementSeeder',
     'E2EStockTransferSeeder',
     { seeder: 'E2EOrderFulfillmentSeeder', env: { E2E_FULFILLMENT_WAREHOUSE_STATUS: 'in_transit' } },

@@ -11,10 +11,10 @@ import { toLatinNum } from '../utils/formatters.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
-import ReviewModerationBoard from '../../../shared/reviewModeration/ReviewModerationBoard.jsx';
 import ReviewEmailReplyModal from '../../../shared/reviewModeration/ReviewEmailReplyModal.jsx';
 import { ReviewSummaryStrip } from '../../../shared/reviewModeration/ReviewModerationParts.jsx';
 import ReviewsPageHeader from '../../../shared/reviewModeration/ReviewsPageHeader.jsx';
+import InlineAnalysis from '../../../shared/reviewAnalysis/InlineAnalysis.jsx';
 import '../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsPage.module.css';
 
@@ -27,9 +27,10 @@ export function ReviewsPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
-  const localNum = (value) => (english ? String(value) : toLatinNum(value));
   const serverReviews = reviewsResource.data?.reviews;
   const rules = reviewsResource.data?.rules;
+  // Only the online manager reaches this page (STORE_ROUTES), and only staff lists carry the analysis (#94).
+  const analysisCatalog = reviewsResource.data?.analysis ?? null;
 
   // Saved changes replace their review until the next server load brings the list back.
   const [local, setLocal] = useState({ base: null, updates: {} });
@@ -56,7 +57,6 @@ export function ReviewsPage({ onNavigate }) {
     onNavigate?.('messages', { tab: 'support', conversationId: review.support_conversation.id });
   }, [onNavigate]);
 
-  const summary = useMemo(() => reviewSummary(reviews), [reviews]);
   // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
   const attention = useMemo(() => reviews.filter((review) => matchesQueueFilter(review, 'decide')).length, [reviews]);
   // A list without its rules (the reply limits, the auto-publish days) cannot be moderated.
@@ -69,6 +69,12 @@ export function ReviewsPage({ onNavigate }) {
     (review, body) => request('replyToReview', review.source, review.id, body),
     [request],
   );
+  // Each kind of review gets its own figures (design A); the star distribution is the Admin's only.
+  const renderSummary = useCallback(
+    (list) => <ReviewSummaryStrip summary={reviewSummary(list)} english={english} showDistribution={false} />,
+    [english],
+  );
+
   const replySubjectFor = (review) => (english
     ? `Damascene Art's reply to your review: ${reviewSubject(review, true)}`
     : review.source === 'product'
@@ -81,14 +87,15 @@ export function ReviewsPage({ onNavigate }) {
         title={t('التقييمات والمراجعات', 'Reviews & Ratings')}
         subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
-          ? t(`${localNum(attention)} تنتظر قراراً`, `${localNum(attention)} need a decision`)
+          ? t(`${toLatinNum(attention)} تنتظر قراراً`, `${toLatinNum(attention)} need a decision`)
           : ''}
       />
 
-      <ReviewModerationBoard
+      <InlineAnalysis
         status={listStatus}
         onRetry={reviewsResource.refresh}
         reviews={reviews}
+        catalog={analysisCatalog}
         rules={rules}
         api={api}
         ui={MODERATION_UI}
@@ -97,7 +104,7 @@ export function ReviewsPage({ onNavigate }) {
         onUpdated={onUpdated}
         onEmailReply={setReplyTarget}
         onOpenConversation={onOpenConversation}
-        summary={<ReviewSummaryStrip summary={summary} english={english} showDistribution={false} />}
+        renderSummary={renderSummary}
       />
 
       <ReviewEmailReplyModal

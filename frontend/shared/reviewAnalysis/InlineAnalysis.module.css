@@ -1,0 +1,175 @@
+/* Layout A: analysis inside the #96 board. */
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The kind switch on one side, the follow-up switch and emotion filter on the other. */
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.sources {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  box-shadow: var(--shadow-card);
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 38px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.source:hover { color: var(--color-text-primary); }
+
+.source[aria-pressed='true'] {
+  background: var(--color-navy);
+  color: var(--color-white);
+}
+
+.sourceCount {
+  min-inline-size: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--rm-surface-sunk);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.source[aria-pressed='true'] .sourceCount {
+  background: var(--color-gold);
+  color: var(--color-text-on-gold);
+}
+
+.emotionTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.followUpToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  color: var(--rm-danger-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.followUpToggle:hover { border-color: var(--rm-danger-text); }
+
+.followUpToggle[aria-pressed='true'] {
+  border-color: var(--rm-danger-text);
+  background: var(--color-red-bg);
+}
+
+.toggleCount {
+  min-inline-size: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--rm-danger-text);
+  color: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.select select {
+  appearance: none;
+  min-block-size: 38px;
+  min-inline-size: 12rem;
+  padding-block: 6px;
+  padding-inline: 34px 32px;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.select select:hover { border-color: var(--color-gold); }
+
+.selectIcon,
+.selectChevron {
+  position: absolute;
+  pointer-events: none;
+  color: var(--color-text-secondary);
+}
+
+.selectIcon { inset-inline-start: 12px; }
+.selectChevron { inset-inline-end: 12px; }
+
+/* A queue row's emotions, under its text. */
+.rowSignals {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block-start: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .strip { align-items: stretch; flex-direction: column; }
+  .sources { display: flex; }
+  .source { flex: 1 1 0; justify-content: center; padding-inline: 10px; }
+  .emotionTools > * { flex: 1 1 auto; }
+  .followUpToggle { justify-content: center; }
+  .select select { inline-size: 100%; min-inline-size: 0; }
+}
+
+/* Phone: each source label stays on one line; its decorative icon gives way. */
+@media (max-width: 480px) {
+  .source { gap: 4px; padding-inline: 8px; white-space: nowrap; }
+  .source > svg { display: none; }
+}

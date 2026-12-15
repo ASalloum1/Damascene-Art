@@ -31,6 +31,7 @@ await stack.startBackend({
     'E2EExpensesVendorsSeeder',
     'E2EOrderFulfillmentSeeder',
     'E2EOnlineManagerSeeder',
+    'E2EReviewAnalysisSeeder',
     'E2EBranchSettlementReviewSeeder',
     'E2EDashboardSettlementSeeder',
   ],

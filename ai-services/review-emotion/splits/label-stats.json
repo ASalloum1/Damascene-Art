@@ -1,0 +1,145 @@
+{
+ "train/semeval-ar": {
+  "n": 2424,
+  "positives": {
+   "joy": 949,
+   "sadness": 1103,
+   "anger": 947,
+   "fear": 413,
+   "disgust": 458,
+   "surprise": 51
+  },
+  "neutral": 14,
+  "multi_label": 1129
+ },
+ "train/semeval-en": {
+  "n": 6497,
+  "positives": {
+   "joy": 2927,
+   "sadness": 2180,
+   "anger": 2435,
+   "fear": 1155,
+   "disgust": 2481,
+   "surprise": 337
+  },
+  "neutral": 185,
+  "multi_label": 3588
+ },
+ "train/goemotions": {
+  "n": 2381,
+  "positives": {
+   "joy": 524,
+   "sadness": 374,
+   "anger": 470,
+   "fear": 338,
+   "disgust": 347,
+   "surprise": 392
+  },
+  "neutral": 340,
+  "multi_label": 384
+ },
+ "train/all": {
+  "n": 11302,
+  "positives": {
+   "joy": 4400,
+   "sadness": 3657,
+   "anger": 3852,
+   "fear": 1906,
+   "disgust": 3286,
+   "surprise": 780
+  },
+  "neutral": 539,
+  "multi_label": 5101
+ },
+ "validation/semeval-ar": {
+  "n": 426,
+  "positives": {
+   "joy": 165,
+   "sadness": 191,
+   "anger": 167,
+   "fear": 72,
+   "disgust": 81,
+   "surprise": 9
+  },
+  "neutral": 3,
+  "multi_label": 197
+ },
+ "validation/semeval-en": {
+  "n": 1147,
+  "positives": {
+   "joy": 518,
+   "sadness": 378,
+   "anger": 424,
+   "fear": 208,
+   "disgust": 440,
+   "surprise": 59
+  },
+  "neutral": 33,
+  "multi_label": 633
+ },
+ "validation/goemotions": {
+  "n": 419,
+  "positives": {
+   "joy": 89,
+   "sadness": 68,
+   "anger": 80,
+   "fear": 62,
+   "disgust": 60,
+   "surprise": 69
+  },
+  "neutral": 60,
+  "multi_label": 67
+ },
+ "validation/all": {
+  "n": 1992,
+  "positives": {
+   "joy": 772,
+   "sadness": 637,
+   "anger": 671,
+   "fear": 342,
+   "disgust": 581,
+   "surprise": 137
+  },
+  "neutral": 96,
+  "multi_label": 897
+ },
+ "semeval_test/ar": {
+  "n": 1504,
+  "positives": {
+   "joy": 551,
+   "sadness": 715,
+   "anger": 609,
+   "fear": 295,
+   "disgust": 316,
+   "surprise": 38
+  },
+  "neutral": 8,
+  "multi_label": 743
+ },
+ "semeval_test/en": {
+  "n": 3238,
+  "positives": {
+   "joy": 1669,
+   "sadness": 1049,
+   "anger": 1101,
+   "fear": 485,
+   "disgust": 1099,
+   "surprise": 170
+  },
+  "neutral": 75,
+  "multi_label": 1695
+ },
+ "semeval_test/all": {
+  "n": 4742,
+  "positives": {
+   "joy": 2220,
+   "sadness": 1764,
+   "anger": 1710,
+   "fear": 780,
+   "disgust": 1415,
+   "surprise": 208
+  },
+  "neutral": 83,
+  "multi_label": 2438
+ }
+}

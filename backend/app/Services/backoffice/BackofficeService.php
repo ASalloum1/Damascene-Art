@@ -28,6 +28,7 @@ use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
+use App\Support\ReviewAnalysis;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -894,6 +895,7 @@ class BackofficeService
             }))
             ->when($filters['status'] ?? null, fn (Collection $collection, string $status) => $collection->filter(fn (array $review) => $review['status'] === ApiPresenter::normalizeReviewStatus($status)))
             ->when($filters['rating'] ?? null, fn (Collection $collection, $rating) => $collection->filter(fn (array $review) => (int) $review['rating'] === (int) $rating))
+            ->when($store, fn (Collection $collection) => $collection->map(fn (array $review): array => $this->withoutAnalysis($review)))
             ->values();
 
         return $reviews->all();
@@ -921,7 +923,9 @@ class BackofficeService
             ReviewModerationEvent::record($review, $this->moderationAction($status), $actor?->id, $reason);
         });
 
-        return $this->mapReview($source, $review->fresh($this->reviewRelations($source)));
+        $mapped = $this->mapReview($source, $review->fresh($this->reviewRelations($source)));
+
+        return $store ? $this->withoutAnalysis($mapped) : $mapped;
     }
 
     /**
@@ -1817,7 +1821,22 @@ class BackofficeService
             'customer_user_id' => $review->customer?->user_id,
             'edited_at' => $links['edited'][$review->getKey()] ?? null,
             'support_conversation' => $links['conversations'][$review->getKey()] ?? null,
+            // Emotion analysis is the Admin's and the online manager's only (ADR 0033); store-scoped lists drop it.
+            'analysis' => ReviewAnalysis::present($review),
         ];
+    }
+
+    /**
+     * A branch manager never sees emotion analysis (decision #94).
+     *
+     * @param  array<string, mixed>  $review
+     * @return array<string, mixed>
+     */
+    private function withoutAnalysis(array $review): array
+    {
+        unset($review['analysis']);
+
+        return $review;
     }
 
     private function moderationAction(string $status): string

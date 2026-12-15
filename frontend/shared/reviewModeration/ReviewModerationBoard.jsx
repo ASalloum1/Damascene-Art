@@ -7,7 +7,8 @@
 // Room for #238 (review analysis): its sentiment filter joins the toolbar after the
 // page filters; its sentiment badge joins the badge cluster on each queue row and in
 // the panel head; its analysis details fit in the panel between the review text and
-// the decision.
+// the decision. The optional `analysis` slots below carry them; without them the
+// board renders exactly as #96 approved it.
 
 import TruncatedValue from '../TruncatedValue.jsx';
 import { useMemo, useState } from 'react';
@@ -32,6 +33,12 @@ import styles from './ReviewModerationBoard.module.css';
  * 'ready'. A search or filter that matches nothing keeps the toolbar and says so in the queue.
  * `api` holds updateStatus, savePublicReply, removePublicReply, startConversation and events.
  * `rules` is the review list response's `rules` (the text limits and the auto-publish days).
+ *
+ * Optional, for #238's review analysis (all default to nothing):
+ * - `analysis.row(review)`, `analysis.badges(review)` and `analysis.details(review)` render
+ *   into the queue row, the panel head's badge cluster and the panel before the decision.
+ * - `queueFilter` and `onQueueFilterChange` let the host own the status filter.
+ * - `initialSelectedKey` opens that review first (a `reviewKey`).
  */
 export default function ReviewModerationBoard({ status, onRetry, ui, english, rules, ...props }) {
   return (
@@ -47,17 +54,21 @@ export default function ReviewModerationBoard({ status, onRetry, ui, english, ru
 
 function ReviewQueue({
   reviews, api, ui, english, notify, onUpdated, onEmailReply, onOpenConversation, filters, summary,
+  analysis, queueFilter, onQueueFilterChange, initialSelectedKey,
 }) {
   const copy = moderationCopy(english);
   const now = useNow();
   const actions = useModerationActions({ api, english, notify, onUpdated });
-  const [filter, setFilter] = useState('decide');
+  const [ownFilter, setOwnFilter] = useState('decide');
+  const filter = queueFilter ?? ownFilter;
+  const setFilter = onQueueFilterChange ?? setOwnFilter;
   // Select the most urgent review once, so a decision never jumps the panel to another review.
   const [selectedKey, setSelectedKey] = useState(() => {
-    const first = sortByUrgency(reviews).find((review) => matchesQueueFilter(review, 'decide'));
+    if (initialSelectedKey) return initialSelectedKey;
+    const first = sortByUrgency(reviews).find((review) => matchesQueueFilter(review, filter));
     return first ? reviewKey(first) : null;
   });
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(() => Boolean(initialSelectedKey));
   const [removeTarget, setRemoveTarget] = useState(null);
 
   const ordered = useMemo(() => sortByUrgency(reviews, now), [reviews, now]);
@@ -106,6 +117,7 @@ function ReviewQueue({
                       </span>
                       <span className={styles.rowSource}><SourceLabel review={review} english={english} /></span>
                       <span className={styles.rowText}><TruncatedValue>{review.text}</TruncatedValue></span>
+                      {analysis?.row ? analysis.row(review) : null}
                       <span className={styles.rowChips}>
                         <DeadlineChip review={review} english={english} now={now} />
                         {lane === 'decided' ? <StatusBadge review={review} english={english} ui={ui} /> : null}
@@ -138,6 +150,7 @@ function ReviewQueue({
             onEmailReply={onEmailReply}
             onOpenConversation={onOpenConversation}
             onRemoveReply={setRemoveTarget}
+            analysis={analysis}
           />
         ) : null}
 
@@ -158,7 +171,7 @@ function ReviewQueue({
   );
 }
 
-function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, onEmailReply, onOpenConversation, onRemoveReply }) {
+function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, onEmailReply, onOpenConversation, onRemoveReply, analysis }) {
   const { Button } = ui;
   const copy = moderationCopy(english);
   const [hiding, setHiding] = useState(false);
@@ -202,6 +215,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
         </div>
         <div className={styles.badges}>
           <StatusBadge review={review} english={english} ui={ui} />
+          {analysis?.badges ? analysis.badges(review) : null}
         </div>
       </header>
 
@@ -212,7 +226,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
       </div>
 
       <ReviewText text={review.text} english={english} clamp={12} />
-      {/* #238: the analysis details go here, before the decision. */}
+      {analysis?.details ? analysis.details(review) : null}
 
       <div className={styles.actions}>
         <section className={styles.card} data-wide={hiding ? 'true' : undefined} aria-labelledby={ids.decision}>
