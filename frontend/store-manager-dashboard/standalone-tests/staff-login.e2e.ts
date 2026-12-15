@@ -7,6 +7,11 @@ test('standalone signed-out root reaches the shared staff login route', async ({
   await expect(screen.getByRole('complementary').getByLabel('اللغة')).toBeVisible();
   await expect(screen.getByRole('button', 'إظهار الأحرف')).toBeVisible();
   expect(new URL(await browser.url()).pathname).toBe('/staff/login');
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  const toast = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  await expect(toast).toHaveText('راجع الحقول المظلّلة ثم أعد المحاولة.');
+  await expect(toast.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(screen.getByLabel('البريد الإلكتروني')).toBeFocused();
   await screen.getByRole('link', 'العودة إلى المتجر').tap();
   await expect(screen.getByRole('banner')).toBeVisible();
   await expect(screen.getByRole('contentinfo')).toBeVisible();

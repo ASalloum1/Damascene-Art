@@ -7,6 +7,7 @@ import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, cu
 import { disconnectCustomerEcho } from './utils/customerEcho.js';
 import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
+import { useToast } from './components/toastContext.js';
 import { Navbar } from './components/Navbar.jsx';
 import { Footer } from './components/Footer.jsx';
 import {
@@ -107,12 +108,13 @@ function StaffLoginPage(props) {
 
 function StaffLoginContent(props) {
   const { preferences } = useAuthPreferences();
+  const { showToast } = useToast();
   useEffect(() => {
     document.title = formatStorefrontTitle('staff-login', { language: preferences.language });
   }, [preferences.language]);
   return (
     <Suspense fallback={<PageFallback english={preferences.language === 'en'} />}>
-      <StaffLoginForm {...props} />
+      <StaffLoginForm {...props} notify={showToast} />
     </Suspense>
   );
 }

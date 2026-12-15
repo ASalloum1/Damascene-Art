@@ -46,6 +46,11 @@ test('admin session screen keeps auth preferences available through an outage an
   }
   await expect(screen.getByRole('heading', 'Staff sign in')).toBeVisible({ timeout: 10_000 });
   await expect(screen.getByLabel('Language')).toHaveValue('en');
+  await screen.getByRole('button', 'Sign in').tap();
+  const toast = screen.getByRole('region', 'Notifications').getByRole('alert');
+  await expect(toast).toHaveText('Check the highlighted fields and try again.');
+  await expect(toast.getByRole('button', 'Dismiss notification')).toBeVisible();
+  await expect(screen.getByLabel('Email address')).toBeFocused();
   expect(await browser.evaluate(() => ({
     language: localStorage.getItem('damascene.auth.staff.language.v1'),
     theme: localStorage.getItem('damascene.auth.staff.theme.v1'),

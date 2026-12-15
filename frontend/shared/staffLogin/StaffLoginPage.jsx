@@ -1,4 +1,5 @@
 // Staff login (#276) uses the split brand panel from customer login (#250).
+import { useEffect } from 'react';
 import { ArrowLeft, ArrowRight, Gem } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { InlayPattern } from './InlayPattern.jsx';
@@ -33,15 +34,23 @@ function BackToStoreLink({ href, lang, label }) {
   );
 }
 
-export default function StaffLoginPage({ standaloneRole }) {
+export default function StaffLoginPage({ standaloneRole, notify }) {
   const { preferences } = useAuthPreferences();
   const lang = preferences.language === 'en' ? 'en' : 'ar';
   const dir = lang === 'en' ? 'ltr' : 'rtl';
   const copy = STAFF_LOGIN_COPY[lang];
-  const login = useStaffLogin({ standaloneRole });
+  const login = useStaffLogin({ standaloneRole, notify, lang });
   const showState = login.checking || login.unavailable || Boolean(login.destinationUnavailable);
   const storeHref = resolveStoreHref(standaloneRole);
   const customerLoginHref = storeHref ? `${storeHref}login` : '/login';
+
+  // Standalone toasts read the document locale and theme before the dashboard shell mounts.
+  useEffect(() => {
+    if (!standaloneRole) return;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = dir;
+    document.body.dataset.authTheme = preferences.theme;
+  }, [standaloneRole, lang, dir, preferences.theme]);
 
   return (
     <div

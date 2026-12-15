@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { createStaffJar } from './support/staff-jar.mjs';
+import { toast } from './support/toast.ts';
 
 test('staff login has its own panel and both public exits', async ({ app, browser, screen }) => {
   await app.open('/staff/login');
@@ -53,9 +54,19 @@ test('staff login focuses the first invalid field and keeps both credentials LTR
   const password = screen.getByLabel('كلمة المرور');
   const submit = screen.getByRole('button', 'تسجيل الدخول');
   await submit.tap();
-  await expect(screen.getByRole('alert').filter({ hasText: 'أدخل البريد الإلكتروني.' })).toBeVisible();
-  await expect(screen.getByRole('alert').filter({ hasText: 'أدخل كلمة المرور.' })).toBeVisible();
+  const main = screen.getByRole('main');
+  const summary = 'راجع الحقول المظلّلة ثم أعد المحاولة.';
+  const notice = toast(screen, summary);
+  await expect(notice).toHaveAttribute('aria-live', 'polite');
+  await expect(notice.getByRole('button')).toHaveCount(1);
+  await expect(notice.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(main.getByText(summary)).toHaveCount(0);
+  await expect(main.getByRole('alert').filter({ hasText: 'أدخل البريد الإلكتروني.' })).toBeVisible();
+  await expect(main.getByRole('alert').filter({ hasText: 'أدخل كلمة المرور.' })).toBeVisible();
   await expect(email).toBeFocused();
+  await notice.getByRole('button', 'إغلاق الإشعار').tap();
+  await expect(notice).toBeHidden();
+  await expect(main.getByText('أدخل البريد الإلكتروني.')).toBeVisible();
   await email.fill('invalid');
   await expect(email).toBeFocused();
   await submit.tap();

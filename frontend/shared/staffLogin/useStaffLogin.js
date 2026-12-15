@@ -3,6 +3,8 @@ import { staffSession } from '../browserStaffSession.mjs';
 import { staffIdentityKey } from '../staffAuth.mjs';
 import { staffHome } from '../staffNavigation.mjs';
 import { notificationLocation } from '../staffRouter.mjs';
+import { toastLocale } from '../toastLocale.mjs';
+import { STAFF_LOGIN_COPY } from './staffLoginCopy.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,7 +16,7 @@ function parseRetryAfter(response, body) {
 }
 
 /** Staff sign-in uses the staff-scoped session cookie and CSRF token (ADR 0014). */
-export function useStaffLogin({ standaloneRole } = {}) {
+export function useStaffLogin({ standaloneRole, notify, lang }) {
   const [email, setEmailState] = useState('');
   const [password, setPasswordState] = useState('');
   const [remember, setRemember] = useState(false);
@@ -126,6 +128,17 @@ export function useStaffLogin({ standaloneRole } = {}) {
     return () => controller.abort();
   }, [identity.status, identity.generation, identityKey, userType, goHome]);
 
+  const reportValidation = useCallback((errors) => {
+    setFieldErrors(errors);
+    setValidationCount((count) => count + 1);
+    notify({
+      message: STAFF_LOGIN_COPY[lang].errors.validation,
+      type: 'error',
+      lang,
+      dismissLabel: toastLocale(lang).dismissLabel,
+    });
+  }, [lang, notify]);
+
   const submit = useCallback(async (event) => {
     event.preventDefault();
     setError('');
@@ -138,9 +151,7 @@ export function useStaffLogin({ standaloneRole } = {}) {
       password: !password ? 'passwordRequired' : '',
     };
     if (nextFieldErrors.email || nextFieldErrors.password) {
-      setFieldErrors(nextFieldErrors);
-      setValidationCount((count) => count + 1);
-      setError('validation');
+      reportValidation(nextFieldErrors);
       return;
     }
 
@@ -158,12 +169,10 @@ export function useStaffLogin({ standaloneRole } = {}) {
       }
       if (response.status === 422) {
         const serverErrors = body.errors || {};
-        setFieldErrors({
+        reportValidation({
           email: serverErrors.email ? 'emailInvalid' : '',
           password: serverErrors.password ? 'passwordRequired' : '',
         });
-        setValidationCount((count) => count + 1);
-        setError('validation');
         return;
       }
       if (response.status === 429) {
@@ -186,7 +195,7 @@ export function useStaffLogin({ standaloneRole } = {}) {
     } finally {
       setSubmitting(false);
     }
-  }, [email, password, remember]);
+  }, [email, password, remember, reportValidation]);
 
   const retrySessionCheck = useCallback(async () => {
     setIsRetrying(true);
