@@ -167,6 +167,7 @@ export async function createE2EStack({ databaseName }) {
       REVERB_SERVER_HOST: '127.0.0.1',
       REVERB_SERVER_PORT: String(reverbPort),
       ...appEnv,
+      TYPESAFE_API_KEY: '', // Never spend a paid Jev request in an E2E stack.
     };
 
     // The shared PHP part links public/storage, loads backend/php/uploads.ini and refuses to
