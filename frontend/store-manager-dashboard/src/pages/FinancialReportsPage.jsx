@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, RefreshCw, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
@@ -14,7 +13,6 @@ const TABS = [
   { id: 'sales', label: 'المبيعات' },
   { id: 'returns', label: 'الإرجاعات' },
   { id: 'treasury', label: 'كشف الخزينة' },
-  { id: 'settlements', label: 'التسويات والمستحقات' },
 ];
 
 const VALID_TABS = new Set(TABS.map(({ id }) => id));
@@ -115,10 +113,8 @@ function ChannelSummary({ totals }) {
 export default function FinancialReportsPage({ navigationOptions, onFilterChange, embedded = false }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const { user } = useAuth();
   const { request } = useStoreManager();
   const { showToast } = useToast();
-  const isOnlineManager = user?.role === 'online-manager';
   const navTab = navigationOptions?.tab;
   const navSection = navigationOptions?.section;
   const navDate = navigationOptions?.filters?.date || '';
@@ -307,7 +303,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       ) : (
         <>
           <section className={styles.section} aria-label="تصفية التقرير">
-            <div className={styles.sectionHeader}><div><h2>{activeTab === 'settlements' ? 'المستحقات والتسويات' : activeTab === 'returns' ? 'سجل المبالغ المردودة' : 'ملخص المبيعات'}</h2><p>{activeTab === 'settlements' && report?.settlement_balances_as_of ? `الأرصدة وحالة التسويات الحالية حتى ${formatDate(report.settlement_balances_as_of)} · ${formatTime(report.settlement_balances_as_of)}. تشمل التفاصيل التسويات المرتبطة بالفترة المحددة.` : `تُحسب التواريخ وفق المنطقة الزمنية ${report?.period?.timezone || 'المعتمدة للمشروع'}.`}</p></div><PeriodFields from={from} to={to} onChange={changeRange} /></div>
+            <div className={styles.sectionHeader}><div><h2>{activeTab === 'returns' ? 'سجل المبالغ المردودة' : 'ملخص المبيعات'}</h2><p>{`تُحسب التواريخ وفق المنطقة الزمنية ${report?.period?.timezone || 'المعتمدة للمشروع'}.`}</p></div><PeriodFields from={from} to={to} onChange={changeRange} /></div>
             {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل التقرير…</p> : null}
             {error ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>إعادة المحاولة</button></p> : null}
             {report && activeTab === 'sales' ? <>
@@ -331,31 +327,6 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               ]} />
             </> : null}
             {report && activeTab === 'returns' ? <MoneyTable label="تفاصيل المبالغ المردودة" rows={report.returns} columns={returnColumns} /> : null}
-            {report && activeTab === 'settlements' ? <>
-              {isOnlineManager ? <MoneyTable label="مستحقات الفروع" rows={report.receivables} columns={[
-                { key: 'store', label: 'الفرع', render: (value) => <bdi>{value?.name}</bdi> },
-                { key: 'accrued_amount', label: 'مستحق من الإرجاعات', render: formatCurrency },
-                { key: 'received_amount', label: 'مقبوض', render: formatCurrency },
-                { key: 'receivable_amount', label: 'المتبقي', render: formatCurrency },
-                { key: 'in_transit_amount', label: 'بالطريق', render: formatCurrency },
-                { key: 'under_review_amount', label: 'قيد التحقق', render: formatCurrency },
-              ]} emptyText="لا توجد مستحقات للفروع." /> : <MoneyTable label="مستحقات الفرع" rows={report.receivables} columns={[
-                { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name}</bdi> },
-                { key: 'accrued_amount', label: 'المستحق من الإرجاعات', render: formatCurrency },
-                { key: 'received_amount', label: 'المقبوض بتسويات موثقة', render: formatCurrency },
-                { key: 'receivable_amount', label: 'الرصيد المستحق', render: formatCurrency },
-                { key: 'in_transit_amount', label: 'بالطريق', render: formatCurrency },
-                { key: 'under_review_amount', label: 'قيد التحقق', render: formatCurrency },
-              ]} />}
-              <MoneyTable label="تفاصيل دفعات التسوية" rows={report.settlements} columns={[
-                { key: 'reference', label: 'مرجع التسوية', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
-                { key: 'branch', label: 'الفرع', render: (value) => <bdi>{value?.name}</bdi> },
-                { key: 'sent_amount', label: 'أُرسل', render: formatCurrency },
-                { key: 'received_amount', label: 'استلمه الفرع', render: formatCurrency },
-                { key: 'outstanding_amount', label: 'بالطريق أو قيد التحقق', render: formatCurrency },
-                { key: 'status', label: 'الحالة', render: (value) => value === 'under_review' ? 'قيد التحقق' : value === 'in_transit' ? 'بالطريق' : value === 'received' ? 'مستلم' : 'محسوم' },
-              ]} emptyText="لا توجد تسويات ضمن الفترة المحددة." />
-            </> : null}
           </section>
         </>
       )}

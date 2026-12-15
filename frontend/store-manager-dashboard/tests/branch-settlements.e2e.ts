@@ -24,6 +24,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
     storeNotifications: true,
     onlineNotifications: true,
   };
+  const sendKeys: string[] = [];
   await browser.route(apiRoute, async (route) => {
     const { pathname } = new URL(route.request.url);
     const method = route.request.method;
@@ -31,10 +32,13 @@ test('online manager sends and branch manager confirms actual cash with a later 
       await route.fulfill({ status: 503, json: { message: 'Temporary settlement load failure' } });
       return;
     }
-    if (pathname === '/api/online-manager/settlements' && method === 'POST' && failures.onlineSend) {
-      failures.onlineSend = false;
-      await route.fulfill({ status: 503, json: { message: 'Temporary settlement send failure' } });
-      return;
+    if (pathname === '/api/online-manager/settlements' && method === 'POST') {
+      sendKeys.push(JSON.parse(route.request.postData ?? '{}').idempotency_key);
+      if (failures.onlineSend) {
+        failures.onlineSend = false;
+        await route.fulfill({ status: 503, json: { message: 'Temporary settlement send failure' } });
+        return;
+      }
     }
     if (pathname === '/api/store-manager/settlements' && method === 'GET' && failures.branchSettlementLoad) {
       await route.fulfill({ status: 503, json: { message: 'Temporary branch settlement load failure' } });
@@ -55,30 +59,45 @@ test('online manager sends and branch manager confirms actual cash with a later 
     }
     await route.continue();
   });
+  const lane = (name: string) => main.getByRole('region', name, { exact: true });
+  const card = (name: string) => lane(name).getByRole('button').filter({ hasText: 'BS-0001' });
+  const detail = screen.getByRole('dialog', 'BS-0001');
+  const onlineTitle = main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true });
+  const branchTitle = main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 2 });
+
   let navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
   const initialSettlementsResponse = browser.waitForResponse(/\/api\/online-manager\/settlements(?:\?|$)/);
   await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   const response = await initialSettlementsResponse;
   expect(response.status).toBe(503);
-  await expect(main.getByRole('heading', 'تسديد مستحقات الفروع', { level: 1 })).toBeVisible();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل تسويات الفروع.');
-  await expect(main.getByText('لا توجد فروع نشطة')).toHaveCount(0);
-  await expect(main.getByText('لا توجد دفعات مسجلة حتى الآن.')).toHaveCount(0);
+  await expect(onlineTitle).toBeVisible();
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('table')).toHaveCount(0);
+  await expect(main.getByText('لا دفعات تسديد بعد')).toHaveCount(0);
   failures.onlineSettlementLoad = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
-  const downtownBranch = main.getByRole('article').filter({ hasText: 'Damascene Art Downtown' });
-  await downtownBranch.getByLabel('مبلغ الإرسال إلى Damascene Art Downtown').fill('200');
+  await expect(main.getByRole('table').getByRole('rowheader', 'Damascene Art Downtown')).toBeVisible();
+  const newPayment = main.getByRole('region', 'دفعة جديدة');
+  const sendAmount = newPayment.getByLabel('مبلغ الدفعة إلى Damascene Art Downtown');
+  await sendAmount.fill('200');
   const failedSendResponse = browser.waitForResponse(/\/api\/online-manager\/settlements(?:\?|$)/);
-  await downtownBranch.getByRole('button', 'إرسال الدفعة').tap();
+  await newPayment.getByRole('button', 'إرسال الدفعة').tap();
   expect((await failedSendResponse).status).toBe(503);
-  await expect(downtownBranch.getByRole('alert')).toContainText('تعذّر إرسال الدفعة.');
-  await expect(downtownBranch.getByLabel('مبلغ الإرسال إلى Damascene Art Downtown')).toHaveValue('200');
-  failures.onlineSend = false;
-  await downtownBranch.getByRole('button', 'إرسال الدفعة').tap();
-  const sentSettlement = main.getByRole('article').filter({ hasText: 'BS-0001' });
-  await expect(sentSettlement).toContainText('بالطريق', { timeout: 10_000 });
+  await expect(newPayment.getByRole('alert')).toContainText('تعذّر الحفظ.');
+  await expect(sendAmount).toHaveValue('200');
+  await newPayment.getByRole('button', 'إرسال الدفعة').tap();
+  await expect(card('بالطريق')).toBeVisible({ timeout: 10_000 });
+  // The retried send is the same operation, so the server cannot send it twice.
+  expect(sendKeys).toHaveLength(2);
+  expect(sendKeys[1]).toBe(sendKeys[0]);
+  // The online manager follows the payment but cannot record its receipt or release it.
+  await card('بالطريق').tap();
+  await expect(detail).toContainText('ينتظر الفرع عدّ الدفعة.');
+  await expect(detail.getByRole('button', 'تأكيد الاستلام')).toHaveCount(0);
+  await expect(detail.getByRole('button', 'تحرير النقص')).toHaveCount(0);
+  await detail.getByRole('button', 'إغلاق التفاصيل').tap();
+  await expect(detail).toHaveCount(0);
   await expectRtlViewport(browser, 1440);
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'branch-settlements-desktop');
@@ -90,37 +109,47 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const branchSettlementLoadResponse = browser.waitForResponse(/\/api\/store-manager\/settlements(?:\?|$)/);
   await screen.getByRole('tab', 'مستحقّات الأونلاين').tap();
   expect((await branchSettlementLoadResponse).status).toBe(503);
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل تسويات الفروع.');
-  await expect(main.getByRole('heading', 'الدفعات الواردة', { level: 2 })).toHaveCount(0);
-  await expect(main.getByRole('heading', 'مستحق الفرع', { level: 2 })).toHaveCount(0);
-  await expect(main.getByText('لا توجد دفعات واردة')).toHaveCount(0);
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('table')).toHaveCount(0);
+  await expect(main.getByRole('region', 'بالطريق', { exact: true })).toHaveCount(0);
+  await expect(main.getByText('لا دفعات تسديد بعد')).toHaveCount(0);
   failures.branchSettlementLoad = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByRole('heading', 'مستحق الفرع', { level: 2 })).toBeVisible();
-  await expect(main.getByRole('heading', 'الدفعات الواردة', { level: 2 })).toBeVisible();
-  const incoming = main.getByRole('article').filter({ hasText: 'BS-0001' });
-  await expect(incoming).toContainText('بالطريق');
-  await incoming.getByLabel('المبلغ المعدود للدفعة BS-0001').fill('180');
+  await expect(branchTitle).toBeVisible();
+  await expect(main.getByRole('table').getByRole('rowheader', 'Damascene Art Downtown')).toBeVisible();
+  await card('بالطريق').tap();
+  await expect(detail).toContainText('بالطريق');
+  const counted = detail.getByLabel('المبلغ الذي عددته واستلمته الآن');
+  const confirm = detail.getByRole('button', 'تأكيد الاستلام');
+  await counted.fill('180');
   const failedReceiptResponse = browser.waitForResponse(/\/api\/store-manager\/settlements\/\d+\/receipts(?:\?|$)/);
-  await incoming.getByRole('button', 'تأكيد الاستلام الفعلي').tap();
+  await confirm.tap();
   expect((await failedReceiptResponse).status).toBe(503);
-  await expect(incoming.getByRole('alert')).toContainText('تعذّر تسجيل الاستلام.');
-  await expect(incoming.getByLabel('المبلغ المعدود للدفعة BS-0001')).toHaveValue('180');
-  failures.branchReceipt = false;
-  await incoming.getByLabel('المبلغ المعدود للدفعة BS-0001').fill('0');
-  await incoming.getByRole('button', 'تأكيد الاستلام الفعلي').tap();
-  await expect(incoming).toContainText('فرق قيد التحقق', { timeout: 10_000 });
-  await incoming.getByLabel('المبلغ المعدود للدفعة BS-0001').fill('180');
-  await incoming.getByRole('button', 'تأكيد الاستلام الفعلي').tap();
-  await expect(incoming).toContainText('فرق قيد التحقق', { timeout: 10_000 });
-  await expect(incoming).toContainText('المستلم: Store Manager One');
-  await expect(incoming).toContainText('الموقع: Damascene Art Downtown');
-  await dismissToasts(screen);
+  await expect(detail.getByRole('alert')).toContainText('تعذّر الحفظ.');
+  await expect(counted).toHaveValue('180');
+  await counted.fill('0');
+  await confirm.tap();
+  await expect(detail).toHaveCount(0);
+  await expect(card('نقص قيد المتابعة')).toBeVisible({ timeout: 10_000 });
+  await card('نقص قيد المتابعة').tap();
+  await counted.fill('180');
+  await confirm.tap();
+  await expect(detail).toHaveCount(0);
+  await expect(card('نقص قيد المتابعة')).toContainText(/ناقص من \u2066?200 \$/, { timeout: 10_000 });
+  await card('نقص قيد المتابعة').tap();
+  // Each receipt names who counted it and where.
+  const movement = detail.getByRole('list', 'حركة الدفعة BS-0001');
+  await expect(movement).toContainText(/استُلم \u2066?180 \$\u2069? بعد العدّ/);
+  await expect(movement).toContainText('Store Manager One');
+  await expect(movement).toContainText('Damascene Art Downtown');
+  // Only Admin may release a shortfall.
+  await expect(detail.getByLabel('نقص لن يصل')).toHaveCount(0);
   await screenshotFullPage(app, browser, 'branch-settlements-branch-manager-desktop');
 
-  await incoming.getByLabel('المبلغ المعدود للدفعة BS-0001').fill('20');
-  await incoming.getByRole('button', 'تأكيد الاستلام الفعلي').tap();
-  await expect(incoming).toContainText('مكتمل الاستلام', { timeout: 10_000 });
+  await counted.fill('20');
+  await confirm.tap();
+  await expect(detail).toHaveCount(0);
+  await expect(card('وصلت كاملة')).toBeVisible({ timeout: 10_000 });
   await dismissToasts(screen);
   await expectRtlViewport(browser, 1440);
 
@@ -129,7 +158,10 @@ test('online manager sends and branch manager confirms actual cash with a later 
   navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
   await screen.getByRole('tab', 'مستحقّات الأونلاين').tap();
-  await expect(main.getByRole('heading', 'الدفعات الواردة', { level: 2 })).toBeVisible();
+  await expect(branchTitle).toBeVisible();
+  // A phone shows one lane at a time, chosen from the status tabs.
+  await main.getByRole('tablist', 'حالات الدفعات').getByRole('tab', /^وصلت كاملة/).tap();
+  await expect(card('وصلت كاملة')).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
   await expect.poll(() => browser.evaluate(() => {
@@ -176,6 +208,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
   await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
   await screen.getByRole('tab', 'مستحقّات الفروع').tap();
+  await expect(onlineTitle).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
   await expect.poll(() => browser.evaluate(() => {

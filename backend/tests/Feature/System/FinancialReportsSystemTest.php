@@ -39,9 +39,16 @@ class FinancialReportsSystemTest extends TestCase
 
         $customer = $this->createCustomer('financial-reports-customer@example.com')[1];
         $oldOnlineOrder = $this->createOnlineOrder($customer->id, 'ORD-REPORT-OLD', '400.00', '2026-11-17 23:59:59', 'completed');
-        $this->createOnlineOrder($customer->id, 'ORD-REPORT-TODAY', '500.25', '2026-11-18 00:00:00', 'completed');
-        $this->createOnlineOrder($customer->id, 'ORD-REPORT-NEXT-DAY', '77.75', '2026-11-19 00:00:00', 'completed');
-        $this->createOnlineOrder($customer->id, 'ORD-REPORT-CANCELLED', '30.00', '2026-11-18 10:00:00', 'cancelled');
+        $today = $this->createOnlineOrder($customer->id, 'ORD-REPORT-TODAY', '500.25', '2026-11-18 00:00:00', 'completed');
+        $next = $this->createOnlineOrder($customer->id, 'ORD-REPORT-NEXT-DAY', '77.75', '2026-11-19 00:00:00', 'completed');
+        $cancelled = $this->createOnlineOrder($customer->id, 'ORD-REPORT-CANCELLED', '30.00', '2026-11-18 10:00:00', 'cancelled');
+        $mirror = $this->createProduct($branch);
+        $box = $this->createProduct($branch, 'Box');
+        foreach ([$oldOnlineOrder, $next, $cancelled] as $excluded) {
+            $excluded->productCarts()->create(['product_id' => $box->id, 'count' => 6, 'sum_price' => $excluded->total_price_after_coupon]);
+        }
+        $today->productCarts()->create(['product_id' => $mirror->id, 'count' => 2, 'sum_price' => '200.25']);
+        $today->productCarts()->create(['product_id' => $box->id, 'count' => 3, 'sum_price' => '300.00']);
 
         $sale = InStoreSale::query()->create([
             'store_id' => $branch->id,
@@ -51,6 +58,10 @@ class FinancialReportsSystemTest extends TestCase
             'subtotal' => '100.00',
             'total' => '85.30',
             'confirmed_at' => '2026-11-18 23:59:59',
+        ]);
+        $sale->items()->create([
+            'product_id' => $mirror->id, 'product_name' => $mirror->name, 'quantity' => 2,
+            'catalog_unit_price' => '50.00', 'unit_price' => '42.65', 'line_total' => '85.30',
         ]);
         $this->recordMovement($branch, $branchManager, 'pos_sale', 'in_store_sale', $sale->id, '85.30', '2026-11-18 23:59:59');
 
@@ -81,6 +92,16 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertSame(1, count($report->json('data.returns')));
         $this->assertSame($branch->id, $report->json('data.returns.0.store.id'));
         $this->assertSame('ORD-REPORT-OLD', $report->json('data.returns.0.order_number'));
+        $report->assertJsonPath('data.top_products.0.id', $mirror->id)
+            ->assertJsonPath('data.top_products.0.sold_count', 4)
+            ->assertJsonPath('data.top_products.1.sold_count', 3);
+        $this->getJson('/api/admin/reports/financial?from=2026-11-18&to=2026-11-18&store_id='.$branch->id)
+            ->assertOk()->assertJsonCount(1, 'data.top_products')
+            ->assertJsonPath('data.top_products.0.sold_count', 2);
+        $this->getJson('/api/admin/reports/financial?from=2026-11-19&to=2026-11-19')
+            ->assertOk()->assertJsonCount(1, 'data.top_products')
+            ->assertJsonPath('data.top_products.0.id', $box->id)
+            ->assertJsonPath('data.top_products.0.sold_count', 6);
 
         $branchReport = $this->signInPortal($branchManager)->getJson('/api/store-manager/reports/financial?from=2026-11-18&to=2026-11-18')
             ->assertOk();
@@ -89,6 +110,7 @@ class FinancialReportsSystemTest extends TestCase
         $this->assertSame('100.10', $branchReport->json('data.sales_by_channel.online.refunds_amount'));
         $this->assertSame(1, count($branchReport->json('data.sales')));
         $this->assertSame(1, count($branchReport->json('data.returns')));
+        $branchReport->assertJsonMissingPath('data.top_products');
 
         $onlineReport = $this->signInPortal($onlineManager)->getJson('/api/online-manager/reports/financial?from=2026-11-18&to=2026-11-18')
             ->assertOk();
@@ -258,7 +280,45 @@ class FinancialReportsSystemTest extends TestCase
             'paid_at' => '2026-11-18 10:30:00',
         ]);
 
-        $report = $this->signInPortal($branchManager)->getJson('/api/store-manager/reports/financial?from=2026-11-18&to=2026-11-18')->assertOk();
+        $onlineManager = $this->createOnlineManager($onlineStore);
+        StoreExpense::query()->create([
+            'store_id' => $onlineStore->id,
+            'recorded_by_user_id' => $onlineManager->id,
+            'request_key' => (string) Str::uuid(),
+            'request_fingerprint' => str_repeat('a', 64),
+            'description' => 'Delivery fee',
+            'category' => 'transport',
+            'amount' => '3.50',
+            'paid_at' => '2026-11-18 10:00:00',
+        ]);
+        $onlineInvoice = $invoice->replicate()->fill([
+            'store_id' => $onlineStore->id, 'recorded_by_user_id' => $onlineManager->id, 'request_key' => (string) Str::uuid(),
+        ]);
+        $onlineInvoice->save();
+        VendorInvoicePayment::query()->create([
+            'vendor_invoice_id' => $onlineInvoice->id,
+            'recorded_by_user_id' => $onlineManager->id,
+            'request_key' => (string) Str::uuid(),
+            'request_fingerprint' => str_repeat('b', 64),
+            'amount' => '5.10',
+            'paid_at' => '2026-11-18 10:30:00',
+        ]);
+
+        $period = '?from=2026-11-18&to=2026-11-18';
+        $this->signInPortal($onlineManager)->getJson('/api/online-manager/reports/financial'.$period)->assertOk()
+            ->assertJsonPath('data.expenses.expense_total', '3.50')
+            ->assertJsonPath('data.expenses.vendor_payment_total', '5.10');
+        $this->signInPortal($admin)->getJson('/api/admin/reports/financial'.$period)->assertOk()
+            ->assertJsonPath('data.expenses.expense_total', '11.15')
+            ->assertJsonPath('data.expenses.vendor_payment_total', '17.44');
+        $this->getJson('/api/admin/reports/financial'.$period.'&store_id='.$onlineStore->id)->assertOk()
+            ->assertJsonPath('data.expenses.expense_total', '3.50')
+            ->assertJsonPath('data.expenses.vendor_payment_total', '5.10');
+        $this->getJson('/api/admin/reports/financial?from=2026-11-19&to=2026-11-19')->assertOk()
+            ->assertJsonPath('data.expenses.expense_total', '0.00')
+            ->assertJsonPath('data.expenses.vendor_payment_total', '0.00');
+
+        $report = $this->signInPortal($branchManager)->getJson('/api/store-manager/reports/financial'.$period)->assertOk();
         $this->assertSame('2026-11-20T12:00:00+00:00', $report->json('data.settlement_balances_as_of'));
         $this->assertSame('110.00', $report->json('data.receivables.0.receivable_amount'));
         $this->assertSame('60.00', $report->json('data.receivables.0.under_review_amount'));
