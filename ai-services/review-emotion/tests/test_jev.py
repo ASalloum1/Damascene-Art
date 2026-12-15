@@ -307,3 +307,12 @@ def test_logged_question_change_cannot_recalibrate_jev(tmp_path, monkeypatch, ca
     assert jev.main(["dev"], transport=transport) == 2
     assert "questions" in capsys.readouterr().err
     assert transport.calls == []
+
+
+def test_jev_shares_arabic_normalisation_and_lowercasing_before_hashing():
+    transport = Stub(ok())
+    client = jev_client.Client(transport)
+    result = client.predict("أحـلى قطعة ABC")
+    assert json.loads(transport.calls[0].data)["state"] == {"review": "احلي قطعه abc"}
+    assert client.predict("احلي قطعه abc") == result
+    assert len(transport.calls) == 1

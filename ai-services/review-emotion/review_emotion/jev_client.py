@@ -14,6 +14,7 @@ from urllib.request import Request
 from review_emotion import EMOTIONS
 from review_emotion.benchmark import questions
 from review_emotion.benchmark.files import BenchmarkError, data_dir, sha256_bytes
+from review_emotion.text import preprocess
 
 MODEL = "jev-1.14.0"
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
@@ -26,7 +27,7 @@ def request_body(text: str, sheet: dict | None = None) -> dict:
     sheet = questions.load() if sheet is None else sheet
     return {
         "model": MODEL,
-        "state": {"review": text},
+        "state": {"review": preprocess(text)},
         "questions": {
             q["emotion"]: {
                 "type": "noul",
