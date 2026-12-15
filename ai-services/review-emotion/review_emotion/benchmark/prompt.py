@@ -13,7 +13,9 @@ and sha256 values only.
 
 ``record`` writes the run's generator record into ``<split>/generators.json``; the freeze
 copies it into the manifest. It keeps hashes and the citation, never the sentences, and holds
-later runs to the thinking level, executed model and route version recorded at the pilot.
+later runs to the thinking level and executed model recorded at the pilot. A newer route version
+(the app updated) is accepted only with the pilot's composed prompt, and the pilot's version is
+kept beside it as ``pilot_route_version``.
 """
 
 from __future__ import annotations
@@ -106,12 +108,17 @@ def record(split: str, generator: str, route: str, route_version: str, executed_
     text, digest, citation = compose()
     if sha256_bytes(text.encode("utf-8")) != sha256_file(composed):
         raise BenchmarkError(f"the {split} prompt.md is stale; rebuild it before recording")
-    if split != "pilot":
-        pilot = _records("pilot").get(generator)
-        current = {"thinking_level": thinking, "route_version": route_version, "executed_model": executed_model}
+    pilot = _records("pilot").get(generator) if split != "pilot" else None
+    if pilot:
+        current = {"thinking_level": thinking, "executed_model": executed_model}
         for key, value in current.items():
-            if pilot and pilot[key] != value:
+            if pilot[key] != value:
                 raise BenchmarkError(f"{generator} ran the pilot with {key} {pilot[key]!r}; every later run must use the same")
+        if pilot["route_version"] != route_version and pilot["composed_prompt_sha256"] != sha256_file(composed):
+            raise BenchmarkError(
+                f"{generator} ran the pilot with route_version {pilot['route_version']!r}; a newer one is recorded "
+                "only with the pilot's composed prompt"
+            )
     records = _records(split)
     records[generator] = {
         "model_id": generator,
@@ -126,6 +133,8 @@ def record(split: str, generator: str, route: str, route_version: str, executed_
         "fewshot_sha256": digest,
         "fewshot_source": citation,
     }
+    if pilot and pilot["route_version"] != route_version:
+        records[generator]["pilot_route_version"] = pilot["route_version"]
     path = split_dir(split) / "generators.json"
     path.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"recorded {generator} for {split} in {path}")

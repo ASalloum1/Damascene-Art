@@ -109,7 +109,7 @@ def test_record_refuses_before_the_prompt_is_built():
     assert exc.value.code == 2
 
 
-@pytest.mark.parametrize("change", [{"thinking": "low"}, {"route_version": "test-2.0"}, {"executed": "claude-opus-5-6"}])
+@pytest.mark.parametrize("change", [{"thinking": "low"}, {"executed": "claude-opus-5-6"}])
 def test_later_runs_must_keep_the_pilot_values(change):
     prompt.main(["build", "--split", "pilot"])
     prompt.main(record_args(split="pilot"))
@@ -118,6 +118,29 @@ def test_later_runs_must_keep_the_pilot_values(change):
         prompt.main(record_args(split="dev", **change))
     assert exc.value.code == 2
     prompt.main(record_args(split="dev"))
+
+
+def test_a_newer_route_version_is_recorded_beside_the_pilot_one(tmp_path):
+    prompt.main(["build", "--split", "pilot"])
+    prompt.main(record_args(split="pilot"))
+    prompt.main(["build", "--split", "dev"])
+    prompt.main(record_args(split="dev", route_version="test-2.0"))
+    record = json.loads((tmp_path / "data" / "benchmark" / "dev" / "generators.json").read_text())["claude-opus-5-5"]
+    assert record["route_version"] == "test-2.0"
+    assert record["pilot_route_version"] == "test-1.0"
+
+
+def test_a_newer_route_version_is_refused_when_the_composed_prompt_changed(tmp_path):
+    prompt.main(["build", "--split", "pilot"])
+    prompt.main(record_args(split="pilot"))
+    pilot_path = tmp_path / "data" / "benchmark" / "pilot" / "generators.json"
+    pilot = json.loads(pilot_path.read_text())
+    pilot["claude-opus-5-5"]["composed_prompt_sha256"] = "0" * 64
+    pilot_path.write_text(json.dumps(pilot))
+    prompt.main(["build", "--split", "dev"])
+    with pytest.raises(SystemExit) as exc:
+        prompt.main(record_args(split="dev", route_version="test-2.0"))
+    assert exc.value.code == 2
 
 
 def test_test_prompt_is_refused_before_the_dev_freeze(tmp_path):
