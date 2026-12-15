@@ -154,6 +154,13 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await drawer.getByRole('link', 'Products').tap();
   await expect(drawer).toBeHidden();
   await expect(browser).toHaveURL('/store/products');
+  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => [
+    getComputedStyle(document.documentElement).direction,
+    getComputedStyle(document.body).direction,
+    getComputedStyle(document.querySelector('main')!).direction,
+    getComputedStyle(document.querySelector('main h1')!).direction,
+  ])).toEqual(['ltr', 'ltr', 'ltr', 'ltr']);
   await screen.getByRole('button', 'Account menu').tap();
   const account = screen.getByRole('group', 'Account menu');
   await expect(account.getByText('Branch Manager')).toBeVisible();
