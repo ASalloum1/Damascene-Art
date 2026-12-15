@@ -12,6 +12,7 @@ import Modal from '../components/ui/Modal.jsx';
 import pos from './PosSalesPage.module.css';
 import './approved-return.css';
 import './receipt.css';
+import { toLatinNum } from '../utils/formatters.js';
 
 function Piece({ entry, index, locked, toggle, update, requestReasons }) {
   const { t, money } = useDesk();
@@ -154,7 +155,8 @@ export default function ReturnReceipt({
   const [missing, setMissing] = useState(false);
   const chosen = units.filter((u) => u.value.selected && !u.complete && !locked);
   const incomplete = chosen.filter(
-    ({ value }) => !value.decision || (!value.condition && value.decision !== 'promised'),
+    // Only an accepted piece needs a condition; a rejected or promised one is complete with its decision.
+    ({ value }) => !value.decision || (value.choice === 'accept' && !value.condition),
   );
   const ready = chosen.length > 0 && !incomplete.length;
   const remaining = units.filter((u) => !u.complete);
@@ -319,6 +321,8 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
   const accepted = visit.items.filter((i) => i.decision.startsWith('accepted'));
   const others = visit.items.length - accepted.length;
   const amount = accepted.reduce((sum, item) => sum + Math.round(item.refundable_amount * 100), 0) / 100;
+  // Nothing accepted means nothing to refund: the decisions are recorded with a 0 payout, no typing.
+  const noRefund = accepted.length === 0;
   const entered = actualPaid.trim();
   const value = Number(entered);
   const error = !visit.preview_valid
@@ -348,7 +352,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
             id="quick-refund"
             icon={Check}
             loading={busy}
-            disabled={locked || !entered || Boolean(error)}
+            disabled={locked || (!noRefund && !entered) || Boolean(error)}
             onClick={() => onPay(visit, value, changed)}
           >
             {accepted.length ? t('ردّ المبلغ', 'Pay refund') : t('تسجيل القرارات', 'Record decisions')}
@@ -373,7 +377,6 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
         id="refund-work"
         className="od-portal refund-popup"
         data-edited={!paid && Boolean(actualPaid || Object.keys(changed).length)}
-        aria-live="polite"
       >
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
           {paid
@@ -441,7 +444,8 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
                 aria-invalid={!paid && Boolean(error)}
                 disabled={locked}
                 value={paid ? String(visit.actual_paid ?? 0) : actualPaid}
-                onChange={(e) => onActualPaid(e.target.value)}
+                // An Arabic keyboard types Arabic-Indic digits and the Arabic decimal sign; keep 0-9 and "." (ADR 0037).
+                onChange={(e) => onActualPaid(toLatinNum(e.target.value).replace(/\u066B/g, '.'))}
               />
               <small>$</small>
             </span>
