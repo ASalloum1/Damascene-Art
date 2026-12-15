@@ -106,21 +106,20 @@ test('a customer sends a support request and a reply, each with a photo at the s
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
 
   await app.open('/contact');
-  await main.getByRole('tab', /مراسلة دعم جديدة/).tap();
   const subject = `E2E Real Size Support ${Date.now()}`;
   await main.getByLabel('الموضوع').fill(subject);
   await main.getByLabel('الرسالة').fill('صورة القطعة المتضررة مرفقة.');
-  await main.getByLabel('إرفاق صورة مع طلب الدعم').setInputFiles(realSizePhoto(SOURCE, 'contact-us-max.png', SUPPORT_PHOTO_BYTES));
+  await main.getByLabel('ملف الصورة').setInputFiles(realSizePhoto(SOURCE, 'contact-us-max.png', SUPPORT_PHOTO_BYTES));
   const [request] = await Promise.all([
     browser.waitForResponse(/\/api\/customers\/contact-us$/, { timeout: 60_000 }),
-    main.getByRole('button', 'إرسال المراسلة').tap(),
+    main.getByRole('button', 'إرسال الرسالة').tap(),
   ]);
   expect(request.status).toBe(201);
   expect(await storedPhotoSizes(request)).toEqual([SUPPORT_PHOTO_BYTES]);
   await expect(main.getByText('صورة القطعة المتضررة مرفقة.').first()).toBeVisible({ timeout: 10_000 });
 
-  await main.getByLabel('ملف صورة الرد').setInputFiles(realSizePhoto(SOURCE, 'support-reply-max.png', SUPPORT_PHOTO_BYTES));
-  await main.getByLabel('نص الرد على الدعم').fill('وهذه صورة ثانية من زاوية أخرى.');
+  await main.getByLabel('ملف الصورة').setInputFiles(realSizePhoto(SOURCE, 'support-reply-max.png', SUPPORT_PHOTO_BYTES));
+  await main.getByLabel('ردّك', { exact: true }).fill('وهذه صورة ثانية من زاوية أخرى.');
   const [reply] = await Promise.all([
     browser.waitForResponse(/\/api\/customers\/support-conversations\/\d+\/messages$/, { timeout: 60_000 }),
     main.getByRole('button', 'إرسال', { exact: true }).tap(),

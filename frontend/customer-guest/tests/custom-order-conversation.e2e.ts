@@ -40,15 +40,14 @@ test('a customer sees the admin\'s message about their custom order and replies'
 
   await app.open('/contact');
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('tab', /محادثات الدعم/).tap();
   const label = `طلب مخصص #${order.id}`;
-  const listItem = screen.getByRole('complementary', 'قائمة محادثات الدعم').getByRole('button').filter({ hasText: opening });
+  const listItem = screen.getByRole('complementary', /^محادثاتك/).getByRole('button').filter({ hasText: opening });
   await expect(listItem).toContainText(label, { timeout: 15_000 });
   await listItem.tap();
   await expect(screen.getByText(opening).first()).toBeVisible({ timeout: 10_000 });
 
   const reply = `Walnut sounds right, thank you (${order.id}).`;
-  await screen.getByLabel('نص الرد على الدعم').fill(reply);
+  await screen.getByLabel('ردّك', { exact: true }).fill(reply);
   const replied = browser.waitForResponse(new RegExp(`/api/customers/support-conversations/${conversationId}/messages$`));
   await screen.getByRole('button', 'إرسال', { exact: true }).tap();
   expect((await replied).status).toBe(201);
