@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { signInCustomer } from './support/customerApi.ts';
+import { startCustomerCombobox, startCustomerValue } from './support/startCustomer.ts';
 
 // #262: messaging the customer from a custom order's page opens Messages on the start form
 // for that order. The admin writes the first message, the server names the conversation
@@ -43,11 +44,8 @@ test('an admin messages a customer about a custom order from its page and sees t
   const startDialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
   await expect(startDialog).toBeVisible({ timeout: 15_000 });
   await expect(startDialog.getByText(`طلب مخصص #${id}`)).toBeVisible();
-  await expect(startDialog.getByLabel('اختر الزبون')).toBeDisabled();
-  await expect.poll(() => browser.evaluate(() => {
-    const select = document.querySelector<HTMLSelectElement>('select[aria-label="اختر الزبون"]');
-    return select?.selectedOptions[0]?.textContent ?? '';
-  }), { timeout: 10_000, message: 'the order\'s customer is not the chosen one' }).toContain(customer.username);
+  await expect(startCustomerCombobox(startDialog)).toBeDisabled();
+  await expect.poll(() => startCustomerValue(browser), { timeout: 10_000, message: 'the order\'s customer is not the chosen one' }).toContain(customer.username);
   await expect(startDialog.getByLabel('موضوع الدعم')).toHaveCount(0);
 
   const opening = `We can make the lantern in aged brass for order ${id}.`;

@@ -11,7 +11,8 @@ import {
   ConnectionPill, ContactFacts, ConversationRow, LinkedTag, ListSkeleton, MessageList, StatusPill,
 } from './contact/SupportParts.jsx';
 import { TopicPicker } from './contact/TopicPicker.jsx';
-import { PhotoChip, PhotoInput, ReplyComposer } from './contact/ReplyComposer.jsx';
+import { PhotoChip, PhotoInput, ReplyComposer } from '../../../shared/replyComposer/ReplyComposer.jsx';
+import { IMAGE_TYPES } from './contact/photo.js';
 import { SupportRealtime } from './contact/SupportRealtime.jsx';
 import { useCustomerSupport } from './contact/useCustomerSupport.js';
 import './contact/surface.css';
@@ -79,10 +80,11 @@ function NewMessageB({ support, english, onBack }) {
       <div className={styles.photoField}>
         <span className={styles.fieldLabel}>{t(CONTACT_COPY.photo, english)}</span>
         {newImageFile ? (
-          <PhotoChip file={newImageFile} english={english} onRemove={() => pickNewImage(null)} />
+          <PhotoChip file={newImageFile} removeLabel={t(CONTACT_COPY.removePhoto, english)} onRemove={() => pickNewImage(null)} />
         ) : (
           <PhotoInput
             onPick={pickNewImage}
+            accept={IMAGE_TYPES.join(',')}
             fileLabel={t(CONTACT_COPY.photoFile, english)}
             label={t(CONTACT_COPY.addPhoto, english)}
             className={styles.photoDrop}
@@ -136,7 +138,26 @@ function ThreadB({ support, english, onBack }) {
         <MessageList messages={messages} english={english} loading={loadingThread} />
       </div>
       <p className={styles.teamNote}>{t(CONTACT_COPY.teamNote, english)}</p>
-      <ReplyComposer support={support} english={english} />
+      <ReplyComposer
+        english={english}
+        body={support.replyBody}
+        onBodyChange={support.setReplyBody}
+        image={support.replyImage}
+        onPick={support.pickReplyImage}
+        sending={support.sendingReply}
+        onSend={support.handleSendReply}
+        error={support.replyError}
+        imageError={support.replyImageError}
+        accept={IMAGE_TYPES.join(',')}
+        reopenNote={activeConversation.status === 'closed' ? t(CONTACT_COPY.reopenNote, english) : null}
+        labels={{
+          addPhoto: t(CONTACT_COPY.addPhoto, english),
+          photoFile: t(CONTACT_COPY.photoFile, english),
+          removePhoto: t(CONTACT_COPY.removePhoto, english),
+          replyPlaceholder: t(CONTACT_COPY.replyPlaceholder, english),
+          replyLabel: t(CONTACT_COPY.replyLabel, english),
+        }}
+      />
     </section>
   );
 }

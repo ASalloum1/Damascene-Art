@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { signInCustomer } from './support/customerApi.ts';
+import { chooseStartCustomer, startCustomerCombobox } from './support/startCustomer.ts';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
@@ -41,16 +42,25 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   await screen.getByRole('button', 'محادثة دعم جديدة').tap();
   const startDialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
   await expect(startDialog).toBeVisible({ timeout: 10_000 });
-  await expect(startDialog.getByLabel('اختر الزبون')).toBeVisible({ timeout: 10_000 });
+  const customerField = startCustomerCombobox(startDialog);
+  await expect(customerField).toBeVisible({ timeout: 10_000 });
 
-  const customerOptionVal = await browser.evaluate(() => {
-    const select = document.querySelector<HTMLSelectElement>('select[aria-label="اختر الزبون"]');
-    const opt = Array.from(select?.options ?? []).find((o) => o.value !== '');
-    return opt?.value || '';
-  });
-  expect(customerOptionVal).not.toBe('');
-
-  await startDialog.getByLabel('اختر الزبون').selectOption({ value: customerOptionVal });
+  // The field filters the customer list by name or email as you type (#166), and Escape closes
+  // the results without closing the dialog. A query nobody matches shows the empty state.
+  const customerEmail = credentials.user('customer').username;
+  await customerField.fill('customer');
+  await expect(startDialog.getByRole('option').first()).toBeVisible({ timeout: 10_000 });
+  const allCustomers = await startDialog.getByRole('option').count();
+  expect(allCustomers).toBeGreaterThan(1);
+  await customerField.fill(customerEmail);
+  await expect(startDialog.getByRole('option')).toHaveCount(1);
+  await customerField.fill('no-such-customer-zzz');
+  await expect(startDialog.getByRole('option')).toHaveCount(0);
+  await expect(startDialog.getByText('لا يوجد زبائن مطابقون.')).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(startDialog.getByRole('listbox')).toHaveCount(0);
+  await expect(startDialog).toBeVisible();
+  await chooseStartCustomer(startDialog, browser, customerEmail);
   await startDialog.getByLabel('موضوع الدعم').fill('Proactive Order Check 2026');
   await startDialog.getByLabel('الرسالة الأولى للدعم').fill('Hello from Stores Director support.');
 
