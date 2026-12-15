@@ -765,6 +765,19 @@
   padding-inline: 10px;
 }
 
+.sitesAuditTable :is(th, td) {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.sitesAuditTable :is(.siteNameInner, .cellInlineWrap) {
+  justify-content: center;
+}
+
+.sitesAuditTable .tableMetricBtn {
+  margin-inline-start: 0;
+}
+
 .dataTable :is(.smallBtn, .num, .tableMetricBtn) {
   white-space: nowrap;
 }
@@ -1498,10 +1511,10 @@
 }
 
 .tableActionsRow {
-  display: inline-flex;
-  align-items: center;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 6px;
-  flex-wrap: wrap;
 }
 
 .auditToolbar {

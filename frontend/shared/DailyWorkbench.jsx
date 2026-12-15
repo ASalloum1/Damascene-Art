@@ -684,7 +684,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
         </div>
       </div>
       <div className={styles.tableWrap}>
-        <table className={styles.dataTable} data-testid="admin-sites-table">
+        <table className={`${styles.dataTable} ${styles.sitesAuditTable}`} data-testid="admin-sites-table">
           <thead>
             <tr>
               <th>{isEn ? 'Store / Branch' : 'المتجر / الفرع'}</th>
@@ -767,7 +767,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
                         data-testid={`audit-site-${site.store_id}`}
                         onClick={() => onAuditSite(site.store_id)}
                       >
-                        <Eye size={14} aria-hidden="true" />
+                        <Eye size={13} aria-hidden="true" />
                         <span>{isEn ? 'Audit' : 'تدقيق'}</span>
                       </button>
                     </div>
