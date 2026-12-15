@@ -55,8 +55,8 @@ export default function StaffOrdersPrototype({ page, navigationOptions: query, o
         page === 'returns' && (query.section || (query.open ? 'parcels' : 'receipt')) !== 'parcels'
           ? []
           : page === 'returns' || query.tab === 'returns'
-            ? ['D']
-            : ['B', 'D']
+            ? ['D', 'F', 'G', 'H']
+            : ['B', 'D', 'F', 'G', 'H']
       }
       change={onFilterChange}
       tabs={online ? sections : null}

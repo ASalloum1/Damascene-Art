@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Bell, Check, PackageOpen, Undo2 } from 'lucide-react';
+import { ArrowLeft, Bell, Check, ChevronLeft, ChevronRight, PackageOpen, Undo2 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
+import Drawer from './Drawer.jsx';
 import { destinations, recordInspection, recordOutcome, useRefusals } from './prototypeOnlyRefusals.js';
-import ProductLine from './ProductLine.jsx';
+import ProductLine, { ProductPhoto } from './ProductLine.jsx';
 import './refusals.css';
+import './variants.css';
 
 export function RefusalCount({ email }) {
   const { counts } = useRefusals();
@@ -324,7 +326,8 @@ export function Parcels({ location, search = '' }) {
   );
   const pending = visible.filter((p) => !p.inspection);
   const received = visible.filter((p) => p.inspection);
-  const selected = visible.find((p) => p.id === query.open);
+  const ordered = [...pending, ...received];
+  const selected = ordered.find((p) => p.id === query.open);
   const dismiss = () => change({ open: null });
   const title = t('طرود مرفوضة عند الاستلام', 'Parcels refused at delivery');
   const waiting = t('بانتظار رجوع الطرد', 'Awaiting return');
@@ -335,13 +338,15 @@ export function Parcels({ location, search = '' }) {
       <h2>{title}</h2>
       {!online && pending.length > 0 && (
         <strong className="od-actions" role="status">
-          <Bell size={18} aria-hidden="true" />
+          <Bell size={16} aria-hidden="true" />
           {t('بطريقها إلى فرعك', 'On the way to your branch')} · {pending.length}
         </strong>
       )}
     </header>
   );
-  if (inspect && variant === 'D')
+
+  // D: full-pane inline inspection
+  if (inspect && variant === 'D') {
     return (
       <section className="od-stack">
         <header className="od-line">
@@ -355,47 +360,296 @@ export function Parcels({ location, search = '' }) {
         <Inspection key={selected.id} parcel={selected} close={dismiss} />
       </section>
     );
-  return (
-    <section className="od-stack parcel-queue">
-      {titleLine}
-      {visible.length ? (
-        <div className="parcel-list">
-          {[...pending, ...received].map((parcel) => (
-            <article key={parcel.id}>
-              <header className="od-line">
-                <strong>
-                  <bdi dir="ltr">{parcel.order_number}</bdi>
-                </strong>
-                <span className="od-status" data-status={parcel.inspection ? 'received' : 'reserved'}>
-                  {parcel.inspection ? complete : waiting}
-                </span>
-              </header>
-              <Reason parcel={parcel} />
-              <div className="od-line">
-                <span>
-                  {parcel.units.length} {t('قطع', 'pcs')}
-                </span>
-                {(parcel.destination === location || parcel.inspection) && (
-                  <Button icon={PackageOpen} onClick={() => change({ open: parcel.id })}>
-                    {parcel.inspection
-                      ? t('نتيجة الفحص', 'View inspection')
-                      : t('استلام وفحص', 'Receive and inspect')}
-                  </Button>
-                )}
-              </div>
-            </article>
-          ))}
+  }
+
+  // G: focused inspection workbench with Prev/Next stepper
+  if (inspect && variant === 'G') {
+    const inspectable = ordered.filter((p) => p.destination === location || p.inspection);
+    const idx = inspectable.findIndex((p) => p.id === selected.id);
+    const prev = idx > 0 ? inspectable[idx - 1] : null;
+    const next = idx >= 0 && idx < inspectable.length - 1 ? inspectable[idx + 1] : null;
+    return (
+      <section className="vg-workbench">
+        <header className="vg-stepper">
+          <button type="button" className="vg-back-btn" onClick={dismiss}>
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>{t('العودة إلى جدول الطرود', 'Back to parcels ledger')}</span>
+          </button>
+          <div className="vg-stepper-nav">
+            <span className="vg-stepper-pos">
+              <bdi dir="ltr">
+                {idx + 1} / {inspectable.length}
+              </bdi>
+            </span>
+            <button
+              type="button"
+              className="od-control vg-step-btn"
+              disabled={!prev}
+              onClick={() => prev && change({ open: prev.id })}
+            >
+              <ChevronRight size={15} aria-hidden="true" />
+              <span>{t('السابق', 'Prev')}</span>
+            </button>
+            <button
+              type="button"
+              className="od-control vg-step-btn"
+              disabled={!next}
+              onClick={() => next && change({ open: next.id })}
+            >
+              <span>{t('التالي', 'Next')}</span>
+              <ChevronLeft size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+        <div className="vg-parcel-inspect-head">
+          <h2>
+            {t('فحص الطرد', 'Inspect parcel')} <bdi dir="ltr">{selected.order_number}</bdi>
+          </h2>
         </div>
-      ) : (
+        <Inspection key={selected.id} parcel={selected} close={dismiss} />
+      </section>
+    );
+  }
+
+  if (!visible.length) {
+    return (
+      <section className="od-stack parcel-queue">
+        {titleLine}
         <State
           empty={t(
             'لا طرود هنا. تظهر الطرود المرفوضة عند تسجيلها.',
             'Refused parcels will appear here once recorded.',
           )}
         />
-      )}
+      </section>
+    );
+  }
+
+  // F: Two-lane status board + slide-over inspection drawer
+  if (variant === 'F') {
+    const lanes = [
+      { id: 'pending', title: waiting, items: pending, tone: 'gold' },
+      { id: 'received', title: complete, items: received, tone: 'success' },
+    ];
+    return (
+      <section className="od-stack parcel-queue">
+        {titleLine}
+        <div className="vf-board vf-parcel-board">
+          {lanes.map((lane) => (
+            <section key={lane.id} className="vf-lane" aria-label={lane.title}>
+              <header className="vf-lane-head" data-tone={lane.tone}>
+                <h3>{lane.title}</h3>
+                <span className="vf-lane-count">{lane.items.length}</span>
+              </header>
+              <div className="vf-lane-cards">
+                {lane.items.length ? (
+                  lane.items.map((parcel) => {
+                    const uniqueNames = [...new Set(parcel.units)];
+                    const canOpen = parcel.destination === location || parcel.inspection;
+                    return (
+                      <article key={parcel.id} className="vf-parcel-card">
+                        <div className="vf-ticket-top">
+                          <strong>
+                            <bdi dir="ltr">{parcel.order_number}</bdi>
+                          </strong>
+                          <small>
+                            {parcel.units.length} {t('قطع', 'pcs')}
+                          </small>
+                        </div>
+                        <div className="vf-parcel-thumbs">
+                          {uniqueNames.slice(0, 3).map((name) => (
+                            <ProductPhoto key={name} item={{ name }} />
+                          ))}
+                          <div className="vf-parcel-reason">
+                            <Reason parcel={parcel} />
+                          </div>
+                        </div>
+                        {canOpen ? (
+                          <div className="vf-parcel-actions">
+                            <Button size="sm" icon={PackageOpen} onClick={() => change({ open: parcel.id })}>
+                              {parcel.inspection
+                                ? t('نتيجة الفحص', 'View inspection')
+                                : t('استلام وفحص', 'Receive and inspect')}
+                            </Button>
+                          </div>
+                        ) : null}
+                      </article>
+                    );
+                  })
+                ) : (
+                  <p className="vf-lane-empty">{t('لا طرود هنا', 'No parcels')}</p>
+                )}
+              </div>
+            </section>
+          ))}
+        </div>
+        {inspect ? (
+          <Drawer
+            title={`${t('فحص الطرد', 'Inspect parcel')} ${selected.order_number}`}
+            subtitle={destinationName(selected.destination, t)}
+            close={dismiss}
+          >
+            <Inspection key={selected.id} parcel={selected} close={dismiss} />
+          </Drawer>
+        ) : null}
+      </section>
+    );
+  }
+
+  // G: Precision tabular parcel ledger
+  if (variant === 'G') {
+    return (
+      <section className="od-stack parcel-queue">
+        {titleLine}
+        <div className="vg-table-shell">
+          <table className="vg-table">
+            <thead>
+              <tr>
+                <th>{t('رقم الطلب', 'Order')}</th>
+                <th>{t('القطع', 'Pieces')}</th>
+                <th>{t('السبب والوجهة', 'Reason & destination')}</th>
+                <th>{t('الحالة', 'Status')}</th>
+                <th className="vg-col-end">
+                  <span className="vf-sr-only">{t('إجراء', 'Action')}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {ordered.map((parcel) => {
+                const canOpen = parcel.destination === location || parcel.inspection;
+                return (
+                  <tr key={parcel.id}>
+                    <td>
+                      <strong>
+                        <bdi dir="ltr">{parcel.order_number}</bdi>
+                      </strong>
+                    </td>
+                    <td>
+                      <div className="vg-primary-cell">
+                        <ProductPhoto item={{ name: parcel.units[0] }} />
+                        <div>
+                          <strong>
+                            <bdi>{[...new Set(parcel.units)].join(t('، ', ', '))}</bdi>
+                          </strong>
+                          <small>
+                            {parcel.units.length} {t('قطع', 'pcs')}
+                          </small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <Reason parcel={parcel} />
+                    </td>
+                    <td>
+                      <span className="od-status" data-status={parcel.inspection ? 'received' : 'reserved'}>
+                        {parcel.inspection ? complete : waiting}
+                      </span>
+                    </td>
+                    <td className="vg-col-end">
+                      {canOpen ? (
+                        <Button size="sm" icon={PackageOpen} onClick={() => change({ open: parcel.id })}>
+                          {parcel.inspection
+                            ? t('نتيجة الفحص', 'View inspection')
+                            : t('استلام وفحص', 'Receive and inspect')}
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    );
+  }
+
+  // H: Visual parcel folio cards with inline accordion inspection
+  if (variant === 'H') {
+    return (
+      <section className="od-stack parcel-queue">
+        {titleLine}
+        <div className="vh-parcel-grid">
+          {ordered.map((parcel) => {
+            const isExpanded = inspect && selected?.id === parcel.id;
+            const canOpen = parcel.destination === location || parcel.inspection;
+            return (
+              <article key={parcel.id} className="vh-folio-card vh-parcel-card" data-expanded={isExpanded}>
+                <header className="vh-folio-head">
+                  <strong>
+                    <bdi dir="ltr">{parcel.order_number}</bdi>
+                  </strong>
+                  <span className="od-status" data-status={parcel.inspection ? 'received' : 'reserved'}>
+                    {parcel.inspection ? complete : waiting}
+                  </span>
+                </header>
+                {!isExpanded ? (
+                  <>
+                    <div className="vh-folio-lines">
+                      {[...new Set(parcel.units)].map((name) => (
+                        <ProductLine
+                          key={name}
+                          item={{ name, quantity: parcel.units.filter((u) => u === name).length }}
+                        />
+                      ))}
+                    </div>
+                    <footer className="vh-folio-foot">
+                      <Reason parcel={parcel} />
+                      {canOpen ? (
+                        <Button size="sm" icon={PackageOpen} onClick={() => change({ open: parcel.id })}>
+                          {parcel.inspection
+                            ? t('نتيجة الفحص', 'View inspection')
+                            : t('استلام وفحص', 'Receive and inspect')}
+                        </Button>
+                      ) : null}
+                    </footer>
+                  </>
+                ) : (
+                  <div className="vh-parcel-inline">
+                    <Inspection key={parcel.id} parcel={parcel} close={dismiss} />
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
+  // Default / D list
+  return (
+    <section className="od-stack parcel-queue">
+      {titleLine}
+      <div className="parcel-list">
+        {ordered.map((parcel) => (
+          <article key={parcel.id}>
+            <header className="od-line">
+              <strong>
+                <bdi dir="ltr">{parcel.order_number}</bdi>
+              </strong>
+              <span className="od-status" data-status={parcel.inspection ? 'received' : 'reserved'}>
+                {parcel.inspection ? complete : waiting}
+              </span>
+            </header>
+            <Reason parcel={parcel} />
+            <div className="od-line">
+              <span>
+                {parcel.units.length} {t('قطع', 'pcs')}
+              </span>
+              {(parcel.destination === location || parcel.inspection) && (
+                <Button size="sm" icon={PackageOpen} onClick={() => change({ open: parcel.id })}>
+                  {parcel.inspection
+                    ? t('نتيجة الفحص', 'View inspection')
+                    : t('استلام وفحص', 'Receive and inspect')}
+                </Button>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
       {inspect && (
-        <Dialog title={selected.order_number} close={dismiss}>
+        <Dialog title={selected.order_number} className="od-dialog-wide" close={dismiss}>
           <Inspection key={selected.id} parcel={selected} close={dismiss} />
         </Dialog>
       )}

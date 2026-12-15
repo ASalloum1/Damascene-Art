@@ -57,6 +57,9 @@ function Switcher() {
     A: t('الحالي', 'Current'),
     B: t('السجل', 'Register'),
     D: t('المكتب', 'Desk'),
+    F: t('اللوحة', 'Pipeline'),
+    G: t('الجدول', 'Ledger'),
+    H: t('الدوسيه', 'Folio'),
   };
   return (
     <nav className="od-switch" dir="ltr" aria-label={t('تبديل النموذج', 'Switch prototype')}>
@@ -97,7 +100,7 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
         ...kit,
         catalog,
         dark,
-        variants: choices ?? ['B', 'D'],
+        variants: choices ?? ['B', 'D', 'F', 'G', 'H'],
         t,
         english,
         query,
@@ -123,7 +126,7 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
                 onClick={() =>
                   change({
                     tab: id,
-                    variant: id === 'returns' && !['D'].includes(query.variant) ? 'D' : query.variant,
+                    variant: id === 'returns' && !['D', 'F', 'G', 'H'].includes(query.variant) ? 'D' : query.variant,
                     q: null,
                     status: null,
                     customer: null,
@@ -159,7 +162,7 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
   );
 }
 
-export function Dialog({ title, close, className = '', children }) {
+export function Dialog({ title, close, className = '', headerEnd = null, children }) {
   const ref = useRef(null);
   const { t } = useDesk();
   useEffect(() => {
@@ -179,9 +182,12 @@ export function Dialog({ title, close, className = '', children }) {
     >
       <header className="od-line">
         <strong>{title}</strong>
-        <button className="od-control od-dialog-close" aria-label={t('إغلاق', 'Close')} onClick={close}>
-          <X aria-hidden="true" size={16} />
-        </button>
+        <div className="od-actions">
+          {headerEnd}
+          <button className="od-control od-dialog-close" aria-label={t('إغلاق', 'Close')} onClick={close}>
+            <X aria-hidden="true" size={16} />
+          </button>
+        </div>
       </header>
       {children}
     </dialog>

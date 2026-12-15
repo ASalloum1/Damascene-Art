@@ -319,7 +319,7 @@ export function Customer({ order, open }) {
 }
 
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, Button, money, date } = useDesk();
+  const { t, Button, money, date, variant } = useDesk();
   const task = role === 'task',
     online = role === 'online';
   const items = task ? [row] : row.items;
@@ -336,9 +336,71 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
       );
   const active = pieces.filter((piece) => piece.status !== 'replaced');
   const received = active.filter((piece) => piece.status === 'received').length;
+  const splitLayout = !task && (variant === 'G' || variant === 'H');
+
+  const paymentBlock = !task ? (
+    <div className="slip-payment">
+      {row.discount > 0 && (
+        <div className="od-line">
+          <span>{t('الخصم', 'Discount')}</span>
+          <bdi dir="ltr">−{money(row.discount)}</bdi>
+        </div>
+      )}
+      {row.wrapping_fee > 0 && (
+        <div className="od-line">
+          <span>{t('التغليف', 'Wrapping')}</span>
+          <bdi dir="ltr">{money(row.wrapping_fee)}</bdi>
+        </div>
+      )}
+      <div className="od-line">
+        <span className="od-actions">
+          <Wallet size={15} aria-hidden="true" />
+          {label(t, row.payment_method)}
+        </span>
+        <strong>
+          {t('الإجمالي', 'Total')} <bdi dir="ltr">{money(row.total)}</bdi>
+        </strong>
+      </div>
+    </div>
+  ) : null;
+
+  const shippingBlock =
+    online && row.can_cancel ? (
+      <section className="od-stack op-shipping">
+        <div className="od-line">
+          <strong>
+            {row.can_ship
+              ? t('الطلب جاهز للشحن', 'Ready for shipment')
+              : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
+          </strong>
+          <Button size="sm" icon={Truck} disabled={!row.can_ship || pending} onClick={() => run('shipOrder', row.id)}>
+            {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
+          </Button>
+        </div>
+        <details>
+          <summary>{t('إلغاء الطلب قبل الشحن', 'Cancel before shipping')}</summary>
+          {active.map((item) => (
+            <ProductLine key={item.id} item={item}>
+              <small>
+                {item.status === 'received'
+                  ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
+                  : item.status === 'in_transit'
+                    ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
+                    : item.status === 'shortage'
+                      ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
+                      : t('تعود إلى المصدر', 'Release at source')}
+              </small>
+            </ProductLine>
+          ))}
+          <Button size="sm" variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
+            {t('تأكيد الإلغاء', 'Confirm cancellation')}
+          </Button>
+        </details>
+      </section>
+    ) : null;
 
   return (
-    <article className="op-main">
+    <article className="op-main" data-split={splitLayout}>
       <header className="slip-heading od-line">
         <div>
           <h2>
@@ -393,68 +455,21 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
                 ))}
             </section>
           ))}
-          {!task && (
-            <div className="slip-payment">
-              {row.discount > 0 && (
-                <div className="od-line">
-                  <span>{t('الخصم', 'Discount')}</span>
-                  <bdi dir="ltr">−{money(row.discount)}</bdi>
-                </div>
-              )}
-              {row.wrapping_fee > 0 && (
-                <div className="od-line">
-                  <span>{t('التغليف', 'Wrapping')}</span>
-                  <bdi dir="ltr">{money(row.wrapping_fee)}</bdi>
-                </div>
-              )}
-              <div className="od-line">
-                <span className="od-actions">
-                  <Wallet size={15} aria-hidden="true" />
-                  {label(t, row.payment_method)}
-                </span>
-                <strong>
-                  {t('الإجمالي', 'Total')} <bdi dir="ltr">{money(row.total)}</bdi>
-                </strong>
-              </div>
-            </div>
-          )}
+          {!splitLayout && paymentBlock}
         </div>
-        {!task && <Customer order={row} open={openCustomer} />}
+        {splitLayout ? (
+          <aside className="slip-aside">
+            {paymentBlock}
+            <Customer order={row} open={openCustomer} />
+            {online && row.shipped_at && <Delivery order={row} />}
+            {shippingBlock}
+          </aside>
+        ) : (
+          !task && <Customer order={row} open={openCustomer} />
+        )}
       </div>
-      {online && row.shipped_at && <Delivery order={row} />}
-      {online && row.can_cancel && (
-        <section className="od-stack op-shipping">
-          <div className="od-line">
-            <strong>
-              {row.can_ship
-                ? t('الطلب جاهز للشحن', 'Ready for shipment')
-                : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
-            </strong>
-            <Button size="sm" icon={Truck} disabled={!row.can_ship || pending} onClick={() => run('shipOrder', row.id)}>
-              {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
-            </Button>
-          </div>
-          <details>
-            <summary>{t('إلغاء الطلب قبل الشحن', 'Cancel before shipping')}</summary>
-            {active.map((item) => (
-              <ProductLine key={item.id} item={item}>
-                <small>
-                  {item.status === 'received'
-                    ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
-                    : item.status === 'in_transit'
-                      ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
-                      : item.status === 'shortage'
-                        ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
-                        : t('تعود إلى المصدر', 'Release at source')}
-                </small>
-              </ProductLine>
-            ))}
-            <Button size="sm" variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
-              {t('تأكيد الإلغاء', 'Confirm cancellation')}
-            </Button>
-          </details>
-        </section>
-      )}
+      {!splitLayout && online && row.shipped_at && <Delivery order={row} />}
+      {!splitLayout && shippingBlock}
     </article>
   );
 }

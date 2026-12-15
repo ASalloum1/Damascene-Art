@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Eye, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Eye, Search } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
+import Drawer from './Drawer.jsx';
 import { contact, label, locationLabel, matchesDateFilter, merchandiseOrder } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { refusedOrder, useRefusals } from './prototypeOnlyRefusals.js';
 import './orders.css';
+import './variants.css';
 
 import DateFilter from './DateFilter.jsx';
 import { Queue } from './Dispatch.jsx';
+import VariantF from './VariantF.jsx';
+import VariantG from './VariantG.jsx';
+import VariantH from './VariantH.jsx';
 
 function RecordButton({ row, select, task, expanded }) {
   const { t, money, date } = useDesk();
@@ -376,13 +381,46 @@ export default function Orders({ records, role, request, refresh }) {
       </button>
     );
   };
+  const hideHeaderSort = variant === 'G' || (variant === 'F' && admin);
+  const selectedIndex = selected ? results.findIndex((r) => r.id === selected.id) : -1;
+  const prevRow = selectedIndex > 0 ? results[selectedIndex - 1] : null;
+  const nextRow = selectedIndex >= 0 && selectedIndex < results.length - 1 ? results[selectedIndex + 1] : null;
+  const adminStepper =
+    admin && variant === 'G' && selected ? (
+      <div className="vg-dialog-stepper">
+        <span className="vg-stepper-pos">
+          <bdi dir="ltr">
+            {selectedIndex + 1} / {results.length}
+          </bdi>
+        </span>
+        <button
+          type="button"
+          className="od-control od-dialog-close"
+          disabled={!prevRow}
+          aria-label={t('الطلب السابق', 'Previous order')}
+          onClick={() => prevRow && select(prevRow)}
+        >
+          <ChevronRight size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="od-control od-dialog-close"
+          disabled={!nextRow}
+          aria-label={t('الطلب التالي', 'Next order')}
+          onClick={() => nextRow && select(nextRow)}
+        >
+          <ChevronLeft size={15} aria-hidden="true" />
+        </button>
+      </div>
+    ) : null;
+
   return (
     <div className="od-stack od-orders">
       <header className="od-line">
         <h1>
           {title} <small>({results.length})</small>
         </h1>
-        {!task && !(admin && variant === 'A') && (
+        {!task && !(admin && variant === 'A') && !hideHeaderSort && (
           <div className="od-actions">
             {sortControl('amount', t('المبلغ', 'Amount'))}
             {sortControl('date', t('التاريخ', 'Date'))}
@@ -520,16 +558,56 @@ export default function Orders({ records, role, request, refresh }) {
             </div>
           ))}
         </section>
+      ) : variant === 'F' ? (
+        <VariantF
+          rows={results}
+          allRows={rows}
+          role={role}
+          selected={selected}
+          select={select}
+          close={close}
+          details={details}
+          sort={sort}
+          sortBy={sortBy}
+          statusQuery={query.status || ''}
+          onStatusFilter={(status) => filter({ status })}
+        />
+      ) : variant === 'G' ? (
+        <VariantG
+          rows={results}
+          role={role}
+          selected={selected}
+          select={select}
+          close={close}
+          details={details}
+          sort={sort}
+          sortBy={sortBy}
+        />
+      ) : variant === 'H' ? (
+        <VariantH rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       ) : (
         <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       )}
-      {admin && selected && (
-        <Dialog title={title} close={close}>
-          <AdminDetails key={selected.id} row={selected}>
-            {details}
-          </AdminDetails>
-        </Dialog>
-      )}
+      {admin &&
+        selected &&
+        (variant === 'F' ? (
+          <Drawer title={selected.order_number} subtitle={contact(selected).name} close={close}>
+            <AdminDetails key={selected.id} row={selected}>
+              {details}
+            </AdminDetails>
+          </Drawer>
+        ) : (
+          <Dialog
+            title={variant === 'G' ? selected.order_number : title}
+            className={variant === 'H' ? 'od-dialog-dossier' : ''}
+            headerEnd={adminStepper}
+            close={close}
+          >
+            <AdminDetails key={selected.id} row={selected}>
+              {details}
+            </AdminDetails>
+          </Dialog>
+        ))}
       {!task && selected && query.customer && (
         <CustomerRecord row={selected} rows={rows} close={() => change({ customer: null })} />
       )}

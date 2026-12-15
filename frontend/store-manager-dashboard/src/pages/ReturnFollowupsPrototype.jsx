@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, Search } from 'lucide-react';
+import { Banknote, ChevronLeft, Clock, RotateCcw, Search, Truck } from 'lucide-react';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Resource } from '../../../shared/staff-orders/Desk.jsx';
@@ -132,6 +132,18 @@ export default function ReturnFollowupsPrototype() {
     promises: t('قطع موعودة', 'Promised pieces'),
     totals: t('المبالغ المدفوعة', 'Payouts'),
   };
+  const sectionIcons = {
+    parcels: Truck,
+    requests: RotateCcw,
+    promises: Clock,
+    totals: Banknote,
+  };
+  const sectionCounts = {
+    parcels: pendingParcels || parcels.length,
+    requests: requests.length,
+    promises: promises.length,
+    totals: money(data?.total_actual_paid ?? 0),
+  };
   const sectionMeta = {
     parcels: pendingParcels
       ? t(`${pendingParcels} بانتظار الاستلام`, `${pendingParcels} awaiting`)
@@ -237,22 +249,36 @@ export default function ReturnFollowupsPrototype() {
       <Resource loading={!data && !error} error={error} retry={refresh}>
         <div className={'parcel-sections parcel-sections-' + variant}>
           <nav className="od-return-nav" aria-label={t('أقسام المرتجعات', 'Return sections')}>
-            {Object.entries(pages).map(([id, name]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={section === id}
-                onClick={() => change({ section: id, open: null })}
-              >
-                <span className="return-nav-top">
-                  <strong>{name}</strong>
-                  <ChevronLeft size={14} aria-hidden="true" />
-                </span>
-                <small className="return-nav-meta">
-                  <bdi dir={id === 'totals' ? 'ltr' : 'auto'}>{sectionMeta[id]}</bdi>
-                </small>
-              </button>
-            ))}
+            {Object.entries(pages).map(([id, name]) => {
+              const Icon = sectionIcons[id];
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={section === id}
+                  onClick={() => change({ section: id, open: null })}
+                >
+                  <span className="return-nav-top">
+                    <span className="return-nav-label">
+                      {variant !== 'D' && <Icon size={15} aria-hidden="true" />}
+                      <strong>{name}</strong>
+                    </span>
+                    {variant === 'G' ? (
+                      <span className="return-nav-pill">
+                        <bdi dir={id === 'totals' ? 'ltr' : 'auto'}>{sectionCounts[id]}</bdi>
+                      </span>
+                    ) : (
+                      <ChevronLeft size={14} aria-hidden="true" />
+                    )}
+                  </span>
+                  {variant !== 'G' ? (
+                    <small className="return-nav-meta">
+                      <bdi dir={id === 'totals' ? 'ltr' : 'auto'}>{sectionMeta[id]}</bdi>
+                    </small>
+                  ) : null}
+                </button>
+              );
+            })}
           </nav>
           {panels[section] || panels.parcels}
         </div>
