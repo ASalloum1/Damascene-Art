@@ -1512,9 +1512,14 @@
 
 .tableActionsRow {
   display: inline-grid;
+  inline-size: max-content;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   gap: 6px;
+}
+
+.tableActionsRow .smallBtn {
+  padding-inline: 8px;
 }
 
 .auditToolbar {

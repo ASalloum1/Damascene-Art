@@ -9,6 +9,24 @@ async function assertWesternDigitsOnly(browser) {
   expect(hasArabicIndic).toBe(false);
 }
 
+async function assertAuditTableAlignment(browser) {
+  await expect.poll(() => browser.evaluate(() => {
+    const table = document.querySelector<HTMLTableElement>('[data-testid="admin-sites-table"]');
+    if (!table?.tBodies[0]?.rows.length) return false;
+    const centered = [...table.querySelectorAll('th, td')].every((cell) => {
+      const style = getComputedStyle(cell);
+      return style.textAlign === 'center' && style.verticalAlign === 'middle';
+    });
+    return centered && [...table.tBodies[0].rows].every((row) => {
+      const actions = row.cells[row.cells.length - 1].querySelectorAll('button');
+      if (actions.length !== 2) return false;
+      const [withdraw, audit] = [...actions].map((button) => button.getBoundingClientRect());
+      return withdraw.width > 0 && withdraw.height > 0
+        && withdraw.width === audit.width && withdraw.height === audit.height;
+    });
+  }), { message: 'center all comparison cells and give both store actions the same dimensions' }).toBe(true);
+}
+
 // B165-04 (R-HOME §3): a centred popup traps focus, and Escape, × and a click outside it
 // each close it, returning focus to the button that opened it.
 async function assertPopupDismissals(browser, screen, opener) {
@@ -54,6 +72,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(workbench).toContainText('ملخّص اليوم حسب القناة والمتاجر');
   await expect(main.getByRole('heading', /^مقارنة المتاجر والأفرع وتدقيق حركتها \(\d+\)$/, { level: 2 })).toBeVisible();
   await expect(main.getByTestId('admin-sites-table').getByRole('columnheader', 'المتجر / الفرع')).toBeVisible();
+  await assertAuditTableAlignment(browser);
   await expect(main.getByRole('button', 'تدقيق حركة متجر')).toBeVisible();
   await expect(workbench).not.toContainText('مواقع البيع');
 
@@ -66,6 +85,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(workbench).toContainText('Today by Channel & Stores');
   await expect(main.getByRole('heading', /^Stores Comparison & Audit \(\d+\)$/, { level: 2 })).toBeVisible();
   await expect(main.getByTestId('admin-sites-table').getByRole('columnheader', 'Store / Branch')).toBeVisible();
+  await assertAuditTableAlignment(browser);
   await expect(main.getByRole('button', 'Audit a Store')).toBeVisible();
   await expect(workbench).not.toContainText(/Sales Locations|Audit a Location/);
   // #243 (13b): the stored Arabic name of the online store reads "Online Store" in English; branches keep theirs.
