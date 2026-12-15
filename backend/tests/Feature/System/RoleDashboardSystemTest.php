@@ -151,6 +151,32 @@ class RoleDashboardSystemTest extends TestCase
             ->assertJsonMissing(['amount' => 3000]);
     }
 
+    public function test_store_revenue_counts_only_orders_in_the_site_calendar_month(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-30 22:30:00 UTC'));
+        $admin = $this->createAdmin();
+        [, $customer] = $this->createCustomer();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($branch);
+        foreach ([
+            '2026-11-30 20:59:59' => '15.00',
+            '2026-11-30 21:00:00' => '40.00',
+            '2026-12-31 21:00:00' => '75.00',
+        ] as $instant => $amount) {
+            $order = $this->createOrder($customer->id, 'completed', 'MONTH-'.(int) $amount, $amount, Carbon::parse($instant, 'UTC'));
+            ProductCart::query()->create([
+                'cart_id' => $order->id,
+                'product_id' => $product->id,
+                'count' => 1,
+                'sum_price' => $amount,
+            ]);
+        }
+
+        $this->signInPortal($admin)->getJson('/api/admin/stores/'.$branch->id)
+            ->assertOk()
+            ->assertJsonPath('data.store.monthly_revenue', 40);
+    }
+
     public function test_business_day_at_month_end_agrees_across_staff_and_analytics(): void
     {
         $this->travelTo(Carbon::parse('2026-11-30 22:30:00 UTC'));
