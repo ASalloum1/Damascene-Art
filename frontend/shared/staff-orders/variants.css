@@ -654,6 +654,13 @@
 .vg-table[data-row-open] tbody tr {
   cursor: pointer;
 }
+/* .od breaks words anywhere; in this table that split «المبلغ» and the e-mail mid-word. */
+.vg-table[data-row-open] :is(th, td) {
+  overflow-wrap: normal;
+}
+.vg-table[data-row-open] :is(.vg-th-sort, .vg-primary-cell small) {
+  white-space: nowrap;
+}
 .vg-table[data-row-open] tbody tr:focus-within {
   background: var(--tint);
 }
