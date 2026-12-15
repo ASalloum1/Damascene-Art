@@ -156,7 +156,14 @@ export function PieceActions({ piece, order, run, pending }) {
   }
 
   return (
-    <div className="piece-operations">
+    <div
+      className="piece-operations"
+      id={online ? `dashboard-allocation-${id}` : undefined}
+      tabIndex={online ? -1 : undefined}
+      role={online ? 'region' : undefined}
+      aria-label={online ? `${piece.product_name} ${t('من', 'from')} ${locationLabel(t, piece.source.name)}` : undefined}
+      data-edited={online && Boolean(draft.trim())}
+    >
       {online && (
         <div className="od-line piece-source-row">
           <span>
@@ -468,7 +475,13 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
     ) : null;
 
   return (
-    <article className="op-main" data-split={splitLayout}>
+    <article
+      className="op-main"
+      data-split={splitLayout}
+      id={online ? `dashboard-order-${row.id}` : undefined}
+      tabIndex={online ? -1 : undefined}
+      aria-label={online ? `${t('تفاصيل الطلب', 'Order details')} ${row.order_number}` : undefined}
+    >
       <header className="slip-heading od-line">
         <div>
           <h2>
