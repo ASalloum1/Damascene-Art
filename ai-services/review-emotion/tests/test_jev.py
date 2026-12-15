@@ -1,6 +1,7 @@
 """Offline contract checks for the Jev experiment. All data and credentials are synthetic."""
 
 import json
+from decimal import Decimal
 
 import pytest
 
@@ -88,3 +89,16 @@ def test_malformed_response_is_rejected_without_echoing_content(payload):
         jev_client.Client(Stub((200, raw, None))).predict("private")
     assert "private" not in str(error.value)
     assert "synthetic" not in str(error.value)
+
+
+def test_ceiling_reserves_one_full_request_and_remembers_spend_across_clients():
+    transport = Stub(ok(tokens=500), ok())
+    # 65,536 tokens fit exactly. After 500 billed tokens another full request cannot fit.
+    limit = Decimal("0.002752512")
+    jev_client.Client(transport, ceiling=limit).predict("one")
+    with pytest.raises(files.BenchmarkError, match=r"ceiling.*0\.000021"):
+        jev_client.Client(transport, ceiling=limit).predict("two")
+    assert len(transport.calls) == 1
+    # This limit admits precisely 500 billed tokens plus one reservation, ignoring outputs.
+    jev_client.Client(transport, ceiling=Decimal("0.002773512")).predict("two")
+    assert len(transport.calls) == 2

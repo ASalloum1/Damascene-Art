@@ -2,17 +2,23 @@
 
 import json
 import os
+import sqlite3
 import time
+from contextlib import closing
 from dataclasses import dataclass
+from decimal import Decimal
 from http.client import HTTPSConnection
 from urllib.request import Request
 
 from review_emotion import EMOTIONS
 from review_emotion.benchmark import questions
-from review_emotion.benchmark.files import BenchmarkError
+from review_emotion.benchmark.files import BenchmarkError, data_dir
 
 MODEL = "jev-1.14.0"
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
+MAX_USD = Decimal("5")
+USD_PER_TOKEN = Decimal("0.042") / 1_000_000
+MAX_TOKENS = 65_536  # Interpret the documented 64k request limit conservatively.
 
 
 def request_body(text: str) -> dict:
@@ -71,8 +77,27 @@ def _probabilities(response: dict) -> dict[str, float]:
     return probs
 
 
+def _reserve(db: sqlite3.Connection, ceiling: Decimal) -> int:
+    # Commit before sending. Even a crash leaves a full reservation for unknown usage.
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE IF NOT EXISTS attempts (input_tokens INTEGER)")
+        tokens, = db.execute(
+            "SELECT coalesce(sum(coalesce(input_tokens, ?)), 0) FROM attempts", (MAX_TOKENS,)
+        ).fetchone()
+        if (tokens + MAX_TOKENS) * USD_PER_TOKEN > ceiling:
+            raise BenchmarkError(
+                f"Jev ceiling ${ceiling} reached: ${tokens * USD_PER_TOKEN:f} spent or reserved, "
+                f"next attempt needs up to ${MAX_TOKENS * USD_PER_TOKEN:f}"
+            )
+        return db.execute("INSERT INTO attempts DEFAULT VALUES").lastrowid
+
+
 class Client:
-    def __init__(self, transport=send):
+    def __init__(self, transport=send, *, ceiling: Decimal = MAX_USD):
+        if not ceiling.is_finite() or not 0 <= ceiling <= MAX_USD:
+            raise BenchmarkError(f"Jev ceiling must be between $0 and ${MAX_USD}")
+        self.ceiling = ceiling
         self.transport = transport
 
     def predict(self, text: str) -> Result:
@@ -82,6 +107,13 @@ class Client:
         body = json.dumps(request_body(text), ensure_ascii=False).encode()
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         request = Request(ENDPOINT, body, headers, method="POST")
+        folder = data_dir() / "jev"
+        folder.mkdir(parents=True, exist_ok=True)
+        with closing(sqlite3.connect(folder / "ledger.sqlite3")) as db:
+            return self._attempt(db, request)
+
+    def _attempt(self, db: sqlite3.Connection, request: Request) -> Result:
+        attempt = _reserve(db, self.ceiling)
         start = time.monotonic()
         status, raw, _ = self.transport(request, 10.0)
         latency_ms = (time.monotonic() - start) * 1000
@@ -93,4 +125,7 @@ class Client:
             raise BenchmarkError("invalid Jev JSON response") from None
         if not isinstance(response, dict):
             raise BenchmarkError("expected a Jev response object")
-        return Result(_probabilities(response), _tokens(response), latency_ms)
+        tokens = _tokens(response)
+        with db:
+            db.execute("UPDATE attempts SET input_tokens=? WHERE rowid=?", (tokens, attempt))
+        return Result(_probabilities(response), tokens, latency_ms)
