@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Eye, PackageCheck, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Eye, Search } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
-import { contact, label, locationLabel } from './labels.js';
+import { contact, label, locationLabel, merchandiseOrder } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { refusedOrder, useRefusals } from './prototypeOnlyRefusals.js';
 import './orders.css';
 
-function stage(row, role) {
-  if (role === 'task') return row.status === 'reserved' ? 0 : ['shortage', 'in_transit'].includes(row.status) ? 1 : 2;
-  if (role === 'online' && row.can_ship && row.can_cancel) return 1;
-  return ['new', 'processing'].includes(row.status) ? 0 : row.status === 'shipped' ? 1 : 2;
-}
+import { Queue, Manifest } from './Dispatch.jsx';
 
 function RecordButton({ row, select, task, expanded }) {
   const { t, money, date } = useDesk();
@@ -153,7 +149,11 @@ function CurrentTable({ rows, select, sort, onSort }) {
           key: 'actions',
           label: t('إجراءات', 'Actions'),
           render: (_, row) => (
-            <button className="od-control" aria-label={t('عرض التفاصيل', 'View details')} onClick={() => select(row)}>
+            <button
+              className="od-control"
+              aria-label={t('عرض التفاصيل', 'View details')}
+              onClick={() => select(row)}
+            >
               <Eye size={16} />
             </button>
           ),
@@ -210,7 +210,7 @@ function AdminDetails({ row, children }) {
         }}
       />
     );
-  return children(record);
+  return children(merchandiseOrder(record));
 }
 
 function CustomerRecord({ row, rows, close }) {
@@ -226,7 +226,7 @@ function CustomerRecord({ row, rows, close }) {
           <h2>
             <bdi>{customer.name}</bdi>
           </h2>
-          {variant !== 'C' && <RefusalCount email={customer.email} />}
+          {variant !== 'E' && <RefusalCount email={customer.email} />}
         </div>
         <div>
           <p>
@@ -236,7 +236,7 @@ function CustomerRecord({ row, rows, close }) {
             <bdi dir="ltr">{customer.phone ?? row.shipping?.recipient_phone}</bdi>
           </p>
         </div>
-        {variant === 'C' && <RefusalCount email={customer.email} />}
+        {variant === 'E' && <RefusalCount email={customer.email} />}
         <h3>{t('طلبات الزبون', 'Customer orders')}</h3>
         {history.map((item) => (
           <div key={item.id} className="od-line">
@@ -259,9 +259,11 @@ export default function Orders({ records, role, request, refresh }) {
   const admin = role === 'admin';
   const online = role === 'online';
   const rows = admin
-    ? [refusedOrder, ...records]
+    ? [refusedOrder, ...records].map(merchandiseOrder)
     : online
-      ? records.map((row) => (outcomes[row.id] ? { ...row, status: outcomes[row.id].status } : row))
+      ? records
+          .map(merchandiseOrder)
+          .map((row) => (outcomes[row.id] ? { ...row, status: outcomes[row.id].status } : row))
       : records;
   const sort = { key: query.sort, direction: query.direction || 'desc' };
   const filter = (values) =>
@@ -305,12 +307,16 @@ export default function Orders({ records, role, request, refresh }) {
       (row) =>
         String(row.id) === String(requested) ||
         (['refuse', 'delivery'].includes(requested) && (row.status === 'shipped' || outcomes[row.id])) ||
-        (query.allocationId && row.items?.some((item) => item.allocations?.some((a) => a.id === query.allocationId))),
+        (query.allocationId &&
+          row.items?.some((item) => item.allocations?.some((a) => a.id === query.allocationId))),
     ) ?? (requested === 'first' || (variant === 'A' && online) ? results[0] : null);
   const selectedId = selected?.id;
   useEffect(() => {
     if (!selectedId || admin || variant === 'A') return;
-    const target = document.querySelector('.od-expanded, .od .op-main');
+    const target = document.querySelector(
+      '.od-expanded, .dispatch-single, .dispatch-desk[data-open=true] .dispatch-sheet',
+    );
+    if (variant === 'D' && document.querySelector('.dispatch-queue')?.getClientRects().length) return;
     target?.scrollIntoView({ block: 'start' });
   }, [selectedId, admin, variant]);
   const close = () =>
@@ -324,10 +330,6 @@ export default function Orders({ records, role, request, refresh }) {
     : admin
       ? t('كل الطلبات', 'All orders')
       : t('طلبات الزبائن', 'Customer orders');
-  const groups = task
-    ? [t('بانتظار التسليم للنقل', 'Ready for handoff'), t('متابعة', 'Follow-up'), t('منتهية', 'Closed')]
-    : [t('قيد التجميع', 'Assembly'), t('الشحن والتوصيل', 'Shipping and delivery'), t('منتهية', 'Closed')];
-
   async function run(endpoint, ...args) {
     if (pending) return false;
     setPending(true);
@@ -374,7 +376,7 @@ export default function Orders({ records, role, request, refresh }) {
     );
   };
   return (
-    <div className="od-stack">
+    <div className="od-stack od-orders">
       <header className="od-line">
         <h1>
           {title} <small>({results.length})</small>
@@ -469,7 +471,12 @@ export default function Orders({ records, role, request, refresh }) {
         </div>
       )}
       {!results.length ? (
-        <State empty={t('لا توجد طلبات مطابقة', 'No matching orders')} />
+        <State
+          empty={t(
+            'لا توجد طلبات مطابقة. جرّب رقماً آخر أو غيّر الفلاتر.',
+            'No matches. Try another number or change your filters.',
+          )}
+        />
       ) : variant === 'A' && online ? (
         <div className={currentList.workspace}>
           <aside className={'od-legacy ' + currentList.orderList}>
@@ -511,37 +518,10 @@ export default function Orders({ records, role, request, refresh }) {
             </div>
           ))}
         </section>
-      ) : selected && !admin ? (
-        <>
-          <div>
-            <button className="od-link" onClick={close}>
-              {t('العودة إلى القائمة', 'Back to list')}
-            </button>
-          </div>
-          {details(selected)}
-        </>
+      ) : variant === 'D' ? (
+        <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       ) : (
-        <section className="od-board">
-          {groups.map((group, i) => {
-            const batch = results.filter((row) => stage(row, role) === i);
-            return (
-              <section className="od-lane" key={group}>
-                <header className="od-line">
-                  <h2>{group}</h2>
-                  <strong>{batch.length}</strong>
-                </header>
-                {batch.length ? (
-                  batch.map(record)
-                ) : (
-                  <p className="od-actions od-muted">
-                    <PackageCheck size={18} />
-                    {t('لا طلبات هنا', 'No orders here')}
-                  </p>
-                )}
-              </section>
-            );
-          })}
-        </section>
+        <Manifest rows={results} role={role} select={select} selected={selected} close={close} details={details} />
       )}
       {admin && selected && (
         <Dialog title={title} close={close}>

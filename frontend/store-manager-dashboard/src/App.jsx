@@ -318,8 +318,9 @@ function Dashboard() {
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const activeNavItem = navigationItems.find((item) => item.id === activePageId);
-  const preview = import.meta.env.DEV && ['A', 'B', 'C'].includes(routeState.query?.variant)
-    && ['online-orders', 'order-fulfillment-tasks', 'returns'].includes(activePageId);
+  const preview = import.meta.env.DEV && ['A', 'B', 'D', 'E'].includes(routeState.query?.variant)
+    && ['online-orders', 'order-fulfillment-tasks', 'returns'].includes(activePageId)
+    && (!(activePageId === 'returns' || routeState.query.tab === 'returns') || ['D', 'E'].includes(routeState.query.variant));
   const ActivePage = preview ? StaffOrdersPrototype : activePageId ? PAGES[activePageId] : null;
 
   const navigationOptions = useMemo(

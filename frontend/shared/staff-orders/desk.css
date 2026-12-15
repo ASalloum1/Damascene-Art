@@ -295,3 +295,30 @@ body:has(.od-dialog[open]) > .od-switch,
 .od .od-switch button:focus-visible {
   outline-offset: -2px;
 }
+
+@media (min-width: 1050px) {
+  body:has(.od) > .od-switch {
+    inset-inline: 16px auto;
+    inset-block-end: 72px;
+    margin-inline: 0;
+    direction: ltr;
+  }
+  body:has(.od[dir='rtl']) > .od-switch {
+    inset-inline: auto 16px;
+  }
+}
+/* Keep the preview controls outside both staff shells' scrolling content. */
+@media (max-width: 1049px) {
+  body:has(> .od-switch) main:has(.od[data-layout]) {
+    margin-block-end: calc(68px + max(14px, env(safe-area-inset-bottom)));
+  }
+  body:has(> .od-switch) :has(> main .od[data-layout]) {
+    background-color: var(--color-cream);
+  }
+  body:has(> .od-switch) :has(> main .od[data-dark='true']) {
+    background-color: var(--color-navy-deepest, var(--color-navy));
+  }
+  body:has(> .od-switch) .od[data-layout] {
+    padding-block-end: 0;
+  }
+}

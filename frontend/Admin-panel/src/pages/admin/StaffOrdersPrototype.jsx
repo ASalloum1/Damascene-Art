@@ -7,6 +7,7 @@ import { useAdmin } from '../../context/adminContext.js';
 import { formatCurrency as money, formatDate as date } from '../../utils/formatters.js';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 import {
+  fetchProducts,
   fetchOrders,
   fetchOrder,
   fetchOrderFulfillmentTasks,
@@ -56,7 +57,9 @@ function AdminRecords({ all }) {
   }, [all, version]);
   return (
     <>
-      {ready && key && <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh} />}
+      {ready && key && (
+        <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh} />
+      )}
       <Resource loading={!records && !error} error={error} retry={refresh}>
         <Orders records={records || []} role={all ? 'admin' : 'task'} request={request} refresh={refresh} />
       </Resource>
@@ -66,12 +69,25 @@ function AdminRecords({ all }) {
 
 export default function StaffOrdersPrototype({ navigationOptions: query, onFilterChange }) {
   const { showToast } = useToast();
+  const [products, setProducts] = useState([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchProducts({ signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setProducts(data.products);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          console.error('StaffOrdersPrototype.fetchProducts', { status: error.status });
+      });
+    return () => controller.abort();
+  }, []);
   return (
     <Desk
       query={query}
       change={onFilterChange}
       tabs={sections}
-      kit={{ Button, money, date, showToast, tabs, currentList, DataTable, getOrder: fetchOrder }}
+      kit={{ products, Button, money, date, showToast, tabs, currentList, DataTable, getOrder: fetchOrder }}
     >
       <AdminRecords key={query.tab} all={query.tab === 'all-orders'} />
     </Desk>

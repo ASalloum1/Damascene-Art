@@ -35,3 +35,19 @@ export function locationLabel(t, name) {
   if (name === 'متعدد') return t(name, 'Multiple stores');
   return name;
 }
+
+// The staff endpoints still include delivery in their total. Keep the line
+// amounts after coupons and any wrapping, matching BackofficeService::wrappingCost.
+export function merchandiseOrder(order) {
+  const wrapping = order.wrapping_fee ?? { gift: 30, wooden_box: 20 }[order.shipping?.wrapping_type] ?? 0;
+  const subtotal = order.item_total ?? order.subtotal - (order.discount ?? 0);
+  const amount = Math.round((Number(subtotal) + Number(wrapping)) * 100) / 100;
+  const gross = order.items.reduce((sum, item) => sum + Number(item.line_total ?? item.price), 0);
+  return {
+    ...order,
+    discount: order.discount ?? Math.max(0, gross - subtotal),
+    wrapping_fee: wrapping,
+    amount,
+    total: amount,
+  };
+}

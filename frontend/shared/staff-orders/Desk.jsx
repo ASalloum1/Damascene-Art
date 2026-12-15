@@ -1,20 +1,43 @@
-// #272 · A keeps the existing list, B opens a register, C groups work by stage.
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Inbox, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import './desk.css';
+import './dispatch.css';
 
 import { DeskContext, useDesk } from './deskContext.js';
 
+const scheme = matchMedia('(prefers-color-scheme: dark)');
+function watchScheme(callback) {
+  scheme.addEventListener('change', callback);
+  return () => scheme.removeEventListener('change', callback);
+}
+function catalogIndex(products = []) {
+  const index = new Map();
+  for (const product of products) {
+    index.set(product.id, product);
+    // Tasks expose only the snapshot name. Never guess between duplicate names.
+    index.set(product.name, index.has(product.name) ? null : product);
+  }
+  return index;
+}
 function Switcher() {
   const { query, change, t, variants } = useDesk();
-  const move = (offset) =>
+  const move = (offset) => {
+    if (
+      document.querySelector('.od [data-edited=true]') &&
+      !window.confirm(
+        t('لديك تغييرات غير محفوظة. هل تريد تبديل النسخة؟', 'Switch versions and leave unsaved changes?'),
+      )
+    )
+      return;
     change({ variant: variants[(variants.indexOf(query.variant) + offset + variants.length) % variants.length] });
+  };
   useEffect(() => {
     function key(event) {
       if (
         event.defaultPrevented ||
+        document.querySelector('dialog[open]') ||
         event.altKey ||
         event.metaKey ||
         event.ctrlKey ||
@@ -30,7 +53,12 @@ function Switcher() {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   });
-  const title = { A: t('الحالي', 'Current'), B: t('السجل', 'Register'), C: t('المراحل', 'Stages') };
+  const title = {
+    A: t('الحالي', 'Current'),
+    B: t('السجل', 'Register'),
+    D: t('المكتب', 'Desk'),
+    E: t('الفواتير', 'Slips'),
+  };
   return (
     <nav className="od-switch" dir="ltr" aria-label={t('تبديل النموذج', 'Switch prototype')}>
       <button aria-label={t('السابق', 'Previous')} onClick={() => move(-1)}>
@@ -48,20 +76,40 @@ function Switcher() {
 
 export default function Desk({ query, change, kit, tabs, choices, children }) {
   const { preferences } = useAuthPreferences();
+  const systemDark = useSyncExternalStore(watchScheme, () => scheme.matches);
+  const catalog = useMemo(() => catalogIndex(kit.products), [kit.products]);
+  const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark);
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
+  useEffect(() => {
+    function warn(event) {
+      if (document.querySelector('.od [data-edited=true]')) {
+        event.preventDefault();
+        event.returnValue = true;
+      }
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
   const active = query.tab || tabs?.[0]?.[0];
   return (
     <DeskContext.Provider
-      value={{ ...kit, variants: choices ?? ['A', 'B', 'C'], t, english, query, change, variant: query.variant }}
+      value={{
+        ...kit,
+        catalog,
+        dark,
+        variants: choices ?? ['B', 'D', 'E'],
+        t,
+        english,
+        query,
+        change,
+        variant: query.variant,
+      }}
     >
       <div
         className="od"
         data-appearance={preferences.theme}
-        data-dark={
-          preferences.theme === 'dark' ||
-          (preferences.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
-        }
+        data-dark={dark}
         dir={english ? 'ltr' : 'rtl'}
         data-layout={query.variant}
       >
@@ -76,6 +124,7 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
                 onClick={() =>
                   change({
                     tab: id,
+                    variant: id === 'returns' && !['D', 'E'].includes(query.variant) ? 'D' : query.variant,
                     q: null,
                     status: null,
                     customer: null,
@@ -89,6 +138,8 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
                     allocation: null,
                     section: null,
                     state: null,
+                    invoice: null,
+                    receipt: null,
                   })
                 }
               >
@@ -98,7 +149,7 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
           </nav>
         )}
         {children}
-        {import.meta.env.DEV && createPortal(<Switcher />, document.body)}
+        {import.meta.env.DEV && choices?.length !== 0 && createPortal(<Switcher />, document.body)}
       </div>
     </DeskContext.Provider>
   );
@@ -129,7 +180,6 @@ export function Dialog({ title, close, children }) {
         </button>
       </header>
       {children}
-      {import.meta.env.DEV && <Switcher />}
     </dialog>
   );
 }
@@ -138,7 +188,15 @@ export function State({ loading, error, empty, retry }) {
   const { t, Button } = useDesk();
   return (
     <div className="od-state" role="status">
-      <Inbox size={28} aria-hidden="true" />
+      {loading ? (
+        <div className="od-skeleton" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      ) : (
+        <Inbox size={28} aria-hidden="true" />
+      )}
       <strong>
         {loading
           ? t('جارٍ تحميل السجل…', 'Loading records…')
@@ -156,8 +214,9 @@ export function State({ loading, error, empty, retry }) {
 }
 
 export function Resource({ loading, error, retry, children }) {
-  const { query, change } = useDesk();
-  if (query.state === 'empty') return <State />;
+  const { query, change, t } = useDesk();
+  if (query.state === 'empty')
+    return <State empty={t('لا سجلات بعد. ستظهر الطلبات الجديدة هنا.', 'New records will appear here.')} />;
   if (loading || error || ['loading', 'error'].includes(query.state)) {
     return (
       <State

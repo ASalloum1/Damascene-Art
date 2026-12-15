@@ -28,7 +28,9 @@ function ManagerOrders({ online, user }) {
   const ready = ensureStaffEcho(key ? user.role + ':' + user.id + ':' + key : null);
   return (
     <>
-      {ready && key && <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh} />}
+      {ready && key && (
+        <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh} />
+      )}
       <Resource loading={isLoading} error={error} retry={refresh}>
         <Orders
           records={(online ? data?.orders : data?.tasks) ?? []}
@@ -44,13 +46,29 @@ function ManagerOrders({ online, user }) {
 export default function StaffOrdersPrototype({ page, navigationOptions: query, onFilterChange }) {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const catalog = useStoreResource('products');
   const online = page === 'online-orders';
   return (
     <Desk
       query={query}
+      choices={
+        page === 'returns' && (query.section || (query.open ? 'parcels' : 'receipt')) !== 'parcels'
+          ? []
+          : page === 'returns' || query.tab === 'returns'
+            ? ['D', 'E']
+            : ['B', 'D', 'E']
+      }
       change={onFilterChange}
       tabs={online ? sections : null}
-      kit={{ tabs, showToast, Button, money, date, currentList: online ? ordersList : taskList }}
+      kit={{
+        products: catalog.data?.products,
+        tabs,
+        showToast,
+        Button,
+        money,
+        date,
+        currentList: online ? ordersList : taskList,
+      }}
     >
       <Suspense fallback={<State loading />}>
         {page === 'returns' ? (

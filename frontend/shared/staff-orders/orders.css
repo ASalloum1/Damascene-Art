@@ -84,50 +84,7 @@
   padding: clamp(10px, 2.4cqi, 28px);
   background: var(--wash);
 }
-.od-board {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-}
-.od-lane {
-  display: grid;
-  min-width: 0;
-  gap: 10px;
-}
-.od-lane header {
-  border-block-end: 1px solid var(--line);
-  padding-block: 6px 12px;
-}
-.od-lane h2 {
-  font-size: 18px;
-}
-.od-lane > p {
-  padding: 14px 0;
-}
-.od-lane .od-record {
-  display: flex;
-  flex-wrap: wrap;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  gap: 12px;
-}
-.od-lane .od-record:hover {
-  border-color: var(--accent);
-}
-.od-lane .od-record > span:not(.od-status) {
-  flex: 1 0 100%;
-}
-.od-lane .od-record > strong {
-  margin-inline-start: auto;
-}
-.od-lane .od-record svg {
-  display: none;
-}
 @container (max-width: 820px) {
-  .od-board {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .od-register .od-record {
     grid-template-columns: 1fr auto;
     gap: 8px;
