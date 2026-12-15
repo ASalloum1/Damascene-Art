@@ -1,17 +1,19 @@
-import { CircleAlert, Info } from 'lucide-react';
-import styles from './authForm.module.css';
+import { useEffect } from 'react';
+import { useToast } from '../../../components/toastContext.js';
 
-/** A form-level message: `error` is announced at once, `info` politely. */
-export function AuthNotice({ tone = 'error', children }) {
-  const Icon = tone === 'error' ? CircleAlert : Info;
-  return (
-    <div
-      className={tone === 'error' ? styles.noticeError : styles.noticeInfo}
-      role={tone === 'error' ? 'alert' : 'status'}
-      aria-live={tone === 'error' ? undefined : 'polite'}
-    >
-      <Icon size={18} aria-hidden="true" className={styles.noticeIcon} />
-      <div>{children}</div>
-    </div>
-  );
+/** Present only the latest form notice, and clear it when leaving the form. */
+export function AuthNotice({ lang, error, errors, hint }) {
+  const { showToast, dismissToast } = useToast();
+  const message = error ? errors[error.code] : hint;
+
+  useEffect(() => {
+    if (!message) return;
+    const id = showToast({
+      message, type: error ? 'error' : 'info', lang,
+      dismissLabel: lang === 'en' ? 'Close notification' : 'إغلاق الإشعار',
+    });
+    return () => dismissToast(id);
+  }, [message, error, lang, showToast, dismissToast]);
+
+  return null;
 }

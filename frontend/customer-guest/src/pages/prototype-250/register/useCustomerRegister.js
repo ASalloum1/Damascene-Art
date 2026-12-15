@@ -48,7 +48,7 @@ function validate(values, fields = REGISTER_FIELDS) {
 }
 
 /**
- * formError: 'fields' | 'failed' | 'network' | null. fieldErrors: { field: code }.
+ * formError: { code: 'fields' | 'failed' | 'network' } | null. fieldErrors: { field: code }.
  * `onRegistered` runs after a 201 (variant A goes to sign-in).
  */
 export function useCustomerRegister(onRegistered) {
@@ -78,7 +78,7 @@ export function useCustomerRegister(onRegistered) {
       return { ...next, ...errors };
     });
     const ok = Object.keys(errors).length === 0;
-    setFormError(ok ? null : 'fields');
+    setFormError(ok ? null : { code: 'fields' });
     return ok;
   };
 
@@ -89,7 +89,7 @@ export function useCustomerRegister(onRegistered) {
     const errors = validate(values);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      setFormError('fields');
+      setFormError({ code: 'fields' });
       return errors;
     }
 
@@ -119,19 +119,19 @@ export function useCustomerRegister(onRegistered) {
       if (response.status === 422) {
         const codes = serverFieldCodes(data);
         setFieldErrors(codes);
-        setFormError(Object.keys(codes).length > 0 ? 'fields' : 'failed');
+        setFormError({ code: Object.keys(codes).length > 0 ? 'fields' : 'failed' });
         return codes;
       }
       if (!response.ok) {
         console.error(`useCustomerRegister.submit: register failed with HTTP ${response.status}`);
-        setFormError('failed');
+        setFormError({ code: 'failed' });
         return null;
       }
       onRegistered?.();
       return null;
     } catch (err) {
       console.error('useCustomerRegister.submit: register request failed', err?.message);
-      setFormError('network');
+      setFormError({ code: 'network' });
       return null;
     } finally {
       setSubmitting(false);

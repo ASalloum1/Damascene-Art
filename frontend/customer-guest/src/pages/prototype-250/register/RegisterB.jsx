@@ -33,7 +33,7 @@ export default function RegisterB({ onNavigate }) {
           <h1 className={styles.heading}>{copy.title}</h1>
           <p className={styles.lede}>{copy.line}</p>
         </header>
-        {form.formError ? <AuthNotice>{copy.errors[form.formError]}</AuthNotice> : null}
+        <AuthNotice lang={lang} error={form.formError} errors={copy.errors} />
 
         <fieldset className={styles.fieldset}>
           <legend className={styles.legend}>{copy.groups.you}</legend>
