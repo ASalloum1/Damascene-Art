@@ -1,6 +1,11 @@
 import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
+import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
+
+test('Admin phone header keeps a long title and three touch targets in one row', { session: 'admin' }, async (fixtures) => {
+  await checkPhoneHeader(fixtures, '/special-requests', { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' });
+});
 
 const EXPECTED_ADMIN_SIDEBAR = [
   'الرئيسية',

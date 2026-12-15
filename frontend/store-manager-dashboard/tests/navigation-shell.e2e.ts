@@ -1,6 +1,13 @@
 import { choosePreference, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
+
+for (const session of ['store-manager', 'online-manager']) {
+  test(`${session} phone header keeps a long title and three touch targets in one row`, { session }, async (fixtures) => {
+    await checkPhoneHeader(fixtures, '/store/expenses-vendors', { ar: 'المصاريف والدفعات', en: 'Expenses & Payments' });
+  });
+}
 
 const EXPECTED_BRANCH_SIDEBAR = [
   'الرئيسية',
