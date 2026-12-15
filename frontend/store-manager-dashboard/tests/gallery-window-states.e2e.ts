@@ -115,7 +115,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
   await main.getByLabel('Search name or QR...').fill(productName);
   const row = main.getByRole('row').filter({ hasText: productName });
-  const dialog = screen.getByRole('dialog', 'Request product card change');
+  const dialog = screen.getByRole('dialog', `Request Edit: ${productName}`);
 
   // The saved gallery fails to load: the scene section stays under it, waiting for a photo.
   await browser.route('**/api/store-manager/products/*/images', (route) => route.fulfill({ status: 500, json: { message: 'Gallery unavailable.' } }));
@@ -138,7 +138,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   const saved = await gallery.getByRole('article').count();
   await expect(scene.getByText('Source photo ready for scene generation')).toBeVisible();
   await expect(scene.getByRole('button', 'Generate Scene')).toBeEnabled();
-  await expectSceneUnderGallery(browser, 'Proposed Product Photos', 'Marketing Scene', 'Product name');
+  await expectSceneUnderGallery(browser, 'Proposed Product Photos', 'Marketing Scene', 'Product Name');
 
   // A generated scene that was not added does not survive closing the window.
   await scene.getByRole('button', 'Generate Scene').tap();
@@ -174,7 +174,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
 
   const [response] = await Promise.all([
     browser.waitForResponse('**/api/store-manager/product-requests'),
-    dialog.getByRole('button', 'Send change request').tap(),
+    dialog.getByRole('button', 'Submit Edit Request').tap(),
   ]);
   expect(response.status).toBe(201);
   const number = (await response.json()).data.request.number as string;
@@ -199,7 +199,7 @@ test('the online add and edit windows show the scene section and raise toasts in
     await expect(scene).toBeVisible();
     await expect(scene.getByText(english ? 'Waiting for product photo' : 'بانتظار صورة الصنف')).toBeVisible();
     await expect(scene.getByRole('button', english ? 'Generate Scene' : 'توليد المشهد')).toBeDisabled();
-    await expectSceneUnderGallery(browser, galleryName, sceneName, english ? 'Product name' : 'اسم الصنف');
+    await expectSceneUnderGallery(browser, galleryName, sceneName, english ? 'Product Name' : 'اسم الصنف');
     await dialog.getByRole('region', galleryName).getByLabel(english ? 'Choose gallery images' : 'اختيار صور المعرض').setInputFiles(PHOTO);
     await expect(scene.getByText(english ? 'Source photo ready for scene generation' : 'صورة المصدر جاهزة لتوليد المشهد')).toBeVisible();
     if (english) {
@@ -211,8 +211,8 @@ test('the online add and edit windows show the scene section and raise toasts in
       expect(await messageDirection(browser, 'The marketing scene could not be generated.')).toBe('ltr');
       await browser.unroute('**/api/staff/scene/marketing');
     }
-    await dialog.getByLabel(english ? 'Product name' : 'اسم الصنف').fill(`E2E Pending Toast ${Date.now()}`);
-    await dialog.getByLabel(english ? 'Material and details' : 'المادة والمواصفات').fill('Damascene brass');
+    await dialog.getByLabel(english ? 'Product Name' : 'اسم الصنف').fill(`E2E Pending Toast ${Date.now()}`);
+    await dialog.getByLabel(english ? 'Material & Specifications' : 'المادة والمواصفات').fill('Damascene brass');
     await dialog.getByLabel(english ? 'Suggested price' : 'السعر المقترح').fill('60');
     await dialog.getByLabel(english ? 'Incoming quantity' : 'الكمية الواردة').fill('1');
     await dialog.getByRole('button', english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة').tap();
@@ -230,17 +230,17 @@ test('the online add and edit windows show the scene section and raise toasts in
   await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
   await addProduct(true);
 
-  // The online «تعديل البطاقة» window: live gallery, then the scene section, then the fields.
+  // The online «تعديل المنتج وصوره» window: live gallery, then the scene section, then the fields.
   await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await productRow.getByRole('button', 'Options').tap();
-  await productRow.getByRole('menuitem', 'Edit Card').tap();
-  const edit = screen.getByRole('dialog', 'Edit product card');
+  await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();
+  const edit = screen.getByRole('dialog', 'Edit Product & Photos: Mosaic Mirror');
   const editScene = edit.getByRole('region', 'Marketing Scene');
   await expect(edit.getByRole('region', 'Manage Product Photos').getByRole('article').first()).toBeVisible({ timeout: 10_000 });
   await expect(editScene.getByText('Source photo ready for scene generation')).toBeVisible();
-  await expectSceneUnderGallery(browser, 'Manage Product Photos', 'Marketing Scene', 'Product name');
-  await edit.getByLabel('Material and details').fill('Hand-inlaid mosaic mirror');
+  await expectSceneUnderGallery(browser, 'Manage Product Photos', 'Marketing Scene', 'Product Name');
+  await edit.getByLabel('Material & Specifications').fill('Hand-inlaid mosaic mirror');
   await edit.getByRole('button', 'Save Changes').tap();
   await expectToast(screen, browser, { english: true, text: 'The card was updated.' });
 

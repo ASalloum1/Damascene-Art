@@ -167,6 +167,7 @@
 
 /* ── Testimonials ────────────────────────────────────── */
 .testimonials {
+  background: var(--color-cream);
   padding-block: var(--space-16);
   content-visibility: auto;
   contain-intrinsic-size: auto 400px;
@@ -174,7 +175,7 @@
 
 .testimonialGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-5);
 }
 

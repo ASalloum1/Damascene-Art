@@ -75,6 +75,21 @@ class RequestFailureCompatibilityTest extends TestCase
         Log::shouldNotHaveReceived('error');
     }
 
+    // #243: the register route's limiter answers its own public 429 body, never a logged failure.
+    public function test_register_rate_limit_keeps_its_public_response(): void
+    {
+        config(['auth.customer_register_per_minute' => 1]);
+        $this->bootstrapCustomerCsrf();
+        Log::spy();
+
+        $this->postJson('/api/customers/register', ['email' => 'not-an-email'])->assertStatus(422);
+        $this->postJson('/api/customers/register', ['email' => 'not-an-email'])
+            ->assertStatus(429)
+            ->assertHeader('Retry-After')
+            ->assertExactJson(['error_code' => 'rate_limited', 'message' => 'Too many registration attempts. Try again later.']);
+        Log::shouldNotHaveReceived('error');
+    }
+
     public static function failureSites(): iterable
     {
         $sites = json_decode(file_get_contents(__DIR__.'/../../Fixtures/request-failure-sites.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -110,6 +125,10 @@ class RequestFailureCompatibilityTest extends TestCase
         ];
         if ($site['method'] === 'createTable') {
             $payload['table_name'] = 'new_reports';
+        }
+        if (str_ends_with($site['uri'], 'special-orders')) {
+            $payload = [...$payload, 'type' => 'custom', 'budget' => 100,
+                'lines' => [['product_id' => null, 'quantity' => 1, 'description' => 'Custom piece']]];
         }
 
         if (str_contains($site['uri'], 'api/admin/')) {

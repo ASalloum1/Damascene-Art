@@ -1,16 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useEcho } from '@laravel/echo-react';
 import { AlertTriangle, Boxes, MessageSquare, PackageCheck, RefreshCw, Truck } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { toArabicNum } from '../utils/formatters.js';
+import { toLatinNum } from '../utils/formatters.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
+import { ensureStaffEcho } from '../utils/staffEcho.js';
+import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
 import styles from './OrderFulfillmentTasksPage.module.css';
 
 export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
   const { request } = useStoreManager();
+  const { user } = useAuth();
+  const broadcastChannelKey = user?.broadcastChannelKey ?? null;
+  const echoReady = ensureStaffEcho(
+    user?.id && broadcastChannelKey ? `${user.role || 'store-manager'}:${user.id}:${broadcastChannelKey}` : null,
+  );
   const { data, error, isLoading, refresh } = useStoreResource('orderFulfillmentTasks');
+  const focusedRef = useRef(null);
   const [savingId, setSavingId] = useState(null);
   const [shortageTaskId, setShortageTaskId] = useState(null);
   const [shortageNote, setShortageNote] = useState('');
@@ -20,7 +30,13 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
 
   useEffect(() => {
     if (!isLoading && data && navigationOptions.allocationId) {
-      focusDashboardRecord(`dashboard-allocation-${navigationOptions.allocationId}`);
+      // Focus once per navigation, once the card is on screen: a live status reload must not pull
+      // the page back to the card.
+      const targetId = `dashboard-allocation-${navigationOptions.allocationId}`;
+      const key = `${navigationOptions.allocationId}:${navigationOptions.navNonce ?? 0}`;
+      if (focusedRef.current === key || !document.getElementById(targetId)) return;
+      focusedRef.current = key;
+      focusDashboardRecord(targetId);
     }
   }, [data, isLoading, navigationOptions.allocationId, navigationOptions.navNonce]);
 
@@ -73,6 +89,9 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
 
   return (
     <div className={styles.page}>
+      {echoReady && broadcastChannelKey ? (
+        <FulfillmentStatusSubscriber broadcastChannelKey={broadcastChannelKey} useEcho={useEcho} onChange={refresh} />
+      ) : null}
       <header className={styles.header}>
         <div className={styles.headerMark} aria-hidden="true"><Boxes size={24} /></div>
         <div>
@@ -105,22 +124,22 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
             <article id={`dashboard-allocation-${task.id}`} tabIndex={-1} className={styles.task} key={task.id}>
               <div className={styles.taskHeader}>
                 <div>
-                  <p className={styles.orderNumber}>الطلب {task.order_number}</p>
-                  <h2>{task.product_name}</h2>
+                  <p className={styles.orderNumber}>الطلب <bdi dir="ltr">{task.order_number}</bdi></p>
+                  <h2><bdi>{task.product_name}</bdi></h2>
                 </div>
                 <span className={styles.status} data-status={task.status}>{task.status_label}</span>
               </div>
 
               <dl className={styles.facts}>
-                <div><dt>الكمية المطلوبة</dt><dd>{toArabicNum(task.quantity)} قطعة</dd></div>
-                <div><dt>المصدر</dt><dd>{task.source_name}</dd></div>
-                <div><dt>وجهة التسليم</dt><dd>{task.destination.name}</dd></div>
+                <div><dt>الكمية المطلوبة</dt><dd>{toLatinNum(task.quantity)} قطعة</dd></div>
+                <div><dt>المصدر</dt><dd><bdi>{task.source_name}</bdi></dd></div>
+                <div><dt>وجهة التسليم</dt><dd><bdi>{task.destination.name}</bdi></dd></div>
               </dl>
 
               <FulfillmentTimeline status={task.status} />
 
               {task.shortage_note ? (
-                <p className={styles.shortageNote}><AlertTriangle size={16} aria-hidden="true" />{task.shortage_note}</p>
+                <p className={styles.shortageNote}><AlertTriangle size={16} aria-hidden="true" /><bdi>{task.shortage_note}</bdi></p>
               ) : null}
               {task.order_cancelled && task.status === 'in_transit' ? (
                 <p className={styles.transitNote}>أُلغي الطلب أثناء النقل. أبقِ الحصة في عهدة النقل وأكّد الاستلام عند وصولها، وسيُعاد رصيدها إلى الأونلاين.</p>
@@ -129,7 +148,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
               {task.messages?.length ? (
                 <div className={styles.messages} aria-label="رسائل تنسيق الحصة">
                   {task.messages.map((message) => (
-                    <p key={message.id}><strong>{message.sender}</strong><span>{message.body}</span></p>
+                    <p key={message.id}><strong><bdi>{message.sender}</bdi></strong><span dir="auto">{message.body}</span></p>
                   ))}
                 </div>
               ) : null}
@@ -143,6 +162,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
                     <form className={styles.shortageForm} onSubmit={(event) => submitShortage(event, task)}>
                       <label htmlFor={`shortage-${task.id}`}>ما الكمية غير المتاحة؟ (اختياري)</label>
                       <textarea
+                        dir="auto"
                         id={`shortage-${task.id}`}
                         value={shortageNote}
                         onChange={(event) => setShortageNote(event.target.value)}
@@ -166,6 +186,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions = {} }) {
                 <label htmlFor={`message-${task.id}`}><MessageSquare size={16} aria-hidden="true" />رسالة عن هذه الحصة</label>
                 <div>
                   <input
+                    dir="auto"
                     id={`message-${task.id}`}
                     value={messageDrafts[task.id] ?? ''}
                     onChange={(event) => setMessageDrafts((current) => ({ ...current, [task.id]: event.target.value }))}

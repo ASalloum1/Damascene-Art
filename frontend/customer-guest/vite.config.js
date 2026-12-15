@@ -5,7 +5,7 @@ import { backendProxy } from '../vite-backend-proxy.mjs'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  resolve: { dedupe: ['react', 'react-dom'] },
+  resolve: { dedupe: ['react', 'react-dom', 'lucide-react'] },
   base: process.env.APP_BASE_PATH || '/',
   server: {
     port: Number(process.env.PORT || 5173),

@@ -63,16 +63,16 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const branchRow = main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' });
     await branchRow.getByRole('button', 'سحب نقد').tap();
     dialog = screen.getByRole('dialog');
-    await dialog.getByRole('radio', /سحب جزئي/).tap();
-    await dialog.getByLabel('مبلغ السحب').fill('10');
+    await dialog.getByRole('button', /سحب جزئي/).tap();
+    await dialog.getByLabel(/المبلغ المسحوب/).fill('10');
     await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
-    await dialog.getByLabel('النقد الفعلي قبل السحب').fill('230');
-    await expect(dialog.getByText('فرق زيادة 5.00 $ عن المحسوب (225.00 $).', { exact: true })).toBeVisible();
+    await dialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('230');
+    await expect(dialog.getByText('فرق زيادة 5 $ عن المحسوب (225 $).', { exact: true })).toBeVisible();
     await dialog.getByRole('checkbox', /إغلاق الفرق بتسوية رصيد المتجر/).tap();
     await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Cross-panel E2E unrecorded sale');
     const adjustmentResponse = browser.waitForResponse('**/api/admin/treasury/variance-adjustments');
     const withdrawalResponse = browser.waitForResponse('**/api/admin/treasury/withdrawals');
-    await dialog.getByRole('button', 'أقر باستلام المبلغ المعروض').tap();
+    await dialog.getByRole('button', 'تأكيد سحب 10 $').tap();
     const adjustment = await adjustmentResponse;
     expect(adjustment.status).toBe(201);
     const adjustmentReference = (await adjustment.json<{ data: { adjustment: { reference: string } } }>()).data.adjustment.reference;
@@ -175,8 +175,10 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await statement.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
     // English, dark and 390px states of the same section.
-    await main.getByTestId('workbench-lang-toggle').tap();
-    await main.getByTestId('workbench-theme-toggle').tap();
+    await screen.getByRole('button', 'قائمة الحساب').tap();
+    await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+    await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+    await screen.getByRole('button', 'Account menu').tap();
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
     await browser.setViewport({ width: 390, height: 844 });
@@ -197,8 +199,10 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await app.screenshot('manager-home-management-section-en-dark-390');
     await screen.getByTestId('centered-popup-dialog').getByRole('button', 'Close popup window').tap();
     await browser.setViewport({ width: 1280, height: 720 });
-    await main.getByTestId('workbench-theme-toggle').tap();
-    await main.getByTestId('workbench-lang-toggle').tap();
+    await screen.getByRole('button', 'Account menu').tap();
+    await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+    await screen.getByLabel('Language').selectOption({ value: 'ar' });
+    await screen.getByRole('button', 'قائمة الحساب').tap();
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
     await app.open('/store/?page=financial-reports&tab=treasury');

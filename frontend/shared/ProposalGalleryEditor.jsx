@@ -57,7 +57,7 @@ export default function ProposalGalleryEditor({
   const emit = useCallback((next) => {
     setImages(next);
     onChange?.(buildProposalSubmission(next, { baseFingerprint, baseRevision }), next);
-  }, [baseFingerprint, baseRevision, onChange]);
+  }, [baseFingerprint, baseRevision, onChange, setImages]);
 
   // A new revision may carry entries the server added (for example a generated scene); append
   // the ones not shown yet during render, then report the new manifest after commit.

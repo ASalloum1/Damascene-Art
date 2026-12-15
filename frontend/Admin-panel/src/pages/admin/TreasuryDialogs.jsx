@@ -2,7 +2,8 @@
 // Management page and the Admin home both open them, as the approved prototype does
 // (prototype/treasury-withdrawal @ a4e996fd: WithdrawSiteForm, MgmtDisburseForm, MgmtFundSiteForm,
 // MgmtDepositForm).
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDownToLine, ChevronDown, ChevronUp, X } from 'lucide-react';
 import {
   ApiError,
   createManagementDeposit,
@@ -16,8 +17,12 @@ import {
 } from '../../api/adminApi.js';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
-import { VarianceClosureFields } from './TreasuryCorrections.jsx';
+import { describeCashCountStatus, formatMoney, formatSignedMoney, resolveEffectiveTheme } from '../../../../shared/dailyWorkbenchHelpers.mjs';
+import { isolateText } from '../../../../shared/textDirection.js';
+import wb from '../../../../shared/DailyWorkbench.module.css';
+import withdraw from './WithdrawalDialog.module.css';
 import { CORRECTION_COPY, correctionConflict } from './treasuryCorrectionsModel.js';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import { SPENDING_CATEGORIES, TREASURY_COPY, operationCopy } from './treasuryCopy.js';
 import { cents, decimal, money, newIdempotencyKey } from './treasuryMoney.js';
 import styles from './TreasuryManagement.module.css';
@@ -30,15 +35,22 @@ function modalLocale(english) {
   return { lang: english ? 'en' : 'ar', dir: english ? 'ltr' : 'rtl', closeLabel: english ? 'Close' : 'إغلاق' };
 }
 
-/**
- * Withdraws cash from a store into the management treasury, optionally with a cash count and a
- * variance adjustment. Open it with a request `{ site }`; a null site starts at the store picker.
- */
-export function WithdrawalDialog({ request, sites, managementBalance, english, theme, onClose, onPosted, onDataRefreshed }) {
-  const copy = TREASURY_COPY[english ? 'en' : 'ar'];
-  const correctionCopy = CORRECTION_COPY[english ? 'en' : 'ar'];
-  const currency = copy.currency;
-  const [selectedSite, setSelectedSite] = useState(request?.site ?? null);
+// R-TRS a4e996fd, WithdrawSiteForm. Freeze the chosen ledger snapshot until a
+// deliberate store change or conflict refresh so an open draft cannot change source.
+export function WithdrawalDialog({ request, sites, ...props }) {
+  if (!request) return null;
+  const initialSite = request.site ?? sites.find((site) => cents(site.balance) > 0) ?? sites[0];
+  return <WithdrawSiteForm initialSite={initialSite} sites={sites} {...props} />;
+}
+
+function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn, theme, onClose, onPosted, onDataRefreshed }) {
+  const lang = isEn ? 'en' : 'ar';
+  const copy = TREASURY_COPY[lang];
+  const correctionCopy = CORRECTION_COPY[lang];
+  const cash = (amountCents) => formatMoney(amountCents / 100, lang);
+  const dialogRef = useRef(null);
+  const [selectedSite, setSelectedSite] = useState(initialSite);
+  const [showCountSection, setShowCountSection] = useState(false);
   const [mode, setMode] = useState('full');
   const [partialAmount, setPartialAmount] = useState('');
   const [actualAmount, setActualAmount] = useState('');
@@ -48,32 +60,69 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
   const [varianceReason, setVarianceReason] = useState('');
   const [savedAdjustment, setSavedAdjustment] = useState(null);
   const [saveState, setSaveState] = useState({ loading: false, error: '' });
-  const idempotencyKeys = useRef(newWithdrawalKeys());
+  const idempotencyKeys = useRef(null);
+  if (idempotencyKeys.current === null) {
+    idempotencyKeys.current = newWithdrawalKeys();
+  }
 
-  const managementBalanceCents = cents(managementBalance);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+
   const expectedCents = cents(selectedSite?.balance);
-  const countIsProvided = actualAmount.trim() !== '';
+  const countIsProvided = showCountSection && actualAmount !== '';
   const countCents = countIsProvided ? cents(actualAmount) : null;
-  const partialCents = partialAmount.trim() === '' ? 0 : cents(partialAmount);
-  const withdrawalCents = mode === 'full'
-    ? (countCents === null ? expectedCents : countCents)
-    : partialCents;
-  const varianceCents = countCents === null ? 0 : countCents - expectedCents;
-  const applyVariance = countCents !== null && varianceCents !== 0 && closeVariance;
-  // Closing the variance first makes the counted cash the book balance available to withdraw.
-  const bookCents = applyVariance ? countCents : expectedCents;
+  const isCountValid = !countIsProvided || (Number(actualAmount) >= 0 && Number(actualAmount) <= 999999999999.99
+    && Number(actualAmount) === countCents / 100);
+  const diff = countIsProvided && isCountValid ? countCents - expectedCents : 0;
+  const hasVariance = diff !== 0;
+  const applyVariance = hasVariance && closeVariance;
   const varianceReasonMissing = applyVariance && !varianceReason.trim();
-  const remainingCents = bookCents - withdrawalCents;
-  const countBelowWithdrawal = mode === 'partial' && countCents !== null && partialCents > countCents;
-  const countAboveLedger = mode === 'full' && countCents !== null && countCents > expectedCents && !applyVariance;
-  const countOnly = countIsProvided && countCents === 0;
-  const amountInvalid = !countOnly && (withdrawalCents <= 0 || withdrawalCents > bookCents || countBelowWithdrawal || countAboveLedger);
-  const withdrawalBlocked = (!countOnly && amountInvalid) || varianceReasonMissing;
-  const managementAfterWithdrawalCents = managementBalanceCents + (!countOnly && !amountInvalid ? withdrawalCents : 0);
+  const bookCents = applyVariance ? countCents : expectedCents;
+  const physicalCents = countIsProvided && isCountValid ? countCents : expectedCents;
+  const maxWithdrawable = Math.max(0, Math.min(physicalCents, bookCents));
+  const partialCents = cents(partialAmount);
+  const withdrawalCents = mode === 'full' ? maxWithdrawable : partialCents;
+  // ADR 0019 forbids silently capping a full surplus withdrawal. A zero
+  // count records the audit (and optional adjustment) without a transfer.
+  const countAboveLedger = mode === 'full' && diff > 0 && !applyVariance;
+  const countOnly = countCents === 0 && isCountValid;
+  const isAmountValid = withdrawalCents > 0 && withdrawalCents <= maxWithdrawable && !countAboveLedger && isCountValid
+    && (mode === 'full' || Number(partialAmount) === partialCents / 100);
+  const withdrawalBlocked = (!countOnly && !isAmountValid) || varianceReasonMissing;
+  const transferCents = isAmountValid ? withdrawalCents : 0;
+  const remainingFloat = Math.max(0, physicalCents - transferCents);
+  const managementAfterWithdrawalCents = cents(managementBalance) + transferCents;
+  const cashStatus = describeCashCountStatus(selectedSite || {}, lang);
+  const adjustment = selectedSite?.cash_count_status?.state === 'matched' && selectedSite.latest_count?.adjustment_reference;
+  const tone = { success: wb.pillSuccess, warning: wb.pillWarning, danger: wb.pillDanger }[cashStatus.tone] ?? wb.pillNeutral;
+  const warning = `${wb.varianceNotice} ${wb.varianceDiff}`;
+  const confirmation = isAmountValid
+    ? (isEn ? `Withdraw ${cash(transferCents)}` : `تأكيد سحب ${cash(transferCents)}`)
+    : (isEn ? 'Confirm Withdrawal' : 'تأكيد السحب');
+
+  function chooseMode(nextMode) {
+    setMode(nextMode);
+    if (nextMode === 'full') setPartialAmount('');
+    idempotencyKeys.current.withdrawal = newIdempotencyKey();
+  }
+
+  function changeCount(value) {
+    setActualAmount(value);
+    setCloseVariance(false);
+    setVarianceReason('');
+    idempotencyKeys.current = newWithdrawalKeys();
+  }
 
   const resetFor = (site) => {
     setSelectedSite(site);
-    setMode('full');
     setPartialAmount('');
     setActualAmount('');
     setSavedCount(null);
@@ -88,7 +137,6 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
   const selectSite = (siteId) => {
     const site = sites.find((candidate) => String(candidate.store.id) === siteId);
     if (site) resetFor(site);
-    else setSelectedSite(null);
   };
 
   const close = () => {
@@ -146,7 +194,7 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
       });
       finish(adjustmentForWithdrawal ? copy.successWithAdjustment : copy.success);
     } catch (error) {
-      console.error('WithdrawalDialog.submit: failed to record withdrawal', { storeId: selectedSite.store.id, status: error?.status, message: error?.message });
+      console.error('WithdrawalDialog.submit: failed to record withdrawal', { storeId: selectedSite.store.id, status: error?.status });
       const conflict = error instanceof ApiError && error.status === 409;
       const correction = applyVariance && countForWithdrawal && !adjustmentForWithdrawal ? correctionConflict(error) : null;
       let errorMessage = conflict
@@ -158,9 +206,9 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
           const refreshed = await fetchManagementTreasury();
           onDataRefreshed(refreshed);
           const refreshedSite = refreshed.sites.find((site) => site.store.id === selectedSite.store.id);
-          if (refreshedSite) setSelectedSite(refreshedSite);
+          setSelectedSite(refreshedSite ?? null);
         } catch (refreshError) {
-          console.error('WithdrawalDialog.submit: failed to refresh after conflict', { status: refreshError?.status, message: refreshError?.message });
+          console.error('WithdrawalDialog.submit: failed to refresh after conflict', { status: refreshError?.status });
         }
         setSavedCount(null);
         setSavedAdjustment(null);
@@ -176,94 +224,298 @@ export function WithdrawalDialog({ request, sites, managementBalance, english, t
   };
 
   return (
-    <Modal
-      isOpen={Boolean(request)}
-      onClose={close}
-      title={selectedSite ? `${copy.dialogPrefix} ${selectedSite.store.name}` : copy.withdrawalTitle}
-      theme={theme}
-      {...modalLocale(english)}
-      size="md"
-      closeOnBackdrop={!saveState.loading}
-      footer={(
-        <>
-          <Button variant="ghost" onClick={close} disabled={saveState.loading}>{copy.cancel}</Button>
-          {selectedSite ? <Button type="submit" form="treasury-withdrawal-form" loading={saveState.loading} disabled={withdrawalBlocked}>{countOnly ? copy.recordCount : copy.confirm}</Button> : null}
-        </>
-      )}
+    <dialog
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="withdraw-title"
+      aria-describedby="withdraw-subtitle"
+      className={`${wb.workbench} ${wb.modal} ${wb.modalCompact} ${withdraw.withdrawal}`}
+      lang={lang}
+      dir={isEn ? 'ltr' : 'rtl'}
+      data-theme={resolveEffectiveTheme(theme, window.matchMedia('(prefers-color-scheme: dark)').matches)}
+      onCancel={(event) => { event.preventDefault(); close(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) close(); }}
     >
-      {request ? <form id="treasury-withdrawal-form" className={styles.withdrawalForm} onSubmit={submit}>
-        <label className={styles.field}>
-          <span>{copy.store}</span>
-          <select aria-label={copy.store} value={selectedSite?.store.id ?? ''} disabled={saveState.loading} onChange={(event) => selectSite(event.target.value)}>
-            <option value="">{copy.chooseStore}</option>
-            {sites.map((site) => <option key={site.store.id} value={site.store.id}>{site.store.name} ({money(site.balance, currency)})</option>)}
-          </select>
-        </label>
-        {selectedSite ? <>
-          <p className={styles.currentBalance}><span>{copy.calculated}</span><strong>{money(selectedSite.balance, currency)}</strong></p>
-          <fieldset className={styles.modeOptions}>
-            <legend>{english ? 'Withdrawal amount' : 'مقدار السحب'}</legend>
-            <label className={`${styles.modeCard} ${mode === 'full' ? styles.selectedMode : ''}`}>
-              <input type="radio" name="withdrawal-mode" value="full" checked={mode === 'full'} onChange={() => { setMode('full'); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }} />
-              <span><strong>{copy.full}</strong><small>{money(selectedSite.balance, currency)}</small></span>
-            </label>
-            <label className={`${styles.modeCard} ${mode === 'partial' ? styles.selectedMode : ''}`}>
-              <input type="radio" name="withdrawal-mode" value="partial" checked={mode === 'partial'} onChange={() => { setMode('partial'); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }} />
-              <span><strong>{copy.partial}</strong><small>{english ? 'Set an amount and leave a cash balance' : 'حدّد مبلغاً واترك عهدة في الصندوق'}</small></span>
-            </label>
-          </fieldset>
+      <div className={wb.modalHead}>
+        <div>
+          <h2 id="withdraw-title" className={wb.modalTitle}>{isEn ? 'Withdraw Cash from Store' : copy.withdrawalTitle}</h2>
+          <p id="withdraw-subtitle" className={wb.modalSub}>
+            {isEn ? 'Instant transfer to Management Treasury.' : 'تحويل فوري إلى خزينة الإدارة.'}
+          </p>
+        </div>
+        <button type="button" className={wb.modalClose} onClick={close} disabled={saveState.loading}
+          aria-label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'}>
+          <X size={18} aria-hidden="true" />
+        </button>
+      </div>
+      <div className={wb.modalBody} data-testid="popup-modal-body">
+        {selectedSite ? (
+          <form id="treasury-withdrawal-form" onSubmit={submit} aria-busy={saveState.loading}>
+            <fieldset className={withdraw.form} disabled={saveState.loading}>
+              <div className={wb.field}>
+                <label htmlFor="withdraw-site-select">{isEn ? 'Store / Branch' : 'المتجر / الفرع'}</label>
+                <div className={wb.selectWrap}>
+                  <select
+                    id="withdraw-site-select"
+                    className={wb.selectInput}
+                    name="store_id"
+                    autoComplete="off"
+                    value={selectedSite.store.id}
+                    onChange={(e) => selectSite(e.target.value)}
+                  >
+                    {sites.map((s) => (
+                      <option key={s.store.id} value={s.store.id}>
+                        {isolateText(storeDisplayName(s.store, isEn))} ({formatMoney(s.balance, lang)})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} className={wb.selectChevron} aria-hidden="true" />
+                </div>
+              </div>
 
-          {mode === 'partial' ? <label className={styles.field}>
-            <span>{copy.partialAmount}</span>
-            <input aria-label={copy.partialAmount} lang="en" dir="ltr" type="number" min="0.01" max={selectedSite.balance} step="0.01" inputMode="decimal" value={partialAmount} onChange={(event) => { setPartialAmount(event.target.value); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }} />
-          </label> : null}
+              <div className={withdraw.balanceStrip}>
+                <div>
+                  <div className={withdraw.balanceLabel}>
+                    {isEn ? 'Cash Available in Store' : 'النقد المتاح في المتجر'}
+                  </div>
+                  <strong className={withdraw.balanceStripNum} data-testid="withdraw-site-calculated">
+                    {cash(expectedCents)}
+                  </strong>
+                </div>
+                <span className={`${wb.pill} ${tone}`}>{adjustment ? <>{correctionCopy.closedLabel} · <bdi dir="ltr">{adjustment}</bdi></> : cashStatus.pill}</span>
+              </div>
 
-          <details className={styles.countDetails}>
-            <summary>{copy.countSummary}</summary>
-            <label className={styles.field}>
-              <span>{copy.actualCash}</span>
-              <input aria-label={copy.actualCash} lang="en" dir="ltr" type="number" min="0" step="0.01" inputMode="decimal" value={actualAmount} disabled={Boolean(savedCount)} onChange={(event) => { setActualAmount(event.target.value); idempotencyKeys.current.count = newIdempotencyKey(); }} />
-            </label>
-            <p>{savedCount ? copy.countSaved : copy.countHint}</p>
-            {countCents !== null ? <VarianceClosureFields
-              diffCents={varianceCents}
-              calculatedCents={expectedCents}
-              closeVariance={closeVariance}
-              onCloseVarianceChange={(checked) => { setCloseVariance(checked); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }}
-              reason={varianceReason}
-              onReasonChange={(value) => { setVarianceReason(value); idempotencyKeys.current.adjustment = newIdempotencyKey(); }}
-              disabled={Boolean(savedAdjustment) || saveState.loading}
-              copy={correctionCopy}
-              currency={currency}
-            /> : null}
-          </details>
+              <div role="group" aria-label={isEn ? 'Withdrawal amount' : 'مقدار السحب'} className={withdraw.presetModeGrid} data-testid="withdraw-preset-cards">
+                <button
+                  type="button"
+                  className={`${withdraw.presetModeCard} ${mode === 'full' ? withdraw.presetModeCardActive : ''}`}
+                  data-testid="full-reset-btn"
+                  disabled={maxWithdrawable <= 0}
+                  aria-pressed={mode === 'full'}
+                  onClick={() => chooseMode('full')}
+                >
+                  <span className={withdraw.presetModeTitle}>{isEn ? 'Full Reset' : 'تصفير كامل'}</span>
+                  <span className={withdraw.presetModeSub}>
+                    {isEn ? `Withdraw all (${cash(maxWithdrawable)})` : `سحب الكامل (${cash(maxWithdrawable)})`}
+                  </span>
+                </button>
 
-          <label className={styles.field}>
-            <span>{copy.note}</span>
-            <textarea aria-label={copy.note} maxLength={500} rows={1} value={note} onChange={(event) => { setNote(event.target.value); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }} />
-          </label>
+                <button
+                  type="button"
+                  className={`${withdraw.presetModeCard} ${mode === 'partial' ? withdraw.presetModeCardActive : ''}`}
+                  disabled={maxWithdrawable <= 0}
+                  aria-pressed={mode === 'partial'}
+                  onClick={() => chooseMode('partial')}
+                >
+                  <span className={withdraw.presetModeTitle}>{isEn ? 'Partial (Keep Float)' : 'سحب جزئي (مع عهدة)'}</span>
+                  <span className={withdraw.presetModeSub}>
+                    {isEn ? 'Enter amount to withdraw' : 'إبقاء فكة في الصندوق'}
+                  </span>
+                </button>
+              </div>
 
-          <dl className={styles.preview}>
-            <div><dt>{copy.withdrawAmount}</dt><dd>{money(withdrawalCents / 100, currency)}</dd></div>
-            <div><dt>{copy.remaining}</dt><dd>{money(remainingCents / 100, currency)}</dd></div>
-            <div><dt>{copy.managementAfterWithdrawal}</dt><dd data-testid="management-after-withdrawal">{money(managementAfterWithdrawalCents / 100, currency)}</dd></div>
-          </dl>
-          {countCents !== null && countCents !== expectedCents && !applyVariance ? <p className={styles.discrepancy} role="note">{copy.discrepancy}</p> : null}
-          {varianceReasonMissing ? <p className={styles.noteHint} role="note">{correctionCopy.varianceReasonRequired}</p> : null}
-          {countAboveLedger ? <p className={styles.validation} role="alert">{copy.countAboveBalance}</p> : null}
-          {countBelowWithdrawal ? <p className={styles.validation} role="alert">{copy.partialCountError}</p> : null}
-          {withdrawalCents <= 0 ? <p className={styles.validation} role="alert">{copy.noPositiveCash}</p> : null}
-          {withdrawalCents > bookCents && !countAboveLedger ? <p className={styles.validation} role="alert">{copy.amountExceeds}</p> : null}
-          {saveState.error ? <p className={styles.validation} role="alert">{saveState.error}</p> : null}
-        </> : null}
-      </form> : null}
-    </Modal>
+              {mode === 'partial' ? (
+                <div className={wb.field}>
+                  <label htmlFor="withdraw-amount-input">
+                    {isEn ? `Amount to Withdraw (Max ${cash(maxWithdrawable)})` : `المبلغ المسحوب (الحد الأقصى ${cash(maxWithdrawable)})`}
+                  </label>
+                  <input
+                    id="withdraw-amount-input"
+                    type="number"
+                    name="amount"
+                    dir="ltr"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    min="0.01"
+                    max={countOnly ? undefined : decimal(maxWithdrawable)}
+                    disabled={countOnly}
+                    step="0.01"
+                    className={wb.input}
+                    value={partialAmount}
+                    onChange={(e) => { setPartialAmount(e.target.value); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }}
+                  />
+                </div>
+              ) : null}
+
+              {maxWithdrawable <= 0 ? (
+                <div className={warning} role="alert">
+                  {isEn ? 'Available cash is $0. Nothing to withdraw.' : 'الرصيد المتاح 0 $ ولا يوجد مبلغ للسحب.'}
+                </div>
+              ) : mode === 'partial' && partialAmount && !isAmountValid ? (
+                <div className={warning} role="alert">
+                  {isEn
+                    ? `Enter an amount between ${cash(1)} and ${cash(maxWithdrawable)}.`
+                    : `أدخل مبلغاً بين ${cash(1)} و ${cash(maxWithdrawable)}.`}
+                </div>
+              ) : null}
+
+              <div className={wb.field}>
+                <label htmlFor="withdraw-note-input">{isEn ? 'Note (Optional)' : 'ملاحظة (اختياري)'}</label>
+                <input
+                  id="withdraw-note-input"
+                  type="text"
+                  dir="auto"
+                  name="note"
+                  maxLength={500}
+                  autoComplete="off"
+                  className={wb.input}
+                  placeholder={isEn ? 'Optional note' : 'ملاحظة اختيارية'}
+                  value={note}
+                  onChange={(e) => { setNote(e.target.value); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }}
+                />
+              </div>
+
+              <button
+                type="button"
+                className={withdraw.disclosureLink}
+                data-testid="toggle-count-disclosure"
+                aria-expanded={showCountSection}
+                disabled={Boolean(savedCount)}
+                onClick={() => setShowCountSection((s) => !s)}
+              >
+                {showCountSection ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                <span>{copy.countSummary}</span>
+              </button>
+
+              {showCountSection ? (
+                <div className={withdraw.disclosureBox}>
+                  <div className={wb.field}>
+                    <label htmlFor="withdraw-counted-input">
+                      {isEn ? 'Actual Cash Counted in Drawer' : 'المبلغ المعدود فعلياً في الصندوق'}
+                    </label>
+                    <input
+                      id="withdraw-counted-input"
+                      type="number"
+                      min="0"
+                      name="actual_amount"
+                      dir="ltr"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      max="999999999999.99"
+                      disabled={Boolean(savedCount)}
+                      step="0.01"
+                      className={wb.input}
+                      placeholder={isEn ? `Expected: ${cash(expectedCents)}` : `المتوقع في الدفتر: ${cash(expectedCents)}`}
+                      value={actualAmount}
+                      onChange={(e) => changeCount(e.target.value)}
+                    />
+                  </div>
+
+                  {countIsProvided && !isCountValid ? (
+                    <div className={`${wb.varianceNotice} ${wb.varianceDiff}`} role="alert">
+                      {isEn ? 'Enter a valid non-negative cash count.' : 'أدخل مبلغاً صحيحاً (0 أو أكبر).'}
+                    </div>
+                  ) : countIsProvided && diff === 0 ? (
+                    <div className={`${wb.varianceNotice} ${wb.varianceMatch}`} role="status">
+                      {isEn ? 'Count matches calculated balance cleanly.' : 'مطابق تماماً للرصيد المحسوب.'}
+                    </div>
+                  ) : hasVariance ? (
+                    <div className={withdraw.varianceFields}>
+                      <div className={`${wb.varianceNotice} ${wb.varianceDiff}`} role="status">
+                        {diff < 0
+                          ? (isEn
+                              ? `Shortage of ${cash(Math.abs(diff))} vs calculated (${cash(expectedCents)}). Only the cash actually received enters Management Treasury.`
+                              : `فرق نقص ${cash(Math.abs(diff))} عن المحسوب (${cash(expectedCents)}). يدخل خزينة الإدارة المبلغ المستلم فعلياً فقط.`)
+                          : (isEn
+                              ? `Surplus of ${cash(diff)} vs calculated (${cash(expectedCents)}).`
+                              : `فرق زيادة ${cash(diff)} عن المحسوب (${cash(expectedCents)}).`)}
+                      </div>
+
+                      <label className={withdraw.checkboxRow}>
+                        <input
+                          id="withdraw-close-variance"
+                          type="checkbox"
+                          name="close_variance"
+                          disabled={Boolean(savedAdjustment)}
+                          className={withdraw.checkboxInput}
+                          checked={closeVariance}
+                          onChange={(e) => { setCloseVariance(e.target.checked); idempotencyKeys.current.withdrawal = newIdempotencyKey(); }}
+                        />
+                        <span className={withdraw.checkboxCopy}>
+                          <span className={withdraw.checkboxTitle}>
+                            {isEn
+                              ? `Close difference on store (${formatSignedMoney(diff / 100, lang)})`
+                              : `إغلاق الفرق بتسوية رصيد المتجر (${formatSignedMoney(diff / 100, lang)})`}
+                          </span>
+                          <span className={withdraw.checkboxHint}>
+                            {isEn
+                              ? 'Matches the store book balance to the actual cash, or leave unchecked to review later.'
+                              : 'يطابق رصيد المتجر مع النقد الفعلي، أو اتركه غير مفعّل لمراجعته لاحقاً.'}
+                          </span>
+                        </span>
+                      </label>
+
+                      {closeVariance ? (
+                        <div className={wb.field}>
+                          <label htmlFor="withdraw-variance-reason">
+                            {isEn ? 'Reason for difference (Required)' : 'سبب الفرق (إلزامي)'}
+                          </label>
+                          <input
+                            id="withdraw-variance-reason"
+                            type="text"
+                            name="reason"
+                            required
+                            dir="auto"
+                            maxLength={1000}
+                            autoComplete="off"
+                            disabled={Boolean(savedAdjustment)}
+                            className={wb.input}
+                            placeholder={isEn ? 'Brief explanation…' : 'سبب مختصر لتوثيق التسوية…'}
+                            value={varianceReason}
+                            onChange={(e) => { setVarianceReason(e.target.value); idempotencyKeys.current.adjustment = newIdempotencyKey(); }}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {savedCount ? <p role="status">{copy.countSaved}</p> : null}
+                  {varianceReasonMissing ? <p className={wb.varianceNotice} role="note">{correctionCopy.varianceReasonRequired}</p> : null}
+                  {hasVariance && !applyVariance ? <p className={wb.varianceNotice} role="note">{copy.discrepancy}</p> : null}
+                  {countAboveLedger ? <p className={warning} role="alert">{copy.countAboveBalance}</p> : null}
+                </div>
+              ) : null}
+
+              {saveState.error ? <p className={warning} role="alert">{saveState.error}</p> : null}
+              <button
+                type="submit"
+                className={wb.primaryBtn}
+                data-testid="confirm-withdraw-btn"
+                disabled={withdrawalBlocked || saveState.loading}
+                title={isAmountValid ? copy.confirm : undefined}
+              >
+                <ArrowDownToLine size={16} aria-hidden="true" />
+                <span>
+                  {saveState.loading ? copy.saving : countOnly ? copy.recordCount : confirmation}
+                  {isAmountValid && !countIsProvided && !saveState.loading ? ` · ${copy.confirm}` : null}
+                </span>
+              </button>
+
+              <div className={withdraw.oneLineSummary} aria-live="polite">
+                <span>
+                  {isEn ? 'Remaining in store:' : 'المتبقي بالمتجر:'}{' '}
+                  <strong data-testid="withdraw-preview-site">{cash(remainingFloat)}</strong>
+                </span>
+                <span>
+                  {isEn ? 'Management Treasury:' : 'خزينة الإدارة:'}{' '}
+                  <strong className={wb.amountIn} data-testid="withdraw-preview-mgmt">
+                    {cash(managementAfterWithdrawalCents)}
+                  </strong>
+                </span>
+              </div>
+            </fieldset>
+          </form>
+        ) : <p role="alert">{copy.noSites}</p>}
+      </div>
+    </dialog>
   );
 }
 
 /**
  * Records management treasury spending, a direct deposit, or store funding. Open it with a
- * request `{ type, site }`; the management balance it validates against is the one at opening.
+ * request `{ type, site }`. The balances it shows and sends as expected are the latest the page has:
+ * opened while the page is still reloading (for example right after a deposit), it takes the
+ * reloaded balances when they land instead of keeping the ones from before (#243, #165 review).
  */
 export function ManagementOperationDialog({ request, sites, managementBalance, english, theme, onClose, onPosted, onDataRefreshed }) {
   const copy = TREASURY_COPY[english ? 'en' : 'ar'];
@@ -277,6 +529,16 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
   const [draft, setDraft] = useState({ amount: '', category: 'salaries', note: '' });
   const [state, setState] = useState({ loading: false, error: '' });
   const key = useRef(newIdempotencyKey());
+  // Adjusting state while rendering when a prop changes (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [seen, setSeen] = useState({ managementBalance, sites });
+  if (seen.managementBalance !== managementBalance || seen.sites !== sites) {
+    setSeen({ managementBalance, sites });
+    setOperation((current) => {
+      if (!current) return current;
+      const site = current.site ? sites.find((candidate) => candidate.store.id === current.site.store.id) ?? current.site : null;
+      return { ...current, site, managementBalance: managementBalance ?? '0.00', siteBalance: site ? site.balance ?? current.siteBalance : current.siteBalance };
+    });
+  }
 
   const text = operation ? operationCopy(copy, operation.type) : null;
   const amountCents = cents(draft.amount);
@@ -360,7 +622,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
     <Modal
       isOpen={Boolean(operation)}
       onClose={close}
-      title={text ? (operation.type === 'funding' && operation.site ? `${text.title}: ${operation.site.store.name}` : text.title) : ''}
+      title={text ? (operation.type === 'funding' && operation.site ? <>{text.title}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></> : text.title) : ''}
       theme={theme}
       {...modalLocale(english)}
       size="md"
@@ -379,10 +641,10 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
             <span>{copy.store}</span>
             <select aria-label={copy.store} value={operation.site?.store.id ?? ''} onChange={(event) => selectFundingSite(event.target.value)}>
               <option value="">{copy.chooseStore}</option>
-              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{site.store.name} ({money(site.balance, currency)})</option>)}
+              {sites.map((site) => <option key={site.store.id} value={site.store.id}>{storeDisplayName(site.store, english)} ({money(site.balance, currency)})</option>)}
             </select>
           </label>
-          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: {operation.site.store.name}</span><strong>{money(operation.siteBalance, currency)}</strong></p> : null}
+          {operation.site ? <p className={styles.currentBalance}><span>{copy.balance}: <bdi>{storeDisplayName(operation.site.store, english)}</bdi></span><strong>{money(operation.siteBalance, currency)}</strong></p> : null}
         </> : null}
 
         {operation.type === 'spending' ? <label className={styles.field}>
@@ -400,6 +662,7 @@ export function ManagementOperationDialog({ request, sites, managementBalance, e
         <label className={styles.field}>
           <span>{text.note}</span>
           <textarea
+            dir="auto"
             aria-label={text.note}
             maxLength={500}
             rows={2}

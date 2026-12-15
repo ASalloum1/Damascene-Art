@@ -790,6 +790,8 @@ class ProductRequestService
         $product = Product::query()->create([
             'category_id' => null,
             'name' => (string) $proposal['name'],
+            // Only the admin's direct addition proposes one (ADR 0038).
+            'name_en' => $proposal['name_en'] ?? null,
             'details' => $proposal['details'] ?? null,
             'old_price' => $price,
             'new_price' => $price,
@@ -981,8 +983,8 @@ class ProductRequestService
                 'reason' => $event->reason,
                 'at' => $event->created_at?->toIso8601String(),
             ])->values()->all();
-            $mapped['transferred_quantity'] = $line->restockAllocations->sum('quantity');
             $progress = RestockProgress::fromAllocations($line->restockAllocations);
+            $mapped['transferred_quantity'] = $progress['transferred'];
             $mapped['received_quantity'] = $progress['received'];
             $mapped['outstanding_quantity'] = $progress['outstanding'];
             $mapped['remaining_quantity'] = $line->quantity === null

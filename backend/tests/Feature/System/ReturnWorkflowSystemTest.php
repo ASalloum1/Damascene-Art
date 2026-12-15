@@ -7,7 +7,6 @@ use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
-use App\Support\ApiPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -64,11 +63,13 @@ class ReturnWorkflowSystemTest extends TestCase
         ]);
 
         $order->update(['status' => 'shipped']);
-        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)->assertStatus(422);
+        // #243: `order_status` names this refusal; `order_number` 422s mean unsafe saved amounts.
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
+            ->assertStatus(422)->assertJsonValidationErrors('order_status')->assertJsonMissingValidationErrors('order_number');
         $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']],
-        ])->assertStatus(422);
+        ])->assertStatus(422)->assertJsonValidationErrors('order_status');
         $order->update(['status' => 'completed']);
         $response = $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
@@ -183,6 +184,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ->assertJsonPath('data.order.items.0.units.0.refundable_amount', 75)
             ->assertJsonPath('data.order.items.0.units.1.refundable_amount', 75)
             ->assertJsonPath('data.order.shipping_fee', 25)
+            ->assertJsonPath('data.order.status_label', 'تم التسليم')
             ->assertJsonMissingPath('data.order.customer');
         $this->assertStringNotContainsString('lookup-customer@example.com', $response->getContent());
         $this->assertStringNotContainsString('Private Customer Name', $response->getContent());
@@ -191,6 +193,7 @@ class ReturnWorkflowSystemTest extends TestCase
 
     public function test_branch_lookup_accepts_the_generated_order_number_for_a_legacy_order(): void
     {
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(21, 30));
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('legacy-return-branch@example.com', 'Legacy Return Branch');
         [, $customer] = $this->createCustomer('legacy-return-customer@example.com');
         $product = $this->createProduct($branch, 'Legacy Snapshot Bowl', oldPrice: 70, newPrice: 70, amount: 0);
@@ -212,7 +215,7 @@ class ReturnWorkflowSystemTest extends TestCase
             'product_snapshot' => ['product_id' => $product->id, 'name' => 'Legacy Snapshot Bowl', 'price' => 70],
         ]);
 
-        $orderNumber = ApiPresenter::orderNumber($order);
+        $orderNumber = sprintf('ORD-20261216-%04d', $order->id);
         $this->signInPortal($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$orderNumber)
             ->assertOk()
             ->assertJsonPath('data.order.order_number', $orderNumber);
@@ -624,5 +627,93 @@ class ReturnWorkflowSystemTest extends TestCase
         $this->signInPortal($manager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('order_number');
+    }
+
+    public function test_branch_can_delete_a_draft_return_visit_before_confirming(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('delete-draft-branch@example.com', 'Delete Draft Branch');
+        [$order, $line] = $this->createDeliveredReturnOrder($branch, 'delete-draft-customer@example.com', 'ORD-RET-DELETE');
+        $balance = StoreStockBalance::query()->create(['product_id' => $line->product_id, 'store_id' => $branch->id, 'quantity' => 3]);
+        $visitId = $this->createReturnDraft($branchManager, $order, $line);
+
+        $this->signInPortal($branchManager)->deleteJson('/api/store-manager/return-visits/'.$visitId)
+            ->assertOk()
+            ->assertJsonPath('data.visit_id', $visitId);
+
+        $this->assertDatabaseMissing('customer_return_visits', ['id' => $visitId]);
+        $this->assertDatabaseMissing('customer_return_visit_items', ['customer_return_visit_id' => $visitId]);
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonCount(0, 'data.drafts');
+        $this->assertSame(3, (int) $balance->fresh()->quantity);
+        $this->assertSame(0, DB::table('treasury_movements')->count());
+
+        // The same units can be inspected again in a new draft.
+        $this->createReturnDraft($branchManager, $order, $line);
+        $this->signInPortal($branchManager)->deleteJson('/api/store-manager/return-visits/'.$visitId)->assertNotFound();
+    }
+
+    public function test_a_confirmed_return_visit_cannot_be_deleted(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('delete-confirmed-branch@example.com', 'Delete Confirmed Branch');
+        [$order, $line] = $this->createDeliveredReturnOrder($branch, 'delete-confirmed-customer@example.com', 'ORD-RET-DELETE-CONFIRMED');
+        $visitId = $this->createReturnDraft($branchManager, $order, $line);
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', [])
+            ->assertOk()->assertJsonPath('data.visit.status', 'confirmed');
+
+        $this->signInPortal($branchManager)->deleteJson('/api/store-manager/return-visits/'.$visitId)->assertStatus(409);
+
+        $this->assertDatabaseHas('customer_return_visits', ['id' => $visitId, 'status' => 'confirmed']);
+        $this->assertDatabaseHas('customer_return_visit_items', ['customer_return_visit_id' => $visitId]);
+    }
+
+    public function test_another_branch_cannot_delete_a_draft_return_visit(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('delete-owner-branch@example.com', 'Delete Owner Branch');
+        [$otherManager] = $this->createStoreManagerWithStore('delete-other-branch@example.com', 'Delete Other Branch');
+        [$order, $line] = $this->createDeliveredReturnOrder($branch, 'delete-other-customer@example.com', 'ORD-RET-DELETE-OTHER');
+        $visitId = $this->createReturnDraft($branchManager, $order, $line);
+
+        $this->signInPortal($otherManager)->deleteJson('/api/store-manager/return-visits/'.$visitId)->assertNotFound();
+
+        $this->assertDatabaseHas('customer_return_visits', ['id' => $visitId, 'status' => 'draft']);
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/return-visits')->assertOk()
+            ->assertJsonPath('data.drafts.0.id', $visitId);
+    }
+
+    /** @return array{0: Cart, 1: ProductCart} */
+    private function createDeliveredReturnOrder($branch, string $customerEmail, string $orderNumber): array
+    {
+        [, $customer] = $this->createCustomer($customerEmail);
+        $product = $this->createProduct($branch, 'Draft Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => $orderNumber,
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'shipped_at' => now(),
+            'total_price_before_coupon' => 200,
+            'total_price_after_coupon' => 200,
+        ]);
+        $line = ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 200,
+            'product_snapshot' => [
+                'product_id' => $product->id,
+                'name' => 'Draft Return Bowl',
+                'price' => 100,
+            ],
+        ]);
+
+        return [$order, $line];
+    }
+
+    private function createReturnDraft($manager, Cart $order, ProductCart $line): int
+    {
+        return (int) $this->signInPortal($manager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'rejected', 'reason' => 'other']],
+        ])->assertCreated()->json('data.visit.id');
     }
 }

@@ -7,7 +7,7 @@ import TextArea from '../components/ui/TextArea.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { toArabicNum } from '../utils/formatters.js';
+import { toLatinNum } from '../utils/formatters.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../shared/reviewModeration/reviewModerationApi.js';
@@ -27,7 +27,7 @@ export function ReviewsPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
-  const localNum = (value) => (english ? String(value) : toArabicNum(value));
+  const localNum = (value) => (english ? String(value) : toLatinNum(value));
   const serverReviews = reviewsResource.data?.reviews;
   const rules = reviewsResource.data?.rules;
 

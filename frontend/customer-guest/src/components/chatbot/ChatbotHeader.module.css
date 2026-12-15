@@ -70,11 +70,13 @@
 }
 
 .iconBtn {
+  /* #252 round 6 (owner): plain icons with no box, also on hover; a 36px target. */
   width: 36px;
   height: 36px;
   border-radius: var(--radius-md);
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
+  appearance: none;
   color: var(--color-gold-light);
   cursor: pointer;
 
@@ -82,16 +84,11 @@
   align-items: center;
   justify-content: center;
 
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    border-color var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
 .iconBtn:hover:not(:disabled) {
-  background: var(--color-gold-alpha-10);
   color: var(--color-gold);
-  border-color: var(--color-gold-alpha-15);
 }
 
 .iconBtn:focus-visible {

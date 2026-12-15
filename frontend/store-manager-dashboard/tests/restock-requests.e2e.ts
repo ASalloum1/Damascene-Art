@@ -42,16 +42,21 @@ test('a branch manager submits a multi-item restock with an optional manager est
   // #86: the code under the name is derived from the id like the QR label, and is searchable.
   const catalog = await browserApi(browser, '/api/store-manager/products');
   const codeFor = (name) => `DA-${String(catalog.payload.data.products.find((item) => item.name === name).id).padStart(3, '0')}`;
-  const trayCode = codeFor('Copper Tray');
+  // A shared card with no site row is still in the catalog, but absent from inventory.
+  const nonSite = catalog.payload.data.products.find((item) => item.has_site_balance === false);
+  expect(nonSite).toBeTruthy();
+  await main.getByLabel('بحث في أرصدة الأصناف').fill(codeFor(nonSite.name));
+  await expect(stockPanel).toContainText('لا توجد أصناف مطابقة للبحث');
+  const trayCode = codeFor('Stock Transfer Test Tray');
   for (const term of [trayCode, trayCode.toLowerCase(), `QR-${trayCode}`]) {
     await main.getByLabel('بحث في أرصدة الأصناف').fill(term);
-    await expect(stockPanel.getByRole('row').filter({ hasText: 'Copper Tray' })).toContainText(trayCode);
+    await expect(stockPanel.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' })).toContainText(trayCode);
     await expect(stockPanel.getByRole('row').filter({ hasText: 'Mosaic Mirror' })).toHaveCount(0);
   }
   await main.getByLabel('بحث في أرصدة الأصناف').fill('');
   // The name opens the approved details window; a branch sees only its own balance.
-  await stockPanel.getByRole('row').filter({ hasText: 'Copper Tray' }).getByRole('button', /^Copper Tray/).tap();
-  const details = screen.getByRole('dialog', 'Copper Tray');
+  await stockPanel.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' }).getByRole('button', /^Stock Transfer Test Tray/).tap();
+  const details = screen.getByRole('dialog', 'Stock Transfer Test Tray');
   await expect(details).toContainText(trayCode);
   await expect(details).toContainText('رصيد الفرع');
   await expect(details).not.toContainText('المستودع المركزي');
@@ -68,13 +73,19 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await expect(lowStockMetric).toHaveAttribute('aria-pressed', 'true');
   await outOfStockMetric.tap();
   await expect(outOfStockMetric).toHaveAttribute('aria-pressed', 'true');
+  await stockPanel.getByRole('button', /^Fulfillment Test Bowl/).tap();
+  const zeroDetails = screen.getByRole('dialog', 'Fulfillment Test Bowl');
+  await expect(zeroDetails.getByRole('button', 'نقل بضاعة')).toBeDisabled();
+  await expect(zeroDetails.getByText('لا رصيد في هذا الموقع')).toBeVisible();
+  await expect(zeroDetails.getByRole('button', 'طلب تعبئة')).toBeEnabled();
+  await zeroDetails.getByRole('button', 'إغلاق').tap();
   await main.getByRole('button', /أصناف الموقع/).tap();
   await expect(main.getByRole('button', /أصناف الموقع/)).toHaveAttribute('aria-pressed', 'true');
   await main.getByLabel('بحث في أرصدة الأصناف').fill('Mosaic Mirror');
   const mirror = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await mirror.getByRole('button', 'إضافة للطلب').tap();
-  await main.getByLabel('بحث في أرصدة الأصناف').fill('Copper Tray');
-  const tray = main.getByRole('row').filter({ hasText: 'Copper Tray' });
+  await main.getByLabel('بحث في أرصدة الأصناف').fill('Stock Transfer Test Tray');
+  const tray = main.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' });
   await tray.getByRole('button', 'إضافة للطلب').tap();
   const selection = main.getByRole('region', 'شريط طلب التعبئة');
   expect(await browser.evaluate(() => getComputedStyle(document.querySelector('[aria-label="شريط طلب التعبئة"]')).position)).toBe('static');
@@ -86,7 +97,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await main.getByLabel('بحث في أرصدة الأصناف').fill('Mosaic Mirror');
   await expect(main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('button', 'إضافة للطلب')).toBeVisible();
   await mirror.getByRole('button', 'إضافة للطلب').tap();
-  await main.getByLabel('بحث في أرصدة الأصناف').fill('Copper Tray');
+  await main.getByLabel('بحث في أرصدة الأصناف').fill('Stock Transfer Test Tray');
   await tray.getByRole('button', 'إضافة للطلب').tap();
   await main.getByRole('button', 'مراجعة وإرسال طلب التعبئة (2)').tap();
 
@@ -104,38 +115,38 @@ test('a branch manager submits a multi-item restock with an optional manager est
       return product.querySelector('[role="img"]') !== null || Boolean(image?.complete && image.naturalWidth > 0);
     });
   })).toBe(true);
-  await expect(dialog.getByRole('article').filter({ hasText: 'Copper Tray' })).toContainText(trayCode);
+  await expect(dialog.getByRole('article').filter({ hasText: 'Stock Transfer Test Tray' })).toContainText(trayCode);
   await expect(dialog.getByRole('article').filter({ hasText: 'Mosaic Mirror' })).toContainText(codeFor('Mosaic Mirror'));
   await dialog.getByLabel('كمية Mosaic Mirror').fill('3');
-  await dialog.getByLabel('كمية Copper Tray').fill('0');
+  await dialog.getByLabel('كمية Stock Transfer Test Tray').fill('0');
   await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
   // The invalid value is still there after closing and reopening, so its alert is too.
   await dialog.getByRole('button', 'إغلاق', { exact: true }).last().tap();
   await main.getByRole('button', 'مراجعة وإرسال طلب التعبئة (2)').tap();
   await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
-  await dialog.getByLabel('كمية Copper Tray').fill('-1');
+  await dialog.getByLabel('كمية Stock Transfer Test Tray').fill('-1');
   await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
-  await dialog.getByLabel('كمية Copper Tray').fill('1');
+  await dialog.getByLabel('كمية Stock Transfer Test Tray').fill('1');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('inventory-restock-modal-ar-light-desktop');
-  await dialog.getByLabel('كمية Copper Tray').fill('0');
+  await dialog.getByLabel('كمية Stock Transfer Test Tray').fill('0');
   await dialog.getByRole('button', 'إرسال إلى مدير المتاجر').tap();
   await expect(dialog.getByRole('alert')).toContainText('أكبر من 0');
-  await dialog.getByLabel('كمية Copper Tray').fill('');
+  await dialog.getByLabel('كمية Stock Transfer Test Tray').fill('');
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   await browser.setViewport({ width: 390, height: 844 });
   await app.screenshot('restock-request-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
   await dialog.getByRole('button', 'إرسال إلى مدير المتاجر').tap();
 
-  const sentNotice = main.getByRole('status').filter({ hasText: 'تم إرسال طلب التعبئة' });
+  const sentNotice = screen.getByRole('alert').filter({ hasText: 'تم إرسال طلب التعبئة' });
   await expect(sentNotice).toContainText('بندان');
   await expect(main.getByRole('tab', 'المخزون', { exact: true })).toHaveAttribute('aria-selected', 'true');
   await app.screenshot('inventory-restock-sent-ar-light-desktop');
-  await sentNotice.getByRole('button', 'فتح «طلباتي»').tap();
+  await main.getByRole('tab', 'طلباتي', { exact: true }).tap();
   await expect(main.getByRole('tab', 'طلباتي', { exact: true })).toHaveAttribute('aria-selected', 'true');
-  const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'Copper Tray' });
+  const request = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'Stock Transfer Test Tray' });
   await expect(request).toContainText('طلب تعبئة');
   await expect(screen.getByRole('alert')).toHaveCount(0);
   await expect.poll(() => browser.evaluate(() => Array.from(document.querySelectorAll('section[aria-label="طلبات المنتجات"] img'))
@@ -156,7 +167,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await request.getByRole('button', /عرض التفاصيل/).tap();
   const requestDetails = screen.getByRole('dialog', /تفاصيل الطلب/);
   await expect(requestDetails).toContainText('Mosaic Mirror');
-  await expect(requestDetails).toContainText('Copper Tray');
+  await expect(requestDetails).toContainText('Stock Transfer Test Tray');
   await expect(requestDetails).toContainText('المطلوب: 3 قطعة');
   await expect(requestDetails).toContainText('بلا كمية (تقدير المدير)');
   await expect(requestDetails).toContainText('بانتظار المعالجة');
@@ -172,7 +183,8 @@ test('a branch manager submits a multi-item restock with an optional manager est
   await main.getByRole('button', 'مراجعة وإرسال طلب التعبئة (1)').tap();
   const estimateDialog = screen.getByRole('dialog', /طلب تعبئة متعدد الأصناف/);
   await estimateDialog.getByRole('button', 'إرسال إلى مدير المتاجر').tap();
-  await main.getByRole('status').filter({ hasText: 'تم إرسال طلب التعبئة' }).getByRole('button', 'فتح «طلباتي»').tap();
+  await expect(sentNotice).toBeVisible();
+  await main.getByRole('tab', 'طلباتي', { exact: true }).tap();
   await expect(main.getByRole('tab', 'طلباتي', { exact: true })).toHaveAttribute('aria-selected', 'true');
   const alphabetical = main.getByRole('group', 'ترتيب الطلبات').getByRole('button', 'اسم المنتج (أبجدي)');
   await alphabetical.focus();
@@ -216,20 +228,19 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await expect(main.getByRole('tab', 'المخزون', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await main.getByLabel('بحث في أرصدة الأصناف').fill('Mosaic Mirror');
   await main.getByRole('row').filter({ hasText: 'Mosaic Mirror' }).getByRole('button', 'إضافة للطلب').tap();
-  await main.getByLabel('بحث في أرصدة الأصناف').fill('Copper Tray');
-  await main.getByRole('row').filter({ hasText: 'Copper Tray' }).getByRole('button', 'إضافة للطلب').tap();
+  await main.getByLabel('بحث في أرصدة الأصناف').fill('Stock Transfer Test Tray');
+  await main.getByRole('row').filter({ hasText: 'Stock Transfer Test Tray' }).getByRole('button', 'إضافة للطلب').tap();
   await main.getByRole('button', 'مراجعة وإرسال طلب التعبئة (2)').tap();
   await screen.getByRole('dialog', /طلب تعبئة متعدد الأصناف/).getByRole('button', 'إرسال إلى مدير المتاجر').tap();
-  await expect(main.getByRole('status').filter({ hasText: 'تم إرسال طلب التعبئة' })).toBeVisible();
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم إرسال طلب التعبئة' })).toBeVisible();
 
   const requesterRequests = await browserApi(browser, '/api/store-manager/product-requests');
   expect(requesterRequests.status).toBe(200);
   const request = requesterRequests.payload.data.requests.find((item) => item.type === 'restock'
     && item.lines?.some((line) => line.product?.name === 'Mosaic Mirror' && line.quantity === null)
-    && item.lines?.some((line) => line.product?.name === 'Copper Tray' && line.quantity === null));
+    && item.lines?.some((line) => line.product?.name === 'Stock Transfer Test Tray' && line.quantity === null));
   expect(request).toBeTruthy();
   const mosaicLine = request.lines.find((line) => line.product.name === 'Mosaic Mirror');
-  const copperLine = request.lines.find((line) => line.product.name === 'Copper Tray');
   // A one-unit line, used at the end to send more than it needs.
   const overSent = await browserApi(browser, '/api/store-manager/product-requests', 'POST', { type: 'restock', items: [{ product_id: mosaicLine.product.id, quantity: 1 }] });
   expect(overSent.status).toBe(201);
@@ -245,7 +256,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await reviewCard.getByRole('button', /مراجعة الطلب/).tap();
   const reviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
   const mosaicReview = reviewDialog.getByRole('group', 'بند التعبئة: Mosaic Mirror');
-  const copperReview = reviewDialog.getByRole('group', 'بند التعبئة: Copper Tray');
+  await expect(reviewDialog.getByRole('group', 'بند التعبئة: Stock Transfer Test Tray')).toBeVisible();
   await mosaicReview.getByRole('button', 'مقارنة الفروع').tap();
   const comparisonPanel = mosaicReview.getByRole('region', 'مقارنة الفروع');
   await expect(comparisonPanel.getByRole('table')).toBeVisible();
@@ -316,8 +327,24 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   for (const transfer of transfers) {
     const transferCard = main.getByRole('article', { name: `التحويل ${transfer.reference}` });
     await expect(transferCard.getByRole('button', 'تأكيد استلام الكمية')).toBeVisible();
-    await transferCard.getByLabel(`الكمية المستلمة الآن ${transfer.reference}`).fill('2');
+    const receipt = transferCard.getByLabel(`الكمية المستلمة الآن ${transfer.reference}`);
+    const confirm = transferCard.getByRole('button', 'تأكيد استلام الكمية');
+    await expect(receipt).toHaveValue('1');
+    await receipt.fill('3');
+    await expect(confirm).toBeDisabled();
+    await expect(transferCard.getByRole('alert')).toContainText('بين 1 و2');
+    if (transfer.reference === warehouseTransfer.reference) {
+      await receipt.fill('1');
+      await confirm.tap();
+      await expect(transferCard).toContainText('نقص قيد التحقق');
+      await expect(receipt).toHaveValue('1');
+      await expect(receipt).toHaveAttribute('max', '1');
+      await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'الباقي 1 قطعة محجوز' })).toBeVisible();
+    } else {
+      await receipt.fill('2');
+    }
     await transferCard.getByRole('button', 'تأكيد استلام الكمية').tap();
+    await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: `اكتمل استلام ${transfer.reference}` })).toBeVisible();
     await expect(transferCard).toContainText('اكتمل الاستلام');
   }
 
@@ -344,17 +371,17 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await finalReviewCard.getByRole('button', /مراجعة الطلب/).tap();
   const finalReviewDialog = screen.getByRole('dialog', /مراجعة الطلب/);
   const finalMosaicReview = finalReviewDialog.getByRole('group', 'بند التعبئة: Mosaic Mirror');
-  const finalCopperReview = finalReviewDialog.getByRole('group', 'بند التعبئة: Copper Tray');
+  const finalTrayReview = finalReviewDialog.getByRole('group', 'بند التعبئة: Stock Transfer Test Tray');
   await finalMosaicReview.getByRole('button', 'تأكيد اكتمال التلبية').tap();
   await expect(finalMosaicReview).toContainText('تمت التلبية بتحويل');
-  await finalCopperReview.getByRole('button', 'بانتظار الشراء').tap();
-  await expect(finalCopperReview.getByRole('button', 'إعادة لبانتظار المعالجة')).toBeVisible();
-  await finalCopperReview.getByRole('button', 'إعادة لبانتظار المعالجة').tap();
-  await expect(finalCopperReview.getByRole('button', 'بانتظار الشراء')).toBeVisible();
-  await finalCopperReview.getByRole('button', 'إغلاق دون تلبية').tap();
-  await finalCopperReview.getByLabel(/^سبب الإغلاق/).fill('Not available for this cycle');
-  await finalCopperReview.getByRole('button', 'تأكيد الإغلاق').tap();
-  await expect(finalCopperReview).toContainText('مغلق دون تلبية');
+  await finalTrayReview.getByRole('button', 'بانتظار الشراء').tap();
+  await expect(finalTrayReview.getByRole('button', 'إعادة لبانتظار المعالجة')).toBeVisible();
+  await finalTrayReview.getByRole('button', 'إعادة لبانتظار المعالجة').tap();
+  await expect(finalTrayReview.getByRole('button', 'بانتظار الشراء')).toBeVisible();
+  await finalTrayReview.getByRole('button', 'إغلاق دون تلبية').tap();
+  await finalTrayReview.getByLabel(/^سبب الإغلاق/).fill('Not available for this cycle');
+  await finalTrayReview.getByRole('button', 'تأكيد الإغلاق').tap();
+  await expect(finalTrayReview).toContainText('مغلق دون تلبية');
   await finalReviewDialog.getByRole('button', 'العودة إلى الطلبات').tap();
 
   // Sending more than the line still needs warns, then goes through and leaves nothing remaining.
@@ -383,11 +410,11 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
   await expect(requestCard()).toContainText('مغلق');
   await expect(requestCard()).toContainText('Mosaic Mirror');
-  await expect(requestCard()).toContainText('Copper Tray');
+  await expect(requestCard()).toContainText('Stock Transfer Test Tray');
   await requestCard().getByRole('button', /عرض التفاصيل/).tap();
   const finalDetails = screen.getByRole('dialog', /تفاصيل الطلب/);
   await expect(finalDetails.getByRole('group', 'بند التعبئة: Mosaic Mirror')).toContainText('تمت التلبية بتحويل');
-  await expect(finalDetails.getByRole('group', 'بند التعبئة: Copper Tray')).toContainText('مغلق دون تلبية');
+  await expect(finalDetails.getByRole('group', 'بند التعبئة: Stock Transfer Test Tray')).toContainText('مغلق دون تلبية');
   await expect(finalDetails).toContainText('سبب الإغلاق: Not available for this cycle');
   await app.screenshot('requester-closed-request-ar-light-desktop');
 
@@ -396,9 +423,9 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   const finalRequest = finalRequests.payload.data.requests.find((item) => item.number === request.number);
   const actions = (name) => finalRequest.lines.find((line) => line.product.name === name).events.map((event) => event.action);
   expect(actions('Mosaic Mirror')).toContain('completed');
-  expect(actions('Copper Tray')).toContain('awaiting_purchase');
-  expect(actions('Copper Tray')).toContain('reopened');
-  expect(actions('Copper Tray')).toContain('closed');
+  expect(actions('Stock Transfer Test Tray')).toContain('awaiting_purchase');
+  expect(actions('Stock Transfer Test Tray')).toContain('reopened');
+  expect(actions('Stock Transfer Test Tray')).toContain('closed');
 });
 
 test('an Online Manager submits a restock request in English dark mode and cannot review it', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -415,19 +442,33 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await navigation.getByRole('button', 'Products').tap();
   await main.getByRole('tab', 'Inventory', { exact: true }).tap();
   await expect(main.getByRole('tab', 'Inventory', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+  await expect(main.getByRole('region', 'Product stock levels').getByRole('table')).toBeVisible();
+  await expect(main.getByRole('heading', 'Online Store Stock')).toBeVisible();
+  const ids = await browser.evaluate(() => Array.from(document.querySelectorAll('main tbody button small'))
+    .map((node) => Number(node.textContent?.match(/^DA-(\d+)$/)?.[1])).filter(Number.isFinite));
+  const catalog = await browserApi(browser, '/api/online-manager/products');
+  const siteIds = catalog.payload.data.products.filter((item) => item.has_site_balance).map((item) => item.id);
+  expect(siteIds.length).toBeLessThan(catalog.payload.data.products.length);
+  expect(ids).toEqual(siteIds.sort((a, b) => b - a));
+  expect(ids.length).toBeGreaterThan(1);
+  expect(ids).toEqual([...ids].sort((a, b) => b - a));
   await main.getByLabel('Search stock items').fill('Mosaic Mirror');
   const mirror = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   // The Online Manager never sees warehouse or other stores' stock here (ADR 0006).
   await mirror.getByRole('button', /^Mosaic Mirror/).tap();
   const mirrorDetails = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(mirrorDetails).toContainText('Base Price');
-  await expect(mirrorDetails).toContainText('QR-DA-');
+  await expect.soft(mirrorDetails.getByText('DA-001', { exact: true })).toBeVisible();
+  await expect(mirrorDetails).not.toContainText('QR-DA-');
   // Branches, the online store and the warehouse grant (offered); never the warehouse's own stock.
   await expect(mirrorDetails).toContainText('Downtown');
   await expect(mirrorDetails).toContainText('Warehouse allowance');
   await expect(mirrorDetails).not.toContainText('المستودع المركزي');
   await expect(mirrorDetails.getByRole('switch', 'Online visibility of Mosaic Mirror')).toBeVisible();
-  await expect(mirrorDetails.getByRole('button', 'Refill Request')).toBeVisible();
+  await expect(mirrorDetails.getByRole('button', 'Refill Request')).toBeEnabled();
+  // Selling sources can supply this product, but the online site's own balance is zero.
+  await expect(mirrorDetails.getByRole('button', 'Transfer Stock')).toBeDisabled();
+  await expect(mirrorDetails.getByText('No stock at this site')).toBeVisible();
   await mirrorDetails.getByRole('button', 'Close').tap();
   await mirror.getByRole('button', 'Add to Request').tap();
   await main.getByRole('button', 'Review & Send Restock (1)').tap();
@@ -437,7 +478,7 @@ test('an Online Manager submits a restock request in English dark mode and canno
   expect(priorOwnRequests.status).toBe(200);
   const priorRequestIds = new Set(priorOwnRequests.payload.data.requests.map((item) => item.id));
   await dialog.getByRole('button', 'Send to Stores Manager').tap();
-  await expect(main.getByRole('status').filter({ hasText: 'sent to Stores Manager' })).toBeVisible();
+  await expect(screen.getByRole('alert').filter({ hasText: 'sent to Stores Manager' })).toBeVisible();
 
   await main.getByRole('tab', 'My Requests', { exact: true }).tap();
   const ownRequests = await browserApi(browser, '/api/online-manager/product-requests/mine');

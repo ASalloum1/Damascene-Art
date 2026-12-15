@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEcho } from '@laravel/echo-react';
 import { AlertTriangle, PackageCheck, RefreshCw, Truck } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
@@ -9,19 +10,29 @@ import {
   reportOrderFulfillmentShortage,
   sendOrderFulfillmentMessage,
 } from '../../api/adminApi.js';
-import { toArabicNum } from '../../utils/formatters.js';
+import { useAdmin } from '../../context/adminContext.js';
+import { toLatinNum } from '../../utils/formatters.js';
+import { ensureStaffEcho } from '../../utils/staffEcho.js';
+import FulfillmentStatusSubscriber from '../../../../shared/FulfillmentStatusSubscriber.jsx';
 import styles from './WarehouseFulfillment.module.css';
 
-function statusName(status) {
-  return {
-    reserved: 'محجوز في المستودع',
-    in_transit: 'بالطريق إلى الأونلاين',
-    shortage: 'نقص قيد التحقق',
-    cancelled_at_source: 'أُعيد إلى رصيد المستودع',
-  }[status] ?? status;
+// The warehouse's own wording for the statuses it acts on; any later status (received, cancelled_*) shows
+// the server's Arabic `status_label`, never the raw key (#243).
+const WAREHOUSE_STATUS_NAMES = {
+  reserved: 'محجوز في المستودع',
+  in_transit: 'بالطريق إلى الأونلاين',
+  shortage: 'نقص قيد التحقق',
+  cancelled_at_source: 'أُعيد إلى رصيد المستودع',
+};
+
+function statusName(task) {
+  return WAREHOUSE_STATUS_NAMES[task.status] ?? task.status_label ?? 'حالة غير معروفة';
 }
 
 export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
+  const { profile, broadcastChannelKey } = useAdmin();
+  const echoReady = ensureStaffEcho(profile?.id && broadcastChannelKey ? `admin:${profile.id}:${broadcastChannelKey}` : null);
+  const focusedRef = useRef(null);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -32,29 +43,36 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
   const [messageDrafts, setMessageDrafts] = useState({});
   const focusedAllocationId = navigationOptions?.allocationId ? Number(navigationOptions.allocationId) : null;
 
-  const loadTasks = useCallback(async () => {
-    setLoading(true);
+  // A silent reload (a live status change, #243) keeps the list and its drafts on screen while it
+  // fetches, and leaves the last list in place if it fails.
+  const loadTasks = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const data = await fetchOrderFulfillmentTasks();
       setTasks(data?.tasks ?? []);
       setLoadError(null);
     } catch (error) {
       console.error('WarehouseFulfillmentPage.loadTasks: failed to load warehouse tasks', {
+        silent,
         status: error?.status,
         message: error?.message,
       });
-      setLoadError(error);
+      if (!silent) setLoadError(error);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
+  const reloadSilently = useCallback(() => loadTasks({ silent: true }), [loadTasks]);
 
   useEffect(() => { loadTasks(); }, [loadTasks]);
 
   useEffect(() => {
     if (loading || !focusedAllocationId) return;
     const node = document.getElementById(`dashboard-allocation-${focusedAllocationId}`);
-    if (node) {
+    // Focus once per navigation: a live status reload must not pull the page back to the card.
+    const key = `${focusedAllocationId}:${navigationOptions?.navNonce ?? 0}`;
+    if (node && focusedRef.current !== key) {
+      focusedRef.current = key;
       node.scrollIntoView({ behavior: 'smooth', block: 'center' });
       node.focus({ preventScroll: true });
     }
@@ -97,13 +115,16 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
 
   return (
     <div className={styles.page}>
+      {echoReady && broadcastChannelKey ? (
+        <FulfillmentStatusSubscriber broadcastChannelKey={broadcastChannelKey} useEcho={useEcho} onChange={reloadSilently} />
+      ) : null}
       <header className={styles.header}>
         <div className={styles.headerMark} aria-hidden="true"><PackageCheck size={25} /></div>
         <div>
           <h1>تجهيز حصص المستودع</h1>
           <p>جهّز الكميات المعتمدة للمتجر الإلكتروني وسجّل انتقالها من المستودع إلى مركز التجميع.</p>
         </div>
-        <Button variant="outline" icon={RefreshCw} onClick={loadTasks} loading={loading}>تحديث المهام</Button>
+        <Button variant="outline" icon={RefreshCw} onClick={() => loadTasks()} loading={loading}>تحديث المهام</Button>
       </header>
 
       {loadError ? <p className={styles.error} role="alert">{describeApiError(loadError, 'تعذّر تحميل مهام المستودع.')}</p> : null}
@@ -125,20 +146,20 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
             >
               <div className={styles.taskHeading}>
                 <div>
-                  <p>الطلب {task.order_number}</p>
-                  <h2>{task.product_name}</h2>
+                  <p>الطلب <bdi dir="ltr">{task.order_number}</bdi></p>
+                  <h2><bdi>{task.product_name}</bdi></h2>
                 </div>
-                <span className={styles.status} data-status={task.status}>{statusName(task.status)}</span>
+                <span className={styles.status} data-status={task.status}>{statusName(task)}</span>
               </div>
               <dl className={styles.facts}>
-                <div><dt>الكمية</dt><dd>{toArabicNum(task.quantity)} قطعة</dd></div>
-                <div><dt>وجهة التسليم</dt><dd>{task.destination.name}</dd></div>
+                <div><dt>الكمية</dt><dd>{toLatinNum(task.quantity)} قطعة</dd></div>
+                <div><dt>وجهة التسليم</dt><dd><bdi>{task.destination.name}</bdi></dd></div>
               </dl>
-              {task.shortage_note ? <p className={styles.note}><AlertTriangle size={16} />{task.shortage_note}</p> : null}
+              {task.shortage_note ? <p className={styles.note}><AlertTriangle size={16} /><bdi>{task.shortage_note}</bdi></p> : null}
               {task.order_cancelled && task.status === 'in_transit' ? <p className={styles.transit}>أُلغي الطلب أثناء النقل. أبقِ الحصة في عهدة النقل حتى تسليمها للأونلاين.</p> : null}
               {task.messages?.length ? (
                 <div className={styles.messages} aria-label="رسائل التنسيق">
-                  {task.messages.map((message) => <p key={message.id}><strong>{message.sender}</strong><span>{message.body}</span></p>)}
+                  {task.messages.map((message) => <p key={message.id}><strong><bdi>{message.sender}</bdi></strong><span dir="auto">{message.body}</span></p>)}
                 </div>
               ) : null}
               {task.status === 'reserved' && !task.order_cancelled ? (
@@ -147,7 +168,7 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
                   {shortageId === task.id ? (
                     <form className={styles.shortageForm} onSubmit={(event) => submitShortage(event, task)}>
                       <label htmlFor={`warehouse-shortage-${task.id}`}>ملاحظة عن النقص (اختياري)</label>
-                      <textarea id={`warehouse-shortage-${task.id}`} value={shortageNote} onChange={(event) => setShortageNote(event.target.value)} maxLength={1000} rows={2} />
+                      <textarea dir="auto" id={`warehouse-shortage-${task.id}`} value={shortageNote} onChange={(event) => setShortageNote(event.target.value)} maxLength={1000} rows={2} />
                       <div>
                         <Button type="submit" variant="danger" loading={savingId === task.id}>إرسال بلاغ النقص</Button>
                         <Button variant="outline" onClick={() => setShortageId(null)}>إلغاء</Button>
@@ -161,7 +182,7 @@ export default function WarehouseFulfillmentPage({ navigationOptions = {} }) {
               <form className={styles.messageForm} onSubmit={(event) => submitMessage(event, task)}>
                 <label htmlFor={`warehouse-message-${task.id}`}>ملاحظة لفريق الأونلاين</label>
                 <div>
-                  <input id={`warehouse-message-${task.id}`} value={messageDrafts[task.id] ?? ''} onChange={(event) => setMessageDrafts((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={2000} placeholder="اكتب رسالة عن هذه الحصة" />
+                  <input dir="auto" id={`warehouse-message-${task.id}`} value={messageDrafts[task.id] ?? ''} onChange={(event) => setMessageDrafts((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={2000} placeholder="اكتب رسالة عن هذه الحصة" />
                   <Button type="submit" size="sm" variant="outline" loading={savingId === task.id} disabled={!(messageDrafts[task.id] ?? '').trim()}>إرسال</Button>
                 </div>
               </form>

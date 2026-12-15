@@ -20,6 +20,7 @@ class LatestOrdersTest extends TestCase
 
     public function test_customer_can_retrieve_his_latest_orders(): void
     {
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(21, 30));
         [$customerUser, $customer] = $this->createCustomer('customer@example.com');
         $firstProduct = $this->createProduct('Mosaic Mirror', 95);
         $secondProduct = $this->createProduct('Damascus Lantern', 79);
@@ -214,7 +215,7 @@ class LatestOrdersTest extends TestCase
         // the merchandise after the coupon, plus shipping (12) and the gift wrapping (30),
         // to the cent.
         $this->assertSame(
-            'ORD-'.$processingCart->created_at->format('Ymd').'-'.str_pad((string) $processingCart->id, 4, '0', STR_PAD_LEFT),
+            sprintf('ORD-20261216-%04d', $processingCart->id),
             $response->json('data.orders.0.order_number'),
         );
         $this->assertSame(128.02, $response->json('data.orders.0.total_price'));

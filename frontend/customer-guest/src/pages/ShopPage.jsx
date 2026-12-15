@@ -26,8 +26,8 @@ const SORTS = [
 
 const RATINGS = [
   { value: 0, label: 'كل التقييمات' },
-  { value: 4, label: '٤ فأكثر' },
-  { value: 3, label: '٣ فأكثر' },
+  { value: 4, label: '4 فأكثر' },
+  { value: 3, label: '3 فأكثر' },
 ];
 
 function parsePrice(value) {
@@ -162,7 +162,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
                 checked={storeId === String(store.id)}
                 onChange={() => selectStore(String(store.id))}
               />
-              <span dir="auto">{store.name}</span>
+              <span><bdi>{store.name}</bdi></span>
             </label>
           ))}
         </fieldset>
@@ -179,7 +179,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
               checked={categoryId === String(cat.id)}
               onChange={() => updateFilters({ categoryId: String(cat.id) })}
             />
-            <span dir="auto">{cat.name}</span>
+            <span><bdi>{cat.name}</bdi></span>
           </label>
         ))}
       </fieldset>
@@ -270,7 +270,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
       <EmptyState
         icon={ShoppingBag}
         title="لا توجد منتجات"
-        description="لا تطابق أي قطعة هذه الفلاتر، جرّب تغييرها أو امسحها"
+        description="لا يطابق أي منتج هذه الفلاتر، جرّب تغييرها أو امسحها"
         actionLabel={hasActiveFilters ? 'مسح الفلاتر' : undefined}
         onAction={hasActiveFilters ? resetFilters : undefined}
       />
@@ -308,7 +308,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
 
   return (
     <div className={styles.page}>
-      <SectionHeader title="المتجر" subtitle="اكتشف كل قطع الفن الدمشقي الأصيل" />
+      <SectionHeader title="المتجر" subtitle="اكتشف كل منتجات الفن الدمشقي الأصيل" />
 
       {/* Mobile filter button */}
       <button

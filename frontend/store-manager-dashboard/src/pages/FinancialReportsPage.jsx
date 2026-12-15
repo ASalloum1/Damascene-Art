@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, RefreshCw, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import Tabs from '../components/ui/Tabs.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
+import { formatTreasuryTimestamp } from '../../../shared/reports/siteTimestamp.js';
 import { formatCurrency, formatDate, formatTime } from '../utils/formatters.js';
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../shared/treasuryMovementLabels.mjs';
 import styles from './FinancialReportsPage.module.css';
@@ -14,15 +14,9 @@ const TABS = [
   { id: 'sales', label: 'المبيعات' },
   { id: 'returns', label: 'الإرجاعات' },
   { id: 'treasury', label: 'كشف الخزينة' },
-  { id: 'settlements', label: 'التسويات والمستحقات' },
 ];
 
 const VALID_TABS = new Set(TABS.map(({ id }) => id));
-
-function localDay() {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
 
 function moneyCents(value) {
   const match = String(value || '').trim().match(/^(-?)(\d+)(?:\.(\d{1,2}))?$/);
@@ -31,12 +25,8 @@ function moneyCents(value) {
   return match[1] === '-' ? -cents : cents;
 }
 
-function asciiDigits(value) {
-  return String(value).replace(/[٠-٩]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0x0660 + 0x30));
-}
-
 function formatTreasuryCurrency(value) {
-  return asciiDigits(formatCurrency(value));
+  return formatCurrency(value);
 }
 
 function formatCents(cents) {
@@ -50,10 +40,6 @@ function formatWithdrawalCurrency(value) {
   return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)} $`;
 }
 
-function formatTreasuryDateTime(value) {
-  return `${asciiDigits(formatDate(value))} · ${asciiDigits(formatTime(value))}`;
-}
-
 function movementTypeLabel(type, english) {
   return treasuryMovementLabel(type, english ? 'en' : 'ar');
 }
@@ -61,9 +47,10 @@ function movementTypeLabel(type, english) {
 // Site legs of management operations; they appear only in the management movements section.
 const MANAGEMENT_LEG_TYPES = new Set(['treasury_withdrawal', 'site_cash_funding', 'treasury_variance_adjustment', 'treasury_movement_reversal']);
 
-function formatManagementTimestamp(value, english) {
+function formatManagementTimestamp(value, english, timeZone) {
   if (!value) return '—';
   return new Intl.DateTimeFormat(english ? 'en-US-u-nu-latn' : 'ar-u-nu-latn', {
+    timeZone,
     dateStyle: 'medium',
     timeStyle: 'short',
     numberingSystem: 'latn',
@@ -119,10 +106,8 @@ function ChannelSummary({ totals }) {
 export default function FinancialReportsPage({ navigationOptions, onFilterChange, embedded = false }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const { user } = useAuth();
   const { request } = useStoreManager();
   const { showToast } = useToast();
-  const isOnlineManager = user?.role === 'online-manager';
   const navTab = navigationOptions?.tab;
   const navSection = navigationOptions?.section;
   const navDate = navigationOptions?.filters?.date || '';
@@ -132,10 +117,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   const activeTab = VALID_TABS.has(navSection)
     ? navSection
     : (VALID_TABS.has(navTab) ? navTab : 'sales');
-  const defaultDay = localDay();
-  const from = navFrom || navDate || defaultDay;
-  const to = navTo || navDate || defaultDay;
-  const treasuryDate = navDate || defaultDay;
+  const from = navFrom || navDate || navTo;
+  const to = navTo || navDate || navFrom;
+  const treasuryDate = navDate;
 
   const [report, setReport] = useState(null);
   const [treasury, setTreasury] = useState(null);
@@ -184,8 +168,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   }
 
   function changeRange(field, value) {
-    const nextFrom = field === 'from' ? value : from;
-    const nextTo = field === 'to' ? value : to;
+    const nextFrom = field === 'from' ? value : from || report?.period?.from;
+    const nextTo = field === 'to' ? value : to || report?.period?.to;
     onFilterChange?.({ from: nextFrom || undefined, to: nextTo || undefined, date: undefined });
   }
 
@@ -222,11 +206,11 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   const managementMovements = treasury?.management_movements || [];
   const siteMovements = (treasury?.movements || []).filter((movement) => !MANAGEMENT_LEG_TYPES.has(movement.type));
   const returnColumns = [
-    { key: 'order_number', label: 'رقم الطلب' },
-    { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => value?.name || '—' },
+    { key: 'order_number', label: 'رقم الطلب', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+    { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => <bdi>{value?.name || '—'}</bdi> },
     { key: 'amount', label: 'المبلغ المردود', render: formatCurrency },
     { key: 'refunded_at', label: 'تاريخ ردّ المبلغ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
-    { key: 'recorded_by', label: 'سجّله' },
+    { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
   ];
 
   return (
@@ -249,7 +233,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
           <section className={styles.section} aria-labelledby="treasury-title" data-treasury-theme={preferences.theme} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
           <div className={styles.sectionHeader}>
             <div><h2 id="treasury-title">كشف الخزينة اليومي</h2><p>الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.</p></div>
-            <label className={styles.dateField}>التاريخ<input aria-label="تاريخ كشف الخزينة" lang="en" dir="ltr" type="date" value={treasuryDate} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
+            <label className={styles.dateField}>التاريخ<input aria-label="تاريخ كشف الخزينة" lang="en" dir="ltr" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
           </div>
           {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل كشف الخزينة…</p> : null}
           {error ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>إعادة المحاولة</button></p> : null}
@@ -268,14 +252,14 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               </p>
               <Button type="submit" loading={isSavingCount} disabled={!countDraft || variance === null}>حفظ العدّ</Button>
             </form>
-            <div className={styles.sectionHeader}><div><h3>حركات الموقع</h3><p>{treasury.store?.name} · {treasury.date} · {treasury.timezone}</p></div></div>
+            <div className={styles.sectionHeader}><div><h3>حركات الموقع</h3><p><bdi>{treasury.store?.name}</bdi> · {treasury.date}</p></div></div>
             <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[
               { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
               { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
               { key: 'amount', label: english ? 'Amount' : 'المبلغ', render: (value, row) => row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
               { key: 'source_type', label: english ? 'Source' : 'المصدر', render: (value) => treasurySourceLabel(value, english ? 'en' : 'ar') },
-              { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: formatTreasuryDateTime },
-              { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله' },
+              { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatTreasuryTimestamp(value, treasury.timezone) },
+              { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
             ]} emptyText={english ? 'No movements in the selected period.' : undefined} />
             {managementMovements.length ? <section className={styles.managementMovements} aria-label={english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
               <div className={styles.sectionHeader}>
@@ -287,31 +271,31 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <MoneyTable label={english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'} rows={managementMovements} columns={[
                 { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value, row) => <>
                   {movementTypeLabel(value, english)}
-                  {row.reverses_reference ? <span className={styles.movementLink}> · {english ? 'Reverses' : 'يعكس'} <bdi>{row.reverses_reference}</bdi></span> : null}
+                  {row.reverses_reference ? <span className={styles.movementLink}> · {english ? 'Reverses' : 'يعكس'} <bdi dir="ltr">{row.reverses_reference}</bdi></span> : null}
                   {row.reversed_by ? <span className={styles.reversedBadge}>{english ? 'Reversed' : 'معكوسة'} (<bdi>{row.reversed_by}</bdi>)</span> : null}
                 </> },
                 { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
-                { key: 'reference', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi>{value || '—'}</bdi> },
+                { key: 'reference', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi dir="ltr">{value || '—'}</bdi> },
                 { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: formatWithdrawalCurrency },
-                { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatManagementTimestamp(value, english) },
-                { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله' },
-                { key: 'note', label: english ? 'Note' : 'الملاحظة' },
+                { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatManagementTimestamp(value, english, treasury.timezone) },
+                { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
+                { key: 'note', label: english ? 'Note' : 'الملاحظة', render: (value) => <bdi>{value ?? '—'}</bdi> },
               ]} />
             </section> : null}
             <div className={styles.sectionHeader}><div><h3>سجل العدّ الفعلي</h3><p>تُحفظ كل إعادة عدّ مع وقتها والرصيد الذي تمت مقارنته به.</p></div></div>
             <MoneyTable label="سجل العدّ الفعلي" rows={treasury.counts} columns={[
-              { key: 'counted_at', label: 'وقت العدّ', render: formatTreasuryDateTime },
+              { key: 'counted_at', label: 'وقت العدّ', render: (value) => formatTreasuryTimestamp(value, treasury.timezone) },
               { key: 'actual_amount', label: 'النقد الفعلي', render: formatTreasuryCurrency },
               { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatTreasuryCurrency },
               { key: 'variance_amount', label: 'الفرق', render: formatTreasuryCurrency },
-              { key: 'counted_by', label: 'الفاعل' },
+              { key: 'counted_by', label: 'الفاعل', render: (value) => <bdi>{value ?? '—'}</bdi> },
             ]} emptyText="لم يُسجّل عدّ فعلي لهذا اليوم." />
           </> : null}
         </section>
       ) : (
         <>
           <section className={styles.section} aria-label="تصفية التقرير">
-            <div className={styles.sectionHeader}><div><h2>{activeTab === 'settlements' ? 'المستحقات والتسويات' : activeTab === 'returns' ? 'سجل المبالغ المردودة' : 'ملخص المبيعات'}</h2><p>{activeTab === 'settlements' && report?.settlement_balances_as_of ? `الأرصدة وحالة التسويات الحالية حتى ${formatDate(report.settlement_balances_as_of)} · ${formatTime(report.settlement_balances_as_of)}. تشمل التفاصيل التسويات المرتبطة بالفترة المحددة.` : `تُحسب التواريخ وفق المنطقة الزمنية ${report?.period?.timezone || 'المعتمدة للمشروع'}.`}</p></div><PeriodFields from={from} to={to} onChange={changeRange} /></div>
+            <div className={styles.sectionHeader}><div><h2>{activeTab === 'returns' ? 'سجل المبالغ المردودة' : 'ملخص المبيعات'}</h2><p>{`تُحسب التواريخ وفق المنطقة الزمنية ${report?.period?.timezone || 'المعتمدة للمشروع'}.`}</p></div><PeriodFields from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} onChange={changeRange} /></div>
             {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل التقرير…</p> : null}
             {error ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>إعادة المحاولة</button></p> : null}
             {report && activeTab === 'sales' ? <>
@@ -319,8 +303,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <h3>المبيعات المسجّلة بعد المفاصلة</h3>
               <MoneyTable label="تفاصيل المبيعات" rows={reportSales} columns={[
                 { key: 'channel', label: 'القناة', render: (value) => value === 'online' ? 'أونلاين' : 'حضوري' },
-                { key: 'reference', label: 'المرجع' },
-                { key: 'store', label: 'الموقع', render: (value) => value?.name || '—' },
+                { key: 'reference', label: 'المرجع', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+                { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
                 { key: 'amount', label: 'قيمة البيع', render: formatCurrency },
                 { key: 'sold_at', label: 'تاريخ البيع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
               ]} emptyText="لا توجد مبيعات ضمن الفترة المحددة." />
@@ -328,38 +312,13 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               <p className={styles.inlineTotals}>مصاريف: {formatCurrency(report.expenses?.expense_total)} · دفعات التجار: {formatCurrency(report.expenses?.vendor_payment_total)}</p>
               <MoneyTable label="المصاريف ودفعات التجار" rows={report.expenses?.items} columns={[
                 { key: 'kind', label: 'النوع', render: (value) => value === 'expense' ? 'مصروف' : 'دفعة تاجر' },
-                { key: 'store', label: 'الموقع', render: (value) => value?.name || '—' },
-                { key: 'description', label: 'التفاصيل' },
+                { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
+                { key: 'description', label: 'التفاصيل', render: (value) => <bdi>{value ?? '—'}</bdi> },
                 { key: 'amount', label: 'المبلغ', render: formatCurrency },
                 { key: 'paid_at', label: 'تاريخ الدفع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
               ]} />
             </> : null}
             {report && activeTab === 'returns' ? <MoneyTable label="تفاصيل المبالغ المردودة" rows={report.returns} columns={returnColumns} /> : null}
-            {report && activeTab === 'settlements' ? <>
-              {isOnlineManager ? <MoneyTable label="مستحقات الفروع" rows={report.receivables} columns={[
-                { key: 'store', label: 'الفرع', render: (value) => value?.name },
-                { key: 'accrued_amount', label: 'مستحق من الإرجاعات', render: formatCurrency },
-                { key: 'received_amount', label: 'مقبوض', render: formatCurrency },
-                { key: 'receivable_amount', label: 'المتبقي', render: formatCurrency },
-                { key: 'in_transit_amount', label: 'بالطريق', render: formatCurrency },
-                { key: 'under_review_amount', label: 'قيد التحقق', render: formatCurrency },
-              ]} emptyText="لا توجد مستحقات للفروع." /> : <MoneyTable label="مستحقات الفرع" rows={report.receivables} columns={[
-                { key: 'store', label: 'الموقع', render: (value) => value?.name },
-                { key: 'accrued_amount', label: 'المستحق من الإرجاعات', render: formatCurrency },
-                { key: 'received_amount', label: 'المقبوض بتسويات موثقة', render: formatCurrency },
-                { key: 'receivable_amount', label: 'الرصيد المستحق', render: formatCurrency },
-                { key: 'in_transit_amount', label: 'بالطريق', render: formatCurrency },
-                { key: 'under_review_amount', label: 'قيد التحقق', render: formatCurrency },
-              ]} />}
-              <MoneyTable label="تفاصيل دفعات التسوية" rows={report.settlements} columns={[
-                { key: 'reference', label: 'مرجع التسوية' },
-                { key: 'branch', label: 'الفرع', render: (value) => value?.name },
-                { key: 'sent_amount', label: 'أُرسل', render: formatCurrency },
-                { key: 'received_amount', label: 'استلمه الفرع', render: formatCurrency },
-                { key: 'outstanding_amount', label: 'بالطريق أو قيد التحقق', render: formatCurrency },
-                { key: 'status', label: 'الحالة', render: (value) => value === 'under_review' ? 'قيد التحقق' : value === 'in_transit' ? 'بالطريق' : value === 'received' ? 'مستلم' : 'محسوم' },
-              ]} emptyText="لا توجد تسويات ضمن الفترة المحددة." />
-            </> : null}
           </section>
         </>
       )}

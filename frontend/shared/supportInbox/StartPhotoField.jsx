@@ -3,6 +3,7 @@
 // a drop zone that also opens the picker while empty, a row with change and remove
 // once filled. Text or a photo starts the conversation (owner decision, 2026-12-10).
 
+import TruncatedValue from '../TruncatedValue.jsx';
 import { useState } from 'react';
 import { ImageUp, LoaderCircle } from 'lucide-react';
 import { START_PHOTO_ACCEPT, formatPhotoSize, photoErrorText } from './useStartPhoto.js';
@@ -26,6 +27,7 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
   return (
     <>
       <textarea
+        dir="auto"
         className="im-textarea"
         rows={2}
         value={body}
@@ -69,7 +71,7 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
           <div className={styles.fileRow} data-dragging={dragging ? 'true' : 'false'}>
             <img src={photo.previewUrl} alt="" className={styles.fileRowThumb} />
             <span className={styles.fileText}>
-              <span className={styles.fileName} title={photo.file.name} dir="auto">{photo.file.name}</span>
+              <span className={styles.fileName} title={photo.file.name}><TruncatedValue>{photo.file.name}</TruncatedValue></span>
               <span className={styles.fileSize}>
                 {english
                   ? `${formatPhotoSize(photo.file.size, english)} of 5 MB`
@@ -108,13 +110,13 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
         ) : null}
       </div>
 
-      <div className="im-thread-actions">
+      <div className={`im-thread-actions ${styles.actions}`}>
+        <button type="button" className="im-secondary-btn" onClick={onCancel} disabled={submitting}>
+          {english ? 'Cancel' : 'إلغاء'}
+        </button>
         <button type="submit" className="im-primary-btn" disabled={submitting} aria-busy={submitting}>
           {submitting ? <LoaderCircle size={15} className={styles.spin} aria-hidden="true" /> : null}
           <span>{submitting ? (english ? 'Starting...' : 'جارٍ البدء...') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
-        </button>
-        <button type="button" className="im-secondary-btn" onClick={onCancel} disabled={submitting}>
-          {english ? 'Cancel' : 'إلغاء'}
         </button>
       </div>
     </>

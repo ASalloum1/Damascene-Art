@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
@@ -16,7 +16,18 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
 
   await screen.getByRole('button', 'محادثة جديدة').tap();
-  await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
+  // The manager picker is a modal dialog (#166): it filters the managers, Escape closes it,
+  // and focus returns to the + that opened it.
+  const managerPicker = screen.getByRole('dialog', 'اختر مديراً نشطاً');
+  await expect(managerPicker).toBeVisible({ timeout: 10_000 });
+  await managerPicker.getByLabel('تصفية المدراء').fill('no-such-manager-zzz');
+  await expect(managerPicker.getByText('لا يوجد مدراء نشطون متاحون.')).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(managerPicker).toBeHidden();
+  expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('محادثة جديدة');
+  await screen.getByRole('button', 'محادثة جديدة').tap();
+  await expect(managerPicker).toBeVisible({ timeout: 10_000 });
+  await expect(managerPicker.getByLabel('تصفية المدراء')).toHaveValue('');
   await screen.getByRole('button', /مدير فرع/).first().tap();
   await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
 
@@ -87,4 +98,138 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
 
   await browser.setViewport({ width: 390, height: 844 });
   await expect(screen.getByRole('button', 'Back to conversations')).toBeVisible({ timeout: 5_000 });
+});
+
+// #243: a failed request shows the panel's Arabic copy, never the server's English text.
+test('the internal and fulfillment panels explain a failed load in Arabic, never in the server text', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const failures = { internal: true, fulfillment: true };
+  const serverText = { internal: 'Unable to retrieve internal conversations right now.', fulfillment: 'Unable to retrieve fulfillment messages right now.' };
+  const listRoute = /\/api\/staff\/(internal-conversations|fulfillment-messages)(\?|$)/;
+  await browser.route(listRoute, async (route) => {
+    const { pathname } = new URL(route.request.url);
+    const kind = pathname.endsWith('/fulfillment-messages') ? 'fulfillment' : 'internal';
+    if (route.request.method === 'GET' && failures[kind]) {
+      await route.fulfill({ status: 503, json: { message: serverText[kind] } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/messages');
+  const banner = screen.getByRole('alert').filter({ hasText: 'إعادة المحاولة' });
+  await expect(banner).toContainText('تعذّر تحميل المحادثات.', { timeout: 15_000 });
+  await expect(screen.getByText(serverText.internal)).toHaveCount(0);
+  failures.internal = false;
+  await banner.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(banner).toHaveCount(0);
+
+  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز.', { timeout: 10_000 });
+  await expect(screen.getByText(serverText.fulfillment)).toHaveCount(0);
+  failures.fulfillment = false;
+  await banner.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(banner).toHaveCount(0);
+  await browser.unroute(listRoute);
+});
+
+// #243: a fulfillment reply reaches the open thread over its private channel, as internal and support messages do.
+test('a branch reply on a fulfillment task reaches the open Admin thread without a reload', { session: 'admin' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
+  await app.open('/messages');
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  const thread = screen.getByRole('button', /DA-E2E-70-001/).filter({ hasText: 'Damascene Art Downtown' });
+  await thread.tap();
+  await expect(screen.getByLabel('نص رسالة التجهيز')).toBeVisible({ timeout: 10_000 });
+  const allocationId = await browser.evaluate(async () => {
+    const response = await fetch('/api/staff/fulfillment-messages', { headers: { Accept: 'application/json' } });
+    const threads = (await response.json()).data.threads as Array<{ allocation_id: number; order_number: string; source_store_name: string }>;
+    return threads.find((item) => item.order_number === 'DA-E2E-70-001' && item.source_store_name === 'Damascene Art Downtown')?.allocation_id ?? 0;
+  });
+  expect(allocationId).toBeGreaterThan(0);
+  // Give the panel time to join its private channel; the result is checked after the reply.
+  const subscribed = await browser.evaluate(async () => {
+    type PusherChannel = { name: string; subscribed: boolean };
+    const pusher = (window as unknown as { Pusher?: { instances?: Array<{ allChannels(): PusherChannel[] }> } }).Pusher;
+    const start = Date.now();
+    while (Date.now() - start < 5_000) {
+      if ((pusher?.instances ?? []).some((client) => client.allChannels()
+        .some((channel) => channel.name.startsWith('private-fulfillment-messages.') && channel.subscribed))) return true;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return false;
+  });
+
+  // The branch manager answers from its task card (the store-manager task route).
+  const branch = await signInStaffApi(app.baseUrl, credentials.user('manager').username);
+  const reply = `Branch packed the bowl ${Date.now()}`;
+  const sent = await branch(`/api/store-manager/order-fulfillment-tasks/${allocationId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ body: reply }),
+  });
+  expect(sent.status).toBe(201);
+
+  // The open thread shows it, and the task list shows it as the task's latest message.
+  await expect(screen.getByText(reply)).toHaveCount(2, { timeout: 10_000 });
+  await expect(screen.getByText(reply).last()).toBeVisible();
+  expect(subscribed).toBe(true);
+  await expect(browser).toHaveURL(/\/messages/);
+});
+
+// A signed-in staff API client: carries the staff session cookie and its scoped CSRF token. It sends
+// the seed's public password, as `tests/support/staffSignIn.ts` does.
+async function signInStaffApi(baseUrl: string, email: string) {
+  const origin = new URL(baseUrl).origin;
+  const cookies = new Map<string, string>();
+  const send = async (apiPath: string, init: RequestInit = {}) => {
+    const headers = new Headers(init.headers);
+    headers.set('Accept', 'application/json');
+    headers.set('Origin', origin);
+    headers.set('Cookie', [...cookies].map(([name, value]) => `${name}=${value}`).join('; '));
+    if (init.body) headers.set('Content-Type', 'application/json');
+    const csrf = cookies.get('XSRF-STAFF');
+    if (csrf && (init.method ?? 'GET').toUpperCase() !== 'GET') headers.set('X-XSRF-TOKEN', decodeURIComponent(csrf));
+    const response = await fetch(new URL(apiPath, origin), { ...init, headers, redirect: 'manual' });
+    for (const value of response.headers.getSetCookie()) {
+      const [pair] = value.split(';');
+      const separator = pair.indexOf('=');
+      if (separator > 0) cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+    }
+    return response;
+  };
+
+  const bootstrap = await send('/sanctum/staff/csrf-cookie');
+  if (!bootstrap.ok) throw new Error(`Staff CSRF bootstrap failed (${bootstrap.status}).`);
+  const login = await send('/api/staff/login', { method: 'POST', body: JSON.stringify({ email, password: process.env.E2E_USER_MANAGER_PASSWORD || 'password123' }) });
+  if (!login.ok) throw new Error(`Staff login failed (${login.status}).`);
+  return send;
+}
+
+// #243 (17.3, Q52): a failed send is an operation error: the app's toast says why in Arabic, the
+// page holds no error banner, and the typed message stays in the composer.
+test('a failed internal message send shows the app toast and keeps the draft', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const sendRoute = /\/api\/staff\/internal-conversations\/\d+\/messages$/;
+  await browser.route(sendRoute, async (route) => {
+    if (route.request.method === 'POST') {
+      await route.fulfill({ status: 503, json: { message: 'Messaging is unavailable right now.' } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/messages');
+  await expect(screen.getByRole('button', 'محادثة جديدة')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', 'محادثة جديدة').tap();
+  await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', /مدير فرع/).first().tap();
+  await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+  await screen.getByLabel('نص الرسالة').fill('A note that could not be sent');
+  await screen.getByRole('button', 'إرسال').tap();
+
+  const toast = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: /تعذّر إرسال الرسالة|الخادم/ });
+  await expect.soft(toast).toBeVisible({ timeout: 10_000 });
+  await expect.soft(screen.getByRole('main').getByRole('alert').filter({ hasText: /تعذّر إرسال الرسالة|الخادم/ })).toHaveCount(0);
+  await expect(screen.getByText('Messaging is unavailable right now.')).toHaveCount(0);
+  await expect(screen.getByLabel('نص الرسالة')).toHaveValue('A note that could not be sent');
+  await browser.unroute(sendRoute);
 });

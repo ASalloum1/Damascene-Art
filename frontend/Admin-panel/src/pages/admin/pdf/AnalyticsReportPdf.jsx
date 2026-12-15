@@ -16,11 +16,12 @@
 //     The tables carry the same numeric truth as the on-screen charts.
 //   - Lucide icons cannot render here — KPI accents come from the shared
 //     `kpiCardInner` top-bar style instead.
-//   - All numbers go through `formatCurrency` / `toArabicNum` so digits are
+//   - All numbers go through `formatCurrency` / `toLatinNum` so digits are
 //     Eastern Arabic everywhere.
 
+import { isolateText, pdfTextStyle } from '../../../../../shared/textDirection.js';
 import { Document, Page, Text, View } from '@react-pdf/renderer';
-import { formatCurrency, formatDate, toArabicNum } from '../../../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../../../utils/formatters.js';
 import { styles, PDF_COLORS } from '../../../utils/pdf/theme.js';
 import {
   ReportFooter,
@@ -133,12 +134,13 @@ function PercentageTable({ rows, cols, valueLabel = 'النسبة' }) {
                 style={[
                   styles.tableCell,
                   { width: cols[0].flex, fontWeight: 700, color: PDF_COLORS.navy },
+                  pdfTextStyle(r.name),
                 ]}
               >
                 {r.name}
               </Text>
               <Text style={[styles.tableCell, { width: cols[1].flex }]}>
-                {`${toArabicNum(r.value)}%`}
+                {`${toLatinNum(r.value)}%`}
               </Text>
             </View>
           );
@@ -173,10 +175,10 @@ function AcquisitionTable({ rows }) {
                 {r.name}
               </Text>
               <Text style={[styles.tableCell, { width: ACQ_COLS[1].flex }]}>
-                {toArabicNum(r.new)}
+                {toLatinNum(r.new)}
               </Text>
               <Text style={[styles.tableCell, { width: ACQ_COLS[2].flex }]}>
-                {toArabicNum(r.returning)}
+                {toLatinNum(r.returning)}
               </Text>
             </View>
           );
@@ -238,7 +240,7 @@ export default function AnalyticsReportPdf({
       <Page size="A4" style={styles.page} wrap>
         <ReportHeader
           title="تقرير التحليلات والتقارير"
-          subtitle={`المتجر: ${storeLabel}`}
+          subtitle={`المتجر: ${isolateText(storeLabel)}`}
           generatedAt={generatedAt}
           filters={metaFilters}
         />

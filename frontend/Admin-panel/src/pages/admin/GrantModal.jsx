@@ -31,7 +31,7 @@ export default function GrantModal({ allowance, english, onClose, onSaved }) {
     setServerRejected(false);
     try {
       const result = await updateWarehouseAllowance(allowance.id, Number(value));
-      showToast({ message: english ? `Grant updated for ${allowance.name}` : `تم تحديث منحة ${allowance.name}`, type: 'success' });
+      showToast({ message: english ? <>Grant updated for <bdi>{allowance.name}</bdi></> : <>تم تحديث منحة <bdi>{allowance.name}</bdi></>, type: 'success' });
       onSaved({ row: { ...allowance, ...result?.allowance } });
     } catch (error) {
       console.error(`GrantModal.save: failed for product ${allowance.id}`, { status: error?.status, message: error?.message });

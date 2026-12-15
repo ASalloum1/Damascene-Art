@@ -1,18 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { echo } from '@laravel/echo-react';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
-import { Camera, Check, Minus, Package, Plus, Printer, Search, Store, Trash2 } from 'lucide-react';
+import { Camera, Check, Minus, Package, Plus, Printer, RotateCcw, ScanLine, Search, Smartphone, Trash2, Undo2 } from 'lucide-react';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { formatDate, formatTime } from '../utils/formatters.js';
+import { formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import PosCameraScannerModal from './PosCameraScannerModal.jsx';
+import PosCouponPanel from './PosCouponPanel.jsx';
 import PhonePairingControls from './PhonePairingControls.jsx';
+import hub from '../../../shared/ProductsHubChrome.module.css';
+import pairStyles from './PhonePairing.module.css';
 import styles from './PosSalesPage.module.css';
+
+const leaseReleaseKey = 'damascene-pos-lease-release';
+
+function notifyLeaseRelease() {
+  try {
+    localStorage.setItem(leaseReleaseKey, window.crypto.randomUUID());
+  } catch {
+    // Other tabs still check the lease every 5 seconds if storage is unavailable.
+  }
+}
 
 function confirmationKey() {
   return window.crypto.randomUUID();
@@ -23,17 +37,22 @@ function lineSubtotal(line) {
   return Math.round(unitPrice * line.quantity * 100) / 100;
 }
 
-function westernDigits(value) {
-  return String(value).replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
-}
-
 function displayCurrency(amount) {
   if (amount === null || amount === undefined || Number.isNaN(Number(amount))) return '—';
-  return `${westernDigits(Number(amount).toLocaleString('en-US'))} $`;
+  return `${Number(amount).toLocaleString('en-US')} $`;
+}
+
+function discountPercentLabel(basePrice, currentPrice, precision = 1) {
+  if (basePrice <= 0 || currentPrice >= basePrice) return null;
+  const scale = 10 ** precision;
+  const percentage = Math.floor(((basePrice - currentPrice) / basePrice) * 100 * scale) / scale;
+  if (percentage <= 0) return null;
+  const raw = percentage.toFixed(precision).replace(/\.?0+$/, '');
+  return `${toLatinNum(raw)}%`;
 }
 
 function displayNumber(value) {
-  return westernDigits(value);
+  return toLatinNum(value);
 }
 
 function ProductPhoto({ product }) {
@@ -49,12 +68,12 @@ function ReviewDialog({
   onClose,
   lines,
   updateLinePrice,
+  appliedCoupon,
   manualTotal,
   setManualTotal,
   subtotal,
   total,
   isConfirming,
-  error,
   onConfirm,
   english,
   theme,
@@ -76,15 +95,15 @@ function ReviewDialog({
       )}
     >
       <div className={styles.reviewContent}>
-        <p className={styles.reviewHint}>{english ? 'Review each line price, then enter the agreed total if it differs from the sum.' : 'راجع سعر كل بند، ثم أدخل الإجمالي المتفق عليه إن اختلف عن المجموع.'}</p>
+        {appliedCoupon ? <p className={styles.reviewHint}>{english ? 'Coupon' : 'كوبون'} <bdi dir="ltr">{appliedCoupon.code}</bdi></p> : <p className={styles.reviewHint}>{english ? 'Review each line price, then enter the agreed total if it differs from the sum.' : 'راجع سعر كل بند، ثم أدخل الإجمالي المتفق عليه إن اختلف عن المجموع.'}</p>}
         <div className={styles.reviewLines} aria-label={english ? 'Invoice items' : 'بنود الفاتورة'}>
           {lines.map((line) => (
             <div className={styles.reviewLine} key={line.product.id}>
               <div className={styles.reviewProduct}>
-                <h3>{line.product.name}</h3>
+                <h3><bdi>{line.product.name}</bdi></h3>
                 <span>{english ? `Catalog price ${displayCurrency(line.product.price)}` : `سعر الكتالوج ${displayCurrency(line.product.price)}`}</span>
               </div>
-              <label className={styles.moneyField}>
+              {!appliedCoupon ? <label className={styles.moneyField}>
                 <span>{english ? 'Agreed unit price' : 'سعر الوحدة المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
                 <span className={styles.moneyInputWrap}>
                   <input
@@ -99,7 +118,7 @@ function ReviewDialog({
                   />
                   <small>$</small>
                 </span>
-              </label>
+              </label> : null}
               <div className={styles.reviewLineTotal}>
                 <span>{english ? `Quantity ${displayNumber(line.quantity)}` : `الكمية ${displayNumber(line.quantity)}`}</span>
                 <strong>{displayCurrency(lineSubtotal(line))}</strong>
@@ -113,7 +132,7 @@ function ReviewDialog({
             <span>{english ? 'Items after price review' : 'مجموع البنود بعد مراجعة الأسعار'}</span>
             <strong>{displayCurrency(subtotal)}</strong>
           </div>
-          <label className={styles.moneyField} htmlFor="agreed-invoice-total">
+          {!appliedCoupon ? <label className={styles.moneyField} htmlFor="agreed-invoice-total">
             <span>{english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
             <span className={styles.moneyInputWrap}>
               <input
@@ -129,13 +148,12 @@ function ReviewDialog({
               />
               <small>$</small>
             </span>
-          </label>
+          </label> : null}
           <div className={styles.finalTotal}>
             <span>{english ? 'Final total' : 'الإجمالي النهائي'}</span>
             <strong>{displayCurrency(total)}</strong>
           </div>
         </section>
-        {error ? <p className={styles.errorMessage} role="alert">{error}</p> : null}
       </div>
     </Modal>
   );
@@ -183,12 +201,12 @@ function SaleReceipt({ sale, onNewSale, english }) {
         <header className={styles.receiptHeader}>
           <div>
             <h2 id="confirmed-sale-title">الفن الدمشقي</h2>
-            <p>{sale.store.name}</p>
+            <p><bdi>{sale.store.name}</bdi></p>
           </div>
           <div className={styles.receiptMeta}>
             <strong>{english ? 'In-store sale receipt' : 'فاتورة بيع حضوري'}</strong>
             <span>{english ? `Number ${sale.sale_number}` : `رقم ${sale.sale_number}`}</span>
-            <span>{english ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(sale.confirmed_at)) : westernDigits(`${formatDate(sale.confirmed_at)} · ${formatTime(sale.confirmed_at)}`)}</span>
+            <span>{english ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(sale.confirmed_at)) : `${formatDate(sale.confirmed_at)} · ${formatTime(sale.confirmed_at)}`}</span>
           </div>
         </header>
 
@@ -196,7 +214,7 @@ function SaleReceipt({ sale, onNewSale, english }) {
           {sale.items.map((line) => (
             <div className={styles.receiptLine} key={`${line.product_id}-${line.product_name}`}>
               <div>
-                <strong>{line.product_name}</strong>
+                <strong><bdi>{line.product_name}</bdi></strong>
                 <span>{displayNumber(line.quantity)} × {displayCurrency(line.unit_price)}</span>
               </div>
               <strong>{displayCurrency(line.line_total)}</strong>
@@ -208,6 +226,12 @@ function SaleReceipt({ sale, onNewSale, english }) {
           <span>{english ? 'Subtotal' : 'مجموع البنود'}</span>
           <strong>{displayCurrency(sale.subtotal)}</strong>
         </div>
+        {sale.coupon_code ? (
+          <div className={styles.receiptSubtotal}>
+            <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi dir="ltr">{sale.coupon_code}</bdi></span>
+            <strong><bdi dir="ltr">−{displayCurrency(sale.coupon_discount)}</bdi></strong>
+          </div>
+        ) : null}
         <div className={styles.receiptTotal}>
           <span>{english ? 'Collected total' : 'المبلغ المقبوض'}</span>
           <strong>{displayCurrency(sale.total)}</strong>
@@ -225,14 +249,19 @@ export default function PosSalesPage({ onNavigate }) {
   const { storeName, user } = useAuth();
   const { showToast } = useToast();
   const [search, setSearch] = useState('');
+  // R-PH (#90): a phone scan shows a short toast on the laptop and highlights the line it changed.
+  const [phoneToast, setPhoneToast] = useState(null);
+  const [highlightedId, setHighlightedId] = useState(null);
+  const phoneToastTimerRef = useRef(null);
+  const highlightTimerRef = useRef(null);
   const [products, setProducts] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [catalogError, setCatalogError] = useState('');
   const [cart, setCart] = useState([]);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [manualTotal, setManualTotal] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
-  const [confirmationError, setConfirmationError] = useState('');
   const [sale, setSale] = useState(null);
   const [currentConfirmationKey, setCurrentConfirmationKey] = useState(confirmationKey);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -248,6 +277,10 @@ export default function PosSalesPage({ onNavigate }) {
   // Set from pagehide until a back/forward-cache restore: the lease was released.
   const leaseReleasedRef = useRef(false);
   const [draftReady, setDraftReady] = useState(false);
+  // HTTP status of the last failed lease renewal (409: the draft is open in another tab or
+  // device), or null while this tab holds the lease.
+  const [leaseFailure, setLeaseFailure] = useState(null);
+  const leaseBlocked = leaseFailure === 409;
   searchValueRef.current = search;
   cartRef.current = cart;
 
@@ -264,8 +297,11 @@ export default function PosSalesPage({ onNavigate }) {
     if (leaseReleasedRef.current) return null;
     const snapshot = await request('posLease', { tab_id: tabIdRef.current, realtime_ready: realtimeRef.current && !document.hidden });
     if (!activeRef.current) return snapshot;
+    setLeaseFailure(null);
     revisionRef.current = snapshot.revision;
     setDraftReady(snapshot.state === 'editing');
+    setAppliedCoupon(snapshot.coupon ?? null);
+    if (snapshot.coupon) setManualTotal('');
     setReviewOpen(snapshot.state === 'review');
     setSale(snapshot.sale || null);
     const productsById = new Map(snapshot.products.map((product) => [product.id, product]));
@@ -275,21 +311,51 @@ export default function PosSalesPage({ onNavigate }) {
         price: 0, available_quantity: 0, unavailable: true,
       };
       const old = cartRef.current.find((item) => item.product.id === line.product_id);
-      return { product, quantity: line.quantity, unitPrice: old?.unitPrice ?? '' };
+      return { product, quantity: line.quantity, unitPrice: snapshot.coupon ? '' : old?.unitPrice ?? '' };
     });
     cartRef.current = nextCart;
     setCart(nextCart);
     return snapshot;
   }, [english, request]);
 
+  const refreshDraft = useCallback(() => enqueueDraft(syncDraft).catch((error) => {
+    if (!activeRef.current) return;
+    setDraftReady(false);
+    setLeaseFailure(error?.status ?? 0);
+    if (error?.status !== 409) console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
+  }), [enqueueDraft, syncDraft]);
+
+  useEffect(() => {
+    if (!leaseBlocked) return;
+    return showToast({
+      duration: 0,
+      message: english
+        ? 'The POS is open in another tab or on another device. Close it there and the invoice will open here automatically.'
+        : 'نقطة البيع مفتوحة في تبويب أو جهاز آخر. أغلقها هناك لتفتح الفاتورة هنا تلقائيًا.',
+    });
+  }, [english, leaseBlocked, showToast]);
+
+  useEffect(() => {
+    if (!leaseBlocked) return;
+    let retry;
+    const onRelease = (event) => {
+      if (event.key !== leaseReleaseKey) return;
+      refreshDraft();
+      // The pagehide signal can reach us before the keepalive DELETE commits.
+      window.clearTimeout(retry);
+      retry = window.setTimeout(refreshDraft, 250);
+    };
+    window.addEventListener('storage', onRelease);
+    return () => {
+      window.removeEventListener('storage', onRelease);
+      window.clearTimeout(retry);
+    };
+  }, [leaseBlocked, refreshDraft]);
+
   useEffect(() => {
     activeRef.current = true;
     const tabId = tabIdRef.current;
-    const refresh = () => enqueueDraft(syncDraft).catch((error) => {
-      if (!activeRef.current) return;
-      setDraftReady(false);
-      console.error('PosSalesPage.syncDraft: failed', { status: error?.status });
-    });
+    const refresh = refreshDraft;
     refresh();
     const timer = window.setInterval(refresh, 5000);
     const onPageHide = () => {
@@ -297,6 +363,7 @@ export default function PosSalesPage({ onNavigate }) {
       staffSession.request('/api/store-manager/pos/draft/lease', {
         method: 'DELETE', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tab_id: tabId }),
       }).catch(() => {});
+      notifyLeaseRelease();
     };
     const onPageShow = (event) => {
       if (!event.persisted) return;
@@ -310,9 +377,28 @@ export default function PosSalesPage({ onNavigate }) {
       window.clearInterval(timer);
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onPageShow);
-      enqueueDraft(() => request('posRelease', { tab_id: tabId })).catch(() => {});
+      enqueueDraft(() => request('posRelease', { tab_id: tabId })).then(notifyLeaseRelease).catch(() => {});
     };
-  }, [enqueueDraft, request, syncDraft]);
+  }, [enqueueDraft, refreshDraft, request]);
+
+  const showPhoneScan = useCallback((result) => {
+    if (!result?.outcome) return;
+    const name = result.name ?? '';
+    const text = result.outcome === 'added'
+      ? (english ? <>Scanned by phone: <bdi>{name}</bdi> (invoice qty: {result.quantity})</> : <>مسح من الهاتف: <bdi>{name}</bdi> (الكمية في الفاتورة: {result.quantity})</>)
+      : result.outcome === 'stock_limit'
+        ? (english ? <>Phone scan: <bdi>{name}</bdi> reached the available stock ({result.quantity}).</> : <>مسح من الهاتف: بلغ «<bdi>{name}</bdi>» الحد المتاح بالمخزون ({result.quantity}).</>)
+        : (english ? 'Phone scan: the code is not in the branch catalog.' : 'مسح من الهاتف: الرمز غير موجود في كتالوج الفرع.');
+    setPhoneToast({ kind: result.outcome === 'added' ? 'ok' : 'warn', text });
+    window.clearTimeout(phoneToastTimerRef.current);
+    phoneToastTimerRef.current = window.setTimeout(() => setPhoneToast(null), 4200);
+    if (result.outcome === 'added' && result.product_id) {
+      setHighlightedId(result.product_id);
+      window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = window.setTimeout(() => setHighlightedId(null), 1400);
+    }
+  }, [english]);
+  useEffect(() => () => { window.clearTimeout(phoneToastTimerRef.current); window.clearTimeout(highlightTimerRef.current); }, []);
 
   useEffect(() => {
     if (!user?.id || !user?.broadcastChannelKey) return undefined;
@@ -330,8 +416,9 @@ export default function PosSalesPage({ onNavigate }) {
     updateRealtime();
     const onScan = ({ scan_id: scanId }) => {
       enqueueDraft(async () => {
-        await request('posAcknowledge', scanId, { tab_id: tabIdRef.current });
+        const result = await request('posAcknowledge', scanId, { tab_id: tabIdRef.current });
         await syncDraft();
+        showPhoneScan(result);
       }).catch((error) => console.error('PosSalesPage.acknowledgePhoneScan: failed', { status: error?.status }));
     };
     channel.listen('.pos.phone.scan.requested', onScan);
@@ -342,7 +429,7 @@ export default function PosSalesPage({ onNavigate }) {
       document.removeEventListener('visibilitychange', updateRealtime);
       channel.stopListening('.pos.phone.scan.requested', onScan);
     };
-  }, [enqueueDraft, request, syncDraft, user?.id, user?.broadcastChannelKey]);
+  }, [enqueueDraft, request, showPhoneScan, syncDraft, user?.id, user?.broadcastChannelKey]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 760px)');
@@ -378,8 +465,26 @@ export default function PosSalesPage({ onNavigate }) {
     () => cart.reduce((sum, line) => sum + lineSubtotal(line), 0),
     [cart],
   );
-  const total = manualTotal === '' ? subtotal : Number(manualTotal);
+  // R-PH clears negotiated prices when a coupon is applied. Use cents for the real currency.
+  const cents = Math.round(subtotal * 100);
+  const couponValue = Math.round((appliedCoupon?.value ?? 0) * 100);
+  const discountedTotal = appliedCoupon?.type === 'percentage'
+    ? Math.round(cents * (10000 - couponValue) / 10000) / 100
+    : Math.max(0, cents - couponValue) / 100;
+  const total = appliedCoupon ? discountedTotal : manualTotal === '' ? subtotal : Number(manualTotal);
+  const originalSubtotal = cart.reduce((sum, line) => sum + Number(line.product.price) * line.quantity, 0);
+  const overallDiscountPercent = discountPercentLabel(originalSubtotal, total, 2);
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+
+  async function changeCoupon(code) {
+    await enqueueDraft(async () => {
+      try {
+        await request('posDraftCoupon', { tab_id: tabIdRef.current, revision: revisionRef.current, coupon_code: code });
+      } finally {
+        await syncDraft();
+      }
+    });
+  }
 
   function setDraftQuantity(productId, quantity) {
     return enqueueDraft(async () => {
@@ -485,7 +590,6 @@ export default function PosSalesPage({ onNavigate }) {
   async function confirmSale() {
     if (!cart.length || isConfirming) return;
     setIsConfirming(true);
-    setConfirmationError('');
 
     const payload = {
       tab_id: tabIdRef.current,
@@ -495,22 +599,32 @@ export default function PosSalesPage({ onNavigate }) {
         product_id: line.product.id,
         unit_price: Number(line.unitPrice),
       })),
-      ...(manualTotal === '' ? {} : { final_total: Number(manualTotal) }),
+      ...(appliedCoupon ? { coupon_code: appliedCoupon.code } : manualTotal === '' ? {} : { final_total: Number(manualTotal) }),
     };
 
     try {
-      const data = await enqueueDraft(() => request('posDraftSale', payload));
+      const data = await enqueueDraft(async () => {
+        if (appliedCoupon && !reviewOpen) {
+          await request('posReview', { tab_id: payload.tab_id, revision: payload.revision });
+          setDraftReady(false);
+        }
+        return request('posDraftSale', payload);
+      });
       setSale(data.sale);
       setReviewOpen(false);
       showToast({ message: english ? `Sale ${data.sale.sale_number} confirmed.` : `تم تثبيت البيع ${data.sale.sale_number}`, type: 'success' });
     } catch (error) {
       console.error('PosSalesPage.confirmSale: failed', { status: error?.status });
-      const message = error?.status === 409
-        ? error.body?.message || (english ? 'Available stock changed. Review the quantity and try again.' : 'تغير الرصيد المتاح؛ راجع الكمية ثم حاول مرة أخرى.')
+      if (appliedCoupon) await enqueueDraft(syncDraft).catch(() => {});
+      const message = appliedCoupon && error?.status === 422
+        ? (english ? 'Coupon unavailable. Return to editing and remove it or apply it again.' : 'الكوبون غير متاح. عُد للتعديل وأزله أو أعد تطبيقه.')
+        : error?.status === 409
+        ? (english ? 'Available stock changed. Review the quantity and try again.' : 'تغير الرصيد المتاح؛ راجع الكمية ثم حاول مرة أخرى.')
         : error?.status === 422
           ? (english ? 'Check the entered prices and quantities, then try again.' : 'تحقق من الأسعار والكمية المدخلة ثم حاول مرة أخرى.')
           : (english ? 'Could not confirm the sale. Try again.' : 'تعذّر تثبيت البيع، حاول مرة أخرى.');
-      setConfirmationError(message);
+      // A refused sale is an operation error: the app's toast; the review stays open (#243, 17.3 and Q52).
+      showToast({ message, type: 'error' });
     } finally {
       setIsConfirming(false);
     }
@@ -522,14 +636,15 @@ export default function PosSalesPage({ onNavigate }) {
       await enqueueDraft(syncDraft);
     } catch (error) {
       console.error('PosSalesPage.startNewSale: failed', { status: error?.status });
+      showToast({ message: english ? 'Could not start a new sale. Try again.' : 'تعذّر بدء بيع جديد، أعد المحاولة.', type: 'error' });
       return;
     }
     setSale(null);
+    setAppliedCoupon(null);
     setCart([]);
     setSearch('');
     setManualTotal('');
     setReviewOpen(false);
-    setConfirmationError('');
     setCurrentConfirmationKey(confirmationKey());
   }
 
@@ -537,7 +652,6 @@ export default function PosSalesPage({ onNavigate }) {
     try {
       await enqueueDraft(() => request('posReview', { tab_id: tabIdRef.current, revision: revisionRef.current }));
       setDraftReady(false);
-      setConfirmationError('');
       setReviewOpen(true);
     } catch (error) {
       console.error('PosSalesPage.openReview: failed', { status: error?.status });
@@ -553,16 +667,26 @@ export default function PosSalesPage({ onNavigate }) {
       setReviewOpen(false);
     } catch (error) {
       console.error('PosSalesPage.closeReview: failed', { status: error?.status });
+      showToast({ message: english ? 'Could not return to editing. Try again.' : 'تعذّر العودة إلى تعديل الفاتورة، أعد المحاولة.', type: 'error' });
     }
   }
 
   const cartList = <ul className={styles.cartLines} aria-label={english ? 'Products in invoice' : 'المنتجات المضافة للفاتورة'}>
     {cart.map((line) => (
-      <li className={styles.cartLine} key={line.product.id}>
-        <div className={styles.cartLineInfo}><strong>{line.product.name}</strong><span>{line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : `${displayCurrency(line.product.price)} ${english ? 'each' : 'للوحدة'}`}</span></div>
+      <li className={`${styles.cartLine} ${highlightedId === line.product.id ? styles.lineHighlighted : ''}`} key={line.product.id}>
+        <div className={styles.cartLineInfo}>
+          <ProductPhoto product={line.product} />
+          <div className={styles.cartLineDetails}>
+            <strong><bdi>{line.product.name}</bdi></strong>
+            <strong className={styles.cartLineTotal}>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
+            <p>
+              {line.product.unavailable ? (english ? 'Remove this item to continue' : 'احذف هذا الصنف للمتابعة') : <>{displayNumber(line.quantity)} × {displayCurrency(line.product.price)}</>}
+              {line.product.qr_code ? <small className={styles.qrCodeText}><bdi dir="ltr">{line.product.qr_code}</bdi></small> : null}
+            </p>
+          </div>
+        </div>
         <div className={styles.cartLineActions}>
           <QuantityControl line={line} english={english} onChange={(quantity) => changeQuantity(line.product.id, quantity)} />
-          <strong>{line.product.unavailable ? '—' : displayCurrency(lineSubtotal(line))}</strong>
           <button type="button" className={styles.removeButton} aria-label={english ? `Remove ${line.product.name} from invoice` : `حذف ${line.product.name} من الفاتورة`} onClick={() => removeProduct(line.product.id)}><Trash2 size={16} aria-hidden="true" /></button>
         </div>
       </li>
@@ -571,22 +695,40 @@ export default function PosSalesPage({ onNavigate }) {
 
   return (
     <div className={styles.page} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      <header className={styles.pageHeading}>
-        <div>
-          <h1>{english ? 'In-store sale' : 'البيع الحضوري'}</h1>
-          <p>{english ? 'Add branch products, review prices, then confirm the invoice.' : 'اجمع منتجات الفرع، راجع السعر، ثم ثبّت الفاتورة.'}</p>
-        </div>
-        <div className={styles.pageHeadingActions}>
-          {onNavigate ? (
-            <Button variant="outline" onClick={() => onNavigate('returns')}>الإرجاعات والتالف</Button>
-          ) : null}
-          <div className={styles.phonePairingControl}><PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} /></div>
-          <div className={styles.storeBadge}>
-            <Store size={17} aria-hidden="true" />
-            <span>{storeName}</span>
+      <div className={hub.chrome} data-approved-theme="">
+        <header className={hub.pageHeader}>
+          <div className={hub.headerTitleBlock}>
+            <div className={hub.headerIcon}><ScanLine size={32} aria-hidden="true" /></div>
+            <div>
+              <h1 className={hub.pageTitle}>{english ? 'In-Store Sale (POS)' : 'البيع الحضوري'}</h1>
+              <p className={hub.pageSubtitle}>{english ? 'In-store cash sale, physical QR scanner & mobile camera' : 'تسجيل البيع الحضوري ومسح QR وإصدار الفاتورة'}</p>
+            </div>
           </div>
+        </header>
+      </div>
+      <div className={styles.pageHeading}>
+        <h2>{english ? 'In-Store Sale' : 'البيع الحضوري'}</h2>
+        <div className={pairStyles.headerMetaGroup}>
+          <PhonePairingControls request={request} english={english} storeName={storeName} theme={preferences.theme} />
+          <button type="button" className={pairStyles.pairTriggerBtn} onClick={() => onNavigate('returns')}>
+            <Undo2 size={16} aria-hidden="true" />
+            {english ? 'Returns & Damaged Goods' : 'الإرجاعات والتالف'}
+          </button>
         </div>
-      </header>
+      </div>
+
+      {phoneToast ? (
+        <div className={`${pairStyles.phoneScanToast} ${phoneToast.kind === 'warn' ? pairStyles.phoneScanToastWarn : ''}`} role="status">
+          <span className={pairStyles.phoneScanToastMain}><Smartphone size={16} aria-hidden="true" /><span>{phoneToast.text}</span></span>
+        </div>
+      ) : null}
+
+      {leaseFailure !== null && !leaseBlocked ? (
+        <div className={`${styles.errorMessage} ${styles.leaseAlert}`} role="alert">
+          <span>{apiErrorMessage({ status: leaseFailure }, { lang: english ? 'en' : 'ar' })}</span>
+          <Button size="sm" variant="outline" icon={RotateCcw} onClick={refreshDraft}>{english ? 'Try again' : 'إعادة المحاولة'}</Button>
+        </div>
+      ) : null}
 
       {sale ? (
         <SaleReceipt sale={sale} onNewSale={startNewSale} english={english} />
@@ -595,7 +737,7 @@ export default function PosSalesPage({ onNavigate }) {
           <section className={styles.catalogPanel} aria-labelledby="pos-catalog-title">
             <div className={styles.sectionHeading}>
               <div>
-                <h2 id="pos-catalog-title">{english ? 'Branch products' : 'منتجات الفرع'}</h2>
+                <h2 id="pos-catalog-title">{english ? 'Branch Products' : 'منتجات الفرع'}</h2>
                 <p>{english ? 'Search by product name, then add the available quantity.' : 'ابحث باسم الصنف، واختر الكمية المتاحة.'}</p>
               </div>
               <span className={styles.countLabel}>{english ? `${displayNumber(products.length)} products` : `${displayNumber(products.length)} صنف`}</span>
@@ -605,6 +747,7 @@ export default function PosSalesPage({ onNavigate }) {
               <Search size={17} aria-hidden="true" />
               <span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span>
               <input
+                dir="auto"
                 aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'}
                 type="search"
                 value={search}
@@ -630,8 +773,12 @@ export default function PosSalesPage({ onNavigate }) {
                   <li className={styles.productRow} key={product.id}>
                     <ProductPhoto product={product} />
                     <div className={styles.productInfo}>
-                      <strong>{product.name}</strong>
-                      <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
+                      <strong><bdi>{product.name}</bdi></strong>
+                      <span>
+                        {product.category ? <>{product.category} · </> : null}
+                        <span>{english ? `Available ${displayNumber(product.available_quantity)}` : `المتاح في الفرع ${displayNumber(product.available_quantity)}`}</span>
+                        {product.qr_code ? <> · <code><bdi dir="ltr">{product.qr_code}</bdi></code></> : null}
+                      </span>
                     </div>
                     <strong className={styles.productPrice}>{displayCurrency(product.price)}</strong>
                     <Button
@@ -653,26 +800,26 @@ export default function PosSalesPage({ onNavigate }) {
           <section className={styles.ticketPanel} aria-labelledby="pos-ticket-title">
             <section className={styles.mobileQuick} aria-label={english ? 'Quick add from catalog' : 'إضافة سريعة من الكتالوج'}>
               <strong>{english ? 'Add a product from the catalog' : 'أضف قطعة من الكتالوج'}</strong>
-              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم الصنف'} autoComplete="off" /></label>
+              <label className={styles.searchField}><Search size={17} aria-hidden="true" /><span className="visually-hidden">{english ? 'Search products by name' : 'البحث عن منتج بالاسم'}</span><input dir="auto" aria-label={english ? 'Search products by name' : 'البحث عن منتج بالاسم'} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={english ? 'Search product name' : 'ابحث باسم الصنف'} autoComplete="off" /></label>
               {products.slice(0, 2).map((product) => {
                 const inCart = cart.find((line) => line.product.id === product.id);
-                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span>{product.name}</span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
+                return <button type="button" key={product.id} aria-label={english ? `Add ${product.name}` : `إضافة ${product.name}`} disabled={!draftReady || product.available_quantity < 1 || inCart?.quantity >= product.available_quantity} onClick={() => addProduct(product)}><span><bdi>{product.name}</bdi></span><strong>{displayCurrency(product.price)}</strong><Plus size={15} aria-hidden="true" /></button>;
               })}
             </section>
             <div className={styles.sectionHeading}>
               <div>
-                <h2 id="pos-ticket-title">{english ? 'Current invoice' : 'الفاتورة الحالية'}</h2>
+                <h2 id="pos-ticket-title">{english ? 'Current Invoice' : 'الفاتورة الحالية'}</h2>
                 <p>{english ? `${displayNumber(itemCount)} items` : `${displayNumber(itemCount)} قطعة`}</p>
               </div>
               {showCameraButton ? <Button size="sm" variant="outline" icon={Camera} onClick={() => setCameraOpen(true)}>{english ? 'Scan with camera' : 'مسح بالكاميرا'}</Button> : null}
-              <strong className={styles.invoiceSubtotal}>{displayCurrency(subtotal)}</strong>
+              <strong className={styles.invoiceSubtotal}>{displayCurrency(total)}</strong>
             </div>
 
             {cart.length ? (
               <>
                 <div className={styles.desktopCart}>{cartList}</div>
                 <div className={styles.mobileCart}>
-                  {cart.map((line) => <div className={styles.mobileCartLine} key={line.product.id}><span>{line.product.name} × {displayNumber(line.quantity)}</span><strong>{displayCurrency(lineSubtotal(line))}</strong></div>)}
+                  {cart.map((line) => <div className={styles.mobileCartLine} key={line.product.id}><span><bdi>{line.product.name}</bdi> × {displayNumber(line.quantity)}</span><strong>{displayCurrency(lineSubtotal(line))}</strong></div>)}
                   <details aria-label={english ? 'Edit invoice items' : 'تعديل بنود الفاتورة'}><summary>{english ? 'Edit quantities or remove products' : 'تعديل الكميات أو حذف صنف'}</summary>{cartList}</details>
                 </div>
               </>
@@ -683,13 +830,36 @@ export default function PosSalesPage({ onNavigate }) {
               </div>
             )}
 
+            <PosCouponPanel
+              key={appliedCoupon?.code ?? 'empty'}
+              english={english}
+              appliedCoupon={appliedCoupon}
+              onChange={changeCoupon}
+              disabled={!draftReady || isConfirming}
+            />
             <div className={styles.ticketFooter}>
-              <div>
-                <span>{english ? 'Current total' : 'الإجمالي الحالي'}</span>
-                <strong>{displayCurrency(subtotal)}</strong>
-              </div>
-              <Button fullWidth onClick={openReview} disabled={!draftReady || !cart.length || cart.some((line) => line.product.unavailable)}>
-                {english ? 'Review invoice' : 'مراجعة الفاتورة'}
+              <section className={styles.summaryRows} aria-label={english ? 'Invoice total' : 'إجمالي الفاتورة'}>
+                <div>
+                  <span>{english ? 'Items subtotal' : 'مجموع البنود'}</span>
+                  <strong>{displayCurrency(subtotal)}</strong>
+                </div>
+                {appliedCoupon ? (
+                  <div>
+                    <span>{english ? 'Coupon discount' : 'حسم الكوبون'} <bdi dir="ltr">{appliedCoupon.code}</bdi></span>
+                    <strong><bdi dir="ltr">−{displayCurrency(Math.round((subtotal - total) * 100) / 100)}</bdi></strong>
+                  </div>
+                ) : null}
+                <div className={styles.summaryTotal}>
+                  <span>{english ? 'Invoice total' : 'إجمالي الفاتورة'}</span>
+                  <div>
+                    <strong>{displayCurrency(total)}</strong>
+                    {overallDiscountPercent ? <small>{english ? `Total disc ${overallDiscountPercent}` : `حسم إجمالي ${overallDiscountPercent}`}</small> : null}
+                  </div>
+                </div>
+              </section>
+              <Button fullWidth icon={Check} onClick={appliedCoupon ? confirmSale : openReview} loading={isConfirming}
+                disabled={!draftReady || !cart.length || cart.some((line) => line.product.unavailable)}>
+                {appliedCoupon ? (english ? 'Print Receipt' : 'طباعة الفاتورة') : (english ? 'Review invoice' : 'مراجعة الفاتورة')}
               </Button>
             </div>
           </section>
@@ -701,12 +871,12 @@ export default function PosSalesPage({ onNavigate }) {
         onClose={closeReview}
         lines={cart}
         updateLinePrice={updateLinePrice}
+        appliedCoupon={appliedCoupon}
         manualTotal={manualTotal}
         setManualTotal={setManualTotal}
         subtotal={subtotal}
         total={total}
         isConfirming={isConfirming}
-        error={confirmationError}
         onConfirm={confirmSale}
         english={english}
         theme={preferences.theme}
@@ -716,7 +886,7 @@ export default function PosSalesPage({ onNavigate }) {
           isOpen
           onClose={() => setCameraOpen(false)}
           onCode={handleScannedCode}
-          total={subtotal}
+          total={total}
           totalUnits={itemCount}
           english={english}
           theme={preferences.theme}

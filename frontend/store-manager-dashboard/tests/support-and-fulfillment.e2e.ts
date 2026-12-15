@@ -337,3 +337,95 @@ test('online manager claims shared support thread reflected to admin, while bran
   // Anchored: the «Closed» group's toggle also contains "Close".
   await expect(screen.getByRole('button', /^Close$/)).toHaveCount(0);
 });
+
+// #243: a failed support request shows Arabic copy, never the server's English text.
+test('the support inbox explains a failed load in Arabic, never in the server text', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  let failing = true;
+  const serverText = 'Unable to retrieve support conversations right now.';
+  const inboxRoute = /\/api\/staff\/support-conversations(\?|$)/;
+  await browser.route(inboxRoute, async (route) => {
+    if (route.request.method === 'GET' && failing) {
+      await route.fulfill({ status: 503, json: { message: serverText } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/store/messages?tab=support');
+  const banner = screen.getByRole('alert').filter({ hasText: 'إعادة المحاولة' });
+  await expect(banner).toContainText('تعذّر تحميل صندوق الدعم.', { timeout: 15_000 });
+  await expect(screen.getByText(serverText)).toHaveCount(0);
+  failing = false;
+  await banner.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(banner).toHaveCount(0);
+  await browser.unroute(inboxRoute);
+});
+
+// #243: an Admin note on a fulfillment task reaches the branch's open thread over its private channel.
+test('an Admin note on a fulfillment task reaches the open branch thread without a reload', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  if (!app.baseUrl) throw new Error('Store app base URL is unavailable.');
+  await app.open('/store/messages');
+  await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await screen.getByRole('button', /DA-E2E-70-001/).tap();
+  await expect(screen.getByLabel('نص رسالة التجهيز')).toBeVisible({ timeout: 10_000 });
+  const allocationId = await browser.evaluate(async () => {
+    const response = await fetch('/api/staff/fulfillment-messages', { headers: { Accept: 'application/json' } });
+    const threads = (await response.json()).data.threads as Array<{ allocation_id: number; order_number: string }>;
+    return threads.find((item) => item.order_number === 'DA-E2E-70-001')?.allocation_id ?? 0;
+  });
+  expect(allocationId).toBeGreaterThan(0);
+  // Give the panel time to join its private channel; the result is checked after the note.
+  const subscribed = await browser.evaluate(async () => {
+    type PusherChannel = { name: string; subscribed: boolean };
+    const pusher = (window as unknown as { Pusher?: { instances?: Array<{ allChannels(): PusherChannel[] }> } }).Pusher;
+    const start = Date.now();
+    while (Date.now() - start < 5_000) {
+      if ((pusher?.instances ?? []).some((client) => client.allChannels()
+        .some((channel) => channel.name.startsWith('private-fulfillment-messages.') && channel.subscribed))) return true;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return false;
+  });
+
+  const admin = await signInStaffApi(app.baseUrl, credentials.user('admin').username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
+  const note = `Admin checked the bowl ${Date.now()}`;
+  const sent = await admin(`/api/staff/fulfillment-messages/${allocationId}/messages`, {
+    method: 'POST',
+    body: JSON.stringify({ body: note }),
+  });
+  expect(sent.status).toBe(201);
+
+  // The open thread shows it, and the task list shows it as the task's latest message.
+  await expect(screen.getByText(note)).toHaveCount(2, { timeout: 10_000 });
+  await expect(screen.getByText(note).last()).toBeVisible();
+  expect(subscribed).toBe(true);
+});
+
+// A signed-in staff API client: carries the staff session cookie and its scoped CSRF token.
+async function signInStaffApi(baseUrl: string, email: string, password: string) {
+  const origin = new URL(baseUrl).origin;
+  const cookies = new Map<string, string>();
+  const send = async (apiPath: string, init: RequestInit = {}) => {
+    const headers = new Headers(init.headers);
+    headers.set('Accept', 'application/json');
+    headers.set('Origin', origin);
+    headers.set('Cookie', [...cookies].map(([name, value]) => `${name}=${value}`).join('; '));
+    if (init.body) headers.set('Content-Type', 'application/json');
+    const csrf = cookies.get('XSRF-STAFF');
+    if (csrf && (init.method ?? 'GET').toUpperCase() !== 'GET') headers.set('X-XSRF-TOKEN', decodeURIComponent(csrf));
+    const response = await fetch(new URL(apiPath, origin), { ...init, headers, redirect: 'manual' });
+    for (const value of response.headers.getSetCookie()) {
+      const [pair] = value.split(';');
+      const separator = pair.indexOf('=');
+      if (separator > 0) cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+    }
+    return response;
+  };
+
+  const bootstrap = await send('/sanctum/staff/csrf-cookie');
+  if (!bootstrap.ok) throw new Error(`Staff CSRF bootstrap failed (${bootstrap.status}).`);
+  const login = await send('/api/staff/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+  if (!login.ok) throw new Error(`Staff login failed (${login.status}).`);
+  return send;
+}

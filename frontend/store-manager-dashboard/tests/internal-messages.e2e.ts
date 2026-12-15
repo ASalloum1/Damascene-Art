@@ -34,7 +34,18 @@ test('two managers exchange text and image in real time via Reverb, persist afte
 
   // Start a private conversation with Online Manager.
   await screen.getByRole('button', 'محادثة جديدة').tap();
-  await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
+  // The manager picker is a modal dialog (#166): it filters the managers, Escape closes it,
+  // and focus returns to the + that opened it.
+  const managerPicker = screen.getByRole('dialog', 'اختر مديراً نشطاً');
+  await expect(managerPicker).toBeVisible({ timeout: 10_000 });
+  await managerPicker.getByLabel('تصفية المدراء').fill('no-such-manager-zzz');
+  await expect(managerPicker.getByText('لا يوجد مدراء نشطون متاحون.')).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(managerPicker).toBeHidden();
+  expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('محادثة جديدة');
+  await screen.getByRole('button', 'محادثة جديدة').tap();
+  await expect(managerPicker).toBeVisible({ timeout: 10_000 });
+  await expect(managerPicker.getByLabel('تصفية المدراء')).toHaveValue('');
   const startResponsePromise = browser.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
   await screen.getByRole('button', /مدير الأونلاين/).tap();
   const startResponse = await startResponsePromise;
@@ -195,6 +206,38 @@ test('two managers exchange text and image in real time via Reverb, persist afte
   expect(overflow).toBe(true);
 });
 
+// #243: a failed request shows the panel's Arabic copy, never the server's English text.
+test('the internal and fulfillment panels explain a failed load in Arabic, never in the server text', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const failures = { internal: true, fulfillment: true };
+  const serverText = { internal: 'Unable to retrieve internal conversations right now.', fulfillment: 'Unable to retrieve fulfillment messages right now.' };
+  const listRoute = /\/api\/staff\/(internal-conversations|fulfillment-messages)(\?|$)/;
+  await browser.route(listRoute, async (route) => {
+    const { pathname } = new URL(route.request.url);
+    const kind = pathname.endsWith('/fulfillment-messages') ? 'fulfillment' : 'internal';
+    if (route.request.method === 'GET' && failures[kind]) {
+      await route.fulfill({ status: 503, json: { message: serverText[kind] } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/store/messages');
+  const banner = screen.getByRole('alert').filter({ hasText: 'إعادة المحاولة' });
+  await expect(banner).toContainText('تعذّر تحميل المحادثات.', { timeout: 15_000 });
+  await expect(screen.getByText(serverText.internal)).toHaveCount(0);
+  failures.internal = false;
+  await banner.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(banner).toHaveCount(0);
+
+  await screen.getByRole('button', 'رسائل مهام التجهيز').tap();
+  await expect(banner).toContainText('تعذّر تحميل رسائل التجهيز.', { timeout: 10_000 });
+  await expect(screen.getByText(serverText.fulfillment)).toHaveCount(0);
+  failures.fulfillment = false;
+  await banner.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(banner).toHaveCount(0);
+  await browser.unroute(listRoute);
+});
+
 test('revoked and logged-out authenticated WebSockets receive zero future private deliveries', async ({ app, browser, screen }) => {
   const manager = credentials.user('manager');
   const online = credentials.user('online');
@@ -215,9 +258,24 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
   await screen.getByRole('button', 'محادثة جديدة').tap();
   await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
-  const startResPromise = browser.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
+  // The list (GET) and the start (POST) share this URL, and the page reloads the list whenever its live
+  // connection catches up, so take the POST's answer only, passed on to the page unchanged.
+  const startRoute = /\/api\/staff\/internal-conversations$/;
+  let started: (body: any) => void = () => {};
+  const startJsonPromise = new Promise<any>((resolve) => { started = resolve; });
+  await browser.route(startRoute, async (route) => {
+    if (route.request.method !== 'POST') {
+      await route.continue();
+      return;
+    }
+    const upstream = await route.fetch();
+    const body = await upstream.text();
+    await route.fulfill({ status: upstream.status, headers: upstream.headers, body });
+    started(JSON.parse(body));
+  });
   await screen.getByRole('button', /مدير الأونلاين/).first().tap();
-  const startJson = await (await startResPromise).json();
+  const startJson = await startJsonPromise;
+  await browser.unroute(startRoute);
   const conversationId = Number(startJson.data.conversation.id);
   expect(conversationId).toBeGreaterThan(0);
 
@@ -371,4 +429,33 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
   } finally {
     await peerBrowser.close();
   }
+});
+
+// #243 (17.3, Q52): a failed send is an operation error: the app's toast says why in Arabic, the
+// page holds no error banner, and the typed message stays in the composer.
+test('a failed internal message send shows the app toast and keeps the draft', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const sendRoute = /\/api\/staff\/internal-conversations\/\d+\/messages$/;
+  await browser.route(sendRoute, async (route) => {
+    if (route.request.method === 'POST') {
+      await route.fulfill({ status: 503, json: { message: 'Messaging is unavailable right now.' } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/store/messages');
+  await expect(screen.getByRole('button', 'محادثة جديدة')).toBeVisible({ timeout: 15_000 });
+  await screen.getByRole('button', 'محادثة جديدة').tap();
+  await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
+  await screen.getByRole('button', /مدير الأونلاين/).first().tap();
+  await expect(screen.getByText('سجل خاص ثابت')).toBeVisible({ timeout: 10_000 });
+  await screen.getByLabel('نص الرسالة').fill('A note that could not be sent');
+  await screen.getByRole('button', 'إرسال').tap();
+
+  const toast = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: /تعذّر إرسال الرسالة|الخادم/ });
+  await expect.soft(toast).toBeVisible({ timeout: 10_000 });
+  await expect.soft(screen.getByRole('main').getByRole('alert').filter({ hasText: /تعذّر إرسال الرسالة|الخادم/ })).toHaveCount(0);
+  await expect(screen.getByText('Messaging is unavailable right now.')).toHaveCount(0);
+  await expect(screen.getByLabel('نص الرسالة')).toHaveValue('A note that could not be sent');
+  await browser.unroute(sendRoute);
 });

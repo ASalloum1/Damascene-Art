@@ -18,6 +18,31 @@ class ReturnRequestWorkflowSystemTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_return_numbers_preserve_stored_values_and_use_the_purchase_day_for_backfills(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(21, 30));
+        [$user, $customer] = $this->createCustomer();
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $admin = $this->createAdmin();
+        $product = $this->createProduct($branch);
+        $saved = $this->deliveredOrder($customer->id, 'ORD-20261215-9876', $product->id, $product->name, 1, 120);
+        $legacy = $this->deliveredOrder($customer->id, null, $product->id, $product->name, 1, 120);
+
+        $this->travel(2)->days();
+        foreach ([$saved->id => 'ORD-20261215-9876', $legacy->id => sprintf('ORD-20261216-%04d', $legacy->id)] as $id => $number) {
+            $lineId = Cart::findOrFail($id)->productCarts()->sole()->id;
+            $this->signInPortal($user)->postJson('/api/customers/orders/'.$id.'/return-requests', [
+                'items' => [['product_cart_id' => $lineId, 'unit_ordinal' => 1, 'reason' => 'arrival_damage']],
+            ])->assertCreated();
+            $this->assertDatabaseHas('carts', ['id' => $id, 'order_number' => $number]);
+            $this->signInPortal($manager)->getJson('/api/store-manager/return-orders?order_number='.$number)
+                ->assertOk()->assertJsonPath('data.order.order_number', $number);
+            $this->signInPortal($admin)->getJson('/api/admin/orders?search='.$number)
+                ->assertOk()->assertJsonCount(1, 'data.orders')->assertJsonPath('data.orders.0.id', $id)
+                ->assertJsonPath('data.orders.0.order_number', $number);
+        }
+    }
+
     public function test_customer_can_request_a_return_for_selected_delivered_units_without_stock_or_cash_effects(): void
     {
         [$customerUser, $customer] = $this->createCustomer('optional-return@example.com');
@@ -222,7 +247,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         $this->assertSame(0, TreasuryMovement::query()->where('source_type', 'customer_return')->count());
     }
 
-    private function deliveredOrder(int $customerId, string $orderNumber, int $productId, string $productName, int $quantity, float $total): Cart
+    private function deliveredOrder(int $customerId, ?string $orderNumber, int $productId, string $productName, int $quantity, float $total): Cart
     {
         $order = Cart::query()->create([
             'customer_id' => $customerId,

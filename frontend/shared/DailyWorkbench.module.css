@@ -1,10 +1,5 @@
-/**
- * Production Design B (Split Workbench) Styles for Issue #105 / Decision #87.
- * Preserves approved navy header + gold 3px top bar + hover-lift icon + 55px->155px gold bar,
- * two-column Split Workbench, 3-section Treasury breakdowns, centered focus-trapped popups,
- * collapsed chronological cash movements, AR/EN RTL/LTR logical properties,
- * Light/Dark theme tokens, and 390x844 mobile responsiveness.
- */
+/* Design B from ManagerHomePrototype.module.css (fd5a5ef1), scoped to the
+   workbench inside either staff shell. Admin treasury additions use a4e996fd. */
 
 .workbench {
   --wb-bg: #FFF8F0;
@@ -47,6 +42,7 @@
   --wb-info-border: rgba(41, 128, 185, 0.28);
 
   --wb-focus-ring: #85601E;
+  --wb-shadow-sm: 0 2px 10px rgba(26, 31, 58, 0.06);
   --wb-shadow-overlay: 0 12px 36px rgba(17, 21, 40, 0.18);
 
   width: 100%;
@@ -61,6 +57,18 @@
   font-family: var(--font-arabic, 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif);
   box-sizing: border-box;
   border-radius: 16px;
+}
+
+/* R-HOME content is 1360px including the two 28px shell gutters. */
+.workbench[data-daily-home] {
+  max-width: 1304px;
+  padding: 0;
+  padding-block-end: 68px;
+  background: transparent;
+}
+
+.workbench :is(h1, h2, h3) {
+  text-wrap: balance;
 }
 
 .workbench[data-theme="dark"] {
@@ -105,6 +113,7 @@
   --wb-info-border: rgba(124, 196, 248, 0.34);
 
   --wb-focus-ring: #E8D5A3;
+  --wb-shadow-sm: 0 2px 14px rgba(0, 0, 0, 0.32);
   --wb-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.56);
 }
 
@@ -116,59 +125,31 @@
 .workbench button {
   font-family: inherit;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.workbench :is(.modalHead, .kvRow, .railRow) > :first-child,
+.pageHeadingGroup > div:last-child {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .num {
+  display: inline-block;
   font-variant-numeric: tabular-nums;
   direction: ltr;
   unicode-bidi: isolate;
 }
 
-/* ─── Utility Bar (Business Day + AR/EN + Light/Dark) ──────────── */
-.utilityBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .datePill {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--wb-ink-muted);
-  padding: 5px 12px;
+  padding: 3px 8px;
   border-radius: 9999px;
   background: var(--wb-surface);
   border: 1px solid var(--wb-border);
   font-variant-numeric: tabular-nums;
-}
-
-.utilityControls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.controlBtn {
-  height: 34px;
-  padding-inline: 12px;
-  border-radius: 9999px;
-  border: 1px solid var(--wb-border);
-  background: var(--wb-surface);
-  color: var(--wb-ink);
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: background-color 150ms ease, border-color 150ms ease;
-}
-
-.controlBtn:hover {
-  background: var(--wb-surface-hover);
-  border-color: var(--wb-border-strong);
 }
 
 /* ─── Toast / Status Banner ────────────────────────────────────── */
@@ -279,7 +260,7 @@
 .pageSubtitle {
   margin: 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.84);
+  color: rgba(255, 255, 255, 0.80);
 }
 
 .headerActions {
@@ -582,6 +563,7 @@
 .taskCopy {
   min-width: 0;
   flex: 1;
+  overflow-wrap: anywhere;
 }
 
 .taskTopLine {
@@ -753,19 +735,19 @@
 }
 
 .dataTable th {
-  padding: 12px 16px;
+  padding: 12px 8px;
   text-align: start;
   font-size: 12px;
   font-weight: 700;
   color: var(--wb-ink-muted);
   background: var(--wb-surface-subtle);
   border-block-end: 1px solid var(--wb-border);
-  white-space: nowrap;
 }
 
 .dataTable td {
   display: table-cell;
-  padding: 13px 16px;
+  text-align: start;
+  padding: 13px 8px;
   border-block-end: 1px solid var(--wb-border);
   color: var(--wb-ink-body);
   vertical-align: middle;
@@ -779,13 +761,41 @@
   background: var(--wb-surface-subtle);
 }
 
+.receivablesTable :is(th, td) {
+  padding-inline: 10px;
+}
+
+.sitesAuditTable :is(th, td) {
+  text-align: center;
+  vertical-align: middle;
+}
+
+.sitesAuditTable :is(.siteNameInner, .cellInlineWrap) {
+  justify-content: center;
+}
+
+.sitesAuditTable .tableMetricBtn {
+  margin-inline-start: 0;
+}
+
+.dataTable :is(.smallBtn, .num, .tableMetricBtn) {
+  white-space: nowrap;
+}
+
 .siteNameInner {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-weight: 700;
   color: var(--wb-ink);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  min-inline-size: 7em;
+  flex-wrap: wrap;
+}
+
+.siteNameInner > span:first-of-type {
+  flex: 1;
+  min-inline-size: 5em;
 }
 
 .cellInlineWrap {
@@ -855,10 +865,6 @@
 }
 
 .selectInput {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  display: block;
   width: 100%;
   height: 40px;
   line-height: 38px;
@@ -872,15 +878,33 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.selectInput:hover {
+  background: var(--wb-surface-subtle);
 }
 
 .selectChevron {
   position: absolute;
-  top: 50%;
+  inset-block-start: 50%;
   transform: translateY(-50%);
   inset-inline-end: 12px;
   color: var(--wb-ink-muted);
   pointer-events: none;
+}
+
+/* Keep the shared staff list (#294) where supported, with one closed-field arrow. */
+@supports (appearance: base-select) {
+  .selectInput::picker-icon {
+    display: none;
+  }
+}
+
+@supports not (appearance: base-select) {
+  .selectInput {
+    appearance: none;
+  }
 }
 
 .varianceNotice {
@@ -927,10 +951,16 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  animation: modalIn 160ms ease-out;
 }
 
 .modalCompact {
   width: min(560px, calc(100vw - 24px));
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .modalHead {
@@ -969,6 +999,7 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: background-color 140ms ease;
 }
 
 .modalClose:hover {
@@ -976,6 +1007,7 @@
 }
 
 .modalBody {
+  overscroll-behavior: contain;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -1023,6 +1055,11 @@
   unicode-bidi: isolate;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.kvRow .blockStrong {
+  direction: inherit;
+  white-space: normal;
 }
 
 .kvRowSubtotal {
@@ -1271,8 +1308,14 @@
 }
 
 .railRowGoldRule {
+  flex-wrap: wrap;
   padding-block-start: 6px;
   border-block-start: 1px solid var(--wb-gold-border);
+}
+
+.railRowGoldRule .pill {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .textSmInk {
@@ -1281,6 +1324,8 @@
 }
 
 .textSmMuted {
+  margin: 0;
+  line-height: 1.55;
   font-size: 12px;
   color: var(--wb-ink-muted);
 }
@@ -1366,12 +1411,28 @@
 @media (max-width: 768px) {
   .workbench {
     padding: 12px 10px 44px;
-    gap: 14px;
+    gap: 16px;
   }
 
   .pageHeader {
     padding: 14px;
     gap: 12px;
+  }
+
+  .headerActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    inline-size: 100%;
+  }
+
+  .headerActions button {
+    padding: 6px 8px;
+    text-wrap: balance;
+  }
+
+  .headerActions svg {
+    flex-shrink: 0;
   }
 
   .headerGlyph {
@@ -1380,20 +1441,21 @@
   }
 
   .pageTitle {
-    font-size: 19px;
+    font-size: 20px;
   }
 
   .panelHead {
     padding: 14px;
   }
-
-  .modalHead,
-  .modalBody {
-    padding: 14px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .modal {
+    animation: none;
+  }
+
+  .modalClose,
+  .selectInput,
   .pageHeader,
   .headerGlyph,
   .pageTitle::after {
@@ -1410,6 +1472,7 @@
 /* ─── Admin treasury actions (approved prototype a4e996fd, #95/#99) ── */
 .mgmtRailCard {
   border-color: var(--wb-gold-border);
+  box-shadow: var(--wb-shadow-sm);
 }
 
 .mgmtRailHead {
@@ -1423,6 +1486,23 @@
   margin-block-start: 4px;
 }
 
+.railLoadFailure {
+  align-items: flex-start;
+  border-block-end: 0;
+}
+
+.railLoadFailureTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--wb-ink);
+}
+
+.railLoadFailureIcon {
+  flex: none;
+  color: var(--wb-danger);
+}
+
 .railSubNote {
   margin: 0;
   font-size: 11px;
@@ -1431,10 +1511,11 @@
 }
 
 .tableActionsRow {
-  display: inline-flex;
-  align-items: center;
+  display: grid;
+  inline-size: max-content;
+  margin-inline: auto;
+  grid-auto-rows: 1fr;
   gap: 6px;
-  flex-wrap: nowrap;
 }
 
 .auditToolbar {

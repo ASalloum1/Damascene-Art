@@ -17,6 +17,7 @@
 
 .sidebarTop {
   display: flex;
+  align-items: center;
   gap: 8px;
   padding: 12px;
   border-block-end: 1px solid var(--im-border);
@@ -24,6 +25,7 @@
 }
 
 .sidebarTop input {
+  min-inline-size: 0;
   block-size: 38px;
 }
 
@@ -45,6 +47,7 @@
   background: var(--im-primary-bg-hover);
 }
 
+.sidebarTop input:focus-visible,
 .newBtn:focus-visible {
   outline: 2px solid var(--im-accent);
   outline-offset: 2px;
@@ -164,6 +167,8 @@ button.groupHead[aria-expanded='true'] .chevron {
 }
 
 .preview {
+  display: flex;
+  gap: 0.25em;
   flex: 1;
   min-inline-size: 0;
   overflow: hidden;
@@ -174,6 +179,11 @@ button.groupHead[aria-expanded='true'] .chevron {
 }
 
 .owner {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--im-text);
   font-weight: 700;
 }

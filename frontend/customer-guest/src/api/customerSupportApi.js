@@ -1,29 +1,52 @@
 import { customerFetch } from './customerAuth.js';
+import { readCustomerResponse } from '../utils/customerApi.js';
 
-async function readEnvelope(response, fallbackMessage) {
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(payload?.message || fallbackMessage);
-    error.status = response.status;
-    error.payload = payload;
-    throw error;
-  }
+// The page's copy for each failed request, in Arabic and English (#243). The
+// server's own message never reaches the page.
+const IMAGE_REJECTED = {
+  ar: 'لم تُقبل الصورة: يجب أن تكون بصيغة JPG أو PNG أو WEBP وبحجم لا يتجاوز 5 ميغابايت.',
+  en: 'The image was not accepted: use a JPG, PNG or WEBP file of up to 5 MB.',
+};
+const COPY = {
+  linkables: { fallback: { ar: 'تعذّر تحميل طلباتك وطلبات الإرجاع.', en: 'Unable to load your orders and requests.' } },
+  conversations: { fallback: { ar: 'تعذّر تحميل محادثات الدعم.', en: 'Unable to load your support conversations.' } },
+  conversation: { fallback: { ar: 'تعذّر تحميل المحادثة.', en: 'Unable to load the support conversation.' } },
+  contactUs: {
+    byField: {
+      subject: { ar: 'الموضوع طويل جداً، اختصره ثم أعد المحاولة.', en: 'The subject is too long. Shorten it and try again.' },
+      message: { ar: 'الرسالة طويلة جداً، اختصرها ثم أعد المحاولة.', en: 'The message is too long. Shorten it and try again.' },
+      image: IMAGE_REJECTED,
+    },
+    fallback: { ar: 'فشل إرسال رسالتك. حاول مرة أخرى لاحقاً.', en: 'Failed to send your support request.' },
+  },
+  reply: {
+    byField: {
+      body: { ar: 'الرد طويل جداً، اختصره ثم أعد المحاولة.', en: 'The reply is too long. Shorten it and try again.' },
+      image: IMAGE_REJECTED,
+    },
+    fallback: { ar: 'تعذّر إرسال الرد.', en: 'Failed to send the reply.' },
+  },
+  read: { fallback: { ar: 'تعذّر تحديث حالة القراءة.', en: 'Unable to update the read status.' } },
+};
+
+async function readEnvelope(response, copy) {
+  const payload = await readCustomerResponse(response, copy);
   return payload?.data ?? {};
 }
 
 export async function fetchCustomerSupportLinkables({ signal } = {}) {
   const response = await customerFetch('/api/customers/support-conversations/linkables', { signal });
-  return readEnvelope(response, 'Unable to load your orders and requests.');
+  return readEnvelope(response, COPY.linkables);
 }
 
 export async function fetchCustomerSupportConversations({ signal } = {}) {
   const response = await customerFetch('/api/customers/support-conversations', { signal });
-  return readEnvelope(response, 'Unable to load your support conversations.');
+  return readEnvelope(response, COPY.conversations);
 }
 
 export async function fetchCustomerSupportConversation(conversationId, { signal } = {}) {
   const response = await customerFetch(`/api/customers/support-conversations/${conversationId}`, { signal });
-  return readEnvelope(response, 'Unable to load support conversation.');
+  return readEnvelope(response, COPY.conversation);
 }
 
 export async function submitContactUsSupport({
@@ -48,7 +71,7 @@ export async function submitContactUsSupport({
       method: 'POST',
       body: formData,
     });
-    return readEnvelope(response, 'Unable to send support message.');
+    return readEnvelope(response, COPY.contactUs);
   }
 
   const payload = {
@@ -65,7 +88,7 @@ export async function submitContactUsSupport({
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  return readEnvelope(response, 'Unable to send support message.');
+  return readEnvelope(response, COPY.contactUs);
 }
 
 export async function sendCustomerSupportMessage(conversationId, { body = '', image = null } = {}) {
@@ -77,7 +100,7 @@ export async function sendCustomerSupportMessage(conversationId, { body = '', im
       method: 'POST',
       body: formData,
     });
-    return readEnvelope(response, 'Unable to send reply.');
+    return readEnvelope(response, COPY.reply);
   }
 
   const response = await customerFetch(`/api/customers/support-conversations/${conversationId}/messages`, {
@@ -85,7 +108,7 @@ export async function sendCustomerSupportMessage(conversationId, { body = '', im
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ body: body.trim() }),
   });
-  return readEnvelope(response, 'Unable to send reply.');
+  return readEnvelope(response, COPY.reply);
 }
 
 export async function markCustomerSupportRead(conversationId, lastReadMessageId = null) {
@@ -95,5 +118,5 @@ export async function markCustomerSupportRead(conversationId, lastReadMessageId 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  return readEnvelope(response, 'Unable to update read status.');
+  return readEnvelope(response, COPY.read);
 }

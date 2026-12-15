@@ -9,6 +9,7 @@ test('admin documents a missing settlement amount and sees the branch available 
 
   const apiRoute = /\/api\//;
   const failures = { settlementLoad: true, release: true, notifications: true };
+  const releaseKeys: string[] = [];
   await browser.route(apiRoute, async (route) => {
     const { pathname } = new URL(route.request.url);
     const method = route.request.method;
@@ -16,9 +17,12 @@ test('admin documents a missing settlement amount and sees the branch available 
       await route.fulfill({ status: 503, json: { message: 'Temporary settlement load failure' } });
       return;
     }
-    if (/^\/api\/admin\/branch-settlements\/\d+\/shortfall-release$/.test(pathname) && method === 'POST' && failures.release) {
-      await route.fulfill({ status: 503, json: { message: 'Temporary shortfall release failure' } });
-      return;
+    if (/^\/api\/admin\/branch-settlements\/\d+\/shortfall-release$/.test(pathname) && method === 'POST') {
+      releaseKeys.push(JSON.parse(route.request.postData ?? '{}').idempotency_key);
+      if (failures.release) {
+        await route.fulfill({ status: 503, json: { message: 'Temporary shortfall release failure' } });
+        return;
+      }
     }
     if (pathname === '/api/admin/notifications' && method === 'GET' && failures.notifications) {
       await route.fulfill({ status: 503, json: { message: 'Temporary notification failure' } });
@@ -31,33 +35,57 @@ test('admin documents a missing settlement amount and sees the branch available 
   await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
   await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   expect((await initialSettlementsResponse).status).toBe(503);
-  await expect(main.getByRole('heading', 'متابعة تسويات الفروع', { level: 1 })).toBeVisible();
-  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل التسويات.');
-  await expect(main.getByText('لا توجد فروع')).toHaveCount(0);
-  await expect(main.getByText('لا توجد دفعات')).toHaveCount(0);
+  const title = main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true });
+  await expect(title).toBeVisible();
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(main.getByRole('table')).toHaveCount(0);
+  await expect(main.getByText('لا دفعات تسديد بعد')).toHaveCount(0);
   failures.settlementLoad = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(main.getByText('Damascene Art Downtown')).toBeVisible();
+  const balances = main.getByRole('table');
+  await expect(balances.getByRole('rowheader', 'Damascene Art Downtown')).toBeVisible();
 
-  const settlement = main.getByRole('article').filter({ hasText: 'BS-0001' });
-  await expect(settlement).toContainText('فرق قيد التحقق');
-  await settlement.getByLabel('المبلغ المستلم للدفعة BS-0001').fill('0');
-  await settlement.getByRole('button', 'تأكيد الاستلام').tap();
-  await expect(settlement).toContainText('استلام ٠');
-  await settlement.getByLabel('مبلغ الفرق المحرر للدفعة BS-0001').fill('20');
-  await settlement.getByLabel('سبب الحسم الموثق').fill('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
+  const shortLane = main.getByRole('region', 'نقص قيد المتابعة', { exact: true });
+  const card = shortLane.getByRole('button').filter({ hasText: 'BS-0001' });
+  const detail = screen.getByRole('dialog', 'BS-0001');
+  await card.tap();
+  await expect(browser).toHaveURL(/settlement=\d+/);
+  await expect(detail).toContainText('نقص قيد المتابعة');
+  // A zero receipt is a documented count: it keeps the shortfall open.
+  await detail.getByLabel('استلمتُ بنفسي نقداً').fill('0');
+  await detail.getByRole('button', 'تأكيد الاستلام').tap();
+  await expect(detail).toHaveCount(0);
+  await expect(browser).not.toHaveURL(/settlement=/);
+  await card.tap();
+  await expect(detail).toContainText(/استُلم \u2066?0 \$\u2069? بعد العدّ/);
+
+  await detail.getByLabel('نقص لن يصل').fill('20');
+  await detail.getByLabel('سبب الحسم الموثّق').fill('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
   const failedReleaseResponse = browser.waitForResponse(/\/api\/admin\/branch-settlements\/\d+\/shortfall-release(?:\?|$)/);
-  await settlement.getByRole('button', 'تحرير المبلغ لدفعة جديدة').tap();
+  await detail.getByRole('button', 'تحرير النقص').tap();
   expect((await failedReleaseResponse).status).toBe(503);
-  await expect(settlement.getByRole('alert')).toContainText('تعذّر توثيق فرق الدفعة، أعد المحاولة.');
-  await expect(settlement.getByLabel('مبلغ الفرق المحرر للدفعة BS-0001')).toHaveValue('20');
-  await expect(settlement.getByLabel('سبب الحسم الموثق')).toHaveValue('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
+  await expect(detail.getByRole('alert')).toContainText('تعذّر الحفظ.');
+  await expect(detail.getByLabel('نقص لن يصل')).toHaveValue('20');
+  await expect(detail.getByLabel('سبب الحسم الموثّق')).toHaveValue('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
   failures.release = false;
-  failures.release = false;
-  await settlement.getByRole('button', 'تحرير المبلغ لدفعة جديدة').tap();
-  await expect(settlement).toContainText('حُسم النقص', { timeout: 10_000 });
-  await expect(settlement).toContainText('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
-  await expect(main.getByRole('region', 'أرصدة الفروع').getByText('١٢٠ $', { exact: true })).toHaveCount(2);
+  await detail.getByRole('button', 'تحرير النقص').tap();
+  await expect(detail).toHaveCount(0);
+  // The retried release is the same operation, so the server cannot record it twice.
+  expect(releaseKeys).toHaveLength(2);
+  expect(releaseKeys[1]).toBe(releaseKeys[0]);
+
+  const resolved = main.getByRole('region', 'حُسم النقص', { exact: true }).getByRole('button').filter({ hasText: 'BS-0001' });
+  await expect(resolved).toBeVisible({ timeout: 10_000 });
+  await resolved.tap();
+  await expect(detail).toContainText('حُسم النقص');
+  await expect(detail).toContainText('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
+  await expect(detail.getByLabel('استلمتُ بنفسي نقداً')).toHaveCount(0);
+  await expect(detail.getByLabel('نقص لن يصل')).toHaveCount(0);
+  await detail.getByRole('button', 'إغلاق التفاصيل').tap();
+  await expect(detail).toHaveCount(0);
+  // The released amount is owed again and available to send: 120 in both columns.
+  const downtown = balances.getByRole('row').filter({ hasText: 'Damascene Art Downtown' });
+  await expect(downtown.getByText(/^\u2066?120 \$\u2069?$/)).toHaveCount(2);
   await expectRtlViewport(browser, 1440);
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'admin-branch-settlements-desktop');
@@ -77,7 +105,10 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(notificationsDialog).toHaveCount(0);
 
   await browser.setViewport({ width: 390, height: 844 });
-  await expect(main.getByRole('heading', 'متابعة تسويات الفروع', { level: 1 })).toBeVisible();
+  await expect(title).toBeVisible();
+  // A phone shows one lane at a time, chosen from the status tabs.
+  await main.getByRole('tablist', 'حالات الدفعات').getByRole('tab', /^حُسم النقص/).tap();
+  await expect(resolved).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'admin-branch-settlements-mobile');

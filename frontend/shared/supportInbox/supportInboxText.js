@@ -20,14 +20,19 @@ export function formatSupportTime(isoString, english) {
 const LINKED_RECORD_LABELS = {
   order: ['طلب', 'Order'],
   return_request: ['إرجاع', 'Return'],
-  special_order: ['طلب خاص', 'Special order'],
+  special_order: ['طلب مخصص', 'Custom order'],
   product_review: ['تقييم المنتج', 'Product review'],
   store_rating: ['تقييم المتجر', 'Store rating'],
 };
 
+// A custom order and a wholesale request share `special_order`; `order_type` tells them apart.
+const WHOLESALE_LABELS = ['طلب جملة', 'Wholesale request'];
+
 export function linkedRecordLabel(record, english) {
   if (!record) return null;
-  const labels = LINKED_RECORD_LABELS[record.type] ?? LINKED_RECORD_LABELS.special_order;
+  const labels = record.type === 'special_order' && record.order_type === 'wholesale'
+    ? WHOLESALE_LABELS
+    : LINKED_RECORD_LABELS[record.type] ?? LINKED_RECORD_LABELS.special_order;
   return `${labels[english ? 1 : 0]} ${record.reference}`;
 }
 

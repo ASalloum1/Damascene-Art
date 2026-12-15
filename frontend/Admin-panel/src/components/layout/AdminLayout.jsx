@@ -4,6 +4,7 @@ import Sidebar from './Sidebar.jsx';
 import TopBar from './TopBar.jsx';
 import {
   fetchNotifications,
+  fetchSpecialRequests,
   markAllNotificationsRead,
   markNotificationRead,
 } from '../../api/adminApi.js';
@@ -11,6 +12,9 @@ import { fetchInternalConversations, fetchSupportConversations } from '../../../
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { useStaffNotifications } from '../../../../shared/useStaffNotifications.js';
+import { attentionCount, fromApi } from '../../../../shared/specialRequests/requestsModel.js';
+import { SPECIAL_REQUESTS_REFRESH, SPECIAL_REQUESTS_UPDATED } from '../../../../shared/specialRequests/events.js';
+import { useToast } from '../ui/Toast.jsx';
 import styles from './AdminLayout.module.css';
 
 function AdminNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
@@ -54,9 +58,13 @@ export default function AdminLayout({
   });
   const [mobileOpen, setMobileOpen] = useState(false);
   const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
+  // «الطلبات المخصصة والجملة»: new or unread requests on the board.
+  const [specialRequestsCount, setSpecialRequestsCount] = useState(0);
   const echoReady = ensureStaffEcho(adminId && broadcastChannelKey ? `admin:${adminId}:${broadcastChannelKey}` : null);
 
   const loadNotifications = useCallback((signal) => fetchNotifications({ signal }), []);
+  const { showToast } = useToast();
+  const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
   const {
     notifications,
     unreadCount: notificationCount,
@@ -71,6 +79,7 @@ export default function AdminLayout({
     loadNotifications,
     markNotificationRead,
     markAllNotificationsRead,
+    onReadFailed: reportReadFailure,
   });
 
   const refreshMessagesUnread = useCallback(async (signal) => {
@@ -91,12 +100,42 @@ export default function AdminLayout({
     }
   }, []);
 
+  const refreshSpecialRequests = useCallback(async (signal) => {
+    try {
+      const data = await fetchSpecialRequests({ signal });
+      if (!signal?.aborted) setSpecialRequestsCount(attentionCount((data?.requests ?? []).map(fromApi)));
+    } catch (error) {
+      if (!signal?.aborted && error?.name !== 'AbortError') {
+        console.error('AdminLayout.refreshSpecialRequests: failed to load the special requests count', { status: error?.status });
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchSpecialRequests({ signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setSpecialRequestsCount(attentionCount((data?.requests ?? []).map(fromApi)));
+      })
+      .catch(() => {});
+    const handleUpdated = (event) => {
+      if (typeof event?.detail?.attention === 'number') setSpecialRequestsCount(event.detail.attention);
+    };
+    window.addEventListener(SPECIAL_REQUESTS_UPDATED, handleUpdated);
+    return () => {
+      controller.abort();
+      window.removeEventListener(SPECIAL_REQUESTS_UPDATED, handleUpdated);
+    };
+  }, []);
+
   const handleRealtimeNotification = useCallback(() => {
     void refreshNotifications();
     void refreshMessagesUnread();
+    void refreshSpecialRequests();
+    window.dispatchEvent(new Event(SPECIAL_REQUESTS_REFRESH));
     window.dispatchEvent(new Event('internal-messages-refresh'));
     window.dispatchEvent(new Event('support-messages-refresh'));
-  }, [refreshNotifications, refreshMessagesUnread]);
+  }, [refreshNotifications, refreshMessagesUnread, refreshSpecialRequests]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -162,7 +201,7 @@ export default function AdminLayout({
           setMobileOpen(false);
           setActivePage(page);
         }}
-        badgeCounts={{ messages: messagesUnreadCount }}
+        badgeCounts={{ messages: messagesUnreadCount, specialRequests: specialRequestsCount }}
       />
       <div className={styles.main}>
         <TopBar

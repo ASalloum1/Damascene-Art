@@ -18,13 +18,13 @@ export function databaseConfig(layout, env = process.env) {
   return { connection, path: path.resolve(layout.backend.dir, database) };
 }
 
-function artisan(caller, layout, env, args) {
+export function artisan(caller, layout, env, args) {
   const result = spawnSync('php', ['artisan', ...args, '--no-interaction'], { cwd: layout.backend.dir, env, encoding: 'utf8' });
   if (result.error) throw new Error(`${caller}: could not run php: ${result.error.message}`);
   return result;
 }
 
-function lastLines(result, count = 8) {
+export function lastLines(result, count = 8) {
   return `${result.stdout}\n${result.stderr}`.trim().split('\n').slice(-count).join('\n');
 }
 

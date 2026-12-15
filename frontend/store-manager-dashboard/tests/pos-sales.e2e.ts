@@ -1,6 +1,7 @@
 import { test } from '@e2e-dev/web';
 import type { Browser } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { browserApi } from './support/staffSignIn';
 
 // Leaving the page releases its invoice lease with DELETE, but the page also
 // renews that lease with POST to the same URL every 5 s, so a wait on the URL
@@ -32,7 +33,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   await navigation.getByRole('button', 'Point of Sale').tap();
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'In-store sale', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'In-Store Sale (POS)', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'Scan with camera')).toBeHidden();
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByRole('button', 'Scan with camera')).toBeVisible();
@@ -213,13 +214,13 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
   }, { firstUrl: cameraQrImage, secondUrl: secondCameraQrImage });
 
   await main.getByRole('button', 'Scan with camera').tap();
-  const camera = screen.getByRole('dialog', 'Scan products with your camera');
+  const camera = screen.getByRole('dialog', 'Continuous Mobile Camera Scan');
   const runningTotalInFooter = await browser.evaluate(() => {
     const footer = document.querySelector('[role="dialog"] footer');
     return footer?.textContent.includes('Invoice:') ?? false;
   });
   expect(runningTotalInFooter).toBe(true);
-  await expect(camera.getByRole('button', 'Finish scanning and return to invoice')).toBeVisible();
+  await expect(camera.getByRole('button', 'Done Scanning, Return to Invoice')).toBeVisible();
   const englishTotal = `$${(Number(product.price) * 3).toLocaleString('en-US')}`;
   await expect(camera.getByText(englishTotal, { exact: true })).toBeVisible();
   await expect(camera.getByText(`Scanned ${product.qr_code}`, { exact: true })).toBeVisible({ timeout: 10_000 });
@@ -349,7 +350,7 @@ test('a store manager scans shared QR labels and keeps the phone invoice total l
     callback: Number(document.documentElement.dataset.e2eCallbackErrors),
   }));
   expect(finalCameraErrors).toEqual({ fatal: 0, callback: 0 });
-  await camera.getByRole('button', 'Finish scanning and return to invoice').tap();
+  await camera.getByRole('button', 'Done Scanning, Return to Invoice').tap();
   await expect(camera).toBeHidden();
   await expect(main.getByText('Mosaic Mirror × 3')).toBeVisible();
   await expect(main.getByText('Stock Transfer Test Tray × 2')).toBeVisible();
@@ -402,7 +403,7 @@ test('the Arabic phone-camera invoice uses Western digits and has no desktop tri
   });
 
   await main.getByRole('button', 'مسح بالكاميرا').tap();
-  const camera = screen.getByRole('dialog', 'مسح الأصناف بكاميرا الهاتف');
+  const camera = screen.getByRole('dialog', 'مسح QR المتتالي بكاميرا الهاتف');
   await expect(camera.getByText('الفاتورة الحالية: 1 قطعة', { exact: true })).toBeVisible();
   await expect(camera.getByText('95 $', { exact: true })).toBeVisible();
   await app.screenshot('pos-camera-footer-ar-light-mobile-western-digits');
@@ -446,6 +447,8 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   const mosaicResult = catalogResults.getByRole('listitem').filter({ hasText: 'Mosaic Mirror' });
   await expect(mosaicResult).toHaveCount(1);
   await expect(mosaicResult.getByText('المتاح في الفرع 3', { exact: true })).toBeVisible();
+  await expect(mosaicResult).toContainText('Handmade Decor');
+  await expect(mosaicResult).toContainText('QR-DA-001');
   await addMirror.tap();
   await addMirror.tap();
   await expect(main.getByText('2 قطعة')).toBeVisible();
@@ -482,4 +485,71 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   await main.getByRole('region', 'إضافة سريعة من الكتالوج').getByLabel('البحث عن منتج بالاسم').fill('Mosaic Mirror');
   await expect(mosaicResult).toHaveCount(1);
   await expect(mosaicResult.getByText('المتاح في الفرع 1', { exact: true })).toBeVisible();
+});
+
+// #243: a POS whose invoice draft is held by another tab or device answers the lease with 409.
+// The page explains the conflict in Arabic and recovers when the other tab releases the lease, and
+// failed «العودة للتعديل», «تثبيت البيع» and «بيع جديد» requests say why in Arabic.
+test('the POS explains a draft held elsewhere and shows failed review, sale and new-sale requests', { session: 'store-manager' }, async ({ app, screen, browser }) => {
+  const main = screen.getByRole('main');
+  const product = 'Stock Transfer Test Tray';
+  const lease = '/api/store-manager/pos/draft/lease';
+  const otherTab = { tab_id: crypto.randomUUID() };
+  await app.open('/store/');
+  // The preceding tab's lease can take up to 15 s to expire.
+  await expect.poll(async () => (await browserApi(browser, lease, 'POST', otherTab)).status, { timeout: 20_000 }).toBe(200);
+  let failEdit = false;
+  let failSale = false;
+  await browser.route('**/api/store-manager/pos/draft/edit', async (route) => {
+    if (failEdit) await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+    else await route.continue();
+  });
+  await browser.route('**/api/store-manager/pos/draft/sale', async (route) => {
+    if (failSale) await route.fulfill({ status: 409, json: { message: 'Available stock changed.' } });
+    else await route.continue();
+  });
+
+  await app.open('/store/pos');
+  await expect(main.getByRole('heading', 'البيع الحضوري', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  const heldElsewhere = toasts.filter({ hasText: 'نقطة البيع مفتوحة في تبويب أو جهاز آخر' });
+  await expect(heldElsewhere).toBeVisible({ timeout: 10_000 });
+  await expect(heldElsewhere.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(screen.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  await expect(screen.getByText('POS is already open in another tab.', { exact: false })).toHaveCount(0);
+
+  const catalog = main.getByRole('region', 'منتجات الفرع');
+  await catalog.getByLabel('البحث عن منتج بالاسم').fill(product);
+  await expect(catalog.getByRole('button', `إضافة ${product}`)).toBeDisabled();
+  expect((await browserApi(browser, lease, 'DELETE', otherTab)).status).toBe(204);
+  await expect(heldElsewhere).toBeHidden({ timeout: 10_000 });
+  await expect(catalog.getByRole('button', `إضافة ${product}`)).toBeEnabled({ timeout: 10_000 });
+  await catalog.getByRole('button', `إضافة ${product}`).tap();
+  await expect(main.getByRole('button', `حذف ${product} من الفاتورة`).first()).toBeAttached();
+  await main.getByRole('button', 'مراجعة الفاتورة').tap();
+  const review = screen.getByRole('dialog', 'مراجعة أسعار الفاتورة');
+  await expect(review.getByRole('button', 'تثبيت البيع')).toBeVisible();
+
+  // Failed operations show as the app's toast; the review window stays open and holds no error line (17.3, Q52).
+  failEdit = true;
+  await review.getByRole('button', 'العودة للتعديل').tap();
+  await expect.soft(toasts.filter({ hasText: 'تعذّر العودة إلى تعديل الفاتورة، أعد المحاولة.' })).toBeVisible();
+  await expect(review).toBeVisible();
+
+  failSale = true;
+  await review.getByRole('button', 'تثبيت البيع').tap();
+  await expect.soft(toasts.filter({ hasText: 'تغير الرصيد المتاح؛ راجع الكمية ثم حاول مرة أخرى.' })).toBeVisible();
+  await expect.soft(review.getByRole('alert')).toHaveCount(0);
+  await expect.soft(screen.getByText('Available stock changed.', { exact: false })).toHaveCount(0);
+
+  failSale = false;
+  await review.getByRole('button', 'تثبيت البيع').tap();
+  await expect(main.getByRole('button', 'بيع جديد')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'بيع جديد').tap();
+  await expect.soft(toasts.filter({ hasText: 'تعذّر بدء بيع جديد، أعد المحاولة.' })).toBeVisible();
+  await expect(main.getByRole('button', 'بيع جديد')).toBeVisible();
+
+  failEdit = false;
+  await main.getByRole('button', 'بيع جديد').tap();
+  await expect(main.getByText('الفاتورة فارغة')).toBeVisible({ timeout: 10_000 });
 });

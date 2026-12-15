@@ -7,7 +7,7 @@ import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, cu
 import { disconnectCustomerEcho } from './utils/customerEcho.js';
 import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
-// PROTOTYPE ONLY (#250 round 2): `?header=` picks the store header; A is Navbar.
+import { useToast } from './components/toastContext.js';
 import { PrototypeHeader } from './prototype/header/PrototypeHeader.jsx';
 import { Footer } from './components/Footer.jsx';
 import {
@@ -108,12 +108,13 @@ function StaffLoginPage(props) {
 
 function StaffLoginContent(props) {
   const { preferences } = useAuthPreferences();
+  const { showToast } = useToast();
   useEffect(() => {
     document.title = formatStorefrontTitle('staff-login', { language: preferences.language });
   }, [preferences.language]);
   return (
     <Suspense fallback={<PageFallback english={preferences.language === 'en'} />}>
-      <StaffLoginForm {...props} />
+      <StaffLoginForm {...props} notify={showToast} />
     </Suspense>
   );
 }
@@ -140,6 +141,10 @@ function AppContent() {
     setChatbotOpen((v) => !v);
   }, []);
   const handleCloseChatbot = useCallback(() => setChatbotOpen(false), []);
+  const handleOpenChatbot = useCallback(() => {
+    setChatbotInitialized(true);
+    setChatbotOpen(true);
+  }, []);
   const isLoggedIn = Boolean(session.user);
   const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -397,6 +402,7 @@ function AppContent() {
   const privateContentHidden = privatePage && session.status !== 'ready';
   const customerIdentity = session.user?.id == null ? 'verified-customer' : String(session.user.id);
   const activeNavId = getActiveNavId(shownPage);
+  const hideCustomerChrome = shownPage === 'staff-login';
 
   useEffect(() => {
     if (shownPage === 'staff-login') return;
@@ -413,23 +419,28 @@ function AppContent() {
 
   return (
     <>
-      <div className={styles.layout} data-auth-theme={preferences.theme}>
+      <div
+        className={ActivePage === NotFoundPage ? `${styles.layout} auth-theme-surface` : styles.layout}
+        data-auth-theme={preferences.theme}
+      >
         {isPending ? (
           <div className="top-progress" aria-hidden="true" />
         ) : null}
-        <PrototypeHeader
-          user={session.user}
-          activePage={activeNavId}
-          onNavigate={handleNavigate}
-          cartCount={isLoggedIn ? cartCount : 0}
-          isLoggedIn={isLoggedIn}
-          authLanguage={preferences.language}
-          onLogout={handleLogout}
-          isLoggingOut={isLoggingOut}
-          mobileMenuOpen={mobileNavOpen}
-          onMobileMenuOpen={() => setMobileNavOpen(true)}
-          onMobileMenuClose={() => setMobileNavOpen(false)}
-        />
+        {!hideCustomerChrome ? (
+          <PrototypeHeader
+            user={session.user}
+            activePage={activeNavId}
+            onNavigate={handleNavigate}
+            cartCount={isLoggedIn ? cartCount : 0}
+            isLoggedIn={isLoggedIn}
+            authLanguage={preferences.language}
+            onLogout={handleLogout}
+            isLoggingOut={isLoggingOut}
+            mobileMenuOpen={mobileNavOpen}
+            onMobileMenuOpen={() => setMobileNavOpen(true)}
+            onMobileMenuClose={() => setMobileNavOpen(false)}
+          />
+        ) : null}
         <main
           id="main-content"
           className={styles.content}
@@ -470,6 +481,7 @@ function AppContent() {
             <Suspense fallback={<PageFallback english={english} />}>
               <ActivePage
                 onNavigate={handleNavigate}
+                onOpenChatbot={handleOpenChatbot}
                 onReplaceUrl={handleReplaceUrl}
                 onTitleChange={setEntityTitle}
                 onLogout={handleLogout}
@@ -505,11 +517,11 @@ function AppContent() {
           ) : null}
           {logoutError ? <p role="alert">{english ? 'Could not sign out. Please try again.' : 'تعذّر تسجيل الخروج، حاول مرة أخرى.'}</p> : null}
         </main>
-        <Footer onNavigate={handleNavigate} />
+        {!hideCustomerChrome ? <Footer onNavigate={handleNavigate} /> : null}
       </div>
       {isLoggedIn ? (
         <Suspense fallback={null}>
-          <StoreFeedbackPrompt hidden={STORE_PROMPT_HIDDEN_PAGES.has(shownPage) || mobileNavOpen || chatbotOpen} />
+          <StoreFeedbackPrompt hidden={hideCustomerChrome || STORE_PROMPT_HIDDEN_PAGES.has(shownPage) || mobileNavOpen || chatbotOpen} />
         </Suspense>
       ) : null}
       <ChatbotFab
@@ -517,6 +529,7 @@ function AppContent() {
         open={chatbotOpen}
         onToggle={handleToggleChatbot}
         hidden={
+          hideCustomerChrome ||
           mobileNavOpen ||
           activePage === 'checkout' ||
           activePage === 'confirmation'

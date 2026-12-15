@@ -31,6 +31,7 @@
 :global(body[data-theme="dark"]) .manageModalBody :global([class*="variant-outline"]),
 :global(body[data-theme="dark"]) .modalFooterSpread :global([class*="variant-outline"]),
 :global(body[data-theme="dark"]) .phoneViewport :global([class*="variant-outline"]) {
+  background: transparent;
   color: #F3EDE2;
   border-color: #4A5582;
 }
@@ -371,7 +372,7 @@
   width: fit-content;
 }
 
-.qrFrameExpired svg {
+.qrFrameExpired > img {
   opacity: 0.16;
   filter: grayscale(1);
 }
@@ -892,6 +893,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.phoneAutoMeta span {
+  overflow-wrap: anywhere;
+}
+
 .phoneStatsRow b {
   color: var(--color-text-primary);
   font-weight: var(--font-weight-semibold);
@@ -1121,7 +1126,7 @@
   justify-content: center;
 }
 
-.unpairedPhoneState h3 {
+.unpairedPhoneState h2 {
   margin: 0;
   font-size: var(--font-size-lg);
   color: var(--color-navy);
@@ -1293,6 +1298,7 @@
 
 .cameraPausedOverlay {
   display: grid;
+  align-content: center;
   justify-items: center;
   text-align: center;
   gap: 8px;
@@ -1538,7 +1544,7 @@
   color: var(--color-text-secondary);
 }
 
-.recentScansHeader h4 {
+.recentScansHeader h2 {
   margin: 0;
   font-size: 12px;
   font-weight: var(--font-weight-bold);
@@ -1569,6 +1575,7 @@
 }
 
 .recentScanName {
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1800,9 +1807,14 @@
 :global(body[data-theme="dark"]) .phoneTitleRow strong,
 :global(body[data-theme="dark"]) .scanPadHeading h3,
 :global(body[data-theme="dark"]) .scanItemName,
-:global(body[data-theme="dark"]) .recentScansHeader h4,
-:global(body[data-theme="dark"]) .unpairedPhoneState h3 {
+:global(body[data-theme="dark"]) .recentScansHeader h2,
+:global(body[data-theme="dark"]) .unpairedPhoneState h2 {
   color: #F3EDE2;
+}
+
+/* R-PH dark copy (`--color-text-secondary` on the prototype's dark body). */
+:global(body[data-theme="dark"]) .unpairedPhoneState p {
+  color: #B8B2A6;
 }
 
 :global(body[data-theme="dark"]) .countdownUrgent {

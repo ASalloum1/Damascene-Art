@@ -7,13 +7,16 @@ import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { mapCatalogProduct } from '../api/catalogApi.js';
 import { replaceWishlist, setWishlisted, useWishlistState, wishlistChanges } from '../hooks/useWishlist.js';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './WishlistPage.module.css';
 import { lazy } from 'react';
 import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
-// Variant A: the current page, unchanged (#250 prototype).
+const WISHLIST_LOAD_COPY = { lang: 'ar', fallback: 'تعذّر تحميل قائمة المفضلة.' };
+
 function WishlistPageA({ onNavigate }) {
   const { baseUrl, session } = useApi();
   const customerId = session.user?.id ?? null;
@@ -44,12 +47,7 @@ function WishlistPageA({ onNavigate }) {
         signal: controller.signal,
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `خطأ: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const data = await readCustomerResponse(response, WISHLIST_LOAD_COPY);
       if (controller.signal.aborted) return;
 
       const wishLists = data?.data?.wish_lists;
@@ -59,7 +57,7 @@ function WishlistPageA({ onNavigate }) {
       setWishlistItems(wishLists.map((row) => mapCatalogProduct(row.product)));
     } catch (err) {
       if (controller.signal.aborted) return;
-      setError(err.message || 'فشل تحميل قائمة المفضلة');
+      setError(customerErrorMessage(err, WISHLIST_LOAD_COPY));
     } finally {
       if (!controller.signal.aborted) {
         setIsLoading(false);
@@ -107,13 +105,7 @@ function WishlistPageA({ onNavigate }) {
     return (
       <div className={styles.container}>
         <SectionHeader title="قائمة المفضلة" subtitle="المنتجات التي نالت إعجابكم" />
-        <EmptyState
-          icon={Heart}
-          title="تعذّر تحميل قائمة المفضلة"
-          description={error}
-          actionLabel="إعادة المحاولة"
-          onAction={fetchWishlist}
-        />
+        <LoadErrorCard title="تعذّر تحميل قائمة المفضلة" description={error} onRetry={fetchWishlist} />
       </div>
     );
   }

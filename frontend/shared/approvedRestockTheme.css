@@ -7,6 +7,7 @@
   /* #98 gallery: text and icons over photos, chips and the navy header stay white in both themes;
    * the deep ink darkens the «مضافة» green in light mode. */
   --color-on-media: #FFFFFF;
+  --color-pill-text: #7A5616;
   --color-ink-deep: #0D1120;
 }
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) { --color-focus-ring: #85601E; --color-success-bg: #27AE6022; --color-warning-bg: #E67E2222; --color-error-bg: #C0392B22; --color-danger-text: var(--color-red); --shadow-xs: 0 1px 3px rgba(26, 31, 58, 0.08); }

@@ -1,3 +1,4 @@
+import { isolatedList } from '../../../../shared/inlineValue.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Banknote, Boxes, CircleAlert, ReceiptText, Search, WalletCards } from 'lucide-react';
 import Button from '../../components/ui/Button.jsx';
@@ -7,7 +8,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
 import { describeApiError, fetchExpenseVendorLedger, correctStoreExpense, correctVendorNote, correctVendorPayment } from '../../api/adminApi.js';
-import { formatCurrency, formatDate, formatTime, toArabicNum } from '../../utils/formatters.js';
+import { formatCurrency, formatDate, formatTime, toLatinNum } from '../../utils/formatters.js';
 import styles from './ExpensesVendorsManagement.module.css';
 
 const SECTIONS = [
@@ -193,8 +194,8 @@ export default function ExpensesVendorsManagement() {
         <Metric label="مصروفات الفروع" value={data?.totals?.expenses_paid} note="المبالغ المدفوعة من الصناديق" />
         <div className={styles.metricCard}>
           <span>نطاق العرض</span>
-          <strong>{storeId ? data?.stores?.find((store) => String(store.id) === storeId)?.name : 'كل الفروع'}</strong>
-          <small>{toArabicNum(data?.stores?.length || 0)} فروع في السجل</small>
+          <strong>{storeId ? <bdi>{data?.stores?.find((store) => String(store.id) === storeId)?.name}</bdi> : 'كل الفروع'}</strong>
+          <small>{toLatinNum(data?.stores?.length || 0)} فروع في السجل</small>
         </div>
       </section>
 
@@ -205,7 +206,7 @@ export default function ExpensesVendorsManagement() {
             <button key={id} type="button" role="tab" aria-selected={section === id} className={section === id ? styles.activeTab : ''} onClick={() => setSection(id)}>
               <Icon size={17} aria-hidden="true" />
               <span>{label}</span>
-              {count !== null ? <small>{toArabicNum(count)}</small> : null}
+              {count !== null ? <small>{toLatinNum(count)}</small> : null}
             </button>
           );
         })}
@@ -220,7 +221,7 @@ export default function ExpensesVendorsManagement() {
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <span className={styles.srOnly}>بحث في السجلات</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم التاجر أو الفرع أو رقم القيد" />
+            <input dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم التاجر أو الفرع أو رقم القيد" />
           </label>
         </div>
 
@@ -228,12 +229,12 @@ export default function ExpensesVendorsManagement() {
         {section === 'invoices' && !isLoading ? filteredInvoices.length ? (
           <div className={styles.splitView}>
             <div className={styles.invoiceList} aria-label="قائمة فواتير التجار">
-              <div className={styles.listHeading}>الفواتير <span>{toArabicNum(filteredInvoices.length)}</span></div>
+              <div className={styles.listHeading}>الفواتير <span>{toLatinNum(filteredInvoices.length)}</span></div>
               {filteredInvoices.map((invoice) => (
                 <button key={invoice.id} type="button" aria-label={`فتح فاتورة ${invoice.vendor.name} ${invoice.store.name}`} aria-pressed={selectedInvoice?.id === invoice.id} className={selectedInvoice?.id === invoice.id ? styles.selectedInvoice : ''} onClick={() => setSelectedInvoiceId(invoice.id)}>
                   <span className={`${styles.status} ${styles[invoice.status]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
-                  <b>{invoice.vendor.name}</b>
-                  <small>{invoice.invoice_number} · {invoice.store.name}</small>
+                  <b><bdi>{invoice.vendor.name}</bdi></b>
+                  <small><bdi dir="ltr">{invoice.invoice_number}</bdi> · <bdi>{invoice.store.name}</bdi></small>
                   <strong>{formatCurrency(invoice.remaining_amount)}</strong>
                 </button>
               ))}
@@ -248,8 +249,8 @@ export default function ExpensesVendorsManagement() {
               <thead><tr><th>تفاصيل المصروف</th><th>الفرع</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th><th>التصحيح</th></tr></thead>
               <tbody>{filteredExpenses.map((expense) => (
                 <tr key={expense.id}>
-                  <td><b>{expense.description}</b><small>{expense.expense_number} · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} type="expense" /></td>
-                  <td>{expense.store.name}</td>
+                  <td><b><bdi>{expense.description}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi> · {CATEGORY_LABELS[expense.category] || expense.category}</small><AuditTrail entries={expense.corrections} type="expense" /></td>
+                  <td><bdi>{expense.store.name}</bdi></td>
                   <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
                   <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
                   <td><Button size="sm" variant="outline" aria-label="تصحيح المصروف" onClick={() => openDialog('expense', expense)}>تصحيح</Button></td>
@@ -261,7 +262,7 @@ export default function ExpensesVendorsManagement() {
 
         {section === 'treasury' && !isLoading ? movements.length ? (
           <div className={styles.treasurySection}>
-            <div className={styles.treasurySummary}><WalletCards size={20} /><div><span>إجمالي الخروج النقدي الظاهر</span><strong>{formatCurrency(movements.reduce((total, movement) => total + Math.abs(Number(movement.signed_amount)), 0))}</strong><small>١ حركة فقط لكل قيد، وتاريخ الدفع محفوظ بعد التصحيح.</small></div></div>
+            <div className={styles.treasurySummary}><WalletCards size={20} /><div><span>إجمالي الخروج النقدي الظاهر</span><strong>{formatCurrency(movements.reduce((total, movement) => total + Math.abs(Number(movement.signed_amount)), 0))}</strong><small>1 حركة فقط لكل قيد، وتاريخ الدفع محفوظ بعد التصحيح.</small></div></div>
             <div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead><tr><th>الحركة</th><th>الفرع</th><th>التاريخ الفعلي</th><th>المبلغ الخارج</th></tr></thead>
@@ -270,8 +271,8 @@ export default function ExpensesVendorsManagement() {
                   const paymentInvoice = movement.source_type === 'vendor_invoice_payment' ? invoiceByPaymentId.get(movement.source_id) : null;
                   return (
                     <tr key={movement.id}>
-                      <td><b>{expense ? 'مصروف' : 'دفعة تاجر'}</b><small>{expense?.description || `${paymentInvoice?.invoice_number || '—'} · ${paymentInvoice?.vendor?.name || 'تاجر'}`}</small></td>
-                      <td>{storeById.get(movement.store_id)?.name || '—'}</td>
+                      <td><b>{expense ? 'مصروف' : 'دفعة تاجر'}</b><small>{expense?.description ? <bdi>{expense.description}</bdi> : <><bdi dir="ltr">{paymentInvoice?.invoice_number || '—'}</bdi> · <bdi>{paymentInvoice?.vendor?.name || 'تاجر'}</bdi></>}</small></td>
+                      <td><bdi>{storeById.get(movement.store_id)?.name || '—'}</bdi></td>
                       <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
                       <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
                     </tr>
@@ -288,9 +289,9 @@ export default function ExpensesVendorsManagement() {
               <thead><tr><th>التاجر</th><th>الفواتير</th><th>الفروع المرتبطة</th><th>مدفوع</th><th>مستحق</th></tr></thead>
               <tbody>{filteredVendors.map((vendor) => (
                 <tr key={vendor.id}>
-                  <td><b>{vendor.name}</b></td>
-                  <td>{toArabicNum(vendor.invoice_count)}</td>
-                  <td>{(vendor.store_ids || []).map((id) => storeById.get(id)?.name || '—').join('، ')}</td>
+                  <td><b><bdi>{vendor.name}</bdi></b></td>
+                  <td>{toLatinNum(vendor.invoice_count)}</td>
+                  <td>{isolatedList((vendor.store_ids || []).map((id) => storeById.get(id)?.name || '—'), '، ')}</td>
                   <td>{formatCurrency(vendor.paid_amount)}</td>
                   <td className={styles.moneyCell}>{formatCurrency(vendor.outstanding_amount)}</td>
                 </tr>
@@ -320,24 +321,24 @@ function InvoiceDetails({ invoice, onCorrect }) {
   return (
     <article className={styles.invoiceDetails}>
       <header className={styles.invoiceHeader}>
-        <div><span>{invoice.invoice_number} · {invoice.store.name}</span><h3>{invoice.vendor.name}</h3><small>استلام البضاعة: <bdi>{dateLabel(invoice.received_at)}</bdi></small></div>
+        <div><span><bdi dir="ltr">{invoice.invoice_number}</bdi> · <bdi>{invoice.store.name}</bdi></span><h3><bdi>{invoice.vendor.name}</bdi></h3><small>استلام البضاعة: <bdi>{dateLabel(invoice.received_at)}</bdi></small></div>
         <span className={`${styles.status} ${styles[invoice.status]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
       </header>
-      {invoice.hold_reason ? <div className={styles.holdReason}>سبب التعليق: {invoice.hold_reason}</div> : null}
+      {invoice.hold_reason ? <div className={styles.holdReason}>سبب التعليق: <bdi>{invoice.hold_reason}</bdi></div> : null}
       <div className={styles.balanceGrid}>
         <div className={styles.balancePrimary}><span>المتبقي للتاجر</span><strong>{formatCurrency(invoice.remaining_amount)}</strong></div>
         <div><span>إجمالي الفاتورة</span><strong>{formatCurrency(invoice.total_amount)}</strong></div>
         <div><span>مدفوع للتاجر</span><strong>{formatCurrency(invoice.paid_amount)}</strong></div>
         <div><span>الحسم</span><strong>{formatCurrency(invoice.discount_amount)}</strong></div>
       </div>
-      <div className={styles.ledgerHeading}><div><h4>الدفعات والملاحظات</h4><span>تاريخ الدفع والإضافة الأصلي محفوظ.</span></div><span>{toArabicNum(entries.length)}</span></div>
+      <div className={styles.ledgerHeading}><div><h4>الدفعات والملاحظات</h4><span>تاريخ الدفع والإضافة الأصلي محفوظ.</span></div><span>{toLatinNum(entries.length)}</span></div>
       {entries.length ? <ol className={styles.ledgerList}>{entries.map((entry) => (
         <li key={`${entry.kind}-${entry.id}`}>
           <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />
           <div>
             <b>{entry.kind === 'payment' ? `دفعة للتاجر · ${formatCurrency(entry.amount)}` : entry.kind === 'discount' ? `حسم · ${formatCurrency(entry.amount)}` : 'ملاحظة استلام'}</b>
-            <small><bdi>{dateLabel(entry.date)}</bdi>{entry.kind === 'payment' && entry.note ? ` · ${entry.note}` : ''}</small>
-            {entry.kind === 'note' ? <p>{entry.body}</p> : null}
+            <small><bdi>{dateLabel(entry.date)}</bdi>{entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
+            {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
             {entry.corrections?.length ? <AuditTrail entries={entry.corrections} type={entry.kind} /> : null}
             {entry.kind === 'payment' ? <Button size="sm" variant="outline" aria-label="تصحيح دفعة" onClick={() => onCorrect('payment', entry)}>تصحيح دفعة</Button> : null}
             {entry.kind === 'note' ? <Button size="sm" variant="outline" aria-label="تصحيح ملاحظة" onClick={() => onCorrect('note', entry)}>تصحيح ملاحظة</Button> : null}
@@ -354,16 +355,16 @@ function AuditTrail({ entries = EMPTY_LIST, type }) {
   return <div className={styles.auditTrail} aria-label="سجل التصحيحات">
     {entries.map((entry) => (
       <small key={entry.id}>
-        <span>تصحيح بواسطة {entry.corrected_by_name || 'مستخدم غير معروف'} · السبب: {entry.reason}</span>
+        <span>تصحيح بواسطة <bdi>{entry.corrected_by_name || 'مستخدم غير معروف'}</bdi> · السبب: <bdi>{entry.reason}</bdi></span>
         {type === 'payment' ? <span className={styles.auditChanges}>
           المبلغ قبل: {formatCurrency(entry.amount_before)} · بعد: {formatCurrency(entry.amount_after)}
-          {' · '}الملاحظة قبل: {entry.note_before || '—'} · بعد: {entry.note_after || '—'}
+          {' · '}الملاحظة قبل: <bdi>{entry.note_before || '—'}</bdi> · بعد: <bdi>{entry.note_after || '—'}</bdi>
         </span> : null}
         {type === 'note' ? <span className={styles.auditChanges}>
-          النص قبل: {entry.body_before || '—'} · بعد: {entry.body_after || '—'}
+          النص قبل: <bdi>{entry.body_before || '—'}</bdi> · بعد: <bdi>{entry.body_after || '—'}</bdi>
         </span> : null}
         {type === 'expense' ? <span className={styles.auditChanges}>
-          الوصف قبل: {entry.description_before || '—'} · بعد: {entry.description_after || '—'}
+          الوصف قبل: <bdi>{entry.description_before || '—'}</bdi> · بعد: <bdi>{entry.description_after || '—'}</bdi>
           {' · '}التصنيف قبل: {CATEGORY_LABELS[entry.category_before] || entry.category_before} · بعد: {CATEGORY_LABELS[entry.category_after] || entry.category_after}
           {' · '}المبلغ قبل: {formatCurrency(entry.amount_before)} · بعد: {formatCurrency(entry.amount_after)}
         </span> : null}

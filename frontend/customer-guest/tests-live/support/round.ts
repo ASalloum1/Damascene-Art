@@ -7,7 +7,7 @@ import { credentials } from 'e2e';
 import { countCalls } from '../../../../tools/dev/live/calls.mjs';
 import { pauseService as pause, resumeService as resume } from '../../../../tools/dev/live/services.mjs';
 
-export const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
+export { ARABIC_INDIC_DIGITS } from '../../tests/support/digits.ts';
 
 type Inputs = {
   heldOut: { file: string; product: string; source: string }[];

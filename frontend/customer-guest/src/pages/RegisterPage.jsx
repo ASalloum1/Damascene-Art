@@ -4,6 +4,8 @@ import { API_CONFIG } from '../config/api.config.js';
 import { InputField } from '../components/InputField.jsx';
 import { Button } from '../components/Button.jsx';
 import { customerFetch } from '../api/customerAuth.js';
+import { useToast } from '../components/toastContext.js';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './RegisterPage.module.css';
@@ -11,7 +13,41 @@ import authStyles from './LoginPage.module.css';
 import { lazy } from 'react';
 import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
-// Variant A: the current page, unchanged (#250 prototype).
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// #243 round 2: the server names each refused field with a rule code (`error_codes`, see
+// docs/api.md). A taken email is a Toast plus a mark under the field (a Toast only informs and
+// has no action, ADR 0034; the page's own «سجّل الدخول» stays below the form);
+// a too long or invalid email is a field error; anything else is a Toast.
+const EMAIL_FIELD_COPY = {
+  taken: { ar: 'مسجّل مسبقاً', en: 'Already registered' },
+  too_long: { ar: 'البريد الإلكتروني أطول من المسموح.', en: 'This email is too long.' },
+  invalid: { ar: 'أدخل بريداً إلكترونياً صحيحاً.', en: 'Enter a valid email address.' },
+};
+const TAKEN_TOAST = {
+  message: {
+    ar: 'هذا البريد الإلكتروني مسجّل مسبقاً، سجّل الدخول أو استخدم بريداً آخر.',
+    en: 'This email is already registered. Sign in or use another email.',
+  },
+  // Owner decision Q52: about 8 seconds, longer than the usual 4.
+  duration: 8000,
+};
+const DISMISS_LABEL = { ar: 'إغلاق الإشعار', en: 'Close' };
+const REGISTER_COPY = {
+  byCode: {
+    rate_limited: {
+      ar: 'محاولات كثيرة لإنشاء حساب، انتظر بضع دقائق ثم أعد المحاولة.',
+      en: 'Too many attempts to create an account. Wait a few minutes and try again.',
+    },
+  },
+  byStatus: {
+    422: {
+      ar: 'تعذّر إنشاء الحساب، راجع بياناتك ثم أعد المحاولة.',
+      en: 'Unable to create the account. Check your details and try again.',
+    },
+  },
+  fallback: { ar: 'فشل إنشاء الحساب.', en: 'Unable to create the account. Try again.' },
+};
+
 function RegisterPageA({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const [firstName, setFirstName] = useState('');
@@ -23,15 +59,24 @@ function RegisterPageA({ onNavigate }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [emailIssue, setEmailIssue] = useState('');
+  const { showToast } = useToast();
   const english = preferences.language === 'en';
+  const lang = english ? 'en' : 'ar';
 
   const handleRegister = async () => {
     // Reset error state
     setError('');
+    setEmailIssue('');
 
     // Validate inputs
     if (!firstName || !lastName || !email || !phone || !address || !password || !confirmPassword) {
       setError(english ? 'Complete all fields.' : 'يرجى ملء جميع الحقول');
+      return;
+    }
+
+    if (!EMAIL_PATTERN.test(email.trim())) {
+      setEmailIssue('invalid');
       return;
     }
 
@@ -62,18 +107,32 @@ function RegisterPageA({ onNavigate }) {
           address,
         }),
       }, { purpose: 'guest' });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(english ? 'Unable to create the account. Check your details and try again.' : (data.message || 'فشل إنشاء الحساب'));
-        return;
-      }
+      await readCustomerResponse(response, { ...REGISTER_COPY, lang });
 
       // Registration successful - redirect to login
       onNavigate?.('login');
-    } catch {
-      setError(english ? 'Unable to connect. Please try again.' : 'حدث خطأ في الاتصال بالخادم');
+    } catch (err) {
+      const emailCode = err?.status === 422 ? err.body?.error_codes?.email : undefined;
+      if (emailCode === 'taken') {
+        setEmailIssue('taken');
+        showToast({
+          message: TAKEN_TOAST.message[lang],
+          type: 'error',
+          duration: TAKEN_TOAST.duration,
+          dismissLabel: DISMISS_LABEL[lang],
+          lang,
+        });
+      } else if (EMAIL_FIELD_COPY[emailCode]) {
+        setEmailIssue(emailCode);
+      } else {
+        console.error('RegisterPage.handleRegister: registration failed', { status: err?.status, serverMessage: err?.serverMessage });
+        showToast({
+          message: customerErrorMessage(err, { ...REGISTER_COPY, lang }),
+          type: 'error',
+          dismissLabel: DISMISS_LABEL[lang],
+          lang,
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -109,7 +168,11 @@ function RegisterPageA({ onNavigate }) {
             type="email"
             placeholder="email@example.com"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setEmailIssue('');
+            }}
+            error={EMAIL_FIELD_COPY[emailIssue]?.[lang]}
           />
           <InputField
             label={english ? 'Phone number' : 'رقم الهاتف'}

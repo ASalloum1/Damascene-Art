@@ -6,6 +6,7 @@ import {
   ARABIC_INDIC_DIGITS, fitsViewport, heldOutProducts, imageLoaded, inputs, judgeScreen, mainText, note,
   observeFetches, query, serviceCalls, staffLogin, usePreferences,
 } from './support/round';
+import { next, pickProduct } from '../tests/support/customOrderForm.ts';
 
 // A value from the backend source that owns it, so the tests follow it when it changes.
 function fromBackend(file: string, pattern: RegExp): string {
@@ -48,7 +49,7 @@ test('path C: a customer photo becomes exactly one generated scene, ready to dow
   // Two clicks in one task, faster than any re-render: the editor must still send one request.
   const generated = browser.waitForResponse(/\/api\/customers\/scene\/customer-edit$/, GENERATION);
   await browser.evaluate(() => {
-    const button = Array.from(document.querySelectorAll('button')).find((candidate) => candidate.className.includes('generateBtn'));
+    const button = document.querySelector('button[aria-label="توليد المشهد"]');
     if (!(button instanceof HTMLButtonElement)) throw new Error('The generate button was not found');
     button.click();
     button.click();
@@ -72,15 +73,18 @@ test('path C: a customer photo becomes exactly one generated scene, ready to dow
   expect(statSync(download.absolutePath).size).toBeLessThanOrEqual(MAX_DOWNLOAD_BYTES);
   note('path C', { sceneId: scene.id, downloadBytes: bytes.length });
 
-  await main.getByRole('button', 'استخدم للطلب الخاص').tap();
+  await main.getByRole('button', 'استخدم في طلب مخصص').tap();
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
+  // #258: the stepped form opens on its product step; the scene's photo waits on «الميزانية والصورة».
+  await pickProduct(screen, main, 1, 'أخرى');
+  await next(main, 'الميزانية والصورة');
   await expect(main.getByText('تم استخدام الصورة من محرر المشاهد')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => count('select count(*) c from customer_scene_edits where id = ? and used_in_order = 1', scene.id)).toBe(1);
   const ordersBefore = count('select count(*) c from special_orders where photo is not null');
-  await main.getByLabel('نوع المنتج').selectOption('خشب مطعّم بالصدف');
   await main.getByLabel('الميزانية التقريبية ($)').fill('500');
+  await next(main, 'مراجعة وإرسال');
   await main.getByRole('button', 'إرسال الطلب').tap();
-  await expect(main.getByText(/^تم إنشاء طلبك بنجاح! رقم الطلب: \d+$/)).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', 'أُرسل طلبك المخصص')).toBeVisible({ timeout: 15_000 });
   expect(count('select count(*) c from special_orders where photo is not null')).toBe(ordersBefore + 1);
 });
 

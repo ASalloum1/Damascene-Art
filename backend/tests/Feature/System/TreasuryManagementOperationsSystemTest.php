@@ -231,7 +231,7 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         $this->recordManagementMovement($admin, 'management_opening', 1, '100.00');
         $this->recordStoreMovement($branch, $branchManager, 'opening_balance', 1, '40.00');
 
-        $this->travelTo(now()->setDate(2026, 12, 3)->setTime(9, 0));
+        $this->travelTo(now()->setDate(2026, 12, 2)->setTime(22, 30));
         $this->signInPortal($admin)->postJson('/api/admin/treasury/withdrawals', [
             'store_id' => $branch->id,
             'mode' => 'partial',
@@ -259,6 +259,14 @@ class TreasuryManagementOperationsSystemTest extends TestCase
             ->assertJsonPath('data.management.today.opening_balance', '100.00')
             ->assertJsonPath('data.management.today.incoming_amount', '15.00')
             ->assertJsonPath('data.management.today.outgoing_amount', '35.00');
+        $this->signInPortal($branchManager)->getJson('/api/store-manager/treasury')->assertOk()
+            ->assertJsonPath('data.date', '2026-12-03')
+            ->assertJsonPath('data.opening_balance', '40.00')
+            ->assertJsonPath('data.incoming_amount', '5.00')
+            ->assertJsonPath('data.outgoing_amount', '15.00');
+        $this->assertDatabaseHas('system_notifications', [
+            'link' => '/store/?page=financial-reports&tab=treasury&date=2026-12-03',
+        ]);
     }
 
     public function test_the_service_names_the_refused_operation_for_non_admin_actors(): void

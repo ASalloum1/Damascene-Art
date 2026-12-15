@@ -9,6 +9,8 @@ test('admin home shows the management treasury card and withdraws or funds from 
   const main = screen.getByRole('main');
   const state = { balance: 80, opening: 100, incoming: 15, outgoing: 35 };
   const fundings: any[] = [];
+  // When set, the first store has no cash and the second does.
+  let firstStoreEmpty: number | undefined;
 
   await browser.route(/\/api\/admin\/treasury\/(management|funding)(\?|$)/, async (route) => {
     const { pathname } = new URL(route.request.url);
@@ -26,6 +28,11 @@ test('admin home shows the management treasury card and withdraws or funds from 
           outgoing_amount: state.outgoing.toFixed(2),
         },
       };
+      if (firstStoreEmpty !== undefined) {
+        payload.data.sites[0].balance = '0.00';
+        payload.data.sites[1].balance = '50.00';
+        firstStoreEmpty = payload.data.sites[1].store.id;
+      }
       await route.fulfill({ status: upstream.status, json: payload });
       return;
     }
@@ -64,16 +71,44 @@ test('admin home shows the management treasury card and withdraws or funds from 
   expect(site).not.toBeNull();
   const storeSelect = (dialog: any) => dialog.getByLabel('المتجر / الفرع');
 
-  // Header action: no site chosen yet.
+  // R-TRS opens the complete form at the first positive management ledger balance.
+  const firstAvailable = await browser.evaluate(async () => {
+    const response = await fetch('/api/admin/treasury/management', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Management request failed: ${response.status}`);
+    const sites = (await response.json()).data.sites;
+    return sites.find((item: any) => Number(item.balance) > 0)?.store.id;
+  });
+  expect(firstAvailable).toBeDefined();
   await main.getByTestId('open-withdraw-dialog').tap();
   let dialog = screen.getByRole('dialog');
   await expect(dialog.getByRole('heading', 'سحب نقد من متجر')).toBeVisible();
-  await expect(storeSelect(dialog)).toHaveValue('');
-  await dialog.getByRole('button', 'إلغاء').tap();
+  await expect(storeSelect(dialog)).toHaveValue(String(firstAvailable));
+  await expect(dialog.getByText('تحويل فوري إلى خزينة الإدارة.', { exact: true })).toBeVisible();
+  await expect(dialog.getByTestId('full-reset-btn')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByTestId('toggle-count-disclosure')).toHaveAttribute('aria-expanded', 'false');
+  await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('0 $');
+  await expect(dialog.getByTestId('confirm-withdraw-btn')).toBeEnabled();
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('open-withdraw-dialog');
 
-  // Dark theme reaches the portalled treasury dialog's fields, not only its frame.
-  await main.getByTestId('workbench-theme-toggle').tap();
+  // The header action skips a store with no cash, even when it is listed first.
+  firstStoreEmpty = 0;
+  await app.open('/');
+  await expect(card.getByTestId('mgmt-treasury-balance')).toHaveText('80 $');
+  await expect(main.getByTestId('open-withdraw-dialog')).toBeEnabled();
+  await main.getByTestId('open-withdraw-dialog').tap();
+  await expect.poll(() => firstStoreEmpty).toBeGreaterThan(0);
+  await expect(storeSelect(screen.getByRole('dialog'))).toHaveValue(String(firstStoreEmpty));
+  await screen.getByRole('dialog').getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  firstStoreEmpty = undefined;
+  await app.open('/');
+  await expect(main.getByTestId('open-withdraw-dialog')).toBeEnabled();
+
+  // Dark theme reaches the withdrawal dialog's fields, not only its frame.
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('المظهر').selectOption({ value: 'dark' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await main.getByTestId('open-withdraw-dialog').tap();
   const fieldLuminance = () => browser.evaluate(() => {
     const select = document.querySelector('[role="dialog"] select') as HTMLElement;
@@ -81,16 +116,18 @@ test('admin home shows the management treasury card and withdraws or funds from 
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   });
   await expect.poll(fieldLuminance, { message: 'the dark dialog field text should be light' }).toBeGreaterThan(0.6);
-  await screen.getByRole('dialog').getByRole('button', 'إلغاء').tap();
-  await main.getByTestId('workbench-theme-toggle').tap();
+  await screen.getByRole('dialog').getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('المظهر').selectOption({ value: 'light' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
 
   // Site row action: the dialog opens on that site.
   await main.getByTestId(`withdraw-site-${site!.id}`).tap();
   dialog = screen.getByRole('dialog');
-  await expect(dialog.getByRole('heading', `سحب من ${site!.name}`)).toBeVisible();
+  await expect(dialog.getByRole('heading', 'سحب نقد من متجر')).toBeVisible();
   await expect(storeSelect(dialog)).toHaveValue(String(site!.id));
-  await dialog.getByRole('button', 'إلغاء').tap();
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
   // Site audit popup action: withdraws the site shown in the popup.
   await main.getByTestId('open-treasury-popup').tap();
@@ -99,10 +136,9 @@ test('admin home shows the management treasury card and withdraws or funds from 
   await popup.getByTestId('audit-modal-withdraw-btn').tap();
   await expect(screen.getByTestId('centered-popup-dialog')).toHaveCount(0);
   dialog = screen.getByRole('dialog');
-  await expect(dialog.getByRole('heading', `سحب من ${site!.name}`)).toBeVisible();
+  await expect(dialog.getByRole('heading', 'سحب نقد من متجر')).toBeVisible();
   await expect(storeSelect(dialog)).toHaveValue(String(site!.id));
-  await dialog.getByRole('button', 'إلغاء').tap();
-
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
   // Funding from the card posts against the card's balance and refreshes it.
   await card.getByRole('button', 'تغذية متجر').tap();
   dialog = screen.getByRole('dialog');
@@ -118,13 +154,17 @@ test('admin home shows the management treasury card and withdraws or funds from 
   await expect(card.getByTestId('mgmt-treasury-out')).toHaveText('-60 $');
 
   // English and mobile: the card follows the workbench language and stays inside 390px.
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await screen.getByRole('button', 'Account menu').tap();
   await expect(card).toContainText('Management Treasury');
   await expect(card).toContainText('Admin Only');
   await expect(card.getByRole('button', 'Fund Store')).toBeVisible();
   await browser.setViewport({ width: 390, height: 844 });
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= 390)).toBe(true);
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByRole('button', 'Account menu').tap();
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await browser.setViewport({ width: 1280, height: 720 });
 
   // The ledger shortcut lands on the management ledger tab.
@@ -156,4 +196,116 @@ test('a non-treasury Admin modal follows the shell language and direction', { se
   await expect.poll(dialogDirection).toEqual({ dir: 'ltr', lang: 'en' });
   await screen.getByRole('dialog').getByRole('button', 'Cancel').tap();
   await browser.evaluate(() => localStorage.removeItem('damascene.auth.staff.language.v1'));
+});
+
+// #243: a failed management treasury load keeps the card's place with a reason and a retry,
+// and the retry brings back the card and the withdrawal action.
+test('a failed management treasury load on the home page shows a message and a retry', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const gate = { fail: true };
+  await browser.route(/\/api\/admin\/treasury\/management(\?|$)/, async (route) => {
+    if (gate.fail) {
+      await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
+  const card = main.getByTestId('management-treasury-rail-card');
+  await expect(card.getByRole('alert')).toContainText('تعذّر تحميل خزينة الإدارة');
+  await expect(card).not.toContainText('Server Error');
+  await expect(main.getByTestId('open-withdraw-dialog')).toHaveCount(0);
+
+  gate.fail = false;
+  await card.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(card.getByTestId('mgmt-treasury-balance')).toBeVisible({ timeout: 10_000 });
+  await expect(card.getByRole('alert')).toHaveCount(0);
+  await expect(main.getByTestId('open-withdraw-dialog')).toBeVisible();
+});
+
+// #243 13a (#165 review): «تغذية متجر» opened while the home page is still reloading after «إيداع مباشر»
+// showed «خزينة الإدارة 0.00 $» and kept «تأكيد التغذية» disabled for good. The dialog must take the new
+// balance when the reload lands. The management balance and both writes are doubles so the seed stays untouched;
+// the reload after the deposit is held until the funding dialog is open.
+test('the funding dialog opened during the reload after a deposit takes the new management balance', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const state = { balance: 0 };
+  const fundings: any[] = [];
+  let releaseReload = () => {};
+  let reloadHeld: Promise<void> | null = null;
+
+  await browser.route(/\/api\/admin\/treasury\/(management|deposits|funding)(\?|$)/, async (route) => {
+    const { pathname } = new URL(route.request.url);
+    const method = route.request.method;
+    if (method === 'GET' && pathname === '/api/admin/treasury/management') {
+      if (reloadHeld) await reloadHeld;
+      const upstream = await route.fetch();
+      const payload = await upstream.json();
+      payload.data.management = { ...payload.data.management, balance: state.balance.toFixed(2) };
+      await route.fulfill({ status: upstream.status, json: payload });
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/admin/treasury/deposits') {
+      const payload = JSON.parse(route.request.postData || '{}');
+      const before = state.balance;
+      state.balance += Number(payload.amount);
+      reloadHeld = new Promise<void>((done) => { releaseReload = done; });
+      await route.fulfill({ status: 201, json: { message: 'Treasury operation recorded', data: { replayed: false, deposit: {
+        id: 1, reference: 'MD-00000001', amount: payload.amount,
+        management_balance_before: before.toFixed(2), management_balance_after: state.balance.toFixed(2),
+      } } } });
+      return;
+    }
+    if (method === 'POST' && pathname === '/api/admin/treasury/funding') {
+      const payload = JSON.parse(route.request.postData || '{}');
+      fundings.push(payload);
+      const before = state.balance;
+      state.balance -= Number(payload.amount);
+      await route.fulfill({ status: 201, json: { message: 'Treasury operation recorded', data: { replayed: false, funding: {
+        id: 1, reference: 'SF-00000001', amount: payload.amount,
+        management_balance_before: before.toFixed(2), management_balance_after: state.balance.toFixed(2),
+      } } } });
+      return;
+    }
+    await route.continue();
+  });
+
+  try {
+    await app.open('/');
+    await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+    const card = main.getByTestId('management-treasury-rail-card');
+    await expect(card.getByTestId('mgmt-treasury-balance')).toHaveText('0 $', { timeout: 15_000 });
+
+    await card.getByRole('button', 'إيداع مباشر').tap();
+    let dialog = screen.getByRole('dialog');
+    await dialog.getByLabel('المبلغ').fill('2000');
+    await dialog.getByLabel('ملاحظة الإيداع (إلزامية)').fill('Bank cash for the stores');
+    await dialog.getByRole('button', 'تأكيد الإيداع').tap();
+    await expect(main.getByText('تم تسجيل الإيداع في خزينة الإدارة.', { exact: true })).toBeVisible();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+
+    // The reload after the deposit is still on its way when the funding dialog opens.
+    await card.getByRole('button', 'تغذية متجر').tap();
+    dialog = screen.getByRole('dialog');
+    await expect(dialog.getByRole('heading', 'تغذية خزينة متجر')).toBeVisible();
+    releaseReload();
+    await expect(card.getByTestId('mgmt-treasury-balance')).not.toHaveText('0 $', { timeout: 10_000 });
+    await expect(dialog, 'the open dialog takes the reloaded balance').toContainText('2000.00 $', { timeout: 10_000 });
+
+    const site = await browser.evaluate(async () => {
+      const response = await fetch('/api/admin/treasury/management', { headers: { accept: 'application/json' } });
+      return (await response.json()).data.sites[0].store.id;
+    });
+    await dialog.getByLabel('المتجر / الفرع').selectOption({ value: String(site) });
+    await dialog.getByLabel('المبلغ').fill('25');
+    await expect(dialog.getByRole('button', 'تأكيد التغذية')).toBeEnabled();
+    await dialog.getByRole('button', 'تأكيد التغذية').tap();
+    await expect(main.getByText('تمت تغذية خزينة المتجر من خزينة الإدارة.', { exact: true })).toBeVisible();
+    expect(fundings[0]).toMatchObject({ store_id: site, amount: '25.00', management_expected_balance: '2000.00' });
+  } finally {
+    releaseReload();
+  }
 });

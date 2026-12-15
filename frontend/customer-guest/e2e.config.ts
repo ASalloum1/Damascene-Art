@@ -49,6 +49,8 @@ export default {
     // backend/database/seeders/E2ECustomerReviewSeeder.php
     reviewStates: { username: 'review-states@example.com', password: 'password123' },
     storeFeedback: { username: 'store-feedback@example.com', password: 'password123' },
+    // backend/database/seeders/E2ESpecialOrderStatesSeeder.php (#261)
+    specialRequests: { username: 'special-requests@example.com', password: 'password123' },
     admin: { username: 'admin@example.com', password: 'password123' },
   },
 } satisfies E2EConfig;

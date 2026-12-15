@@ -2,8 +2,9 @@
 // page X of Y). Reused by every admin PDF document so headers and footers stay
 // visually consistent.
 
+import { pdfTextStyle } from '../../../../shared/textDirection.js';
 import { Text, View } from '@react-pdf/renderer';
-import { formatDate, toArabicNum } from '../formatters.js';
+import { formatDate, toLatinNum } from '../formatters.js';
 import { styles, PDF_COLORS } from './theme.js';
 import './fonts.js';
 
@@ -59,7 +60,7 @@ export function ReportHeader({
           {metaItems.map((item, idx) => (
             <View key={`${item.label}-${idx}`} style={styles.metaItem}>
               <Text style={styles.metaLabel}>{item.label}:</Text>
-              <Text style={styles.metaValue}>{item.value}</Text>
+              <Text style={[styles.metaValue, item.label === 'المتجر' ? pdfTextStyle(item.value) : null]}>{item.value}</Text>
             </View>
           ))}
         </View>
@@ -73,13 +74,13 @@ export function ReportHeader({
  * Renders on every page via `fixed` + the `render` callback for the page
  * counter.
  */
-export function ReportFooter({ note = '© ٢٠٢٦ الفن الدمشقي - جميع الحقوق محفوظة' }) {
+export function ReportFooter({ note = '© 2026 الفن الدمشقي - جميع الحقوق محفوظة' }) {
   return (
     <View style={styles.footer} fixed>
       <Text
         style={styles.footerPager}
         render={({ pageNumber, totalPages }) =>
-          `صفحة ${toArabicNum(pageNumber)} من ${toArabicNum(totalPages)}`
+          `صفحة ${toLatinNum(pageNumber)} من ${toLatinNum(totalPages)}`
         }
       />
       <Text style={styles.footerText}>{note}</Text>

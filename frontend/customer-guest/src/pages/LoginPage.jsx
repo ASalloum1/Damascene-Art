@@ -20,7 +20,7 @@ const PAGE_LABEL = {
   'my-orders': 'لعرض طلباتك',
   'my-reviews': 'لعرض تقييماتك',
   product: 'لتقييم المنتج',
-  custom: 'لطلب قطعة مخصّصة',
+  custom: 'لإرسال طلب مخصص',
 };
 
 // Variant A: the current page, unchanged (#250 prototype).

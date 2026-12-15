@@ -1,6 +1,6 @@
 // The one place that starts Laravel's development server (`php artisan serve`).
 // The dev launcher (tools/dev/cli.mjs), `composer dev` (tools/dev/serve-backend.mjs)
-// and the three frontend E2E stacks all start it through startBackendServer, so the
+// and the frontend E2E stacks (frontend/e2e-stack.mjs) all start it through startBackendServer, so the
 // server always runs with backend/php/uploads.ini and refuses to start below the
 // upload limits the validation rules accept. tests/artisan-serve-sites.test.mjs fails
 // when another file in the repository starts the server itself.

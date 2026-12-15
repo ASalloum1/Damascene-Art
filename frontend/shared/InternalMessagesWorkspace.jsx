@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import TruncatedValue from './TruncatedValue.jsx';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import {
   fetchInternalContacts,
@@ -10,6 +11,10 @@ import {
   startInternalConversation,
 } from './internalMessagingApi.mjs';
 import FulfillmentMessagesPanel from './FulfillmentMessagesPanel.jsx';
+import ConversationBar from './ConversationBar.jsx';
+import dialogStyles from './supportInbox/SupportInboxLayout.module.css';
+import { toLatinDigits } from './toLatinDigits.mjs';
+import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import SupportInboxPanel from './SupportInboxPanel.jsx';
 import './InternalMessagesWorkspace.css';
 
@@ -34,7 +39,7 @@ function roleLabel(role, storeName, english) {
   if (role === 'online-manager') return english ? 'Online Manager' : 'مدير الأونلاين';
   if (role === 'store-manager') {
     const base = english ? 'Branch Manager' : 'مدير فرع';
-    return storeName ? `${base} (${storeName})` : base;
+    return storeName ? <>{base} (<bdi>{storeName}</bdi>)</> : base;
   }
   return role || '';
 }
@@ -153,6 +158,40 @@ function WorkspaceSupportInboxSubscriber({
   return null;
 }
 
+// Reports the Echo connection status to the workspace. It is mounted only while the app passes the
+// hook (Echo configured), so the hook is never called conditionally (#243). A layout effect reports
+// before paint (React docs, useLayoutEffect: https://react.dev/reference/react/useLayoutEffect), so
+// the status pill does not flash "disconnected" on an open connection.
+function ConnectionStatusReporter({ useConnectionStatus, onChange }) {
+  const status = useConnectionStatus();
+
+  useLayoutEffect(() => {
+    onChange(status);
+  }, [status, onChange]);
+
+  useLayoutEffect(() => () => onChange('disconnected'), [onChange]);
+
+  return null;
+}
+
+// As in the staff Modal, wrap Tab in both directions. The native dialog
+// makes the rest of the page inert and restores the trigger on close.
+function handlePickerKeyDown(event) {
+  const dialog = event.currentTarget;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    dialog.close();
+  } else if (event.key === 'Tab') {
+    const controls = dialog.querySelectorAll('button:enabled, input:enabled');
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.target === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
+}
+
 export default function InternalMessagesWorkspace({
   currentUserId,
   currentUserRole,
@@ -160,27 +199,30 @@ export default function InternalMessagesWorkspace({
   initialConversationId = null,
   initialTab = 'internal',
   navNonce = 0,
+  supportStartFor = null,
+  onSupportStartForDone,
   useEcho,
   useConnectionStatus,
   icons,
   onTotalUnreadChange,
   onNavigate,
   onTabChange,
+  notify,
 }) {
   const {
     ArrowLeft,
     ArrowRight,
-    ImagePlus,
     Lock,
     MessageSquare,
-    Plus,
-    Send,
     Wifi,
     WifiOff,
     X,
   } = icons;
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  // A failed start or send is an operation error: the app's toast through `notify` (#243, owner decisions
+  // 17.3 and Q52). Load failures keep the banner with its retry.
+  const reportFailure = (message) => (notify ? notify({ message, type: 'error' }) : setError(message));
   const showSupportTab = currentUserRole === 'admin' || currentUserRole === 'online-manager';
 
   const [activeTab, setActiveTab] = useState(() => (
@@ -198,23 +240,23 @@ export default function InternalMessagesWorkspace({
   ));
   const [messages, setMessages] = useState([]);
   const [search, setSearch] = useState('');
-  const [contacts, setContacts] = useState([]);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [contacts, setContacts] = useState(null);
+  const [contactError, setContactError] = useState(null);
+  const pickerRef = useRef(null);
   const [contactSearch, setContactSearch] = useState('');
   const [body, setBody] = useState('');
   const [imageFile, setImageFile] = useState(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   const [lightboxUrl, setLightboxUrl] = useState(null);
 
-  const fileInputRef = useRef(null);
   const messagesEndRef = useRef(null);
   const lightboxTriggerRef = useRef(null);
   const lightboxCloseBtnRef = useRef(null);
-  const connectionStatus = useConnectionStatus ? useConnectionStatus() : 'disconnected';
+  // null until the reporter's first status: the catch-up below only follows a later reconnect.
+  const [connectionStatus, setConnectionStatus] = useState(null);
 
   const handleSelectTab = useCallback((nextTab) => {
     const normalized = nextTab === 'support' && showSupportTab ? 'support' : 'internal';
@@ -475,16 +517,6 @@ export default function InternalMessagesWorkspace({
   }, [refreshSupportUnreadCount]);
 
   useEffect(() => {
-    if (!imageFile) {
-      setImagePreviewUrl(null);
-      return undefined;
-    }
-    const url = URL.createObjectURL(imageFile);
-    setImagePreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [imageFile]);
-
-  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, selectedId]);
 
@@ -530,15 +562,19 @@ export default function InternalMessagesWorkspace({
     }
   }, [currentUserId, isDirectThreadDisplayed, loadConversations, notifyUnreadChanged]);
 
-  async function handleTogglePicker() {
-    const nextOpen = !pickerOpen;
-    setPickerOpen(nextOpen);
-    if (nextOpen && contacts.length === 0) {
+  async function openManagerPicker(event) {
+    if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
+    event.currentTarget.focus();
+    pickerRef.current.showModal();
+    pickerRef.current.querySelector('input').focus();
+    if (!contacts?.length) {
+      setContactError(null);
+      setContacts(null);
       try {
         const data = await fetchInternalContacts();
         setContacts(data.contacts ?? []);
       } catch (err) {
-        setError(err?.message || (english ? 'Failed to load staff contacts.' : 'تعذّر تحميل قائمة المدراء.'));
+        setContactError(err?.message || (english ? 'Failed to load staff contacts.' : 'تعذّر تحميل قائمة المدراء.'));
       }
     }
   }
@@ -553,12 +589,12 @@ export default function InternalMessagesWorkspace({
           ? prev.map((c) => (c.id === conv.id ? conv : c))
           : [conv, ...prev]
       ));
-      setPickerOpen(false);
-      setContactSearch('');
+      pickerRef.current?.close();
       setSelectedId(conv.id);
       setError(null);
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to start conversation.' : 'تعذّر بدء المحادثة.'));
+      pickerRef.current?.close();
+      reportFailure(err?.message || (english ? 'Unable to start conversation.' : 'تعذّر بدء المحادثة.'));
     }
   }
 
@@ -588,9 +624,8 @@ export default function InternalMessagesWorkspace({
       }
       setBody('');
       setImageFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
+      reportFailure(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
     } finally {
       setSending(false);
     }
@@ -608,6 +643,7 @@ export default function InternalMessagesWorkspace({
   }, [conversations, search]);
 
   const filteredContacts = useMemo(() => {
+    if (!contacts) return [];
     const q = contactSearch.trim().toLowerCase();
     if (!q) return contacts;
     return contacts.filter((c) => (
@@ -632,6 +668,10 @@ export default function InternalMessagesWorkspace({
       data-im-theme={preferences.theme}
       aria-label={english ? 'Messages' : 'الرسائل'}
     >
+      {useConnectionStatus ? (
+        <ConnectionStatusReporter useConnectionStatus={useConnectionStatus} onChange={setConnectionStatus} />
+      ) : null}
+
       {selectedId && useEcho && broadcastChannelKey ? (
         <ActiveConversationSubscriber
           conversationId={selectedId}
@@ -722,8 +762,11 @@ export default function InternalMessagesWorkspace({
           currentUserRole={currentUserRole}
           broadcastChannelKey={broadcastChannelKey}
           english={english}
+          notify={notify}
           initialConversationId={initialSupportConvId}
           navNonce={navNonce}
+          startFor={supportStartFor}
+          onStartForDone={onSupportStartForDone}
           useEcho={useEcho}
           onUnreadChange={handleSupportUnreadChange}
           onOpenLightbox={openLightbox}
@@ -752,7 +795,10 @@ export default function InternalMessagesWorkspace({
           {internalSection === 'fulfillment' ? (
             <FulfillmentMessagesPanel
               currentUserId={currentUserId}
+              broadcastChannelKey={broadcastChannelKey}
+              useEcho={useEcho}
               english={english}
+              notify={notify}
               icons={icons}
               onNavigate={onNavigate}
             />
@@ -767,45 +813,59 @@ export default function InternalMessagesWorkspace({
                 </div>
               ) : null}
 
-              <div className="im-layout" data-mobile-view={selectedId ? 'thread' : 'list'}>
+              <div className="im-layout im-inbox" data-mobile-view={selectedId ? 'thread' : 'list'}>
           <aside className="im-sidebar" aria-label={english ? 'Internal conversations list' : 'قائمة المحادثات الداخلية'}>
-            <div className="im-sidebar-top">
-              <div className="im-sidebar-actions">
+            <ConversationBar
+              search={search}
+              onSearch={setSearch}
+              placeholder={english ? 'Search internal conversations…' : 'بحث في المحادثات الداخلية…'}
+              searchLabel={english ? 'Search internal conversations' : 'بحث في المحادثات الداخلية'}
+              onStart={openManagerPicker}
+              startLabel={english ? 'New conversation' : 'محادثة جديدة'}
+            />
+
+            <dialog
+              ref={pickerRef}
+              className={dialogStyles.dialog}
+              aria-labelledby="manager-picker-title"
+              onClose={() => setContactSearch('')}
+              onKeyDown={handlePickerKeyDown}
+              onClick={(event) => {
+                if (event.target === event.currentTarget) event.currentTarget.close();
+              }}
+            >
+              <div className={dialogStyles.dialogHeader}>
+                <h2 id="manager-picker-title" className={dialogStyles.dialogTitle}>
+                  {english ? 'Choose an active manager' : 'اختر مديراً نشطاً'}
+                </h2>
                 <button
                   type="button"
-                  className="im-primary-btn"
-                  onClick={handleTogglePicker}
+                  className={dialogStyles.close}
+                  onClick={() => pickerRef.current.close()}
+                  aria-label={english ? 'Close' : 'إغلاق'}
                 >
-                  <Plus size={15} />
-                  <span>{english ? 'New conversation' : 'محادثة جديدة'}</span>
+                  <X size={18} aria-hidden="true" />
                 </button>
               </div>
-              <input
-                type="search"
-                className="im-search-input"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={english ? 'Search conversations...' : 'بحث في المحادثات...'}
-                aria-label={english ? 'Search conversations' : 'بحث في المحادثات'}
-              />
-            </div>
-
-            {pickerOpen ? (
-              <div className="im-picker" aria-label={english ? 'Start a private conversation' : 'بدء محادثة خاصة'}>
-                <p className="im-picker-title">
-                  {english ? 'Choose an active manager' : 'اختر مديراً نشطاً'}
-                </p>
+              <div className="im-picker" role="group" aria-label={english ? 'Start a private conversation' : 'بدء محادثة خاصة'}>
                 <input
+                  dir="auto"
                   type="search"
                   className="im-search-input"
+                  name="managerSearch"
+                  autoComplete="off"
                   value={contactSearch}
                   onChange={(e) => setContactSearch(e.target.value)}
                   placeholder={english ? 'Filter managers...' : 'تصفية المدراء...'}
                   aria-label={english ? 'Filter managers' : 'تصفية المدراء'}
                 />
                 <div className="im-contact-list">
-                  {filteredContacts.length === 0 ? (
-                    <p className="im-conv-preview">
+                  {contactError ? (
+                    <p className={dialogStyles.dialogError} role="alert">{contactError}</p>
+                  ) : !contacts ? (
+                    <p className="im-conv-preview" role="status">{english ? 'Loading managers…' : 'جارٍ تحميل المدراء…'}</p>
+                  ) : filteredContacts.length === 0 ? (
+                    <p className="im-conv-preview" role="status">
                       {english ? 'No active managers available.' : 'لا يوجد مدراء نشطون متاحون.'}
                     </p>
                   ) : (
@@ -817,9 +877,9 @@ export default function InternalMessagesWorkspace({
                         onClick={() => void handleStartConversation(contact.id)}
                       >
                         <div>
-                          <div className="im-conv-name">{contact.full_name}</div>
+                          <div className="im-conv-name"><bdi>{toLatinDigits(contact.full_name || contact.email || '')}</bdi></div>
                           <div className="im-conv-role">
-                            {roleLabel(contact.role, contact.store_name, english)}
+                            {roleLabel(contact.role, toLatinDigits(contact.store_name || ''), english)}
                           </div>
                         </div>
                       </button>
@@ -827,7 +887,7 @@ export default function InternalMessagesWorkspace({
                   )}
                 </div>
               </div>
-            ) : null}
+            </dialog>
 
             <div className="im-conv-list" role="list">
               {loadingList ? (
@@ -862,14 +922,14 @@ export default function InternalMessagesWorkspace({
                         onClick={() => setSelectedId(conv.id)}
                       >
                         <div className="im-conv-top">
-                          <span className="im-conv-name">{conv.peer?.full_name || conv.peer?.email || `#${conv.id}`}</span>
+                          <span className="im-conv-name">{conv.peer?.full_name ? <bdi>{conv.peer.full_name}</bdi> : <bdi dir="ltr">{conv.peer?.email || `#${conv.id}`}</bdi>}</span>
                           <span className="im-conv-time">{formatLatinTime(conv.last_message_at, english)}</span>
                         </div>
                         <span className="im-conv-role">
                           {roleLabel(conv.peer?.role, conv.peer?.store_name, english)}
                         </span>
                         <div className="im-conv-preview-row">
-                          <p className="im-conv-preview">{preview}</p>
+                          <p className="im-conv-preview">{conv.last_message?.body ? <TruncatedValue>{preview}</TruncatedValue> : preview}</p>
                           {conv.unread_count > 0 ? (
                             <span className="im-badge">{conv.unread_count}</span>
                           ) : null}
@@ -884,17 +944,20 @@ export default function InternalMessagesWorkspace({
 
           <div className="im-thread-panel">
             {!activeConversation ? (
-              <div className="im-empty-box">
-                <MessageSquare size={32} />
-                <h2 className="im-empty-title">
-                  {english ? 'Select a conversation' : 'اختر محادثة لعرضها'}
-                </h2>
-                <p>
-                  {english
-                    ? 'Choose an existing thread or start a new private conversation with an active manager.'
-                    : 'اختر محادثة قائمة أو ابدأ محادثة خاصة جديدة مع مدير نشط.'}
-                </p>
-              </div>
+              <>
+                <div className="im-empty-header" aria-hidden="true" />
+                <div className="im-empty-box">
+                  <MessageSquare size={32} />
+                  <h2 className="im-empty-title">
+                    {english ? 'Select a conversation' : 'اختر محادثة لعرضها'}
+                  </h2>
+                  <p>
+                    {english
+                      ? 'Choose an existing thread or start a new private conversation with an active manager.'
+                      : 'اختر محادثة قائمة أو ابدأ محادثة خاصة جديدة مع مدير نشط.'}
+                  </p>
+                </div>
+              </>
             ) : (
               <>
                 <div className="im-thread-header">
@@ -908,7 +971,11 @@ export default function InternalMessagesWorkspace({
                       <BackIcon size={16} />
                     </button>
                     <div className="im-thread-peer-meta">
-                      <div className="im-conv-name">{activeConversation.peer?.full_name || activeConversation.peer?.email}</div>
+                      <div className="im-conv-name">
+                        {activeConversation.peer?.full_name
+                          ? <bdi>{activeConversation.peer.full_name}</bdi>
+                          : <bdi dir="ltr">{activeConversation.peer?.email}</bdi>}
+                      </div>
                       <div className="im-conv-role">
                         {roleLabel(activeConversation.peer?.role, activeConversation.peer?.store_name, english)}
                       </div>
@@ -922,113 +989,70 @@ export default function InternalMessagesWorkspace({
                   </span>
                 </div>
 
-                <div className="im-messages" aria-live="polite">
-                  {loadingThread ? (
-                    <div className="im-empty-box" role="status">
-                      <p>{english ? 'Loading messages...' : 'جارٍ تحميل الرسائل...'}</p>
-                    </div>
-                  ) : messages.length === 0 ? (
-                    <div className="im-empty-box">
-                      <p>{english ? 'Send the first message in this private conversation.' : 'أرسل أول رسالة في هذه المحادثة الخاصة.'}</p>
-                    </div>
-                  ) : (
-                    messages.map((msg) => {
-                      const isOwn = Number(msg.sender_user_id) === Number(currentUserId);
-                      return (
-                        <div key={msg.id} className="im-msg-row" data-own={isOwn ? 'true' : 'false'}>
-                          <div className="im-bubble">
-                            {msg.body ? <p className="im-msg-text">{msg.body}</p> : null}
-                            {(msg.attachments ?? []).map((att) => (
-                              <button
-                                key={att.id}
-                                type="button"
-                                className="im-msg-image-btn"
-                                aria-label={english
-                                  ? `Open image preview: ${att.original_name || 'Message attachment'}`
-                                  : `فتح معاينة الصورة: ${att.original_name || 'مرفق صورة'}`}
-                                onClick={(e) => openLightbox(att.url, e.currentTarget)}
-                              >
-                                <img
-                                  src={att.url}
-                                  alt={att.original_name || (english ? 'Message attachment' : 'مرفق صورة')}
-                                  className="im-msg-image"
-                                />
-                              </button>
-                            ))}
+                <div className="im-thread-body">
+                  <div className="im-messages" aria-live="polite">
+                    {loadingThread ? (
+                      <div className="im-empty-box" role="status">
+                        <p>{english ? 'Loading messages...' : 'جارٍ تحميل الرسائل...'}</p>
+                      </div>
+                    ) : messages.length === 0 ? (
+                      <div className="im-empty-box">
+                        <p>{english ? 'Send the first message in this private conversation.' : 'أرسل أول رسالة في هذه المحادثة الخاصة.'}</p>
+                      </div>
+                    ) : (
+                      messages.map((msg) => {
+                        const isOwn = Number(msg.sender_user_id) === Number(currentUserId);
+                        return (
+                          <div key={msg.id} className="im-msg-row" data-own={isOwn ? 'true' : 'false'}>
+                            <div className="im-bubble">
+                              {msg.body ? <p dir="auto" className="im-msg-text">{msg.body}</p> : null}
+                              {(msg.attachments ?? []).map((att) => (
+                                <button
+                                  key={att.id}
+                                  type="button"
+                                  className="im-msg-image-btn"
+                                  aria-label={english
+                                    ? `Open image preview: ${att.original_name || 'Message attachment'}`
+                                    : `فتح معاينة الصورة: ${att.original_name || 'مرفق صورة'}`}
+                                  onClick={(e) => openLightbox(att.url, e.currentTarget)}
+                                >
+                                  <img
+                                    src={att.url}
+                                    alt={att.original_name || (english ? 'Message attachment' : 'مرفق صورة')}
+                                    className="im-msg-image"
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                            <span className="im-msg-meta">
+                              <bdi>{msg.sender?.full_name || ''}</bdi> · {formatLatinTime(msg.created_at, english)}
+                            </span>
                           </div>
-                          <span className="im-msg-meta">
-                            {msg.sender?.full_name || ''} · {formatLatinTime(msg.created_at, english)}
-                          </span>
-                        </div>
-                      );
-                    })
-                  )}
-                  <div ref={messagesEndRef} />
-                </div>
-
-                <form className="im-composer" onSubmit={handleSend}>
-                  {imagePreviewUrl ? (
-                    <div className="im-attachment-preview">
-                      <img src={imagePreviewUrl} alt={imageFile?.name || 'Preview'} className="im-attachment-thumb" />
-                      <span>{imageFile?.name}</span>
-                      <button
-                        type="button"
-                        className="im-secondary-btn"
-                        aria-label={english ? 'Remove image' : 'إزالة الصورة'}
-                        onClick={() => {
-                          setImageFile(null);
-                          if (fileInputRef.current) fileInputRef.current.value = '';
-                        }}
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ) : null}
-
-                  <div className="im-composer-row">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="im-file-input"
-                      aria-label={english ? 'Image attachment file' : 'ملف الصورة المرفقة'}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0] ?? null;
-                        setImageFile(file);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="im-secondary-btn"
-                      onClick={() => fileInputRef.current?.click()}
-                      aria-label={english ? 'Attach image' : 'إرفاق صورة'}
-                    >
-                      <ImagePlus size={18} />
-                    </button>
-                    <textarea
-                      className="im-textarea"
-                      rows={2}
-                      value={body}
-                      onChange={(e) => setBody(e.target.value)}
-                      placeholder={english ? 'Write a private message...' : 'اكتب رسالة خاصة...'}
-                      aria-label={english ? 'Message text' : 'نص الرسالة'}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          void handleSend(e);
-                        }
-                      }}
-                    />
-                    <button
-                      type="submit"
-                      className="im-primary-btn"
-                      disabled={sending || (!body.trim() && !imageFile)}
-                    >
-                      <Send size={16} />
-                      <span>{english ? 'Send' : 'إرسال'}</span>
-                    </button>
+                        );
+                      })
+                    )}
+                    <div ref={messagesEndRef} />
                   </div>
-                </form>
+
+                  <ReplyComposer
+                    className="im-composer"
+                    english={english}
+                    body={body}
+                    onBodyChange={setBody}
+                    image={imageFile}
+                    onPick={setImageFile}
+                    accept="image/jpeg,image/png,image/webp"
+                    sending={sending}
+                    onSend={handleSend}
+                    labels={{
+                      addPhoto: english ? 'Attach image' : 'إرفاق صورة',
+                      photoFile: english ? 'Image attachment file' : 'ملف الصورة المرفقة',
+                      removePhoto: english ? 'Remove image' : 'إزالة الصورة',
+                      replyPlaceholder: english ? 'Write a private message...' : 'اكتب رسالة خاصة...',
+                      replyLabel: english ? 'Message text' : 'نص الرسالة',
+                    }}
+                  />
+                </div>
               </>
             )}
           </div>

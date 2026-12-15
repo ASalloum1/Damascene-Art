@@ -8,9 +8,22 @@ import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import ConfirmModal from '../components/ConfirmModal.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
+import { useToast } from '../components/toastContext.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
+import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
 import styles from './AddressesPage.module.css';
 import { lazy } from 'react';
 import { createVariantPage } from '../prototype/createVariantPage.jsx';
+
+const ADDRESS_LOAD_COPY = { lang: 'ar', fallback: 'تعذّر تحميل العناوين.' };
+const ADDRESS_GONE = 'لم نجد هذا العنوان في حسابك، ربما حُذف من قبل. حدّث الصفحة.';
+const ADDRESS_DELETE_COPY = {
+  lang: 'ar',
+  byField: { address_id: ADDRESS_GONE },
+  byStatus: { 404: ADDRESS_GONE },
+  fallback: 'تعذّر حذف العنوان.',
+};
 
 const emptyForm = { country: '', street: '', city: '', zip_code: '' };
 
@@ -26,6 +39,7 @@ function AddressesPageA() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [deletingId, setDeletingId] = useState(null);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const { showToast } = useToast();
   const addressesRequestRef = useRef(null);
   const hasLoadedAddressesRef = useRef(false);
 
@@ -43,16 +57,13 @@ function AddressesPageA() {
           signal: controller.signal,
         }),
       );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || `خطأ: ${response.status}`);
-      }
+      const data = await readCustomerResponse(response, ADDRESS_LOAD_COPY);
       if (controller.signal.aborted) return;
       setAddresses(data?.data?.addresses ?? []);
       hasLoadedAddressesRef.current = true;
     } catch (err) {
       if (controller.signal.aborted) return;
-      setError(err.message || 'فشل تحميل العناوين');
+      setError(customerErrorMessage(err, ADDRESS_LOAD_COPY));
     } finally {
       if (!controller.signal.aborted) {
         setIsLoading(false);
@@ -103,10 +114,7 @@ function AddressesPageA() {
           body: JSON.stringify(form),
         }),
       );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || `خطأ: ${response.status}`);
-      }
+      const data = await readCustomerResponse(response, ADDRESS_SAVE_COPY);
       const created = data?.data?.address;
       if (created) {
         addressesRequestRef.current?.abort();
@@ -121,7 +129,14 @@ function AddressesPageA() {
       }
       setForm(emptyForm);
     } catch (err) {
-      setFormError(err.message || 'فشل إضافة العنوان');
+      // #243 round 2: a refused field is named under it; any other failure is a Toast.
+      const message = customerErrorMessage(err, ADDRESS_SAVE_COPY);
+      const field = refusedField(err, Object.keys(ADDRESS_SAVE_COPY.byField));
+      if (field) {
+        setFieldErrors((prev) => ({ ...prev, [field]: message }));
+      } else {
+        showToast({ message, type: 'error' });
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -149,15 +164,13 @@ function AddressesPageA() {
           body: JSON.stringify({ address_id: addressId }),
         }),
       );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.message || `خطأ: ${response.status}`);
-      }
+      await readCustomerResponse(response, ADDRESS_DELETE_COPY);
       setAddresses((prev) => prev.filter((a) => a.id !== addressId));
-      setPendingDeleteId(null);
     } catch (err) {
-      setError(err.message || 'فشل حذف العنوان');
+      // #243 round 2: an operation error, so the dialog closes, the list stays and a Toast says why.
+      showToast({ message: customerErrorMessage(err, ADDRESS_DELETE_COPY), type: 'error' });
     } finally {
+      setPendingDeleteId(null);
       setDeletingId(null);
     }
   };
@@ -176,7 +189,7 @@ function AddressesPageA() {
         {isLoading ? (
           <Skeleton variant="row" count={3} />
         ) : error ? (
-          <p className={styles.errorMsg}>{error}</p>
+          <LoadErrorCard compact title="تعذّر تحميل العناوين" description={error} onRetry={fetchAddresses} />
         ) : addresses.length === 0 ? (
           <EmptyState
             icon={MapPin}
@@ -190,19 +203,19 @@ function AddressesPageA() {
                 <div className={styles.itemBody}>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>البلد:</span>
-                    <span className={styles.itemValue}>{address.country}</span>
+                    <span className={styles.itemValue}><bdi>{address.country}</bdi></span>
                   </div>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>المدينة:</span>
-                    <span className={styles.itemValue}>{address.city}</span>
+                    <span className={styles.itemValue}><bdi>{address.city}</bdi></span>
                   </div>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>الشارع:</span>
-                    <span className={styles.itemValue}>{address.street}</span>
+                    <span className={styles.itemValue}><bdi>{address.street}</bdi></span>
                   </div>
                   <div className={styles.itemRow}>
                     <span className={styles.itemLabel}>الرمز البريدي:</span>
-                    <span className={styles.itemValue}>{address.zip_code}</span>
+                    <span className={styles.itemValue}><bdi dir="ltr">{address.zip_code}</bdi></span>
                   </div>
                 </div>
                 <button
@@ -259,6 +272,7 @@ function AddressesPageA() {
               error={fieldErrors.street}
             />
             <InputField
+              dir="ltr"
               label="الرمز البريدي"
               name="zip_code"
               placeholder="12345"

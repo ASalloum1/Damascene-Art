@@ -25,7 +25,7 @@ export default function SessionScreen({ state, onRetry }) {
           <ServerCrash size={40} strokeWidth={1.6} aria-hidden="true" />
           <p className={`${styles.statusTitle} auth-theme-title`}>{english ? 'Could not connect to the server' : 'تعذّر الاتصال بالخادم'}</p>
           <p>{english ? 'Check that the server is running at this address, then try again.' : 'تأكد من أن الخادم يعمل على العنوان التالي ثم أعد المحاولة'}</p>
-          <code dir="ltr">{apiBaseUrl}</code>
+          <code><bdi dir="ltr">{apiBaseUrl}</bdi></code>
           <Button variant="outline" icon={RotateCw} onClick={onRetry}>
             {english ? 'Try again' : 'إعادة المحاولة'}
           </Button>

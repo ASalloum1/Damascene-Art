@@ -29,7 +29,7 @@ class CustomerReviewService
     /** An order delivered longer ago than this no longer prompts for a store rating. */
     public const STORE_PROMPT_DAYS = 30;
 
-    private const HOME_HIGHLIGHTS_LIMIT = 6;
+    private const HOME_HIGHLIGHTS_LIMIT = 3;
 
     /**
      * `$rating` lists only the reviews with that many stars; the summary covers them all.

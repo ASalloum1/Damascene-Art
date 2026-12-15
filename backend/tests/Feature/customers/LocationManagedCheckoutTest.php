@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\customers;
 
+use App\Events\FulfillmentStatusChanged;
 use App\Models\OnlineProductSourcePreference;
 use App\Models\OnlineSourcePreference;
 use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -16,6 +18,8 @@ class LocationManagedCheckoutTest extends TestCase
 
     public function test_checkout_debits_the_selected_location_without_changing_legacy_product_amount(): void
     {
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(21, 30));
+        Event::fake([FulfillmentStatusChanged::class]);
         [$customerUser] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($branch, amount: 6);
@@ -58,6 +62,7 @@ class LocationManagedCheckoutTest extends TestCase
             ->assertCreated()
             ->json('data.order');
 
+        $this->assertSame(sprintf('ORD-20261216-%04d', $cartId), $order['order_number']);
         $this->assertDatabaseHas('carts', [
             'id' => $cartId,
             'status' => 'new',
@@ -71,5 +76,8 @@ class LocationManagedCheckoutTest extends TestCase
         $this->assertSame(2, (int) $balance->fresh()->quantity);
         $this->assertSame($branch->id, $order['product_carts'][0]['allocations'][0]['store_id']);
         $this->assertSame(1, $order['product_carts'][0]['allocations'][0]['quantity']);
+        // 16.19: the new fulfillment task shows on the branch's open task page without a refresh.
+        Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 1);
+        Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $cartId);
     }
 }

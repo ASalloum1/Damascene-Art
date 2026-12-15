@@ -7,7 +7,6 @@
 }
 
 .header,
-.sectionHeading,
 .listHeading,
 .transferHeader,
 .productTitle,
@@ -37,7 +36,6 @@
 }
 
 .header p,
-.sectionHeading p,
 .listHeading p,
 .modalFooter p {
   margin: 0;
@@ -46,7 +44,6 @@
   line-height: 1.7;
 }
 
-.balanceSection,
 .transfer {
   padding: var(--space-5);
   border: 1px solid var(--color-cream-deep);
@@ -55,51 +52,11 @@
   box-shadow: var(--shadow-card);
 }
 
-.sectionHeading {
-  justify-content: space-between;
-  margin-block-end: var(--space-4);
-  color: var(--color-gold-dark);
-}
-
-.sectionHeading h3,
 .listHeading h3 {
   margin: 0 0 var(--space-1);
   color: var(--color-navy);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
-}
-
-.balanceTableWrap {
-  overflow-x: auto;
-}
-
-.balanceTable {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: start;
-  font-variant-numeric: tabular-nums;
-}
-
-.balanceTable th,
-.balanceTable td {
-  padding: var(--space-3) var(--space-2);
-  border-block-start: 1px solid var(--color-cream-dark);
-  white-space: nowrap;
-}
-
-.balanceTable thead th {
-  color: var(--color-stone-dark);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.balanceTable tbody th {
-  color: var(--color-navy);
-  font-weight: var(--font-weight-semibold);
-}
-
-.balanceTable tbody td:last-child {
-  color: var(--color-navy);
 }
 
 .listHeading {
@@ -274,42 +231,6 @@
 .waiting svg { color: var(--color-gold-dark); }
 .state { padding: var(--space-4); }
 
-.history {
-  padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--color-cream-dark);
-  color: var(--color-stone-dark);
-  font-size: var(--font-size-sm);
-}
-
-.history summary {
-  width: fit-content;
-  cursor: pointer;
-  color: var(--color-navy);
-  font-weight: var(--font-weight-semibold);
-  text-underline-offset: 3px;
-}
-
-.history ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  padding-inline-start: var(--space-5);
-}
-
-.history li {
-  display: grid;
-  grid-template-columns: minmax(100px, 0.6fr) minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  align-items: start;
-  line-height: 1.6;
-}
-
-.history time {
-  color: var(--color-stone-dark);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
 .notice,
 .error {
   margin: 0;
@@ -320,31 +241,8 @@
 }
 
 .notice { background: var(--color-success-bg); color: var(--color-navy); }
-.error { background: var(--color-error-bg); color: var(--color-navy); }
+.error { background: var(--color-error-bg); color: var(--color-text-primary); }
 .loadError { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-error-bg); color: var(--color-navy); font-size: var(--font-size-md); line-height: 1.7; }
-
-.notifications {
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--color-cream);
-}
-
-.notifications h3 {
-  margin: 0 0 var(--space-3);
-  color: var(--color-navy);
-  font-size: var(--font-size-lg);
-}
-
-.notifications ul {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding-inline-start: var(--space-5);
-}
-
-.notifications li { display: grid; gap: 2px; line-height: 1.6; }
-.notifications li strong { color: var(--color-navy); font-size: var(--font-size-sm); }
-.notifications li span { color: var(--color-stone-dark); font-size: var(--font-size-sm); }
 
 .form {
   display: grid;
@@ -370,7 +268,6 @@
 
 .availability strong { color: var(--color-navy); }
 .modalFooter p { max-width: 42ch; font-size: var(--font-size-sm); }
-.hiddenSubmit { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 .page :focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
 .transfer:focus { outline: 2px solid var(--color-gold-dark); outline-offset: 3px; }
@@ -389,13 +286,11 @@
   .loadError { align-items: stretch; flex-direction: column; }
   .transferHeader { gap: var(--space-3); }
   .status { align-self: flex-start; }
-  .balanceSection,
   .transfer { padding: var(--space-4); }
   .route { gap: var(--space-2); }
   .stop { gap: 6px; }
   .stop strong { font-size: var(--font-size-sm); }
   .stop small { font-size: 10px; }
-  .history li { grid-template-columns: 1fr; gap: 2px; }
   .modalFooter > button { width: 100%; }
 }
 

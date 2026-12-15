@@ -55,9 +55,9 @@ function ResultCardImpl({ result, onProductClick, copy = DEFAULT_VISUAL_SEARCH_C
 
       <div className={styles.body}>
         {product?.category?.name ? (
-          <p className={styles.category}>{product.category.name}</p>
+          <p className={styles.category}><bdi>{product.category.name}</bdi></p>
         ) : null}
-        <h3 className={styles.name}>{product?.name}</h3>
+        <h3 className={styles.name}><bdi>{product?.name}</bdi></h3>
         <p className={styles.price}>{product?.price} $</p>
       </div>
     </button>

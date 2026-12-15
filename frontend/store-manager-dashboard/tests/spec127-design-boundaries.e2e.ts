@@ -100,8 +100,9 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await expect(main.getByRole('heading', 'No coupons available.')).toBeVisible();
   await expect(main.getByText('Add a coupon to get started.')).toBeVisible();
   await app.open('/store/reports');
-  await expect(main.getByLabel('Record type')).toBeVisible();
-  await main.getByLabel('Record type').selectOption({ label: 'Returns' });
+  const refunds = main.getByRole('tab', /^Refunds \(\d+\)$/);
+  await expect(refunds).toBeVisible();
+  await refunds.tap();
   await expect(browser).toHaveURL(/section=returns/);
   await screen.getByRole('button', 'Account menu').tap();
   await screen.getByLabel('Language').selectOption({ value: 'ar' });
@@ -114,12 +115,10 @@ for (const role of ['store-manager', 'online-manager']) {
     await app.open('/store/');
     const home = screen.getByTestId('daily-workbench');
     await expect(home).toBeVisible();
-    const state = await browser.evaluate(() => {
-      const root = document.querySelector('[data-testid="daily-workbench"]');
-      return { dir: root?.getAttribute('dir'), theme: root?.getAttribute('data-theme') };
-    });
-    if (state.dir !== 'ltr') await home.getByTestId('workbench-lang-toggle').tap();
-    if (state.theme !== 'dark') await home.getByTestId('workbench-theme-toggle').tap();
+    await screen.getByRole('button', /قائمة الحساب|Account menu/).tap();
+    await screen.getByLabel(/اللغة|Language/).selectOption({ value: 'en' });
+    await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+    await screen.getByRole('button', 'Account menu').tap();
     await browser.setViewport({ width: 390, height: 844 });
     const sidebarOffscreen = () => browser.evaluate(() => {
       const bounds = document.querySelector('aside')?.getBoundingClientRect();

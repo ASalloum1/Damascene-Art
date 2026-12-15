@@ -9,6 +9,7 @@
 // the panel head; its analysis details fit in the panel between the review text and
 // the decision.
 
+import TruncatedValue from '../TruncatedValue.jsx';
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Check, EyeOff, Gavel, Lock, Mail, MessageCircle, MessagesSquare, MessageSquareReply, PencilLine, Trash2, X,
@@ -100,11 +101,11 @@ function ReviewQueue({
                       onClick={() => select(review)}
                     >
                       <span className={styles.rowTop}>
-                        <span className={styles.rowName}>{customerName(review, english)}</span>
+                        <span className={styles.rowName}>{review.customer ? <bdi>{review.customer}</bdi> : customerName(review, english)}</span>
                         <ReviewStars rating={review.rating} english={english} size={12} />
                       </span>
                       <span className={styles.rowSource}><SourceLabel review={review} english={english} /></span>
-                      <span className={styles.rowText} dir="auto">{review.text}</span>
+                      <span className={styles.rowText}><TruncatedValue>{review.text}</TruncatedValue></span>
                       <span className={styles.rowChips}>
                         <DeadlineChip review={review} english={english} now={now} />
                         {lane === 'decided' ? <StatusBadge review={review} english={english} ui={ui} /> : null}
@@ -196,7 +197,7 @@ function ReviewPanel({ review, now, english, ui, api, actions, open, onClose, on
 
       <header className={styles.panelHead}>
         <div className={styles.panelWho}>
-          <h2 className={styles.panelName}>{customerName(review, english)}</h2>
+          <h2 className={styles.panelName}>{review.customer ? <bdi>{review.customer}</bdi> : customerName(review, english)}</h2>
           <SourceLabel review={review} english={english} />
         </div>
         <div className={styles.badges}>

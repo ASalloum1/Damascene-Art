@@ -12,6 +12,7 @@
 // passes back the resolved preview URL so the visible thumbnail logic
 // stays here, near the file input.
 
+import TruncatedValue from '../../../../../shared/TruncatedValue.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Upload, ImageIcon, X, RotateCcw } from 'lucide-react';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
@@ -193,7 +194,7 @@ export function SourceImagePicker({
                   <ImageIcon size={32} />
                 </div>
               )}
-              <div className={styles.thumbCaption}>{selectedCatalogProduct.name}</div>
+              <div className={styles.thumbCaption}><bdi>{selectedCatalogProduct.name}</bdi></div>
               <button
                 type="button"
                 className={styles.thumbClear}
@@ -248,7 +249,7 @@ export function SourceImagePicker({
                       <ImageIcon size={20} />
                     </div>
                   )}
-                  <span className={styles.catalogCardName}>{p.name}</span>
+                  <span className={styles.catalogCardName}><TruncatedValue>{p.name}</TruncatedValue></span>
                 </button>
               );
             })}
