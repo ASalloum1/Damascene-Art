@@ -356,11 +356,13 @@ export function renderReport(collected) {
     : collected.notRunReason ?? (run ? undefined : 'e2e wrote no report for this round (see e2e.log)');
   const results = handRuns ? handRuns.flatMap((hand) => hand.run.results) : notRunReason ? [] : run.results;
   const facts = { ...collected, notRunReason, results };
+  // Without a report from this round's run, whether any test ran is unknown.
+  const noReport = !handRuns && !collected.notRunReason && !run;
   return [
     `# Live AI round ${facts.round}${handRuns ? ' (--serve)' : ''}`,
     '',
     ...(facts.stoppedReason ? [`**The round was cut short**: ${facts.stoppedReason}. A case whose test did not finish is unverified.`, ''] : []),
-    ...(facts.notRunReason ? [`**The tests did not run**: ${facts.notRunReason}. Every case is unverified.`, ''] : []),
+    ...(facts.notRunReason ? [`**${noReport ? 'No test results' : 'The tests did not run'}**: ${facts.notRunReason}. Every case is unverified.`, ''] : []),
     ...provenanceSection(facts),
     '',
     ...(handRuns ? handRunsSection(facts) : ['## Cases', '', ...casesSection(facts).lines]),

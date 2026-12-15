@@ -196,7 +196,7 @@ async function main() {
   // logs are complete and the generations are on record however the round ends.
   let report = null;
   let stopping;
-  const stopAll = () => (stopping ??= (async () => {
+  const stopParts = async () => {
     await stopIndexing();
     if (started.e2e) await terminate([started.e2e], STOP);
     resumeAll(layout.stateDir);
@@ -210,13 +210,23 @@ async function main() {
         isRunning: (child) => !hasExited(child),
       });
     }
-    if (report) console.log(`\nreport: ${await collectRound(report)}`);
+  };
+  const stopAll = () => (stopping ??= (async () => {
+    try {
+      await stopParts();
+    } finally {
+      // Written even when stopping failed: the generations must stay on record.
+      if (report) console.log(`\nreport: ${await collectRound(report)}`);
+    }
   })());
-  for (const signal of ['SIGINT', 'SIGTERM']) {
+  // A closed terminal sends SIGHUP and fails later writes to it, which must not end the round
+  // before its report.
+  for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {});
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     process.on(signal, () => {
       console.log(`\n${signal}: stopping the round`);
-      // Ctrl+C is how a --serve round ends; it cuts a test round short.
-      if (report && !report.serve) report.stoppedReason ??= `the round was stopped with ${signal}`;
+      // Ctrl+C is how a --serve round ends; it cuts short a test round whose tests still run.
+      if (report && !report.serve && !report.testsEnded) report.stoppedReason ??= `the round was stopped with ${signal}`;
       stopAll()
         .catch((error) => console.error(`✗ stopAll: ${error.message}`))
         .finally(() => process.exit(130));
@@ -235,6 +245,9 @@ async function main() {
     console.log('npm run dev started on the round dataset; waiting for every part…');
     const health = await waitForParts(layout);
     report.services = await serviceHealth(layout);
+    // A signal during the waits above has already begun the stop: start nothing more, and do not
+    // blame the parts it stopped.
+    if (stopping) return 130;
     syncVisualSearch(layout, env, { out: console.log });
 
     const testEnv = {
@@ -263,6 +276,7 @@ async function main() {
     }
     const e2eLog = path.join(round.dir, 'e2e.log');
     const { status, cutShort } = await runE2e(layout, testEnv, options.e2eArgs, e2eLog, redact, (child) => { started.e2e = child; });
+    report.testsEnded = true;
     report.stoppedReason ??= cutShort;
     return status;
   } catch (error) {

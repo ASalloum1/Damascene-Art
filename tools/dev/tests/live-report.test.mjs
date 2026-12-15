@@ -149,12 +149,12 @@ test('the report lists every network stand-in in the live test sources, and says
 test('an e2e report from before the round is not this round\'s: its tests are not counted', () => {
   const earlier = { startedAt: '2026-12-09T12:00:00.000Z', results: [result('finds a product', ['case:vs-result'], 'passed')] };
   const report = renderReport(facts({ run: earlier }));
-  assert.match(report, /\*\*The tests did not run\*\*: e2e wrote no report for this round \(see e2e\.log\)\. Every case is unverified\./);
+  assert.match(report, /\*\*No test results\*\*: e2e wrote no report for this round \(see e2e\.log\)\. Every case is unverified\./);
   assert.match(line(report, '| Result card'), /\| unverified \|/);
   assert.doesNotMatch(report, /\| finds a product \|/);
 
   const missing = renderReport(facts({ run: null }));
-  assert.match(missing, /\*\*The tests did not run\*\*: e2e wrote no report for this round/);
+  assert.match(missing, /\*\*No test results\*\*: e2e wrote no report for this round/);
 });
 
 test('the report names the test agent\'s model from the steps that called it', () => {
@@ -246,6 +246,11 @@ test('a round cut short says why at the top, so an unverified case is not left u
   assert.match(report, /^\*\*The round was cut short\*\*: e2e ran for more than 45 minutes and was stopped\./m);
   assert.match(line(report, '| Unavailable'), /\| unverified \|/);
   assert.doesNotMatch(renderReport(facts()), /cut short/);
+
+  // Stopped before e2e wrote its report: the tests may well have run, so it must not say they did not.
+  const stopped = renderReport(facts({ run: null, stoppedReason: 'e2e ran for more than 45 minutes and was stopped' }));
+  assert.match(stopped, /\*\*No test results\*\*/);
+  assert.doesNotMatch(stopped, /did not run/);
 });
 
 test('a --serve round records every hand run and gives no readiness verdict', () => {
