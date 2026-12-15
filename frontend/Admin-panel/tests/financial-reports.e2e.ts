@@ -1,3 +1,4 @@
+import { openFromRail } from './support/navigation.ts';
 import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
@@ -69,7 +70,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
     await route.continue();
   });
 
-  await screen.getByRole('navigation').getByRole('link', 'التقارير والإحصائيات').tap();
+  await openFromRail(screen, 'التقارير والإحصائيات');
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
@@ -273,7 +274,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
 
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('navigation').getByRole('link', 'التقارير والإحصائيات').tap();
+  await openFromRail(screen, 'التقارير والإحصائيات');
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');

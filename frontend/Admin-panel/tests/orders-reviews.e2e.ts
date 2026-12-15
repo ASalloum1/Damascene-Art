@@ -1,3 +1,4 @@
+import { openFromRail } from './support/navigation.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
@@ -34,13 +35,12 @@ const SEED = {
 
 test('an admin changes an order status, reviews content, and keeps scene results with their product', { session: 'admin' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
-  const nav = screen.getByRole('navigation');
 
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   // Orders list: GET /api/admin/orders.
-  await nav.getByRole('link', 'طلبات الزبائن').tap();
+  await openFromRail(screen, 'طلبات الزبائن');
   await screen.getByRole('tab', 'كل الطلبات').tap();
   await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible();
   const orderRow = main.getByRole('row').filter({ hasText: SEED.orderCustomer });
@@ -83,7 +83,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await expect(orderRow.getByText('جديد', { exact: true })).toBeVisible({ timeout: 10_000 });
 
   // Reviews list: GET /api/admin/reviews.
-  await nav.getByRole('link', 'التقييمات والمراجعات').tap();
+  await openFromRail(screen, 'التقييمات والمراجعات');
   await expect(main.getByRole('heading', 'إدارة التقييمات', { level: 1 })).toBeVisible();
   const reviewRow = main.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: SEED.reviewText });
   await expect(reviewRow).toBeVisible({ timeout: 10_000 });
@@ -113,7 +113,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
     generationHandled.resolve();
   });
 
-  await nav.getByRole('link', 'توليد المشهد التسويقي').tap();
+  await openFromRail(screen, 'توليد المشهد التسويقي');
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible();
   const chooseProduct = async (name: string) => {
     await main.getByLabel('ابحث عن منتج').fill(name);

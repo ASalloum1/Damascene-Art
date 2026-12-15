@@ -1,3 +1,4 @@
+import { openFromRail } from './support/navigation.ts';
 import { readFileSync } from 'node:fs';
 import { afterEach, test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -50,7 +51,7 @@ async function openProducts({ app, browser, screen }) {
 /** Opens a «الرسائل» tab; a tab's name can carry an unread count, so it is matched by a pattern. */
 async function openMessages({ app, browser, screen }, tab: RegExp) {
   await openArabic({ app, browser });
-  await screen.getByRole('navigation').getByRole('link', /الرسائل/).tap();
+  await openFromRail(screen, /الرسائل/);
   await screen.getByRole('tab', tab).tap();
   await expect(screen.getByRole('tab', tab)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
 }
