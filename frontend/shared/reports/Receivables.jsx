@@ -60,7 +60,7 @@ function NewPayment({ model, english, api, onDone, notify }) {
     <section className={styles.newPayment} aria-labelledby="report-recv-new">
       <h3 id="report-recv-new">{t('دفعة جديدة', 'New payment')}</h3>
       <label htmlFor="report-recv-branch">{t('إلى الفرع', 'To branch')}</label>
-      <select name="branch" autoComplete="off" id="report-recv-branch" value={String(branch.id)} onChange={(event) => setBranchId(event.target.value)}>
+      <select id="report-recv-branch" value={String(branch.id)} onChange={(event) => setBranchId(event.target.value)}>
         {model.branches.map((item) => <option key={item.id} value={item.id}>{`\u2068${item.name}\u2069`} · {t('متاح', 'available')} {formatMoneyCents(item.available, english)}</option>)}
       </select>
       <SendForm key={branch.id} branch={branch.raw} english={english} api={api} onDone={onDone} notify={notify} />
@@ -148,36 +148,49 @@ export default function Receivables({ role, english, api, notify, userName, navi
           ) : null}
           {model.settlements.length ? (
             <div className={styles.workspace}>
-              <div className={styles.laneTabs} role="group" aria-label={t('حالات الدفعات', 'Payment states')}>
-                {STATUS_ORDER.map((status) => (
-                  <button key={status} type="button" aria-pressed={mobileLane === status} onClick={() => setMobileLane(status)}>
-                    {STATUS[status][english ? 'en' : 'ar']} <span>{model.byStatus[status].length}</span>
+              <div className={styles.phoneLanes} role="tablist" aria-label={t('حالات الدفعات', 'Payment states')}>
+                {STATUS_ORDER.map((lane) => (
+                  <button key={lane} type="button" role="tab" aria-selected={mobileLane === lane} data-lane={lane} onClick={() => setMobileLane(lane)}>
+                    <span className={styles.laneDot} aria-hidden="true" />
+                    {STATUS[lane][english ? 'en' : 'ar']}
+                    <span className={styles.count}>{model.byStatus[lane].length}</span>
                   </button>
                 ))}
               </div>
               <div className={styles.board}>
-                {STATUS_ORDER.map((status) => {
-                  const items = model.byStatus[status];
-                  return (
-                    <section key={status} className={styles.lane} data-status={status} data-mobile-active={mobileLane === status} aria-labelledby={`report-lane-${status}`}>
-                      <h3 id={`report-lane-${status}`}>{STATUS[status][english ? 'en' : 'ar']} <span>{items.length}</span></h3>
-                      {items.length ? (
-                        <ul>
-                          {items.map((settlement) => (
-                            <li key={settlement.id}>
-                              <button type="button" className={styles.payCard} aria-haspopup="dialog" onClick={() => onFilterChange({ settlement: settlement.id, settlementId: undefined, event: undefined })}>
-                                <span className={styles.payRef}><bdi dir="ltr">{settlement.reference}</bdi></span>
-                                {role === 'branch' ? null : <span className={styles.payBranch}><bdi>{settlement.branch?.name}</bdi></span>}
-                                <strong>{formatMoney(status === 'in_transit' || status === 'shortage' ? settlement.outstanding_amount : settlement.sent_amount, english)}</strong>
-                                <small>{status === 'shortage' ? t(`ناقص من ${formatMoney(settlement.sent_amount, english)}`, `short of ${formatMoney(settlement.sent_amount, english)}`) : formatDateTime(settlement.sent_at, english)}</small>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : <p className={styles.laneEmpty}>{t('لا دفعات', 'None')}</p>}
-                    </section>
-                  );
-                })}
+                {STATUS_ORDER.map((lane) => (
+                  <section
+                    key={lane}
+                    className={styles.lane}
+                    data-lane={lane}
+                    data-phone-visible={mobileLane === lane ? '' : undefined}
+                    aria-label={STATUS[lane][english ? 'en' : 'ar']}
+                  >
+                    <header className={styles.laneHead}>
+                      <h3 className={styles.laneTitle}>
+                        <span className={styles.laneDot} aria-hidden="true" />
+                        {STATUS[lane][english ? 'en' : 'ar']}
+                        <span className={styles.count}>{model.byStatus[lane].length}</span>
+                      </h3>
+                    </header>
+                    <div className={styles.cards}>
+                      {model.byStatus[lane].length === 0 ? (
+                        <p className={styles.laneEmpty}>{t('لا دفعات', 'None')}</p>
+                      ) : model.byStatus[lane].map((settlement) => (
+                        <article key={settlement.id} className={styles.payCard}>
+                          <button type="button" className={styles.cardOpen} aria-haspopup="dialog" onClick={() => onFilterChange({ settlement: settlement.id, settlementId: undefined, event: undefined })}>
+                            <span className={styles.cardTop}>
+                              <span className={styles.cardRef}><bdi dir="ltr">{settlement.reference}</bdi></span>
+                            </span>
+                            {role === 'branch' ? null : <span className={styles.cardTitle}><bdi>{settlement.branch?.name}</bdi></span>}
+                            <strong>{formatMoney(lane === 'in_transit' || lane === 'shortage' ? settlement.outstanding_amount : settlement.sent_amount, english)}</strong>
+                            <small>{lane === 'shortage' ? t(`ناقص من ${formatMoney(settlement.sent_amount, english)}`, `short of ${formatMoney(settlement.sent_amount, english)}`) : formatDateTime(settlement.sent_at, english)}</small>
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                ))}
               </div>
               {selected ? <Detail key={selected.id} variant={variant} settlement={selected} role={role} english={english} api={api} onDone={() => { close(); refresh(); }} notify={notify} userName={userName} onClose={close} /> : null}
             </div>
