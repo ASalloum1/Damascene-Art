@@ -93,6 +93,44 @@ test('staff login focuses the first invalid field and keeps both credentials LTR
   expect(await direction()).toBe('ltr');
 });
 
+test('staff login toasts follow the selected appearance and keep the message and close X readable', async ({ app, browser, screen }) => {
+  await app.open('/staff/login');
+  for (const [theme, system, dark] of [
+    ['light', 'dark', false],
+    ['dark', 'light', true],
+    ['system', 'dark', true],
+    ['system', 'light', false],
+  ] as const) {
+    await browser.emulateMedia({ colorScheme: system });
+    await screen.getByLabel('المظهر').selectOption({ value: theme });
+    await screen.getByRole('button', 'تسجيل الدخول').tap();
+    const notice = await expectStaffLoginToast(screen, 'راجع الحقول المظلّلة ثم أعد المحاولة.');
+    const colors = await browser.evaluate(() => {
+      const close = document.querySelector('button[aria-label="إغلاق الإشعار"]')!;
+      const toast = close.closest('[role="alert"]')!;
+      const luminance = (color: string) => {
+        const [r, g, b] = (color.match(/[\d.]+/g) ?? []).map(Number).map((value) => {
+          const c = value / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return r * 0.2126 + g * 0.7152 + b * 0.0722;
+      };
+      const background = luminance(getComputedStyle(toast).backgroundColor);
+      const contrast = (element: Element) => {
+        const foreground = luminance(getComputedStyle(element).color);
+        return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+      };
+      const message = toast.querySelector('span')!;
+      return { dark: background < luminance(getComputedStyle(message).color), text: contrast(message), close: contrast(close) };
+    });
+    expect(colors.dark).toBe(dark);
+    expect(colors.text).toBeGreaterThanOrEqual(4.5);
+    expect(colors.close).toBeGreaterThanOrEqual(4.5);
+    await notice.getByRole('button', 'إغلاق الإشعار').tap();
+    await expect(notice).toHaveCount(0);
+  }
+});
+
 test('staff login reports invalid credentials without starting a session', async ({ app, screen }) => {
   await app.open('/staff/login');
   const main = screen.getByRole('main');
