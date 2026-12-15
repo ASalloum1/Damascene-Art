@@ -90,7 +90,7 @@ test('standalone staff login returns an authenticated admin to a nested order li
   });
   await app.open(`/staff/login?${new URLSearchParams({ next: `/orders/${order.id}` })}`);
   await expect(browser).toHaveURL(`/orders?tab=all-orders&order=${order.id}`);
-  await expect(screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('dialog', `الطلب ${order.order_number}`)).toBeVisible({ timeout: 15_000 });
 });
 
 test('a staff member without admin access keeps their session on 403', async ({ app, browser, screen }) => {

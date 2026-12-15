@@ -19,6 +19,7 @@ use App\Services\customers\OrderStockAllocator;
 use App\Services\shared\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -26,6 +27,34 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 {
     use CreatesPortalFixtures;
     use RefreshDatabase;
+
+    public static function wrappingFees(): array
+    {
+        return [
+            'standard' => ['standard', 0],
+            'gift' => ['gift', 30],
+            'wooden box' => ['wooden_box', 20],
+        ];
+    }
+
+    #[DataProvider('wrappingFees')]
+    public function test_admin_order_list_and_detail_include_the_wrapping_fee(string $type, int $fee): void
+    {
+        $admin = $this->createAdmin();
+        [, $customer] = $this->createCustomer();
+        [, , $source] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($source);
+        [$order] = $this->createOrder($customer->id, [[$product, $source, 3, 'location', 'reserved']]);
+        $order->shipping()->update(['wrapping_type' => $type]);
+
+        $this->signInPortal($admin);
+        $list = $this->getJson('/api/admin/orders')->assertOk();
+        $detail = $this->getJson('/api/admin/orders/'.$order->id)->assertOk();
+        $this->assertSame([$fee, $fee], [
+            $list->json('data.orders.0.wrapping_fee'),
+            $detail->json('data.order.wrapping_fee'),
+        ]);
+    }
 
     public function test_allocated_order_notifications_are_limited_to_sources_and_admin_cannot_bypass_custody(): void
     {

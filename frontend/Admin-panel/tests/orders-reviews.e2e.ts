@@ -33,7 +33,7 @@ const SEED = {
   orderProduct: 'Damascus Lantern',
 };
 
-test('an admin changes an order status, reviews content, and keeps scene results with their product', { session: 'admin' }, async ({ app, screen, browser }) => {
+test('an admin filters and inspects orders, reviews content, and keeps scene results with their product', { session: 'admin' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
 
   await app.open('/');
@@ -41,46 +41,41 @@ test('an admin changes an order status, reviews content, and keeps scene results
 
   // Orders list: GET /api/admin/orders.
   await openFromRail(screen, 'طلبات الزبائن');
-  await screen.getByRole('tab', 'كل الطلبات').tap();
-  await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible();
-  const orderRow = main.getByRole('row').filter({ hasText: SEED.orderCustomer });
+  await main.getByRole('button', 'كل الطلبات').tap();
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible();
+  await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
+  const orderRow = main.getByRole('button').filter({ hasText: SEED.orderCustomer }).filter({ hasText: SEED.orderProduct });
   await expect(orderRow).toBeVisible({ timeout: 10_000 });
   await expect(orderRow).toContainText('ORD-');
-  await expect(orderRow.getByText('جديد', { exact: true })).toBeVisible();
+  await expect(orderRow).toContainText('جديد');
 
-  const newTab = main.getByRole('tab', 'جديد', { exact: false });
-  const shippedTab = main.getByRole('tab', 'تم الشحن', { exact: false });
-  await newTab.tap();
-  await expect(newTab).toHaveAttribute('aria-selected', 'true');
-  await expect(shippedTab).toHaveAttribute('aria-selected', 'false');
+  await main.getByRole('button', 'فلاتر').tap();
+  const filters = main.getByRole('dialog', 'فلاتر الطلبات');
+  await expect(filters.getByLabel('المتجر')).toBeVisible();
+  await expect(filters.getByLabel('طريقة الدفع')).toBeVisible();
+  await filters.getByLabel('الحالة').selectOption({ value: 'new' });
   await expect(orderRow).toBeVisible();
-
-  await shippedTab.tap();
-  await expect(shippedTab).toHaveAttribute('aria-selected', 'true');
+  await filters.getByLabel('الحالة').selectOption({ value: 'processing' });
   await expect(orderRow).toHaveCount(0);
+  await filters.getByRole('button', 'مسح الكل').tap();
+  await browser.keyboard.press('Escape');
+  await expect(filters).toHaveCount(0);
 
-  const allTab = main.getByRole('tab', 'الكل', { exact: false });
-  await allTab.tap();
-  await expect(allTab).toHaveAttribute('aria-selected', 'true');
-  await expect(orderRow).toBeVisible();
-
-  // Details: GET /api/admin/orders/{order}; status: POST orders/{order}/status.
-  await orderRow.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'عرض التفاصيل').tap();
-  const orderDialog = screen.getByRole('dialog');
+  // #272 B is read-only. The customer profile replaces the order and returns to it.
+  await orderRow.tap();
+  const orderDialog = screen.getByRole('dialog', /^الطلب ORD-/);
   await expect(orderDialog.getByText(SEED.orderProduct)).toBeVisible({ timeout: 10_000 });
-  await orderDialog.getByLabel('حالة الطلب').selectOption('تم الشحن');
-  await orderDialog.getByRole('button', 'حفظ الحالة').tap();
-  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
-  await expect(orderRow.getByText('تم الشحن', { exact: true })).toBeVisible({ timeout: 10_000 });
-
-  // Put the seeded status back for the tests that read it.
-  await orderRow.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'عرض التفاصيل').tap();
-  await screen.getByRole('dialog').getByLabel('حالة الطلب').selectOption('جديد');
-  await screen.getByRole('dialog').getByRole('button', 'حفظ الحالة').tap();
-  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
-  await expect(orderRow.getByText('جديد', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(orderDialog.getByLabel('حالة الطلب')).toHaveCount(0);
+  await orderDialog.getByRole('button', SEED.orderCustomer).tap();
+  const customer = screen.getByRole('dialog', 'بيانات الزبون');
+  await expect(customer).toContainText(SEED.orderCustomer);
+  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  await customer.getByRole('button', 'رجوع للطلب').tap();
+  await expect(orderDialog.getByText(SEED.orderProduct)).toBeVisible();
+  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  await orderDialog.getByRole('button', 'إغلاق').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await expect(orderRow).toBeVisible();
 
   // Reviews list: GET /api/admin/reviews.
   await openFromRail(screen, 'التقييمات والمراجعات');
@@ -171,36 +166,58 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
 });
 
-// #243: an order opened from a link starts the status list at its real status, not at the first option.
-test('an order opened from a direct link shows its real status in the status list', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
+test('all order filters stay on screen as the date controls wrap', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/orders?tab=all-orders');
-  await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible({ timeout: 15_000 });
-  const order = await browser.evaluate(async () => {
-    const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
-    return orders.find((item: any) => item.status !== 'new') ?? orders[0];
-  });
-  // The seeded orders are all new, the first option, so the details answer says shipped unless one is not.
-  const status = order.status === 'new' ? 'shipped' : order.status;
-  await browser.route(`**/api/admin/orders/${order.id}`, async (route) => {
-    if (route.request.method !== 'GET') {
-      await route.continue();
-      return;
+  const main = screen.getByRole('main');
+  const filters = main.getByRole('dialog', 'فلاتر الطلبات');
+  for (const width of [390, 820, 1024, 1440]) {
+    await browser.setViewport({ width, height: 844 });
+    for (const value of ['today', 'day', 'range']) {
+      await main.getByLabel('الفترة الزمنية').selectOption({ value });
+      await main.getByRole('button', 'فلاتر').tap();
+      await expect(filters).toBeVisible();
+      const box = await filters.boundingBox();
+      if (!box) throw new Error(`Missing filter bounds at ${width}px (${value})`);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      await browser.keyboard.press('Escape');
     }
-    const upstream = await route.fetch();
-    const payload = await upstream.json();
-    payload.data.order = { ...payload.data.order, status };
-    await route.fulfill({ status: upstream.status, json: payload });
-  });
-
-  await app.open(`/orders?tab=all-orders&order=${order.id}`);
-  const dialog = screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`);
-  await expect(dialog).toBeVisible({ timeout: 15_000 });
-  await expect(dialog.getByLabel('حالة الطلب')).toHaveValue(status);
+  }
 });
 
-// #243: the orders table has no selection boxes (there is no bulk action), and its sort icons sort.
-test('the orders table sorts by amount and date and shows no selection boxes', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+// #243 and #249: detail status comes from the detail response. Closing refreshes the register.
+test('a linked order shows its current status and refreshes the list on close', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  await app.open('/orders?tab=all-orders');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const order = await browser.evaluate(async () => {
+    const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
+    return orders.find((item: { status: string }) => item.status === 'new');
+  });
+  let shipped = false;
+  await browser.route(/\/api\/admin\/orders(\?|$)/, async (route) => {
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    if (shipped) payload.data.orders.find((item: { id: number }) => item.id === order.id).status = 'shipped';
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
+  await browser.route(`**/api/admin/orders/${order.id}`, async (route) => {
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    payload.data.order.status = 'shipped';
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
+  await app.open(`/orders?tab=all-orders&order=${order.id}`);
+  const dialog = screen.getByRole('dialog', `الطلب ${order.order_number}`);
+  await expect(dialog).toContainText('تم الشحن', { timeout: 15_000 });
+  shipped = true;
+  await dialog.getByRole('button', 'إغلاق').tap();
+  await expect(main.getByRole('button').filter({ hasText: order.order_number })).toContainText('تم الشحن');
+  await expect(browser).not.toHaveURL(/order=/);
+});
+
+// #243: the orders register has no selection boxes (there is no bulk action), and its sort icons sort.
+test('the orders register sorts by amount and date and shows no selection boxes', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   // The seeded orders are all placed today, so the list answer places them on shuffled days instead.
   const dayOffsets = [3, 0, 5, 1, 4, 2];
@@ -218,43 +235,33 @@ test('the orders table sorts by amount and date and shows no selection boxes', {
     await route.fulfill({ status: upstream.status, json: payload });
   });
   await app.open('/orders?tab=all-orders');
-  await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByRole('row').filter({ hasText: 'ORD-' }).first()).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
+  await main.getByLabel('الفترة الزمنية').selectOption({ value: 'all' });
+  await expect(main.getByRole('button').filter({ hasText: 'ORD-' }).first()).toBeVisible({ timeout: 10_000 });
   await expect.soft(main.getByRole('checkbox'), 'no selection boxes without a bulk action').toHaveCount(0);
 
-  const amounts = (await browser.evaluate(async () => (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json())
-    .data.orders.map((order: any) => Number(order.amount)))) as number[];
-  // Every number shown in one column of the visible page, Eastern Arabic digits read as Western ones.
-  const column = (label: string) => browser.evaluate((name: string) => {
-    const table = [...document.querySelectorAll('main table')].find((candidate) => [...candidate.querySelectorAll('th')].some((th) => th.textContent?.trim() === name));
-    if (!table) return [];
-    const index = [...table.querySelectorAll('thead th')].findIndex((th) => th.textContent?.trim() === name);
-    return [...table.querySelectorAll('tbody tr')].map((row) => row.children[index]?.textContent ?? '')
-      .map((text) => text.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))));
-  }, label);
-  const money = (texts: string[]) => texts.map((text) => Number(text.replace(/[^0-9.]/g, '')));
-  const day = (texts: string[]) => texts.map((text) => text.split('/').reverse().join(''));
+  const amounts = await browser.evaluate(async () => (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json())
+    .data.orders.map((order: { subtotal: number; discount: number; wrapping_fee: number }) =>
+      Math.round((order.subtotal - order.discount + order.wrapping_fee) * 100) / 100));
+  const values = () => browser.evaluate(() => Array.from(document.querySelectorAll('main .od-record'), (row) => ({
+    amount: Number(row.querySelector(':scope > strong')?.textContent?.replace(/[^0-9.]/g, '')),
+    day: row.querySelector('small')?.textContent?.split('/').reverse().join(''),
+  })));
 
-  const amountHeader = main.getByRole('columnheader', 'المبلغ');
-  await amountHeader.tap();
-  await expect(amountHeader).toHaveAttribute('aria-sort', 'ascending');
-  const ascending = money(await column('المبلغ'));
-  expect(ascending[0]).toBe(Math.min(...amounts));
-  expect(ascending).toEqual([...ascending].sort((a, b) => a - b));
-  await amountHeader.tap();
-  await expect(amountHeader).toHaveAttribute('aria-sort', 'descending');
-  const descending = money(await column('المبلغ'));
-  expect(descending[0]).toBe(Math.max(...amounts));
-  expect(descending).toEqual([...descending].sort((a, b) => b - a));
+  const amountButton = main.getByRole('button', 'المبلغ');
+  await amountButton.tap();
+  await expect(amountButton).toHaveAttribute('aria-pressed', 'true');
+  expect((await values()).map((row) => row.amount)).toEqual([...amounts].sort((a, b) => a - b));
+  await amountButton.tap();
+  expect((await values()).map((row) => row.amount)).toEqual([...amounts].sort((a, b) => b - a));
 
-  const dateHeader = main.getByRole('columnheader', 'تاريخ الطلب');
-  await dateHeader.tap();
-  await expect(dateHeader).toHaveAttribute('aria-sort', 'ascending');
-  const days = day(await column('تاريخ الطلب'));
+  const dateButton = main.getByRole('button', 'التاريخ');
+  await dateButton.tap();
+  await expect(dateButton).toHaveAttribute('aria-pressed', 'true');
+  const days = (await values()).map((row) => row.day);
   expect(new Set(days).size, 'the page spans more than one order day').toBeGreaterThan(1);
   expect(days).toEqual([...days].sort());
-  await dateHeader.tap();
-  await expect(dateHeader).toHaveAttribute('aria-sort', 'descending');
-  const latestFirst = day(await column('تاريخ الطلب'));
-  expect(latestFirst).toEqual([...latestFirst].sort().reverse());
+  await dateButton.tap();
+  expect((await values()).map((row) => row.day)).toEqual([...days].sort().reverse());
 });

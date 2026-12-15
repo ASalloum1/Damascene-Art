@@ -1568,6 +1568,7 @@ class BackofficeService
             'products_count' => $items->count(),
             'items_count' => (int) $items->sum('count'),
             'amount' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
+            'wrapping_fee' => $wrappingCost,
             'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
             'subtotal' => round($subtotal, 2),
             'discount' => round($discount, 2),

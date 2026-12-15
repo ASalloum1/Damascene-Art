@@ -186,7 +186,10 @@ export function PieceActions({ piece, order, run, pending }) {
       {online && status === 'shortage' && order.can_cancel && !piece.alternatives.length && (
         <p className="piece-hint">{t('لا يوجد مصدر يملك الكمية المطلوبة.', 'No source has enough stock.')}</p>
       )}
-      <footer className="piece-actions">
+      <footer
+        className="piece-actions"
+        data-edited={!online && Boolean(draft.trim() || (shortage && status === 'reserved' && note.trim()))}
+      >
         <button
           type="button"
           className="op-messages-toggle"
