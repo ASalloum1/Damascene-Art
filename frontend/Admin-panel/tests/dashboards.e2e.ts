@@ -122,11 +122,12 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await settlementTrigger.tap();
   await task.getByRole('button', 'فتح السجل الكامل').tap();
 
-  await expect(main.getByRole('heading', 'متابعة تسويات الفروع', { level: 1 })).toBeVisible();
-  const selectedSettlement = main.getByRole('article').filter({ hasText: 'BS-0002' });
+  const selectedSettlement = screen.getByRole('dialog', 'BS-0002');
   await expect(selectedSettlement).toContainText('Damascene Art Coast');
-  await expect(selectedSettlement).toContainText('فرق قيد التحقق');
-  await expect(selectedSettlement).toContainText('المبلغ الذي لن يصل');
+  await expect(selectedSettlement).toContainText('نقص قيد المتابعة');
+  await expect(selectedSettlement).toContainText('نقص لن يصل');
+  await selectedSettlement.getByRole('button', 'إغلاق التفاصيل').tap();
+  await expect(selectedSettlement).toHaveCount(0);
 
   await screen.getByRole('navigation').getByRole('button', 'الرئيسية').tap();
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
@@ -136,12 +137,14 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
     return (await response.json()).data.workbench.business_date;
   });
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
-  await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
-  await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
+  await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
+  await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
+  await expect(main.getByLabel('من', { exact: true })).toHaveValue(businessDate);
+  await expect(main.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
 });
 
 test('open admin workbench automatically reflects external financial movement without clicking refresh', { session: 'admin' }, async ({ app, browser, screen }) => {

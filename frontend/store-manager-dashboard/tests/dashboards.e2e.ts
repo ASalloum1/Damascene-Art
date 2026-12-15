@@ -79,8 +79,8 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
 
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)
-    .filter((pathname) => pathname.includes('/src/pages/')));
-  expect(initialPageModules.some((pathname) => pathname.endsWith('/FinancialReportsPage.jsx'))).toBe(false);
+    .filter((pathname) => pathname.includes('/src/pages/') || pathname.includes('/shared/reports/')));
+  expect(initialPageModules.some((pathname) => pathname.endsWith('/SalesReport.jsx'))).toBe(false);
   expect(initialPageModules.some((pathname) => pathname.endsWith('/OnlineOrdersPage.jsx'))).toBe(false);
 
   await assertWesternDigitsOnly(browser);
@@ -150,14 +150,16 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
     return (await response.json()).data.workbench.business_date;
   });
   await main.getByTestId('dashboard-metric-today_pos_sales').tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
-    .some((entry) => new URL(entry.name).pathname.endsWith('/FinancialReportsPage.jsx')))).toBe(true);
+    .some((entry) => new URL(entry.name).pathname.endsWith('/SalesReport.jsx')))).toBe(true);
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
-  await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
-  await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
+  await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
+  await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
+  await expect(main.getByLabel('من', { exact: true })).toHaveValue(businessDate);
+  await expect(main.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
 });
 
 test('online dashboard renders 3-section treasury, separate receivables, and incoming allocation flow', { session: 'online-manager' }, async ({ app, browser, screen }) => {
@@ -226,7 +228,7 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرئيسية').tap();
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   await main.getByTestId('dashboard-metric-today_online_sales').tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   const businessDate = await browser.evaluate(async () => {
     const response = await fetch('/api/online-manager/dashboard', { headers: { accept: 'application/json' } });
@@ -235,8 +237,10 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   });
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
-  await expect(main.getByLabel('من تاريخ')).toHaveValue(businessDate);
-  await expect(main.getByLabel('إلى تاريخ')).toHaveValue(businessDate);
+  await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
+  await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
+  await expect(main.getByLabel('من', { exact: true })).toHaveValue(businessDate);
+  await expect(main.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
 });
 
 test('open online workbench automatically updates balance and stale count status after external expense without manual refresh', { session: 'online-manager' }, async ({ app, browser, screen }) => {

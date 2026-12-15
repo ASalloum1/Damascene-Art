@@ -65,8 +65,9 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   });
 
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
+  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
   await expect(main.getByText('130 $', { exact: true })).toBeVisible();
   // The site heading names the store and the day, not the raw timezone id (#243, as on the Admin report).
@@ -179,7 +180,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
   });
 
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
@@ -207,17 +208,19 @@ test('store manager report nested tabs and filters persist across reload, back, 
 
   // Nested returns section and date range persist across reload.
   await outerTablist.getByRole('tab', 'المبيعات', { exact: true }).tap();
-  await main.getByLabel('نوع السجل').selectOption({ value: 'returns' });
+  const refundsTab = main.getByRole('tab', /^مرتجعات أونلاين دفعها الفرع \(\d+\)$/);
+  await refundsTab.tap();
   await expect(browser).toHaveURL(/tab=sales/);
   await expect(browser).toHaveURL(/section=returns/);
   await expect(outerTablist.getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
-  await main.getByLabel('من تاريخ').fill('2026-11-10');
-  await main.getByLabel('إلى تاريخ').fill('2026-11-15');
+  await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
+  await main.getByLabel('من', { exact: true }).fill('2026-11-10');
+  await main.getByLabel('إلى', { exact: true }).fill('2026-11-15');
   await expect(browser).toHaveURL(/from=2026-11-10/);
   await expect(browser).toHaveURL(/to=2026-11-15/);
 
   await browser.reload();
-  await expect(main.getByRole('heading', 'سجل المبالغ المردودة', { level: 2 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByLabel('من تاريخ')).toHaveValue('2026-11-10');
-  await expect(main.getByLabel('إلى تاريخ')).toHaveValue('2026-11-15');
+  await expect(refundsTab).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
+  await expect(main.getByLabel('من', { exact: true })).toHaveValue('2026-11-10');
+  await expect(main.getByLabel('إلى', { exact: true })).toHaveValue('2026-11-15');
 });
