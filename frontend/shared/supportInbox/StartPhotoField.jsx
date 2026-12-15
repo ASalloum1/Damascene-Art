@@ -110,13 +110,13 @@ export default function StartPhotoField({ english, photo, inputRef, body, onBody
         ) : null}
       </div>
 
-      <div className="im-thread-actions">
+      <div className={`im-thread-actions ${styles.actions}`}>
+        <button type="button" className="im-secondary-btn" onClick={onCancel} disabled={submitting}>
+          {english ? 'Cancel' : 'إلغاء'}
+        </button>
         <button type="submit" className="im-primary-btn" disabled={submitting} aria-busy={submitting}>
           {submitting ? <LoaderCircle size={15} className={styles.spin} aria-hidden="true" /> : null}
           <span>{submitting ? (english ? 'Starting...' : 'جارٍ البدء...') : (english ? 'Start thread' : 'بدء المحادثة')}</span>
-        </button>
-        <button type="button" className="im-secondary-btn" onClick={onCancel} disabled={submitting}>
-          {english ? 'Cancel' : 'إلغاء'}
         </button>
       </div>
     </>

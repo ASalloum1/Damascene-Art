@@ -17,14 +17,14 @@ class FinancialReportsController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'from' => ['required', 'date_format:Y-m-d'],
-                'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+                'from' => ['required_with:to', 'date_format:Y-m-d'],
+                'to' => ['required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
                 'store_id' => ['sometimes', 'integer', 'min:1', 'exists:stores,id'],
             ]);
 
             return response()->json([
                 'message' => 'Financial report retrieved successfully.',
-                'data' => $this->service->report($request->user(), $data['from'], $data['to'], isset($data['store_id']) ? (int) $data['store_id'] : null),
+                'data' => $this->service->report($request->user(), $data['from'] ?? null, $data['to'] ?? null, isset($data['store_id']) ? (int) $data['store_id'] : null),
             ]);
         }, 'Unable to retrieve financial report right now.', 'FinancialReportsController.report', translateHttpExceptions: true, translateModelNotFound: true);
     }
@@ -33,13 +33,13 @@ class FinancialReportsController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'date' => ['required', 'date_format:Y-m-d'],
+                'date' => ['sometimes', 'date_format:Y-m-d'],
                 'store_id' => ['sometimes', 'integer', 'min:1', 'exists:stores,id'],
             ]);
 
             return response()->json([
                 'message' => 'Daily treasury retrieved successfully.',
-                'data' => $this->service->treasury($request->user(), $data['date'], isset($data['store_id']) ? (int) $data['store_id'] : null),
+                'data' => $this->service->treasury($request->user(), $data['date'] ?? null, isset($data['store_id']) ? (int) $data['store_id'] : null),
             ]);
         }, 'Unable to retrieve daily treasury right now.', 'FinancialReportsController.treasury', translateHttpExceptions: true, translateModelNotFound: true);
     }

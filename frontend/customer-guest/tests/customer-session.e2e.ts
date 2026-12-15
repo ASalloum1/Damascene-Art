@@ -1,5 +1,135 @@
 import { test } from '@e2e-dev/web';
+import type { Screen } from 'e2e';
 import { credentials, expect } from 'e2e';
+import { createStaffJar } from './support/staff-jar.mjs';
+import { toast } from './support/toast.ts';
+
+async function expectStaffLoginToast(screen: Screen, message: string) {
+  const notice = toast(screen, message);
+  await expect(notice).toHaveText(message);
+  await expect(notice).toHaveAttribute('aria-live', 'polite');
+  await expect(notice.getByRole('link')).toHaveCount(0);
+  await expect(notice.getByRole('button')).toHaveCount(1);
+  await expect(notice.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(screen.getByRole('main').getByText(message)).toHaveCount(0);
+  return notice;
+}
+
+test('staff login has its own panel and both public exits', async ({ app, browser, screen }) => {
+  await app.open('/staff/login');
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
+  await expect(screen.getByRole('banner')).toHaveCount(0);
+  await expect(screen.getByRole('contentinfo')).toHaveCount(0);
+  await expect(screen.getByRole('button', 'المساعد الذكي، Damascene Art')).toHaveCount(0);
+  const panel = screen.getByRole('complementary');
+  await expect(panel.getByText('الفن الدمشقي')).toBeVisible();
+  await expect(panel.getByRole('list')).toHaveCount(0);
+  await panel.getByRole('link', 'العودة إلى المتجر').tap();
+  await expect(browser).toHaveURL('/');
+  await expect(screen.getByRole('banner')).toBeVisible();
+  await expect(screen.getByRole('contentinfo')).toBeVisible();
+  await expect(screen.getByRole('button', 'المساعد الذكي، Damascene Art')).toBeVisible();
+  await app.open('/staff/login');
+  await screen.getByRole('link', 'دخول الزبائن').tap();
+  await expect(browser).toHaveURL('/login');
+  await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
+});
+
+test('staff login keeps both preferences beside the store link on desktop', async ({ app, browser, screen }) => {
+  await app.open('/staff/login');
+  const panel = screen.getByRole('complementary');
+  await expect(panel.getByRole('link', 'العودة إلى المتجر')).toBeVisible();
+  for (const language of ['ar', 'en']) {
+    if (language === 'en') await panel.getByLabel('اللغة').selectOption({ value: 'en' });
+    await expect(panel.getByRole('link', language === 'ar' ? 'العودة إلى المتجر' : 'Back to store')).toBeVisible();
+    for (const width of [1440, 901]) {
+      await browser.setViewport({ width, height: 900 });
+      expect(await browser.evaluate(async () => {
+        await document.fonts.ready;
+        const panel = document.querySelector('aside')!;
+        const bounds = panel.getBoundingClientRect();
+        const link = panel.querySelector('a')!.getBoundingClientRect();
+        const selects = [...panel.querySelectorAll('select')];
+        return selects.length === 2 && selects.every((select) => {
+          const rect = select.getBoundingClientRect();
+          return rect.height === 44 && rect.left >= bounds.left && rect.right <= bounds.right
+            && Math.abs(rect.y + rect.height / 2 - link.y - link.height / 2) < 1;
+        });
+      })).toBe(true);
+    }
+  }
+});
+
+test('staff login focuses the first invalid field and keeps both credentials LTR', async ({ app, browser, screen }) => {
+  await app.open('/staff/login');
+  const email = screen.getByLabel('البريد الإلكتروني');
+  const password = screen.getByLabel('كلمة المرور');
+  const submit = screen.getByRole('button', 'تسجيل الدخول');
+  await submit.tap();
+  const main = screen.getByRole('main');
+  const notice = await expectStaffLoginToast(screen, 'راجع الحقول المظلّلة ثم أعد المحاولة.');
+  await expect(main.getByRole('alert').filter({ hasText: 'أدخل البريد الإلكتروني.' })).toBeVisible();
+  await expect(main.getByRole('alert').filter({ hasText: 'أدخل كلمة المرور.' })).toBeVisible();
+  await expect(email).toBeFocused();
+  await notice.getByRole('button', 'إغلاق الإشعار').tap();
+  await expect(notice).toBeHidden();
+  await expect(main.getByText('أدخل البريد الإلكتروني.')).toBeVisible();
+  await email.fill('invalid');
+  await expect(email).toBeFocused();
+  await submit.tap();
+  await expect(screen.getByText('أدخل بريداً إلكترونياً صحيحاً.')).toBeVisible();
+  await expect(email).toBeFocused();
+  await email.fill('admin@example.com');
+  await submit.tap();
+  await expect(password).toBeFocused();
+  await expect(email).toHaveAttribute('dir', 'ltr');
+  const direction = () => browser.evaluate(() => getComputedStyle(document.querySelector('input[autocomplete="current-password"]')!).direction);
+  expect(await direction()).toBe('ltr');
+  await screen.getByRole('button', 'إظهار الأحرف').tap();
+  await expect(browser.locator('input[type="text"][autocomplete="current-password"][dir="ltr"]')).toBeVisible();
+  expect(await direction()).toBe('ltr');
+  await screen.getByRole('button', 'إخفاء الأحرف').tap();
+  await expect(screen.getByRole('button', 'إظهار الأحرف')).toBeVisible();
+  expect(await direction()).toBe('ltr');
+});
+
+test('staff login toasts follow the selected appearance and keep the message and close X readable', async ({ app, browser, screen }) => {
+  await app.open('/staff/login');
+  for (const [theme, system, dark] of [
+    ['light', 'dark', false],
+    ['dark', 'light', true],
+    ['system', 'dark', true],
+    ['system', 'light', false],
+  ] as const) {
+    await browser.emulateMedia({ colorScheme: system });
+    await screen.getByLabel('المظهر').selectOption({ value: theme });
+    await screen.getByRole('button', 'تسجيل الدخول').tap();
+    const notice = await expectStaffLoginToast(screen, 'راجع الحقول المظلّلة ثم أعد المحاولة.');
+    const colors = await browser.evaluate(() => {
+      const close = document.querySelector('button[aria-label="إغلاق الإشعار"]')!;
+      const toast = close.closest('[role="alert"]')!;
+      const luminance = (color: string) => {
+        const [r, g, b] = (color.match(/[\d.]+/g) ?? []).map(Number).map((value) => {
+          const c = value / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return r * 0.2126 + g * 0.7152 + b * 0.0722;
+      };
+      const background = luminance(getComputedStyle(toast).backgroundColor);
+      const contrast = (element: Element) => {
+        const foreground = luminance(getComputedStyle(element).color);
+        return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05);
+      };
+      const message = toast.querySelector('span')!;
+      return { dark: background < luminance(getComputedStyle(message).color), text: contrast(message), close: contrast(close) };
+    });
+    expect(colors.dark).toBe(dark);
+    expect(colors.text).toBeGreaterThanOrEqual(4.5);
+    expect(colors.close).toBeGreaterThanOrEqual(4.5);
+    await notice.getByRole('button', 'إغلاق الإشعار').tap();
+    await expect(notice).toHaveCount(0);
+  }
+});
 
 test('staff login reports invalid credentials without starting a session', async ({ app, screen }) => {
   await app.open('/staff/login');
@@ -8,7 +138,56 @@ test('staff login reports invalid credentials without starting a session', async
   await main.getByLabel('البريد الإلكتروني').fill('admin@example.com');
   await main.getByLabel('كلمة المرور').fill('incorrect-password');
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('alert')).toContainText('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+  await expectStaffLoginToast(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+  await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue('admin@example.com');
+});
+
+test('staff login directs a customer to customer sign-in from the alert', async ({ app, browser, screen }) => {
+  const customer = credentials.user('customer');
+  await app.open('/staff/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await screen.getByLabel('كلمة المرور').fill(customer.password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  const alert = screen.getByRole('main').getByRole('alert');
+  await expect(alert).toContainText('هذا الحساب مخصّص للزبائن.');
+  await alert.getByRole('link', 'دخول الزبائن').tap();
+  await expect(browser).toHaveURL('/login');
+  await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
+});
+
+test('staff login explains how a disabled staff member can get help', async ({ app, screen }) => {
+  const staff = createStaffJar(app.baseUrl);
+  await staff.login(credentials.user('admin').username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
+  const email = 'disabled-manager@example.com';
+  const password = crypto.randomUUID();
+  const created = await staff.request('/api/admin/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      first_name: 'Disabled', last_name: 'Manager', role: 'store-manager', status: 'disabled',
+      email, password, password_confirmation: password,
+    }),
+  });
+  expect(created.status).toBe(201);
+  await app.open('/staff/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(email);
+  await screen.getByLabel('كلمة المرور').fill(password);
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  await expectStaffLoginToast(screen, 'هذا الحساب معطّل. تواصل مع مدير المتاجر.');
+  await expect(screen.getByLabel('البريد الإلكتروني')).toHaveValue(email);
+});
+
+test('staff login reports a network failure on submit and allows another attempt', async ({ app, browser, screen }) => {
+  const admin = credentials.user('admin');
+  await browser.route('**/api/staff/login', (route) => route.abort());
+  await app.open('/staff/login');
+  await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
+  await screen.getByLabel('كلمة المرور').fill(admin.password);
+  const submit = screen.getByRole('button', 'تسجيل الدخول');
+  await submit.tap();
+  await expectStaffLoginToast(screen, 'تعذّر الاتصال بالخادم، تحقّق من الاتصال وحاول مرة أخرى.');
+  await expect(screen.getByLabel('البريد الإلكتروني')).toHaveValue(admin.username);
+  await expect(submit).toBeEnabled();
 });
 
 test('staff login supports English and digits on a narrow dark screen', async ({ app, browser, screen }) => {
@@ -16,8 +195,12 @@ test('staff login supports English and digits on a narrow dark screen', async ({
   await browser.emulateMedia({ colorScheme: 'dark' });
   await app.open('/staff/login');
   const main = screen.getByRole('main');
-  await main.getByLabel('اللغة').selectOption({ value: 'en' });
-  await main.getByLabel('Appearance').selectOption({ value: 'dark' });
+  const panel = main.getByRole('complementary');
+  await panel.getByLabel('اللغة').selectOption({ value: 'en' });
+  await panel.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await expect(panel.getByRole('link', 'Back to store')).toBeVisible();
+  await expect(main.getByRole('link', 'Customer sign in')).toBeVisible();
+  await expect(browser.locator('main [lang="en"][dir="ltr"][data-auth-theme="dark"]')).toBeVisible();
   await expect(main.getByRole('heading', 'Staff sign in')).toBeVisible();
   await main.getByLabel('Email address').fill('staff0123456789@example.com');
   await expect(main.getByLabel('Email address')).toHaveValue('staff0123456789@example.com');
@@ -198,12 +381,12 @@ test('staff session preferences survive an outage and do not change customer lan
     releaseFirstCheck();
   }
 
-  await expect(main.getByRole('alert')).toContainText('Could not verify your session.');
-  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme)).toBe('light');
+  await expect(main.getByRole('alert')).toContainText('Unable to reach the server to verify your session.');
+  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('main [data-auth-theme]')!).colorScheme)).toBe('light');
   await main.getByRole('button', 'Try again').tap();
   await retryCheckSeen;
   try {
-    await expect(main.getByRole('status')).toContainText('Checking your session...');
+    await expect(main.getByRole('status')).toContainText('Checking your current session…');
   } finally {
     releaseRetryCheck();
   }

@@ -181,6 +181,9 @@ test('registered customer submits Contact Us with private image, receives live S
     const proactiveCtx = await proactiveBrowser.newContext();
     const proactivePage = await proactiveCtx.newPage();
     await proactivePage.goto(`${baseOrigin}/staff/login`);
+    // Wait for the page's own session check to finish signed out; a check still in flight
+    // after the sign-in below would see the session and leave the page mid-evaluate.
+    await proactivePage.getByRole('heading', { name: /دخول المدراء|Staff sign in/ }).waitFor({ timeout: 15_000 });
     const proactiveSubject = 'Proactive Live Inbox 2026';
     const proactiveBody = 'Hello! Proactive update from Support Team.';
     const proactiveStatus = await proactivePage.evaluate(async ({ email, password, subject, body }) => {
@@ -297,6 +300,8 @@ test('registered customer submits Contact Us with private image, receives live S
     const staffCtx = await staffBrowser.newContext();
     const staffPage = await staffCtx.newPage();
     await staffPage.goto(`${baseOrigin}/staff/login`);
+    // Same wait as above: the sign-in below must not race the page's session check.
+    await staffPage.getByRole('heading', { name: /دخول المدراء|Staff sign in/ }).waitFor({ timeout: 15_000 });
 
     // Helper to sign in and send staff requests on the same origin with staff CSRF cookie.
     const staffReplyText = 'Support Team confirmed replacement box at 15:30.';

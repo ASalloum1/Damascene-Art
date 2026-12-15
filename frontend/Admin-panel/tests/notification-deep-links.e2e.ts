@@ -204,7 +204,8 @@ test('#243 a settlement notification selects its settlement', { session: 'admin'
 
   await openNotification(screen, 'نقص في دفعة تسوية');
   await expect(browser).toHaveURL(new RegExp(`/reports\\?(?=.*tab=settlements)(?=.*settlement=${settlement!.id}(?:&|$))`), { timeout: 10_000 });
-  await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-settlement-${settlement!.id}`);
+  // The linked record opens in its dialog, and focus moves into it.
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.closest('dialog[open]')?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-settlement-${settlement!.id}`);
 });
 
 test('#243 failed reads of one or all notifications say so', { session: 'admin' }, async ({ app, browser, screen }) => {

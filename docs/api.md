@@ -138,7 +138,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/dashboard` | Admin intervention queues, channel/site sales, treasury balances, and branch receivables. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
 | `GET` | `/admin/financials` | Admin finance page with transaction list, revenue totals, refunds, and payment overview. |
-| `GET` | `/admin/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Financial report with sales by channel, actual refund dates, receivables, settlements, and paid expenses. |
+| `GET` | `/admin/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Financial report with sales by channel, actual refund dates, receivables, settlements, and paid expenses. Admin-only `top_products` ranks up to 10 products by units sold across the included online and POS sales for the selected period and store. |
 | `GET` | `/admin/treasury?date=YYYY-MM-DD&store_id=...` | Daily cash statement for one site, or all active sites when `store_id` is omitted. |
 | `GET` | `/admin/treasury/management` | Four active store cash treasuries, management balance, management ledger, and spending totals. |
 | `POST` | `/admin/treasury/spending` | Record a categorized management treasury payment with an expected balance and idempotency key. |
@@ -321,7 +321,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
 | `GET`, `POST`, `PUT`, `DELETE` | `/online-manager/coupons…` | The same coupon routes and rules as the admin's; see [Admin coupon management](#admin-coupon-management). |
 | `GET`, `POST`, `DELETE` | `/online-manager/reviews…` | The same review moderation routes as the admin's; see [Admin reviews](#admin-reviews). |
-| `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales and actual refunds, with branch settlement and receivable detail. |
+| `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales, actual refunds, online store expenses and vendor payments, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
@@ -1307,7 +1307,7 @@ Notes:
 - The endpoint excludes carts with status `in-progres`
 - Orders are returned newest first
 - The response is scoped to the logged-in customer only
-- `order_number` uses the stored order number when available, otherwise it falls back to `ORD-YYYYMMDD-XXXX`
+- `order_number` preserves the stored number. New and fallback numbers use `ORD-YYYYMMDD-XXXX` with the business date of placement, or the business date of creation if placement is missing.
 - `total_price` is what the customer pays, as «طلباتي» shows it: the merchandise after the coupon, plus shipping and gift wrapping, rounded to the cent. `total_price_before_coupon` and `total_price_after_coupon` are the merchandise only
 - `status` and `shipping.shipping_type` are the stored values, without labels
 
@@ -2635,8 +2635,14 @@ Success `200`:
   "message": "Dashboard retrieved successfully.",
   "data": {
     "scope": "admin",
-    "as_of": "2026-11-18T10:30:00+00:00",
+    "as_of": "2026-11-18T13:30:00+03:00",
     "business_date": "2026-11-18",
+    "workbench": {
+      "role": "admin",
+      "business_date": "2026-11-18",
+      "as_of": "2026-11-18T13:30:00+03:00",
+      "timezone": "Asia/Damascus"
+    },
     "tasks": [
       {
         "key": "transfer_differences_awaiting_review",
@@ -3278,6 +3284,7 @@ Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "
 `GET /admin/special-requests/log?period=` answers one week or calendar month in the site's time zone (`config('app.site_timezone')`, `Asia/Damascus`; stored times stay UTC):
 
 - `period` is a month `2026-12` or a week `w2026-12-05`, named by its first day, a Saturday: a week runs Saturday to Friday. Without it, the current month
+- `period.switch_key` selects the other unit containing today for the current period, or the last day for a past period. Each event's `business_date` identifies its day in the site timezone.
 - `422` on `period` for a malformed key, a week key that is not a Saturday, or a period after the current one. Any earlier period answers, empty or not
 
 A request shows in every period where something happened to it (owner, 12 Dec 2026), one row per event:
@@ -3294,10 +3301,10 @@ A request accepted in November and collected in December has a `decided` row in 
 {
   "data": {
     "timezone": "Asia/Damascus",
-    "period": { "unit": "month", "key": "2026-12", "start": "2026-12-01T00:00:00+03:00", "end": "2027-01-01T00:00:00+03:00", "current": true, "previous": "2026-11", "next": null },
+    "period": { "unit": "month", "key": "2026-12", "start": "2026-12-01T00:00:00+03:00", "end": "2027-01-01T00:00:00+03:00", "current": true, "switch_key": "w2026-12-05", "previous": "2026-11", "next": null },
     "totals": { "collected": 630, "collected_count": 2, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 },
     "pending": { "amount": 900, "count": 2 },
-    "rows": [ { "event": "collected", "at": "2026-12-08T09:00:00.000000Z", "amount": 250, "request": { "id": 7, "...": "the admin shape above" } } ],
+    "rows": [ { "event": "collected", "at": "2026-12-08T09:00:00.000000Z", "business_date": "2026-12-08", "amount": 250, "request": { "id": 7, "...": "the admin shape above" } } ],
     "periods": [ { "unit": "month", "key": "2026-12", "start": "…", "end": "…", "current": true, "rows": 4, "collected": 630, "collected_count": 2, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 } ]
   }
 }
@@ -3574,8 +3581,14 @@ Success `200`:
   "message": "Dashboard retrieved successfully.",
   "data": {
     "scope": "branch",
-    "as_of": "2026-11-18T10:30:00+00:00",
+    "as_of": "2026-11-18T13:30:00+03:00",
     "business_date": "2026-11-18",
+    "workbench": {
+      "role": "branch",
+      "business_date": "2026-11-18",
+      "as_of": "2026-11-18T13:30:00+03:00",
+      "timezone": "Asia/Damascus"
+    },
     "tasks": [
       {
         "key": "outgoing_transfers_awaiting_dispatch",
@@ -3911,8 +3924,14 @@ Success `200`:
   "message": "Dashboard retrieved successfully.",
   "data": {
     "scope": "online",
-    "as_of": "2026-11-18T10:30:00+00:00",
+    "as_of": "2026-11-18T13:30:00+03:00",
     "business_date": "2026-11-18",
+    "workbench": {
+      "role": "online",
+      "business_date": "2026-11-18",
+      "as_of": "2026-11-18T13:30:00+03:00",
+      "timezone": "Asia/Damascus"
+    },
     "tasks": [
       {
         "key": "incoming_order_allocations",
@@ -4210,15 +4229,17 @@ These endpoints require an authenticated administrator, assigned physical store 
 
 ### GET financial report
 
-`GET /admin/reports/financial`, `GET /store-manager/reports/financial`, and `GET /online-manager/reports/financial` accept required `from` and `to` dates in `YYYY-MM-DD` form. Dates are interpreted in the configured application timezone, with the start date included and the day after `to` excluded.
+`GET /admin/reports/financial`, `GET /store-manager/reports/financial`, and `GET /online-manager/reports/financial` accept `from` and `to` together in `YYYY-MM-DD` form. Omit both for the current business day. The site timezone determines both midnights, from the start of `from` up to but excluding the day after `to` ([ADR 0040](../decisions/0040-business-day.md)). The response gives the resolved `period.from`, `period.to`, `period.today` and `period.timezone`. Sale and refund rows include their `business_date`.
 
 Online sales use each saved post-coupon order total at `COALESCE(placed_at, created_at)`. Cart and cancelled orders are excluded; the original sale remains on its sale date even after a return. Physical store sales use the confirmed POS total and time. Refunds use the negative `customer_return_refund` treasury movement at its actual posting time and the site that paid it. Sales, refunds, and channel net amounts are returned separately; a branch report exposes its own POS sales and the refunds it paid without exposing the full online-sales total.
 
 Settlement sends, counted receipts, in-transit amounts, and under-review amounts are returned as receivable detail, separate from sales and refunds. Receivable totals and each settlement's status are current balances through `settlement_balances_as_of`, derived from confirmed `CustomerReturnVisit.actual_paid` less counted settlement receipts. The selected date range chooses settlement rows by their send or event date; each row's receipt and status figures include all events through that current cutoff. The `expenses` result includes site-paid expenses and vendor payments posted in the selected period.
 
-Money values are decimal strings with two fractional digits. The response includes `period`, `sales_by_channel`, detailed `sales` and `returns`, `settlements`, `receivables`, `settlement_balances_as_of`, and `expenses`.
+Money values are decimal strings with two fractional digits. The response includes `period`, `sales_by_channel`, detailed `sales` and `returns`, `settlements`, `receivables`, `settlement_balances_as_of`, and `expenses`. Expenses and vendor payments belong to the assigned or selected store. An unfiltered admin report includes physical and online stores. Only admin reports include `top_products`, ranked by units sold in that same sales period and store scope.
 
 ### GET daily treasury
+
+Omit `date` for the current business day. The response includes the resolved `date` and site `timezone`. Cash counts include their own `business_date` for links to the correct statement.
 
 `GET /admin/treasury?date=YYYY-MM-DD[&store_id=...]`, `GET /store-manager/treasury?date=YYYY-MM-DD`, and `GET /online-manager/treasury?date=YYYY-MM-DD` return `opening_balance`, `incoming_amount`, `outgoing_amount`, `calculated_balance`, posted movement details, and cash counts for the site and date. An administrator without `store_id` receives a `sites` array with one statement per active site.
 

@@ -54,6 +54,7 @@ class DailyStockLogSystemTest extends TestCase
         // Day 1 daily stock log must show NO transfer movements for sender, receiver, or admin.
         $this->getJson('/api/store-manager/daily-log?date=2026-11-18')
             ->assertOk()
+            ->assertJsonPath('data.timezone', 'Asia/Damascus')
             ->assertJsonCount(0, 'data.movements');
 
         $this->signInPortal($receiver);
@@ -333,7 +334,7 @@ class DailyStockLogSystemTest extends TestCase
         $product = $this->createProduct($branch, 'Mother-of-pearl Tray', amount: 0);
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
 
-        $recordedAt = CarbonImmutable::parse('2026-11-19 08:05:00', config('app.timezone'));
+        $recordedAt = CarbonImmutable::parse('2026-11-18 21:05:00', config('app.timezone'));
         $this->travelTo($recordedAt);
         $this->signInPortal($this->createAdmin('direct-admin@example.com'));
         $this->postJson('/api/admin/product-requests/direct-add', [
@@ -342,6 +343,11 @@ class DailyStockLogSystemTest extends TestCase
             'quantity' => 7,
         ])->assertCreated()->assertJsonPath('data.request.decision', 'direct_add');
 
+        $this->getJson('/api/admin/daily-log')->assertOk()
+            ->assertJsonPath('data.date', '2026-11-19')
+            ->assertJsonPath('data.timezone', 'Asia/Damascus')
+            ->assertJsonCount(1, 'data.movements');
+        $this->getJson('/api/admin/daily-log?date=2026-11-18')->assertOk()->assertJsonCount(0, 'data.movements');
         $intakes = $this->intakeMovements('/api/admin/daily-log?date=2026-11-19&store_id='.$warehouse->id);
         $this->assertCount(1, $intakes);
         $this->assertSame(7, $intakes[0]['quantity_delta']);

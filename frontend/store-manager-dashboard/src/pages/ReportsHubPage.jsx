@@ -1,10 +1,13 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useStoreManager } from '../context/StoreManagerContext.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import styles from './HubTabs.module.css';
 
 const FinancialReportsPage = lazy(() => import('./FinancialReportsPage.jsx'));
-const BranchSettlementsPage = lazy(() => import('./BranchSettlementsPage.jsx'));
+const SalesReport = lazy(() => import('../../../shared/reports/SalesReport.jsx'));
+const Receivables = lazy(() => import('../../../shared/reports/Receivables.jsx'));
 
 export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
   const { user } = useAuth();
@@ -22,6 +25,15 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
     },
   ];
 
+  const { showToast } = useToast();
+  const { request } = useStoreManager();
+  const role = isOnlineManager ? 'online' : 'branch';
+  const api = useMemo(() => ({
+    report: ({ from, to, signal }) => request('financialReport', { from, to }, signal),
+    settlements: (signal) => request('settlements', signal),
+    send: (body) => request('sendSettlement', body),
+    receive: (id, body) => request('receiveSettlement', id, body),
+  }), [request]);
   const incomingCountId = navigationOptions.countId || navigationOptions.filters?.countId || '';
   const incomingDate = navigationOptions.date || navigationOptions.filters?.date || '';
   const incomingFrom = navigationOptions.from || navigationOptions.filters?.from || '';
@@ -30,6 +42,7 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
   const incomingSection = navigationOptions.section || '';
   const mergedFilters = {
     ...(navigationOptions.filters || {}),
+    view: navigationOptions.view,
     ...(incomingDate ? { date: incomingDate } : {}),
     ...(incomingFrom ? { from: incomingFrom } : {}),
     ...(incomingTo ? { to: incomingTo } : {}),
@@ -41,11 +54,21 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
     ? 'treasury'
     : (tabs.some((item) => item.id === navigationOptions.tab) ? navigationOptions.tab : 'sales');
 
+  useEffect(() => {
+    if (incomingSection === 'settlements') {
+      onFilterChange?.({ tab: 'settlements', section: undefined, countId: undefined, date: undefined, from: undefined, to: undefined });
+    }
+  }, [incomingSection, onFilterChange]);
+
   function handleOuterTabChange(tabId) {
     if (onFilterChange) {
       onFilterChange({
         tab: tabId,
         section: undefined,
+        settlement: undefined,
+        settlementId: undefined,
+        event: undefined,
+        ...(tabId === 'sales' && activeTab !== 'sales' ? { date: undefined, from: undefined, to: undefined } : {}),
         ...(tabId !== 'treasury' ? { countId: undefined } : {}),
       });
       return;
@@ -54,7 +77,7 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
   }
 
   const fallback = (
-    <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
+    <div role="status">{english ? 'Loading section…' : 'جارٍ تحميل القسم…'}</div>
   );
 
   return (
@@ -78,8 +101,11 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
       </div>
 
       <Suspense fallback={fallback}>
-        {activeTab === 'settlements' && incomingSection !== 'settlements' ? (
-          <BranchSettlementsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+        {activeTab === 'settlements' ? (
+          <Receivables role={role} english={english} api={api} notify={showToast} userName={user?.fullName}
+            navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+        ) : activeTab === 'sales' ? (
+          <SalesReport role={role} english={english} api={api} filters={mergedFilters} section={incomingSection} onFilterChange={onFilterChange} />
         ) : (
           <FinancialReportsPage
             embedded
@@ -88,7 +114,7 @@ export default function ReportsHubPage({ onNavigate, navigationOptions = {}, onT
             navigationOptions={{
               ...navigationOptions,
               tab: activeTab,
-              section: activeTab === 'treasury' ? 'treasury' : (incomingSection || activeTab),
+              section: 'treasury',
               filters: mergedFilters,
             }}
           />

@@ -75,6 +75,7 @@ await stack.startBackend({
 // The Vite servers run in this process, so ending this process ends them.
 // HMR is off and tests never edit source files.
 if (standalone) {
+  process.env.VITE_STANDALONE_CUSTOMER_PORT = String(customerPort);
   process.env.VITE_STANDALONE_STORE_PORT = String(appPort);
 }
 const { createServer } = await import('vite');

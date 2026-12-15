@@ -252,17 +252,17 @@ Sources: #127/#105, `R-HOME` (#87), layered by `R-TRS` and `R-192`.
 
 ### #166: customer support and internal conversations
 
-Sources: #128/#106/#107, [#60](https://github.com/ASalloum1/Damascene-Art/issues/60#issuecomment-7159784993), `R-SUP` (#230). The internal tab has no separate prototype; PR #154 kept the incumbent composition.
+Sources include #128/#106/#107, [#60](https://github.com/ASalloum1/Damascene-Art/issues/60#issuecomment-7159784993), `R-SUP` (#230) and the [#251 B composer](https://github.com/ASalloum1/Damascene-Art/blob/83a7bb40/frontend/customer-guest/src/pages/prototype-251/contact/SupportParts.jsx). [Internal chats moved to #277](https://github.com/ASalloum1/Damascene-Art/issues/166#issuecomment-7669920106). [The owner returned both composers to #166 and restored the Contact live indicator on 2026-12-15](166.md#round-2-changes-and-evidence).
 
 | ID | Screen and route | Role | Scenario and states | Reference | Status |
 | --- | --- | --- | --- | --- | --- |
 | B166-01 | «تواصل معنا» `/contact` | customer, visitor | signed-in only start of a support conversation, optional photo ≤ 5 MB, own records including admin-only custom orders, guest sign-in and assistant, errors | [#251 B including the form, `83a7bb40`, December 15 owner decision](254-port.md#round-4-contact-form-decision-2026-12-15), #60 §2, #262 | #254, owner approved 2026-12-15 |
 | B166-02 | Customer's support follow-up | customer | «فريق الدعم» replies, reopen on customer reply, live delivery, navy header and separated rows | [#251 B, `83a7bb40`](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7666983069), #60 §2 | #254, owner approved 2026-12-15 |
-| B166-03 | «دعم الزبائن» tab `/admin/messages?tab=support` | admin | list grouped by claim («تنتظر الاستلام», «مستلمة منك», «مع زميل», «مغلقة»); start dialog with photo C (drop zone, «تغيير», «إزالة», photo-only first message); «إغلاق» alone in the thread header; claim / take over / release bar above the reply box; closed banner with «إعادة فتح» | `R-SUP` `/admin/messages?tab=support&variant=B` | `AL-P` and `ED-P` list `matches`; rest unverified (see matrix) |
-| B166-04 | «دعم الزبائن» tab `/store/messages?tab=support` | online | as B166-03; colleague-locked banner | `R-SUP` | unverified (1280 evidence only, see matrix) |
-| B166-05 | «المحادثات الداخلية» tab `/admin/messages?tab=internal` | admin | private one-to-one list and thread; start a conversation with any active manager; fulfilment-task messages with tag and link; icon-only send; one-level reply row; unread counts per tab and thread | Text: #60 §3–§4; `R-SUP` for the send button and reply row | unverified (1280 evidence only, see matrix) |
-| B166-06 | «المحادثات الداخلية» `/store/messages?tab=internal` | online | as B166-05 | as B166-05 | unverified |
-| B166-07 | «الرسائل» `/store/messages` (internal only) | branch | as B166-05 without the support tab; fulfilment messages for its branch only | as B166-05 | unverified |
+| B166-03 | «دعم الزبائن» tab `/admin/messages?tab=support` | admin | list grouped by claim («تنتظر الاستلام», «مستلمة منك», «مع زميل», «مغلقة»); start dialog with photo C (drop zone, «تغيير», «إزالة», photo-only first message); «إغلاق» alone in the thread header; claim / take over / release bar above the reply box; closed banner with «إعادة فتح» | `R-SUP` `/admin/messages?tab=support&variant=B` | owner «مطابق» 2026-12-13 (R-SUP); reply composer → #251-B per owner 2026-12-15, #166 |
+| B166-04 | «دعم الزبائن» tab `/store/messages?tab=support` | online | as B166-03; colleague-locked banner | `R-SUP` | owner «مطابق» 2026-12-13 (R-SUP); reply composer → #251-B per owner 2026-12-15, #166 |
+| B166-05 | «المحادثات الداخلية» tab `/admin/messages?tab=internal` | admin | private one-to-one list and thread; start a conversation with any active manager; fulfilment-task messages with tag and link; icon-only send; one-level reply row; unread counts per tab and thread | Text: #60 §3–§4; #251 B at `83a7bb40` for the direct and fulfilment composers | composers → #166, remaining internal chat design → #277, owner 2026-12-15 |
+| B166-06 | «المحادثات الداخلية» `/store/messages?tab=internal` | online | as B166-05 | as B166-05 | composers → #166, remaining internal chat design → #277, owner 2026-12-15 |
+| B166-07 | «الرسائل» `/store/messages` (internal only) | branch | as B166-05 without the support tab; fulfilment messages for its branch only | as B166-05 | composers → #166, remaining internal chat design → #277, owner 2026-12-15 |
 | B166-08 | Image attachments | admin, online, branch, customer | preview, keyboard-accessible viewer, too-large error, loading | Text: #60 §4 | unverified |
 | B166-09 | Open from a notification or a task | admin, online, branch | bell entry opens the thread; task link opens the task | Text: #60 §4 | unverified |
 | B166-10 | Privacy (third party) | branch, online, admin | a manager not in a private conversation gets no list entry, thread or channel (403) | Text: #60 §3 (behaviour) | unverified |
@@ -439,7 +439,7 @@ The owner's reviewer checked the eight answers against the spec; the coordinator
 - Whether `/admin/users` and `/admin/stores` stay `unverified` as an approved exception when #157 closes.
 - The #249 surfaces with no reference: current look as the reference, or a prototype first.
 - The field that replaces «المتجر» in the admin header B (B159-19).
-- The remaining text-only rows, and whether their current look is the reference: B159-03, B159-10, B159-11, B159-13, B160-14, B166-05 to B166-07.
+- The remaining text-only rows, and whether their current look is the reference: B159-03, B159-10, B159-11, B159-13, B160-14.
 - Whether closing #157 and #100 waits for #253 to #255 (and #266).
 
 ## Pages needing a new design

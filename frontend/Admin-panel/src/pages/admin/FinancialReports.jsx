@@ -11,6 +11,7 @@ import {
   fetchTreasuryCounts,
 } from '../../api/adminApi.js';
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../../shared/treasuryMovementLabels.mjs';
+import { formatTreasuryTimestamp } from '../../../../shared/reports/siteTimestamp.js';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters.js';
 import styles from './FinancialReports.module.css';
 
@@ -18,14 +19,8 @@ const TABS = [
   { id: 'sales', label: 'المبيعات' },
   { id: 'returns', label: 'الإرجاعات' },
   { id: 'treasury', label: 'الخزائن' },
-  { id: 'settlements', label: 'التسويات والمستحقات' },
 ];
 const VALID_TABS = new Set(TABS.map(({ id }) => id));
-
-function todayLocal() {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
 
 function MoneyTable({ label, rows, columns, emptyText = 'لا توجد بيانات ضمن الفترة المحددة.' }) {
   return (
@@ -58,7 +53,7 @@ function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId }
 function TreasurySite({ site }) {
   return (
     <section className={styles.site} aria-label={`خزينة ${site.store?.name}`}>
-      <div className={styles.siteHeading}><div><h3><bdi>{site.store?.name}</bdi></h3><p>{site.date} · حتى {formatTime(site.as_of)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
+      <div className={styles.siteHeading}><div><h3><bdi>{site.store?.name}</bdi></h3><p>{site.date} · حتى {formatTreasuryTimestamp(site.as_of, site.timezone, true)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
       <dl className={styles.balanceLine}>
         <div><dt>رصيد بداية اليوم</dt><dd>{formatCurrency(site.opening_balance)}</dd></div>
         <div><dt>داخل</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
@@ -70,7 +65,7 @@ function TreasurySite({ site }) {
         { key: 'direction', label: 'الاتجاه', render: (value) => treasuryDirectionLabel(value, 'ar') },
         { key: 'amount', label: 'المبلغ', render: formatCurrency },
         { key: 'source_type', label: 'المصدر', render: (value) => treasurySourceLabel(value, 'ar') },
-        { key: 'posted_at', label: 'الوقت', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
+        { key: 'posted_at', label: 'الوقت', render: (value) => formatTreasuryTimestamp(value, site.timezone) },
         { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
       ]} />
     </section>
@@ -102,10 +97,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
     : (VALID_TABS.has(navTab) ? navTab : 'sales');
   const countId = navCountId;
   const activeCountDetail = countId && countDetail && String(countDetail.id) === countId ? countDetail : null;
-  const defaultDay = todayLocal();
-  const from = navFrom || navDate || defaultDay;
-  const to = navTo || navDate || defaultDay;
-  const treasuryDate = navDate || (activeCountDetail ? activeCountDetail.counted_at.slice(0, 10) : defaultDay);
+  const from = navFrom || navDate || navTo;
+  const to = navTo || navDate || navFrom;
+  const treasuryDate = navDate || activeCountDetail?.business_date;
   const storeId = navStoreId || (activeCountDetail ? String(activeCountDetail.store.id) : '');
   const isWaitingForCount = Boolean(countId) && resolvedCountId !== countId;
   const siteFilter = storeId ? Number(storeId) : undefined;
@@ -128,15 +122,21 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   useEffect(() => {
     if (isWaitingForCount) return undefined;
     const controller = new AbortController();
+    async function loadTreasury() {
+      const statement = fetchTreasury({ date: treasuryDate, store_id: siteFilter, signal: controller.signal });
+      // With no explicit date, the statement resolves which day's counts to request.
+      const date = treasuryDate || (await statement).date;
+      if (controller.signal.aborted) return;
+      const [treasuryResult, countResult] = await Promise.all([
+        statement,
+        fetchTreasuryCounts({ from: date, to: date, store_id: siteFilter, signal: controller.signal }),
+      ]);
+      if (controller.signal.aborted) return;
+      setTreasury(treasuryResult);
+      setCounts(countResult.counts || []);
+    }
     const load = activeTab === 'treasury'
-      ? Promise.all([
-        fetchTreasury({ date: treasuryDate, store_id: siteFilter, signal: controller.signal }),
-        fetchTreasuryCounts({ from: treasuryDate, to: treasuryDate, store_id: siteFilter, signal: controller.signal }),
-      ]).then(([treasuryResult, countResult]) => {
-        if (controller.signal.aborted) return;
-        setTreasury(treasuryResult);
-        setCounts(countResult.counts || []);
-      })
+      ? loadTreasury()
       : fetchFinancialReport({ from, to, store_id: siteFilter, signal: controller.signal }).then((result) => {
         if (!controller.signal.aborted) setReport(result);
       });
@@ -180,11 +180,11 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   }
 
   function handleFromChange(nextFrom) {
-    onFilterChange?.({ from: nextFrom || undefined, to: to || undefined, date: undefined });
+    onFilterChange?.({ from: nextFrom || undefined, to: to || report?.period?.to, date: undefined });
   }
 
   function handleToChange(nextTo) {
-    onFilterChange?.({ from: from || undefined, to: nextTo || undefined, date: undefined });
+    onFilterChange?.({ from: from || report?.period?.from, to: nextTo || undefined, date: undefined });
   }
 
   function handleTreasuryDateChange(nextDate) {
@@ -205,6 +205,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
   const rows = report?.sales || [];
   const treasurySites = treasury?.sites || (treasury?.store ? [treasury] : []);
+  const treasuryTimezone = treasury?.timezone ?? treasurySites[0]?.timezone;
 
   return (
     <div className={styles.page}>
@@ -217,9 +218,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         {!embedded ? <Tabs tabs={TABS} activeTab={activeTab} onChange={handleTabChange} variant="underline" /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
           <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
         </select></label> : null}
-        {activeTab === 'treasury' ? <label className={styles.treasuryDate}>تاريخ الكشف<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
+        {activeTab === 'treasury' ? <label className={styles.treasuryDate}>تاريخ الكشف<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
       </div>
-      {activeTab !== 'treasury' ? <ReportFilters from={from} to={to} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} /> : (
+      {activeTab !== 'treasury' ? <ReportFilters from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} /> : (
         <label className={styles.siteFilter}>الموقع<select aria-label="الموقع" value={storeId} onChange={(event) => handleStoreIdChange(event.target.value)}>
           <option value="">كل المواقع</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
         </select></label>
@@ -271,38 +272,18 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         {treasurySites.length ? treasurySites.map((site) => <TreasurySite key={site.store?.id} site={site} />) : <p className={styles.emptyText}>لا توجد مواقع نشطة لعرضها.</p>}
         <h2>سجل العدّ الفعلي</h2>
         {activeCountDetail ? <article className={styles.countDetail} aria-live="polite">
-          <div><h3>تفاصيل العدّ رقم {activeCountDetail.id}</h3><p><bdi>{activeCountDetail.store.name}</bdi> · {formatDate(activeCountDetail.counted_at)} · {formatTime(activeCountDetail.counted_at)} · <bdi>{activeCountDetail.counted_by}</bdi></p></div>
+          <div><h3>تفاصيل العدّ رقم {activeCountDetail.id}</h3><p><bdi>{activeCountDetail.store.name}</bdi> · {formatTreasuryTimestamp(activeCountDetail.counted_at, treasuryTimezone)} · <bdi>{activeCountDetail.counted_by}</bdi></p></div>
           <dl><div><dt>النقد الفعلي</dt><dd>{formatCurrency(activeCountDetail.actual_amount)}</dd></div><div><dt>الرصيد المحسوب</dt><dd>{formatCurrency(activeCountDetail.calculated_amount)}</dd></div><div><dt>الفرق</dt><dd>{formatCurrency(activeCountDetail.variance_amount)}</dd></div></dl>
         </article> : null}
         <MoneyTable label="سجل العدّ الفعلي" rows={counts} columns={[
           { key: 'id', label: 'رقم العدّ', render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => handleSelectCount(row.id)}>عرض #{value}</button> },
           { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name}</bdi> },
-          { key: 'counted_at', label: 'وقت العدّ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
+          { key: 'counted_at', label: 'وقت العدّ', render: (value) => formatTreasuryTimestamp(value, treasuryTimezone) },
           { key: 'actual_amount', label: 'النقد الفعلي', render: formatCurrency },
           { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatCurrency },
           { key: 'variance_amount', label: 'الفرق', render: formatCurrency },
           { key: 'counted_by', label: 'الفاعل', render: (value) => <bdi>{value ?? '—'}</bdi> },
         ]} emptyText="لم يُسجّل عدّ فعلي للفترة المحددة." />
-      </section> : null}
-
-      {activeTab === 'settlements' && report ? <section className={styles.section}>
-        <h2>مستحقات المواقع</h2>
-        <p className={styles.caption}>الأرصدة وحالة التسويات الحالية حتى {formatDate(report.settlement_balances_as_of)} · {formatTime(report.settlement_balances_as_of)}. تشمل التفاصيل التسويات المرتبطة بالفترة المحددة.</p>
-        <MoneyTable label="مستحقات الفروع" rows={report.receivables} columns={[
-          { key: 'store', label: 'الفرع', render: (value) => <bdi>{value?.name}</bdi> },
-          { key: 'accrued_amount', label: 'مستحق من الإرجاعات', render: formatCurrency },
-          { key: 'received_amount', label: 'مقبوض', render: formatCurrency },
-          { key: 'receivable_amount', label: 'المتبقي', render: formatCurrency },
-          { key: 'in_transit_amount', label: 'بالطريق', render: formatCurrency },
-          { key: 'under_review_amount', label: 'قيد التحقق', render: formatCurrency },
-        ]} />
-        <h2>تفاصيل التسويات</h2>
-        {report.settlements.map((settlement) => <article className={styles.settlement} key={settlement.id}>
-          <header><div><h3><bdi dir="ltr">{settlement.reference}</bdi> · <bdi>{settlement.branch?.name}</bdi></h3><p>أُرسل {formatCurrency(settlement.sent_amount)} · {formatDate(settlement.sent_at)}</p></div><span className={styles.status}>{settlement.status === 'in_transit' ? 'بالطريق' : settlement.status === 'under_review' ? 'قيد التحقق' : settlement.status === 'received' ? 'مستلم' : 'محسوم'}</span></header>
-          <p>المقبوض {formatCurrency(settlement.received_amount)} · المتبقي {formatCurrency(settlement.outstanding_amount)}</p>
-          <ol>{settlement.events.map((event) => <li key={event.id}>{event.type === 'receipt' ? 'استلام' : 'حسم فرق'} {formatCurrency(event.amount)} · {formatDate(event.at)} · <bdi>{event.recorded_by}</bdi></li>)}</ol>
-        </article>)}
-        {!report.settlements.length ? <p className={styles.emptyText}>لا توجد تسويات ضمن الفترة المحددة.</p> : null}
       </section> : null}
     </div>
   );

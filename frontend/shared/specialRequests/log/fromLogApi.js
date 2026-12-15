@@ -12,12 +12,12 @@ export { byDay, dayLabel, periodLabel };
 export const isCurrent = (period) => Boolean(period.current);
 
 /** One API row as a round-3 event: `{ key, kind, at, amount, reason, request }`. */
-function toEvent(row) {
+function toEvent(row, timeZone) {
   const base = fromApi(row.request);
   const request = { ...base, type_key: base.type === 'wholesale' ? 'wholesale' : 'special_order' };
   const kind = rowKind(row);
   const reason = kind === 'cancelled' ? request.cancellation?.reason : request.decision?.reason;
-  return { key: `${row.event}:${request.id}:${row.at}`, kind, at: row.at, amount: rowAmount(row), reason: reason ?? null, request };
+  return { key: `${row.event}:${request.id}:${row.at}`, kind, at: row.at, businessDate: row.business_date, timeZone, amount: rowAmount(row), reason: reason ?? null, request };
 }
 
 /**
@@ -26,7 +26,7 @@ function toEvent(row) {
  * @param onOpen `(id)` opens a request's page
  */
 export function fromLogApi(data, { english, onOpen }) {
-  const rows = (data.rows ?? []).map(toEvent);
+  const rows = (data.rows ?? []).map((row) => toEvent(row, data.timezone));
   const { totals } = data;
   return {
     english,

@@ -25,18 +25,13 @@ final class SpecialRequestLogPeriod
         public readonly CarbonImmutable $start,
     ) {}
 
-    public static function timezone(): string
-    {
-        return (string) config('app.site_timezone', 'Asia/Damascus');
-    }
-
     /** The week or month containing `$instant`, as the site's calendar reads it. */
     public static function containing(DateTimeInterface $instant, string $unit): self
     {
         if (! in_array($unit, self::UNITS, true)) {
             throw new InvalidArgumentException("Unknown log period unit [{$unit}].");
         }
-        $local = CarbonImmutable::instance($instant)->setTimezone(self::timezone());
+        $local = BusinessDay::containing($instant)->start;
 
         return new self($unit, $unit === 'month'
             ? $local->startOfMonth()
@@ -51,7 +46,7 @@ final class SpecialRequestLogPeriod
     /** The period a key names, or null for a malformed key or a week key that is not a Saturday. */
     public static function fromKey(string $key): ?self
     {
-        $timezone = self::timezone();
+        $timezone = BusinessDay::timezone();
         if (preg_match('/^(\d{4})-(\d{2})$/', $key, $month) === 1) {
             $start = CarbonImmutable::createFromFormat('!Y-m-d', "{$month[1]}-{$month[2]}-01", $timezone);
             $unit = 'month';
@@ -78,6 +73,14 @@ final class SpecialRequestLogPeriod
     public function end(): CarbonImmutable
     {
         return $this->unit === 'month' ? $this->start->addMonthNoOverflow() : $this->start->addWeek();
+    }
+
+    /** Keep today in view for current periods, the last included day for older ones. */
+    public function switchKey(): string
+    {
+        $anchor = $this->end()->subSecond()->min(CarbonImmutable::now());
+
+        return self::containing($anchor, $this->unit === 'month' ? 'week' : 'month')->key();
     }
 
     public function shift(int $steps): self

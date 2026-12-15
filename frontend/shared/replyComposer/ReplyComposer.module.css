@@ -1,3 +1,10 @@
+.photoSize {
+  flex: none;
+  color: var(--color-stone);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Photo input ───────────────────────────────────── */
 .hiddenFile {
   position: absolute;
@@ -12,17 +19,18 @@
   align-items: center;
   gap: var(--space-2);
   max-inline-size: 100%;
-  padding: var(--space-1);
+  padding: var(--reply-chip-padding, var(--space-1));
   padding-inline-end: var(--space-2);
   border: 1px solid var(--color-cream-deep);
   border-radius: var(--radius-md);
   background: var(--color-cream-dark);
-  font-size: var(--font-size-sm);
+  font-size: var(--reply-chip-font-size, var(--font-size-sm));
 }
 
 .photoChip img {
-  inline-size: 40px;
-  block-size: 40px;
+  flex: none;
+  inline-size: var(--reply-thumbnail-size, 40px);
+  block-size: var(--reply-thumbnail-size, 40px);
   object-fit: cover;
   border-radius: var(--radius-sm);
 }
@@ -46,8 +54,13 @@
 }
 
 .iconButton {
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: var(--reply-remove-size, 28px);
+  block-size: var(--reply-remove-size, 28px);
+}
+
+.iconButton svg {
+  inline-size: var(--reply-remove-icon-size, 14px);
+  block-size: var(--reply-remove-icon-size, 14px);
 }
 
 .iconButtonLarge {
@@ -71,6 +84,7 @@
 /* ── Reply composer ────────────────────────────────── */
 .composer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
@@ -92,6 +106,7 @@
 
 .composerInput {
   flex: 1;
+  min-inline-size: 0;
   min-block-size: 44px;
   max-block-size: 160px;
   padding: 10px var(--space-1);
@@ -161,5 +176,12 @@
 @media (max-width: 640px) {
   .hint {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composerRow,
+  .send {
+    transition: none;
   }
 }

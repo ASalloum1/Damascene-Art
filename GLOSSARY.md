@@ -257,6 +257,10 @@ The gallery image used as the product card's default image and shown first in th
 
 ## Treasury
 
+**Business day**
+
+The calendar day in Damascus, from midnight up to the next midnight, shared by every branch, the online store and management. A sale at 00:30 belongs to the new day. A new order number includes the business day when the order was placed. An existing order keeps its saved number.
+
 **Treasury movement**
 
 A signed cash record tied to one treasury account and the event that received or paid it. Receipts increase that account's recorded cash; payments reduce it.
