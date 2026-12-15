@@ -22,7 +22,8 @@ USD_PER_TOKEN = Decimal("0.042") / 1_000_000
 MAX_TOKENS = 65_536  # Interpret the documented 64k request limit conservatively.
 
 
-def request_body(text: str) -> dict:
+def request_body(text: str, sheet: dict | None = None) -> dict:
+    sheet = questions.load() if sheet is None else sheet
     return {
         "model": MODEL,
         "state": {"review": text},
@@ -32,7 +33,7 @@ def request_body(text: str) -> dict:
                 "instructions": q["instructions"],
                 "criteria": q["criteria"],
             }
-            for q in questions.load()["questions"]
+            for q in sheet["questions"]
         },
     }
 
@@ -124,6 +125,7 @@ class Client:
             raise BenchmarkError(f"Jev ceiling must be between $0 and ${MAX_USD}")
         self.ceiling = ceiling
         self.transport = transport
+        self.sheet = questions.load()
 
     def ledger(self) -> dict:
         with closing(sqlite3.connect(data_dir() / "jev/ledger.sqlite3")) as db:
@@ -141,7 +143,7 @@ class Client:
         key = os.environ.get("TYPESAFE_API_KEY", "").strip()
         if not key or not all("!" <= char <= "~" for char in key):
             raise BenchmarkError("missing or invalid TYPESAFE_API_KEY")
-        body = json.dumps(request_body(text), ensure_ascii=False).encode()
+        body = json.dumps(request_body(text, self.sheet), ensure_ascii=False).encode()
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         request = Request(ENDPOINT, body, headers, method="POST")
         folder = data_dir() / "jev"

@@ -108,6 +108,8 @@ def main(argv: list[str] | None = None, *, transport=send) -> int:
     try:
         client = Client(transport, ceiling=Decimal(args.ceiling))
         record = files.require_dev_frozen()
+        if files.sha256_file(files.QUESTIONS_PATH) != record["questions"]["sha256"]:
+            raise files.BenchmarkError("Jev requires the exact questions from the dev freeze")
         report = _evaluate(client, record, args.command)
         output = json.dumps(report, indent=2)
         (files.data_dir() / f"jev/{args.command}.json").write_text(output + "\n", encoding="utf-8")

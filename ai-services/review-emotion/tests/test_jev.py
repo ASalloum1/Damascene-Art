@@ -293,3 +293,17 @@ def test_semeval_uses_public_ekman_test_and_dev_thresholds_without_retuning(tmp_
     assert report["per_language"]["en"]["neutral"]["gold"] == 1
     assert report["ledger"]["attempts"] == 6
     assert len(files.read_jsonl(tmp_path / "predictions/jev-ekman6.semeval.jsonl")) == 2
+
+
+def test_logged_question_change_cannot_recalibrate_jev(tmp_path, monkeypatch, capsys):
+    freeze_dev()
+    manifest = files.load_manifest()
+    manifest["splits"]["dev"]["questions"]["sha256"] = "0" * 64
+    files.save_manifest(manifest)
+    changelog = tmp_path / "changes.md"
+    changelog.write_text(files.sha256_file(files.QUESTIONS_PATH))
+    monkeypatch.setattr(files, "CHANGELOG_PATH", changelog)
+    transport = Stub(*dev_responses())
+    assert jev.main(["dev"], transport=transport) == 2
+    assert "questions" in capsys.readouterr().err
+    assert transport.calls == []
