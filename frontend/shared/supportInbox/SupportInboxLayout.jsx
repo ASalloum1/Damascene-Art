@@ -5,7 +5,8 @@
 
 import TruncatedValue from '../TruncatedValue.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronDown, Plus, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronDown, X } from 'lucide-react';
+import ConversationBar from '../ConversationBar.jsx';
 import {
   ListStatus, MessageList, ReplyBanner, SupportReplyComposer, StartFields, StartMessageAndPhoto, ThreadEmpty,
 } from './SupportInboxParts.jsx';
@@ -19,28 +20,16 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef }) {
   const groups = supportGroups(list.items, inbox.currentUserId);
 
   return (
-    <div className={`im-layout ${s.layout}`} data-mobile-view={inbox.selectedId ? 'thread' : 'list'}>
+    <div className={`im-layout im-inbox ${s.layout}`} data-mobile-view={inbox.selectedId ? 'thread' : 'list'}>
       <aside className="im-sidebar" aria-label={english ? 'Customer support inbox' : 'صندوق دعم الزبائن'}>
-        <div className={s.sidebarTop}>
-          <input
-            dir="auto"
-            type="search"
-            className="im-search-input"
-            value={list.search}
-            onChange={(e) => list.setSearch(e.target.value)}
-            placeholder={english ? 'Search support threads...' : 'بحث في دعم الزبائن...'}
-            aria-label={english ? 'Search support threads' : 'بحث في دعم الزبائن'}
-          />
-          <button
-            type="button"
-            className={s.newBtn}
-            onClick={start.openForm}
-            aria-label={english ? 'New support thread' : 'محادثة دعم جديدة'}
-            title={english ? 'New support thread' : 'محادثة دعم جديدة'}
-          >
-            <Plus size={18} aria-hidden="true" />
-          </button>
-        </div>
+        <ConversationBar
+          search={list.search}
+          onSearch={list.setSearch}
+          placeholder={english ? 'Search support threads...' : 'بحث في دعم الزبائن...'}
+          searchLabel={english ? 'Search support threads' : 'بحث في دعم الزبائن'}
+          onStart={start.openForm}
+          startLabel={english ? 'New support thread' : 'محادثة دعم جديدة'}
+        />
 
         <div className={`im-conv-list ${s.list}`}>
           {list.loading || list.items.length === 0 ? (
@@ -102,7 +91,10 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef }) {
 
       <div className="im-thread-panel">
         {!active ? (
-          <ThreadEmpty english={english} />
+          <>
+            <div className="im-empty-header" aria-hidden="true" />
+            <ThreadEmpty english={english} />
+          </>
         ) : (
           <>
             <div className={`im-support-header ${s.header}`}>
@@ -128,15 +120,17 @@ export default function SupportInboxLayout({ inbox, endRef, photoInputRef }) {
                 </button>
               ) : null}
             </div>
-            <MessageList inbox={inbox} endRef={endRef} />
-            {inbox.banner ? (
-              <ReplyBanner inbox={inbox} />
-            ) : (
-              <>
-                <ClaimBar inbox={inbox} />
-                <SupportReplyComposer inbox={inbox} />
-              </>
-            )}
+            <div className="im-thread-body">
+              <MessageList inbox={inbox} endRef={endRef} />
+              {inbox.banner ? (
+                <ReplyBanner inbox={inbox} />
+              ) : (
+                <>
+                  <ClaimBar inbox={inbox} />
+                  <SupportReplyComposer inbox={inbox} />
+                </>
+              )}
+            </div>
           </>
         )}
       </div>

@@ -258,11 +258,39 @@
   background: var(--im-surface-subtle);
 }
 
-.im-sidebar-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+/* Both panes share the taller header, even when a subject or role wraps. */
+.im-thread-body {
+  display: contents;
+}
+
+.im-empty-header {
+  display: none;
+}
+
+@media (width > 768px) {
+  .im-inbox {
+    grid-template-rows: minmax(75px, max-content) minmax(0, 1fr);
+  }
+
+  .im-inbox > .im-sidebar,
+  .im-inbox > .im-thread-panel {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .im-thread-body {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .im-empty-header {
+    display: block;
+    border-block-end: 1px solid var(--im-border);
+    background: var(--im-surface-subtle);
+  }
 }
 
 .im-primary-btn,
@@ -320,25 +348,24 @@
 
 .im-picker {
   padding: 12px 14px;
-  border-bottom: 1px solid var(--im-border);
   background: var(--im-surface-muted);
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.im-picker-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--im-text);
+.im-picker input:focus-visible,
+.im-contact-btn:focus-visible {
+  outline: 2px solid var(--im-accent);
+  outline-offset: -2px;
 }
 
 .im-contact-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 220px;
+  max-block-size: 220px;
+  overscroll-behavior: contain;
   overflow-y: auto;
 }
 

@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Lock,
   MessageSquare,
-  Plus,
   Wifi,
   WifiOff,
   X,
@@ -15,7 +14,7 @@ import { useToast } from '../../components/ui/Toast.jsx';
 import { useAdmin } from '../../context/adminContext.js';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 
-const ICONS = { ArrowLeft, ArrowRight, Lock, MessageSquare, Plus, Wifi, WifiOff, X };
+const ICONS = { ArrowLeft, ArrowRight, Lock, MessageSquare, Wifi, WifiOff, X };
 
 const positiveId = (value) => {
   const id = Number(value);
