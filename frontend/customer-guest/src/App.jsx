@@ -139,6 +139,10 @@ function AppContent() {
     setChatbotOpen((v) => !v);
   }, []);
   const handleCloseChatbot = useCallback(() => setChatbotOpen(false), []);
+  const handleOpenChatbot = useCallback(() => {
+    setChatbotInitialized(true);
+    setChatbotOpen(true);
+  }, []);
   const isLoggedIn = Boolean(session.user);
   const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -471,6 +475,7 @@ function AppContent() {
             <Suspense fallback={<PageFallback english={english} />}>
               <ActivePage
                 onNavigate={handleNavigate}
+                onOpenChatbot={handleOpenChatbot}
                 onReplaceUrl={handleReplaceUrl}
                 onTitleChange={setEntityTitle}
                 onLogout={handleLogout}

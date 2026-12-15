@@ -1,0 +1,179 @@
+/* ── Photo input ───────────────────────────────────── */
+.hiddenFile {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.photoChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-inline-size: 100%;
+  padding: var(--space-1);
+  padding-inline-end: var(--space-2);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-cream-dark);
+  font-size: var(--font-size-sm);
+}
+
+.photoChip img {
+  inline-size: 40px;
+  block-size: 40px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.photoName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iconButton,
+.iconButtonLarge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-stone-dark);
+  cursor: pointer;
+}
+
+.iconButton {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+.iconButtonLarge {
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.iconButton:hover,
+.iconButtonLarge:hover {
+  background: var(--color-cream-mid);
+  color: var(--color-navy);
+}
+
+.iconButton:focus-visible,
+.iconButtonLarge:focus-visible,
+.send:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* ── Reply composer ────────────────────────────────── */
+.composer {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.composerRow {
+  scroll-margin-block-end: var(--space-20);
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.composerRow:focus-within {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px var(--color-gold-alpha-15);
+}
+
+.composerInput {
+  min-inline-size: 0;
+  flex: 1;
+  min-block-size: 44px;
+  max-block-size: 160px;
+  padding: 10px var(--space-1);
+  border: 0;
+  outline-offset: -2px;
+  resize: none;
+  field-sizing: content;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.6;
+}
+
+.composerInput::placeholder {
+  color: var(--color-stone);
+}
+
+.send {
+  scroll-margin-block-end: var(--space-20);
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-gold);
+  color: var(--color-text-on-gold, var(--color-navy));
+  cursor: pointer;
+  transition: background-color 140ms ease-out, opacity 140ms ease-out;
+}
+
+.send:hover:not(:disabled) {
+  background: var(--color-gold-light);
+}
+
+.send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* The paper plane points forward: left in Arabic. */
+.sendIcon:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-stone);
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.withoutImage {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@media (max-width: 640px) {
+  .hint {
+    display: none;
+  }
+}
