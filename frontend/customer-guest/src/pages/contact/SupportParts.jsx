@@ -66,8 +66,8 @@ export function ConnectionPill({ english, onReconnected }) {
   const connected = status === 'connected';
   return (
     <span className={styles.connection} data-connected={connected ? 'true' : 'false'} role="status">
-      {connected ? <Wifi size={13} aria-hidden="true" /> : <WifiOff size={13} aria-hidden="true" />}
-      {t(connected ? CONTACT_COPY.live : CONTACT_COPY.connecting, english)}
+      {connected ? <Wifi size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}
+      <span>{t(connected ? CONTACT_COPY.live : CONTACT_COPY.connecting, english)}</span>
     </span>
   );
 }

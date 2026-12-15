@@ -159,6 +159,11 @@
   line-height: 1.5;
 }
 
+.actions:global(.im-thread-actions) {
+  margin-block-start: var(--space-3);
+  justify-content: flex-end;
+}
+
 .spin {
   animation: startPhotoSpin 900ms linear infinite;
 }

@@ -1,4 +1,5 @@
 import TruncatedValue from './TruncatedValue.jsx';
+import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMessagingApi.mjs';
 
@@ -58,7 +59,7 @@ export default function FulfillmentMessagesPanel({
   onNavigate,
   notify,
 }) {
-  const { ArrowLeft, ArrowRight, Lock, MessageSquare, Send } = icons;
+  const { ArrowLeft, ArrowRight, Lock, MessageSquare } = icons;
   const [threads, setThreads] = useState([]);
   const [selectedAllocationId, setSelectedAllocationId] = useState(null);
   const [search, setSearch] = useState('');
@@ -303,29 +304,18 @@ export default function FulfillmentMessagesPanel({
                 <div ref={messagesEndRef} />
               </div>
 
-              <form className="im-composer" onSubmit={handleSend}>
-                <div className="im-composer-row">
-                  <textarea
-                    dir="auto"
-                    className="im-textarea"
-                    rows={2}
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    placeholder={english ? 'Write a fulfillment task note...' : 'اكتب ملاحظة لمهمة التجهيز...'}
-                    aria-label={english ? 'Fulfillment message text' : 'نص رسالة التجهيز'}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        void handleSend(e);
-                      }
-                    }}
-                  />
-                  <button type="submit" className="im-primary-btn" disabled={sending || !body.trim()}>
-                    <Send size={16} />
-                    <span>{english ? 'Send' : 'إرسال'}</span>
-                  </button>
-                </div>
-              </form>
+              <ReplyComposer
+                className="im-composer"
+                english={english}
+                body={body}
+                onBodyChange={setBody}
+                sending={sending}
+                onSend={handleSend}
+                labels={{
+                  replyPlaceholder: english ? 'Write a fulfillment task note...' : 'اكتب ملاحظة لمهمة التجهيز...',
+                  replyLabel: english ? 'Fulfillment message text' : 'نص رسالة التجهيز',
+                }}
+              />
             </>
           )}
         </div>
