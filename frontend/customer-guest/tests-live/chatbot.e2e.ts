@@ -12,6 +12,7 @@ const AR = { fab: 'المساعد الذكي، Damascene Art', dialog: 'نافذ
 const EN = { fab: 'Smart assistant, Damascene Art', dialog: 'Smart assistant window', input: 'Message to the smart assistant', send: 'Send' };
 const QUESTION = 'كيف يتم الدفع والتوصيل؟ أجب بقائمة نقاط، وابدأ كل نقطة بعنوان قصير بخط عريض.';
 const RATE_LIMITED = 'وصلت إلى الحد المسموح من الرسائل خلال دقيقة. انتظر قليلاً ثم حاول مجدداً.';
+const LIMITED_QUESTION = 'ما هي أنواع الصدف التي تستخدمونها؟';
 
 async function openDrawer(screen, copy) {
   await screen.getByRole('button', copy.fab).tap();
@@ -119,7 +120,7 @@ test('an English question on a dark phone gets an English reply', { tags: ['live
   await app.screenshot('chat-reply-en-dark-390');
 });
 
-test('the real chat limit shows the usage-limit message, and its retry gets an answer once the minute passes', { tags: ['case:chat-limit', 'case:chat-retry'] }, async ({ app, browser, screen }) => {
+test('the real chat limit shows the usage-limit message, and resending gets an answer once the minute passes', { tags: ['case:chat-limit', 'case:chat-retry'] }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1280, height: 800 });
   await usePreferences(browser, 'customer', 'ar', 'light');
   await app.open('/');
@@ -132,12 +133,16 @@ test('the real chat limit shows the usage-limit message, and its retry gets an a
   expect(statuses.slice(0, -1).every((status) => status === 422)).toBe(true);
 
   const input = drawer.getByLabel(AR.input);
-  await input.fill('ما هي أنواع الصدف التي تستخدمونها؟');
+  await input.fill(LIMITED_QUESTION);
   const [limited] = await Promise.all([browser.waitForResponse('**/api/chat'), input.press('Enter')]);
   expect(limited.status).toBe(429);
   expect((await limited.json()).error_code).toBe('rate_limited');
-  await expect(drawer.getByText(RATE_LIMITED)).toBeVisible();
-  await expect(drawer.getByText('يبدو أنك غير متصل بالإنترنت. حاول مجدداً.')).toHaveCount(0);
+  // The failure is a toast outside the drawer (#255); the drawer marks the message as not sent.
+  await expect(screen.getByRole('alert').getByText(RATE_LIMITED)).toBeVisible();
+  await expect(drawer.getByText(RATE_LIMITED)).toHaveCount(0);
+  await expect(screen.getByText('يبدو أنك غير متصل بالإنترنت. حاول مجدداً.')).toBeHidden();
+  const resend = drawer.getByRole('button', `إعادة إرسال الرسالة التي لم تُرسل: ${LIMITED_QUESTION}`);
+  await expect(resend).toBeVisible();
   await app.screenshot('chat-rate-limited-ar-light-1280');
 
   // Wait for the limiter's window to pass. A refused request is not counted: handleRequest throws
@@ -145,11 +150,11 @@ test('the real chat limit shows the usage-limit message, and its retry gets an a
   await expect.poll(() => emptyMessageStatus(browser), { timeout: 90_000, interval: 5000 }).toBe(422);
   const [retried] = await Promise.all([
     browser.waitForResponse('**/api/chat', { timeout: 60_000 }),
-    drawer.getByRole('button', 'إعادة المحاولة').tap(),
+    resend.tap(),
   ]);
   expect(retried.status).toBe(200);
   await expect(drawer.getByRole('button', AR.send)).toBeVisible({ timeout: 30_000 });
-  await expect(drawer.getByText(RATE_LIMITED)).toHaveCount(0);
-  await expect(drawer.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
-  await expect(drawer.getByText('ما هي أنواع الصدف التي تستخدمونها؟')).toHaveCount(1);
+  await expect(screen.getByText(RATE_LIMITED)).toHaveCount(0);
+  await expect(resend).toHaveCount(0);
+  await expect(drawer.getByText(LIMITED_QUESTION)).toHaveCount(1);
 });
