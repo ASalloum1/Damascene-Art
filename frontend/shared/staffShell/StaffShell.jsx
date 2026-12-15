@@ -170,6 +170,7 @@ function Alerts({ ui }) {
   const { feed, formatNumber, t } = ui;
   const count = feed.unreadCount;
   const panel = useRef(null);
+  const [open, setOpen] = useState(false);
   const label = t('الإشعارات', 'Notifications');
   return (
     <>
@@ -180,8 +181,10 @@ function Alerts({ ui }) {
         <Bell size={21} />
         {count > 0 ? <b><bdi dir="ltr">{formatNumber(count)}</bdi></b> : null}
       </button>
-      <div id="staff-alerts" ref={panel} popover="auto" className={s.alertPanel} role="dialog" aria-label={t('لوحة الإشعارات', 'Notifications panel')}>
-        <NotificationPreview ui={ui} close={() => panel.current.hidePopover()} />
+      <div id="staff-alerts" ref={panel} popover="auto" className={s.alertPanel}
+        onBeforeToggle={event => setOpen(event.newState === 'open')}
+        role={open ? 'dialog' : undefined} aria-label={t('لوحة الإشعارات', 'Notifications panel')}>
+        {open ? <NotificationPreview ui={ui} close={() => panel.current.hidePopover()} /> : null}
       </div>
     </>
   );
