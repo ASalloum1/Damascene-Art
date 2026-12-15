@@ -904,40 +904,39 @@ The system shall allow admins to create, edit, and delete product categories.
 
 **Functional Details:**
 - **List Categories:**
-  - Table view: ID, Name, Product Count, Status
-  - Reorder categories (drag-and-drop)
+  - Card view: display order number, Arabic and English names, product count, status
+  - Reorder mode: drag-and-drop or up/down buttons; nothing changes until the admin saves the order, and cancelling restores it
+  - An "Uncategorized" row shows how many products have no category
 - **Create Category:**
-  - Name (English)
-  - Name (Arabic)
-  - Slug (auto-generated from name, editable)
-  - Description (optional)
+  - Name (Arabic, required)
+  - Name (English, optional)
   - Status (active/inactive)
 - **Edit Category:**
-  - Update category info
-  - Reassign products to different category
+  - Update the names and status
 - **Delete Category:**
-  - Cannot delete if category has products
-  - Must move products first
+  - When the category has products, the delete dialog asks where they move (another category or "Uncategorized"); one confirmation moves them and deletes the category
+- **Product forms:** a searchable category picker sets the product's category
 
 **Inputs:**
 - Category name (2-100 characters)
-- Slug (lowercase, hyphens only)
 
 **Outputs:**
 - Updated category list
 
 **Business Rules:**
 - Category names must be unique
-- Slug must be unique
-- Cannot delete category with products
-- Default category "Uncategorized" cannot be deleted
+- Categories are shared by the whole catalog, not owned by a branch; a branch sells what it has in stock
+- Deleting a category never deletes a product
+- "Uncategorized" is not a stored category: it cannot be edited, deleted or moved, and customers do not see it as a category
+- The storefront shows categories in the saved order
+- An inactive category is hidden from the storefront
 
 **Acceptance Criteria:**
 - [ ] Admin can create category
-- [ ] Slug auto-generates correctly
 - [ ] Edit updates category
-- [ ] Cannot delete category with products
-- [ ] Reordering works (if implemented)
+- [ ] Deleting a category with products moves them to the chosen category first
+- [ ] Reordering is saved and the storefront follows it
+- [ ] An inactive category does not appear in the storefront
 
 **Dependencies:**
 - FR-011 (Product Management)
