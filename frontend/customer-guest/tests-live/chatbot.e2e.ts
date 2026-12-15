@@ -140,7 +140,7 @@ test('the real chat limit shows the usage-limit message, and resending gets an a
   // The failure is a toast outside the drawer (#255); the drawer marks the message as not sent.
   await expect(screen.getByRole('alert').getByText(RATE_LIMITED)).toBeVisible();
   await expect(drawer.getByText(RATE_LIMITED)).toHaveCount(0);
-  await expect(screen.getByText('يبدو أنك غير متصل بالإنترنت. حاول مجدداً.')).toBeHidden();
+  await expect(screen.getByText('يبدو أنك غير متصل بالإنترنت. حاول مجدداً.')).toHaveCount(0);
   const resend = drawer.getByRole('button', `إعادة إرسال الرسالة التي لم تُرسل: ${LIMITED_QUESTION}`);
   await expect(resend).toBeVisible();
   await app.screenshot('chat-rate-limited-ar-light-1280');

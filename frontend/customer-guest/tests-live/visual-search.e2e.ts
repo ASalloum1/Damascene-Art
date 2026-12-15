@@ -54,9 +54,11 @@ test('an Arabic customer finds a real product from another photo of it', { tags:
   await expect(main.getByRole('region', /^منتجات قريبة أخرى/).getByRole('button', /^عرض المنتج: /)).toHaveCount(names.length - 1);
   expect(await resultNames(browser, 'عرض المنتج: ')).toEqual(names);
   const card = main.getByRole('button', `عرض المنتج: ${query.product}`);
-  await expect(card).toContainText(query.product);
+  await expect(card.getByText(query.product, { exact: true })).toBeVisible();
   await expect(card).toContainText(`${hit.product.price} $`);
+  // The meter shows the percentage, and names it «التطابق» for screen readers only.
   await expect(card).toContainText(`${Math.round(hit.similarity_score * 100)}%`);
+  await expect(card).toContainText('التطابق');
   expect(hit.product.currency).toBe('USD');
   expect(await mainText(browser)).not.toMatch(ARABIC_INDIC_DIGITS);
   // Row photos load lazily: the judgment needs both photos on screen with their pixels.
