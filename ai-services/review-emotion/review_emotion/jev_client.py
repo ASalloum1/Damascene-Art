@@ -47,6 +47,30 @@ def send(request: Request, timeout: float) -> tuple[int, bytes, str | None]:
         connection.close()
 
 
+def _tokens(response: dict) -> int:
+    usage = response.get("usage")
+    tokens = usage.get("input_tokens") if isinstance(usage, dict) else None
+    if type(tokens) is not int or tokens < 0:
+        raise BenchmarkError("missing or invalid Jev input token count")
+    return tokens
+
+
+def _probabilities(response: dict) -> dict[str, float]:
+    answers = response.get("nouls")
+    if response.get("model") != MODEL or not isinstance(answers, dict) or set(answers) != set(EMOTIONS):
+        raise BenchmarkError("expected the pinned Jev model and six Noul answers")
+    probs = {}
+    for emotion in EMOTIONS:
+        answer = answers[emotion]
+        if not isinstance(answer, dict) or answer.get("type") != "noul":
+            raise BenchmarkError("invalid Jev answer type")
+        value = answer.get("noul")
+        if type(value) not in (int, float) or not 0 <= value <= 1:
+            raise BenchmarkError("invalid Jev probability")
+        probs[emotion] = float(value)
+    return probs
+
+
 class Client:
     def __init__(self, transport=send):
         self.transport = transport
@@ -61,6 +85,12 @@ class Client:
         start = time.monotonic()
         status, raw, _ = self.transport(request, 10.0)
         latency_ms = (time.monotonic() - start) * 1000
-        response = json.loads(raw)
-        probs = {e: response["nouls"][e]["noul"] for e in EMOTIONS}
-        return Result(probs, response["usage"]["input_tokens"], latency_ms)
+        if status != 200:
+            raise BenchmarkError(f"Jev returned HTTP {status}")
+        try:
+            response = json.loads(raw)
+        except (ValueError, RecursionError):
+            raise BenchmarkError("invalid Jev JSON response") from None
+        if not isinstance(response, dict):
+            raise BenchmarkError("expected a Jev response object")
+        return Result(_probabilities(response), _tokens(response), latency_ms)

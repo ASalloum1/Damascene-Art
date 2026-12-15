@@ -74,3 +74,17 @@ def test_invalid_key_stops_before_transport(monkeypatch, key):
     with pytest.raises(files.BenchmarkError, match="TYPESAFE_API_KEY"):
         client.predict("private")
     assert transport.calls == []
+
+
+@pytest.mark.parametrize("payload", [
+    b"private", b"[]", {"model": "wrong"}, {"nouls": {}}, {"usage": {}},
+    *[{"usage": {"input_tokens": n}} for n in (None, -1, True, 1.2)],
+    {"nouls": {**reply()["nouls"], "anger": {"type": "choice", "noul": 1}}},
+    *[reply(values=[p] * 6) for p in (True, "0.5", None, -0.01, 1.01, float("nan"))],
+])
+def test_malformed_response_is_rejected_without_echoing_content(payload):
+    raw = payload if isinstance(payload, bytes) else json.dumps({**reply(), **payload}).encode()
+    with pytest.raises(files.BenchmarkError) as error:
+        jev_client.Client(Stub((200, raw, None))).predict("private")
+    assert "private" not in str(error.value)
+    assert "synthetic" not in str(error.value)
