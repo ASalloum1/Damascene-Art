@@ -19,12 +19,16 @@
 .layout[data-staff-theme="dark"] .content {
   background: var(--color-navy-deepest, #111528);
   color: var(--color-cream);
+
+  .pageWrapper > :global(.daily-log-page) { background: transparent; }
 }
 
 @media (prefers-color-scheme: dark) {
   .layout[data-staff-theme="system"] .content {
     background: var(--color-navy-deepest, #111528);
     color: var(--color-cream);
+
+    .pageWrapper > :global(.daily-log-page) { background: transparent; }
   }
 }
 

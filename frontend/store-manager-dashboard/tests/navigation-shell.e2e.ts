@@ -56,6 +56,34 @@ async function checkShell(screen, expected: string[], store: string, role: strin
   await banner.getByRole('button', 'قائمة الحساب').tap();
 }
 
+for (const session of ['store-manager', 'online-manager']) {
+  test(`${session} uses one dark background across home, catalog, requests and daily log`, { session }, async ({ app, browser, screen }) => {
+    await app.open('/store/');
+    await choosePreference(screen, 'المظهر', 'داكن');
+    const requests = session === 'store-manager' ? 'requests' : 'my-requests';
+    const pages = [
+      ['', '[data-daily-home]'],
+      ['products', '[data-auth-theme] > section[data-approved-theme]'],
+      [`products?tab=${requests}`, '[data-auth-theme]'],
+      ['daily-log', 'section[aria-labelledby="daily-log-heading"]'],
+    ];
+    for (const [path, selector] of pages) {
+      await app.open('/store/' + path);
+      await expect(browser.locator('[data-staff-theme="dark"] main ' + selector)).toBeVisible();
+      const layers = await browser.evaluate((wrapper) => {
+        const main = document.querySelector('main')!;
+        const backgrounds = [];
+        for (let node = main.querySelector(wrapper); node && node !== main; node = node.parentElement) {
+          const color = getComputedStyle(node).backgroundColor;
+          if (color !== 'rgba(0, 0, 0, 0)') backgrounds.push(color);
+        }
+        return backgrounds;
+      }, selector);
+      expect(layers).toEqual([]);
+    }
+  });
+}
+
 test('branch manager sidebar (9 items), header controls, history sync, 403/404, and matrix', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
