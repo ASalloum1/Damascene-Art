@@ -323,3 +323,40 @@ test('a failed cash count on the branch home explains itself in Arabic, never in
   await expect(screen.getByText(serverText)).toHaveCount(0);
   await browser.unroute(countRoute);
 });
+
+// #165 / #179: the header action opens on a branch that can be paid, even when the first row
+// cannot, and the payment is sent from the home itself.
+test('online home settlement opens on a payable branch and sends a payment', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/');
+  await expect(main.getByTestId('branch-receivables-table')).toBeVisible({ timeout: 15_000 });
+  const receivables = () => browser.evaluate(async () => {
+    const response = await fetch('/api/online-manager/dashboard', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Dashboard request failed: ${response.status}`);
+    return (await response.json()).data.workbench.receivables;
+  });
+  const before = await receivables();
+  // The seed's first branch has nothing to pay, so "first row" and "first payable" differ.
+  expect(Number(before[0].available_amount)).toBe(0);
+  const payable = before.find((branch) => Number(branch.available_amount) > 0);
+  expect(payable).toBeDefined();
+
+  await main.getByTestId('open-receivables-popup').tap();
+  const popup = screen.getByTestId('centered-popup-dialog');
+  await expect(popup.getByLabel('الفرع المستلم')).toHaveValue(String(payable.store_id));
+  await expect(popup.getByLabel('قيمة الدفعة المدفوعة')).toHaveValue(String(payable.available_amount));
+
+  await popup.getByLabel('قيمة الدفعة المدفوعة').fill('25');
+  const settlementRoute = /\/api\/online-manager\/settlements(?:\?|$)/;
+  const [sent] = await Promise.all([
+    browser.waitForResponse(settlementRoute),
+    popup.getByRole('button', 'تأكيد الدفع والإرسال').tap(),
+  ]);
+  expect(sent.status).toBe(201);
+  await expect(popup).toHaveCount(0);
+  await expect(main).toContainText('تم دفع وإرسال دفعة تسديد بقيمة 25 $ وتحديث كشف الخزينة.');
+
+  const after = (await receivables()).find((branch) => branch.store_id === payable.store_id);
+  expect(Number(after.available_amount)).toBe(Number(payable.available_amount) - 25);
+  expect(Number(after.in_transit_amount)).toBe(Number(payable.in_transit_amount) + 25);
+});

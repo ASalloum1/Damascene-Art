@@ -103,6 +103,8 @@ class DashboardService
         foreach ($openSettlements->take(5) as $settlement) {
             $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
             $outstanding = $this->moneyString($this->cents($settlement['outstanding_amount'] ?? $settlement['sent_amount'] ?? 0));
+            $sentText = $this->taskAmount($sent);
+            $remainingText = $this->taskAmount($outstanding);
             $workbenchTasks[] = [
                 'id' => 'br-st-'.$settlement['id'],
                 'key' => 'branch_settlements_awaiting_receipt',
@@ -124,7 +126,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'دفعة بانتظار الاستلام',
                     'title' => 'عدّ واستلام دفعة تسديد من الأونلاين',
-                    'subtitle' => "مرسلة بقيمة {$sent} $ (المتبقي {$outstanding} $) لتسديد مستحق {$branch->name}",
+                    'subtitle' => "مرسلة بقيمة {$sentText} $ (المتبقي {$remainingText} $) لتسديد مستحق {$branch->name}",
                     'counterparty' => 'المتجر الإلكتروني',
                     'cta' => 'عدّ وتأكيد الاستلام',
                     'destination' => 'التقارير والإحصائيات · مستحقات الأونلاين',
@@ -132,7 +134,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Settlement Awaiting Receipt',
                     'title' => 'Count & confirm settlement from Online',
-                    'subtitle' => "Dispatched \${$sent} (\${$outstanding} remaining) toward {$branch->name} receivable",
+                    'subtitle' => "Dispatched \${$sentText} (\${$remainingText} remaining) toward {$branch->name} receivable",
                     'counterparty' => 'Online Store',
                     'cta' => 'Count & Confirm',
                     'destination' => 'Reports & Analytics · Online Receivables',
@@ -450,6 +452,7 @@ class DashboardService
             $orderRef = $cart->order_number ?? (string) $cart->id;
             $customerName = ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name) ?: $orderRef;
             $orderTotal = $this->moneyString($this->cents($cart->total_price_after_coupon));
+            $orderTotalText = $this->taskAmount($orderTotal);
             $itemCount = $cart->productCarts->count();
             $workbenchTasks[] = [
                 'id' => 'on-ship-'.$cart->id,
@@ -471,7 +474,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'جاهز للشحن',
                     'title' => "طلب زبون مكتمل التجميع · {$orderRef}",
-                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotal} $ · جاهز لتأكيد الشحن",
+                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotalText} $ · جاهز لتأكيد الشحن",
                     'counterparty' => $customerName,
                     'cta' => 'تأكيد الشحن',
                     'destination' => 'طلبات الزبائن · الطلبات',
@@ -479,7 +482,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Ready to Ship',
                     'title' => "Assembled Customer Order · {$orderRef}",
-                    'subtitle' => "{$itemCount} item(s) fully received · Order total \${$orderTotal} · Ready to dispatch",
+                    'subtitle' => "{$itemCount} item(s) fully received · Order total \${$orderTotalText} · Ready to dispatch",
                     'counterparty' => $customerName,
                     'cta' => 'Confirm Shipment',
                     'destination' => 'Customer Orders · Orders',
@@ -529,6 +532,7 @@ class DashboardService
             if ($this->cents($rec['available_amount']) <= 0) {
                 continue;
             }
+            $availableText = $this->taskAmount($rec['available_amount']);
             $workbenchTasks[] = [
                 'id' => 'on-set-'.$rec['store_id'],
                 'key' => 'branch_settlements_available',
@@ -549,8 +553,8 @@ class DashboardService
                 ],
                 'ar' => [
                     'type_label' => 'تسديد مستحق فرع',
-                    'title' => "مستحق متاح للتسديد لـ{$rec['store_name']}",
-                    'subtitle' => "المتاح للتسديد {$rec['available_amount']} $ · يُخصم من خزينة الأونلاين عند الدفع الفعلي فقط",
+                    'title' => "مستحق متاح للتسديد لـ {$rec['store_name']}",
+                    'subtitle' => "المتاح للتسديد {$availableText} $ · يُخصم من خزينة الأونلاين عند الدفع الفعلي فقط",
                     'counterparty' => $rec['store_name'],
                     'cta' => 'إرسال دفعة تسديد',
                     'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
@@ -558,7 +562,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Branch Settlement Due',
                     'title' => "Available receivable for {$rec['store_name']}",
-                    'subtitle' => "\${$rec['available_amount']} available to settle · Deducts from Online treasury on actual payment only",
+                    'subtitle' => "\${$availableText} available to settle · Deducts from Online treasury on actual payment only",
                     'counterparty' => $rec['store_name'],
                     'cta' => 'Send Settlement',
                     'destination' => 'Reports & Analytics · Branch Receivables',
@@ -851,6 +855,9 @@ class DashboardService
             $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
             $received = $this->moneyString($this->cents($settlement['received_amount'] ?? 0));
             $branchName = $settlement['branch']['name'] ?? '';
+            $sentText = $this->taskAmount($sent);
+            $receivedText = $this->taskAmount($received);
+            $remainingText = $this->taskAmount($outstanding);
             $workbenchTasks[] = [
                 'id' => 'ad-st-'.$settlement['id'],
                 'key' => 'settlements_with_shortfalls',
@@ -871,16 +878,16 @@ class DashboardService
                 ],
                 'ar' => [
                     'type_label' => 'نقص دفعة تسديد',
-                    'title' => "فرق {$outstanding} $ قيد التحقق في دفعة {$branchName}",
-                    'subtitle' => "أرسل الأونلاين {$sent} $ واستلم الفرع {$received} $ · المتبقي قيد التحقق {$outstanding} $",
+                    'title' => "فرق {$remainingText} $ قيد التحقق في دفعة {$branchName}",
+                    'subtitle' => "أرسل الأونلاين {$sentText} $ واستلم الفرع {$receivedText} $ · المتبقي قيد التحقق {$remainingText} $",
                     'counterparty' => "الأونلاين · {$branchName}",
                     'cta' => 'تثبيت نتيجة التحقق',
                     'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
                 ],
                 'en' => [
                     'type_label' => 'Settlement Shortfall',
-                    'title' => "\${$outstanding} under verification on {$branchName} settlement",
-                    'subtitle' => "Online sent \${$sent}, branch counted \${$received} · \${$outstanding} locked until verification",
+                    'title' => "\${$remainingText} under verification on {$branchName} settlement",
+                    'subtitle' => "Online sent \${$sentText}, branch counted \${$receivedText} · \${$remainingText} locked until verification",
                     'counterparty' => "Online · {$branchName}",
                     'cta' => 'Record Verification',
                     'destination' => 'Reports & Analytics · Branch Receivables',
@@ -1042,6 +1049,13 @@ class DashboardService
         $time = $this->formatTime($latest['counted_at'] ?? null, $timezone);
         $ref = 'CC-'.str_pad((string) ($latest['id'] ?? $store->id), 4, '0', STR_PAD_LEFT);
         $isStale = $status['state'] === 'stale';
+        $amount = $this->taskAmount(ltrim($diff, '-'));
+        $short = $this->cents($diff) < 0;
+        $varianceAr = $short ? "نقص {$amount} $" : "زيادة {$amount} $";
+        $varianceEn = $short ? "\${$amount} shortage" : "\${$amount} surplus";
+        $currentDiffEn = ($short ? '-' : '').'$'.$amount;
+        $calculated = $this->taskAmount($calculated);
+        $counted = $this->taskAmount($counted);
 
         return [
             'id' => 'ad-cc-'.($latest['id'] ?? $store->id),
@@ -1064,8 +1078,8 @@ class DashboardService
             'ar' => [
                 'type_label' => $isStale ? 'تغيّر رصيد بعد العدّ' : 'فرق عدّ خزينة',
                 'title' => $isStale
-                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$diff} $)"
-                    : "فرق {$diff} $ في العدّ الفعلي لخزينة {$store->name}",
+                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$this->taskAmount($diff)} $)"
+                    : "{$varianceAr} في العدّ الفعلي لخزينة {$store->name}",
                 'subtitle' => "الرصيد المحسوب {$calculated} $ · المعدود فعلياً {$counted} $ · سجّله {$countedBy} الساعة {$time}",
                 'counterparty' => $store->name,
                 'cta' => 'تدقيق كشف الخزينة',
@@ -1074,8 +1088,8 @@ class DashboardService
             'en' => [
                 'type_label' => $isStale ? 'Balance Changed After Count' : 'Cash Count Discrepancy',
                 'title' => $isStale
-                    ? "Balance changed after count at {$store->name} (current diff {$diff})"
-                    : "Variance of {$diff} in {$store->name} physical cash count",
+                    ? "Balance changed after count at {$store->name} (current diff {$currentDiffEn})"
+                    : "{$varianceEn} in {$store->name} physical cash count",
                 'subtitle' => "Calculated \${$calculated} · Counted \${$counted} · Recorded by {$countedBy} at {$time}",
                 'counterparty' => $store->name,
                 'cta' => 'Audit Treasury Ledger',
@@ -1148,6 +1162,18 @@ class DashboardService
         $cents = ((int) $matches[2] * 100) + (int) $fraction;
 
         return ($matches[1] ?? '') === '-' ? -$cents : $cents;
+    }
+
+    // Localized task text follows the home's formatMoney: whole amounts show no
+    // decimals (1,180), any other amount always shows two (1,420.50).
+    // Action payloads keep fixed decimal strings.
+    private function taskAmount(string $decimal): string
+    {
+        [$whole, $fraction] = array_pad(explode('.', $decimal, 2), 2, '');
+        $fraction = substr(str_pad($fraction, 2, '0'), 0, 2);
+
+        return (str_starts_with($whole, '-') ? '-' : '').number_format(abs((int) $whole))
+            .($fraction === '00' ? '' : '.'.$fraction);
     }
 
     private function moneyString(int $cents): string

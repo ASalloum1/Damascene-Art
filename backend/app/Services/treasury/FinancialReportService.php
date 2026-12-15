@@ -2034,7 +2034,7 @@ class FinancialReportService
             'customer_return_refund' => ['دفع مرتجع طلب أونلاين', 'Online order return refund'],
             'branch_settlement_sent' => [
                 $settlement?->branchStore?->name
-                    ? 'تسديد لـ'.$settlement->branchStore->name.' ('.$ref.')'
+                    ? 'تسديد لـ '.$settlement->branchStore->name.' ('.$ref.')'
                     : 'دفعة تسديد مرسلة لفرع ('.$ref.')',
                 $settlement?->branchStore?->name
                     ? 'Settlement paid to '.$settlement->branchStore->name.' ('.$ref.')'

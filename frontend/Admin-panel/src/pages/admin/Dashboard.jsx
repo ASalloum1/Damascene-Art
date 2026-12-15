@@ -150,12 +150,18 @@ export default function DashboardPage({ onNavigate = () => {} }) {
   const retryTreasury = useCallback(() => setTreasuryRevision((current) => current + 1), []);
 
   const treasuryActions = useMemo(() => {
-    if (!treasurySites) return null;
+    if (!treasurySites?.length || !treasuryData.management) return null;
     const siteFor = (storeId) => treasurySites.find((site) => site.store.id === storeId) ?? null;
     return {
       withdrawSite: (storeId) => {
+        const site = storeId === null ? null : siteFor(storeId);
+        // A missing row target must never fall back to another store's cash.
+        if (storeId !== null && !site) {
+          setNotice(english ? 'This store is no longer available.' : 'لم يعد هذا المتجر متاحاً.');
+          return;
+        }
         setNotice('');
-        setWithdrawRequest({ id: Date.now(), site: storeId === null ? null : siteFor(storeId) });
+        setWithdrawRequest({ id: Date.now(), site });
       },
       openOperation: (type) => {
         setNotice('');
@@ -167,7 +173,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
         setReverseTarget(reversalTarget({ ...movement, store: { id: site.store_id, name: site.store_name } }, 'store'));
       },
     };
-  }, [treasurySites, onNavigate]);
+  }, [treasurySites, treasuryData, onNavigate, english]);
 
   const posted = useCallback((message) => {
     setNotice(message);

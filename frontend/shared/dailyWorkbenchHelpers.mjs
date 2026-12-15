@@ -17,15 +17,15 @@ export function toCents(value) {
   return Math.round(num * 100);
 }
 
+// Whole amounts show no decimals (1,180); any other amount always shows two (1,420.50).
+const wholeMoney = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const centsMoney = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export function formatMoney(value, lang = 'ar') {
   const num = Number(value) || 0;
   const sign = num < 0 ? '-' : '';
   const abs = Math.abs(num);
-  const hasDecimals = Math.round(abs * 100) % 100 !== 0;
-  const formatted = abs.toLocaleString('en-US', {
-    minimumFractionDigits: hasDecimals ? 2 : 0,
-    maximumFractionDigits: 2,
-  });
+  const formatted = Math.round(abs * 100) % 100 === 0 ? wholeMoney.format(abs) : centsMoney.format(abs);
   return lang === 'en' ? `${sign}$${formatted}` : `${sign}${formatted} $`;
 }
 

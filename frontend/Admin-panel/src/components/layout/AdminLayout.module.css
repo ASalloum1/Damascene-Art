@@ -22,6 +22,10 @@
   background: var(--color-cream);
 }
 
+.content:has([data-daily-home]) {
+  padding-inline: 26px;
+}
+
 .layout[data-staff-theme="dark"] .content {
   background: #111528;
   color: var(--color-cream);
@@ -41,6 +45,10 @@
 
   .content {
     padding: var(--space-4);
+  }
+
+  .content:has([data-daily-home]) {
+    padding-inline: 12px;
   }
 }
 
