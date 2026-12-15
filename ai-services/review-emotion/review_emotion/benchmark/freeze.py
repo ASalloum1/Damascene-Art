@@ -2,11 +2,12 @@
 
     python -m review_emotion.benchmark.freeze --split dev|test
 
-Gold comes from the edited text (``edited.jsonl``), annotator A's labels, the slot metadata,
-the owner's edge-case check (``edge-check.jsonl``: gold keeps only the intended edge cases the
-owner saw come through) and, on test, the owner's adjudication of the second-labeller sample. The manifest
-record keeps the sha256 of every input and of gold, the guideline and questions hashes at
-freeze, and each generator's run record. A frozen split is never frozen again.
+The person the owner chose as editor and annotator A supplies the edited text
+(``edited.jsonl``) and labels. Gold combines these with the slot metadata and the owner's
+edge-case check (``edge-check.jsonl``), keeping only the intended cases the owner confirmed.
+On test, the owner also adjudicates the second-labeller sample. The manifest record keeps
+the sha256 of every input and of gold, the guideline and questions hashes at freeze, and
+each generator's run record. A frozen split is never frozen again.
 
 The dev freeze also freezes the guideline and the questions: the test split cannot be opened
 or frozen until it exists, and a later change to either file must be in the change log.
