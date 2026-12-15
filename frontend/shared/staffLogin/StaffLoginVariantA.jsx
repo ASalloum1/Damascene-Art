@@ -14,7 +14,7 @@ import styles from './StaffLoginVariantA.module.css';
 
 function resolveStoreHref(standaloneRole) {
   if (!standaloneRole) return '/';
-  const customerPort = import.meta.env.VITE_STANDALONE_CUSTOMER_PORT || '5173';
+  const customerPort = import.meta.env.VITE_STANDALONE_CUSTOMER_PORT;
   if (!/^\d+$/.test(customerPort) || Number(customerPort) < 1 || Number(customerPort) > 65535) return null;
   if (typeof window === 'undefined') return null;
   const url = new URL('/', window.location.origin);

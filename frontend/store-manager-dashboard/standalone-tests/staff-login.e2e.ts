@@ -7,6 +7,9 @@ test('standalone signed-out root reaches the shared staff login route', async ({
   await expect(screen.getByRole('complementary').getByLabel('اللغة')).toBeVisible();
   await expect(screen.getByRole('button', 'إظهار الأحرف')).toBeVisible();
   expect(new URL(await browser.url()).pathname).toBe('/staff/login');
+  await screen.getByRole('link', 'العودة إلى المتجر').tap();
+  await expect(screen.getByRole('banner')).toBeVisible();
+  await expect(screen.getByRole('contentinfo')).toBeVisible();
 });
 
 test('wrong-role login remains retryable when its standalone dashboard is offline', async ({ app, browser, screen }) => {

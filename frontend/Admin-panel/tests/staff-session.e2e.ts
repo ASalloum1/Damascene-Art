@@ -57,6 +57,7 @@ test('admin standalone staff session survives reload and ends on logout', async 
   await app.open('/');
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
   await expect(screen.getByRole('complementary').getByText('الفن الدمشقي')).toBeVisible();
+  await expect(screen.getByRole('link', 'العودة إلى المتجر')).toHaveCount(0);
   await screen.getByRole('checkbox', 'تذكرني').check();
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
