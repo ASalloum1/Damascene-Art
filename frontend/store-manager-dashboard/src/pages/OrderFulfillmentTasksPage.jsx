@@ -1,4 +1,4 @@
-import { useImperativeHandle } from 'react';
+import { useEffect, useImperativeHandle } from 'react';
 import { useEcho } from '@laravel/echo-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -6,15 +6,33 @@ import { useStoreManager, useStoreResource } from '../context/StoreManagerContex
 import { useToast } from '../components/ui/toastContext.js';
 import { formatCurrency as money, formatDate as date } from '../utils/formatters.js';
 import { ensureStaffEcho } from '../utils/staffEcho.js';
+import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import Button from '../components/ui/Button.jsx';
 import './receipt.css';
 import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
 import Desk, { Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { useDesk } from '../../../shared/staff-orders/deskContext.js';
+import { selectedRecord } from '../../../shared/staff-orders/labels.js';
 import Orders from '../../../shared/staff-orders/Orders.jsx';
 
 function ManagerOrders({ user }) {
   const { request } = useStoreManager();
   const { data, isLoading, error, refresh } = useStoreResource('orderFulfillmentTasks');
+  const { query } = useDesk();
+  const tasks = data?.tasks ?? [];
+  const target = !query.open && !isLoading && !error && selectedRecord(tasks, query, 'task')?.id;
+  useEffect(() => {
+    if (!target) return;
+    const sheet = document.querySelector('.dispatch-sheet > .op-main');
+    if (!sheet) return;
+    sheet.id = `dashboard-allocation-${target}`;
+    sheet.tabIndex = -1;
+    focusDashboardRecord(sheet.id);
+    return () => {
+      sheet.removeAttribute('id');
+      sheet.removeAttribute('tabindex');
+    };
+  }, [target, query.navNonce]);
   const key = user.broadcastChannelKey;
   const ready = ensureStaffEcho(key ? user.role + ':' + user.id + ':' + key : null);
   return (
@@ -24,7 +42,7 @@ function ManagerOrders({ user }) {
       )}
       <Resource loading={isLoading} error={error} retry={refresh}>
         <Orders
-          records={data?.tasks ?? []}
+          records={tasks}
           role="task"
           titleInHeader
           request={request}
