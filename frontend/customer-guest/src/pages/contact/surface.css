@@ -1,6 +1,6 @@
 :root {
   /* The owner restored Contact's pre-#254 live indicator for #166. */
-  --support-live-light: rgb(5 150 105);
+  --support-live-light: rgb(4 117 82);
   --support-live-dark: rgb(52 211 153);
   --support-live-border: rgb(16 185 129 / 35%);
   --support-connection-border-dark: rgb(61 71 117);
