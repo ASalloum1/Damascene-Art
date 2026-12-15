@@ -10,7 +10,9 @@ import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import styles from './ReturnsPage.module.css';
 
 import { useAuth } from '../context/AuthContext.jsx';
-import { useDesk, Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { useDesk } from '../../../shared/staff-orders/deskContext.js';
+import { Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { useRefusals } from '../../../shared/staff-orders/prototypeOnlyRefusals.js';
 import { Parcels } from '../../../shared/staff-orders/Refusals.jsx';
 import './receipt.css';
 
@@ -74,6 +76,7 @@ function indexOrderItems(items = []) {
 // #63 refund-A: invoice lines and payout remain side by side until the phone breakpoint.
 function ReturnInvoice({ visit, items, dirty = false, savingKey, actualPaid, onActualPaid, onConfirm, onSave, onEdit, inputId }) {
   const { t } = useDesk();
+  const excessive = actualPaid !== '' && !dirty && visit.preview_valid && Number(actualPaid) > Number(visit.due_amount);
   const { decisionLabel, REASONS } = returnLabels(t);
   return (
     <div className={'refund-layout-a ' + styles.invoice}>
@@ -83,7 +86,7 @@ function ReturnInvoice({ visit, items, dirty = false, savingKey, actualPaid, onA
           <thead><tr><th scope="col">{t('القطعة وقرار الفحص', 'Piece and inspection')}</th><th scope="col">{t('قيمة الاسترداد', 'Refund value')}</th></tr></thead>
           <tbody>{items.map((item) => (
             <tr key={unitKey(item.product_cart_id, item.unit_ordinal)}>
-              <td><bdi>{item.name}</bdi>، {t('القطعة', 'Piece')} {toLatinNum(item.unit_ordinal)}<br /><small>{decisionLabel(item.decision)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · <span dir="auto">{item.note || t('لا توجد ملاحظات', 'No notes')}</span></small></td>
+              <td><bdi>{item.name}</bdi> · {t('القطعة', 'Piece')} {toLatinNum(item.unit_ordinal)}<br /><small>{decisionLabel(item.decision)} · {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} · <span dir="auto">{item.note || t('لا توجد ملاحظات', 'No notes')}</span></small></td>
               <td>{formatCurrency(item.refundable_amount ?? 0)}</td>
             </tr>
           ))}</tbody>
@@ -92,11 +95,12 @@ function ReturnInvoice({ visit, items, dirty = false, savingKey, actualPaid, onA
         {dirty ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== ''} onClick={onSave}>{t('حفظ التغييرات', 'Save changes')}</Button> : null}
         <p>{t('المبلغ الفارغ يعتمد المستحق المحسوب بعد استبعاد ما سُوّي سابقاً، والصفر يسجل الاستلام بلا صرف.', 'Leave blank to pay the amount due after prior payments. Enter 0 to receive without a payout.')}</p>
       </div>
-      <form className={'refund-actions ' + styles.confirmForm} onSubmit={(event) => { event.preventDefault(); onConfirm(); }}>
+      <form className={'refund-actions ' + styles.confirmForm} onSubmit={(event) => { event.preventDefault(); if (!excessive) onConfirm(); }}>
         <h3>{t('المبلغ المحسوب من الفاتورة', 'Calculated refund')}</h3>
         <strong>{visit.preview_valid && !dirty ? formatCurrency(visit.due_amount) : t('راجع الفحص أولاً', 'Review inspection first')}</strong>
         <label htmlFor={inputId}>{t('المبلغ المدفوع فعلياً', 'Actual payout')}</label>
-        <input id={inputId} dir="ltr" name="payout" type="number" min="0" step="0.01" value={actualPaid} onChange={(event) => onActualPaid(event.target.value)} placeholder={t('اتركه فارغاً لحساب الفاتورة', 'Leave blank for the calculated amount')} />
+        <input id={inputId} aria-invalid={Boolean(excessive)} aria-describedby={excessive ? inputId+'-error' : undefined} dir="ltr" autoComplete="off" name="payout" type="number" min="0" step="0.01" inputMode="decimal" value={actualPaid} onChange={(event) => onActualPaid(event.target.value)} placeholder={t('اتركه فارغاً لحساب الفاتورة', 'Leave blank for the calculated amount')} />
+        {excessive && <span className="od-error" role="alert" id={inputId+'-error'}>{t('يجب ألّا يتجاوز المبلغ قيمة الفاتورة.', 'Payout cannot exceed the calculated refund.')}</span>}
         <Button type="submit" icon={Check} loading={savingKey === `confirm-${visit.id}`} disabled={savingKey !== '' || dirty || !visit.preview_valid}>{t('تأكيد الاستلام والصرف', 'Confirm receipt and payout')}</Button>
         {onEdit ? <Button type="button" variant="outline" loading={savingKey === 'edit-draft'} disabled={savingKey !== ''} onClick={onEdit}>{t('تعديل الفحص', 'Edit inspection')}</Button> : null}
       </form>
@@ -108,6 +112,8 @@ export default function BranchReturnsPrototype() {
   const { t, english, query, change, variant } = useDesk();
   const { user } = useAuth();
   const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, decisionLabel } = returnLabels(t);
+  const { parcels } = useRefusals();
+  const incoming = parcels.filter(parcel => !parcel.inspection && parcel.destination === user.storeName).length;
   const section = query.section || (query.open ? 'parcels' : 'receipt');
   const sections = [
     ['receipt', t('استلام الإرجاع', 'Receive return')],
@@ -170,7 +176,6 @@ export default function BranchReturnsPrototype() {
         if (!active) return;
         console.error('ReturnsPage.load: failed to retrieve branch returns and damaged stock', {
           status: loadError?.status,
-          message: loadError?.message,
         });
         setLoadError(true);
       })
@@ -349,7 +354,7 @@ export default function BranchReturnsPrototype() {
         return_request_item_id: item.return_request_item_id,
       }])));
     } catch (editError) {
-      console.error('ReturnsPage.editDraft: failed to retrieve order', { visitId: visit.id, status: editError?.status, message: editError?.message });
+      console.error('ReturnsPage.editDraft: failed to retrieve order', { visitId: visit.id, status: editError?.status });
       setError(t('تعذّر فتح الفحص للتعديل. حدّث الطلب وحاول مرة أخرى.', 'Could not edit this inspection. Reopen the order and try again.'));
     } finally {
       setSavingKey('');
@@ -447,7 +452,7 @@ export default function BranchReturnsPrototype() {
       {variant !== 'A' && <nav className="od-actions od-receipt-sections" aria-label={t('أقسام الإرجاع', 'Return sections')}>
         {sections.map(([key, title]) => <button key={key} className="od-control"
           aria-pressed={section === key} onClick={() => change({ section:key, open:null })}>
-          {title}{key === 'drafts' && ' (' + drafts.length + ')'}
+          {title}{key === 'parcels' && incoming > 0 && ' (' + incoming + ')'}{key === 'drafts' && ' (' + drafts.length + ')'}
         </button>)}
       </nav>}
       {(variant === 'A' || section === 'parcels') && <Parcels location={user.storeName}/>}
@@ -463,7 +468,7 @@ export default function BranchReturnsPrototype() {
           <div className={styles.searchRow}>
             <input
               dir="ltr"
-              id="return-order-number"
+              id="return-order-number" name="orderNumber" spellCheck={false}
               value={orderNumber}
               onChange={(event) => { setOrderNumber(event.target.value); setOrderNumberError(''); }}
               placeholder="ORD-…"
@@ -505,7 +510,7 @@ export default function BranchReturnsPrototype() {
                 return (
                   <article className={styles.unit} key={key} id={'piece-' + key} data-selected={Boolean(value.selected)}>
                     <div className={styles.unitIntro}>
-                      {line.snapshot.image ? <img width="74" height="74" src={line.snapshot.image} alt={line.snapshot.name ?? ''} /> : <div className={styles.imageFallback} aria-hidden="true"><PackageCheck size={22} /></div>}
+                      {line.snapshot.image ? <img loading="lazy" width="74" height="74" src={line.snapshot.image} alt={line.snapshot.name ?? ''} /> : <div className={styles.imageFallback} aria-hidden="true"><PackageCheck size={22} /></div>}
                       <div className={styles.unitIdentity}>
                         <h3>{line.snapshot.name ? <bdi>{line.snapshot.name}</bdi> : t('قطعة من الطلب', 'Order item')}</h3>
                         <p>{t('القطعة', 'Piece')} {toLatinNum(unit.unit_ordinal)} · {t('من لقطة الشراء المحفوظة', 'Saved purchase record')}</p>
@@ -544,7 +549,7 @@ export default function BranchReturnsPrototype() {
                           {t('سبب الإرجاع', 'Return reason')}
                           <select
                             aria-label={`${t('سبب الوحدة', 'Reason for piece')} ${unit.unit_ordinal}: ${line.snapshot.name}`}
-                            value={value.reason ?? 'customer_preference'}
+                            name={'reason-' + key} autoComplete="off" value={value.reason ?? 'customer_preference'}
                             disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
                             onChange={(event) => updateUnit(key, { reason: event.target.value })}
                           >
@@ -558,7 +563,7 @@ export default function BranchReturnsPrototype() {
                             aria-label={`${t('ملاحظة الوحدة', 'Note for piece')} ${unit.unit_ordinal}: ${line.snapshot.name}`}
                             rows={2}
                             maxLength={1000}
-                            value={value.note ?? ''}
+                            name={'note-' + key} autoComplete="off" value={value.note ?? ''}
                             disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
                             onChange={(event) => updateUnit(key, { note: event.target.value })}
                           />
@@ -576,7 +581,7 @@ export default function BranchReturnsPrototype() {
               <div className={styles.summaryCount}><span>{t('القطع المحددة', 'Selected pieces')}</span><strong>{toLatinNum(selectedItems.length)}</strong></div>
               {selectedItems.length ? <ul>{selectedItems.map((item) => {
                 const line = orderItemsByKey.linesByProductCartId.get(item.product_cart_id);
-                return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}><strong><bdi>{line?.snapshot.name}</bdi>، {t('القطعة', 'Piece')} {toLatinNum(item.unit_ordinal)}</strong><a href={'#piece-' + unitKey(item.product_cart_id, item.unit_ordinal)}>{item.decision === 'accepted' ? t('اختر حالة القطعة', 'Select condition') : decisionLabel(item.decision) || t('اختر قرار الفحص', 'Choose a decision')}</a></li>;
+                return <li key={unitKey(item.product_cart_id, item.unit_ordinal)}><strong><bdi>{line?.snapshot.name}</bdi> · {t('القطعة', 'Piece')} {toLatinNum(item.unit_ordinal)}</strong><a href={'#piece-' + unitKey(item.product_cart_id, item.unit_ordinal)}>{item.decision === 'accepted' ? t('اختر حالة القطعة', 'Select condition') : decisionLabel(item.decision) || t('اختر قرار الفحص', 'Choose a decision')}</a></li>;
               })}</ul> : <p>{t('اختر قطعة أو أكثر من الطلب للفحص.', 'Select one or more pieces to inspect.')}</p>}
               {!currentVisit ? <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== '' || !selectedItems.length || selectedItems.some((item) => !DECISIONS.some(([decision]) => decision === item.decision))} onClick={saveDraft}>{t('حفظ مسودة الفحص', 'Save inspection draft')}</Button> : null}
               <small>{t('لا تتغير الأرصدة حتى تأكيد الاستلام والصرف.', 'Balances change only when you confirm receipt and payout.')}</small>
@@ -632,15 +637,15 @@ export default function BranchReturnsPrototype() {
         <form className={styles.damageForm} onSubmit={classifyDamage}>
           <h3>{t('تسجيل تلف داخل الفرع', 'Record in-store damage')}</h3>
           <label htmlFor="damage-product">{t('المنتج', 'Product')}</label>
-          <select id="damage-product" value={productId} onChange={(event) => setProductId(event.target.value)} required>
+          <select name="product" autoComplete="off" id="damage-product" value={productId} onChange={(event) => setProductId(event.target.value)} required>
             <option value="">{t('اختر منتجاً', 'Select product')}</option>
             {products.map((product) => <option value={product.id} key={product.id}>{product.name}</option>)}
           </select>
           <div className={styles.damageFormFields}>
             <label>{t('الكمية المتضررة', 'Damaged quantity')}<input type="number" min="1" max="100" name="quantity" value={damageQuantity} onChange={(event) => { setQuantityError(''); setDamageQuantity(event.target.value); }} required />{quantityError && <span className="od-error" role="alert">{quantityError}</span>}</label>
-            <label>{t('سبب التلف', 'Cause of damage')}<select value={damageReason} onChange={(event) => setDamageReason(event.target.value)}><option value="in_store_damage">{t('تلف داخل الفرع', 'In-store damage')}</option><option value="handling_damage">{t('تلف أثناء المناولة', 'Handling damage')}</option><option value="other">{t('سبب آخر', 'Other')}</option></select></label>
+            <label>{t('سبب التلف', 'Cause of damage')}<select name="damageReason" autoComplete="off" value={damageReason} onChange={(event) => setDamageReason(event.target.value)}><option value="in_store_damage">{t('تلف داخل الفرع', 'In-store damage')}</option><option value="handling_damage">{t('تلف أثناء المناولة', 'Handling damage')}</option><option value="other">{t('سبب آخر', 'Other')}</option></select></label>
           </div>
-          <label htmlFor="damage-note">{t('ملاحظة اختيارية', 'Optional note')}<textarea dir="auto" id="damage-note" rows={2} maxLength={1000} value={damageNote} onChange={(event) => setDamageNote(event.target.value)} /></label>
+          <label htmlFor="damage-note">{t('ملاحظة اختيارية', 'Optional note')}<textarea dir="auto" id="damage-note" name="damageNote" autoComplete="off" rows={2} maxLength={1000} value={damageNote} onChange={(event) => setDamageNote(event.target.value)} /></label>
           <small>{t('تُخصم الكمية من المتاح بعد الحجوزات، ولا يمكن تصنيف القطع المحجوزة كتالف.', 'Only available stock can be classified as damaged. Reserved quantities are excluded.')}</small>
           <Button type="submit" icon={ShieldAlert} loading={savingKey === 'damage'} disabled={savingKey !== '' || !productId}>{t('تسجيل التالف وخصمه', 'Record and deduct damage')}</Button>
         </form>
@@ -651,7 +656,7 @@ export default function BranchReturnsPrototype() {
           <div className={styles.damagedList}>
             {damagedItems.map((item) => (
               <article className={styles.damagedItem} key={item.id}>
-                {item.product_image ? <img width="74" height="74" src={item.product_image} alt={item.product_name} /> : <div className={styles.imageFallback} aria-hidden="true"><AlertTriangle size={20} /></div>}
+                {item.product_image ? <img loading="lazy" width="74" height="74" src={item.product_image} alt={item.product_name} /> : <div className={styles.imageFallback} aria-hidden="true"><AlertTriangle size={20} /></div>}
                 <div className={styles.damagedDetails}>
                   <h3><bdi>{item.product_name}</bdi></h3>
                   <p>{DAMAGE_REASONS[item.classification_reason] ?? t('سبب غير محدد', 'Unspecified')} · {item.status === 'damaged' ? t('بانتظار الإصلاح والفحص', 'Awaiting repair and inspection') : t('عادت إلى المخزون السليم', 'Restocked')}</p>
@@ -665,7 +670,7 @@ export default function BranchReturnsPrototype() {
                     <div className={styles.repairAction}>
                       <label>
                         {t('ملاحظة فحص الإصلاح', 'Repair inspection note')}
-                        <input dir="auto" value={repairNotes[item.id] ?? ''} onChange={(event) => setRepairNotes((current) => ({ ...current, [item.id]: event.target.value }))} maxLength={1000} />
+                        <input dir="auto" name={'repair-' + item.id} autoComplete="off" value={repairNotes[item.id] ?? ''} onChange={(event) => setRepairNotes((current) => ({ ...current, [item.id]: event.target.value }))} maxLength={1000} />
                       </label>
                       <Button size="sm" loading={savingKey === `repair-${item.id}`} disabled={savingKey !== ''} onClick={() => receiveRepair(item)}>{t('استلام بعد الإصلاح', 'Receive after repair')}</Button>
                     </div>

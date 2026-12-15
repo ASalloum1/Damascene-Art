@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
-import { Resource, useDesk } from '../../../shared/staff-orders/Desk.jsx';
+import { useDesk } from '../../../shared/staff-orders/deskContext.js';
+import { Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { locationLabel } from '../../../shared/staff-orders/labels.js';
 import { Parcels, RefusalCount } from '../../../shared/staff-orders/Refusals.jsx';
 import styles from './ReturnFollowupsPage.module.css';
 import './receipt.css';
@@ -100,7 +102,7 @@ export default function ReturnFollowupsPrototype() {
       <div className={styles.summaryLead}><h2>{pages.totals}</h2><p>{t('مستحق الفرع يساوي ما دفعه فعلياً في الزيارات المؤكدة.', 'Branches are owed the actual payouts on confirmed visits.')}</p></div>
       <div className={styles.summaryTotal}><span>{t('ما دفعته الفروع في النتائج','Total paid by branches')}</span><strong>{money(data?.total_actual_paid)}</strong></div>
       <div className={styles.treasuryList}>{data?.treasury_by_store?.map(entry => <div key={entry.store.id} className={styles.treasuryRow}>
-        <bdi>{entry.store.name}</bdi><strong>{money(entry.balance)}</strong></div>)}</div>
+        <bdi>{locationLabel(t,entry.store.name)}</bdi><strong>{money(entry.balance)}</strong></div>)}</div>
     </section>,
   };
   return <div className="od-stack od-legacy">
@@ -109,7 +111,7 @@ export default function ReturnFollowupsPrototype() {
       event.preventDefault();
       change({ find:search.trim(), open:null });
     }}>
-      <label><Search size={18} aria-hidden="true"/><input dir="auto" type="search" name="find" aria-label={t('بحث','Search')}
+      <label><Search size={18} aria-hidden="true"/><input dir="auto" type="search" autoComplete="off" name="find" aria-label={t('بحث','Search')}
         placeholder={t('مرجع الإرجاع، الطلب، الاسم أو الهاتف…','Return, order, name or phone…')}
         value={search} onChange={event => setSearch(event.target.value)}/></label>
       <Button type="submit">{t('بحث', 'Search')}</Button>
