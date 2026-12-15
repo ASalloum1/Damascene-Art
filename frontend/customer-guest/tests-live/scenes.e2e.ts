@@ -49,7 +49,7 @@ test('path C: a customer photo becomes exactly one generated scene, ready to dow
   // Two clicks in one task, faster than any re-render: the editor must still send one request.
   const generated = browser.waitForResponse(/\/api\/customers\/scene\/customer-edit$/, GENERATION);
   await browser.evaluate(() => {
-    const button = Array.from(document.querySelectorAll('button')).find((candidate) => candidate.className.includes('generateBtn'));
+    const button = document.querySelector('button[aria-label="توليد المشهد"]');
     if (!(button instanceof HTMLButtonElement)) throw new Error('The generate button was not found');
     button.click();
     button.click();
@@ -73,7 +73,7 @@ test('path C: a customer photo becomes exactly one generated scene, ready to dow
   expect(statSync(download.absolutePath).size).toBeLessThanOrEqual(MAX_DOWNLOAD_BYTES);
   note('path C', { sceneId: scene.id, downloadBytes: bytes.length });
 
-  await main.getByRole('button', 'استخدم للطلب المخصص').tap();
+  await main.getByRole('button', 'استخدم في طلب مخصص').tap();
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible();
   // #258: the stepped form opens on its product step; the scene's photo waits on «الميزانية والصورة».
   await pickProduct(screen, main, 1, 'أخرى');

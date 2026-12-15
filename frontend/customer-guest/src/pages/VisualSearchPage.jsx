@@ -261,7 +261,7 @@ export default function VisualSearchPage({ onNavigate }) {
               <section className={styles.others} aria-labelledby="vs-c-others">
                 <h2 id="vs-c-others" className={styles.othersTitle}>
                   {extra.otherMatches}
-                  <span className={styles.othersCount}>{extra.count(view.pagination?.total ?? view.results.length)}</span>
+                  <span className={styles.othersCount}>{extra.count(view.pagination?.total_results ?? view.results.length)}</span>
                 </h2>
                 <ol className={styles.list}>
                   {others.map((result, index) => (

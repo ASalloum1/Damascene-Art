@@ -1,10 +1,12 @@
 // `npm run live:ai`: the live AI round (#146). Starts the whole application with the #200
 // launcher against a fresh copy of the owner-photo dataset (tools/dev/live/dataset.mjs), runs
-// the live browser tests in frontend/customer-guest/tests-live against the real AI services,
-// then writes one report outside the repository and stops everything it started.
+// the live browser tests in frontend/customer-guest/tests-live against the real AI services.
+// However it ends once the stack is up, it stops everything it started, then writes one report
+// outside the repository.
 //
 //   npm run live:ai                       the whole round
-//   npm run live:ai -- --serve            prepare and start the stack, then wait (writing tests)
+//   npm run live:ai -- --serve            prepare and start the stack, then wait (writing tests);
+//                                         the report records the runs made by hand
 //   npm run live:ai -- --rebuild          rebuild the dataset from the owner's photo folder first
 //   npm run live:ai -- <e2e run args>     anything else goes to `e2e run` (a test file, --grep …)
 //
@@ -23,7 +25,7 @@ import { sleep } from './wait.mjs';
 import { datasetEnv, liveLayout, prepareRound, stopIndexing, syncVisualSearch } from './live/dataset.mjs';
 import { HELD_OUT_PHOTOS, SCENE_INPUTS } from './live/inputs.mjs';
 import { resumeAll } from './live/services.mjs';
-import { collectRound } from './live/collect.mjs';
+import { collectRound, serveOutput, serviceHealth } from './live/collect.mjs';
 
 const E2E_LOCK = path.join(homedir(), '.cache/damascene-art/e2e.lock');
 // How long e2e may run, counted from its first output so the wait behind the lock is not.
@@ -166,7 +168,8 @@ async function runE2e(layout, env, args, logFile, redact, onStart) {
     // waitForExit sees only flock. After the limit, e2e is still tearing down and writing its
     // report, so wait for its whole group before the round is collected.
     await stopping;
-    return status;
+    const cutShort = stopping ? `e2e ran for more than ${E2E_LIMIT_MS / 60_000} minutes and was stopped` : undefined;
+    return { status, cutShort };
   } finally {
     clearTimeout(timer);
   }
@@ -189,8 +192,11 @@ async function main() {
   // pause a service again), then every service resumed, as a paused one ignores SIGTERM, then
   // the stack. One stop runs however many times it is asked for.
   const started = { launcher: null, e2e: null };
+  // What the report needs, set once the stack is up: stopAll writes it after stopping, so the
+  // logs are complete and the generations are on record however the round ends.
+  let report = null;
   let stopping;
-  const stopAll = () => (stopping ??= (async () => {
+  const stopParts = async () => {
     await stopIndexing();
     if (started.e2e) await terminate([started.e2e], STOP);
     resumeAll(layout.stateDir);
@@ -204,11 +210,26 @@ async function main() {
         isRunning: (child) => !hasExited(child),
       });
     }
+  };
+  const stopAll = () => (stopping ??= (async () => {
+    try {
+      await stopParts();
+    } finally {
+      // Written even when stopping failed: the generations must stay on record.
+      if (report) console.log(`\nreport: ${await collectRound(report)}`);
+    }
   })());
-  for (const signal of ['SIGINT', 'SIGTERM']) {
+  // A closed terminal sends SIGHUP and fails later writes to it, which must not end the round
+  // before its report.
+  for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {});
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     process.on(signal, () => {
       console.log(`\n${signal}: stopping the round`);
-      stopAll().finally(() => process.exit(130));
+      // Ctrl+C is how a --serve round ends; it cuts short a test round whose tests still run.
+      if (report && !report.serve && !report.testsEnded) report.stoppedReason ??= `the round was stopped with ${signal}`;
+      stopAll()
+        .catch((error) => console.error(`✗ stopAll: ${error.message}`))
+        .finally(() => process.exit(130));
     });
   }
 
@@ -220,8 +241,13 @@ async function main() {
     const env = datasetEnv(round);
 
     await startLauncher(layout, env, path.join(round.dir, 'launcher.log'), redact, (child) => { started.launcher = child; });
+    report = { layout, live, round, env, inputs, serve: options.serve, redact };
     console.log('npm run dev started on the round dataset; waiting for every part…');
     const health = await waitForParts(layout);
+    report.services = await serviceHealth(layout);
+    // A signal during the waits above has already begun the stop: start nothing more, and do not
+    // blame the parts it stopped.
+    if (stopping) return 130;
     syncVisualSearch(layout, env, { out: console.log });
 
     const testEnv = {
@@ -234,23 +260,28 @@ async function main() {
     if (options.serve) {
       console.log('\nThe stack is up on the round dataset. Run tests from frontend/customer-guest with:');
       for (const key of ['LIVE_ROUND_DIR', 'LIVE_ROUND_DB', 'LIVE_STATE_DIR', 'NODE_OPTIONS']) console.log(`  export ${key}='${testEnv[key]}'`);
-      console.log('  npx e2e run --config e2e.live.config.ts --no-cache <file>:<line>');
-      console.log('Ctrl+C stops everything.');
+      // A folder per run: e2e's runner (dist/run/runner.js) wipes the results folder and replaces
+      // report.json at each run, and the report reads every run's.
+      console.log(`  npx e2e run --config e2e.live.config.ts --no-cache --output ${serveOutput(round.stamp)}/$(date +%H%M%S) <file>:<line>`);
+      console.log('Ctrl+C stops everything and writes the report.');
       await waitForExit(started.launcher);
       return 0;
     }
 
     const down = health.filter((row) => row.state === 'down');
-    const notRun = down.length ? `${down.map((row) => row.name).join(', ')} did not come up` : undefined;
+    if (down.length) {
+      report.notRunReason = `${down.map((row) => row.name).join(', ')} did not come up`;
+      console.error(`✗ not running the tests: ${report.notRunReason}; every case is unverified`);
+      return 1;
+    }
     const e2eLog = path.join(round.dir, 'e2e.log');
-    const status = notRun
-      ? (console.error(`✗ not running the tests: ${notRun}; every case is unverified`), 1)
-      : await runE2e(layout, testEnv, options.e2eArgs, e2eLog, redact, (child) => { started.e2e = child; });
-
-    resumeAll(layout.stateDir);
-    const report = await collectRound({ layout, live, round, env, inputs, notRun, redact });
-    console.log(`\nreport: ${report}`);
+    const { status, cutShort } = await runE2e(layout, testEnv, options.e2eArgs, e2eLog, redact, (child) => { started.e2e = child; });
+    report.testsEnded = true;
+    report.stoppedReason ??= cutShort;
     return status;
+  } catch (error) {
+    if (report) report.stoppedReason ??= error.message;
+    throw error;
   } finally {
     await stopAll();
   }

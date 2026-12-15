@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterEach, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+import { ARABIC_INDIC_DIGITS } from './support/digits.ts';
 
 // Real-size photos are up to 10 MB each; remove them when each test ends.
 afterEach(removeRealSizePhotos);
@@ -15,7 +16,6 @@ afterEach(removeRealSizePhotos);
 const MATCHING_PHOTO = 'tests/fixtures/reference.png';
 const UNAVAILABLE_PHOTO = 'tests/fixtures/visual-search-unavailable.png';
 const SEEDED_MATCHES = ['Copper Tray', 'E2E Scene Gallery Product', 'Mosaic Mirror'];
-const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
 // Generated at run time so no large files are committed (.e2e/ is git-ignored).
 const GENERATED_DIR = '.e2e/visual-search-fixtures';
@@ -81,6 +81,41 @@ test('an Arabic customer finds one card per product and opens the matching produ
   await results.getByRole('button', `عرض المنتج: ${firstName}`).tap();
   await expect(main.getByRole('heading', firstName, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL(new RegExp(`/products/${body.results[0].product.id}$`));
+});
+
+// The seeded gallery has three matches, one page. This answer has the server's shape
+// (CustomerVisualSearchService::search) for 23 matches, so the total differs from a page's size.
+function pageOfMatches(page: number) {
+  const total = 23;
+  const first = (page - 1) * 10;
+  return {
+    query_id: 1,
+    service_available: true,
+    results: Array.from({ length: Math.min(10, total - first) }, (_, index) => ({
+      rank: first + index + 1,
+      similarity_score: 0.9 - (first + index) / 100,
+      product_image_id: first + index + 1,
+      matched_image_url: null,
+      product: { id: first + index + 1, name: `Match ${first + index + 1}`, price: 10, currency: 'USD', in_stock: true, thumbnail_url: null, category: null },
+    })),
+    pagination: { page, per_page: 10, total_pages: 3, total_results: total },
+  };
+}
+
+test('the heading counts every match, not just the page on screen', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1280, height: 800 });
+  const pages = [1, 3];
+  await browser.route('**/api/visual-search', (route) => route.fulfill({ status: 200, json: pageOfMatches(pages.shift()!) }));
+  await openVisualSearch({ app, browser }, 'ar', 'light');
+  const main = screen.getByRole('main');
+  await main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(MATCHING_PHOTO);
+
+  const others = main.getByRole('region', /^منتجات قريبة أخرى/);
+  await expect(others.getByText('23 منتجاً مشابهاً', { exact: true })).toBeVisible();
+  // The last page holds three results; the count must not follow it.
+  await main.getByRole('button', 'الصفحة 3').tap();
+  await expect(others.getByRole('button', 'عرض المنتج: Match 23')).toBeVisible();
+  await expect(others.getByText('23 منتجاً مشابهاً', { exact: true })).toBeVisible();
 });
 
 test('a photo with no match shows the empty state and leads to text search', async ({ app, browser, screen }) => {

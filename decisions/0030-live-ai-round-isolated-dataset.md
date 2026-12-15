@@ -50,3 +50,7 @@ The development database holds demo rows and whatever the developer last did. Vi
 - **Stopping the service.** A killed service refuses connections at once, which is a different path from a slow one, and reloading its models takes tens of seconds on every restart. A paused process keeps its memory and resumes at once.
 - **Reaching the chat limit with real questions.** Each would spend a model call and up to several seconds.
 - **Running the round in CI.** CI has no model login for the test agent, no GPU for the services and no owner photos.
+
+## Consequences
+
+- **Update 2026-12-15 (#233):** every round that brought the stack up now ends with a report. It is written after everything stops, so it also covers a round cut short by the e2e time limit or a signal, and says which. A `--serve` round's report records the runs made by hand and gives no readiness verdict. Each report also totals the image generations of every round folder from its saved scene log, and names the folders that have none, so the spend against the owner's budget is not added up by hand. No separate ledger is kept: the logs are the record.
