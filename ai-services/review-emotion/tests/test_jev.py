@@ -186,3 +186,44 @@ def test_changed_dev_gold_stops_before_transport(capsys):
     assert jev.main(["dev"], transport=transport) == 2
     assert "sha256" in capsys.readouterr().err
     assert transport.calls == []
+
+
+def dev_responses():
+    return [
+        ok(values=(0.4, 0, 0, 0, 0, 0), tokens=400),
+        ok(values=(0, 0, 0.8, 0, 0, 0), tokens=500),
+        ok(values=(0, 0, 0, 0, 0, 0), tokens=600),
+        ok(values=(0.3, 0, 0, 0, 0, 0), tokens=700),
+    ]
+
+
+def test_dev_report_tunes_scores_and_writes_only_aggregate_or_id_probability_data(tmp_path, capsys, monkeypatch):
+    freeze_dev()
+    transport = Stub(*dev_responses())
+    now = 0.0
+    monkeypatch.setattr("time.monotonic", lambda: now)
+
+    def timed(request, timeout):
+        nonlocal now
+        now += 0.1 * (len(transport.calls) + 1)
+        return transport(request, timeout)
+
+    assert jev.main(["dev"], transport=timed) == 0
+    output = capsys.readouterr().out
+    assert "private" not in output and "dev-syr" not in output and "synthetic" not in output
+    report = json.loads(output)
+    assert report == json.loads((tmp_path / "jev/dev.json").read_text())
+    assert report["thresholds"]["joy"] == 0.4
+    assert report["overall"]["macro_f1"] == 1
+    assert report["overall"]["neutral"]["accuracy_on_gold_neutral"] == 1
+    assert report["per_language"]["syr"]["macro_f1"] == report["per_language"]["msa"]["macro_f1"] == 1
+    assert report["per_language"]["en"]["macro_f1"] is None
+    assert report["overall"]["brier"]["mean"] == pytest.approx(0.40 / 18)
+    assert report["overall"]["ece"]["mean"] == pytest.approx(0.80 / 18)
+    assert report["latency_ms"] == pytest.approx({"p50": 200, "p95": 290})
+    assert report["input_tokens"] == 1500
+    assert report["usd_per_1000"] == pytest.approx(0.021)
+    predictions = files.read_jsonl(tmp_path / "predictions/jev-ekman6.dev.jsonl")
+    assert len(predictions) == 3 and all(set(row) == {"id", "probs"} for row in predictions)
+    assert predictions[0]["id"] == "dev-syr" and predictions[0]["probs"]["joy"] == 0.4
+    assert json.loads((tmp_path / "models/jev-ekman6.thresholds.json").read_text()) == report["thresholds"]
