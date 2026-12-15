@@ -8,6 +8,7 @@ import type { Screen } from 'e2e';
 // catalog's sample reviews have no customer, so they never show (ADR 0031).
 // The other customers here have their own orders and products, so no test
 // changes what another one reads:
+// - E2EHomeHighlightsSeeder.php: three more store ratings with text, for the home page limit;
 // - E2EReviewEditSeeder.php: Lina received a Wall Hanging and reviewed it;
 // - E2ECustomerReviewSeeder.php: Nour's Gift Basket review is hidden for personal
 //   data, under a store reply written before it was hidden, and her Ceramic Vase
@@ -69,8 +70,31 @@ test('the home page shows store ratings from customers instead of invented testi
   await expect(testimonials.getByText(RAMA_STORE_RATING, { exact: false })).toBeVisible({ timeout: 10_000 });
   await expect(testimonials.getByRole('heading', 'آراء زبائننا')).toBeVisible();
   await expect(testimonials.getByText('Rama A.')).toBeVisible();
-  await expect(testimonials.getByRole('article')).toHaveCount(1);
   await expect(screen.getByText('Sarah Mueller')).toHaveCount(0);
+});
+
+// #254: E2EHomeHighlightsSeeder adds three older published store ratings with text beside
+// Rama's, so four are eligible and the home page shows the latest three.
+test('the home page shows only the three latest store ratings', async ({ app, screen }) => {
+  const testimonials = screen.getByRole('main').getByRole('region', 'آراء زبائننا');
+
+  await app.open('/');
+  await expect(testimonials.getByText(RAMA_STORE_RATING, { exact: false })).toBeVisible({ timeout: 10_000 });
+  await expect(testimonials.getByRole('article')).toHaveCount(3);
+  await expect(testimonials.getByText('وصل الطلب في موعده.', { exact: false })).toBeVisible();
+  await expect(testimonials.getByText('خدمة لطيفة وسريعة.', { exact: false })).toBeVisible();
+  await expect(testimonials.getByText('تعامل جيد.', { exact: false })).toHaveCount(0);
+});
+
+test('the home page hides the store ratings section when its request fails', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route('**/api/customers/store-feedback/highlights', (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
+
+  const refused = browser.waitForResponse('**/api/customers/store-feedback/highlights');
+  await app.open('/');
+  expect((await refused).status).toBe(500);
+  await expect(main.getByRole('region', 'آراء زبائننا')).toHaveCount(0);
+  await expect(main.getByText('Server Error')).toHaveCount(0);
 });
 
 test('the home page names its store ratings section in English too', async ({ app, browser, screen }) => {
