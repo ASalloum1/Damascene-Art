@@ -80,14 +80,14 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   expect(historyAfter).toBeLessThanOrEqual(historyBefore + 1);
 
   const main = screen.getByRole('main');
-  await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
   const focusedId = await browser.evaluate(() => document.activeElement?.id || '');
   expect(focusedId).toBe(`dashboard-allocation-${allocationId}`);
 
   // 3. Reload keeps the exact allocation rendered and focused.
   await browser.reload();
-  await expect(main.getByRole('heading', 'تجهيز حصص المستودع', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', /^طلبات التجهيز/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('article').first()).toBeVisible({ timeout: 15_000 });
   const reloadedHasCard = await browser.evaluate((id) => Boolean(document.getElementById(id)), `dashboard-allocation-${allocationId}`);
   expect(reloadedHasCard).toBe(true);
@@ -95,7 +95,7 @@ test('admin standalone base normalizes legacy deep links, focuses warehouse allo
   // 4. Legacy non-warehouse admin order link (?page=orders&order=...) lands on all-orders tab and opens the exact order.
   await app.open(`/?page=orders&order=${orderId}&allocation=${allocationId}`);
   await expect(browser).toHaveURL(new RegExp(`/orders\\?.*order=${orderId}.*tab=all-orders|/orders\\?.*tab=all-orders.*order=${orderId}`), { timeout: 15_000 });
-  await expect(screen.getByRole('tab', 'كل الطلبات')).toHaveAttribute('aria-selected', 'true');
+  await expect(main.getByRole('button', 'كل الطلبات')).toHaveAttribute('aria-pressed', 'true');
 
   // 5. Role-forbidden branch URL (/pos) returns 403 without losing admin session.
   await app.open('/pos');
@@ -154,7 +154,7 @@ test('#243 stored and current order and low-stock notifications open their recor
 
   await openNotification(screen, 'طلب برابط محفوظ قديم');
   await expect(browser).toHaveURL(new RegExp(`/orders\\?(?=.*tab=all-orders)(?=.*order=${order.id}(?:&|$))`), { timeout: 10_000 });
-  const orderDialog = screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`);
+  const orderDialog = screen.getByRole('dialog', `الطلب ${order.order_number}`);
   await expect(orderDialog).toBeVisible({ timeout: 15_000 });
   await orderDialog.getByRole('button', 'إغلاق').first().tap();
   await expect(orderDialog).toHaveCount(0);
@@ -170,7 +170,7 @@ test('#243 stored and current order and low-stock notifications open their recor
 
   await openNotification(screen, 'طلب برابط الخادم الحالي');
   await expect(browser).toHaveURL(new RegExp(`/orders\\?(?=.*tab=all-orders)(?=.*order=${order.id}(?:&|$))`), { timeout: 10_000 });
-  const currentOrderDialog = screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`);
+  const currentOrderDialog = screen.getByRole('dialog', `الطلب ${order.order_number}`);
   await expect(currentOrderDialog).toBeVisible({ timeout: 15_000 });
   await currentOrderDialog.getByRole('button', 'إغلاق').first().tap();
   await expect(currentOrderDialog).toHaveCount(0);
