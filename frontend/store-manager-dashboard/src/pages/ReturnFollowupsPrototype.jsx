@@ -257,7 +257,11 @@ export default function ReturnFollowupsPrototype() {
       : t(`${parcels.length} طرود`, `${parcels.length} parcels`),
     requests: t(`${requests.length} طلب`, `${requests.length} requests`),
     promises: t(`${promises.length} مفتوحة`, `${promises.length} open`),
-    totals: t(`مستحق ${money(totalReceivable)}`, `Owed ${money(totalReceivable)}`),
+    totals: (
+      <>
+        {t('مستحق', 'Owed')} <bdi dir="ltr">{money(totalReceivable)}</bdi>
+      </>
+    ),
   };
 
   const panels = {
