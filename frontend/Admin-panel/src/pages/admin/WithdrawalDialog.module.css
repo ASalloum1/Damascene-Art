@@ -39,8 +39,9 @@ dialog.withdrawal:not([open]) {
 }
 
 /* Empty free-text fields have no first strong character yet. */
-.form input:placeholder-shown {
-  text-align: match-parent;
+.form input[dir="auto"]:placeholder-shown {
+  direction: inherit;
+  text-align: start;
 }
 
 .form button[type="submit"] {
