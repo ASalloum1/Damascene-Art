@@ -109,9 +109,11 @@ export function ReplyComposer({
           aria-describedby={error ? errorId : undefined}
           dir="auto"
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
+            // The Enter that commits an IME composition must not send, and Enter
+            // follows the Send button: nothing goes while it is disabled.
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              void onSend(event);
+              if (canSend) void onSend(event);
             }
           }}
         />
