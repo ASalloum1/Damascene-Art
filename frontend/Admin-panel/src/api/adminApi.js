@@ -89,9 +89,10 @@ export const ENDPOINTS = {
   reviewStatus: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/status`,
   reviewPublicReply: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/public-reply`,
   reviewEvents: (source, reviewId) => `/api/admin/reviews/${source}/${reviewId}/events`,
-  // The only category listing the backend has. It is public and returns
-  // every category with its `store_id`; admin category routes (FR-012) do
-  // not exist yet.
+  adminCategories: '/api/admin/categories',
+  adminCategory: (categoryId) => `/api/admin/categories/${categoryId}`,
+  adminCategoriesReorder: '/api/admin/categories/reorder',
+  // The customer category listing (public).
   categories: '/api/customers/categories',
 };
 
@@ -703,4 +704,31 @@ export function serverFieldErrors(error, fieldMap, messages = {}) {
 /** GET /api/customers/categories → { categories } (public route) */
 export function fetchCategories(options) {
   return request(ENDPOINTS.categories, { ...options, auth: false });
+}
+
+// ── Admin Categories (Prototype #278) ─────────────────────────────────
+
+/** GET /api/admin/categories → { categories, uncategorized_count, uncategorized_preview_products, total_products_count } */
+export function fetchAdminCategories(options) {
+  return request(ENDPOINTS.adminCategories, options);
+}
+
+/** POST /api/admin/categories { name, name_en? } → { category } */
+export function createAdminCategory(body) {
+  return request(ENDPOINTS.adminCategories, { method: 'POST', body });
+}
+
+/** PUT /api/admin/categories/{id} { name, name_en? } → { category } */
+export function updateAdminCategory(categoryId, body) {
+  return request(ENDPOINTS.adminCategory(categoryId), { method: 'PUT', body });
+}
+
+/** PUT /api/admin/categories/reorder { category_ids } → updated list payload */
+export function reorderAdminCategories(categoryIds) {
+  return request(ENDPOINTS.adminCategoriesReorder, { method: 'PUT', body: { category_ids: categoryIds } });
+}
+
+/** DELETE /api/admin/categories/{id} { target_category_id? } → { deleted_id, moved_products_count, target_category_id } */
+export function deleteAdminCategory(categoryId, body = {}) {
+  return request(ENDPOINTS.adminCategory(categoryId), { method: 'DELETE', body });
 }
