@@ -7,6 +7,7 @@ import time
 from contextlib import closing
 from dataclasses import dataclass
 from decimal import Decimal
+from email.utils import parsedate_to_datetime
 from http.client import HTTPSConnection
 from urllib.request import Request
 
@@ -83,7 +84,7 @@ def _reserve(db: sqlite3.Connection, ceiling: Decimal, digest: str) -> int | Res
         db.execute("BEGIN IMMEDIATE")
         db.execute("""CREATE TABLE IF NOT EXISTS attempts (
             id INTEGER PRIMARY KEY, digest TEXT NOT NULL, input_tokens INTEGER,
-            latency_ms REAL, model TEXT, probs TEXT
+            status INTEGER, latency_ms REAL, model TEXT, probs TEXT
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS by_request ON attempts(digest)")
         cached = db.execute(
@@ -103,6 +104,20 @@ def _reserve(db: sqlite3.Connection, ceiling: Decimal, digest: str) -> int | Res
         return db.execute("INSERT INTO attempts(digest) VALUES (?)", (digest,)).lastrowid
 
 
+def _delay(retry_after: str | None, retry: int) -> float:
+    delay = min(0.5 * 2**retry, 5.0)
+    if retry_after:
+        try:
+            seconds = float(retry_after)
+        except ValueError:
+            try:
+                seconds = parsedate_to_datetime(retry_after).timestamp() - time.time()
+            except (TypeError, ValueError, OverflowError, OSError):
+                return delay
+        delay = max(delay, seconds)
+    return delay
+
+
 class Client:
     def __init__(self, transport=send, *, ceiling: Decimal = MAX_USD):
         if not ceiling.is_finite() or not 0 <= ceiling <= MAX_USD:
@@ -120,17 +135,29 @@ class Client:
         folder = data_dir() / "jev"
         folder.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(folder / "ledger.sqlite3")) as db:
-            return self._attempt(db, request)
+            return self._predict(db, request)
 
-    def _attempt(self, db: sqlite3.Connection, request: Request) -> Result:
-        attempt = _reserve(db, self.ceiling, sha256_bytes(request.data))
-        if isinstance(attempt, Result):
-            return attempt
-        start = time.monotonic()
-        status, raw, _ = self.transport(request, 10.0)
-        latency_ms = (time.monotonic() - start) * 1000
-        if status != 200:
-            raise BenchmarkError(f"Jev returned HTTP {status}")
+    def _predict(self, db: sqlite3.Connection, request: Request) -> Result:
+        deadline = time.monotonic() + 30.0
+        digest = sha256_bytes(request.data)
+        for retry in range(3):
+            attempt = _reserve(db, self.ceiling, digest)
+            if isinstance(attempt, Result):
+                return attempt
+            start = time.monotonic()
+            if start >= deadline:
+                raise BenchmarkError("Jev retry budget exhausted")
+            status, raw, retry_after = self.transport(request, min(10.0, deadline - start))
+            latency_ms = (time.monotonic() - start) * 1000
+            with db:
+                db.execute("UPDATE attempts SET status=?, latency_ms=? WHERE id=?", (status, latency_ms, attempt))
+            if status == 200:
+                break
+            delay = _delay(retry_after, retry)
+            transient = status in (408, 429) or 500 <= status <= 599
+            if not transient or retry == 2 or time.monotonic() + delay >= deadline:
+                raise BenchmarkError(f"Jev returned HTTP {status}")
+            time.sleep(delay)
         try:
             response = json.loads(raw)
         except (ValueError, RecursionError):
@@ -143,7 +170,7 @@ class Client:
         probs = _probabilities(response)
         with db:
             db.execute(
-                "UPDATE attempts SET latency_ms=?, model=?, probs=? WHERE id=?",
-                (latency_ms, response["model"], json.dumps(probs), attempt),
+                "UPDATE attempts SET model=?, probs=? WHERE id=?",
+                (response["model"], json.dumps(probs), attempt),
             )
         return Result(probs, tokens, latency_ms)

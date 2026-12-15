@@ -115,3 +115,18 @@ def test_cache_replays_original_measurements_without_spending_even_at_zero_ceili
     for path in (tmp_path / "jev").iterdir():
         assert b"private review" not in path.read_bytes()
         assert b"synthetic" not in path.read_bytes()
+
+
+@pytest.mark.parametrize("status", [408, 429, 500, 529, 599])
+def test_retry_after_backoff_and_two_retry_cap(status, monkeypatch):
+    waits = []
+    monkeypatch.setattr("time.sleep", waits.append)
+    transport = Stub((status, b"", "2"), (status, b"", None), (status, b"", None), ok())
+    with pytest.raises(files.BenchmarkError, match=f"HTTP {status}"):
+        jev_client.Client(transport).predict("retry")
+    assert waits == [2, 1]
+    assert len(transport.calls) == 3
+    # Unknown usage reserves the full 64k on all three attempts.
+    with pytest.raises(files.BenchmarkError, match="ceiling"):
+        jev_client.Client(transport, ceiling=Decimal("0.010")).predict("retry")
+    assert len(transport.calls) == 3
