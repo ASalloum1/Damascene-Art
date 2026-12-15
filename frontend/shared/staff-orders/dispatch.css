@@ -125,7 +125,7 @@
   }
 }
 .od[data-layout='D'] .od-filters :is(input, select) {
-  border-color: var(--rule);
+  border-color: var(--field-line);
 }
 .od[data-layout='D'] .od-status {
   font-size: var(--od-fs-meta);

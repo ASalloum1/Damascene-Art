@@ -58,7 +58,7 @@
   color: var(--accent);
 }
 .od-date-select-wrap[data-active='true'] > select {
-  border-color: color-mix(in srgb, var(--color-gold) 48%, var(--line));
+  border-color: var(--accent);
   background: var(--tint);
 }
 .od-date-select-wrap > select {

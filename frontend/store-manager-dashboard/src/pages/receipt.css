@@ -386,8 +386,8 @@
   font-weight: 600;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
-.od[data-layout='D'] .receipt63 .choice-toggle:hover:not(:disabled) {
-  border-color: var(--color-gold-dark);
+.od[data-layout='D'] .receipt63 .choice-toggle:hover:not(:disabled, [aria-pressed='true']) {
+  border-color: var(--accent);
   background: var(--color-gold-bg);
 }
 .od[data-layout='D'] .receipt63 .choice-toggle[aria-pressed='true'] {

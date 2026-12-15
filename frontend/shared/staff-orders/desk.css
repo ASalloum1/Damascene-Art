@@ -23,7 +23,8 @@
   --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
   --ink: var(--color-navy);
   --muted: color-mix(in srgb, var(--color-navy) 62%, var(--color-cream));
-  --accent: var(--color-gold-dark);
+  /* gold-dark alone is 4.0:1 on white; a touch of navy keeps gold text at AA (≥4.5:1 on paper, wash and tint). */
+  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest));
   --danger: var(--color-red);
   --rule: var(--line);
   --quiet: var(--muted);
@@ -413,4 +414,34 @@ body:has(.od-dialog[open]) > .od-switch,
   padding: 0 12px;
   font-size: var(--od-fs-meta);
   border-radius: 8px;
+}
+
+/* Portalled dialogs (store Modal) sit outside .od: the backdrop's data-auth-theme swaps the
+   --color-* tokens, so text and field edges must read from those tokens, not inherited body colour.
+   navy 52% over white becomes cream 52% over the dark dialog surface under the swap. */
+.od-portal {
+  color: var(--color-text-primary);
+  --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
+  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest));
+}
+[data-auth-theme='dark'] .od-portal {
+  --accent: var(--color-gold-light);
+}
+@media (prefers-color-scheme: dark) {
+  [data-auth-theme='system'] .od-portal {
+    --accent: var(--color-gold-light);
+  }
+}
+/* The app's outline Button draws gold (2.4:1) text on white; dialogs use ink text like .od pages do. */
+.od-portal button[class*='_btn_'][class*='_variant-outline_'] {
+  color: var(--color-navy);
+}
+/* Shared product picker pill: --color-on-media is undefined in the store app, so its text fell back
+   to body ink (dark on navy in light, cream on cream in dark). */
+.od-portal [class*='_productAction_'] {
+  background: var(--color-navy-deepest);
+  color: var(--color-gold-light);
+}
+.od [class*='_sectionTitle_'] > span {
+  color: var(--accent);
 }
