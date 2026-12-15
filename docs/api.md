@@ -1307,7 +1307,7 @@ Notes:
 - The endpoint excludes carts with status `in-progres`
 - Orders are returned newest first
 - The response is scoped to the logged-in customer only
-- `order_number` uses the stored order number when available, otherwise it falls back to `ORD-YYYYMMDD-XXXX`
+- `order_number` preserves the stored number. New and fallback numbers use `ORD-YYYYMMDD-XXXX` with the business date of placement, or the business date of creation if placement is missing.
 - `total_price` is what the customer pays, as «طلباتي» shows it: the merchandise after the coupon, plus shipping and gift wrapping, rounded to the cent. `total_price_before_coupon` and `total_price_after_coupon` are the merchandise only
 - `status` and `shipping.shipping_type` are the stored values, without labels
 

@@ -1,7 +1,7 @@
-# 0040. Use the site calendar for staff reports
+# 0040. Use the site calendar for staff reports and order numbers
 
 - **Status:** Accepted on 2026-12-15
-- **Scope:** Staff financial reports, treasury statements and counts, dashboards, stock logs, restock comparisons and the Admin requests log.
+- **Scope:** Staff financial reports, treasury statements and counts, dashboards, stock logs, restock comparisons, the Admin requests log, wholesale delivery validation and order numbers.
 
 ## Context
 
@@ -14,6 +14,10 @@ The backend owns the business day. [BusinessDay](../backend/app/Support/Business
 Compute each boundary on the site calendar, then convert it to UTC for the database. Include the first midnight and exclude the midnight after the last date. A month begins at the first midnight of its first day. Current treasury statements stop at one captured instant across sites. The settlement history uses the selected period, while receivable balances remain cumulative through the report instant.
 
 An unfiltered report asks the API for today. Staff clients use the returned dates for controls, presets, ledger groups and cash-count links. Explicit dates are site calendar dates. The requests log keeps its Saturday week and uses the same calendar when grouping rows or switching between weeks and months.
+
+Checkout uses the business day of placement for the date in a new order number. For older orders without a saved number, use the same rule, falling back to the creation date when placement is missing. Return requests that save a missing number use the purchase day even if the request comes later. Keep every stored number unchanged so receipts, returns and searches continue to refer to the same order.
+
+Wholesale delivery dates must be later than the current business day.
 
 ## Consequences
 

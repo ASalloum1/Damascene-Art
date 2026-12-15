@@ -259,7 +259,7 @@ The gallery image used as the product card's default image and shown first in th
 
 **Business day**
 
-The calendar day in Damascus, from midnight up to the next midnight, shared by every branch, the online store and management. A sale at 00:30 belongs to the new day.
+The calendar day in Damascus, from midnight up to the next midnight, shared by every branch, the online store and management. A sale at 00:30 belongs to the new day. A new order number includes the business day when the order was placed. An existing order keeps its saved number.
 
 **Treasury movement**
 

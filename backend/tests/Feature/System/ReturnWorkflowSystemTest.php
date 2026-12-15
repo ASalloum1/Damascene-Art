@@ -7,7 +7,6 @@ use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
-use App\Support\ApiPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -194,6 +193,7 @@ class ReturnWorkflowSystemTest extends TestCase
 
     public function test_branch_lookup_accepts_the_generated_order_number_for_a_legacy_order(): void
     {
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(21, 30));
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('legacy-return-branch@example.com', 'Legacy Return Branch');
         [, $customer] = $this->createCustomer('legacy-return-customer@example.com');
         $product = $this->createProduct($branch, 'Legacy Snapshot Bowl', oldPrice: 70, newPrice: 70, amount: 0);
@@ -215,7 +215,7 @@ class ReturnWorkflowSystemTest extends TestCase
             'product_snapshot' => ['product_id' => $product->id, 'name' => 'Legacy Snapshot Bowl', 'price' => 70],
         ]);
 
-        $orderNumber = ApiPresenter::orderNumber($order);
+        $orderNumber = sprintf('ORD-20261216-%04d', $order->id);
         $this->signInPortal($branchManager)->getJson('/api/store-manager/return-orders?order_number='.$orderNumber)
             ->assertOk()
             ->assertJsonPath('data.order.order_number', $orderNumber);
