@@ -1,10 +1,11 @@
 // The sign-in form of the #250 variant B (variant A's rules, useCustomerLogin).
+import { useEffect } from 'react';
 import { Button } from '../../../components/Button.jsx';
 import { InputField } from '../../../components/InputField.jsx';
+import { useToast } from '../../../components/toastContext.js';
 import { rememberVariant } from '../../../prototype/prototypeParams.js';
 import { useAccountLanguage } from '../format.js';
 import { AUTH_COPY, requiredForHint } from './authCopy.js';
-import { AuthNotice } from './AuthNotice.jsx';
 import { useCustomerLogin } from './useCustomerLogin.js';
 import styles from './authForm.module.css';
 
@@ -12,7 +13,18 @@ export function LoginForm({ onNavigate, onLoginSuccess, requiredFor, variant, sh
   const { lang } = useAccountLanguage();
   const copy = AUTH_COPY[lang].login;
   const login = useCustomerLogin(onLoginSuccess);
-  const hint = requiredForHint(requiredFor, lang);
+  const { showToast, dismissToast } = useToast();
+  const { error, submitting } = login;
+  const message = error ? copy.errors[error.code] : requiredForHint(requiredFor, lang);
+
+  useEffect(() => {
+    if (!message || submitting) return;
+    const id = showToast({
+      message, type: error ? 'error' : 'info', lang,
+      dismissLabel: lang === 'en' ? 'Close notification' : 'إغلاق الإشعار',
+    });
+    return () => dismissToast(id);
+  }, [message, error, submitting, lang, showToast, dismissToast]);
 
   const goRegister = () => {
     rememberVariant('register', variant);
@@ -22,13 +34,6 @@ export function LoginForm({ onNavigate, onLoginSuccess, requiredFor, variant, sh
   return (
     <form className={styles.form} onSubmit={login.submit} noValidate lang={lang}>
       {showHeading ? <h1 className={styles.heading}>{copy.title}</h1> : null}
-      {hint ? <AuthNotice tone="info">{hint}</AuthNotice> : null}
-      {login.error ? (
-        <AuthNotice>
-          {copy.errors[login.error]}
-          {login.error === 'wrong_portal' ? <> <a href="/staff/login">{copy.staff}</a></> : null}
-        </AuthNotice>
-      ) : null}
       <div className={styles.fields}>
         <InputField
           label={copy.email}

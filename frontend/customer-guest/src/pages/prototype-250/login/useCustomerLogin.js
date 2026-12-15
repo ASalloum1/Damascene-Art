@@ -18,13 +18,16 @@ export function useCustomerLogin(onLoginSuccess) {
   const [error, setError] = useState(null);
   const [missing, setMissing] = useState({ email: false, password: false });
 
+  // A repeated failure must still trigger a fresh live announcement.
+  const reportError = (code) => setError({ code });
+
   const submit = async (event) => {
     event?.preventDefault();
     setError(null);
     const nextMissing = { email: !email.trim(), password: !password };
     setMissing(nextMissing);
     if (nextMissing.email || nextMissing.password) {
-      setError('empty');
+      reportError('empty');
       return;
     }
 
@@ -38,7 +41,7 @@ export function useCustomerLogin(onLoginSuccess) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         if (data.code === 'already_authenticated') checkCustomerSession();
-        setError(data.code === 'wrong_portal' ? 'wrong_portal'
+        reportError(data.code === 'wrong_portal' ? 'wrong_portal'
           : data.code === 'account_disabled' ? 'disabled'
             : response.status === 401 ? 'invalid'
               : 'failed');
@@ -48,7 +51,7 @@ export function useCustomerLogin(onLoginSuccess) {
       onLoginSuccess?.(data.data.user);
     } catch (err) {
       console.error('useCustomerLogin.submit: sign-in request failed', err?.message);
-      setError('network');
+      reportError('network');
     } finally {
       setSubmitting(false);
     }

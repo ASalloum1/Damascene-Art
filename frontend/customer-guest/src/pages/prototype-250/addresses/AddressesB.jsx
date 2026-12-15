@@ -175,17 +175,16 @@ export default function AddressesB() {
               </div>
             </div>
           ) : (
-            <div className={styles.openActions}>
+            <div className={isNew ? styles.openActions : styles.editActions}>
+              {isNew ? null : (
+                <button ref={deleteRef} type="button" className={styles.deleteButton} aria-label={t.delete} onClick={() => setConfirming(true)} disabled={saving}>
+                  <Trash2 size={20} aria-hidden="true" />
+                </button>
+              )}
               <Button type="submit" variant="primary" loading={saving}>
                 {isNew ? t.save : t.saveEdit}
               </Button>
-              <Button variant="ghost" onClick={() => closeCard()} disabled={saving}>{t.cancel}</Button>
-              {isNew ? null : (
-                <button ref={deleteRef} type="button" className={styles.deleteButton} onClick={() => setConfirming(true)} disabled={saving}>
-                  <Trash2 size={15} aria-hidden="true" />
-                  {t.delete}
-                </button>
-              )}
+              {isNew ? <Button variant="ghost" onClick={() => closeCard()} disabled={saving}>{t.cancel}</Button> : null}
             </div>
           )}
         </form>
