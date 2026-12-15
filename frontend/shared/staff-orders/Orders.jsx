@@ -478,7 +478,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
 }
 
 export default function Orders({ records, role, request, refresh }) {
-  const { query, change, t, variant, date, showToast, currentList, lightbox } = useDesk();
+  const { query, change, t, variant, date, showToast, currentList, lightbox, activeTab, setTabCount } = useDesk();
   const { outcomes } = useRefusals();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
@@ -561,6 +561,14 @@ export default function Orders({ records, role, request, refresh }) {
     : admin
       ? t('كل الطلبات', 'All orders')
       : t('طلبات الزبائن', 'Customer orders');
+  const repeatsHeader = !admin;
+  const countTab = online ? activeTab : null;
+  const resultCount = results.length;
+  useEffect(() => {
+    if (!countTab || !setTabCount) return undefined;
+    setTabCount(countTab, resultCount);
+    return () => setTabCount(countTab, undefined);
+  }, [countTab, resultCount, setTabCount]);
   async function run(endpoint, ...args) {
     if (pending) return false;
     setPending(true);
@@ -608,6 +616,8 @@ export default function Orders({ records, role, request, refresh }) {
   };
   const hideHeaderSort = variant === 'G';
   const showSort = !task && !(admin && variant === 'A') && !hideHeaderSort;
+  // Owner, round 9: the branch tasks and online orders lists drop the h1 that repeated the header
+  // title; the count moves to the online tab, or to the branch filter row (it has no tabs).
   const sortControls = (
     <>
       {sortControl('amount', t('المبلغ', 'Amount'))}
@@ -648,12 +658,18 @@ export default function Orders({ records, role, request, refresh }) {
 
   return (
     <div className="od-stack od-orders">
-      <header className="od-line">
-        <h1>
-          {title} <small>({results.length})</small>
-        </h1>
-        {showSort && !admin && <div className="od-actions">{sortControls}</div>}
-      </header>
+      {!repeatsHeader || (showSort && !admin) ? (
+        <header className="od-line">
+          {repeatsHeader ? null : (
+            <h1>
+              {title} <small>({results.length})</small>
+            </h1>
+          )}
+          {showSort && !admin && (
+            <div className={repeatsHeader ? 'od-actions od-line-end' : 'od-actions'}>{sortControls}</div>
+          )}
+        </header>
+      ) : null}
       {variant === 'A' && admin && (
         <nav className="od-actions" aria-label={t('حالات الطلبات', 'Order statuses')}>
           {['', ...statuses].map((status) => (
@@ -715,6 +731,12 @@ export default function Orders({ records, role, request, refresh }) {
                 ))}
               </select>
             )}
+            {task ? (
+              <span className="od-list-count">
+                {title}
+                <span className="od-tab-count">{results.length}</span>
+              </span>
+            ) : null}
           </div>
         ))}
       {!results.length ? (

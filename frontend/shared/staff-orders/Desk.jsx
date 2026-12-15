@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Inbox, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
@@ -86,6 +86,12 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
   const systemDark = useSyncExternalStore(watchScheme, () => scheme.matches);
   const catalog = useMemo(() => catalogIndex(kit.products), [kit.products]);
   const [lightbox, setLightbox] = useState(null);
+  // Live list counts shown on the tabs (owner, round 9); a list reports its filtered count here.
+  const [tabCounts, setTabCounts] = useState({});
+  const setTabCount = useCallback(
+    (id, count) => setTabCounts((current) => (current[id] === count ? current : { ...current, [id]: count })),
+    [],
+  );
   const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark);
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
@@ -113,6 +119,8 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
         query,
         change,
         variant: query.variant,
+        activeTab: active,
+        setTabCount,
         lightbox,
         openPhoto: (src, name) => setLightbox({ src, name }),
         closePhoto: () => setLightbox(null),
@@ -166,6 +174,11 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
                 }
               >
                 {t(ar, en)}
+                {tabCounts[id] != null ? (
+                  <span className="od-tab-count" data-active={id === active}>
+                    {tabCounts[id]}
+                  </span>
+                ) : null}
               </button>
             ))}
           </nav>
