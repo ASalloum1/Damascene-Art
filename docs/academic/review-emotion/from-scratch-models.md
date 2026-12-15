@@ -359,7 +359,7 @@ Latency p50 and p95 use the successful HTTP round trip for each first answer, ex
 On the same SemEval test rows, the local models scored 0.622 (TF-IDF, tuned), 0.563 (BiGRU) and 0.536 (Transformer).
 
 - **Self-consistency:** across the 10 dev edge reviews asked twice, no decision changed.
-- **Latency** from this laptop: p50 486 ms and p95 1,492 ms on dev; p50 507 ms and p95 2,012 ms on SemEval.
+- **Latency** from this laptop: p50 486 ms and p95 1,492 ms on dev; p50 507 ms and p95 2,012 ms on SemEval. That p95 is above the plan's 1.5 s gate; the owner accepted it on 2026-12-15 as an unnoticeable half second, since the analysis runs on the queue.
 - **Cost:** about 1,260 input tokens per review, or $0.053–0.056 per 1,000 reviews. The ledger for both runs holds $0.254 measured, plus $0.025 reserved for 10 attempts whose transport failed before usage was known. One further diagnostic call, made outside the ledger, used about 1,300 tokens.
 
 ## References
