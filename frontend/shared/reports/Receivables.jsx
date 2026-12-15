@@ -95,17 +95,18 @@ function Detail({ variant, settlement, role, english, api, onDone, notify, userN
         <div><dt>{t('حُرّر', 'Released')}</dt><dd>{formatMoney(settlement.released_amount, english)}</dd></div>
         <div><dt>{t('متبقٍ', 'Outstanding')}</dt><dd>{formatMoney(settlement.outstanding_amount, english)}</dd></div>
       </dl>
-      {compact ? (
-        <details className={styles.history}>
-          <summary>{t('حركة الدفعة', 'Payment history')} ({1 + settlement.events.length})</summary>
-          {timeline}
-        </details>
-      ) : timeline}
+      {compact ? null : timeline}
       <SettlementActions settlement={settlement} role={role} english={english} api={api} onDone={onDone} notify={notify} userName={userName} />
       {role === 'online' && ['in_transit', 'shortage'].includes(settlement.status) ? (
         <p className={styles.note}>{settlement.status === 'in_transit'
           ? t('ينتظر الفرع عدّ الدفعة. يبقى المبلغ محجوزاً حتى يُسجل الاستلام.', 'The branch has not counted it yet. The amount stays held until the receipt is recorded.')
           : t('وصل أقل مما أُرسل. يتابع الأدمن النقص: يستلمه أو يحرّره.', 'Less arrived than was sent. The admin follows the shortfall: receives it or releases it.')}</p>
+      ) : null}
+      {compact ? (
+        <details className={styles.history}>
+          <summary>{t('حركة الدفعة', 'Payment history')} ({1 + settlement.events.length})</summary>
+          {timeline}
+        </details>
       ) : null}
     </dialog>
   );
