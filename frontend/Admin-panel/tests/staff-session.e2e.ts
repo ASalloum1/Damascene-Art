@@ -135,6 +135,18 @@ test('an admin replies to a review using the staff session', { session: 'admin' 
   await expect(screen.getByText('تم إرسال الرد إلى العميل')).toBeVisible();
 });
 
+test('a rejected logout request reports the failure and enables another attempt', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.route('**/api/staff/logout', route => route.abort());
+  await app.open('/');
+  const account = screen.getByRole('button', 'قائمة الحساب');
+  const signOut = screen.getByRole('button', 'تسجيل الخروج');
+  await account.tap();
+  await signOut.tap();
+  await expect(screen.getByRole('alert')).toContainText('تعذّر تسجيل الخروج، أعد المحاولة.');
+  await account.tap();
+  await expect(signOut).toBeEnabled();
+});
+
 // #243: a refused sign-out says so; the session and the live connection stay until one succeeds.
 test('#243 a failed sign-out says so and keeps the session and its live updates', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/');

@@ -74,11 +74,15 @@ function Account({ ui }) {
   const panel = useRef(null);
   async function signOut() {
     setPending(true);
-    if (await logout() === false) {
+    try {
+      if (await logout() !== false) return;
+    } catch (error) {
+      console.error('Account.signOut: sign-out request failed', { status: error?.status });
+    } finally {
       setPending(false);
-      panel.current?.hidePopover();
-      fail(t('تعذّر تسجيل الخروج، أعد المحاولة.', 'Could not sign out. Try again.'));
     }
+    panel.current?.hidePopover();
+    fail(t('تعذّر تسجيل الخروج، أعد المحاولة.', 'Could not sign out. Try again.'));
   }
   return (
     <>

@@ -32,17 +32,13 @@ function CookieAdminProvider({ children }) {
   // The live connection closes only once the server ended the session (#243). `false` tells the
   // header the sign-out failed and the session, with its live updates, is still open.
   const logout = useCallback(async () => {
-    try {
-      const response = await staffSession.logout();
-      if (response.ok || response.status === 401) {
-        disconnectStaffEcho();
-        window.location.replace('/staff/login');
-        return true;
-      }
-      console.error('CookieAdminProvider.logout: sign-out refused', { status: response.status });
-    } catch (error) {
-      console.error('CookieAdminProvider.logout: sign-out request failed', { status: error?.status });
+    const response = await staffSession.logout();
+    if (response.ok || response.status === 401) {
+      disconnectStaffEcho();
+      window.location.replace('/staff/login');
+      return true;
     }
+    console.error('CookieAdminProvider.logout: sign-out refused', { status: response.status });
     return false;
   }, []);
   const retry = useCallback(() => staffSession.check(), []);

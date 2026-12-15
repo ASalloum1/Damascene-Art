@@ -53,8 +53,14 @@ function ReadAll({ list }) {
   const [pending, setPending] = useState(false);
   async function markAll() {
     setPending(true);
-    if (!await feed.markAllRead()) fail(t('تعذّرت قراءة الكل، أعد المحاولة.', 'Could not mark all as read. Try again.'));
-    setPending(false);
+    try {
+      if (await feed.markAllRead()) return;
+    } catch (error) {
+      console.error('ReadAll.markAll: failed to mark notifications as read', { status: error?.status });
+    } finally {
+      setPending(false);
+    }
+    fail(t('تعذّرت قراءة الكل، أعد المحاولة.', 'Could not mark all as read. Try again.'));
   }
   return (
     <button className={s.readAll} type="button" onClick={markAll} disabled={!feed.unreadCount || pending || feed.loading || Boolean(feed.error)}>
