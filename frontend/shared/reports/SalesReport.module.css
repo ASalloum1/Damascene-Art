@@ -72,6 +72,9 @@
 .mix span[data-channel="online"], .mixLegend i[data-channel="online"] { background: var(--r-accent-fill); }
 .mix span[data-channel="in_store"], .mixLegend i[data-channel="in_store"] { background: var(--color-navy-mid); }
 :global([data-staff-theme="dark"]) .mix span[data-channel="in_store"], :global([data-staff-theme="dark"]) .mixLegend i[data-channel="in_store"] { background: var(--color-cream-mid); }
+@media (prefers-color-scheme: dark) {
+  :global([data-staff-theme="system"]) .mix span[data-channel="in_store"], :global([data-staff-theme="system"]) .mixLegend i[data-channel="in_store"] { background: var(--color-cream-mid); }
+}
 .mixLegend { display: grid; gap: var(--space-2); margin: 0; }
 .mixLegend div { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--font-size-sm); }
 .mixLegend dt { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--r-muted); }
