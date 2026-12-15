@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useConnectionStatus } from '@laravel/echo-react';
 import {
-  Clock, Link2, Mail, MapPin, MessageCircle, Phone, Wifi, WifiOff, X,
+  Clock, Link2, Mail, MapPin, MessageCircle, Phone, Wifi, WifiOff,
 } from 'lucide-react';
 import { formatNumber, formatDayLabel, formatMessageStamp, formatShortStamp } from './format.js';
 import { CONTACT_COPY, CONTACT_FACTS, linkedPrefix, previewText, t } from './contactCopy.js';
@@ -73,7 +73,7 @@ export function ConnectionPill({ english, onReconnected }) {
 }
 
 /** A conversation row: subject, time, status, linked record, last message, unread count. */
-export function ConversationRow({ conversation, english, active, onOpen }) {
+export function ConversationRow({ conversation, english, active, onOpen, compact = false }) {
   const fromTeam = conversation.last_message?.sender_role === 'support_team';
   const unread = Number(conversation.unread_count) || 0;
   const count = formatNumber(unread, english);
@@ -83,6 +83,7 @@ export function ConversationRow({ conversation, english, active, onOpen }) {
       className={styles.row}
       data-active={active ? 'true' : 'false'}
       data-unread={unread > 0 ? 'true' : 'false'}
+      data-compact={compact ? 'true' : 'false'}
       aria-current={active ? 'true' : undefined}
       onClick={() => onOpen(conversation.id)}
     >
@@ -125,18 +126,12 @@ export function ListSkeleton({ english, rows = 3 }) {
 
 /** Messages grouped by day; the customer's on the end side, «فريق الدعم» on the start side. */
 export function MessageList({ messages, english, loading }) {
-  const listRef = useRef(null);
-  const dialogRef = useRef(null);
+  const endRef = useRef(null);
   const [lightbox, setLightbox] = useState(null);
 
   useEffect(() => {
-    const scroller = listRef.current?.parentElement;
-    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length]);
-
-  useEffect(() => {
-    if (lightbox) dialogRef.current?.showModal();
-  }, [lightbox]);
 
   if (loading && messages.length === 0) {
     return (
@@ -149,7 +144,7 @@ export function MessageList({ messages, english, loading }) {
 
   const days = messages.map((message) => formatDayLabel(message.created_at, english));
   return (
-    <div ref={listRef} className={styles.messages} aria-live="polite">
+    <div className={styles.messages} aria-live="polite">
       {messages.map((message, index) => {
         const own = message.sender_role === 'customer';
         const day = days[index];
@@ -180,13 +175,11 @@ export function MessageList({ messages, english, loading }) {
           </div>
         );
       })}
+      <div ref={endRef} />
       {lightbox ? (
-        <dialog ref={dialogRef} className={styles.lightbox} aria-label={t(CONTACT_COPY.imageMessage, english)} onClose={() => setLightbox(null)}>
-          <button type="button" onClick={() => dialogRef.current.close()} aria-label={english ? 'Close preview' : 'إغلاق المعاينة'}>
-            <img src={lightbox} alt={t(CONTACT_COPY.imageMessage, english)} />
-            <X size={24} aria-hidden="true" />
-          </button>
-        </dialog>
+        <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label={t(CONTACT_COPY.imageMessage, english)} onClick={() => setLightbox(null)}>
+          <img src={lightbox} alt="" />
+        </div>
       ) : null}
     </div>
   );

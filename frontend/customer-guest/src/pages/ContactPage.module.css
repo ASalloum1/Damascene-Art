@@ -1,6 +1,4 @@
 .page {
-  overflow-wrap: anywhere;
-  touch-action: manipulation;
   min-block-size: 70vh;
   background: var(--color-cream);
   color: var(--color-navy);
@@ -25,15 +23,6 @@
   display: grid;
   gap: var(--space-2);
   max-inline-size: 60ch;
-}
-
-.page :is(h1, h2, h3) {
-  text-wrap: balance;
-}
-
-.page :focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
 }
 
 .title {
@@ -85,7 +74,6 @@
 .sideHead {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-3);
   padding-inline: var(--space-2);
@@ -164,22 +152,19 @@
 
 .main {
   min-inline-size: 0;
-  --panel-padding: var(--space-8);
-  padding: var(--panel-padding);
+  padding: var(--space-8);
   border-radius: var(--radius-lg);
   background: var(--color-white);
   box-shadow: var(--shadow-sm);
 }
 
 .mainHead {
-  min-inline-size: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
 .mainTitle {
-  min-inline-size: 0;
   margin: 0;
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold, 700);
@@ -205,10 +190,33 @@
 }
 
 /* ── New message form ──────────────────────────────── */
-.form {
+.formCard {
+  --cs-surface: var(--color-white);
+  --cs-surface-2: var(--color-cream-mid);
+  --cs-border: var(--color-cream-deep);
+  --cs-text: var(--color-navy);
+  --cs-text-muted: var(--color-stone-mid);
+  background: var(--cs-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  box-shadow: var(--shadow-xs);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+.page[data-auth-theme='dark'] .formCard {
+  --cs-surface-2: var(--color-ink);
+  --cs-text-muted: var(--color-ivory-deep);
+  border: 1px solid var(--cs-border);
+}
+
+@media (prefers-color-scheme: dark) {
+  .page[data-auth-theme='system'] .formCard {
+    --cs-surface-2: var(--color-ink);
+    --cs-text-muted: var(--color-ivory-deep);
+    border: 1px solid var(--cs-border);
+  }
 }
 
 .fieldLabel {
@@ -217,17 +225,15 @@
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-navy);
+  color: var(--cs-text);
 }
 
 .selectField {
-  min-inline-size: 0;
-  max-inline-size: 100%;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid var(--color-cream-deep);
-  background: var(--color-white);
-  color: var(--color-navy);
+  border: 1px solid var(--cs-border);
+  background: var(--cs-surface);
+  color: var(--cs-text);
   font-size: 14px;
 }
 
@@ -238,8 +244,8 @@
   gap: 10px;
 }
 
-.secondaryBtn:hover {
-  border-color: var(--color-gold);
+.hiddenFile {
+  display: none;
 }
 
 .secondaryBtn {
@@ -248,53 +254,73 @@
   gap: 6px;
   padding: 8px 12px;
   border-radius: 10px;
-  border: 1px solid var(--color-cream-deep);
-  background: var(--color-white);
-  color: var(--color-navy);
+  border: 1px solid var(--cs-border);
+  background: var(--cs-surface);
+  color: var(--cs-text);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--cs-text-muted);
+  cursor: pointer;
+}
+
+.previewChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--cs-border);
+  background: var(--cs-surface-2);
+  font-size: 12px;
+}
+
+.previewThumb {
+  inline-size: 28px;
+  block-size: 28px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.fieldError,
 .formError {
   margin: 0;
   color: var(--color-error);
   font-size: var(--font-size-sm);
+}
+
+.formError {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-error), transparent 90%);
 }
 
-.reopen {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-warning), transparent 88%);
-  color: var(--color-warning);
-  font-size: var(--font-size-sm);
-}
-
 /* ── Thread ────────────────────────────────────────── */
 .thread {
-  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: var(--space-4);
 }
 
 .threadHead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
-  margin-block-start: calc(-1 * var(--panel-padding));
-  margin-inline: calc(-1 * var(--panel-padding));
-  padding: var(--space-5) var(--panel-padding);
-  border-start-start-radius: var(--radius-lg);
-  border-start-end-radius: var(--radius-lg);
+  margin-block-start: calc(-1 * var(--space-4));
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
   background: var(--color-ink);
   color: var(--color-ivory);
   --color-cream-mid: var(--color-navy-mid);
   --color-stone-dark: var(--color-ivory-mid);
-  --color-success: var(--reviews-success-on-dark);
+  --color-success: var(--support-success-on-dark);
   --color-gold-dark: var(--color-gold-light);
 }
 
@@ -409,7 +435,7 @@
 
   .desk,
   .visitor {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 
   .side {
@@ -417,7 +443,8 @@
   }
 
   .desk[data-mobile-view='main'] .side,
-  .desk[data-mobile-view='list'] .main {
+  .desk[data-mobile-view='list'] .main,
+  .desk[data-mobile-view='list'] .formCard {
     display: none;
   }
 
@@ -425,10 +452,7 @@
     display: inline-grid;
   }
 
-  .main {
-    --panel-padding: var(--space-5);
-  }
-
+  .main,
   .visitorMain {
     padding: var(--space-5);
   }

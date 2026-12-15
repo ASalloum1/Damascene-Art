@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, Bot, ImagePlus, LogIn, MessageSquarePlus, Plus, UserPlus } from 'lucide-react';
-import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
+import { useEffect, useRef } from 'react';
+import { ArrowLeft, ArrowRight, Bot, ImagePlus, LogIn, MessageSquarePlus, Plus, UserPlus, X } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useApi } from '../context/apiContext.js';
 import { Button } from '../components/Button.jsx';
@@ -11,13 +11,13 @@ import { CONTACT_COPY, linkedLabel, t } from './contact/contactCopy.js';
 import {
   ConnectionPill, ContactFacts, ConversationRow, LinkedTag, ListSkeleton, MessageList, StatusPill,
 } from './contact/SupportParts.jsx';
-import { PhotoChip, PhotoError, PhotoInput, ReplyComposer } from './contact/ReplyComposer.jsx';
+import { ReplyComposer } from './contact/ReplyComposer.jsx';
 import { SupportRealtime } from './contact/SupportRealtime.jsx';
 import { useCustomerSupport } from './contact/useCustomerSupport.js';
-import '../components/reviews/reviewsTheme.css';
+import './contact/surface.css';
 import styles from './ContactPage.module.css';
 
-function Visitor({ english, onNavigate, onOpenChatbot }) {
+function VisitorB({ english, onNavigate, onOpenChatbot }) {
   return (
     <div className={styles.visitor}>
       <section className={styles.visitorMain} aria-labelledby="contact-visitor-title">
@@ -25,18 +25,18 @@ function Visitor({ english, onNavigate, onOpenChatbot }) {
         <p className={styles.visitorBody}>{t(CONTACT_COPY.visitorBody, english)}</p>
         <div className={styles.actions}>
           <Button variant="primary" icon={LogIn} onClick={() => onNavigate?.('login')}>{t(CONTACT_COPY.signIn, english)}</Button>
-          <Button variant="outline" icon={UserPlus} className="reviews-outline" onClick={() => onNavigate?.('register')}>{t(CONTACT_COPY.register, english)}</Button>
+          <Button variant="outline" icon={UserPlus} className="support-outline" onClick={() => onNavigate?.('register')}>{t(CONTACT_COPY.register, english)}</Button>
         </div>
       </section>
       <aside className={styles.visitorSide}>
         <section className={styles.assistant} aria-labelledby="contact-assistant-title">
           <Bot size={22} aria-hidden="true" className={styles.assistantIcon} />
-          <h2 id="contact-assistant-title" className={styles.sideTitle}>{t(CONTACT_COPY.assistantTitle, english)}</h2>
+          <h3 id="contact-assistant-title" className={styles.sideTitle}>{t(CONTACT_COPY.assistantTitle, english)}</h3>
           <p className={styles.muted}>{t(CONTACT_COPY.assistantBody, english)}</p>
-          <Button variant="outline" size="sm" className="reviews-outline" onClick={onOpenChatbot}>{t(CONTACT_COPY.askAssistant, english)}</Button>
+          <Button variant="outline" size="sm" className="support-outline" onClick={onOpenChatbot}>{t(CONTACT_COPY.askAssistant, english)}</Button>
         </section>
         <section aria-labelledby="contact-other-ways">
-          <h2 id="contact-other-ways" className={styles.sideTitle}>{t(CONTACT_COPY.otherWays, english)}</h2>
+          <h3 id="contact-other-ways" className={styles.sideTitle}>{t(CONTACT_COPY.otherWays, english)}</h3>
           <ContactFacts english={english} />
         </section>
       </aside>
@@ -44,24 +44,29 @@ function Visitor({ english, onNavigate, onOpenChatbot }) {
   );
 }
 
-function NewMessage({ form, english, onBack }) {
+function NewMessageA({ form, english, onBack }) {
   const {
     subject, setSubject, description, setDescription, message, setMessage,
     linkedChoice, setLinkedChoice, linkables, linkError, loadLinkables,
     newImageFile, pickNewImage, fieldErrors, setFieldErrors, error, isSubmitting, handleSubmitNew,
   } = form;
+  const newFileRef = useRef(null);
+  const previewRef = useRef(null);
+  useEffect(() => {
+    if (!newImageFile) return undefined;
+    const url = URL.createObjectURL(newImageFile);
+    previewRef.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [newImageFile]);
+
   return (
-    <form className={styles.form} onSubmit={handleSubmitNew} noValidate autoComplete="off" aria-labelledby="contact-new-title">
-      <div className={styles.mainHead}>
-        {onBack}
-        <h2 id="contact-new-title" className={styles.mainTitle}>{t(CONTACT_COPY.newMessage, english)}</h2>
-      </div>
+    <form className={styles.formCard} onSubmit={handleSubmitNew} noValidate>
+      {onBack}
       {error ? <p className={styles.formError} role="alert">{error}</p> : null}
       <InputField
         label={english ? 'Subject' : 'الموضوع'}
-        placeholder={english ? 'Message subject…' : 'موضوع الرسالة…'}
+        placeholder={english ? 'Message subject' : 'موضوع الرسالة'}
         name="subject"
-        disabled={isSubmitting}
         value={subject}
         onChange={(e) => {
           setSubject(e.target.value);
@@ -74,8 +79,6 @@ function NewMessage({ form, english, onBack }) {
       <label className={styles.fieldLabel}>
         <span>{english ? 'Link to one of your records (optional)' : 'ربط بسجل يعود لك (اختياري)'}</span>
         <select
-          name="linkedRecord"
-          disabled={isSubmitting}
           className={styles.selectField}
           value={linkedChoice}
           onChange={(e) => setLinkedChoice(e.target.value)}
@@ -111,14 +114,12 @@ function NewMessage({ form, english, onBack }) {
         </select>
       </label>
       {linkError ? (
-        <LoadErrorCard compact title={linkError} retryLabel={english ? 'Try again' : 'إعادة المحاولة'} onRetry={() => void loadLinkables()} />
+        <LoadErrorCard compact title={linkError} retryLabel={t(CONTACT_COPY.retry, english)} onRetry={() => void loadLinkables()} />
       ) : null}
 
       <InputField
         label={english ? 'Short description (optional)' : 'وصف مختصر (اختياري)'}
-        placeholder={english ? 'Brief summary of your request…' : 'وصف موجز لطلبك أو استفسارك…'}
-        name="description"
-        disabled={isSubmitting}
+        placeholder={english ? 'Brief summary of your request' : 'وصف موجز لطلبك أو استفسارك'}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
@@ -126,10 +127,9 @@ function NewMessage({ form, english, onBack }) {
       <InputField
         label={english ? 'Message' : 'الرسالة'}
         textarea
-        placeholder={english ? 'Write your message here…' : 'اكتب رسالتك هنا…'}
+        placeholder={english ? 'Write your message here...' : 'اكتب رسالتك هنا...'}
         rows={5}
         name="message"
-        disabled={isSubmitting}
         value={message}
         onChange={(e) => {
           setMessage(e.target.value);
@@ -140,35 +140,63 @@ function NewMessage({ form, english, onBack }) {
       />
 
       <div className={styles.attachRow}>
-        <PhotoInput
-          onPick={pickNewImage}
-          disabled={isSubmitting}
-          errorId={fieldErrors.image ? 'contact-image-error' : undefined}
-          fileLabel={english ? 'Attach image to support request' : 'إرفاق صورة مع طلب الدعم'}
-          label={english ? 'Attach image (optional)' : 'إرفاق صورة (اختياري)'}
+        <input
+          ref={newFileRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className={styles.hiddenFile}
+          aria-label={english ? 'Attach image to support request' : 'إرفاق صورة مع طلب الدعم'}
+          onChange={(e) => pickNewImage(e.target.files?.[0] ?? null)}
+        />
+        <button
+          type="button"
           className={styles.secondaryBtn}
+          aria-describedby={fieldErrors.image ? 'contact-image-error' : undefined}
+          onClick={() => newFileRef.current?.click()}
         >
-          <ImagePlus size={16} aria-hidden="true" />
+          <ImagePlus size={16} />
           <span>{english ? 'Attach image (optional)' : 'إرفاق صورة (اختياري)'}</span>
-        </PhotoInput>
-        {newImageFile ? <PhotoChip file={newImageFile} disabled={isSubmitting} english={english} onRemove={() => pickNewImage(null)} /> : null}
-        <small className={styles.muted}>{t(CONTACT_COPY.photoHint, english)}</small>
+        </button>
+        {newImageFile ? (
+          <div className={styles.previewChip}>
+            <img ref={previewRef} alt={newImageFile?.name || 'Preview'} className={styles.previewThumb} />
+            <span><bdi>{toLatinDigits(newImageFile.name)}</bdi></span>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              aria-label={english ? 'Remove image' : 'إزالة الصورة'}
+              onClick={() => {
+                pickNewImage(null);
+                if (newFileRef.current) newFileRef.current.value = '';
+              }}
+            >
+              <X size={14} />
+            </button>
+          </div>
+        ) : null}
       </div>
+
       {fieldErrors.image ? (
-        <PhotoError id="contact-image-error" english={english} onRemove={() => pickNewImage(null)}>
+        <p id="contact-image-error" className={styles.fieldError} role="alert">
           {fieldErrors.image}
-        </PhotoError>
+          <button type="button" className={styles.iconBtn} aria-label={t(CONTACT_COPY.removePhoto, english)} onClick={() => {
+            pickNewImage(null);
+            newFileRef.current.value = '';
+          }}>
+            <X size={14} />
+          </button>
+        </p>
       ) : null}
-      <Button variant="primary" full type="submit" loading={isSubmitting}>
+      <Button variant="primary" full type="submit" disabled={isSubmitting}>
         {isSubmitting
-          ? (english ? 'Sending…' : 'جارٍ الإرسال…')
+          ? (english ? 'Sending...' : 'جاري الإرسال...')
           : (english ? 'Send support message' : 'إرسال المراسلة')}
       </Button>
     </form>
   );
 }
 
-function Thread({ support, english, onBack }) {
+function ThreadB({ support, english, onBack }) {
   const { activeConversation, messages, loadingThread, success } = support;
   return (
     <section className={styles.thread} aria-labelledby="contact-thread-title">
@@ -188,8 +216,8 @@ function Thread({ support, english, onBack }) {
       {success ? <p className={styles.success} role="status">{success}</p> : null}
       {support.threadError ? (
         <LoadErrorCard
-          compact title={english ? 'Unable to load the conversation' : 'تعذّر تحميل المحادثة'}
-          description={support.threadError} retryLabel={english ? 'Try again' : 'إعادة المحاولة'}
+          compact title={t(CONTACT_COPY.threadError, english)}
+          description={support.threadError} retryLabel={t(CONTACT_COPY.retry, english)}
           onRetry={() => void support.loadThread(activeConversation.id)}
         />
       ) : null}
@@ -197,16 +225,7 @@ function Thread({ support, english, onBack }) {
         <MessageList messages={messages} english={english} loading={loadingThread} />
       </div>
       <p className={styles.teamNote}>{t(CONTACT_COPY.teamNote, english)}</p>
-      <ReplyComposer
-        {...support.reply}
-        english={english}
-        label={t(CONTACT_COPY.replyLabel, english)}
-        placeholder={t(CONTACT_COPY.replyPlaceholder, english)}
-      >
-        {activeConversation.status === 'closed' ? (
-          <p className={styles.reopen} role="status">{t(CONTACT_COPY.reopenNote, english)}</p>
-        ) : null}
-      </ReplyComposer>
+      <ReplyComposer support={support} english={english} />
     </section>
   );
 }
@@ -237,7 +256,7 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot }) {
   ) : null;
 
   return (
-    <div className={`reviews-surface ${styles.page}`} data-support-theme={theme} data-auth-theme={theme} lang={lang} dir={dir}>
+    <div className={`support-surface ${styles.page}`} data-auth-theme={theme} lang={lang} dir={dir}>
       <SupportRealtime support={support} />
       <div className={styles.inner}>
         <header className={styles.hero}>
@@ -249,12 +268,11 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot }) {
             {isLoggedIn && echoReady ? (
               <ConnectionPill english={english} onReconnected={support.triggerAuthoritativeCatchUp} />
             ) : null}
-            <AuthPreferenceControls />
           </div>
         </header>
 
         {!isLoggedIn ? (
-          <Visitor english={english} onNavigate={onNavigate} onOpenChatbot={onOpenChatbot} />
+          <VisitorB english={english} onNavigate={onNavigate} onOpenChatbot={onOpenChatbot} />
         ) : (
           <div className={styles.desk} data-mobile-view={mobileView}>
             <aside className={styles.side} aria-labelledby="contact-list-title">
@@ -264,14 +282,14 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot }) {
                   {totalUnread > 0 ? <span className={styles.count}>{formatNumber(totalUnread, english)}</span> : null}
                 </h2>
                 <Button variant="primary" size="sm" icon={Plus} onClick={support.startNew}>
-                  {english ? 'New message' : 'رسالة جديدة'}
+                  {t(CONTACT_COPY.newMessage, english)}
                 </Button>
               </div>
               <div className={styles.list}>
                 {listError && !loadingList ? (
                   <LoadErrorCard
-                    compact title={english ? 'Unable to load conversations' : 'تعذّر تحميل محادثات الدعم'}
-                    description={listError} retryLabel={english ? 'Try again' : 'إعادة المحاولة'}
+                    compact title={t(CONTACT_COPY.listError, english)}
+                    description={listError} retryLabel={t(CONTACT_COPY.retry, english)}
                     onRetry={() => void support.loadConversations()}
                   />
                 ) : null}
@@ -304,11 +322,13 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot }) {
               </section>
             </aside>
 
-            <div className={styles.main}>
-              {threadOpen
-                ? <Thread key={selectedId} support={support} english={english} onBack={back} />
-                : <NewMessage form={support.form} english={english} onBack={back} />}
-            </div>
+            {threadOpen ? (
+              <div className={styles.main}>
+                <ThreadB key={selectedId} support={support} english={english} onBack={back} />
+              </div>
+            ) : (
+              <NewMessageA form={support.form} english={english} onBack={back} />
+            )}
           </div>
         )}
       </div>

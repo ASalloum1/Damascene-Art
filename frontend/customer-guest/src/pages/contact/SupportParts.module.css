@@ -1,3 +1,4 @@
+/* ── Contact facts ─────────────────────────────────── */
 .facts {
   list-style: none;
   margin: 0;
@@ -63,13 +64,7 @@
 }
 
 /* ── Conversation rows ─────────────────────────────── */
-.linked span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .row {
-  grid-template-columns: minmax(0, 1fr);
   inline-size: 100%;
   display: grid;
   gap: var(--space-1);
@@ -130,6 +125,10 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   line-height: 1.6;
+}
+
+.row[data-compact='true'] .rowPreview {
+  -webkit-line-clamp: 1;
 }
 
 .rowSender {
@@ -215,7 +214,6 @@
 }
 
 .messageGroup {
-  min-inline-size: 0;
   display: grid;
   gap: var(--space-3);
 }
@@ -291,14 +289,14 @@
   color: var(--color-ivory);
 }
 
-:global(.reviews-surface[data-auth-theme='dark']) .message[data-own='true'] .bubble {
+:global(.support-surface[data-auth-theme='dark']) .message[data-own='true'] .bubble {
   background: var(--color-gold-alpha-25);
   border-color: transparent;
   color: var(--color-navy);
 }
 
 @media (prefers-color-scheme: dark) {
-  :global(.reviews-surface[data-auth-theme='system']) .message[data-own='true'] .bubble {
+  :global(.support-surface[data-auth-theme='system']) .message[data-own='true'] .bubble {
     background: var(--color-gold-alpha-25);
     border-color: transparent;
     color: var(--color-navy);
@@ -317,7 +315,7 @@
 
 .attachment img {
   display: block;
-  max-inline-size: min(100%, 240px);
+  max-inline-size: 240px;
   max-block-size: 200px;
   object-fit: cover;
 }
@@ -334,34 +332,21 @@
 }
 
 .lightbox {
-  margin: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  overscroll-behavior: contain;
-}
-
-.lightbox::backdrop {
-  background: var(--color-navy-alpha-60);
-}
-
-.lightbox button {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
   display: grid;
-  justify-items: end;
-  gap: var(--space-2);
-  background: var(--color-ink);
-  color: var(--color-ivory);
-  border: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
+  place-items: center;
+  padding: var(--space-6);
+  background: var(--color-black-alpha-40);
   cursor: zoom-out;
 }
 
 .lightbox img {
-  order: 1;
-  max-inline-size: 85vw;
-  max-block-size: 75dvh;
+  max-inline-size: 100%;
+  max-block-size: 100%;
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
 }
 
 @media (max-width: 640px) {

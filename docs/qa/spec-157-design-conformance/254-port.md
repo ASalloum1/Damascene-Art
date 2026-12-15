@@ -1,12 +1,28 @@
 # #254 · Contact and home reviews
 
-The [owner's December 13 selection](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7666983069) supersedes the [December 11 variants](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7627372880) where they differ. The reference is local branch `prototype/251-contact-reviews` at `83a7bb40d31ded8b66da6fe5da926c494153d004`. The implementation is `fdc1b935b73bfe3f1ea2f073c3ea36deb07baa78` on top of sandbox `a5e14f87`.
+The [owner's December 13 selection](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7666983069) supersedes the [December 11 variants](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7627372880) where they differ. The reference is local branch `prototype/251-contact-reviews` at `83a7bb40d31ded8b66da6fe5da926c494153d004`. The round 1 implementation was `fdc1b935b73bfe3f1ea2f073c3ea36deb07baa78` on top of sandbox `a5e14f87`.
 
-These are materials for the owner's first comparison. Independent visual review, the full #157 matrix, functional E2E and post-merge verification remain open.
+## Round 3 · Owner review on December 15
 
-## Round 2 · Contact preferences
+The owner approved «آراء زبائننا» («هي تمام»). Its implementation is unchanged since round 1. The owner rejected the first Contact port and explicitly removed both in-page preference controls («هي شيلوها»). This supersedes the earlier December 15 instruction to keep them until #253. The store header owns language and appearance. The current header still lacks them, so Contact reads saved preferences and follows the selected theme without offering a page switcher.
 
-On 2026-12-15 the owner confirmed that Contact keeps its language and appearance controls until store header B offers both. We restored the shared `AuthPreferenceControls` in the page header beside the connection indicator, as in #251 B at `83a7bb40`. Guests and signed-in customers use the existing customer preference storage. #253 removes these page controls when it adds them to the store header. The round 1 Contact captures below predate this change.
+### Source comparison
+
+I extracted the files below with `git show 83a7bb40:<path>` and used `diff -u` against the port. Paths start at `frontend/customer-guest/src/pages/`. I compared A's form separately from B's desk and compared B's parts with the separate composer included. The rows below cover the remaining differences.
+
+| Pinned source → application | Difference and decision |
+| --- | --- |
+| `prototype-251/contact/ContactB.jsx` → `ContactPage.jsx` | #251 decision 29 and the December 15 annotation remove the preference import and controls. The connection indicator stays. The guest component is unchanged. The application entry, relative imports, customer identity key, current preference hook, Echo callback and thread key connect the desk to actual customer and thread lifetimes under #60 and ADRs 0014/0015. |
+| B's new-message slot → A's `ContactPage.jsx` lines 648–761 | Decision 29 selects A's form instead of the topic picker, B's form heading, drop zone and footer. A's own `formCard` occupies B's second column without a second card around it. The mobile Back control and show/hide rules come from B. A's tabs, inbox, separate contact details and map are outside the selected form. |
+| A's form and `ContactPage.module.css` → `NewMessageA` and the matching classes | Decision 29 keeps A's subject, grouped selector, optional description, message, attachment row, preview and full-width button. The form reads the real draft hook. A ref attaches and revokes the file URL as in B's photo picker. A's form variables are scoped to the card and use B's theme tokens, including the dark border. The current shared input follows ADR 0039 and the December 13 no-resize decision. |
+| `prototype-251/contact/ContactB.module.css` → `ContactPage.module.css` | Decision 29 adds a rule between adjacent rows and a navy background with contrasting text and badges behind the title, status and last activity. Matching negative margins and padding preserve the inner text position. The unselected B form rules give way to A's card rules. The sticky offset, preview dimensions and surface minimum height use equivalent logical properties per project instructions. |
+| `prototype-251/surface.css` → `contact/surface.css` | The B surface, focus rings, colors and dark/system mappings are copied directly. Only the prototype comment and logical minimum height differ. |
+| `prototype-251/contact/SupportParts.jsx` and CSS → `contact/SupportParts.*` and `contact/ReplyComposer.*` | Decision 29 and #166 require a reusable composer. The photo controls, composer and corresponding CSS including the mobile hint rule are exported separately. The message width rule stays with the messages. The composer accepts the same support values and callbacks without a customer transport import. |
+| B's error UI and A's form validation | #243 and ADR 0034 replace the inline list failure and generic thread error with localized retry cards for the list, thread and linkables. Existing data stays visible on refresh. Field errors sit under the fields. Named fields and app validation route focus to the invalid field. #60 and #251 require JPEG, PNG or WebP up to 5 MB before sending. Invalid images block sending and can be cleared with the removal button. Operation failures use the app's informational toast. |
+| B's `contactCopy.js`, `format.js`, form options, thread and rows | #251 decisions 32–33 and #245/#262 distinguish «طلب مخصص» and «طلب جملة» in the owned-record selector and tags. A retains «إرجاع» in its selector. ADRs 0037/0039 account for digit formatting, the shared Arabic locale, isolated references, subjects, contact values, previews and filenames, and automatic message direction. Unselected topic-picker and C-only copy is omitted. |
+| B's `useCustomerSupport.js` and `SupportRealtime.jsx` → `contact/` | #60 and ADRs 0014/0015 retain the production API, A's form state, customer-only subscriptions, read handling, deduplication, stale-request guards, reopening and catch-up. Subscribers formerly imported from A live beside the hook. The photo validator lives in `photo.js`. #254 excludes the prototype chooser, forced states, seed data, prototype-only comments and wrappers. |
+
+The earlier Contact images and findings below describe the first port only. Independent review of the revised Contact page, remaining language/theme/viewport states, functional E2E and post-merge verification remain open.
 
 ## Round 1 comparisons and gap audit
 
@@ -22,7 +38,7 @@ Each PNG shows the reference on the left and the implementation on the right. On
 
 The dark English view used saved preferences. The existing storefront assistant appears in the opposite desktop corner from the prototype.
 
-## Port and wiring
+## Round 1 port and wiring
 
 Paths below are relative to `frontend/customer-guest/src/`.
 
@@ -48,13 +64,13 @@ The audit covered #251, #254, the #157 register, project decisions and the owner
 
 The #262 conversation service already restricted linked custom orders. The legacy contact row could still enter the online manager's messages when a store was supplied. The regression in `AdminOnlyOrderConversationTest` first returned both the restricted and ordinary contacts. `BackofficeService::visibleContacts` now applies the conversation audience to store lists and status changes, including existing linked rows. Admin access and ordinary store messages remain available.
 
-## Checks and limitations
+## Round 1 checks and limitations
 
 - The default built seed provided no support threads and one eligible review with text. In isolated preview databases only, we created three matching threads through Laravel services for `customer2@example.com` and supplied text on two existing ratings. No prototype rows were transferred into the application. Use separate browser profiles for the two same-host sessions.
 - Customer Vite 8.0.16, `npm run lint` and `npm run build` with temporary output passed. Lint reported three existing unused directives in `src/api/visualSearchApi.mock.js:148` and `src/pages/SceneEditor/useSceneEditor.js:42,228`.
 - Both regression tests failed before their fixes. The highlights test returned a fourth review and the new Q56 test exposed the extra contact. Focused PHPUnit passed 21 tests with 518 assertions. Full PHPUnit passed 849 tests with 11,179 assertions.
 - The two preview APIs returned three built highlights and six reference highlights. Browser inspection found no horizontal overflow in the captured phone views. The production diff scan found zero matches.
-- No E2E, exploration, live agent steps or model calls this round. Replay caches were untouched. After the verdict, keep the preference checks and update the support assertions for tabs, empty state and labels. Check dependent flows, maximum uploads, live delivery, catch-up, reopening, mutations, loading, empty and error states, the viewer and remaining viewport/language/theme combinations.
+- No E2E, exploration, live agent steps or model calls this round. Replay caches were untouched. After the verdict, update the support assertions for removed preferences, tabs, empty state and labels. Check dependent flows, maximum uploads, live delivery, catch-up, reopening, mutations, loading, empty and error states, the viewer and remaining viewport/language/theme combinations.
 
 ### Web design guidelines review
 

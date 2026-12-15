@@ -11,7 +11,7 @@ Use this workflow when a ticket names an approved UI prototype.
 
 When the app header offers language and appearance controls, keep them there only. Do not repeat them inside a page or add a refresh button alongside them. Keep retries in error states.
 
-Login, auth and status screens without those header controls keep their own. Contact keeps its language and appearance controls until #253 (store header B) lands. Then remove them from Contact as part of #253, following the [#251 approval](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7666983069).
+Login, auth and status screens without those header controls keep their own. Contact has no in-page language or appearance controls. The store header owns both, per the [#251 approval](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7666983069).
 
 > «هدول ممنوع ينحطوا ضمن الصفحة لان صاروا بالهيدر»
 

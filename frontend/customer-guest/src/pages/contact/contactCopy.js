@@ -22,7 +22,7 @@ export const CONTACT_COPY = {
   askAssistant: { ar: 'اسأل المساعد', en: 'Ask the assistant' },
   // Inbox
   conversations: { ar: 'محادثاتك', en: 'Your conversations' },
-  newMessage: { ar: 'مراسلة دعم جديدة', en: 'New support message' },
+  newMessage: { ar: 'رسالة جديدة', en: 'New message' },
   noConversations: { ar: 'لا محادثات بعد', en: 'No conversations yet' },
   noConversationsBody: {
     ar: 'أول رسالة ترسلها تفتح محادثة مع فريق الدعم، وتجد ردودها هنا.',
@@ -30,6 +30,9 @@ export const CONTACT_COPY = {
   },
   loadingList: { ar: 'جارٍ تحميل المحادثات', en: 'Loading conversations' },
   loadingThread: { ar: 'جارٍ تحميل الرسائل', en: 'Loading messages' },
+  listError: { ar: 'تعذّر تحميل محادثات الدعم.', en: 'Unable to load your support conversations.' },
+  threadError: { ar: 'تعذّر تحميل المحادثة.', en: 'Unable to load the conversation.' },
+  retry: { ar: 'إعادة المحاولة', en: 'Try again' },
   open: { ar: 'مفتوحة', en: 'Open' },
   closed: { ar: 'مغلقة', en: 'Closed' },
   unread: { ar: 'غير مقروءة', en: 'unread' },
@@ -41,11 +44,10 @@ export const CONTACT_COPY = {
     ar: 'هذه المحادثة مغلقة. يعيد ردّك فتحها، أو ابدأ رسالة جديدة.',
     en: 'This conversation is closed. Your reply reopens it, or start a new message.',
   },
-  replyPlaceholder: { ar: 'اكتب ردّك إلى فريق الدعم…', en: 'Write your reply to the Support Team…' },
+  replyPlaceholder: { ar: 'اكتب ردّك إلى فريق الدعم', en: 'Write your reply to the Support Team' },
   replyLabel: { ar: 'ردّك', en: 'Your reply' },
   send: { ar: 'إرسال', en: 'Send' },
   enterHint: { ar: '\u2066Enter\u2069 للإرسال، و\u2066Shift+Enter\u2069 لسطر جديد', en: 'Enter to send, Shift+Enter for a new line' },
-  photoHint: { ar: 'JPG أو PNG أو WebP، حتى 5 ميغابايت', en: 'JPG, PNG or WebP, up to 5 MB' },
   addPhoto: { ar: 'إرفاق صورة', en: 'Attach a photo' },
   photoFile: { ar: 'ملف الصورة', en: 'Photo file' },
   removePhoto: { ar: 'إزالة الصورة', en: 'Remove the photo' },
@@ -58,7 +60,7 @@ export const CONTACT_COPY = {
   },
   otherWays: { ar: 'طرق أخرى للتواصل', en: 'Other ways to reach us' },
   live: { ar: 'متصل لحظياً', en: 'Live' },
-  connecting: { ar: 'جارٍ الاتصال…', en: 'Connecting…' },
+  connecting: { ar: 'جارٍ الاتصال', en: 'Connecting' },
 };
 
 export const t = (entry, english) => (english ? entry.en : entry.ar);
@@ -82,7 +84,8 @@ export function linkedPrefix(record, english) {
 
 // The native select accepts plain text only. Its record codes always read LTR.
 export function linkedLabel(record, english) {
-  return `${linkedPrefix(record, english)} \u2066${toLatinDigits(record.reference)}\u2069`;
+  const label = record.type === 'return_request' && !english ? 'إرجاع' : linkedPrefix(record, english);
+  return `${label} \u2066${toLatinDigits(record.reference)}\u2069`;
 }
 
 export const CONTACT_FACTS = [

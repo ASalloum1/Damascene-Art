@@ -418,9 +418,7 @@ export function useCustomerSupport(customerUser, english) {
       linkedChoice, setLinkedChoice, linkables, linkError, loadLinkables,
       newImageFile, pickNewImage, fieldErrors, setFieldErrors, error, isSubmitting, handleSubmitNew,
     },
-    reply: {
-      replyBody, setReplyBody: (body) => { setReplyBody(body); setReplyError(''); },
-      replyImage, pickReplyImage, replyError, imageError: replyImageError, sendingReply, onSubmit: handleSendReply,
-    },
+    replyBody, setReplyBody: (body) => { setReplyBody(body); setReplyError(''); },
+    replyImage, pickReplyImage, replyError, replyImageError, sendingReply, handleSendReply,
   };
 }

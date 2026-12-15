@@ -70,13 +70,11 @@
 
 /* ── Reply composer ────────────────────────────────── */
 .composer {
-  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: var(--space-2);
 }
 
 .composerRow {
-  scroll-margin-block-end: var(--space-20);
   display: flex;
   align-items: flex-end;
   gap: var(--space-2);
@@ -93,13 +91,12 @@
 }
 
 .composerInput {
-  min-inline-size: 0;
   flex: 1;
   min-block-size: 44px;
   max-block-size: 160px;
   padding: 10px var(--space-1);
   border: 0;
-  outline-offset: -2px;
+  outline: none;
   resize: none;
   field-sizing: content;
   background: transparent;
@@ -113,7 +110,6 @@
 }
 
 .send {
-  scroll-margin-block-end: var(--space-20);
   flex: none;
   inline-size: 44px;
   block-size: 44px;
@@ -147,29 +143,19 @@
   color: var(--color-stone);
 }
 
+.reopen {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-warning), transparent 88%);
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+}
+
 .fieldError {
   margin: 0;
   color: var(--color-error);
   font-size: var(--font-size-sm);
-}
-
-.withoutImage {
-  background: transparent;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-@keyframes spin {
-  to { transform: rotate(1turn); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .spinner {
-    animation: spin 1s linear infinite;
-  }
 }
 
 @media (max-width: 640px) {
