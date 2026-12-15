@@ -108,6 +108,8 @@ def main(argv: list[str] | None = None, *, transport=send) -> int:
     try:
         client = Client(transport, ceiling=Decimal(args.ceiling))
         record = files.require_dev_frozen()
+        if files.data_dir().resolve().is_relative_to(files.REPO_ROOT):
+            raise files.BenchmarkError("keep REVIEW_EMOTION_DATA_DIR outside the checkout")
         if files.sha256_file(files.QUESTIONS_PATH) != record["questions"]["sha256"]:
             raise files.BenchmarkError("Jev requires the exact questions from the dev freeze")
         report = _evaluate(client, record, args.command)

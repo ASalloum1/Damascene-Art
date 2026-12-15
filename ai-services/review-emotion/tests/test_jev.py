@@ -316,3 +316,12 @@ def test_jev_shares_arabic_normalisation_and_lowercasing_before_hashing():
     assert json.loads(transport.calls[0].data)["state"] == {"review": "احلي قطعه abc"}
     assert client.predict("احلي قطعه abc") == result
     assert len(transport.calls) == 1
+
+
+def test_cli_refuses_in_checkout_data_before_writing_predictions(tmp_path, monkeypatch, capsys):
+    freeze_dev()
+    monkeypatch.setattr(files, "REPO_ROOT", tmp_path)
+    transport = Stub(*dev_responses())
+    assert jev.main(["dev"], transport=transport) == 2
+    assert "outside" in capsys.readouterr().err
+    assert transport.calls == [] and not (tmp_path / "jev").exists()
