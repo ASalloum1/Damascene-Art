@@ -1,10 +1,14 @@
-# #254 · Contact and home reviews, round 1
+# #254 · Contact and home reviews
 
 The [owner's December 13 selection](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7666983069) supersedes the [December 11 variants](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7627372880) where they differ. The reference is local branch `prototype/251-contact-reviews` at `83a7bb40d31ded8b66da6fe5da926c494153d004`. The implementation is `fdc1b935b73bfe3f1ea2f073c3ea36deb07baa78` on top of sandbox `a5e14f87`.
 
 These are materials for the owner's first comparison. Independent visual review, the full #157 matrix, functional E2E and post-merge verification remain open.
 
-## Comparisons and gap audit
+## Round 2 · Contact preferences
+
+On 2026-12-15 the owner confirmed that Contact keeps its language and appearance controls until store header B offers both. We restored the shared `AuthPreferenceControls` in the page header beside the connection indicator, as in #251 B at `83a7bb40`. Guests and signed-in customers use the existing customer preference storage. #253 removes these page controls when it adds them to the store header. The round 1 Contact captures below predate this change.
+
+## Round 1 comparisons and gap audit
 
 Each PNG shows the reference on the left and the implementation on the right. Only the prototype chooser was hidden in the reference. The old page controls remain visible there. The review pair crops each section and pads the shorter side below the cards.
 
@@ -16,7 +20,7 @@ Each PNG shows the reference on the left and the implementation on the right. On
 | B168-08 | [A · Arabic light, 1440 wide](254/port/fdc1b935/reviews-ar-light-1440.png) | Decision 31 reduces the six reference cards to the latest three. Names align along the bottom of the cards. Review text follows its own direction. |
 | B166-01 | [B · Arabic light, guest, 1440×900](254/port/fdc1b935/guest-ar-light-1440.png) | We used B's guest entry with sign-in, registration, assistant and contact details. The selection did not specify a separate guest variant. |
 
-The storefront header in this base lacks the preference controls assigned to #253. Contact no longer duplicates them. The dark English view used saved preferences. The existing storefront assistant appears in the opposite desktop corner from the prototype.
+The dark English view used saved preferences. The existing storefront assistant appears in the opposite desktop corner from the prototype.
 
 ## Port and wiring
 
@@ -50,7 +54,7 @@ The #262 conversation service already restricted linked custom orders. The legac
 - Customer Vite 8.0.16, `npm run lint` and `npm run build` with temporary output passed. Lint reported three existing unused directives in `src/api/visualSearchApi.mock.js:148` and `src/pages/SceneEditor/useSceneEditor.js:42,228`.
 - Both regression tests failed before their fixes. The highlights test returned a fourth review and the new Q56 test exposed the extra contact. Focused PHPUnit passed 21 tests with 518 assertions. Full PHPUnit passed 849 tests with 11,179 assertions.
 - The two preview APIs returned three built highlights and six reference highlights. Browser inspection found no horizontal overflow in the captured phone views. The production diff scan found zero matches.
-- No E2E, exploration, live agent steps or model calls this round. Replay caches were untouched. After the verdict, update the existing support assertions for the removed controls, tabs, empty state and labels. Check dependent flows, maximum uploads, live delivery, catch-up, reopening, mutations, loading, empty and error states, the viewer and remaining viewport/language/theme combinations.
+- No E2E, exploration, live agent steps or model calls this round. Replay caches were untouched. After the verdict, keep the preference checks and update the support assertions for tabs, empty state and labels. Check dependent flows, maximum uploads, live delivery, catch-up, reopening, mutations, loading, empty and error states, the viewer and remaining viewport/language/theme combinations.
 
 ### Web design guidelines review
 

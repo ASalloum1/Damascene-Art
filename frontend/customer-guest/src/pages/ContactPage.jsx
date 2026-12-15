@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Bot, ImagePlus, LogIn, MessageSquarePlus, Plus, UserPlus } from 'lucide-react';
+import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useApi } from '../context/apiContext.js';
 import { Button } from '../components/Button.jsx';
@@ -248,6 +249,7 @@ function SupportDesk({ customer, onNavigate, onOpenChatbot }) {
             {isLoggedIn && echoReady ? (
               <ConnectionPill english={english} onReconnected={support.triggerAuthoritativeCatchUp} />
             ) : null}
+            <AuthPreferenceControls />
           </div>
         </header>
 
