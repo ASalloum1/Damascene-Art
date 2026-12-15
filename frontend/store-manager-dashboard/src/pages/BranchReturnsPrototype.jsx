@@ -712,7 +712,7 @@ export default function BranchReturnsPrototype() {
                   </div>
                   <div className={styles.draftActions}>
                     <Button
-                      size="sm"
+                     
                       variant="outline"
                       disabled={savingKey !== ''}
                       onClick={() => editDraft(draft)}
@@ -720,7 +720,7 @@ export default function BranchReturnsPrototype() {
                       {t('فتح الفاتورة', 'Open invoice')}
                     </Button>
                     <Button
-                      size="sm"
+                     
                       variant="ghost"
                       icon={Trash2}
                       disabled={savingKey !== ''}
@@ -749,7 +749,7 @@ export default function BranchReturnsPrototype() {
                   )}
                 </p>
               </div>
-              <Button size="sm" icon={ShieldAlert} onClick={openDamageModal}>
+              <Button icon={ShieldAlert} onClick={openDamageModal}>
                 {t('إتلاف منتج', 'Record damaged product')}
               </Button>
             </header>
@@ -859,7 +859,7 @@ export default function BranchReturnsPrototype() {
                           />
                         </label>
                         <Button
-                          size="sm"
+                         
                           loading={savingKey === `repair-${item.id}`}
                           disabled={savingKey !== ''}
                           onClick={() => receiveRepair(item)}

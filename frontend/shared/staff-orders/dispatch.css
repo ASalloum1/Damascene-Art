@@ -1,7 +1,7 @@
 .od .slip-product {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 16px;
+  gap: var(--space-3);
   align-items: center;
   text-align: start;
 }
@@ -10,17 +10,17 @@
   display: block;
 }
 .slip-product-meta > strong {
-  font-size: 16px;
+  font-size: var(--od-fs-sub);
   font-weight: 600;
   line-height: 1.4;
 }
 .slip-product-meta small {
   margin-block-start: 4px;
-  font-size: 14px;
+  font-size: var(--od-fs-body);
   color: var(--muted);
 }
 .slip-product-total {
-  font-size: 16.5px;
+  font-size: var(--od-fs-sub);
   font-weight: 700;
   white-space: nowrap;
   justify-self: end;
@@ -128,11 +128,11 @@
   border-color: var(--rule);
 }
 .od[data-layout='D'] .od-status {
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   line-height: 1.35;
   border-radius: 8px;
-  min-height: 28px;
-  padding: 4px 11px;
+  min-height: 26px;
+  padding: 3px 10px;
   background: var(--tint);
   border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
   color: var(--ink);
@@ -151,7 +151,7 @@
   display: grid;
   grid-template-columns: minmax(295px, 340px) minmax(0, 1fr);
   align-items: start;
-  gap: 22px;
+  gap: var(--od-gap);
 }
 .dispatch-sheet,
 .dispatch-single {
@@ -189,7 +189,7 @@
   display: grid;
   gap: 8px;
   align-content: start;
-  padding: 16px 18px;
+  padding: var(--od-pad-row);
   text-align: start;
   color: var(--ink);
   background: transparent;
@@ -228,7 +228,7 @@
 }
 .dispatch-queue .queue-top,
 .dispatch-queue time {
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   color: var(--quiet);
 }
 .dispatch-queue .queue-select[aria-current='true'] .queue-top,
@@ -241,12 +241,12 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  font-size: 15.5px;
+  font-size: var(--od-fs-sub);
   font-weight: 600;
   line-height: 1.4;
 }
 .dispatch-queue .queue-select strong bdi[dir='ltr'] {
-  font-size: 15px;
+  font-size: var(--od-fs-body);
   white-space: nowrap;
 }
 .dispatch-queue .queue-entry:has(.slip-photo) .queue-select {
@@ -268,7 +268,7 @@
 
 .dispatch-sheet,
 .dispatch-single {
-  padding: 24px 26px;
+  padding: var(--od-pad-card);
   scroll-margin-block-start: 76px;
 }
 .dispatch-preview {
@@ -285,14 +285,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 36px;
-  font-size: 13px;
+  gap: 7px;
+  min-height: var(--od-btn-h);
+  font-size: var(--od-fs-body);
   font-weight: 700;
   line-height: 1.3;
-  padding: 6px 12px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   transition: background-color 150ms ease, color 150ms ease;
 }
 .dispatch-open {
@@ -341,10 +341,7 @@
   }
   .dispatch-sheet,
   .dispatch-single {
-    padding: 18px;
-  }
-  .dispatch-queue .queue-select {
-    padding: 15px 16px;
+    padding: var(--space-4);
   }
 }
 

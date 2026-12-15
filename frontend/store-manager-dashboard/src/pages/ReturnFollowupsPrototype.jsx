@@ -155,7 +155,7 @@ function PromiseRow({ item, saving, onClose }) {
       </div>
       <div className="ret-promise-action">
         {!confirming ? (
-          <Button size="sm" variant="outline" disabled={saving !== null} onClick={() => setConfirming(true)}>
+          <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(true)}>
             {t('احتفظ بها الزبون (إغلاق)', 'Customer kept piece')}
           </Button>
         ) : (
@@ -163,14 +163,14 @@ function PromiseRow({ item, saving, onClose }) {
             <small>{t('تأكيد أن الزبون احتفظ بالقطعة ولن يُرجعها؟', 'Confirm customer kept this piece?')}</small>
             <div className="od-actions">
               <Button
-                size="sm"
+               
                 icon={CheckCircle2}
                 disabled={saving !== null}
                 onClick={() => onClose(item.id)}
               >
                 {t('تأكيد الإغلاق', 'Confirm closure')}
               </Button>
-              <Button size="sm" variant="outline" disabled={saving !== null} onClick={() => setConfirming(false)}>
+              <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(false)}>
                 {t('تراجع', 'Cancel')}
               </Button>
             </div>
@@ -328,7 +328,7 @@ export default function ReturnFollowupsPrototype() {
           </div>
           {onNavigate ? (
             <Button
-              size="sm"
+             
               icon={WalletCards}
               onClick={() => onNavigate('reports', { tab: 'settlements' })}
             >
@@ -440,7 +440,7 @@ export default function ReturnFollowupsPrototype() {
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
-        <Button size="sm" type="submit">
+        <Button type="submit">
           {t('بحث', 'Search')}
         </Button>
       </form>

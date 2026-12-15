@@ -6,7 +6,7 @@
 }
 .od-options legend {
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   padding-inline-end: 12px;
 }
 .od-options > label:not(.od-field) {
@@ -16,7 +16,7 @@
   padding: 6px 10px;
   min-height: 36px;
   margin-inline-end: 6px;
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   cursor: pointer;
   border-radius: 7px;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
@@ -43,7 +43,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--od-fs-micro);
   color: var(--quiet);
   background: var(--tint);
   padding: 2px 8px;
@@ -92,7 +92,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px 16px;
-  padding: 18px 22px;
+  padding: var(--od-pad-card);
   background: var(--wash);
   border-block-end: 1px solid var(--rule);
 }
@@ -103,22 +103,22 @@
   flex: 1 1 280px;
 }
 .od-card-head h2 {
-  font-size: 17.5px;
+  font-size: var(--od-fs-section);
   font-weight: 700;
 }
 .od-card-head h2 small {
   font-weight: 500;
-  font-size: 14px;
+  font-size: var(--od-fs-body);
   color: var(--quiet);
 }
 .od-card-desc {
-  font-size: 14px;
+  font-size: var(--od-fs-body);
   color: var(--quiet);
   line-height: 1.55;
   max-width: 72ch;
 }
 .parcel-incoming-badge {
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   padding: 6px 12px;
   border-radius: 999px;
   background: var(--tint);
@@ -143,7 +143,7 @@
   display: grid;
   grid-template-columns: minmax(160px, 0.9fr) minmax(175px, 1.1fr) auto;
   gap: 14px 20px;
-  padding: 16px 22px;
+  padding: var(--od-pad-card);
   align-items: center;
 }
 .parcel-list article + article {
@@ -155,14 +155,14 @@
   gap: 6px;
 }
 .parcel-list header strong {
-  font-size: 15px;
+  font-size: var(--od-fs-body);
 }
 .parcel-reason {
-  font-size: 14.5px;
+  font-size: var(--od-fs-body);
 }
 .parcel-reason p {
   color: var(--quiet);
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   margin-block-start: 3px;
 }
 .parcel-row-end {
@@ -197,7 +197,7 @@
   gap: 5px;
   text-align: start;
   min-height: 0;
-  padding: 15px 17px;
+  padding: var(--od-pad-row);
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -221,7 +221,7 @@
   gap: 8px;
 }
 .parcel-sections-D .od-return-nav .return-nav-top strong {
-  font-size: 15.5px;
+  font-size: var(--od-fs-sub);
   font-weight: 600;
   background: transparent;
   color: inherit;
@@ -230,7 +230,7 @@
   border-radius: 0;
 }
 .parcel-sections-D .od-return-nav .return-nav-meta {
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   color: var(--quiet);
 }
 .parcel-sections-D .od-return-nav button[aria-pressed='true'] .return-nav-meta {
@@ -278,8 +278,8 @@
 .parcel-exam {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(260px, 304px);
-  gap: 20px;
-  padding: 20px 22px;
+  gap: var(--od-gap);
+  padding: var(--od-pad-card);
   align-items: start;
   container-type: inline-size;
 }
@@ -290,7 +290,7 @@
   overflow: hidden;
 }
 .parcel-unit {
-  padding: 16px 18px;
+  padding: var(--od-pad-row);
   display: grid;
   gap: 12px;
 }
@@ -318,13 +318,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 40px;
-  padding: 6px 13px;
-  border-radius: 9px;
+  min-height: var(--od-btn-h);
+  padding: 0 14px;
+  border-radius: 10px;
   border: 1px solid var(--rule);
   background: var(--wash);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--od-fs-body);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
@@ -353,17 +353,17 @@
   gap: 14px;
   background: var(--wash);
   border: 1px solid var(--rule);
-  padding: 18px 20px;
+  padding: var(--od-pad-card);
   border-radius: 12px;
   position: sticky;
   inset-block-start: 76px;
 }
 .parcel-summary h3 {
-  font-size: 16px;
+  font-size: var(--od-fs-sub);
   font-weight: 700;
 }
 .parcel-progress-tally {
-  font-size: 15.5px;
+  font-size: var(--od-fs-body);
   color: var(--accent);
 }
 .parcel-summary progress {
@@ -385,11 +385,11 @@
   border-radius: 9px;
   border: 1px solid var(--rule);
   background: var(--paper);
-  font-size: 12.5px;
+  font-size: var(--od-fs-meta);
   color: var(--quiet);
 }
 .parcel-tally-chip strong {
-  font-size: 16px;
+  font-size: var(--od-fs-sub);
   color: var(--ink);
 }
 .parcel-tally-chip[data-tone='sound'] {
@@ -402,7 +402,7 @@
   border-color: color-mix(in srgb, var(--danger) 38%, var(--rule));
 }
 .parcel-summary-note {
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   color: var(--quiet);
   line-height: 1.55;
 }
@@ -415,7 +415,7 @@
   background: color-mix(in srgb, var(--color-green) 14%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--color-green) 42%, var(--rule));
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: var(--od-fs-body);
 }
 .parcel-confirmed-badge svg {
   color: var(--color-green);
@@ -423,7 +423,7 @@
 
 /* ── Redesigned Online Returns Sections (Requests, Promises, Payouts) ────── */
 .ret-panel-body {
-  padding: 18px 22px;
+  padding: var(--od-pad-card);
   display: grid;
   gap: 16px;
 }
@@ -432,7 +432,7 @@
   border: 1px solid var(--rule);
   border-radius: 12px;
   background: var(--paper);
-  padding: 16px 18px;
+  padding: var(--od-pad-row);
   display: grid;
   gap: 12px;
 }
@@ -443,7 +443,7 @@
   gap: 12px;
 }
 .ret-request-head h3 {
-  font-size: 15.5px;
+  font-size: var(--od-fs-sub);
   font-weight: 700;
 }
 .ret-customer-strip,
@@ -455,7 +455,7 @@
   padding: 10px 14px;
   border-radius: 9px;
   background: var(--wash);
-  font-size: 13.5px;
+  font-size: var(--od-fs-body);
   color: var(--quiet);
 }
 .ret-meta-chip {
@@ -493,7 +493,7 @@
   gap: 8px 12px;
 }
 .ret-item-note {
-  font-size: 13.5px;
+  font-size: var(--od-fs-body);
   color: var(--quiet);
   padding-inline-start: 10px;
   border-inline-start: 2px solid var(--color-gold);
@@ -503,10 +503,10 @@
   gap: 6px;
   padding-block-start: 12px;
   border-block-start: 1px dashed var(--rule);
-  font-size: 14px;
+  font-size: var(--od-fs-body);
 }
 .ret-paid-footer strong {
-  font-size: 15.5px;
+  font-size: var(--od-fs-sub);
   color: var(--ink);
 }
 .ret-visits-list {
@@ -561,7 +561,7 @@
 .ret-stat-box {
   display: grid;
   gap: 6px;
-  padding: 16px 18px;
+  padding: var(--od-pad-row);
   border-radius: 12px;
   background: var(--wash);
   border: 1px solid var(--rule);
@@ -571,11 +571,11 @@
   border-color: color-mix(in srgb, var(--color-gold) 36%, var(--rule));
 }
 .ret-stat-box span {
-  font-size: 13.5px;
+  font-size: var(--od-fs-body);
   color: var(--quiet);
 }
 .ret-stat-box strong {
-  font-size: 22px;
+  font-size: var(--od-fs-stat);
   color: var(--ink);
 }
 .ret-settlement-head {
@@ -587,14 +587,14 @@
   margin-block-end: 8px;
 }
 .ret-settlement-head h3 {
-  font-size: 16px;
+  font-size: var(--od-fs-sub);
 }
 .ret-branch-cell {
   display: grid;
   gap: 2px;
 }
 .ret-branch-cell small {
-  font-size: 12.5px;
+  font-size: var(--od-fs-meta);
   color: var(--danger);
 }
 .ret-owed-strong {
@@ -603,14 +603,14 @@
 
 /* ── Branch Damage Register Cards & Modal Form ───────────────────────────── */
 .od-damage-list {
-  padding: 18px 22px;
+  padding: var(--od-pad-card);
   display: grid;
   gap: 14px;
 }
 .od-damage-card {
   display: grid;
   gap: 12px;
-  padding: 16px 18px;
+  padding: var(--od-pad-row);
   border-radius: 12px;
   border: 1px solid var(--rule);
   background: var(--paper);
@@ -639,11 +639,11 @@
   gap: 2px;
 }
 .od-damage-meta dt {
-  font-size: 12.5px;
+  font-size: var(--od-fs-meta);
   color: var(--quiet);
 }
 .od-damage-meta dd {
-  font-size: 14px;
+  font-size: var(--od-fs-body);
   font-weight: 600;
   color: var(--ink);
 }
@@ -668,20 +668,20 @@
   gap: 14px;
 }
 .od-damage-modal-form .od-field :is(input, select, textarea) {
-  min-height: 44px;
+  min-height: var(--od-input-h);
   padding: 9px 13px;
   border-radius: 10px;
   border: 1px solid var(--color-cream-deep);
   background: var(--color-white);
   color: var(--color-navy);
-  font-size: 14.5px;
+  font-size: var(--od-fs-body);
 }
 .od-damage-modal-form textarea {
   min-height: 76px;
   resize: vertical;
 }
 .od-damage-modal-note {
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   color: var(--color-text-secondary);
   line-height: 1.5;
 }

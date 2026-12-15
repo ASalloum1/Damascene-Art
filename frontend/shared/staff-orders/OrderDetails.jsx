@@ -222,7 +222,7 @@ export function PieceActions({ piece, order, run, pending }) {
                   )
                 : t('عند وصول القطع، عدّها ثم أكّد الاستلام.', 'Count the pieces before confirming receipt.')}
             </span>
-            <Button size="sm" disabled={pending} onClick={() => runWithFlip('receiveOrderAllocation', order.id, id)}>
+            <Button disabled={pending} onClick={() => runWithFlip('receiveOrderAllocation', order.id, id)}>
               {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
             </Button>
           </div>
@@ -230,10 +230,10 @@ export function PieceActions({ piece, order, run, pending }) {
 
         {!online && status === 'reserved' && !piece.order_cancelled && (
           <div className="od-actions piece-cta">
-            <Button size="sm" disabled={pending} onClick={() => runWithFlip('handoffFulfillmentTask', id)}>
+            <Button disabled={pending} onClick={() => runWithFlip('handoffFulfillmentTask', id)}>
               {t('تأكيد التسليم للنقل', 'Confirm handoff')}
             </Button>
-            <Button size="sm" variant="outline" disabled={pending} onClick={() => setShortage(!shortage)}>
+            <Button variant="outline" disabled={pending} onClick={() => setShortage(!shortage)}>
               {t('تبليغ نقص', 'Report shortage')}
             </Button>
           </div>
@@ -256,7 +256,7 @@ export function PieceActions({ piece, order, run, pending }) {
               ))}
             </select>
             <Button
-              size="sm"
+             
               disabled={pending || !source}
               onClick={() => runWithFlip('replaceOrderAllocation', order.id, id, Number(source))}
             >
@@ -291,7 +291,7 @@ export function PieceActions({ piece, order, run, pending }) {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
             />
-            <Button size="sm" type="submit" disabled={!draft.trim() || pending}>
+            <Button type="submit" disabled={!draft.trim() || pending}>
               {t('إرسال', 'Send')}
             </Button>
           </form>
@@ -319,10 +319,10 @@ export function PieceActions({ piece, order, run, pending }) {
             />
           </label>
           <div className="od-actions piece-cta">
-            <Button size="sm" variant="outline" type="button" onClick={() => setShortage(false)}>
+            <Button variant="outline" type="button" onClick={() => setShortage(false)}>
               {t('تراجع', 'Cancel')}
             </Button>
-            <Button size="sm" type="submit" disabled={pending}>
+            <Button type="submit" disabled={pending}>
               {t('إرسال البلاغ', 'Send report')}
             </Button>
           </div>
@@ -444,7 +444,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
               ? t('الطلب جاهز للشحن', 'Ready for shipment')
               : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
           </strong>
-          <Button size="sm" icon={Truck} disabled={!row.can_ship || pending} onClick={() => run('shipOrder', row.id)}>
+          <Button icon={Truck} disabled={!row.can_ship || pending} onClick={() => run('shipOrder', row.id)}>
             {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
           </Button>
         </div>
@@ -463,7 +463,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
               </small>
             </ProductLine>
           ))}
-          <Button size="sm" variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
+          <Button variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
             {t('تأكيد الإلغاء', 'Confirm cancellation')}
           </Button>
         </details>

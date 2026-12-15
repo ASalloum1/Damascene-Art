@@ -300,7 +300,7 @@
 }
 .od[data-layout='D'] .receipt63 .heading p {
   margin-block-start: 5px;
-  font-size: 14px;
+  font-size: var(--od-fs-body);
   color: var(--muted);
   max-width: 72ch;
 }
@@ -317,7 +317,7 @@
   padding: 18px 20px;
 }
 .od[data-layout='D'] .receipt63 .search label {
-  font-size: 14.5px;
+  font-size: var(--od-fs-body);
   font-weight: 600;
   margin-block-end: 9px;
 }
@@ -328,14 +328,14 @@
   min-height: 44px;
   padding: 9px 14px;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: var(--od-fs-body);
   background: var(--white);
 }
 .od[data-layout='D'] .receipt63 .lookup button.primary {
   min-height: 44px;
   padding: 9px 22px;
   border-radius: 10px;
-  font-size: 14.5px;
+  font-size: var(--od-fs-body);
   font-weight: 700;
   background: var(--color-navy);
   border-color: var(--color-navy);
@@ -354,7 +354,7 @@
 .od[data-layout='D'] .receipt63 .search .text-button {
   min-height: 36px;
   margin-block-start: 6px;
-  font-size: 13.5px;
+  font-size: var(--od-fs-body);
   color: var(--gold);
   font-weight: 600;
 }
@@ -362,13 +362,13 @@
   margin-block: 20px 10px;
 }
 .od[data-layout='D'] .receipt63 .order-title h2 {
-  font-size: 17px;
+  font-size: var(--od-fs-section);
   font-weight: 700;
 }
 .od[data-layout='D'] .receipt63 .order-title button {
   min-height: 38px;
   padding: 6px 14px;
-  font-size: 13.5px;
+  font-size: var(--od-fs-body);
   font-weight: 600;
   border-radius: 9px;
 }
@@ -401,11 +401,11 @@
   max-height: 84px;
 }
 .od[data-layout='D'] .receipt63 .piece h3 {
-  font-size: 16px;
+  font-size: var(--od-fs-sub);
   font-weight: 700;
 }
 .od[data-layout='D'] .receipt63 .piece .muted {
-  font-size: 13.5px;
+  font-size: var(--od-fs-body);
 }
 .od[data-layout='D'] .receipt63 .form-row {
   gap: 14px 18px;
@@ -414,7 +414,7 @@
   border-block-start: 1px dashed var(--line);
 }
 .od[data-layout='D'] .receipt63 .form-row legend {
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
   font-weight: 600;
   margin-block-end: 7px;
 }
@@ -422,7 +422,7 @@
   min-height: 40px;
   padding: 6px 13px;
   border-radius: 9px;
-  font-size: 14px;
+  font-size: var(--od-fs-body);
   font-weight: 600;
 }
 .od[data-layout='D'] .receipt63 aside {
@@ -440,33 +440,33 @@
   border-color: color-mix(in srgb, var(--color-gold-light) 30%, transparent);
 }
 .od[data-layout='D'] .receipt63 aside h2 {
-  font-size: 17px;
+  font-size: var(--od-fs-sub);
   font-weight: 700;
   margin-block-end: 14px;
   color: var(--color-cream);
 }
 .od[data-layout='D'] .receipt63 aside .muted {
   color: var(--color-gold-light);
-  font-size: 13px;
+  font-size: var(--od-fs-meta);
 }
 .od[data-layout='D'] .receipt63 aside .total {
   padding-block: 12px;
   border-block: 1px solid color-mix(in srgb, var(--color-cream) 16%, transparent);
-  font-size: 15.5px;
+  font-size: var(--od-fs-body);
 }
 .od[data-layout='D'] .receipt63 aside .total strong {
-  font-size: 24px;
+  font-size: var(--od-fs-stat);
   color: var(--color-gold-light);
 }
 .od[data-layout='D'] .receipt63 aside li {
   border-block-end: 1px solid color-mix(in srgb, var(--color-cream) 14%, transparent);
   padding-block: 10px;
-  font-size: 14px;
+  font-size: var(--od-fs-body);
 }
 .od[data-layout='D'] .receipt63 aside #commit {
   min-height: 46px;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: var(--od-fs-body);
   font-weight: 700;
   background: var(--color-gold);
   border-color: var(--color-gold);
@@ -484,7 +484,7 @@
   opacity: 1;
 }
 .od[data-layout='D'] .receipt63 aside #hint {
-  font-size: 14px;
+  font-size: var(--od-fs-body);
   line-height: 1.55;
   color: color-mix(in srgb, var(--color-cream) 86%, transparent);
 }
@@ -499,7 +499,7 @@
   border: 1px solid var(--line);
 }
 .od[data-layout='D'] .receipt63 .refund-layout-view-a .refund-total {
-  font-size: clamp(24px, 2.6vw, 30px);
+  font-size: var(--od-fs-stat);
 }
 .od[data-layout='D'] .receipt63 .refund-layout-view-a .refund-action {
   min-height: 46px;

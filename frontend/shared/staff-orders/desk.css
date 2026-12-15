@@ -1,7 +1,26 @@
+/* Scale of the merged staff home (#165, DailyWorkbench.module.css): page title 22px, section 16px,
+   body 13px, meta 12/11px, buttons 38px (0 14px, gap 7px, 13px/700) and 32px small, cards 16px 20px,
+   rows 15px 18px, section gap 20px. Inputs keep the app's 46px. */
+:is(.od, .od-portal) {
+  --od-fs-title: 22px;
+  --od-fs-section: 16px;
+  --od-fs-sub: 14px;
+  --od-fs-body: 13px;
+  --od-fs-meta: 12px;
+  --od-fs-micro: 11px;
+  --od-fs-stat: 20px;
+  --od-btn-h: 38px;
+  --od-btn-h-sm: 32px;
+  --od-input-h: 46px;
+  --od-pad-card: var(--space-4) var(--space-5);
+  --od-pad-row: 15px 18px;
+  --od-gap: var(--space-5);
+}
 .od {
   --paper: var(--color-white);
   --wash: color-mix(in srgb, var(--color-cream) 88%, var(--color-white));
   --line: color-mix(in srgb, var(--color-navy) 13%, var(--color-cream-deep));
+  --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
   --ink: var(--color-navy);
   --muted: color-mix(in srgb, var(--color-navy) 62%, var(--color-cream));
   --accent: var(--color-gold-dark);
@@ -12,11 +31,11 @@
   --deep: var(--color-navy);
   --on-deep: var(--color-cream);
   color: var(--ink);
-  font-size: 15.5px;
+  font-size: var(--od-fs-body);
   line-height: 1.6;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--od-gap);
   padding-block-end: 88px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -26,6 +45,7 @@
   --paper: var(--color-navy-light);
   --wash: var(--color-navy);
   --line: color-mix(in srgb, var(--color-cream) 18%, var(--paper));
+  --field-line: color-mix(in srgb, var(--color-cream) 46%, var(--paper));
   --ink: var(--color-cream);
   --muted: color-mix(in srgb, var(--color-cream) 72%, var(--paper));
   --accent: var(--color-gold-light);
@@ -40,6 +60,7 @@
     --paper: var(--color-navy-light);
     --wash: var(--color-navy);
     --line: color-mix(in srgb, var(--color-cream) 18%, var(--paper));
+  --field-line: color-mix(in srgb, var(--color-cream) 46%, var(--paper));
     --ink: var(--color-cream);
     --muted: color-mix(in srgb, var(--color-cream) 72%, var(--paper));
     --accent: var(--color-gold-light);
@@ -59,23 +80,23 @@
   text-wrap: balance;
 }
 .od h1 {
-  font-size: 1.55rem;
+  font-size: var(--od-fs-title);
   font-weight: 700;
 }
 .od h1 small {
   font-weight: 500;
-  font-size: 0.98rem;
+  font-size: var(--od-fs-meta);
   color: var(--muted);
 }
 .od h2 {
-  font-size: 1.2rem;
+  font-size: var(--od-fs-section);
 }
 .od h3 {
-  font-size: 1.05rem;
+  font-size: var(--od-fs-sub);
 }
 .od :where(small, .od-muted) {
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: var(--od-fs-meta);
 }
 .od :where(button, summary) {
   cursor: pointer;
@@ -87,15 +108,15 @@
 }
 .od :where(input:not([type='radio'], [type='checkbox']), textarea, select) {
   font: inherit;
-  font-size: 14.5px;
+  font-size: var(--od-fs-body);
   color: var(--ink);
   background: var(--paper);
   min-width: 0;
   max-width: 100%;
   padding: 9px 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: 10px;
-  min-height: 44px;
+  min-height: var(--od-input-h);
   caret-color: var(--accent);
 }
 .od :where(input, textarea)::placeholder {
@@ -127,12 +148,12 @@
 .od-state {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: var(--space-4);
   min-width: 0;
 }
 .od-field {
   gap: 7px;
-  font-size: 14.5px;
+  font-size: var(--od-fs-body);
   font-weight: 600;
 }
 .od-field :is(input, textarea, select) {
@@ -144,14 +165,14 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 14px;
+  gap: var(--space-2) var(--space-3);
 }
 .od-line {
   justify-content: space-between;
 }
 .od-surface,
 .od-state {
-  padding: 20px 24px;
+  padding: var(--od-pad-card);
   border-radius: 14px;
   background: var(--paper);
   border: 1px solid var(--line);
@@ -166,13 +187,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 8px 15px;
-  font-size: 14px;
+  gap: 7px;
+  min-height: var(--od-btn-h);
+  padding: 0 14px;
+  font-size: var(--od-fs-body);
+  line-height: 1.3;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: 10px;
   font-weight: 600;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
@@ -195,7 +217,7 @@
 }
 .od-error {
   color: var(--danger);
-  font-size: 12.5px;
+  font-size: var(--od-fs-meta);
 }
 .od-switch {
   font: 13px var(--font-arabic);
@@ -249,7 +271,7 @@
   max-width: none;
   margin: auto;
   max-height: 88dvh;
-  padding: 0 22px 24px;
+  padding: 0 var(--space-5) var(--space-5);
   box-shadow: var(--shadow-modal);
   overscroll-behavior: contain;
   scrollbar-color: var(--accent) var(--wash);
@@ -271,7 +293,7 @@
   z-index: 3;
 }
 .od-dialog > header strong {
-  font-size: 17px;
+  font-size: var(--od-fs-section);
 }
 .od-dialog-close {
   min-height: 38px;
@@ -279,9 +301,9 @@
   padding: 0;
 }
 .od-dialog-back {
-  min-height: 38px;
-  padding: 7px 14px;
-  font-size: 13.5px;
+  min-height: var(--od-btn-h);
+  padding: 0 14px;
+  font-size: var(--od-fs-body);
 }
 .od-dialog-back svg:dir(ltr) {
   transform: scaleX(-1);
@@ -292,10 +314,6 @@
 @container (max-width: 600px) {
   .od-dialog {
     padding-inline: 10px;
-  }
-  .od :where(input, textarea, select) {
-    font-size: 15px;
-    min-height: 40px;
   }
   .od-actions > :where(button) {
     max-width: 100%;
@@ -373,4 +391,26 @@ body:has(.od-dialog[open]) > .od-switch,
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* The app Button inside #272 matches the home page buttons (#165 .primaryBtn / .secondaryBtn /
+   .smallBtn), the owner's reference «تسديد مستحقات الفروع». */
+:is(.od, .od-portal) button[class*='_btn_'] {
+  height: auto;
+  min-height: var(--od-btn-h);
+  padding: 0 14px;
+  gap: 7px;
+  border-radius: 10px;
+  font-size: var(--od-fs-body);
+  font-weight: 700;
+  line-height: 1.3;
+}
+:is(.od, .od-portal) button[class*='_btn_']:is([class*='_variant-outline_'], [class*='_variant-ghost_']) {
+  font-weight: 600;
+}
+:is(.od, .od-portal) button[class*='_btn_'][class*='_size-sm_'] {
+  min-height: var(--od-btn-h-sm);
+  padding: 0 12px;
+  font-size: var(--od-fs-meta);
+  border-radius: 8px;
 }

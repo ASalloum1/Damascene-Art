@@ -161,10 +161,10 @@ export function Delivery({ order }) {
         </>
       )}
       <div className="od-actions">
-        <Button size="sm" type="submit">
+        <Button type="submit">
           {mode === 'deliver' ? t('تأكيد التسليم', 'Confirm delivery') : t('تسجيل الرفض', 'Record refusal')}
         </Button>
-        <Button size="sm" variant="outline" onClick={() => setMode('')}>
+        <Button variant="outline" onClick={() => setMode('')}>
           {t('تراجع', 'Back')}
         </Button>
       </div>
@@ -175,10 +175,10 @@ export function Delivery({ order }) {
       <div className="od-line delivery-actions">
         <h3>{t('نتيجة التوصيل', 'Delivery outcome')}</h3>
         <div className="od-actions">
-          <Button size="sm" icon={Check} onClick={() => setMode('deliver')}>
+          <Button icon={Check} onClick={() => setMode('deliver')}>
             {delivered}
           </Button>
-          <Button size="sm" icon={Undo2} variant="outline" onClick={() => setMode('refuse')}>
+          <Button icon={Undo2} variant="outline" onClick={() => setMode('refuse')}>
             {refused}
           </Button>
         </div>
@@ -423,7 +423,7 @@ export function Parcels({ location, search = '' }) {
                   {parcel.units.length} {t('قطع', 'pcs')}
                 </span>
                 {(parcel.destination === location || parcel.inspection) && (
-                  <Button size="sm" icon={PackageOpen} onClick={() => change({ open: parcel.id })}>
+                  <Button icon={PackageOpen} onClick={() => change({ open: parcel.id })}>
                     {parcel.inspection
                       ? t('نتيجة الفحص', 'View inspection')
                       : t('استلام وفحص', 'Receive and inspect')}
