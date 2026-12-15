@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MapPin, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { Button } from '../../../components/Button.jsx';
+import Modal from '../../../components/Modal.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { useToast } from '../../../components/toastContext.js';
 import { usePrototypeState } from '../../../prototype/prototypeParams.js';
@@ -50,7 +51,6 @@ export default function AddressesB() {
   const togglesRef = useRef(new Map());
   const addTileRef = useRef(null);
   const keepRef = useRef(null);
-  const deleteRef = useRef(null);
   const returnFocusRef = useRef(null);
 
   useEffect(() => {
@@ -62,9 +62,7 @@ export default function AddressesB() {
     }
   }, [open]);
 
-  useEffect(() => {
-    if (confirming) keepRef.current?.focus();
-  }, [confirming]);
+  const addressToDelete = confirming ? items.find((item) => item.id === open) : null;
 
   const openCard = (key, address) => {
     if (saving || deleting || leaving !== null) return;
@@ -107,16 +105,15 @@ export default function AddressesB() {
 
   const cancelDelete = () => {
     setConfirming(false);
-    requestAnimationFrame(() => deleteRef.current?.focus());
   };
 
   const confirmDelete = async () => {
     const id = open;
+    setConfirming(false);
     setDeleting(true);
     const result = await data.remove(id);
     if (!result.ok) {
       setDeleting(false);
-      setConfirming(false);
       setMessage({ type: 'error', text: t[result.code], where: 'card' });
       return;
     }
@@ -133,10 +130,9 @@ export default function AddressesB() {
   };
 
   const onCardKeyDown = (event) => {
-    if (event.key !== 'Escape' || saving || deleting || leaving !== null) return;
+    if (event.key !== 'Escape' || confirming || saving || deleting || leaving !== null) return;
     event.preventDefault();
-    if (confirming) cancelDelete();
-    else closeCard();
+    closeCard();
   };
 
   const renderOpenCard = (address) => {
@@ -161,32 +157,31 @@ export default function AddressesB() {
         </div>
         <form onSubmit={submit} noValidate className={styles.openForm}>
           <div className={styles.fields}>
-            <AddressFields values={form} errors={errors} onChange={setField} disabled={saving || confirming} t={t} idPrefix="addresses-b" />
+            <AddressFields values={form} errors={errors} onChange={setField} disabled={saving || deleting} t={t} idPrefix="addresses-b" />
           </div>
           {message?.where === 'card' ? <p className={styles.error} role="alert">{message.text}</p> : null}
-          {confirming ? (
-            <div className={styles.confirm} role="group" aria-labelledby="addresses-b-confirm">
-              <p id="addresses-b-confirm" className={styles.confirmText}>{t.confirmMessage[0]}<bdi>{address.city}</bdi>{t.confirmMessage[1]}</p>
-              <div className={styles.confirmActions}>
-                <Button variant="danger" className={styles.confirmDelete} icon={<Trash2 size={15} />} loading={deleting} onClick={confirmDelete}>
-                  {t.confirmDelete}
-                </Button>
-                <Button ref={keepRef} variant="outline" className="account-outline" onClick={cancelDelete} disabled={deleting}>{t.keep}</Button>
-              </div>
-            </div>
-          ) : (
-            <div className={isNew ? styles.openActions : styles.editActions}>
-              {isNew ? null : (
-                <button ref={deleteRef} type="button" className={styles.deleteButton} aria-label={t.delete} onClick={() => setConfirming(true)} disabled={saving}>
-                  <Trash2 size={20} aria-hidden="true" />
-                </button>
-              )}
-              <Button type="submit" variant="primary" loading={saving}>
-                {isNew ? t.save : t.saveEdit}
-              </Button>
-              {isNew ? <Button variant="ghost" onClick={() => closeCard()} disabled={saving}>{t.cancel}</Button> : null}
-            </div>
-          )}
+          <div className={isNew ? styles.openActions : styles.editActions}>
+            {isNew ? null : (
+              <button
+                type="button"
+                className={styles.deleteButton}
+                aria-label={t.delete}
+                disabled={saving}
+                aria-disabled={deleting}
+                onClick={(event) => {
+                  if (deleting) return;
+                  event.currentTarget.focus();
+                  setConfirming(true);
+                }}
+              >
+                <Trash2 size={20} aria-hidden="true" />
+              </button>
+            )}
+            <Button type="submit" variant="primary" loading={saving} disabled={deleting}>
+              {isNew ? t.save : t.saveEdit}
+            </Button>
+            {isNew ? <Button variant="ghost" onClick={() => closeCard()} disabled={saving}>{t.cancel}</Button> : null}
+          </div>
         </form>
       </section>
     );
@@ -275,6 +270,28 @@ export default function AddressesB() {
           </>
         )}
       </div>
+      <Modal
+        isOpen={Boolean(addressToDelete)}
+        onClose={cancelDelete}
+        title={t.delete}
+        closeLabel={t.close}
+        size="sm"
+        surfaceClassName={`account-surface ${styles.confirmSurface}`}
+        theme={theme}
+        initialFocusRef={keepRef}
+        footer={
+          <div className={styles.confirmActions}>
+            <Button ref={keepRef} variant="outline" className="account-outline" onClick={cancelDelete}>{t.keep}</Button>
+            <Button variant="danger" className={styles.confirmDelete} icon={<Trash2 size={15} aria-hidden="true" />} onClick={confirmDelete}>
+              {t.confirmDelete}
+            </Button>
+          </div>
+        }
+      >
+        <p className={styles.confirmText} dir="auto">
+          {t.confirmMessage[0]}<bdi>{addressToDelete?.city}</bdi>{t.confirmMessage[1]}
+        </p>
+      </Modal>
     </div>
   );
 }

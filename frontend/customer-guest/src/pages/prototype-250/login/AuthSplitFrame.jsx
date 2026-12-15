@@ -18,8 +18,10 @@ export function AuthSplitFrame({ line, children }) {
         <aside className={styles.panel}>
           <InlayPattern className={styles.pattern} />
           <div className={styles.panelBody}>
-            <Gem size={32} strokeWidth={1.5} className={styles.mark} aria-hidden="true" />
-            <p className={styles.brand}>{copy.brand}</p>
+            <p className={styles.brand}>
+              <Gem size={32} strokeWidth={1.5} className={styles.mark} aria-hidden="true" />
+              {copy.brand}
+            </p>
             <p className={styles.line}>{line}</p>
             <ul className={styles.keeps} aria-label={lang === 'en' ? 'Your account keeps' : 'ما يحفظه حسابك'}>
               {copy.keeps.map((item, index) => {

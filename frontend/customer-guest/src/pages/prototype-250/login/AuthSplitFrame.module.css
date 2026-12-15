@@ -20,11 +20,19 @@
   position: relative;
   isolation: isolate;
   display: flex;
-  align-items: flex-end;
-  padding: var(--space-12) var(--space-10);
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-10) var(--space-12);
   background: var(--color-ink);
   color: var(--color-ivory);
   overflow: hidden;
+}
+
+@media (min-width: 901px) {
+  .panel {
+    justify-content: center;
+  }
 }
 
 .pattern {
@@ -48,18 +56,23 @@
 .panelBody {
   display: grid;
   gap: var(--space-4);
-  max-width: 36ch;
+  max-width: 38ch;
+  text-align: start;
 }
 
 .mark {
+  flex: none;
   color: var(--color-gold);
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0;
   font-size: var(--font-size-3xl);
   font-weight: var(--font-weight-black);
-  line-height: 1.15;
+  line-height: 1.2;
   color: var(--color-ivory);
 }
 
@@ -124,7 +137,7 @@
 
   .panel {
     padding: var(--space-6);
-    align-items: center;
+    gap: var(--space-4);
   }
 
   .panelBody {

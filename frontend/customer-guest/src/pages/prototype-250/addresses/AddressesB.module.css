@@ -293,16 +293,16 @@
 .editActions {
   justify-content: flex-end;
   flex-wrap: nowrap;
-  gap: var(--space-2);
 }
 
 .deleteButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 144px;
-  min-block-size: 44px;
-  padding-inline: var(--space-3);
+  flex: none;
+  inline-size: 46px;
+  block-size: 46px;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
@@ -312,43 +312,31 @@
   cursor: pointer;
 }
 
-.deleteButton:hover:not(:disabled) {
+.deleteButton:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-error-bg);
 }
 
-/* Preserve the former 144 × 44 hit area as the column narrows. */
-@container (inline-size < 292px) {
+@container (inline-size < 200px) {
   .editActions {
-    margin-inline-start: calc(-1 * var(--space-4));
-  }
-
-  .deleteButton {
-    min-block-size: 60px;
+    margin-inline-start: calc(-1 * var(--space-5));
   }
 }
 
-@container (inline-size < 240px) {
-  .editActions {
-    margin-inline-end: calc(-1 * var(--space-4));
-    gap: var(--space-1);
-  }
-
-  .deleteButton {
-    min-block-size: 92px;
-  }
+/* Keep the modal backdrop above the floating store-rating prompt. */
+.confirmSurface[data-customer-private-modal] {
+  z-index: 1600;
 }
 
-.confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--color-error), transparent 60%);
-  border-inline-start-width: 4px;
-  border-radius: var(--radius-md);
-  background: var(--color-cream);
+.confirmSurface [role="dialog"],
+.confirmSurface :has(> .confirmText) {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirmSurface,
+  .confirmSurface [role="dialog"] {
+    animation: none;
+  }
 }
 
 /* Cream is near white in light and the deep navy in dark, so the text stays legible on red. */
@@ -366,6 +354,7 @@
 .confirmActions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-3);
 }
 

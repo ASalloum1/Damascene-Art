@@ -24,6 +24,7 @@ const SIZE_MAP = {
  * @param {string} [surfaceClassName] — a themed surface's class, so its dark remap reaches the portal (#252)
  * @param {'light'|'dark'} [theme] — that surface's data-auth-theme
  * @param {string} [closeLabel='إغلاق']
+ * @param {React.RefObject} [initialFocusRef] — preferred control for keyboard focus on open
  */
 export default function Modal({
   isOpen,
@@ -36,6 +37,7 @@ export default function Modal({
   surfaceClassName,
   theme,
   closeLabel = 'إغلاق',
+  initialFocusRef,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -70,14 +72,14 @@ export default function Modal({
       document.body.style.overflow = 'hidden';
       // Focus the dialog after render
       const timer = setTimeout(() => {
-        dialogRef.current?.focus();
+        (initialFocusRef?.current ?? dialogRef.current)?.focus();
       }, 10);
       return () => clearTimeout(timer);
     } else {
       document.body.style.overflow = '';
       if (!privateContentHidden) previousFocusRef.current?.focus();
     }
-  }, [modalActive, privateContentHidden]);
+  }, [modalActive, privateContentHidden, initialFocusRef]);
 
   // Escape key
   useEffect(() => {
