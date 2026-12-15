@@ -56,7 +56,6 @@ function CategoryPickerSearchable({
   const options = useMemo(() => {
     const uncatOption = {
       id: '',
-      isUncategorized: true,
       primary: english ? 'Uncategorized' : 'غير مصنف',
       secondary: english ? 'Leave product without a category' : 'ترك المنتج بدون تصنيف',
       count: null,
@@ -70,7 +69,7 @@ function CategoryPickerSearchable({
       })
       .map((item) => ({
         id: String(item.id),
-        isUncategorized: false,
+        inactive: item.is_active === false,
         primary: displayCategoryName(item, english),
         secondary: english
           ? (item.name_en ? item.name : null)
@@ -188,6 +187,7 @@ function CategoryPickerSearchable({
   }
 
   const effectiveTheme = resolveTheme(theme);
+  const inactiveLabel = english ? '(Inactive)' : '(موقف)';
 
   return (
     <div className={styles.comboTriggerWrap}>
@@ -210,6 +210,7 @@ function CategoryPickerSearchable({
           <span className={selectedCategory ? styles.comboValueText : styles.comboValueMuted}>
             <bdi>{displayCategoryName(selectedCategory, english)}</bdi>
           </span>
+          {selectedCategory?.is_active === false ? <span className={styles.inactiveLabel}>{inactiveLabel}</span> : null}
         </span>
         <span className={styles.comboIcons}>
           <ChevronDown
@@ -286,7 +287,7 @@ function CategoryPickerSearchable({
                   >
                     <span className={styles.optionCopy}>
                       <span className={styles.optionTitle}>
-                        <bdi>{option.primary}</bdi>
+                        <bdi>{option.primary}</bdi>{option.inactive ? ` ${inactiveLabel}` : null}
                       </span>
                       {option.secondary ? (
                         <span className={styles.optionSub}>
@@ -350,7 +351,7 @@ export default function CategoryPickerField({
       <p id={hintId} className={styles.hint}>
         {english
           ? 'Leave as Uncategorized if this product does not belong to a category yet.'
-          : 'اتركه «غير مصنف» إذا لم يُحدّد لهذا الصنف تصنيف بعد.'}
+          : 'اتركه «غير مصنف» إذا لم يُحدّد لهذا المنتج تصنيف بعد.'}
       </p>
 
       {error ? <span role="alert" className={styles.error}>{error}</span> : null}

@@ -711,12 +711,12 @@ export function fetchAdminCategories(options) {
   return request(ENDPOINTS.adminCategories, options);
 }
 
-/** POST /api/admin/categories { name, name_en? } → { category } */
+/** POST /api/admin/categories { name, name_en?, is_active? } → { category } */
 export function createAdminCategory(body) {
   return request(ENDPOINTS.adminCategories, { method: 'POST', body });
 }
 
-/** PUT /api/admin/categories/{id} { name, name_en? } → { category } */
+/** PUT /api/admin/categories/{id} { name, name_en?, is_active? } → { category } */
 export function updateAdminCategory(categoryId, body) {
   return request(ENDPOINTS.adminCategory(categoryId), { method: 'PUT', body });
 }

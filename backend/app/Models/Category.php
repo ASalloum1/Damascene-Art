@@ -15,6 +15,7 @@ class Category extends Model
         'store_id',
         'name',
         'name_en',
+        'is_active',
         'position',
     ];
 
@@ -25,6 +26,7 @@ class Category extends Model
     {
         return [
             'position' => 'integer',
+            'is_active' => 'boolean',
         ];
     }
 

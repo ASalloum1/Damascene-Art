@@ -395,6 +395,15 @@ class BackofficeService
         }
     }
 
+    /** @return Collection<int, Category> */
+    public function productCategoryOptions(): Collection
+    {
+        return Category::query()
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get(['id', 'name', 'name_en', 'is_active']);
+    }
+
     /**
      * @param  array<string, mixed>  $filters
      * @return array<int, array<string, mixed>>

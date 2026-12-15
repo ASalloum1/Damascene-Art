@@ -93,7 +93,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
     });
   }, [onNavigate]);
 
-  const handleRename = useCallback(async (categoryId, payload) => {
+  const handleUpdate = useCallback(async (categoryId, payload) => {
     const result = await updateAdminCategory(categoryId, payload);
     showToast({
       type: 'success',
@@ -239,7 +239,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
           english={english}
           busyReorder={busyReorder}
           onReorder={handleReorder}
-          onSaveInline={handleRename}
+          onSaveInline={handleUpdate}
           onDelete={setDeleteTarget}
           onOpenProducts={openProductsForCategory}
         />

@@ -55,6 +55,7 @@ class PortalController extends Controller
     {
         return $this->respond($request, fn (Store $store): array => [
             'products' => $this->backofficeService->products($request->query(), $store),
+            'categories' => $this->backofficeService->productCategoryOptions(),
         ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
     }
 

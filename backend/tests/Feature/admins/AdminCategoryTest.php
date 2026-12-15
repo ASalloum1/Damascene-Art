@@ -4,6 +4,9 @@ namespace Tests\Feature\admins;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
 use Database\Seeders\E2ECategoriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -49,6 +52,7 @@ class AdminCategoryTest extends TestCase
             ->assertJsonPath('data.uncategorized_count', 1)
             ->assertJsonPath('data.total_products_count', 2)
             ->assertJsonPath('data.categories.0.id', $first->id)
+            ->assertJsonPath('data.categories.0.is_active', true)
             ->assertJsonPath('data.categories.0.products_count', 1)
             ->assertJsonPath('data.categories.2.products_count', 0);
 
@@ -60,6 +64,7 @@ class AdminCategoryTest extends TestCase
         $created->assertCreated()
             ->assertJsonPath('data.category.name', 'صناديق موزاييك')
             ->assertJsonPath('data.category.name_en', 'Mosaic Boxes')
+            ->assertJsonPath('data.category.is_active', true)
             ->assertJsonPath('data.category.position', 4);
         $createdId = $created->json('data.category.id');
 
@@ -125,6 +130,72 @@ class AdminCategoryTest extends TestCase
         $this->postJson('/api/admin/categories', ['name' => 'محاولة'])->assertForbidden();
     }
 
+    public function test_inactive_categories_can_be_created_renamed_and_reactivated_in_order(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $created = $this->postJson('/api/admin/categories', [
+            'name' => 'نحاسيات', 'name_en' => 'Copperware', 'is_active' => false,
+        ])->assertCreated()->assertJsonPath('data.category.is_active', false);
+        $id = $created->json('data.category.id');
+        $this->postJson('/api/admin/categories', ['name' => 'زجاجيات'])->assertCreated();
+        $this->postJson('/api/admin/categories', ['name' => 'فضيات', 'is_active' => 'invalid'])
+            ->assertUnprocessable()->assertJsonValidationErrors('is_active');
+        $this->postJson('/api/admin/categories', ['name' => 'فضيات', 'name_en' => 'Copperware'])
+            ->assertUnprocessable()->assertJsonValidationErrors('name_en');
+        $this->putJson("/api/admin/categories/{$id}", ['name' => 'نحاس دمشقي', 'name_en' => 'Copperware'])
+            ->assertOk()->assertJsonPath('data.category.is_active', false);
+        $this->getJson('/api/admin/categories')->assertOk()
+            ->assertJsonPath('data.categories.0.is_active', false)
+            ->assertJsonPath('data.categories.1.is_active', true);
+        $this->getJson('/api/customers/categories')->assertOk()
+            ->assertJsonCount(1, 'data.categories')->assertJsonPath('data.categories.0.name', 'زجاجيات');
+        $this->putJson("/api/admin/categories/{$id}", ['name' => 'نحاس دمشقي', 'is_active' => true])
+            ->assertOk()->assertJsonPath('data.category.is_active', true)
+            ->assertJsonPath('data.category.name_en', 'Copperware');
+        $this->getJson('/api/customers/categories')->assertOk()
+            ->assertJsonCount(2, 'data.categories')->assertJsonPath('data.categories.0.id', $id);
+    }
+
+    public function test_disabling_a_category_keeps_its_products_visible_and_available(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Copper Tray', amount: 5, categoryName: 'نحاسيات');
+        $this->signInPortal($this->createAdmin());
+        $this->putJson("/api/admin/categories/{$product->category_id}", [
+            'name' => 'نحاسيات', 'is_active' => false,
+        ])->assertOk()->assertJsonPath('data.category.is_active', false)
+            ->assertJsonPath('data.category.products_count', 1);
+        $this->getJson('/api/customers/categories')->assertOk()->assertJsonCount(0, 'data.categories');
+        foreach (['products', 'search', 'search?q=Tray'] as $path) {
+            $this->getJson('/api/customers/'.$path)->assertOk()
+                ->assertJsonPath('data.products.0.id', $product->id)
+                ->assertJsonPath('data.products.0.amount', 5);
+        }
+        $this->postJson('/api/customers/products/details', ['product_id' => $product->id])
+            ->assertOk()->assertJsonPath('data.product.id', $product->id)
+            ->assertJsonPath('data.product.amount', 5);
+    }
+
+    public function test_both_manager_pickers_include_inactive_categories_in_saved_order(): void
+    {
+        [$branch] = $this->createStoreManagerWithStore();
+        $online = User::factory()->create(['type' => 'online-manager', 'status' => 'active', 'password' => 'password123']);
+        $profile = StoreManager::create(['user_id' => $online->id, 'status' => 'active']);
+        Store::where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
+        Category::create(['name' => 'زجاجيات', 'position' => 2]);
+        $inactive = Category::create(['name' => 'نحاسيات', 'name_en' => 'Copperware', 'position' => 1, 'is_active' => false]);
+
+        foreach ([$branch, $online] as $user) {
+            $this->signInPortal($user);
+            $this->getJson("/api/{$user->type}/products")->assertOk()
+                ->assertJsonCount(2, 'data.categories')
+                ->assertJsonPath('data.categories.0.id', $inactive->id)
+                ->assertJsonPath('data.categories.0.name_en', 'Copperware')
+                ->assertJsonPath('data.categories.0.is_active', false)
+                ->assertJsonPath('data.categories.1.is_active', true);
+        }
+    }
+
     public function test_e2e_categories_seeder_populates_arabic_empty_and_uncategorized_states(): void
     {
         $admin = $this->createAdmin();
@@ -136,6 +207,7 @@ class AdminCategoryTest extends TestCase
         $categories = collect($response->json('data.categories'));
         $this->assertGreaterThanOrEqual(6, $categories->count());
         $this->assertSame('شناتي جلد', $categories->first()['name']);
+        $this->assertCount(1, $categories->whereStrict('is_active', false));
         $this->assertTrue($categories->contains(fn (array $cat): bool => $cat['products_count'] === 0));
         $this->assertTrue($categories->contains(fn (array $cat): bool => $cat['products_count'] > 0));
         $this->assertGreaterThanOrEqual(2, $response->json('data.uncategorized_count'));

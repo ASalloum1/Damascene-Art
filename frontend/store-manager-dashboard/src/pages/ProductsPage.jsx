@@ -91,19 +91,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [requestDetailId, setRequestDetailId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
-  const [categories, setCategories] = useState([]);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/customers/categories', { headers: { Accept: 'application/json' }, signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((payload) => {
-        if (!controller.signal.aborted && Array.isArray(payload?.data?.categories)) {
-          setCategories(payload.data.categories);
-        }
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
+  const categories = productsResource.data?.categories ?? [];
   const [gallerySnapshot, setGallerySnapshot] = useState(null);
   const [galleryDraft, setGalleryDraft] = useState(null);
   const galleryLoad = useRef(null);

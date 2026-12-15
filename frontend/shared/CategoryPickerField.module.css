@@ -92,6 +92,11 @@
   font-weight: 500;
 }
 
+.inactiveLabel {
+  flex: none;
+  color: var(--color-text-primary);
+}
+
 .comboIcons {
   display: inline-flex;
   align-items: center;

@@ -32,19 +32,18 @@ class CategoryController extends Controller
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('categories', 'name')],
-                'name_en' => ['nullable', 'string', 'max:100'],
+                'name_en' => ['nullable', 'string', 'max:100', Rule::unique('categories', 'name_en')],
+                'is_active' => ['sometimes', 'boolean'],
             ]);
 
-            $name = trim($data['name']);
-            $nameEn = isset($data['name_en']) && trim($data['name_en']) !== '' ? trim($data['name_en']) : null;
-
-            $category = DB::transaction(function () use ($name, $nameEn): Category {
+            $category = DB::transaction(function () use ($data): Category {
                 $nextPosition = ((int) Category::query()->max('position')) + 1;
 
                 return Category::query()->create([
                     'store_id' => null,
-                    'name' => $name,
-                    'name_en' => $nameEn,
+                    'name' => $data['name'],
+                    'name_en' => $data['name_en'] ?? null,
+                    'is_active' => $data['is_active'] ?? true,
                     'position' => $nextPosition,
                 ]);
             });
@@ -65,18 +64,11 @@ class CategoryController extends Controller
         return $this->handleRequestFailure(function () use ($request, $category): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('categories', 'name')->ignore($category->id)],
-                'name_en' => ['nullable', 'string', 'max:100'],
+                'name_en' => ['nullable', 'string', 'max:100', Rule::unique('categories', 'name_en')->ignore($category->id)],
+                'is_active' => ['sometimes', 'boolean'],
             ]);
 
-            $name = trim($data['name']);
-            $nameEn = array_key_exists('name_en', $data) && $data['name_en'] !== null && trim((string) $data['name_en']) !== ''
-                ? trim((string) $data['name_en'])
-                : null;
-
-            $category->forceFill([
-                'name' => $name,
-                'name_en' => $nameEn,
-            ])->save();
+            $category->fill($data)->save();
 
             $category->loadCount('products')->load(['products' => fn ($q) => $q
                 ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status')
@@ -219,6 +211,7 @@ class CategoryController extends Controller
             'id' => $category->id,
             'name' => $category->name,
             'name_en' => $category->name_en,
+            'is_active' => $category->is_active,
             'position' => (int) $category->position,
             'products_count' => (int) ($category->products_count ?? $products->count()),
             'preview_products' => $products->take(4)->map(fn (Product $product): array => [

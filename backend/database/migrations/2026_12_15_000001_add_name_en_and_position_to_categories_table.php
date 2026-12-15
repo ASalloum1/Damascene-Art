@@ -13,6 +13,7 @@ return new class extends Migration
             $table->foreignId('store_id')->nullable()->change();
             $table->string('name_en', 100)->nullable()->after('name');
             $table->unsignedInteger('position')->default(0)->after('name_en');
+            $table->boolean('is_active')->default(true)->after('position');
         });
 
         // Give existing rows deterministic positions in creation order.
@@ -29,7 +30,7 @@ return new class extends Migration
         }
 
         Schema::table('categories', function (Blueprint $table): void {
-            $table->dropColumn(['name_en', 'position']);
+            $table->dropColumn(['name_en', 'position', 'is_active']);
             $table->foreignId('store_id')->nullable(false)->change();
         });
     }

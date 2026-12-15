@@ -185,6 +185,7 @@ class PortalController extends Controller
         return $this->respond(fn (): array => [
             'sources' => $this->onlineInventoryService->managerSources(),
             'products' => $this->onlineInventoryService->managerProducts(),
+            'categories' => $this->backofficeService->productCategoryOptions(),
         ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
     }
 

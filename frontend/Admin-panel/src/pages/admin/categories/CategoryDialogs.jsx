@@ -23,6 +23,21 @@ function useDialogEscape(open, busy, onClose) {
   }, [open, busy, onClose]);
 }
 
+export function CategoryStatusField({ english, checked, onChange, disabled }) {
+  return (
+    <label className={styles.checkboxRow}>
+      <input
+        type="checkbox"
+        name="is_active"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span>{english ? 'Active (shown in the store)' : 'مفعّل (يظهر في المتجر)'}</span>
+    </label>
+  );
+}
+
 export function AddCategoryDialog({
   english,
   effectiveTheme,
@@ -38,6 +53,7 @@ export function AddCategoryDialog({
 
   const [name, setName] = useState('');
   const [nameEn, setNameEn] = useState('');
+  const [active, setActive] = useState(true);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
 
@@ -57,6 +73,7 @@ export function AddCategoryDialog({
       await onSubmit({
         name: trimmed,
         name_en: nameEn.trim() || null,
+        is_active: active,
       });
     } catch (error) {
       const fieldErrors = extractCategoryFieldErrors(error, english);
@@ -178,6 +195,8 @@ export function AddCategoryDialog({
               </p>
               {errors.name_en ? <span role="alert" className={styles.fieldError}>{errors.name_en}</span> : null}
             </div>
+
+            <CategoryStatusField english={english} checked={active} onChange={setActive} disabled={busy} />
 
             {errors.form ? <span role="alert" className={styles.fieldError}>{errors.form}</span> : null}
 

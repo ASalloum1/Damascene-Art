@@ -103,6 +103,7 @@ class E2ECategoriesSeeder extends Seeder
             [
                 'name' => 'أقمشة دامسكو',
                 'name_en' => 'Damask Fabrics',
+                'is_active' => false,
                 'position' => 4,
                 'products' => [
                     [
@@ -157,6 +158,7 @@ class E2ECategoriesSeeder extends Seeder
                 [
                     'store_id' => null,
                     'name_en' => $categoryData['name_en'],
+                    'is_active' => $categoryData['is_active'] ?? true,
                     'position' => $categoryData['position'],
                 ]
             );

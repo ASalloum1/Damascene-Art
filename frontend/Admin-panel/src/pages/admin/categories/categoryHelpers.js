@@ -50,7 +50,9 @@ export function extractCategoryFieldErrors(error, english) {
     }
   }
   if (rawErrors.name_en) {
-    mapped.name_en = english ? 'English name must be at most 100 characters.' : 'الاسم بالإنجليزية يجب ألا يتجاوز 100 حرف.';
+    mapped.name_en = /taken|unique/i.test(String(rawErrors.name_en))
+      ? (english ? 'A category with this English name already exists.' : 'يوجد تصنيف بهذا الاسم الإنجليزي مسبقاً.')
+      : (english ? 'English name must be at most 100 characters.' : 'الاسم بالإنجليزية يجب ألا يتجاوز 100 حرف.');
   }
   if (rawErrors.target_category_id) {
     mapped.target_category_id = english ? 'Choose another category or Uncategorized.' : 'اختر تصنيفاً آخر أو «غير مصنف».';

@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatNumber } from '../../../utils/formatters.js';
+import { CategoryStatusField } from './CategoryDialogs.jsx';
 import {
   UNCATEGORIZED_FILTER_KEY,
   displayCategoryName,
@@ -108,6 +109,7 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name ?? '');
   const [nameEn, setNameEn] = useState(category.name_en ?? '');
+  const [active, setActive] = useState(category.is_active);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -120,6 +122,7 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
   function startEdit() {
     setName(category.name ?? '');
     setNameEn(category.name_en ?? '');
+    setActive(category.is_active);
     setErrors({});
     setEditing(true);
   }
@@ -134,14 +137,14 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
     setSaving(true);
     setErrors({});
     try {
-      await onSaveInline(category.id, { name: trimmed, name_en: nameEn.trim() || null });
+      await onSaveInline(category.id, { name: trimmed, name_en: nameEn.trim() || null, is_active: active });
       setEditing(false);
     } catch (error) {
       const fieldErrors = extractCategoryFieldErrors(error, english);
       setErrors(
         Object.keys(fieldErrors).length > 0
           ? fieldErrors
-          : { name: english ? 'Could not rename category.' : 'تعذّر تعديل الاسم.' },
+          : { name: english ? 'Could not update category.' : 'تعذّر تعديل التصنيف.' },
       );
     } finally {
       setSaving(false);
@@ -189,9 +192,15 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
               className={styles.input}
               value={nameEn}
               disabled={saving}
-              onChange={(event) => setNameEn(event.target.value)}
+              aria-invalid={Boolean(errors.name_en)}
+              onChange={(event) => {
+                setNameEn(event.target.value);
+                setErrors((current) => ({ ...current, name_en: null }));
+              }}
             />
+            {errors.name_en ? <span role="alert" className={styles.fieldError}>{errors.name_en}</span> : null}
           </div>
+          <CategoryStatusField english={english} checked={active} onChange={setActive} disabled={saving} />
           <div className={styles.inlineRowActions}>
             <button type="submit" className={`${styles.primaryBtn} ${styles.smallBtn}`} disabled={saving}>
               <Check size={13} aria-hidden="true" />
@@ -219,7 +228,12 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
                   : (english ? 'No English name' : 'بدون اسم إنجليزي')}
               </span>
             </div>
-            <span className={styles.rankBadge}>#{formatNumber(index + 1)}</span>
+            <div className={styles.rowActions}>
+              {!category.is_active ? (
+                <span className={`${styles.pill} ${styles.pillWarning}`}>{english ? 'Inactive' : 'موقف'}</span>
+              ) : null}
+              <span className={styles.rankBadge}>#{formatNumber(index + 1)}</span>
+            </div>
           </div>
 
           <div className={styles.cardFoot}>
@@ -242,7 +256,7 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
                 onClick={startEdit}
               >
                 <Pencil size={13} aria-hidden="true" />
-                <span>{english ? 'Rename' : 'تعديل'}</span>
+                <span>{english ? 'Edit' : 'تعديل'}</span>
               </button>
               <button
                 type="button"
@@ -378,8 +392,8 @@ export default function CategoryBoard({
                 </h2>
                 <p className={styles.panelHint}>
                   {english
-                    ? 'Edit names directly inside each card or open its products in the catalog.'
-                    : 'عدّل الاسم مباشرة داخل البطاقة أو افتح منتجات التصنيف في الكتالوج.'}
+                    ? 'Edit the name and status on each card or open its products in the catalog.'
+                    : 'عدّل الاسم والحالة داخل البطاقة أو افتح منتجات التصنيف في الكتالوج.'}
                 </p>
               </div>
               <div className={styles.toolbarControls}>

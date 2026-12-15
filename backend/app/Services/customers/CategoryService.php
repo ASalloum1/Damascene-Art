@@ -12,7 +12,10 @@ class CategoryService
      */
     public function all()
     {
+        // Status controls storefront navigation. Product::scopeCustomerVisible
+        // keeps products available independently of their category's status.
         return Category::query()
+            ->where('is_active', true)
             ->orderBy('position')
             ->orderBy('id')
             ->get();
