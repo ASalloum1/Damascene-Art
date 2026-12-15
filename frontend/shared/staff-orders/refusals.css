@@ -24,48 +24,265 @@
 .od-options .od-field {
   margin-block-start: 12px;
 }
-.od-pair {
-  display: grid;
-  gap: 20px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.od-parcel {
-  display: grid;
-  gap: 12px;
-  padding-block: 14px;
-  border-block-start: 1px solid var(--line);
-}
-.od-parcel:last-child {
-  padding-block-end: 0;
-}
-.od-parcel p {
-  font-size: 14px;
-  color: var(--muted);
-}
-.od-tally {
-  display: grid;
-  gap: 4px;
-  background: var(--color-gold-bg);
-  padding: 12px;
-  border-radius: 8px;
-}
-.od-tally strong {
-  font-size: 24px;
-}
-@container (max-width: 760px) {
-  .od-pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 
-.od-decision {
+.od .od-options > label:not(.od-field) {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-block: 3px;
+}
+.od .od-options > label:has(:checked) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--accent);
+}
+.refusal-count,
+.refusal-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+}
+.refusal-count strong {
+  font-variant-numeric: tabular-nums;
+  background: var(--tint);
+  padding-inline: 10px;
+  border-radius: 6px;
+}
+.refusal-stat {
+  display: flex;
+  justify-content: space-between;
+  border-block-start: 1px solid var(--rule);
+  padding-block: 10px;
+}
+.refusal-stat strong {
+  font-size: 1.375rem;
+}
+.od:has(> .refusal-stat),
+.od:has(> .refusal-count) {
+  padding: 0;
+}
+.refusal-form {
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--wash);
+  gap: 18px;
+}
+.refusal-form .od-options {
+  border: none;
+  padding-block-start: 8px;
+}
+.refusal-form .od-field select {
+  max-inline-size: 22rem;
+}
+.refusal-review {
   display: grid;
-  gap: 10px;
-  padding: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 24px;
+  padding: 24px;
   background: var(--paper);
   border-radius: 12px;
 }
-.od-decision .od-actions > button {
-  flex: 1 1 186px;
-  min-height: 50px;
+.refusal-review .slip-product {
+  margin-block: 18px;
+}
+.parcel-queue {
+  align-content: start;
+}
+.parcel-list {
+  display: grid;
+  background: var(--paper);
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+}
+.parcel-list article {
+  display: grid;
+  grid-template-columns: 1fr 1fr minmax(190px, 0.75fr);
+  gap: 20px;
+  padding: 24px;
+  align-items: center;
+}
+.parcel-list article + article {
+  border-block-start: 1px solid var(--rule);
+}
+.parcel-list header strong {
+  font-size: 1.125rem;
+}
+.parcel-list article p {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+.parcel-list article header {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.parcel-sections-D {
+  display: grid;
+  grid-template-columns: minmax(155px, 19%) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.od .parcel-sections-D .od-return-nav {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+.parcel-sections-D .od-return-nav button {
+  text-align: start;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 8px;
+}
+.parcel-sections-D .od-return-nav button[aria-pressed='true'] {
+  background: var(--deep);
+  color: var(--on-deep);
+}
+.od .parcel-sections-D .od-return-nav + section {
+  margin-block-start: 0;
+}
+.od .requested-product {
+  display: block;
+}
+.od .requested-product .slip-product {
+  width: 100%;
+}
+.od[data-layout='E'] .parcel-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 20px;
+  align-items: start;
+  background: none;
+  border: none;
+}
+.od[data-layout='E'] .parcel-list article {
+  grid-template-columns: 1fr;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 0;
+  gap: 16px;
+  overflow: hidden;
+}
+.od[data-layout='E'] .parcel-list header {
+  display: flex;
+  background: var(--deep);
+  color: var(--on-deep);
+  padding: 16px 20px;
+}
+.od[data-layout='E'] .parcel-list article > div {
+  margin-inline: 20px;
+}
+.od[data-layout='E'] .parcel-list article > div:last-child {
+  padding-block: 16px;
+  border-block-start: 1px dashed var(--rule);
+}
+.parcel-list .slip-product + .slip-product {
+  margin-block-start: 12px;
+}
+.parcel-exam {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 300px);
+  gap: 32px;
+  align-items: start;
+  container-type: inline-size;
+}
+.parcel-exam aside {
+  display: grid;
+  gap: 14px;
+  background: var(--deep);
+  color: var(--on-deep);
+  padding: 24px;
+  border-radius: 12px;
+  position: sticky;
+  inset-block-start: 86px;
+}
+.parcel-exam aside p {
+  font-size: 0.9375rem;
+  color: var(--color-gold-light);
+}
+.parcel-exam progress {
+  accent-color: var(--color-gold);
+  inline-size: 100%;
+  height: 8px;
+}
+.parcel-exam aside strong {
+  font-size: 1.125rem;
+}
+.parcel-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 44px;
+}
+.parcel-unit {
+  padding: 20px;
+  background: var(--paper);
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+}
+.parcel-unit + .parcel-unit {
+  margin-top: 12px;
+}
+.parcel-unit fieldset {
+  margin-block-start: 14px;
+  padding-block-start: 12px;
+}
+.od[data-layout='E'] .parcel-exam {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.od[data-layout='E'] .parcel-exam aside {
+  position: static;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+}
+.od[data-layout='E'] .parcel-unit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+.od[data-layout='E'] .parcel-unit fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.od[data-layout='E'] .parcel-unit fieldset .od-field {
+  max-width: 320px;
+}
+@container (max-width:890px) {
+  .parcel-sections-D {
+    display: block;
+  }
+  .od .parcel-sections-D .od-return-nav {
+    display: flex;
+    margin-block-end: 20px;
+  }
+  .parcel-list article {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .parcel-exam {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .parcel-exam aside {
+    position: static;
+  }
+}
+@container (max-width:735px) {
+  .od[data-layout='E'] .parcel-unit,
+  .od[data-layout='E'] .parcel-exam aside,
+  .refusal-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .parcel-unit,
+  .refusal-form,
+  .refusal-review {
+    padding: 14px;
+  }
 }

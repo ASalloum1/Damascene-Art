@@ -3,13 +3,14 @@ import { Bell, Check, PackageOpen, Undo2 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
 import { destinations, recordInspection, recordOutcome, useRefusals } from './prototypeOnlyRefusals.js';
+import ProductLine from './ProductLine.jsx';
 import './refusals.css';
 
 export function RefusalCount({ email }) {
   const { counts } = useRefusals();
   const { t, variant } = useDesk();
   return (
-    <span className={variant === 'C' ? 'od-tally' : 'od-actions'}>
+    <span className={variant === 'E' ? 'refusal-stat' : 'refusal-count'}>
       <span>{t('مرات الرفض بلا عيب', 'Refusals without defect')}</span>
       <strong>{counts[email] ?? 0}</strong>
     </span>
@@ -35,7 +36,7 @@ function Reason({ parcel }) {
 }
 
 export function Delivery({ order }) {
-  const { t, variant, query, Button, money, date } = useDesk();
+  const { t, variant, query, Button, date } = useDesk();
   const [mode, setMode] = useState(query.open === 'refuse' ? 'refuse' : '');
   const [reason, setReason] = useState('');
   const [destination, setDestination] = useState('');
@@ -43,7 +44,7 @@ export function Delivery({ order }) {
   const [submitted, setSubmitted] = useState(false);
   const { outcomes } = useRefusals();
   const result = outcomes[order.id];
-  const split = variant === 'C';
+  const review = variant === 'E';
   const refused = t('رفض عند الاستلام', 'Refused at delivery');
   const delivered = t('تم التسليم', 'Delivered');
   if (result)
@@ -72,7 +73,12 @@ export function Delivery({ order }) {
   }
 
   const form = (
-    <form className="od-stack od-surface" onSubmit={submit} noValidate>
+    <form
+      className="od-stack refusal-form"
+      data-edited={Boolean(reason || destination || note)}
+      onSubmit={submit}
+      noValidate
+    >
       {mode === 'deliver' ? (
         <p>
           {t(
@@ -109,7 +115,6 @@ export function Delivery({ order }) {
                     'يدفع الزبون أجرة الشحن للمندوب ويزيد العدّاد بمقدار 1.',
                     'The customer pays the courier. The count increases by 1.',
                   )}{' '}
-                  <bdi dir="ltr">{money(order.shipping_fee)}</bdi>
                   <br />
                   {t(
                     'إذا دفعتها بدلاً منه، سجّلها في المصاريف مع السبب.',
@@ -167,7 +172,7 @@ export function Delivery({ order }) {
   );
   return (
     <section className="od-stack">
-      <div className={split ? 'od-decision' : 'od-line'}>
+      <div className="od-line delivery-actions">
         <h3>{t('نتيجة التوصيل', 'Delivery outcome')}</h3>
         <div className="od-actions">
           <Button icon={Check} onClick={() => setMode('deliver')}>
@@ -179,9 +184,19 @@ export function Delivery({ order }) {
         </div>
       </div>
       {mode &&
-        (split ? (
+        (review ? (
           <Dialog title={mode === 'deliver' ? delivered : refused} close={() => setMode('')}>
-            {form}
+            <div className="refusal-review">
+              <section>
+                <h3>
+                  <bdi dir="ltr">{order.order_number}</bdi>
+                </h3>
+                {order.items.map((item) => (
+                  <ProductLine item={item} key={item.id} />
+                ))}
+              </section>
+              {form}
+            </div>
           </Dialog>
         ) : (
           form
@@ -195,9 +210,7 @@ function Inspection({ parcel, close }) {
   const [units, setUnits] = useState(
     () => parcel.inspection || parcel.units.map(() => ({ condition: '', note: '' })),
   );
-  const [index, setIndex] = useState(0);
   const [validate, setValidate] = useState(false);
-  const single = variant === 'C' && !parcel.inspection;
   const choices = {
     sound: t('سليمة', 'Sellable'),
     damaged: t('تالفة', 'Damaged'),
@@ -211,103 +224,105 @@ function Inspection({ parcel, close }) {
   function submit(event) {
     event.preventDefault();
     setValidate(true);
-    const firstInvalid = single ? index : units.findIndex(invalid);
+    const firstInvalid = units.findIndex(invalid);
     if (firstInvalid >= 0 && invalid(units[firstInvalid])) {
       event.currentTarget
         .querySelector(
-          units[firstInvalid].condition ? '[name="note-' + firstInvalid + '"]' : '[name="unit-' + firstInvalid + '"]',
+          units[firstInvalid].condition
+            ? '[name="note-' + firstInvalid + '"]'
+            : '[name="unit-' + firstInvalid + '"]',
         )
         ?.focus();
       return;
     }
-    if (single && index < units.length - 1) {
-      setValidate(false);
-      setIndex(index + 1);
-    } else if (done === units.length) recordInspection(parcel.id, units);
-    else setIndex(units.findIndex(invalid));
+    if (done === units.length) recordInspection(parcel.id, units);
   }
   return (
-    <form className="od-stack od-surface" onSubmit={submit}>
-      <div className="od-line">
-        <Reason parcel={parcel} />
-        <strong role="status">
-          {t('تم الفحص', 'Inspected')}{' '}
-          <bdi dir="ltr">
-            {done} / {units.length}
-          </bdi>
-        </strong>
+    <form
+      className="parcel-exam"
+      data-edited={!parcel.inspection && units.some((u) => u.condition)}
+      onSubmit={submit}
+    >
+      <div className="parcel-lines">
+        {parcel.units.map((name, i) => {
+          const unit = units[i];
+          return (
+            <div className="parcel-unit" key={i}>
+              <ProductLine item={{ name }}>
+                <small>
+                  {t('القطعة', 'Piece')} {i + 1} {t('من', 'of')} {units.length}
+                </small>
+              </ProductLine>
+              <fieldset
+                className="od-options"
+                aria-label={name + ' ' + (i + 1)}
+                disabled={Boolean(parcel.inspection)}
+              >
+                {Object.entries(choices).map(([key, label]) => (
+                  <label key={key}>
+                    <input
+                      type="radio"
+                      name={'unit-' + i}
+                      checked={unit.condition === key}
+                      onChange={() => update(i, { condition: key, note: '' })}
+                    />
+                    {label}
+                  </label>
+                ))}
+                {unit.condition === 'missing' && (
+                  <label className="od-field">
+                    {t('ملاحظة النقص', 'Missing piece note')}
+                    <input
+                      autoComplete="off"
+                      name={'note-' + i}
+                      dir="auto"
+                      maxLength={1000}
+                      value={unit.note}
+                      onChange={(event) => update(i, { note: event.target.value })}
+                    />
+                  </label>
+                )}
+                {validate && invalid(unit) && (
+                  <p className="od-error" role="alert">
+                    {unit.condition
+                      ? t('اكتب ملاحظة عن القطعة الناقصة', 'Add a note about the missing piece')
+                      : t('اختر حالة القطعة', 'Select a condition')}
+                  </p>
+                )}
+              </fieldset>
+            </div>
+          );
+        })}
       </div>
-      {!parcel.inspection && (
-        <p className="od-muted">
+      <aside>
+        <h3>{t('ملخّص الاستلام', 'Receipt summary')}</h3>
+        <Reason parcel={parcel} />
+        <div role="status" className="od-line">
+          <span>{t('تم الفحص', 'Inspected')}</span>
+          <strong>
+            <bdi dir="ltr">
+              {done} / {units.length}
+            </bdi>
+          </strong>
+        </div>
+        <progress aria-label={t('اكتمال الفحص', 'Inspection progress')} value={done} max={units.length} />
+        <p>
           {t(
-            'تعود السليمة للبيع في موقع الاستلام. تدخل التالفة سجل التالف، ولا تُضاف الناقصة إلى الرصيد.',
-            'Sellable pieces return to stock here. Damaged pieces go to damaged inventory. Missing pieces stay out of stock.',
+            'تعود السليمة للبيع هنا، وتُعزل التالفة. سجّل ملاحظة لكل قطعة ناقصة.',
+            'Sellable pieces return to stock here. Set damaged pieces aside. Add a note for each missing piece.',
           )}
         </p>
-      )}
-      {parcel.units.map((name, i) => {
-        if (single && i !== index) return null;
-        const unit = units[i];
-        return (
-          <fieldset key={i} className="od-options" disabled={Boolean(parcel.inspection)}>
-            <legend>
-              {i + 1} · <bdi>{name}</bdi>
-            </legend>
-            {Object.entries(choices).map(([key, label]) => (
-              <label key={key}>
-                <input
-                  type="radio"
-                  name={'unit-' + i}
-                  checked={unit.condition === key}
-                  onChange={() => update(i, { condition: key, note: '' })}
-                />
-                {label}
-              </label>
-            ))}
-            {unit.condition === 'missing' && (
-              <label className="od-field">
-                {t('ملاحظة النقص', 'Missing piece note')}
-                <input
-                  autoComplete="off"
-                  name={'note-' + i}
-                  dir="auto"
-                  maxLength={1000}
-                  value={unit.note}
-                  onChange={(event) => update(i, { note: event.target.value })}
-                />
-              </label>
-            )}
-            {validate && invalid(unit) && (
-              <p className="od-error" role="alert">
-                {unit.condition
-                  ? t('اكتب ملاحظة عن القطعة الناقصة', 'Add a note about the missing piece')
-                  : t('اختر حالة القطعة', 'Select a condition')}
-              </p>
-            )}
-          </fieldset>
-        );
-      })}
-      <div className="od-line">
-        {parcel.inspection ? (
-          <strong role="status">{t('تم استلام الطرد', 'Parcel received')}</strong>
-        ) : (
-          <div className="od-actions">
-            {single && index > 0 && (
-              <Button variant="outline" onClick={() => setIndex(index - 1)}>
-                {t('السابقة', 'Previous')}
-              </Button>
-            )}
-            <Button type="submit">
-              {single && index < units.length - 1
-                ? t('القطعة التالية', 'Next piece')
-                : t('تأكيد استلام الطرد', 'Confirm parcel receipt')}
-            </Button>
-          </div>
-        )}
-        <Button variant="outline" onClick={close}>
-          {t('إغلاق', 'Close')}
-        </Button>
-      </div>
+        <div className="od-actions">
+          {parcel.inspection ? (
+            <strong role="status">{t('تم استلام الطرد', 'Parcel received')}</strong>
+          ) : (
+            <Button type="submit">{t('تأكيد استلام الطرد', 'Confirm receipt')}</Button>
+          )}
+          <button type="button" className="parcel-close" onClick={close}>
+            {variant === 'D' ? t('العودة إلى الطرود', 'Back to parcels') : t('إغلاق', 'Close')}
+          </button>
+        </div>
+      </aside>
     </form>
   );
 }
@@ -331,76 +346,85 @@ export function Parcels({ location, search = '' }) {
   const title = t('طرود مرفوضة عند الاستلام', 'Parcels refused at delivery');
   const waiting = t('بانتظار رجوع الطرد', 'Awaiting return');
   const complete = t('مستلمة', 'Received');
-  const list = (rows) =>
-    rows.length ? (
-      rows.map((parcel) => {
-        const canInspect = parcel.destination === location;
-        return (
-          <article className="od-parcel" key={parcel.id}>
-            <div className="od-line">
-              <div>
-                <strong>
-                  <bdi dir="ltr">{parcel.order_number}</bdi> · {parcel.units.length}{' '}
-                  {parcel.units.length === 1 ? t('قطعة', 'piece') : t('قطع', 'pieces')}
-                </strong>
-                <Reason parcel={parcel} />
-              </div>
-              {variant !== 'C' && <span>{parcel.inspection ? complete : waiting}</span>}
-              {(canInspect || parcel.inspection) && (
-                <Button
-                  variant="outline"
-                  icon={PackageOpen}
-                  onClick={() => change({ open: selected === parcel ? null : parcel.id })}
-                >
-                  {parcel.inspection ? t('نتيجة الفحص', 'View inspection') : t('استلام وفحص', 'Receive and inspect')}
-                </Button>
-              )}
-            </div>
-            {selected === parcel &&
-              (canInspect || parcel.inspection) &&
-              (variant === 'C' ? (
-                <Dialog title={parcel.order_number} close={dismiss}>
-                  <Inspection parcel={parcel} close={dismiss} />
-                </Dialog>
-              ) : (
-                <Inspection parcel={parcel} close={dismiss} />
-              ))}
-          </article>
-        );
-      })
-    ) : (
-      <p className="od-muted">{t('لا توجد طرود', 'No parcels')}</p>
+  const inspect = selected && (selected.destination === location || selected.inspection);
+  const titleLine = (
+    <header className="od-line">
+      <h2>{title}</h2>
+      {!online && pending.length > 0 && (
+        <strong className="od-actions" role="status">
+          <Bell size={18} aria-hidden="true" />
+          {t('بطريقها إلى فرعك', 'On the way to your branch')} · {pending.length}
+        </strong>
+      )}
+    </header>
+  );
+  if (inspect && variant === 'D')
+    return (
+      <section className="od-stack">
+        <header className="od-line">
+          <h2>
+            {t('فحص الطرد', 'Inspect parcel')} <bdi dir="ltr">{selected.order_number}</bdi>
+          </h2>
+          <button className="od-link" onClick={dismiss}>
+            {t('كل الطرود', 'All parcels')}
+          </button>
+        </header>
+        <Inspection key={selected.id} parcel={selected} close={dismiss} />
+      </section>
     );
   return (
-    <section className="od-stack od-surface">
-      <header className="od-line">
-        <h2>{title}</h2>
-        {!online && pending.length > 0 && (
-          <strong className="od-actions" role="status">
-            <Bell size={18} />
-            {t('بطريقها إلى فرعك', 'On the way to your branch')} · {pending.length}
-          </strong>
-        )}
-      </header>
-      {variant === 'C' ? (
-        <div className="od-pair">
-          <section>
-            <h3>
-              {waiting} · {pending.length}
-            </h3>
-            {list(pending)}
-          </section>
-          <section>
-            <h3>
-              {complete} · {received.length}
-            </h3>
-            {list(received)}
-          </section>
+    <section className="od-stack parcel-queue">
+      {titleLine}
+      {visible.length ? (
+        <div className="parcel-list">
+          {[...pending, ...received].map((parcel) => (
+            <article key={parcel.id}>
+              <header className="od-line">
+                <strong>
+                  <bdi dir="ltr">{parcel.order_number}</bdi>
+                </strong>
+                <span className="od-status" data-status={parcel.inspection ? 'received' : 'reserved'}>
+                  {parcel.inspection ? complete : waiting}
+                </span>
+              </header>
+              {variant === 'E' && (
+                <div>
+                  {[...new Set(parcel.units)].map((name) => (
+                    <ProductLine
+                      key={name}
+                      item={{ name, quantity: parcel.units.filter((unit) => unit === name).length }}
+                    />
+                  ))}
+                </div>
+              )}
+              <Reason parcel={parcel} />
+              <div className="od-line">
+                <span>
+                  {parcel.units.length} {t('قطع', 'pcs')}
+                </span>
+                {(parcel.destination === location || parcel.inspection) && (
+                  <Button icon={PackageOpen} onClick={() => change({ open: parcel.id })}>
+                    {parcel.inspection
+                      ? t('نتيجة الفحص', 'View inspection')
+                      : t('استلام وفحص', 'Receive and inspect')}
+                  </Button>
+                )}
+              </div>
+            </article>
+          ))}
         </div>
-      ) : visible.length ? (
-        list(visible)
       ) : (
-        <State />
+        <State
+          empty={t(
+            'لا طرود هنا. تظهر الطرود المرفوضة عند تسجيلها.',
+            'Refused parcels will appear here once recorded.',
+          )}
+        />
+      )}
+      {inspect && (
+        <Dialog title={selected.order_number} close={dismiss}>
+          <Inspection key={selected.id} parcel={selected} close={dismiss} />
+        </Dialog>
       )}
     </section>
   );

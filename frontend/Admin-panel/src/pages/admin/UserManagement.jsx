@@ -1,3 +1,4 @@
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { lazy, Suspense, useState, useMemo, useCallback, useEffect } from 'react';
 import {
   UserPlus,
@@ -152,7 +153,8 @@ function userFields(form) {
 const CustomerCount = import.meta.env.DEV ? lazy(() => import('./CustomerCountPrototype.jsx')) : null;
 
 export default function UserManagementPage({ navigationOptions = {}, onFilterChange }) {
-  const preview = import.meta.env.DEV && ['B', 'C'].includes(navigationOptions.variant);
+  const preview = import.meta.env.DEV && ['B', 'D', 'E'].includes(navigationOptions.variant);
+  const { preferences } = useAuthPreferences();
   const { showToast } = useToast();
 
   // Data
@@ -181,6 +183,7 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
   const [formErrors, setFormErrors]   = useState({});
   const [isSaving, setIsSaving]       = useState(false);
   const [viewUser, setViewUser]       = useState(null);
+  const customerEnglish = preview && viewUser?.roleKey === 'customers' && preferences.language === 'en';
   const [resetUser, setResetUser]     = useState(null);
   const [resetForm, setResetForm]     = useState({ ...EMPTY_RESET });
   const [resetErrors, setResetErrors] = useState({});
@@ -696,9 +699,9 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
       <Modal
         isOpen={viewUser !== null}
         onClose={() => setViewUser(null)}
-        title="عرض بيانات المستخدم"
+        title={customerEnglish ? 'Customer profile' : 'عرض بيانات المستخدم'}
         size="md"
-        footer={<Button variant="ghost" onClick={() => setViewUser(null)}>إغلاق</Button>}
+        footer={<Button variant="ghost" onClick={() => setViewUser(null)}>{customerEnglish ? 'Close' : 'إغلاق'}</Button>}
       >
         {viewUser ? (
           <div className={styles.viewUserContent}>
@@ -717,31 +720,31 @@ export default function UserManagementPage({ navigationOptions = {}, onFilterCha
             </Suspense>}
             <div className={styles.viewUserGrid}>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>الدور</span>
-                <Badge text={viewUser.role} variant={ROLE_VARIANT[viewUser.roleKey] || 'default'} />
+                <span className={styles.viewUserLabel}>{customerEnglish ? 'Role' : 'الدور'}</span>
+                <Badge text={customerEnglish ? 'Customer' : viewUser.role} variant={ROLE_VARIANT[viewUser.roleKey] || 'default'} />
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>الحالة</span>
-                <Badge text={viewUser.status} variant={STATUS_VARIANT[viewUser.statusKey] || 'default'} />
+                <span className={styles.viewUserLabel}>{customerEnglish ? 'Status' : 'الحالة'}</span>
+                <Badge text={customerEnglish ? (viewUser.statusKey === 'active' ? 'Active' : 'Disabled') : viewUser.status} variant={STATUS_VARIANT[viewUser.statusKey] || 'default'} />
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>المتجر</span>
+                <span className={styles.viewUserLabel}>{customerEnglish ? 'Store' : 'المتجر'}</span>
                 <span className={styles.viewUserValue}><bdi>{viewUser.store || '—'}</bdi></span>
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>رقم الهاتف</span>
+                <span className={styles.viewUserLabel}>{customerEnglish ? 'Phone' : 'رقم الهاتف'}</span>
                 <span className={styles.viewUserValue}><bdi dir="ltr">{viewUser.phone || '—'}</bdi></span>
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>تاريخ التسجيل</span>
+                <span className={styles.viewUserLabel}>{customerEnglish ? 'Registered' : 'تاريخ التسجيل'}</span>
                 <span className={styles.viewUserValue}>{formatDate(viewUser.registeredAt)}</span>
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>آخر نشاط</span>
-                <span className={styles.viewUserValue}>{relativeTime(viewUser.lastActive)}</span>
+                <span className={styles.viewUserLabel}>{customerEnglish ? 'Last active' : 'آخر نشاط'}</span>
+                <span className={styles.viewUserValue}>{customerEnglish ? formatDate(viewUser.lastActive) : relativeTime(viewUser.lastActive)}</span>
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>معرف المستخدم</span>
+                <span className={styles.viewUserLabel}>{customerEnglish ? 'User ID' : 'معرف المستخدم'}</span>
                 <span className={styles.viewUserValue}>{toLatinNum(viewUser.id)}</span>
               </div>
             </div>

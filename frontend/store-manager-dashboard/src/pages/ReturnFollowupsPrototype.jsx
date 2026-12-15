@@ -6,6 +6,7 @@ import { Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { locationLabel } from '../../../shared/staff-orders/labels.js';
 import { Parcels, RefusalCount } from '../../../shared/staff-orders/Refusals.jsx';
 import styles from './ReturnFollowupsPage.module.css';
+import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 import './receipt.css';
 
 function Request({ item }) {
@@ -49,15 +50,12 @@ function Request({ item }) {
       )}
       <ul className={styles.requestItems}>
         {item.items.map((unit) => (
-          <li key={unit.id}>
-            <div>
-              <strong>
-                <bdi>{unit.product?.name}</bdi> · {unit.unit_ordinal}
-              </strong>
-              <span>
-                {reasons[unit.reason]} · {status[unit.status]}
-              </span>
-            </div>
+          <li className="requested-product" key={unit.id}>
+            <ProductLine item={unit.product}>
+              <small>
+                {t('القطعة', 'Piece')} {unit.unit_ordinal} · {reasons[unit.reason]} · {status[unit.status]}
+              </small>
+            </ProductLine>
             {unit.note && <p dir="auto">{unit.note}</p>}
           </li>
         ))}
@@ -153,9 +151,11 @@ export default function ReturnFollowupsPrototype() {
         {promises.map((item) => (
           <article key={item.id} className={styles.promise}>
             <div>
-              <h3>
-                <bdi>{item.product?.name}</bdi> · {item.unit_ordinal}
-              </h3>
+              <ProductLine item={item.product}>
+                <small>
+                  {t('القطعة', 'Piece')} {item.unit_ordinal}
+                </small>
+              </ProductLine>
               <p>
                 <bdi dir="ltr">{item.order?.order_number}</bdi> · <bdi>{item.store?.name}</bdi>
               </p>
@@ -199,7 +199,7 @@ export default function ReturnFollowupsPrototype() {
     ),
   };
   return (
-    <div className="od-stack od-legacy">
+    <div className="od-stack od-followups">
       <h1>{t('المرتجعات', 'Returns')}</h1>
       <form
         className="od-actions od-filters"
@@ -224,39 +224,16 @@ export default function ReturnFollowupsPrototype() {
         <Button type="submit">{t('بحث', 'Search')}</Button>
       </form>
       <Resource loading={!data && !error} error={error} retry={refresh}>
-        {variant === 'A' ? (
-          <>
-            {panels.parcels}
-            {panels.totals}
-            {panels.promises}
-            {panels.requests}
-          </>
-        ) : variant === 'B' ? (
-          <>
-            <nav className="od-actions">
-              {Object.entries(pages).map(([id, name]) => (
-                <button
-                  key={id}
-                  className="od-control"
-                  aria-pressed={section === id}
-                  onClick={() => change({ section: id, open: null })}
-                >
-                  {name}
-                </button>
-              ))}
-            </nav>
-            {panels[section] || panels.parcels}
-          </>
-        ) : (
-          <>
-            {panels.parcels}
-            <div className="od-pair">
-              {panels.requests}
-              {panels.promises}
-            </div>
-            {panels.totals}
-          </>
-        )}
+        <div className={'parcel-sections parcel-sections-' + variant}>
+          <nav className="od-return-nav" aria-label={t('أقسام المرتجعات', 'Return sections')}>
+            {Object.entries(pages).map(([id, name]) => (
+              <button key={id} aria-pressed={section === id} onClick={() => change({ section: id, open: null })}>
+                {name}
+              </button>
+            ))}
+          </nav>
+          {panels[section] || panels.parcels}
+        </div>
       </Resource>
     </div>
   );
