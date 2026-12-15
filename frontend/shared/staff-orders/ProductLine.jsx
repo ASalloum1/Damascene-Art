@@ -57,9 +57,9 @@ export default function ProductLine({ item, children }) {
         {children ?? (
           <small>
             {unit != null ? (
-              <>
-                {qty} × <bdi dir="ltr">{money(unit)}</bdi>
-              </>
+              <bdi dir="ltr">
+                {qty} × {money(unit)}
+              </bdi>
             ) : (
               <>
                 {t('الكمية', 'Quantity')} {qty}

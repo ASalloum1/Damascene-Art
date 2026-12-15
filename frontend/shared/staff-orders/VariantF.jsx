@@ -378,7 +378,7 @@ export default function VariantF({
 
       {selected ? (
         <Drawer
-          title={selected.order_number}
+          title={task ? t('تفاصيل المهمة', 'Task details') : t('تفاصيل الطلب', 'Order details')}
           subtitle={
             task ? (
               <bdi>{selected.product_name}</bdi>

@@ -88,11 +88,13 @@
 .od-skeleton i:last-child {
   width: 62%;
 }
-@container (max-width: 600px) {
+@container (max-width: 420px) {
   .od .slip-product {
     gap: 10px;
     --thumb: 46px;
   }
+}
+@container (max-width: 600px) {
   .od .od-filters > label {
     flex-basis: 100%;
   }

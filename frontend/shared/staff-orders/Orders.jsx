@@ -591,7 +591,7 @@ export default function Orders({ records, role, request, refresh }) {
       {admin &&
         selected &&
         (variant === 'F' ? (
-          <Drawer title={selected.order_number} subtitle={contact(selected).name} close={close}>
+          <Drawer title={t('تفاصيل الطلب', 'Order details')} subtitle={contact(selected).name} close={close}>
             <AdminDetails key={selected.id} row={selected}>
               {details}
             </AdminDetails>

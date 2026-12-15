@@ -173,7 +173,9 @@
 .vf-workspace,
 .vf-admin-wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
 }
 .vf-stage-rail {
   display: flex;
@@ -520,6 +522,8 @@
   border: 1px solid var(--rule);
   border-radius: 12px;
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
 }
 .vf-table,
 .vg-table {
@@ -643,7 +647,9 @@
 .vg-ledger,
 .vg-workbench {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
 }
 .vg-summary-bar {
   display: flex;
