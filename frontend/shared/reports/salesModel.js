@@ -1,4 +1,4 @@
-import { dayKey, daysBetween, toCents } from './reportFormat.js';
+import { daysBetween, toCents } from './reportFormat.js';
 
 function channelTotals(totals) {
   return {
@@ -8,8 +8,8 @@ function channelTotals(totals) {
   };
 }
 
-export function deriveSales(report, from, to) {
-  const timeZone = report?.period?.timezone;
+export function deriveSales(report) {
+  const { from, to, timezone: timeZone } = report.period;
   const online = channelTotals(report?.sales_by_channel?.online);
   const inStore = channelTotals(report?.sales_by_channel?.in_store);
   const onlineInScope = online.sales !== null;
@@ -24,7 +24,7 @@ export function deriveSales(report, from, to) {
 
   const days = new Map(daysBetween(from, to).map((key) => [key, { key, sales: 0, refunds: 0, count: 0, refundCount: 0, rows: [] }]));
   for (const row of [...sales, ...refunds]) {
-    const key = dayKey(row.at, timeZone);
+    const key = row.business_date;
     if (!days.has(key)) days.set(key, { key, sales: 0, refunds: 0, count: 0, refundCount: 0, rows: [] });
     const day = days.get(key);
     if (row.kind === 'sale') {

@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { useReportLoad } from './useReportLoad.js';
-import { presetRange } from './reportFormat.js';
 
 export function useSalesScope({ role, api, filters = {}, onFilterChange }) {
-  const fallback = presetRange('today');
-  const from = filters.from || filters.date || fallback.from;
-  const to = filters.to || filters.date || fallback.to;
+  const from = filters.from || filters.date || filters.to;
+  const to = filters.to || filters.date || filters.from;
   const storeId = role === 'admin' && filters.storeId ? String(filters.storeId) : '';
   const [revision, setRevision] = useState(0);
   const stores = useReportLoad(api.stores ?? noStores, revision, 'useSalesScope.stores');

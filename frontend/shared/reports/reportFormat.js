@@ -35,15 +35,17 @@ function dateFormatter(english, options, timeZone) {
 
 export function formatDay(value, english, timeZone) {
   if (!value) return '—';
-  const date = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00Z`) : new Date(value);
+  const calendarDate = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return dateFormatter(english, { weekday: 'short', day: 'numeric', month: 'short' }, timeZone).format(date);
+  return dateFormatter(english, { weekday: 'short', day: 'numeric', month: 'short' }, calendarDate ? 'UTC' : timeZone).format(date);
 }
 
 export function formatShortDay(value, english, timeZone) {
   if (!value) return '—';
-  const date = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00Z`) : new Date(value);
-  return dateFormatter(english, { day: 'numeric', month: 'short' }, timeZone).format(date);
+  const calendarDate = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = new Date(value);
+  return dateFormatter(english, { day: 'numeric', month: 'short' }, calendarDate ? 'UTC' : timeZone).format(date);
 }
 
 export function formatTime(value, english, timeZone) {
@@ -54,19 +56,6 @@ export function formatTime(value, english, timeZone) {
 export function formatDateTime(value, english, timeZone) {
   if (!value) return '—';
   return `${formatShortDay(value, english, timeZone)} · ${formatTime(value, english, timeZone)}`;
-}
-
-/** The report day (YYYY-MM-DD) of an ISO timestamp, in the report's timezone. */
-export function dayKey(value, timeZone) {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(value));
-  const get = (type) => parts.find((part) => part.type === type)?.value;
-  return `${get('year')}-${get('month')}-${get('day')}`;
-}
-
-/** The viewer's local day, as the current pages default to. */
-export function todayKey() {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 export function shiftDay(key, days) {
@@ -89,13 +78,14 @@ export const PERIOD_PRESETS = [
   { id: 'custom', ar: 'فترة أخرى', en: 'Custom' },
 ];
 
-export function presetRange(id, today = todayKey()) {
+export function presetRange(id, today) {
   if (id === 'week') return { from: shiftDay(today, -6), to: today };
   if (id === 'month') return { from: `${today.slice(0, 8)}01`, to: today };
   return { from: today, to: today };
 }
 
-export function presetOf(from, to, today = todayKey()) {
+export function presetOf(from, to, today) {
+  if (!today) return from && to ? 'custom' : 'today';
   return PERIOD_PRESETS.find((preset) => {
     if (preset.id === 'custom') return false;
     const range = presetRange(preset.id, today);

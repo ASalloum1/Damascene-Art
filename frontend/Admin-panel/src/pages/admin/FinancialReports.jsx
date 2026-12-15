@@ -21,11 +21,6 @@ const TABS = [
 ];
 const VALID_TABS = new Set(TABS.map(({ id }) => id));
 
-function todayLocal() {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
 function MoneyTable({ label, rows, columns, emptyText = 'لا توجد بيانات ضمن الفترة المحددة.' }) {
   return (
     <div className={styles.tableWrap} role="region" aria-label={label} tabIndex={0}>
@@ -101,10 +96,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
     : (VALID_TABS.has(navTab) ? navTab : 'sales');
   const countId = navCountId;
   const activeCountDetail = countId && countDetail && String(countDetail.id) === countId ? countDetail : null;
-  const defaultDay = todayLocal();
-  const from = navFrom || navDate || defaultDay;
-  const to = navTo || navDate || defaultDay;
-  const treasuryDate = navDate || (activeCountDetail ? activeCountDetail.counted_at.slice(0, 10) : defaultDay);
+  const from = navFrom || navDate || navTo;
+  const to = navTo || navDate || navFrom;
+  const treasuryDate = navDate || activeCountDetail?.business_date;
   const storeId = navStoreId || (activeCountDetail ? String(activeCountDetail.store.id) : '');
   const isWaitingForCount = Boolean(countId) && resolvedCountId !== countId;
   const siteFilter = storeId ? Number(storeId) : undefined;
@@ -127,15 +121,21 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   useEffect(() => {
     if (isWaitingForCount) return undefined;
     const controller = new AbortController();
+    async function loadTreasury() {
+      const statement = fetchTreasury({ date: treasuryDate, store_id: siteFilter, signal: controller.signal });
+      // With no explicit date, the statement resolves which day's counts to request.
+      const date = treasuryDate || (await statement).date;
+      if (controller.signal.aborted) return;
+      const [treasuryResult, countResult] = await Promise.all([
+        statement,
+        fetchTreasuryCounts({ from: date, to: date, store_id: siteFilter, signal: controller.signal }),
+      ]);
+      if (controller.signal.aborted) return;
+      setTreasury(treasuryResult);
+      setCounts(countResult.counts || []);
+    }
     const load = activeTab === 'treasury'
-      ? Promise.all([
-        fetchTreasury({ date: treasuryDate, store_id: siteFilter, signal: controller.signal }),
-        fetchTreasuryCounts({ from: treasuryDate, to: treasuryDate, store_id: siteFilter, signal: controller.signal }),
-      ]).then(([treasuryResult, countResult]) => {
-        if (controller.signal.aborted) return;
-        setTreasury(treasuryResult);
-        setCounts(countResult.counts || []);
-      })
+      ? loadTreasury()
       : fetchFinancialReport({ from, to, store_id: siteFilter, signal: controller.signal }).then((result) => {
         if (!controller.signal.aborted) setReport(result);
       });
@@ -179,11 +179,11 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   }
 
   function handleFromChange(nextFrom) {
-    onFilterChange?.({ from: nextFrom || undefined, to: to || undefined, date: undefined });
+    onFilterChange?.({ from: nextFrom || undefined, to: to || report?.period?.to, date: undefined });
   }
 
   function handleToChange(nextTo) {
-    onFilterChange?.({ from: from || undefined, to: nextTo || undefined, date: undefined });
+    onFilterChange?.({ from: from || report?.period?.from, to: nextTo || undefined, date: undefined });
   }
 
   function handleTreasuryDateChange(nextDate) {
@@ -216,9 +216,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         {!embedded ? <Tabs tabs={TABS} activeTab={activeTab} onChange={handleTabChange} variant="underline" /> : activeTab === 'sales' || activeTab === 'returns' ? <label>{english ? 'Record type' : 'نوع السجل'}<select aria-label={english ? 'Record type' : 'نوع السجل'} value={activeTab} onChange={(event) => handleTabChange(event.target.value)}>
           <option value="sales">{english ? 'Sales' : 'المبيعات'}</option><option value="returns">{english ? 'Returns' : 'الإرجاعات'}</option>
         </select></label> : null}
-        {activeTab === 'treasury' ? <label className={styles.treasuryDate}>تاريخ الكشف<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
+        {activeTab === 'treasury' ? <label className={styles.treasuryDate}>تاريخ الكشف<input aria-label="تاريخ كشف الخزينة" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label> : null}
       </div>
-      {activeTab !== 'treasury' ? <ReportFilters from={from} to={to} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} /> : (
+      {activeTab !== 'treasury' ? <ReportFilters from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} setFrom={handleFromChange} setTo={handleToChange} stores={stores} storeId={storeId} setStoreId={handleStoreIdChange} /> : (
         <label className={styles.siteFilter}>الموقع<select aria-label="الموقع" value={storeId} onChange={(event) => handleStoreIdChange(event.target.value)}>
           <option value="">كل المواقع</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
         </select></label>

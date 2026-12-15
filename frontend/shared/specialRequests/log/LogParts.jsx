@@ -7,11 +7,10 @@
 import { History } from 'lucide-react';
 import { whatLine } from '../RequestParts.jsx';
 import { statusLabel } from '../requestsModel.js';
-import { switchUnitKey } from '../requestsLog.js';
 import s from './LogParts.module.css';
 
 
-/** «أسبوع» / «شهر». Switching keeps the date in view (see switchUnitKey). */
+/** «أسبوع» / «شهر». Switching keeps the date in view. */
 export function UnitSwitch({ period, english, onPeriod }) {
   return (
     <div className={s.unitSwitch} role="radiogroup" aria-label={english ? 'Period length' : 'طول الفترة'}>
@@ -21,7 +20,7 @@ export function UnitSwitch({ period, english, onPeriod }) {
           type="button"
           role="radio"
           aria-checked={period.unit === unit}
-          onClick={() => (period.unit === unit ? null : onPeriod(switchUnitKey(period, unit)))}
+          onClick={() => (period.unit === unit ? null : onPeriod(period.switch_key))}
         >
           {label}
         </button>

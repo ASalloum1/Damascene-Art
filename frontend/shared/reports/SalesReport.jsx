@@ -197,7 +197,8 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
   const { from, to, storeId, stores, setPeriod, setStore, revision, refresh } = useSalesScope({ role, api, filters, onFilterChange });
   const fetchReport = useCallback((signal) => api.report({ from, to, storeId, signal }), [api, from, to, storeId]);
   const load = useReportLoad(fetchReport, `${role}:${from}:${to}:${storeId}:${revision}`, 'SalesReport');
-  const model = useMemo(() => (load.data ? deriveSales(load.data, from, to) : null), [load.data, from, to]);
+  const period = load.data?.period;
+  const model = useMemo(() => (load.data ? deriveSales(load.data) : null), [load.data]);
   const money = (cents) => formatMoneyCents(cents, english);
   const empty = model && !model.sales.length && !model.refunds.length;
   const scope = role === 'branch'
@@ -221,7 +222,7 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
         </div>
       </div>
       <div className={parts.toolbar}>
-        <PeriodControl from={from} to={to} onChange={setPeriod} english={english} idPrefix="report-sales" />
+        <PeriodControl from={period?.from || from || ''} to={period?.to || to || ''} today={period?.today} onChange={setPeriod} english={english} idPrefix="report-sales" />
         {role === 'admin' && stores.data ? <SiteFilter stores={stores.data} storeId={storeId} onChange={setStore} english={english} /> : null}
       </div>
       {stores.status === 'error' ? <ErrorBlock error={stores.error} english={english} onRetry={refresh} /> : null}

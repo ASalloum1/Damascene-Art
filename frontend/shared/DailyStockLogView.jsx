@@ -91,7 +91,7 @@ export default function DailyStockLogView({
     if (row.type === 'pos_sale') sales += Math.abs(delta);
   }
   const stores = data?.stores ?? [];
-  const displayDate = data?.date || date || new Date().toISOString().slice(0, 10);
+  const displayDate = date || data?.date || '';
 
   return (
     <section className="daily-log-page" dir={english ? 'ltr' : 'rtl'} aria-labelledby="daily-log-heading">
@@ -112,7 +112,7 @@ export default function DailyStockLogView({
             </span>
             <input
               type="date"
-              value={date}
+              value={displayDate}
               onChange={(event) => handleDateChange(event.target.value)}
               dir="ltr"
             />

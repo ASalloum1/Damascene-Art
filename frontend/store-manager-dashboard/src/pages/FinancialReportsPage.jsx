@@ -17,11 +17,6 @@ const TABS = [
 
 const VALID_TABS = new Set(TABS.map(({ id }) => id));
 
-function localDay() {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}
-
 function moneyCents(value) {
   const match = String(value || '').trim().match(/^(-?)(\d+)(?:\.(\d{1,2}))?$/);
   if (!match) return null;
@@ -124,10 +119,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   const activeTab = VALID_TABS.has(navSection)
     ? navSection
     : (VALID_TABS.has(navTab) ? navTab : 'sales');
-  const defaultDay = localDay();
-  const from = navFrom || navDate || defaultDay;
-  const to = navTo || navDate || defaultDay;
-  const treasuryDate = navDate || defaultDay;
+  const from = navFrom || navDate || navTo;
+  const to = navTo || navDate || navFrom;
+  const treasuryDate = navDate;
 
   const [report, setReport] = useState(null);
   const [treasury, setTreasury] = useState(null);
@@ -176,8 +170,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
   }
 
   function changeRange(field, value) {
-    const nextFrom = field === 'from' ? value : from;
-    const nextTo = field === 'to' ? value : to;
+    const nextFrom = field === 'from' ? value : from || report?.period?.from;
+    const nextTo = field === 'to' ? value : to || report?.period?.to;
     onFilterChange?.({ from: nextFrom || undefined, to: nextTo || undefined, date: undefined });
   }
 
@@ -241,7 +235,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
           <section className={styles.section} aria-labelledby="treasury-title" data-treasury-theme={preferences.theme} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
           <div className={styles.sectionHeader}>
             <div><h2 id="treasury-title">كشف الخزينة اليومي</h2><p>الرصيد الجاري حتى وقت العرض، أو رصيد اليوم السابق عند نهاية يومه.</p></div>
-            <label className={styles.dateField}>التاريخ<input aria-label="تاريخ كشف الخزينة" lang="en" dir="ltr" type="date" value={treasuryDate} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
+            <label className={styles.dateField}>التاريخ<input aria-label="تاريخ كشف الخزينة" lang="en" dir="ltr" type="date" value={treasuryDate || treasury?.date || ''} onChange={(event) => handleTreasuryDateChange(event.target.value)} /></label>
           </div>
           {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل كشف الخزينة…</p> : null}
           {error ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>إعادة المحاولة</button></p> : null}
@@ -303,7 +297,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       ) : (
         <>
           <section className={styles.section} aria-label="تصفية التقرير">
-            <div className={styles.sectionHeader}><div><h2>{activeTab === 'returns' ? 'سجل المبالغ المردودة' : 'ملخص المبيعات'}</h2><p>{`تُحسب التواريخ وفق المنطقة الزمنية ${report?.period?.timezone || 'المعتمدة للمشروع'}.`}</p></div><PeriodFields from={from} to={to} onChange={changeRange} /></div>
+            <div className={styles.sectionHeader}><div><h2>{activeTab === 'returns' ? 'سجل المبالغ المردودة' : 'ملخص المبيعات'}</h2><p>{`تُحسب التواريخ وفق المنطقة الزمنية ${report?.period?.timezone || 'المعتمدة للمشروع'}.`}</p></div><PeriodFields from={from || report?.period?.from || ''} to={to || report?.period?.to || ''} onChange={changeRange} /></div>
             {isLoading ? <p className={styles.loading} role="status">جارٍ تحميل التقرير…</p> : null}
             {error ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{error}<button type="button" onClick={() => setRevision((value) => value + 1)}>إعادة المحاولة</button></p> : null}
             {report && activeTab === 'sales' ? <>
