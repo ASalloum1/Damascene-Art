@@ -12,7 +12,7 @@ from urllib.request import Request
 
 from review_emotion import EMOTIONS
 from review_emotion.benchmark import questions
-from review_emotion.benchmark.files import BenchmarkError, data_dir
+from review_emotion.benchmark.files import BenchmarkError, data_dir, sha256_bytes
 
 MODEL = "jev-1.14.0"
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
@@ -77,11 +77,21 @@ def _probabilities(response: dict) -> dict[str, float]:
     return probs
 
 
-def _reserve(db: sqlite3.Connection, ceiling: Decimal) -> int:
+def _reserve(db: sqlite3.Connection, ceiling: Decimal, digest: str) -> int | Result:
     # Commit before sending. Even a crash leaves a full reservation for unknown usage.
     with db:
         db.execute("BEGIN IMMEDIATE")
-        db.execute("CREATE TABLE IF NOT EXISTS attempts (input_tokens INTEGER)")
+        db.execute("""CREATE TABLE IF NOT EXISTS attempts (
+            id INTEGER PRIMARY KEY, digest TEXT NOT NULL, input_tokens INTEGER,
+            latency_ms REAL, model TEXT, probs TEXT
+        )""")
+        db.execute("CREATE INDEX IF NOT EXISTS by_request ON attempts(digest)")
+        cached = db.execute(
+            "SELECT probs, input_tokens, latency_ms FROM attempts WHERE digest=? AND probs IS NOT NULL",
+            (digest,),
+        ).fetchone()
+        if cached:
+            return Result(json.loads(cached[0]), cached[1], cached[2])
         tokens, = db.execute(
             "SELECT coalesce(sum(coalesce(input_tokens, ?)), 0) FROM attempts", (MAX_TOKENS,)
         ).fetchone()
@@ -90,7 +100,7 @@ def _reserve(db: sqlite3.Connection, ceiling: Decimal) -> int:
                 f"Jev ceiling ${ceiling} reached: ${tokens * USD_PER_TOKEN:f} spent or reserved, "
                 f"next attempt needs up to ${MAX_TOKENS * USD_PER_TOKEN:f}"
             )
-        return db.execute("INSERT INTO attempts DEFAULT VALUES").lastrowid
+        return db.execute("INSERT INTO attempts(digest) VALUES (?)", (digest,)).lastrowid
 
 
 class Client:
@@ -113,7 +123,9 @@ class Client:
             return self._attempt(db, request)
 
     def _attempt(self, db: sqlite3.Connection, request: Request) -> Result:
-        attempt = _reserve(db, self.ceiling)
+        attempt = _reserve(db, self.ceiling, sha256_bytes(request.data))
+        if isinstance(attempt, Result):
+            return attempt
         start = time.monotonic()
         status, raw, _ = self.transport(request, 10.0)
         latency_ms = (time.monotonic() - start) * 1000
@@ -127,5 +139,11 @@ class Client:
             raise BenchmarkError("expected a Jev response object")
         tokens = _tokens(response)
         with db:
-            db.execute("UPDATE attempts SET input_tokens=? WHERE rowid=?", (tokens, attempt))
-        return Result(_probabilities(response), tokens, latency_ms)
+            db.execute("UPDATE attempts SET input_tokens=? WHERE id=?", (tokens, attempt))
+        probs = _probabilities(response)
+        with db:
+            db.execute(
+                "UPDATE attempts SET latency_ms=?, model=?, probs=? WHERE id=?",
+                (latency_ms, response["model"], json.dumps(probs), attempt),
+            )
+        return Result(probs, tokens, latency_ms)

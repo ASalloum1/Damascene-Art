@@ -102,3 +102,16 @@ def test_ceiling_reserves_one_full_request_and_remembers_spend_across_clients():
     # This limit admits precisely 500 billed tokens plus one reservation, ignoring outputs.
     jev_client.Client(transport, ceiling=Decimal("0.002773512")).predict("two")
     assert len(transport.calls) == 2
+
+
+def test_cache_replays_original_measurements_without_spending_even_at_zero_ceiling(tmp_path):
+    transport = Stub(ok())
+    first = jev_client.Client(transport).predict("private review")
+    replay = jev_client.Client(transport, ceiling=Decimal(0))
+    assert replay.predict("private review") == first
+    with pytest.raises(files.BenchmarkError, match="ceiling"):
+        replay.predict("other review")
+    assert len(transport.calls) == 1
+    for path in (tmp_path / "jev").iterdir():
+        assert b"private review" not in path.read_bytes()
+        assert b"synthetic" not in path.read_bytes()
