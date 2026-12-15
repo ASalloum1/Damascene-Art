@@ -1,6 +1,6 @@
-# Annotation guideline for review emotions (v0, draft)
+# Annotation guideline for review emotions (v1)
 
-- **Status:** v0, a draft for the owner's review. It is frozen, with the six questions, once the dev set is labelled; see the [labelling protocol](labelling-protocol.md). From then on every change is logged in [`guideline-changelog.md`](../../../ai-services/review-emotion/benchmark/guideline-changelog.md) with its date and reason, and is never used to re-tune Jev.
+- **Status:** v1, approved by the owner on 2026-12-15 without edits. It is frozen, with the six questions, once the dev set is labelled; see the [labelling protocol](labelling-protocol.md). From then on every change is logged in [`guideline-changelog.md`](../../../ai-services/review-emotion/benchmark/guideline-changelog.md) with its date and reason, and is never used to re-tune Jev.
 - **Scope:** the evaluation benchmark of spec #134 (plan #94 §5): 300 test reviews and about 50 dev reviews in Modern Standard Arabic (MSA), Syrian Arabic and English, each a **product review** or a **store rating** from the Damascene Art store.
 - **Questions:** the six yes/no questions below are quoted from [`questions.json`](../../../ai-services/review-emotion/benchmark/questions.json), the single source for the labelling tool, this guideline and Jev's six Noul questions. A test fails if this file stops quoting them word for word.
 
@@ -190,9 +190,9 @@ These are quoted word for word from [`questions.json`](../../../ai-services/revi
 - **No (`criteria.false`):** No when things went as the writer expected, for an exclamation that only strengthens praise or a complaint (very very nice!!), and for a rhetorical question that voices anger rather than astonishment.
 - **Arabic, as the labelling tool shows it:** هل يعبّر الكاتب عن المفاجأة (الدهشة، الذهول، أمر غير متوقَّع، سارّاً كان أم مزعجاً) أو يلمّح إليه بوضوح؟
 
-## 6. Decisions for the owner's review
+## 6. Boundary decisions
 
-v0 settles these boundaries one way. Each is open until the owner approves the guideline on the dev set:
+The owner approved each of these on 2026-12-15:
 
 1. «الاستياء» is split by target: aversion to the thing is disgust, displeasure at a responsible party is anger (4.1).
 2. A plain factual positive review is neutral; any approval in the writer's own words makes it joy (4.3).

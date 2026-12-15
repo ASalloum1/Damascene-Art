@@ -1,8 +1,8 @@
 // Generated from ai-services/review-emotion/benchmark/questions.json; do not edit.
 // Regenerate: python -m review_emotion.benchmark.questions --write-js
 window.BENCHMARK_QUESTIONS = {
-  "version": "v0-draft",
-  "status": "Draft for the owner's review. Frozen with the guideline on the dev set; see docs/academic/review-emotion/labelling-protocol.md.",
+  "version": "v1",
+  "status": "Approved by the owner on 2026-12-15. Frozen with the guideline on the dev set; see docs/academic/review-emotion/labelling-protocol.md.",
   "emotions": [
     "joy",
     "sadness",

@@ -7,3 +7,4 @@ Changes to [`annotation-guideline.md`](../../../docs/academic/review-emotion/ann
 | Date | Version | File | sha256 after the change | Reason |
 | --- | --- | --- | --- | --- |
 | 2026-12-10 | v0-draft | both | (not frozen) | First draft for the owner's review: definitions, neutral, multi-label and unclear rules, boundary rules with worked examples, and the six questions. |
+| 2026-12-15 | v1 | both | (recorded at the dev freeze) | The owner approved v0 as is, including the six decisions in section 6; marked final. |
