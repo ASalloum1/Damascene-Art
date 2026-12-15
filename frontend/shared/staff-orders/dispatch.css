@@ -173,6 +173,7 @@
 }
 .queue-entry {
   position: relative;
+  flex-shrink: 0;
   content-visibility: auto;
   contain-intrinsic-block-size: auto 114px;
   background: var(--paper);

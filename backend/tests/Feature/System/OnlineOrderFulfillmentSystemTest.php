@@ -85,6 +85,35 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $order->id);
     }
 
+    public function test_branch_and_warehouse_tasks_show_the_saved_unit_price_of_a_split_order_line(): void
+    {
+        $admin = $this->createAdmin();
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        [, $customer] = $this->createCustomer('split-task@example.com');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $product = $this->createProduct($branch, newPrice: 120);
+        [, $allocations] = $this->createOrder($customer->id, [
+            [$product, $branch, 3, 'location', 'reserved'],
+        ]);
+        $allocations[0]->update(['quantity' => 1]);
+        OrderItemAllocation::query()->create([
+            'product_cart_id' => $allocations[0]->product_cart_id,
+            'store_id' => $warehouse->id,
+            'quantity' => 2,
+            'stock_type' => 'location',
+            'fulfillment_status' => 'reserved',
+        ]);
+
+        $this->signInPortal($manager)->getJson('/api/store-manager/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonPath('data.tasks.0.quantity', 1)
+            ->assertJsonPath('data.tasks.0.unit_price', 100);
+        $this->signInPortal($admin)->getJson('/api/admin/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonPath('data.tasks.0.quantity', 2)
+            ->assertJsonPath('data.tasks.0.unit_price', 100);
+    }
+
     public function test_sources_see_only_their_task_and_online_manager_receives_every_piece_before_shipping_one_parcel(): void
     {
         $admin = $this->createAdmin();

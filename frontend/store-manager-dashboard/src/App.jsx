@@ -108,6 +108,7 @@ function Dashboard() {
   const basePath = useMemo(() => normalizeBasePath(import.meta.env.BASE_URL || '/'), []);
   const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
   const [locationTick, setLocationTick] = useState(0);
+  const canLeave = useRef(null);
   const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
   const echoReady = ensureStaffEcho(
     user?.id && user?.broadcastChannelKey ? `${role}:${user.id}:${user.broadcastChannelKey}` : null,
@@ -127,12 +128,21 @@ function Dashboard() {
 
   // Subscribe to browser Back/Forward navigation.
   useEffect(() => {
+    const url = window.location.pathname + window.location.search;
+    const index = window.navigation?.currentEntry?.index;
     function handlePopState() {
+      if (url === window.location.pathname + window.location.search) return;
+      if (canLeave.current?.() === false) {
+        const delta = index - window.navigation?.currentEntry?.index;
+        if (delta) window.history.go(delta);
+        else pushRoute(url);
+        return;
+      }
       setLocationTick((tick) => tick + 1);
     }
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [routeState]);
 
   // Sync document language, direction, and title on every route/preference change.
   const portalTitle = isOnlineManager
@@ -173,6 +183,7 @@ function Dashboard() {
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
       : buildRouteUrl(basePath, String(targetId || ''), query);
+    if (canLeave.current?.() === false) return;
     pushRoute(nextUrl);
     setLocationTick((tick) => tick + 1);
   }, [basePath, isOnlineManager]);
@@ -275,6 +286,7 @@ function Dashboard() {
       console.error('Dashboard.handleSelectNotification: the link names no page', { notificationId: notification.id });
       return false;
     }
+    if (canLeave.current?.() === false) return true;
     pushRoute(resolved.canonicalUrl);
     setLocationTick((tick) => tick + 1);
     return true;
@@ -319,6 +331,7 @@ function Dashboard() {
     <div key={activePageId} className={styles.pageWrapper}>
       <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
         <ActivePage
+          canLeave={canLeave}
           onNavigate={navigateToPage}
           navigationOptions={navigationOptions}
           onTabChange={handleTabChange}
@@ -359,7 +372,7 @@ function Dashboard() {
         MenuIcon={Icon}
         badges={{ messages: messagesUnreadCount }}
         identity={{ role, name: user?.fullName, store: user?.storeName }}
-        logout={logout}
+        logout={() => canLeave.current?.() === false ? undefined : logout()}
         formatNumber={formatNumber}
         showToast={showToast}
         feed={feed}
