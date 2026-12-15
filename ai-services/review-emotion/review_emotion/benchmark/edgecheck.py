@@ -7,7 +7,8 @@ the annotators never see the slot. The owner, who is not an annotator, checks ea
 has an intended edge case: ``build`` writes ``<split>/edge-check.sheet.jsonl`` with the id, the
 edited text and the intended cases (plus the stars when ``star_text_conflict`` is among them),
 and ``item_hash``, a sha256 of exactly those fields, and nothing else. The page copies
-``item_hash`` into each result line, so ``freeze`` can refuse a check made on an older text. The owner opens it in ``labeling/edge-check.html`` and saves the export as
+``item_hash`` into each result line, so ``freeze`` can refuse a check made on an older text.
+The owner opens it in ``labeling/edge-check.html`` and saves the export as
 ``<split>/edge-check.jsonl``; ``freeze`` keeps in gold only the cases checked as present.
 
 Order: on dev, after annotator A has labelled every item; on test, after the dev freeze and
