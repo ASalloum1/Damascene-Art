@@ -278,8 +278,6 @@ export default function CategoryBoard({
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
-  const displayOrder = reorderMode ? draftOrder : categories;
-
   const query = search.trim().toLocaleLowerCase(english ? 'en' : 'ar');
   const filtered = useMemo(() => categories.filter((item) => {
     if (!query) return true;
@@ -321,20 +319,6 @@ export default function CategoryBoard({
 
   return (
     <div className={styles.board} data-testid="category-board">
-      <section
-        className={styles.panel}
-        aria-label={english ? 'Storefront Category Bar Order' : 'ترتيب ظهور التصنيفات في المتجر الإلكتروني'}
-      >
-        <div className={styles.storefrontStripBody}>
-          {displayOrder.map((category, index) => (
-            <span key={category.id} className={styles.storefrontPill}>
-              <span className={styles.storefrontPillRank}>{formatNumber(index + 1)}</span>
-              <bdi>{displayCategoryName(category, english)}</bdi>
-            </span>
-          ))}
-        </div>
-      </section>
-
       <section
         className={styles.panel}
         aria-label={reorderMode ? (english ? 'Reorder Categories' : 'وضع إعادة الترتيب') : undefined}
