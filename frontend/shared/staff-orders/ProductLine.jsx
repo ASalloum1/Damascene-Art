@@ -58,11 +58,9 @@ export default function ProductLine({ item, children }) {
           </small>
         )}
       </div>
-      {price != null && (
-        <strong className="slip-product-total">
-          <bdi dir="ltr">{money(price)}</bdi>
-        </strong>
-      )}
+      <strong className="slip-product-total">
+        <bdi dir="ltr">{price != null ? money(price) : '—'}</bdi>
+      </strong>
     </div>
   );
 }

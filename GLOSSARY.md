@@ -245,6 +245,10 @@ The online store's own stock plus the stock of enabled, product-visible sources.
 
 The shared count of damaged goods across stores, excluded from available stock until repaired, inspected and released by the receiving manager.
 
+**Damaged unit amount**
+
+The price recorded for one damaged piece. A returned piece carries its gross purchase price. A piece damaged in a store carries its selling price when staff recorded the damage.
+
 ## Catalog imagery
 
 **Product image gallery**

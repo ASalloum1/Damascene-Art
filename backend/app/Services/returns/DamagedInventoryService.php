@@ -16,7 +16,7 @@ class DamagedInventoryService
     public function index(): array
     {
         $items = DamagedInventoryUnit::query()
-            ->with(['classifiedBy:id,first_name,last_name', 'classifiedStore:id,name', 'currentStore:id,name', 'repairReceivedBy:id,first_name,last_name', 'repairReceivedStore:id,name', 'returnVisitItem:id,gross_unit_amount'])
+            ->with(['classifiedBy:id,first_name,last_name', 'classifiedStore:id,name', 'currentStore:id,name', 'repairReceivedBy:id,first_name,last_name', 'repairReceivedStore:id,name'])
             ->orderByRaw("CASE WHEN status = 'damaged' THEN 0 ELSE 1 END")
             ->orderBy('created_at')
             ->get();
@@ -28,7 +28,7 @@ class DamagedInventoryService
     public function classifyInStoreDamage(Store $store, User $user, int $productId, int $quantity, string $reason, ?string $note): array
     {
         return DB::transaction(function () use ($store, $user, $productId, $quantity, $reason, $note): array {
-            $product = Product::query()->find($productId);
+            $product = Product::query()->lockForUpdate()->find($productId);
             if (! $product) {
                 throw new HttpException(404, 'Product not found.');
             }
@@ -58,6 +58,7 @@ class DamagedInventoryService
                     'product_id' => $product->id,
                     'product_name' => (string) $product->name,
                     'product_image' => $product->image,
+                    'unit_amount' => $product->new_price ?? $product->old_price ?? 0,
                     'classification_reason' => $reason,
                     'classified_by_user_id' => $user->id,
                     'classified_store_id' => $store->id,
@@ -113,7 +114,7 @@ class DamagedInventoryService
                 'released_to_stock_at' => $now,
             ])->save();
 
-            return ['item' => $this->mapItem($item->fresh(['classifiedBy', 'classifiedStore', 'currentStore', 'repairReceivedBy', 'repairReceivedStore', 'returnVisitItem:id,gross_unit_amount']))];
+            return ['item' => $this->mapItem($item->fresh(['classifiedBy', 'classifiedStore', 'currentStore', 'repairReceivedBy', 'repairReceivedStore']))];
         });
     }
 
@@ -125,9 +126,7 @@ class DamagedInventoryService
             'product_id' => $item->product_id === null ? null : (int) $item->product_id,
             'product_name' => $item->product_name,
             'product_image' => $item->product_image,
-            'gross_unit_amount' => $item->customer_return_visit_item_id && $item->returnVisitItem
-                ? (float) $item->returnVisitItem->gross_unit_amount
-                : null,
+            'unit_amount' => (float) $item->unit_amount,
             'classification_reason' => $item->classification_reason,
             'status' => $item->status,
             'classified_by' => $this->mapUser($item->classifiedBy),
