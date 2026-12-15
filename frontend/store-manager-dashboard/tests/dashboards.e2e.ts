@@ -210,8 +210,9 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
 
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/OnlineOrdersPage.jsx')))).toBe(true);
-  await expect(main.getByText('طلب رقم DA-E2E-70-001')).toBeVisible();
-  await expect(main.getByRole('heading', 'Fulfillment Test Bowl', { level: 4 })).toBeVisible();
+  const processing = main.getByRole('region', 'معالجة السجل');
+  await expect(processing.getByRole('heading', 'DA-E2E-70-001', { level: 2 })).toBeVisible();
+  await expect(processing.getByText('Fulfillment Test Bowl')).toBeVisible();
 
   await openFromRail(screen, 'الرئيسية');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
