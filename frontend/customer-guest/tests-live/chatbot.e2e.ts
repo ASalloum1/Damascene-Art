@@ -5,7 +5,8 @@ import { ARABIC_INDIC_DIGITS, fitsViewport, judgeScreen, usePreferences } from '
 // The chat drawer against the real chatbot (RAG over the knowledge base, Gemini for the reply).
 // Each test sends one question that reaches the model. Policy accuracy and latency were measured
 // in the #118 rounds; these tests cover the drawer around a real reply. Keep the limit test last:
-// it uses up the per-IP chat limit, which Laravel keeps in the round database.
+// it uses up the chat limit, which is per IP (RateLimiter::for('chat') in AppServiceProvider)
+// and counted in Laravel's cache store (CACHE_STORE; config/cache.php defaults to the database).
 const AR = { fab: 'المساعد الذكي، Damascene Art', dialog: 'نافذة المساعد الذكي', input: 'رسالة إلى المساعد الذكي', send: 'إرسال' };
 const EN = { fab: 'Smart assistant, Damascene Art', dialog: 'Smart assistant window', input: 'Message to the smart assistant', send: 'Send' };
 const QUESTION = 'كيف يتم الدفع والتوصيل؟ أجب بقائمة نقاط، وابدأ كل نقطة بعنوان قصير بخط عريض.';
@@ -40,8 +41,9 @@ async function renderedIn(browser) {
   });
 }
 
-// The page's own POST /api/chat, with an empty message: Laravel's limiter counts it, the
-// validation refuses it with 422, and it never reaches the chatbot service.
+// The page's own POST /api/chat, with an empty message. Laravel's limiter counts it before the
+// request reaches the controller (ThrottleRequests::handleRequest), whose validation refuses it
+// with 422, so it never reaches the chatbot service.
 async function emptyMessageStatus(browser): Promise<number> {
   return browser.evaluate(async () => (await fetch('/api/chat', {
     method: 'POST',
@@ -137,7 +139,8 @@ test('the real chat limit shows the usage-limit message, and its retry gets an a
   await expect(drawer.getByText('يبدو أنك غير متصل بالإنترنت. حاول مجدداً.')).toHaveCount(0);
   await app.screenshot('chat-rate-limited-ar-light-1280');
 
-  // Wait for the limiter's window to pass: a 429 does not count against the next window.
+  // Wait for the limiter's window to pass. A refused request is not counted: handleRequest throws
+  // before its hit(), so this polling does not extend the window.
   await expect.poll(() => emptyMessageStatus(browser), { timeout: 90_000, interval: 5000 }).toBe(422);
   const [retried] = await Promise.all([
     browser.waitForResponse('**/api/chat', { timeout: 60_000 }),
