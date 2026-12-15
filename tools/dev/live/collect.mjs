@@ -65,8 +65,9 @@ function partSettings(layout, env) {
   }));
 }
 
-// Each AI service's own /health answer; report.mjs shows only allowlisted fields of it.
-async function serviceHealth(layout) {
+// Each AI service's own /health answer; report.mjs shows only allowlisted fields of it. The
+// round asks while the stack is up, since the report is written after it stops.
+export async function serviceHealth(layout) {
   const parts = buildParts(layout).filter((part) => AI_PARTS.includes(part.name));
   return Object.fromEntries(await Promise.all(parts.map(async (part) => {
     try {
@@ -93,30 +94,50 @@ function copyRedacted(from, to, redact) {
   }
 }
 
-export async function collectRound({ layout, live, round, env, inputs, notRunReason, stoppedReason, redact }) {
-  const e2eDir = path.join(layout.frontendDir, 'customer-guest/.e2e/live');
+// The AI services' logs of this round's run, redacted into the round folder. A log older than
+// the round belongs to an earlier `npm run dev` and is left out, so it is not counted twice.
+export function saveServiceLogs({ stateDir, dir, startedAt, redact }) {
+  mkdirSync(path.join(dir, 'logs'), { recursive: true });
+  return Object.fromEntries(AI_PARTS.map((name) => {
+    const file = path.join(stateDir, 'logs', `${name}.log`);
+    const ofThisRun = existsSync(file) && statSync(file).mtime >= new Date(startedAt);
+    const text = ofThisRun ? redact(readFileSync(file, 'utf8')) : '';
+    writeFileSync(path.join(dir, 'logs', `${name}.log`), text);
+    return [name, text];
+  }));
+}
 
-  const logs = {};
-  mkdirSync(path.join(round.dir, 'logs'), { recursive: true });
-  for (const name of AI_PARTS) {
-    const file = path.join(layout.stateDir, 'logs', `${name}.log`);
-    logs[name] = existsSync(file) ? redact(readFileSync(file, 'utf8')) : '';
-    writeFileSync(path.join(round.dir, 'logs', `${name}.log`), logs[name]);
-  }
+// The e2e reports a --serve round's hand runs left: one folder per run under `serveDir` (the
+// --output of the printed command), and `defaultDir` for a run made without it.
+export function handRuns({ serveDir, defaultDir, startedAt }) {
+  const named = existsSync(serveDir) ? readdirSync(serveDir).sort().map((name) => ({ name, dir: path.join(serveDir, name) })) : [];
+  return [...named, { name: 'default output', dir: defaultDir }]
+    .map((hand) => ({ ...hand, run: roundRun(readJson(path.join(hand.dir, 'report.json'))?.run ?? null, startedAt) }))
+    .filter((hand) => hand.run);
+}
 
-  const run = readJson(path.join(e2eDir, 'report.json'))?.run ?? null;
+export async function collectRound({ layout, live, round, env, inputs, services, serve, notRunReason, stoppedReason, redact }) {
+  const appDir = path.join(layout.frontendDir, 'customer-guest');
+  const e2eDir = path.join(appDir, '.e2e/live');
+  const logs = saveServiceLogs({ stateDir: layout.stateDir, dir: round.dir, startedAt: round.startedAt, redact });
+
+  const run = serve ? null : readJson(path.join(e2eDir, 'report.json'))?.run ?? null;
+  const runs = serve
+    ? handRuns({ serveDir: path.join(appDir, '.e2e/live-serve', round.stamp), defaultDir: e2eDir, startedAt: round.startedAt })
+    : undefined;
   const facts = {
     round: round.stamp,
     startedAt: round.startedAt,
     commit: { sha: gitCommit(layout.root), dirty: hasUncommittedChanges(layout.root) },
     settings: partSettings(layout, env),
-    services: await serviceHealth(layout),
+    services,
     base: readJson(live.base.manifest),
     inputs,
     logs,
     notes: readLines(path.join(round.dir, 'notes.jsonl')),
     testSources: testSources(path.join(layout.frontendDir, 'customer-guest/tests-live')),
     run,
+    handRuns: runs,
     notRunReason,
     stoppedReason,
   };
@@ -124,11 +145,14 @@ export async function collectRound({ layout, live, round, env, inputs, notRunRea
   writeFileSync(report, redact(renderReport(facts)));
 
   // After the report, so a failed copy cannot cost it.
-  if (roundRun(run, round.startedAt)) {
+  const outputs = runs
+    ? runs.map((hand) => ({ from: hand.dir, to: path.join(round.dir, 'e2e', hand.name) }))
+    : roundRun(run, round.startedAt) ? [{ from: e2eDir, to: path.join(round.dir, 'e2e') }] : [];
+  for (const { from, to } of outputs) {
     try {
-      copyRedacted(e2eDir, path.join(round.dir, 'e2e'), redact);
+      copyRedacted(from, to, redact);
     } catch (error) {
-      console.error(`✗ collectRound: copying e2e's output failed (${error.message}); it is still in ${e2eDir}`);
+      console.error(`✗ collectRound: copying e2e's output failed (${error.message}); it is still in ${from}`);
     }
   }
   return report;

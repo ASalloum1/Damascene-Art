@@ -206,6 +206,20 @@ function servicesSection(facts) {
   ];
 }
 
+// The runs a --serve round made by hand. It gives no readiness verdict: a hand run may be a
+// deliberate break.
+function handRunsSection(facts) {
+  const rows = facts.handRuns.flatMap(({ name, run }) => runRows(run.results)
+    .map((entry) => `| ${name} | ${cell(title(entry))} | ${entry.status} | ${liveCalls(entry)} | ${cell(failure(entry))} |`));
+  return [
+    '## Tests run by hand',
+    '',
+    '`--serve` keeps the stack up for tests run by hand, so this report records what ran and gives no readiness verdict.',
+    '',
+    ...(rows.length ? ['| Run | Test | Status | Live model calls | Failure |', '| --- | --- | --- | --- | --- |', ...rows] : ['No test run by hand wrote a report.']),
+  ];
+}
+
 // Server-level live evidence from #117-#119, referenced rather than repeated (#146 brief).
 const EARLIER_EVIDENCE = [
   '`visual-search-report-117.html` (owner-approved): same photo ranked 1st 10/10, another photo of the product in the top 5 5/5, "no match" 6/6, median 0.11 s.',
@@ -301,20 +315,21 @@ export function roundRun(run, startedAt) {
 }
 
 export function renderReport(collected) {
-  const run = roundRun(collected.run, collected.startedAt);
-  const notRunReason = collected.notRunReason ?? (run ? undefined : 'e2e wrote no report for this round (see e2e.log)');
-  const facts = { ...collected, notRunReason, results: notRunReason ? [] : run.results };
-  const cases = casesSection(facts);
+  const { handRuns } = collected;
+  const run = handRuns ? null : roundRun(collected.run, collected.startedAt);
+  const notRunReason = handRuns
+    ? undefined
+    : collected.notRunReason ?? (run ? undefined : 'e2e wrote no report for this round (see e2e.log)');
+  const results = handRuns ? handRuns.flatMap((hand) => hand.run.results) : notRunReason ? [] : run.results;
+  const facts = { ...collected, notRunReason, results };
   return [
-    `# Live AI round ${facts.round}`,
+    `# Live AI round ${facts.round}${handRuns ? ' (--serve)' : ''}`,
     '',
     ...(facts.stoppedReason ? [`**The round was cut short**: ${facts.stoppedReason}. A case whose test did not finish is unverified.`, ''] : []),
     ...(facts.notRunReason ? [`**The tests did not run**: ${facts.notRunReason}. Every case is unverified.`, ''] : []),
     ...provenanceSection(facts),
     '',
-    '## Cases',
-    '',
-    ...cases.lines,
+    ...(handRuns ? handRunsSection(facts) : ['## Cases', '', ...casesSection(facts).lines]),
     '',
     ...agentSection(facts),
     '',
