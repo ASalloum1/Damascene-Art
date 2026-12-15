@@ -262,8 +262,8 @@ export default function ReturnFollowupsPrototype() {
             </h2>
             <p className="od-card-desc">
               {t(
-                'طلبات إرجاع أرسلها الزبائن من حساباتهم قبل زيارة الفرع — تتابع هنا قرار الفرع على كل قطعة وما دُفع للزبون فعلياً.',
-                'Return requests submitted by customers before visiting a branch — track each branch decision and confirmed payout here.',
+                'طلبات إرجاع أرسلها الزبائن من حساباتهم قبل زيارة الفرع: تتابع هنا قرار الفرع على كل قطعة وما دُفع للزبون فعلياً.',
+                'Return requests submitted by customers before visiting a branch: track each branch decision and confirmed payout here.',
               )}
             </p>
           </div>
@@ -286,8 +286,8 @@ export default function ReturnFollowupsPrototype() {
             </h2>
             <p className="od-card-desc">
               {t(
-                'قطع لم يُحضرها الزبون خلال زيارته للفرع ووعد بإحضارها لاحقاً — إذا تراجع الزبون واحتفظ بالقطعة، أغلق المتابعة من هنا.',
-                'Pieces a customer promised to bring to a branch later — if they decide to keep a piece, close its follow-up here.',
+                'قطع لم يُحضرها الزبون خلال زيارته للفرع ووعد بإحضارها لاحقاً: إذا تراجع الزبون واحتفظ بالقطعة، أغلق المتابعة من هنا.',
+                'Pieces a customer promised to bring to a branch later: if they decide to keep a piece, close its follow-up here.',
               )}
             </p>
           </div>

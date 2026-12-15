@@ -389,12 +389,12 @@ export function Parcels({ location, search = '' }) {
           <p className="od-card-desc">
             {online
               ? t(
-                  'طلبات رفضها الزبون عند المندوب — استلم الطرود العائدة للأونلاين وافحص كل قطعة لإعادتها للمخزون أو عزل التالف.',
-                  'Orders refused at the door — receive parcels returning online and inspect each piece to restock or isolate damage.',
+                  'طلبات رفضها الزبون عند المندوب: استلم الطرود العائدة للأونلاين وافحص كل قطعة لإعادتها للمخزون أو عزل التالف.',
+                  'Orders refused at the door: receive parcels returning online and inspect each piece to restock or isolate damage.',
                 )
               : t(
-                  'طرود مرفوضة عند الاستلام حُوّلت إلى فرعك — استلم الطرد من المندوب وافحص كل قطعة فيه.',
-                  'Refused delivery parcels routed to your branch — receive them from the courier and inspect each piece.',
+                  'طرود مرفوضة عند الاستلام حُوّلت إلى فرعك: استلم الطرد من المندوب وافحص كل قطعة فيه.',
+                  'Refused delivery parcels routed to your branch: receive them from the courier and inspect each piece.',
                 )}
           </p>
         </div>
