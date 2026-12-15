@@ -77,39 +77,101 @@
   max-inline-size: 20rem;
 }
 
+/* ── Unified Returns Section Card & Internal Heading ─────────────────────── */
+.od-section-card {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.od-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  background: var(--wash);
+  border-block-end: 1px solid var(--rule);
+}
+.od-card-head-title {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.od-card-head h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.od-card-head h2 small {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.od-card-desc {
+  font-size: 12.5px;
+  color: var(--quiet);
+  line-height: 1.5;
+  max-width: 72ch;
+}
+.parcel-incoming-badge {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--ink);
+}
+.parcel-back-btn {
+  flex: none;
+}
+.parcel-back-btn svg:dir(ltr) {
+  transform: scaleX(-1);
+}
+
+/* ── Parcels List (inside card) ──────────────────────────────────────────── */
 .parcel-queue {
   align-content: start;
 }
 .parcel-list {
   display: grid;
-  background: var(--paper);
-  border-radius: 12px;
-  border: 1px solid var(--rule);
-  overflow: hidden;
 }
 .parcel-list article {
   display: grid;
-  grid-template-columns: 1fr 1fr minmax(170px, 0.75fr);
-  gap: 14px;
-  padding: 14px 16px;
+  grid-template-columns: minmax(150px, 0.9fr) minmax(160px, 1.1fr) auto;
+  gap: 12px 16px;
+  padding: 12px 16px;
   align-items: center;
 }
 .parcel-list article + article {
   border-block-start: 1px solid var(--rule);
 }
-.parcel-list header strong {
-  font-size: 14px;
-}
-.parcel-list article p {
-  color: var(--quiet);
-  font-size: 12.5px;
-}
-.parcel-list article header {
+.parcel-list header {
   display: grid;
   justify-items: start;
-  gap: 4px;
+  gap: 5px;
+}
+.parcel-list header strong {
+  font-size: 13.5px;
+}
+.parcel-reason {
+  font-size: 13px;
+}
+.parcel-reason p {
+  color: var(--quiet);
+  font-size: 12px;
+  margin-block-start: 2px;
+}
+.parcel-row-end {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
+/* ── D Returns Sidebar Navigation (Online & Branch) ──────────────────────── */
 .parcel-sections-D {
   display: grid;
   grid-template-columns: minmax(210px, 248px) minmax(0, 1fr);
@@ -126,13 +188,15 @@
   border: 1px solid var(--rule);
   border-radius: 12px;
   overflow: hidden;
+  position: sticky;
+  inset-block-start: 76px;
 }
 .parcel-sections-D .od-return-nav button {
   display: grid;
   gap: 3px;
   text-align: start;
   min-height: 0;
-  padding: 10px 12px;
+  padding: 11px 13px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -164,84 +228,350 @@
   margin: 0;
   border-radius: 0;
 }
-.parcel-sections-D .od-return-nav .return-nav-top svg {
-  color: var(--quiet);
-}
-.parcel-sections-D .od-return-nav .return-nav-top svg:dir(ltr) {
-  transform: scaleX(-1);
-}
 .parcel-sections-D .od-return-nav .return-nav-meta {
   font-size: 11.5px;
   color: var(--quiet);
 }
-.parcel-sections-D .od-return-nav button[aria-pressed='true'] .return-nav-meta,
-.parcel-sections-D .od-return-nav button[aria-pressed='true'] .return-nav-top svg {
+.parcel-sections-D .od-return-nav button[aria-pressed='true'] .return-nav-meta {
   color: var(--color-gold-light);
 }
-.od .parcel-sections-D .od-return-nav + section {
+.od .parcel-sections-D .od-return-nav + section,
+.od .parcel-sections-D .od-return-nav + div {
   margin-block-start: 0;
 }
+.od-branch-returns-panel {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.od[data-dark='true'] .od-branch-returns-panel > section:not(.parcel-queue, .od-stack, .od-section-card) {
+  --color-navy: var(--ink);
+  --color-white: var(--paper);
+  --color-cream: var(--color-navy-deepest);
+  --color-cream-dark: var(--color-navy-mid);
+  --color-cream-deep: var(--line);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--muted);
+  --color-gold-dark: var(--accent);
+  --color-red: var(--danger);
+}
+.od[data-dark='true'] .od-branch-returns-panel > section:not(.parcel-queue, .od-stack, .od-section-card) button {
+  --color-navy: var(--color-navy-deepest);
+  --color-white: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  .od[data-appearance='system'] .od-branch-returns-panel > section:not(.parcel-queue, .od-stack, .od-section-card) {
+    --color-navy: var(--ink);
+    --color-white: var(--paper);
+    --color-cream: var(--color-navy-deepest);
+    --color-cream-dark: var(--color-navy-mid);
+    --color-cream-deep: var(--line);
+    --color-text-primary: var(--ink);
+    --color-text-secondary: var(--muted);
+    --color-gold-dark: var(--accent);
+    --color-red: var(--danger);
+  }
+}
 
-.od .requested-product {
-  display: block;
-}
-.od .requested-product .slip-product {
-  width: 100%;
-}
-.parcel-list .slip-product + .slip-product {
-  margin-block-start: 8px;
-}
-
+/* ── Polished Parcel Inspection Screen ───────────────────────────────────── */
 .parcel-exam {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 270px);
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(230px, 272px);
+  gap: 16px;
+  padding: 16px;
   align-items: start;
   container-type: inline-size;
 }
-.parcel-exam aside {
-  display: grid;
-  gap: 10px;
-  background: var(--deep);
-  color: var(--on-deep);
-  padding: 16px;
-  border-radius: 12px;
-  position: sticky;
-  inset-block-start: 76px;
-}
-.parcel-exam aside p {
-  font-size: 12.5px;
-  color: var(--color-gold-light);
-}
-.parcel-exam progress {
-  accent-color: var(--color-gold);
-  inline-size: 100%;
-  height: 7px;
-}
-.parcel-exam aside strong {
-  font-size: 15px;
-}
-.parcel-close {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  min-height: 36px;
-  font-size: 13px;
+.parcel-lines {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  overflow: hidden;
 }
 .parcel-unit {
   padding: 12px 14px;
-  background: var(--paper);
-  border-radius: 10px;
-  border: 1px solid var(--rule);
+  display: grid;
+  gap: 10px;
 }
 .parcel-unit + .parcel-unit {
-  margin-top: 10px;
+  border-block-start: 1px solid var(--rule);
 }
-.parcel-unit fieldset {
-  margin-block-start: 10px;
+.parcel-unit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 16px;
+  align-items: center;
+}
+.parcel-unit-row .slip-product {
+  --thumb: 48px;
+}
+.parcel-condition-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.parcel-condition-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.parcel-condition-group label:hover {
+  border-color: var(--accent);
+}
+.parcel-condition-group label[data-choice='sound']:has(:checked) {
+  background: color-mix(in srgb, var(--color-green) 18%, var(--paper));
+  border-color: var(--color-green);
+}
+.parcel-condition-group label[data-choice='damaged']:has(:checked) {
+  background: color-mix(in srgb, var(--color-orange) 18%, var(--paper));
+  border-color: var(--color-orange);
+}
+.parcel-condition-group label[data-choice='missing']:has(:checked) {
+  background: color-mix(in srgb, var(--danger) 16%, var(--paper));
+  border-color: var(--danger);
+}
+.parcel-missing-note {
+  padding-inline-start: 60px;
+}
+
+.parcel-summary {
+  display: grid;
+  gap: 12px;
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  padding: 14px 16px;
+  border-radius: 10px;
+  position: sticky;
+  inset-block-start: 76px;
+}
+.parcel-summary h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+.parcel-progress-tally {
+  font-size: 14px;
+  color: var(--accent);
+}
+.parcel-summary progress {
+  accent-color: var(--color-gold);
+  inline-size: 100%;
+  height: 7px;
+  border-radius: 999px;
+}
+.parcel-tally-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.parcel-tally-chip {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  font-size: 11.5px;
+  color: var(--quiet);
+}
+.parcel-tally-chip strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.parcel-tally-chip[data-tone='sound'] {
+  border-color: color-mix(in srgb, var(--color-green) 38%, var(--rule));
+}
+.parcel-tally-chip[data-tone='damaged'] {
+  border-color: color-mix(in srgb, var(--color-orange) 38%, var(--rule));
+}
+.parcel-tally-chip[data-tone='missing'] {
+  border-color: color-mix(in srgb, var(--danger) 38%, var(--rule));
+}
+.parcel-summary-note {
+  font-size: 12px;
+  color: var(--quiet);
+  line-height: 1.5;
+}
+.parcel-confirmed-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-green) 14%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--color-green) 42%, var(--rule));
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.parcel-confirmed-badge svg {
+  color: var(--color-green);
+}
+
+/* ── Redesigned Online Returns Sections (Requests, Promises, Payouts) ────── */
+.ret-panel-body {
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+}
+.ret-request-card,
+.ret-promise-card {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: 12px 14px;
+  display: grid;
+  gap: 10px;
+}
+.ret-request-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ret-request-head h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+.ret-customer-strip,
+.ret-promise-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--wash);
+  font-size: 12.5px;
+  color: var(--quiet);
+}
+.ret-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ret-meta-chip strong {
+  color: var(--ink);
+}
+.ret-request-items {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.od .requested-product {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+  border-block-start: 1px solid var(--rule);
+}
+.od .requested-product:first-child {
+  border-block-start: 0;
+  padding-block-start: 2px;
+}
+.od .requested-product .slip-product {
+  width: 100%;
+  --thumb: 48px;
+}
+.ret-item-decision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.ret-item-note {
+  font-size: 12px;
+  color: var(--quiet);
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--color-gold);
+}
+.ret-paid-footer {
+  display: grid;
+  gap: 4px;
   padding-block-start: 10px;
+  border-block-start: 1px dashed var(--rule);
+  font-size: 13px;
+}
+.ret-paid-footer strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.ret-visits-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.ret-visits-list small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ret-promise-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+}
+.ret-promise-main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.ret-promise-main .slip-product {
+  --thumb: 48px;
+}
+.ret-promise-action {
+  justify-self: end;
+}
+.ret-confirm-inline {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  max-width: 280px;
+}
+.ret-confirm-inline small {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ret-payouts-body {
+  gap: 16px;
+}
+.ret-payout-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ret-stat-box {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--wash);
+  border: 1px solid var(--rule);
+}
+.ret-stat-box span {
+  font-size: 12px;
+  color: var(--quiet);
+}
+.ret-stat-box strong {
+  font-size: 18px;
+  color: var(--ink);
 }
 
 @container (max-width: 820px) {
@@ -249,6 +579,7 @@
     display: block;
   }
   .od .parcel-sections-D .od-return-nav {
+    position: static;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-block-end: 14px;
@@ -262,18 +593,40 @@
   }
   .parcel-list article {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
+  }
+  .parcel-row-end {
+    justify-content: space-between;
   }
   .parcel-exam {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
-  .parcel-exam aside {
+  .parcel-summary {
     position: static;
+  }
+  .parcel-unit-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .parcel-missing-note {
+    padding-inline-start: 0;
+  }
+  .ret-promise-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ret-promise-action {
+    justify-self: start;
+  }
+  .ret-payout-stats {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @container (max-width: 600px) {
-  .parcel-unit,
+  .parcel-exam,
+  .ret-panel-body,
+  .od-card-head {
+    padding: 12px;
+  }
   .refusal-form {
     padding: 12px;
   }

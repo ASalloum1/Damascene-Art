@@ -572,6 +572,15 @@ export default function BranchReturnsPrototype() {
   }
 
   const locked = Boolean((currentVisit && !draftDirty && currentVisit.status === 'draft') || savingKey);
+  const sectionMeta = {
+    receipt: t('فحص إيصال الزبون', 'Inspect customer receipt'),
+    parcels:
+      incoming > 0
+        ? t(`${toLatinNum(incoming)} بانتظار الاستلام`, `${toLatinNum(incoming)} awaiting`)
+        : t('طرود مرفوضة', 'Refused parcels'),
+    drafts: t(`${toLatinNum(drafts.length)} مسودة`, `${toLatinNum(drafts.length)} drafts`),
+    damage: t(`${toLatinNum(damagedItems.length)} قطعة`, `${toLatinNum(damagedItems.length)} pieces`),
+  };
   return (
     <Resource
       loading={isLoading}
@@ -582,72 +591,81 @@ export default function BranchReturnsPrototype() {
         setReload(reload + 1);
       }}
     >
-      <div className="od-receipt">
-        <nav className="od-return-nav" aria-label={t('أقسام الإرجاع', 'Return sections')}>
-          {sections.map(([key, title]) => (
-            <button key={key} aria-pressed={section === key} onClick={() => change({ section: key, open: null })}>
-              {title}
-              {key === 'parcels' && incoming > 0 && <strong>{incoming}</strong>}
-              {key === 'drafts' && <strong>{drafts.length}</strong>}
-            </button>
-          ))}
-        </nav>
-        {section === 'parcels' && <Parcels location={user.storeName} />}
-        {section !== 'receipt' && notice && (
-          <p className={styles.notice} role="status">
-            <Check size={18} />
-            {notice}
-          </p>
-        )}
-        {section === 'receipt' && (
-          <ReturnReceipt
-            store={user.storeName}
-            orderNumber={orderNumber}
-            onNumber={(number) => {
-              setOrderNumber(number);
-              setOrderNumberError('');
-            }}
-            lookup={lookup}
-            searching={isSearching}
-            error={orderNumberError}
-            order={order}
-            units={units}
-            busy={Boolean(savingKey)}
-            toggleAll={toggleAllUnits}
-            toggle={toggleUnit}
-            update={updateUnit}
-            commit={saveDraft}
-            notice={notice}
-            requestReasons={REQUEST_REASONS}
-            locked={locked}
-          >
-            {order && currentVisit && !draftDirty && (
-              <Refund
-                key={currentVisit.id}
-                order={order}
-                visit={currentVisit}
-                reasons={REASONS}
-                busy={Boolean(savingKey)}
-                onEdit={(changes) => {
-                  setSelectedUnits(
-                    restoreSelection({
-                      ...currentVisit,
-                      items: currentVisit.items.map((item) => ({ ...item, ...changes })),
-                    }),
-                  );
-                  setDraftDirty(true);
-                  setNotice('');
-                  requestAnimationFrame(() =>
-                    document.querySelector('.piece[data-selected="true"] input')?.focus(),
-                  );
-                }}
-                onPay={confirmVisit}
-                actualPaid={actualPaid}
-                onActualPaid={setActualPaid}
-              />
+      <div className="od-stack od-branch-returns">
+        <h1>{t('الإرجاعات والتالف', 'Returns & damaged goods')}</h1>
+        <div className="parcel-sections parcel-sections-D od-receipt">
+          <nav className="od-return-nav" aria-label={t('أقسام الإرجاع', 'Return sections')}>
+            {sections.map(([key, title]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={section === key}
+                onClick={() => change({ section: key, open: null })}
+              >
+                <span className="return-nav-top">
+                  <strong>{title}</strong>
+                </span>
+                <small className="return-nav-meta">{sectionMeta[key]}</small>
+              </button>
+            ))}
+          </nav>
+          <div className="od-branch-returns-panel">
+            {section === 'parcels' && <Parcels location={user.storeName} />}
+            {section !== 'receipt' && notice && (
+              <p className={styles.notice} role="status">
+                <Check size={18} />
+                {notice}
+              </p>
             )}
-          </ReturnReceipt>
-        )}
+            {section === 'receipt' && (
+              <ReturnReceipt
+                store={user.storeName}
+                orderNumber={orderNumber}
+                onNumber={(number) => {
+                  setOrderNumber(number);
+                  setOrderNumberError('');
+                }}
+                lookup={lookup}
+                searching={isSearching}
+                error={orderNumberError}
+                order={order}
+                units={units}
+                busy={Boolean(savingKey)}
+                toggleAll={toggleAllUnits}
+                toggle={toggleUnit}
+                update={updateUnit}
+                commit={saveDraft}
+                notice={notice}
+                requestReasons={REQUEST_REASONS}
+                locked={locked}
+              >
+                {order && currentVisit && !draftDirty && (
+                  <Refund
+                    key={currentVisit.id}
+                    order={order}
+                    visit={currentVisit}
+                    reasons={REASONS}
+                    busy={Boolean(savingKey)}
+                    onEdit={(changes) => {
+                      setSelectedUnits(
+                        restoreSelection({
+                          ...currentVisit,
+                          items: currentVisit.items.map((item) => ({ ...item, ...changes })),
+                        }),
+                      );
+                      setDraftDirty(true);
+                      setNotice('');
+                      requestAnimationFrame(() =>
+                        document.querySelector('.piece[data-selected="true"] input')?.focus(),
+                      );
+                    }}
+                    onPay={confirmVisit}
+                    actualPaid={actualPaid}
+                    onActualPaid={setActualPaid}
+                  />
+                )}
+              </ReturnReceipt>
+            )}
         {section === 'drafts' &&
           (drafts.length ? (
             <section className={styles.drafts} aria-labelledby="drafts-heading">
@@ -919,6 +937,8 @@ export default function BranchReturnsPrototype() {
           cancelLabel={t('تراجع', 'Cancel')}
           loading={Boolean(draftToDelete) && savingKey === `delete-${draftToDelete.id}`}
         />
+          </div>
+        </div>
       </div>
     </Resource>
   );
