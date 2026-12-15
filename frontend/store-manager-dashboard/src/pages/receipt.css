@@ -632,3 +632,10 @@
     color: color-mix(in srgb, var(--color-red) 50%, var(--color-white));
   }
 }
+
+/* The branch and online returns sections keep the 18px section titles their current pages
+   (/store/returns and the online returns tab) already use: the #165 scale must never make a
+   page smaller than it is today (owner, 2026-12-15). */
+.od .parcel-sections-D {
+  --od-fs-section: 18px;
+}
