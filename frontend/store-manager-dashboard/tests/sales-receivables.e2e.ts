@@ -5,12 +5,15 @@ import { browserApi } from './support/staffSignIn';
 // #266: the «المبيعات» and payments tabs as approved on #265 (variant C), for both manager roles.
 
 // The same Arabic money run the reports print: sign, amount and currency kept left to right.
-const money = (value: number) => `⁦${value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} $⁩`;
+const money = (value: number) => `\u2066${value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} $\u2069`;
 
 const localToday = (browser) => browser.evaluate(() => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 });
+
+// The server records sales on its own day, which is not the viewer's day around midnight.
+const serverDay = (browser, path: string) => browser.evaluate(async (url: string) => (await (await fetch(url, { headers: { accept: 'application/json' } })).json()).data.workbench.business_date as string, path);
 
 test('branch sales opens on today with the branch in-store sales, and old dues links open the dues tab', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -31,16 +34,18 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   const today = await localToday(browser);
   const firstReport = browser.waitForResponse(/\/api\/store-manager\/reports\/financial\?/);
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
-  const response = await firstReport;
-  const requested = new URL(response.url).searchParams;
+  const requested = new URL((await firstReport).url).searchParams;
   expect(requested.get('from')).toBe(today);
   expect(requested.get('to')).toBe(today);
-  const report = (await response.json()).data;
-  const sale = report.sales.find((item: { reference: string }) => item.reference === `POS-${sold.payload.sale.id}`);
-  expect(sale, 'the sale just made is in today\'s report').toBeTruthy();
-
   await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByText('مبيعات فرعك الحضورية')).toBeVisible();
+
+  const day = await serverDay(browser, '/api/store-manager/dashboard');
+  const dayReport = browser.waitForResponse(new RegExp(`/api/store-manager/reports/financial[?].*from=${day}`));
+  await app.open(`/store/reports?tab=sales&date=${day}`);
+  const report = (await (await dayReport).json()).data;
+  const sale = report.sales.find((item: { reference: string }) => item.reference === `POS-${sold.payload.sale.id}`);
+  expect(sale, 'the sale just made is in the report of its day').toBeTruthy();
   const summary = main.getByRole('region', 'ملخص الفترة');
   const inStore = report.sales_by_channel.in_store;
   await expect(summary).toContainText(`صافي المبيعات ${money(Number(inStore.net_amount))}`);
@@ -73,15 +78,17 @@ test('online sales opens on today with online sales only, and the dues board sor
   const today = await localToday(browser);
   const firstReport = browser.waitForResponse(/\/api\/online-manager\/reports\/financial\?/);
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'التقارير والإحصائيات').tap();
-  const response = await firstReport;
-  const requested = new URL(response.url).searchParams;
+  const requested = new URL((await firstReport).url).searchParams;
   expect(requested.get('from')).toBe(today);
   expect(requested.get('to')).toBe(today);
-  const report = (await response.json()).data;
-  expect(report.sales.length).toBeGreaterThan(0);
-
   await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByText('مبيعات المتجر الإلكتروني فقط')).toBeVisible();
+
+  const day = await serverDay(browser, '/api/online-manager/dashboard');
+  const dayReport = browser.waitForResponse(new RegExp(`/api/online-manager/reports/financial[?].*from=${day}`));
+  await app.open(`/store/reports?tab=sales&date=${day}`);
+  const report = (await (await dayReport).json()).data;
+  expect(report.sales.length).toBeGreaterThan(0);
   const summary = main.getByRole('region', 'ملخص الفترة');
   const online = report.sales_by_channel.online;
   await expect(summary).toContainText(`صافي المبيعات ${money(Number(online.net_amount))}`);

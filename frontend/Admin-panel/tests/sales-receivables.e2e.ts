@@ -4,7 +4,10 @@ import { expect } from 'e2e';
 // #266: the «المبيعات» and «مستحقّات الفروع» tabs as approved on #265 (variant C), for Admin.
 
 // The same Arabic money run the reports print: sign, amount and currency kept left to right.
-const money = (value: number) => `⁦${value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} $⁩`;
+const money = (value: number) => `\u2066${value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} $\u2069`;
+
+// The seed posts its rows on the server's day, which is not the viewer's day around midnight.
+const serverDay = (browser) => browser.evaluate(async () => (await (await fetch('/api/admin/dashboard', { headers: { accept: 'application/json' } })).json()).data.workbench.business_date as string);
 
 test('admin sales opens on today with the report, the analytics view and the store filter', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -18,18 +21,21 @@ test('admin sales opens on today with the report, the analytics view and the sto
 
   const firstReport = browser.waitForResponse(/\/api\/admin\/reports\/financial\?/);
   await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
-  const response = await firstReport;
-  const requested = new URL(response.url).searchParams;
+  const requested = new URL((await firstReport).url).searchParams;
   expect(requested.get('from')).toBe(today);
   expect(requested.get('to')).toBe(today);
-  const report = (await response.json()).data;
-  expect(report.sales.length).toBeGreaterThan(0);
-  expect(report.returns.length).toBeGreaterThan(0);
 
   const period = main.getByRole('group', 'الفترة');
   await expect(period.getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await expect(main.getByText('كل المتاجر، أو متجر واحد من الفلتر')).toBeVisible();
+
+  const day = await serverDay(browser);
+  const dayReport = browser.waitForResponse(new RegExp(`/api/admin/reports/financial[?].*from=${day}`));
+  await app.open(`/reports?tab=sales&date=${day}`);
+  const report = (await (await dayReport).json()).data;
+  expect(report.sales.length).toBeGreaterThan(0);
+  expect(report.returns.length).toBeGreaterThan(0);
 
   const { online, in_store: inStore } = report.sales_by_channel;
   const summary = main.getByRole('region', 'ملخص الفترة');

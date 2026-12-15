@@ -156,7 +156,7 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
-  await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
+  // The server's business date can differ from the viewer's day around midnight, so open the custom dates to read it.
   await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
   await expect(main.getByLabel('من', { exact: true })).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
@@ -237,7 +237,7 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   });
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
-  await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
+  // The server's business date can differ from the viewer's day around midnight, so open the custom dates to read it.
   await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
   await expect(main.getByLabel('من', { exact: true })).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);

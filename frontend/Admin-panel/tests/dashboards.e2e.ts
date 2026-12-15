@@ -141,7 +141,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(main.getByRole('tablist', 'أقسام التقارير والإحصائيات').getByRole('tab', 'المبيعات')).toHaveAttribute('aria-selected', 'true');
   expect(businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(new URL(await browser.url()).searchParams.get('date')).toBe(businessDate);
-  await expect(main.getByRole('group', 'الفترة').getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
+  // The server's business date can differ from the viewer's day around midnight, so open the custom dates to read it.
   await main.getByRole('group', 'الفترة').getByRole('button', 'فترة أخرى').tap();
   await expect(main.getByLabel('من', { exact: true })).toHaveValue(businessDate);
   await expect(main.getByLabel('إلى', { exact: true })).toHaveValue(businessDate);
