@@ -1,4 +1,5 @@
 /* 56f677bd · in-store-return style blocks 2–5, colours mapped to the desk tokens.
+   Layout D's palette in receipt.css overrides this base palette.
    The refund-A blocks 6–8 left with the refund page (the refund is now a Modal).
    Keep the source block order. The wrapper replaces the standalone document. */
 .od .receipt63 {
