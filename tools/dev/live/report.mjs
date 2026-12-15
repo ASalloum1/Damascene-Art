@@ -225,7 +225,7 @@ function spendSection(facts) {
     '',
     '## Scene generations across live rounds',
     '',
-    `All saved rounds: ${answered({ models: rounds.flatMap((entry) => entry.models) })} generations answered of ${plural(sum(calls), 'provider call')}, about ${sum(usd).toFixed(3)} USD (ADR 0026), from the scene logs kept in the live folder. Generations made outside \`npm run live:ai\` are not in it.`,
+    `All saved rounds: ${sum(answered)} generations answered of ${plural(sum(calls), 'provider call')}, about ${sum(usd).toFixed(3)} USD (ADR 0026), from the scene logs kept in the live folder. Generations made outside \`npm run live:ai\` are not in it.`,
     ...(unpriced.length ? [`No price on record for ${unpriced.join(', ')}, so their cost is not in that sum.`] : []),
     ...(rounds.length ? [
       '',

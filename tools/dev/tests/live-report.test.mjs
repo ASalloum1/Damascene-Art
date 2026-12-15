@@ -281,11 +281,15 @@ test('scene generations are totalled across rounds, and a round with no saved lo
       { round: 'round-b', log: '' },
       { round: 'round-c', log: null },
       { round: 'round-d', log: call },
+      // A call the provider refused is not a generation, and a model with no price adds no cost.
+      { round: 'round-e', log: [call.replace('200 OK', '429 Too Many Requests'), call.replace('gemini-3.1-flash-lite-image', 'gemini-9-image')].join('\n') },
     ],
   }));
   assert.match(report, /\| round-a \| 2 \| 2 \|/);
   assert.match(report, /\| round-d \| 1 \| 1 \|/);
   assert.doesNotMatch(report, /\| round-b \|/);
-  assert.match(report, /All saved rounds: 3 generations answered of 3 provider calls, about 0\.051 USD/);
+  assert.match(report, /\| round-e \| 2 \| 1 \|/);
+  assert.match(report, /All saved rounds: 4 generations answered of 5 provider calls, about 0\.051 USD/);
+  assert.match(report, /No price on record for gemini-9-image, so their cost is not in that sum\./);
   assert.match(report, /No scene log was saved for round-c/);
 });

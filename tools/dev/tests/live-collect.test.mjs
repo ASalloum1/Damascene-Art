@@ -51,12 +51,14 @@ test('hand runs are every report of this round under the --serve folder and the 
   put(root, 'serve/102000/report.json', report('2026-12-09T13:50:00.000Z'));
   put(root, 'serve/101500/report.json', report('2026-12-09T13:45:00.000Z'));
   put(root, 'serve/empty/results/x', '');
-  put(root, 'live/report.json', report('2026-12-01T00:00:00.000Z'));
+  put(root, 'serve/090000/report.json', report('2026-12-01T00:00:00.000Z'));
+  put(root, 'live/report.json', report('2026-12-09T13:55:00.000Z'));
 
   const runs = handRuns({ serveDir: path.join(root, 'serve'), defaultDir: path.join(root, 'live'), startedAt: '2026-12-09T13:41:38.212Z' });
 
   assert.deepEqual(runs.map((run) => [run.name, run.dir]), [
     ['101500', path.join(root, 'serve/101500')],
     ['102000', path.join(root, 'serve/102000')],
+    ['default output', path.join(root, 'live')],
   ]);
 });
