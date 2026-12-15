@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect } from 'react';
 import {
   UserPlus,
   Users,
@@ -149,7 +149,10 @@ function userFields(form) {
   };
 }
 
-export default function UserManagementPage() {
+const CustomerCount = import.meta.env.DEV ? lazy(() => import('./CustomerCountPrototype.jsx')) : null;
+
+export default function UserManagementPage({ navigationOptions = {}, onFilterChange }) {
+  const preview = import.meta.env.DEV && ['B', 'C'].includes(navigationOptions.variant);
   const { showToast } = useToast();
 
   // Data
@@ -189,7 +192,13 @@ export default function UserManagementPage() {
 
     Promise.all([fetchUsers({}, options), fetchStores(options)])
       .then(([usersData, storesData]) => {
-        setUsers((usersData?.users || []).map(toRow));
+        const rows = (usersData?.users || []).map(toRow);
+        setUsers(rows);
+        if (import.meta.env.DEV && preview && navigationOptions.customer === 'first') {
+          import('../../../../shared/staff-orders/prototypeOnlyRefusals.js').then(({ customerPreview }) => {
+            if (!controller.signal.aborted) setViewUser(rows.find(row => row.email === customerPreview && row.roleKey === 'customers') ?? null);
+          });
+        }
         setStores(storesData?.stores || []);
         setLoadError(null);
       })
@@ -203,7 +212,7 @@ export default function UserManagementPage() {
       });
 
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [reloadKey, preview, navigationOptions.customer]);
 
   const reload = useCallback(() => {
     setIsLoading(true);
@@ -703,6 +712,9 @@ export default function UserManagementPage() {
               </div>
             </div>
 
+            {preview && viewUser.roleKey === 'customers' && <Suspense fallback={null}>
+              <CustomerCount email={viewUser.email} query={navigationOptions} change={onFilterChange}/>
+            </Suspense>}
             <div className={styles.viewUserGrid}>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>الدور</span>

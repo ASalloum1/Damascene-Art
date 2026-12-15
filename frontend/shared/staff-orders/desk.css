@@ -17,7 +17,7 @@
   overflow-wrap: anywhere;
   container-type: inline-size;
 }
-[data-staff-theme="dark"] .od {
+.od[data-dark=true] {
   --paper: var(--color-navy-light);
   --wash: var(--color-navy);
   --line: color-mix(in srgb, var(--color-cream) 23%, var(--paper));
@@ -78,7 +78,7 @@
 .od-switch {
   font: 14px var(--font-arabic); line-height: 1.4;
   position: fixed; inset-block-end: max(14px, env(safe-area-inset-bottom)); inset-inline: 0;
-  margin-inline: auto; width: max-content; z-index: 80; display: flex; align-items: center;
+  margin-inline: auto; width: max-content; z-index: 1100; display: flex; align-items: center;
   background: var(--color-navy); color: var(--color-cream); border-radius: 40px;
   padding: 4px; box-shadow: var(--shadow-lg); border: 1px solid var(--color-gold);
 }
@@ -99,3 +99,17 @@
   .od :where(input,textarea,select) { font-size: 16px; }
   .od-actions > :where(button) { max-width: 100%; }
 }
+
+.od-record { content-visibility:auto; contain-intrinsic-block-size:auto 90px; }
+.od :is(input,textarea,select,button,summary,a) { scroll-margin-block:72px; }
+.od:has(> .od-tally),.od:has(> span.od-actions) { padding-block-end:0; }
+
+body:has(.od-dialog[open]) > .od-switch,
+.od-dialog:has(~ .od-dialog[open]) > .od-switch { display:none; }
+.od .od-secondary, .od button[class*="variant-outline"] { color:var(--ink); }
+.od button[class*="variant-primary"]:hover:not(:disabled) { background:var(--color-gold-light); color:var(--color-text-on-gold); }
+.od button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.od .od-dialog .od-switch { background:var(--color-navy-deepest, var(--wash)); color:var(--color-gold-light); }
+.od .od-control,.od .od-record,.od .od-link { -webkit-tap-highlight-color:var(--color-gold-bg); }
+.od .od-switch button { outline-color:var(--color-gold-light); }
+.od .od-switch button:focus-visible { outline-offset:-2px; }

@@ -1,20 +1,15 @@
 // #272 · A keeps the existing list, B opens a register, C groups work by stage.
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Inbox, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import './desk.css';
 
-const DeskContext = createContext(null);
-
-export function useDesk() {
-  return useContext(DeskContext);
-}
+import { DeskContext, useDesk } from './deskContext.js';
 
 function Switcher() {
-  const { query, change, t } = useDesk();
-  const variants = ['A', 'B', 'C'];
-  const move = (offset) => change({ variant: variants[(variants.indexOf(query.variant) + offset + 3) % 3] });
+  const { query, change, t, variants } = useDesk();
+  const move = (offset) => change({ variant: variants[(variants.indexOf(query.variant) + offset + variants.length) % variants.length] });
   useEffect(() => {
     function key(event) {
       if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey ||
@@ -30,18 +25,18 @@ function Switcher() {
   });
   const title = { A: t('الحالي', 'Current'), B: t('السجل', 'Register'), C: t('المراحل', 'Stages') };
   return <nav className="od-switch" dir="ltr" aria-label={t('تبديل النموذج', 'Switch prototype')}>
-    <button aria-label={t('السابق', 'Previous')} onClick={() => move(-1)}><ArrowLeft size={17} /></button>
+    <button aria-label={t('السابق', 'Previous')} onClick={() => move(-1)}><ArrowLeft aria-hidden="true" size={17} /></button>
     <strong aria-live="polite">{query.variant} · <bdi>{title[query.variant]}</bdi></strong>
-    <button aria-label={t('التالي', 'Next')} onClick={() => move(1)}><ArrowRight size={17} /></button>
+    <button aria-label={t('التالي', 'Next')} onClick={() => move(1)}><ArrowRight aria-hidden="true" size={17} /></button>
   </nav>;
 }
 
-export default function Desk({ query, change, kit, tabs, children }) {
+export default function Desk({ query, change, kit, tabs, choices, children }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = (ar, en) => english ? en : ar;
   const active = query.tab || tabs?.[0]?.[0];
-  return <DeskContext.Provider value={{ ...kit, t, english, query, change, variant: query.variant }}>
+  return <DeskContext.Provider value={{ ...kit, variants:choices ?? ['A', 'B', 'C'], t, english, query, change, variant: query.variant }}>
     <div className="od" data-appearance={preferences.theme} data-dark={preferences.theme === 'dark' || (preferences.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)} dir={english ? 'ltr' : 'rtl'} data-layout={query.variant}>
       {tabs && <nav className={kit.tabs.tabBar} aria-label={t('طلبات الزبائن', 'Customer orders')}>
         {tabs.map(([id, ar, en]) => <button key={id} type="button" aria-pressed={id === active}
@@ -69,7 +64,7 @@ export function Dialog({ title, close, children }) {
     close();
   }}>
     <header className="od-line"><strong>{title}</strong>
-      <button className="od-control" aria-label={t('إغلاق', 'Close')} onClick={close}><X size={18}/></button>
+      <button className="od-control" aria-label={t('إغلاق', 'Close')} onClick={close}><X aria-hidden="true" size={18}/></button>
     </header>
     {children}
     {import.meta.env.DEV && <Switcher />}

@@ -16,7 +16,8 @@ export const customerPreview = email;
 export const refusedOrder = {
   id: seed[0].id, order_number: seed[0].order_number, status: 'refused',
   customer: 'Rama Ali', email, date: '2026-12-14T10:00:00+03:00', payment_method: 'cash_on_delivery',
-  amount: 240, subtotal: 240, products_count: 2, items_count: 3,
+  shipping:{ recipient_name:'Rama Ali', city:'Damascus', street:'Bab Touma Street', country:'Syria', shipping_fee:35 },
+  amount: 275, subtotal: 240, products_count: 2, items_count: 3,
   items: [{ product_name: units[0], quantity: 2, price: 180 }, { product_name: units[2], quantity: 1, price: 60 }],
 };
 

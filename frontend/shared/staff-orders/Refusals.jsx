@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Bell, Check, PackageOpen, Undo2 } from 'lucide-react';
-import { Dialog, State, useDesk } from './Desk.jsx';
+import { useDesk } from './deskContext.js';
+import { Dialog, State } from './Desk.jsx';
 import { destinations, recordInspection, recordOutcome, useRefusals } from './prototypeOnlyRefusals.js';
 import './refusals.css';
 
@@ -48,6 +49,10 @@ export function Delivery({ order }) {
   function submit(event) {
     event.preventDefault();
     setSubmitted(true);
+    if (mode === 'refuse' && (!reason || !destination)) {
+      event.currentTarget.querySelector(!reason ? 'input[type=radio]' : 'select')?.focus();
+      return;
+    }
     if (mode === 'deliver') recordOutcome(order, { status: 'completed' });
     else if (reason && destination) recordOutcome(order, { status: 'refused', reason, destination, note: note.trim() });
   }
@@ -67,14 +72,14 @@ export function Delivery({ order }) {
         : <>{t('يدفع الزبون أجرة الشحن للمندوب ويزيد العدّاد بمقدار 1.', 'The customer pays the courier. The count increases by 1.')} <bdi dir="ltr">{money(order.shipping_fee)}</bdi>
           <br/>{t('إذا دفعتها بدلاً منه، سجّلها في المصاريف مع السبب.', 'If you cover the fee, record it under Expenses with the reason.')}</>}</p>}
       <label className="od-field">{t('مكان استلام الطرد', 'Return destination')}
-        <select name="destination" value={destination} onChange={event => setDestination(event.target.value)} aria-invalid={submitted && !destination}>
+        <select name="destination" autoComplete="off" value={destination} onChange={event => setDestination(event.target.value)} aria-invalid={submitted && !destination}>
           <option value="">{t('اختر الموقع', 'Select a location')}</option>
           {destinations.map(value => <option key={value} value={value}>{destinationName(value, t)}</option>)}
         </select>
         {submitted && !destination && <small className="od-error" role="alert">{t('حدّد مكان الاستلام', 'Choose a return destination')}</small>}
       </label>
       <label className="od-field">{t('ملاحظة اختيارية', 'Optional note')}
-        <textarea name="note" dir="auto" rows={2} maxLength={1000} value={note} onChange={event => setNote(event.target.value)}/>
+        <textarea autoComplete="off" name="note" dir="auto" rows={2} maxLength={1000} value={note} onChange={event => setNote(event.target.value)}/>
       </label>
     </>}
     <div className="od-actions">
@@ -83,7 +88,7 @@ export function Delivery({ order }) {
     </div>
   </form>;
   return <section className="od-stack">
-    <div className="od-line">
+    <div className={split ? 'od-decision' : 'od-line'}>
       <h3>{t('نتيجة التوصيل', 'Delivery outcome')}</h3>
       <div className="od-actions">
         <Button icon={Check} onClick={() => setMode('deliver')}>{delivered}</Button>
@@ -111,7 +116,11 @@ function Inspection({ parcel, close }) {
   function submit(event) {
     event.preventDefault();
     setValidate(true);
-    if (single && invalid(units[index])) return;
+    const firstInvalid = single ? index : units.findIndex(invalid);
+    if (firstInvalid >= 0 && invalid(units[firstInvalid])) {
+      event.currentTarget.querySelector(units[firstInvalid].condition ? '[name="note-' + firstInvalid + '"]' : '[name="unit-' + firstInvalid + '"]')?.focus();
+      return;
+    }
     if (single && index < units.length - 1) {
       setValidate(false);
       setIndex(index + 1);
@@ -134,7 +143,7 @@ function Inspection({ parcel, close }) {
             onChange={() => update(i, { condition: key, note: '' })}/>{label}
         </label>)}
         {unit.condition === 'missing' && <label className="od-field">{t('ملاحظة النقص', 'Missing piece note')}
-          <input name={'note-' + i} dir="auto" maxLength={1000} value={unit.note} onChange={event => update(i, { note: event.target.value })}/>
+          <input autoComplete="off" name={'note-' + i} dir="auto" maxLength={1000} value={unit.note} onChange={event => update(i, { note: event.target.value })}/>
         </label>}
         {validate && invalid(unit) && <p className="od-error" role="alert">{unit.condition
           ? t('اكتب ملاحظة عن القطعة الناقصة', 'Add a note about the missing piece')
@@ -169,7 +178,7 @@ export function Parcels({ location, search = '' }) {
     const canInspect = parcel.destination === location;
     return <article className="od-parcel" key={parcel.id}>
       <div className="od-line">
-        <div><strong><bdi dir="ltr">{parcel.order_number}</bdi> · {parcel.units.length} {t('قطع', 'pieces')}</strong>
+        <div><strong><bdi dir="ltr">{parcel.order_number}</bdi> · {parcel.units.length} {parcel.units.length === 1 ? t('قطعة', 'piece') : t('قطع', 'pieces')}</strong>
           <Reason parcel={parcel}/></div>
         {variant !== 'C' && <span>{parcel.inspection ? complete : waiting}</span>}
         {(canInspect || parcel.inspection) && <Button variant="outline" icon={PackageOpen}
