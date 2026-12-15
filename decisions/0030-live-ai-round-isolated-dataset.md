@@ -39,6 +39,7 @@ The development database holds demo rows and whatever the developer last did. Vi
   - any stand-in found in the live test sources.
 
   The report, e2e's output and the service logs stay in the round folder. Their text passes through the redactor, and saved sign-in sessions are not copied.
+- **Every round that brought the stack up ends with a report (#233).** It is written after everything stops, so it also covers a round cut short by the e2e time limit or a signal, and says which. A `--serve` round's report records the runs made by hand and gives no readiness verdict. Each report also totals the image generations of every round folder from its saved scene log, and names the folders that have none, so the spend against the owner's budget is not added up by hand. No separate ledger is kept: the logs are the record.
 - **A signal stops everything the round started**, in order: e2e's own process group, the visual-search started for indexing, then every service resumed, as a paused one ignores SIGTERM, and the stack.
 - **Each scene test spends exactly one generation.** A full round spends four, about 0.07 USD at ADR 0026's price. The owner approves the spend before each round.
 
