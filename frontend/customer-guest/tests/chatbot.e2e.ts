@@ -1,12 +1,11 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { ARABIC_INDIC_DIGITS } from './support/digits.ts';
 import { showVisitorWishlistToast, VISITOR_WISHLIST_TOAST } from './support/toast.ts';
 
 // The chat drawer against the real /api/chat proxy and the chatbot stand-in
 // (scripts/chatbot-stand-in.js). Keep the usage-limit test last: it uses up
 // the per-IP chat limit for the rest of the minute.
-
-const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
 async function usePreferences(browser, { language, theme }) {
   await browser.addInitScript((prefs) => {

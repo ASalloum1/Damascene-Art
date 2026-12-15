@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterEach, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+import { ARABIC_INDIC_DIGITS } from './support/digits.ts';
 
 // Real-size photos are up to 10 MB each; remove them when each test ends.
 afterEach(removeRealSizePhotos);
@@ -15,7 +16,6 @@ afterEach(removeRealSizePhotos);
 const MATCHING_PHOTO = 'tests/fixtures/reference.png';
 const UNAVAILABLE_PHOTO = 'tests/fixtures/visual-search-unavailable.png';
 const SEEDED_MATCHES = ['Copper Tray', 'E2E Scene Gallery Product', 'Mosaic Mirror'];
-const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
 // Generated at run time so no large files are committed (.e2e/ is git-ignored).
 const GENERATED_DIR = '.e2e/visual-search-fixtures';
