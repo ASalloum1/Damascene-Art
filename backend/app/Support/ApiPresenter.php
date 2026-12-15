@@ -244,7 +244,7 @@ class ApiPresenter
             return $cart->order_number;
         }
 
-        $date = ($cart->placed_at ?? $cart->created_at ?? now())->format('Ymd');
+        $date = BusinessDay::containing($cart->placed_at ?? $cart->created_at ?? now())->start->format('Ymd');
 
         return 'ORD-'.$date.'-'.str_pad((string) $cart->id, 4, '0', STR_PAD_LEFT);
     }

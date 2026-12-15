@@ -18,8 +18,15 @@ test('an approved intake appears as actual incoming in the branch daily log', { 
   expect(reviewed.payload.data.request.status).toBe('approved');
 
   await switchStaff({ app, browser, screen }, credentials.user('manager'));
+  const dailyLog = browser.waitForResponse(/\/api\/store-manager\/daily-log/);
   await app.open('/store/daily-log');
+  const log = (await (await dailyLog).json()).data;
+  const movement = log.movements.find((item) => item.reference === intake.number);
+  const time = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Damascus', hour: '2-digit', minute: '2-digit',
+  }).format(new Date(movement.occurred_at));
   const row = screen.getByRole('main').getByRole('row').filter({ hasText: intake.number });
+  await expect(row.getByRole('cell').first()).toHaveText(`${log.date.split('-').reverse().join('/')} ${time}`);
   await expect(row.getByRole('cell').nth(1)).toHaveText('Copper Tray');
   await expect(row.getByRole('cell').nth(2)).toHaveText('توريد مخزون');
   await expect(row.getByRole('cell').nth(3)).toHaveText('3');

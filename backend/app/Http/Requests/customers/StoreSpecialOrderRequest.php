@@ -4,6 +4,7 @@ namespace App\Http\Requests\customers;
 
 use App\Models\Product;
 use App\Models\SpecialOrder;
+use App\Support\BusinessDay;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -73,10 +74,9 @@ class StoreSpecialOrderRequest extends FormRequest
         return [Rule::excludeIf(! $choosesOther), 'required', 'string', 'max:2000'];
     }
 
-    /** Today in the site's time zone (Asia/Damascus): the app itself runs in UTC. */
     private function siteToday(): string
     {
-        return now((string) config('app.site_timezone', 'Asia/Damascus'))->toDateString();
+        return BusinessDay::today()->date();
     }
 
     private function isWholesale(): bool

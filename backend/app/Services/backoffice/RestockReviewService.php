@@ -13,6 +13,7 @@ use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\inventory\StockTransferService;
 use App\Support\ApiPresenter;
+use App\Support\BusinessDay;
 use App\Support\RestockProgress;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -53,8 +54,9 @@ class RestockReviewService
             ->selectRaw('from_store_id, SUM(quantity) as pending_quantity')
             ->groupBy('from_store_id')
             ->pluck('pending_quantity', 'from_store_id');
-        $since = now()->subDays($days - 1)->startOfDay();
-        $sales = $this->salesByStore($line->product_id, $storeIds, $since);
+        $today = BusinessDay::today();
+        $since = $today->start->subDays($days - 1)->utc();
+        $sales = $this->salesByStore($line->product_id, $storeIds, $since, $today->endUtc());
 
         $locations = $stores->map(function (Store $store) use ($balances, $pendingByStore, $sales, $line): array {
             /** @var StoreStockBalance|null $balance */
@@ -228,13 +230,14 @@ class RestockReviewService
     /** @param array<int> $storeIds
      * @return Collection<int, int>
      */
-    private function salesByStore(int $productId, array $storeIds, CarbonInterface $since): Collection
+    private function salesByStore(int $productId, array $storeIds, CarbonInterface $since, CarbonInterface $end): Collection
     {
         $posSales = InStoreSaleItem::query()
             ->join('in_store_sales', 'in_store_sales.id', '=', 'in_store_sale_items.in_store_sale_id')
             ->where('in_store_sale_items.product_id', $productId)
             ->whereIn('in_store_sales.store_id', $storeIds)
             ->where('in_store_sales.confirmed_at', '>=', $since)
+            ->where('in_store_sales.confirmed_at', '<', $end)
             ->groupBy('in_store_sales.store_id')
             ->selectRaw('in_store_sales.store_id, SUM(in_store_sale_items.quantity) as quantity')
             ->pluck('quantity', 'store_id');
@@ -248,6 +251,7 @@ class RestockReviewService
             ->where('order_item_allocations.fulfillment_status', 'received')
             ->whereNotIn('carts.status', $excludedStatuses)
             ->whereRaw('COALESCE(carts.placed_at, carts.created_at) >= ?', [$since])
+            ->whereRaw('COALESCE(carts.placed_at, carts.created_at) < ?', [$end])
             ->groupBy('order_item_allocations.store_id')
             ->selectRaw('order_item_allocations.store_id, SUM(order_item_allocations.quantity) as quantity')
             ->pluck('quantity', 'store_id');

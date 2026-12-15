@@ -12,7 +12,7 @@ export default {
   },
   targets: [
     {
-      engine: web(),
+      engine: web({ timezoneId: process.env.E2E_BROWSER_TIMEZONE }),
       app: {
         // Port 0: the runner picks a free port and passes it to the command as {port}.
         url: 'http://127.0.0.1:0',

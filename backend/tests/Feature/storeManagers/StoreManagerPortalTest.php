@@ -93,26 +93,36 @@ class StoreManagerPortalTest extends TestCase
 
     public function test_dashboard_reports_confirmed_pos_sales_for_today(): void
     {
+        config(['app.site_timezone' => 'Asia/Kolkata']);
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(19, 0));
         [$managerUser, $store] = $this->createStoreManagerWithStore('manager@example.com', 'Main Store');
-        InStoreSale::query()->create([
-            'store_id' => $store->id,
-            'confirmed_by_user_id' => $managerUser->id,
-            'confirmation_key' => (string) Str::uuid(),
-            'request_fingerprint' => hash('sha256', 'branch-dashboard-pos-sale'),
-            'subtotal' => '120.00',
-            'total' => '120.00',
-            'confirmed_at' => now(),
-        ]);
+        foreach ([
+            '2026-12-15 18:29:59' => '15.00',
+            '2026-12-15 18:30:00' => '40.00',
+            '2026-12-15 19:00:00' => '120.00',
+        ] as $confirmedAt => $amount) {
+            InStoreSale::query()->create([
+                'store_id' => $store->id,
+                'confirmed_by_user_id' => $managerUser->id,
+                'confirmation_key' => (string) Str::uuid(),
+                'request_fingerprint' => hash('sha256', $confirmedAt),
+                'subtotal' => $amount,
+                'total' => $amount,
+                'confirmed_at' => $confirmedAt,
+            ]);
+        }
 
         $this->signInPortal($managerUser);
 
         $dashboard = $this->getJson('/api/store-manager/dashboard')
             ->assertOk()
             ->assertJsonPath('data.metrics.0.key', 'today_pos_sales')
-            ->assertJsonPath('data.metrics.0.amount', 120)
+            ->assertJsonPath('data.metrics.0.amount', 160)
             ->json('data');
 
-        $this->assertSame(now()->toDateString(), $dashboard['business_date']);
+        $this->assertSame('2026-12-16', $dashboard['business_date']);
+        $this->getJson('/api/store-manager/reports/financial?from=2026-12-15&to=2026-12-15')
+            ->assertOk()->assertJsonPath('data.sales_by_channel.in_store.sales_amount', '15.00');
     }
 
     public function test_routes_no_dashboard_calls_are_gone(): void

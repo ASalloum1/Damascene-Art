@@ -25,6 +25,7 @@ use App\Models\TreasuryWithdrawal;
 use App\Models\User;
 use App\Models\VendorInvoicePayment;
 use App\Support\ApiPresenter;
+use App\Support\BusinessDay;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\ConcurrencyErrorDetector;
@@ -58,19 +59,16 @@ class FinancialReportService
         'treasury_variance_adjustment' => [TreasuryVarianceAdjustment::class, 'store_id'],
     ];
 
-    private string $timezone;
-
-    public function __construct()
-    {
-        $this->timezone = (string) config('app.timezone', 'UTC');
-    }
-
     /** @return array<string, mixed> */
-    public function report(User $actor, string $from, string $to, ?int $storeId = null): array
+    public function report(User $actor, ?string $from, ?string $to, ?int $storeId = null): array
     {
+        $settlementBalancesAsOf = CarbonImmutable::now()->startOfSecond();
+        $today = BusinessDay::containing($settlementBalancesAsOf)->date();
+        $from ??= $today;
+        $to ??= $today;
         $this->assertDateRange($from, $to);
-        $start = CarbonImmutable::createFromFormat('!Y-m-d', $from, $this->timezone);
-        $endExclusive = CarbonImmutable::createFromFormat('!Y-m-d', $to, $this->timezone)->addDay();
+        $start = BusinessDay::fromDate($from)->startUtc();
+        $endExclusive = BusinessDay::fromDate($to)->endUtc();
         [$onlineStore, $assignedStore] = $this->actorStores($actor);
         $selectedStore = $actor->type === 'admin' && $storeId !== null
             ? Store::query()->findOrFail($storeId)
@@ -125,6 +123,7 @@ class FinancialReportService
             'id' => $movement->source_id,
             'order_number' => $returnVisits->get($movement->source_id)?->order?->order_number,
             'amount' => $this->money(abs($this->cents($movement->signed_amount))),
+            'business_date' => BusinessDay::containing($movement->posted_at)->date(),
             'refunded_at' => $movement->posted_at?->toIso8601String(),
             'store' => ['id' => $movement->store_id, 'name' => $movement->store?->name],
             'recorded_by' => ApiPresenter::fullName($movement->recordedBy?->first_name, $movement->recordedBy?->last_name),
@@ -137,6 +136,7 @@ class FinancialReportService
                 'channel' => 'online',
                 'reference' => $cart->order_number,
                 'amount' => $this->money($this->cents($cart->total_price_after_coupon)),
+                'business_date' => BusinessDay::containing($cart->placed_at ?? $cart->created_at)->date(),
                 'sold_at' => ($cart->placed_at ?? $cart->created_at)?->toIso8601String(),
                 'store' => $onlineStore ? ['id' => $onlineStore->id, 'name' => $onlineStore->name] : null,
             ]);
@@ -147,16 +147,16 @@ class FinancialReportService
                 'channel' => 'in_store',
                 'reference' => 'POS-'.$sale->id,
                 'amount' => $this->money($this->cents($sale->total)),
+                'business_date' => BusinessDay::containing($sale->confirmed_at)->date(),
                 'sold_at' => $sale->confirmed_at?->toIso8601String(),
                 'store' => ['id' => $sale->store_id, 'name' => $sale->store?->name],
             ]);
         }
 
-        $settlementBalancesAsOf = CarbonImmutable::now($this->timezone)->startOfSecond();
         [$receivables, $settlements] = $this->settlementData($actor, $selectedStore, $start, $endExclusive, $settlementBalancesAsOf);
 
         return [
-            'period' => ['from' => $from, 'to' => $to, 'timezone' => $this->timezone],
+            'period' => ['from' => $from, 'to' => $to, 'today' => $today, 'timezone' => BusinessDay::timezone()],
             'sales_by_channel' => [
                 'online' => [
                     'sales_amount' => $includeOnlineSales ? $this->money($onlineSalesCents) : null,
@@ -202,25 +202,30 @@ class FinancialReportService
     }
 
     /** @return array<string, mixed> */
-    public function treasury(User $actor, string $date, ?int $storeId = null): array
+    public function treasury(User $actor, ?string $date, ?int $storeId = null): array
     {
-        $this->assertDateRange($date, $date);
+        $now = CarbonImmutable::now()->startOfSecond();
+        $today = BusinessDay::containing($now)->date();
+        $date ??= $today;
+        $this->assertDate($date);
+        $day = BusinessDay::fromDate($date);
+        $asOf = $date === $today ? $now : $day->endUtc()->subSecond();
         [$onlineStore, $assignedStore] = $this->actorStores($actor);
         if ($actor->type === 'admin') {
             if ($storeId !== null) {
-                return $this->dailyTreasury(Store::query()->findOrFail($storeId), $date);
+                return $this->dailyTreasury(Store::query()->findOrFail($storeId), $day, $asOf);
             }
 
             return [
                 'date' => $date,
-                'timezone' => $this->timezone,
+                'timezone' => BusinessDay::timezone(),
                 'sites' => Store::query()->where('status', 'active')->orderBy('id')->get()
-                    ->map(fn (Store $store): array => $this->dailyTreasury($store, $date))
+                    ->map(fn (Store $store): array => $this->dailyTreasury($store, $day, $asOf))
                     ->all(),
             ];
         }
 
-        return $this->dailyTreasury($assignedStore ?? $onlineStore, $date);
+        return $this->dailyTreasury($assignedStore ?? $onlineStore, $day, $asOf);
     }
 
     /** @return array<string, mixed> */
@@ -235,7 +240,7 @@ class FinancialReportService
         $expectedCents = $this->cents($expectedBalance);
         $count = DB::transaction(function () use ($actor, $store, $actualCents, $expectedCents): TreasuryCashCount {
             $lockedStore = Store::query()->whereKey($store->id)->lockForUpdate()->firstOrFail();
-            $countedAt = CarbonImmutable::now($this->timezone)->startOfSecond();
+            $countedAt = CarbonImmutable::now()->startOfSecond();
             $currentCents = $this->balanceThrough($lockedStore->id, $countedAt);
             if ($currentCents !== $expectedCents) {
                 throw new HttpException(409, 'The treasury balance changed. Refresh the report before counting again.');
@@ -310,7 +315,7 @@ class FinancialReportService
                 return $replayed;
             }
 
-            $countedAt = CarbonImmutable::now($this->timezone)->startOfSecond();
+            $countedAt = CarbonImmutable::now()->startOfSecond();
             $currentCents = $this->balanceThrough($lockedStore->id, $countedAt);
             if ($currentCents !== $expectedCents) {
                 throw new HttpException(409, 'The treasury balance changed. Refresh it before recording a cash count.');
@@ -392,7 +397,7 @@ class FinancialReportService
             if ((int) $count->store_id !== $lockedStore->id) {
                 throw ValidationException::withMessages(['count_id' => 'The cash count belongs to another site.']);
             }
-            $latestCount = $this->latestCountQuery($lockedStore->id, CarbonImmutable::now($this->timezone)->format('Y-m-d H:i:s'))
+            $latestCount = $this->latestCountQuery($lockedStore->id, CarbonImmutable::now()->format('Y-m-d H:i:s'))
                 ->lockForUpdate()->first();
             if (! $latestCount || $latestCount->id !== $count->id) {
                 throw new HttpException(409, 'Only the latest cash count can be adjusted.');
@@ -424,7 +429,7 @@ class FinancialReportService
                 throw ValidationException::withMessages(['count_id' => 'The adjustment would make the site treasury balance negative.']);
             }
 
-            $postedAt = CarbonImmutable::now($this->timezone)->startOfSecond();
+            $postedAt = CarbonImmutable::now()->startOfSecond();
             $adjustment = TreasuryVarianceAdjustment::query()->create([
                 'store_id' => $lockedStore->id,
                 'treasury_cash_count_id' => $count->id,
@@ -461,7 +466,7 @@ class FinancialReportService
                     $this->money($balanceAfter),
                     $reason,
                 ),
-                'link' => '/store/?page=financial-reports&tab=treasury&date='.$postedAt->toDateString(),
+                'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($postedAt)->date(),
                 'is_read' => false,
             ]);
 
@@ -590,7 +595,7 @@ class FinancialReportService
                 throw ValidationException::withMessages(['movement_id' => 'The management treasury has insufficient cash to reverse this operation.']);
             }
 
-            $postedAt = CarbonImmutable::now($this->timezone)->startOfSecond();
+            $postedAt = CarbonImmutable::now()->startOfSecond();
             $reversal = TreasuryMovementReversal::query()->create([
                 'treasury_movement_id' => $selectedMovement->id,
                 'original_source_type' => $selectedMovement->source_type,
@@ -644,7 +649,7 @@ class FinancialReportService
                         $this->money($storeAfter),
                         $reason,
                     ),
-                    'link' => '/store/?page=financial-reports&tab=treasury&date='.$postedAt->toDateString(),
+                    'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($postedAt)->date(),
                     'is_read' => false,
                 ]);
             }
@@ -722,7 +727,7 @@ class FinancialReportService
     {
         $this->ensureAdmin($actor, 'view the management treasury');
         $management = ManagementTreasury::query()->where('account_key', 'management')->firstOrFail();
-        $asOfSql = CarbonImmutable::now($this->timezone)->format('Y-m-d H:i:s');
+        $asOfSql = CarbonImmutable::now()->format('Y-m-d H:i:s');
         $sites = $this->cashSites()->map(function (Store $store) use ($asOfSql): array {
             $balanceCents = $this->balanceCentsForStore($store->id);
             $latestCount = $this->latestCountThrough($store, $asOfSql);
@@ -800,7 +805,7 @@ class FinancialReportService
                 throw ValidationException::withMessages(['amount' => 'The spending amount exceeds the available management treasury balance.']);
             }
 
-            $postedAt = CarbonImmutable::now($this->timezone)->startOfSecond();
+            $postedAt = CarbonImmutable::now()->startOfSecond();
             $balanceAfter = $balanceBefore - $amountCents;
             $spending = ManagementTreasurySpending::query()->create([
                 'management_treasury_id' => $management->id,
@@ -866,7 +871,7 @@ class FinancialReportService
                 throw new HttpException(409, 'The management treasury balance changed. Refresh it before confirming the deposit.');
             }
 
-            $postedAt = CarbonImmutable::now($this->timezone)->startOfSecond();
+            $postedAt = CarbonImmutable::now()->startOfSecond();
             $balanceAfter = $balanceBefore + $amountCents;
             $deposit = ManagementTreasuryDeposit::query()->create([
                 'management_treasury_id' => $management->id,
@@ -955,7 +960,7 @@ class FinancialReportService
                 throw ValidationException::withMessages(['amount' => 'The funding amount exceeds the available management treasury balance.']);
             }
 
-            $postedAt = CarbonImmutable::now($this->timezone)->startOfSecond();
+            $postedAt = CarbonImmutable::now()->startOfSecond();
             $managementAfter = $managementBefore - $amountCents;
             $storeAfter = $storeBefore + $amountCents;
             $funding = TreasuryFunding::query()->create([
@@ -1097,7 +1102,7 @@ class FinancialReportService
                 ]);
             }
 
-            $postedAt = CarbonImmutable::now($this->timezone)->startOfSecond();
+            $postedAt = CarbonImmutable::now()->startOfSecond();
             $managementBefore = $this->managementBalanceCents($management->id);
             $sourceAfter = $sourceBefore - $amountCents;
             $managementAfter = $managementBefore + $amountCents;
@@ -1501,15 +1506,15 @@ class FinancialReportService
      */
     private function managementToday(int $managementTreasuryId): array
     {
-        $start = CarbonImmutable::now($this->timezone)->startOfDay();
-        $startSql = $start->format('Y-m-d H:i:s');
+        $day = BusinessDay::today();
+        $start = $day->startUtc();
         $ledger = fn (): Builder => TreasuryMovement::query()->where('management_treasury_id', $managementTreasuryId);
-        $todayCents = $ledger()->where('posted_at', '>=', $startSql)->get(['signed_amount'])
+        $todayCents = $ledger()->where('posted_at', '>=', $start)->where('posted_at', '<', $day->endUtc())->get(['signed_amount'])
             ->map(fn (TreasuryMovement $movement): int => $this->cents($movement->signed_amount));
 
         return [
-            'business_date' => $start->toDateString(),
-            'opening_balance' => $this->money($this->movementCents($ledger()->where('posted_at', '<', $startSql))),
+            'business_date' => $day->date(),
+            'opening_balance' => $this->money($this->movementCents($ledger()->where('posted_at', '<', $start))),
             'incoming_amount' => $this->money($todayCents->filter(fn (int $cents): bool => $cents > 0)->sum()),
             'outgoing_amount' => $this->money(-$todayCents->filter(fn (int $cents): bool => $cents < 0)->sum()),
         ];
@@ -1535,7 +1540,7 @@ class FinancialReportService
             'type' => 'financial',
             'title' => 'سحب إلى خزينة الإدارة',
             'description' => $description,
-            'link' => '/store/?page=financial-reports&tab=treasury&date='.$withdrawal->posted_at->toDateString(),
+            'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($withdrawal->posted_at)->date(),
             'is_read' => false,
         ]);
     }
@@ -1559,7 +1564,7 @@ class FinancialReportService
             'type' => 'financial',
             'title' => 'تغذية من خزينة الإدارة',
             'description' => $description,
-            'link' => '/store/?page=financial-reports&tab=treasury&date='.$funding->posted_at->toDateString(),
+            'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($funding->posted_at)->date(),
             'is_read' => false,
         ]);
     }
@@ -1715,10 +1720,10 @@ class FinancialReportService
         $this->assertDateRange($from, $to);
         $query = TreasuryCashCount::query()->with(['store:id,name', 'countedBy:id,first_name,last_name']);
         if ($from !== null) {
-            $query->where('counted_at', '>=', $this->start($from)->format('Y-m-d H:i:s'));
+            $query->where('counted_at', '>=', BusinessDay::fromDate($from)->startUtc());
         }
         if ($to !== null) {
-            $query->where('counted_at', '<', $this->start($to)->addDay()->format('Y-m-d H:i:s'));
+            $query->where('counted_at', '<', BusinessDay::fromDate($to)->endUtc());
         }
         if ($storeId !== null) {
             $query->where('store_id', $storeId);
@@ -1736,12 +1741,9 @@ class FinancialReportService
     }
 
     /** @return array<string, mixed> */
-    private function dailyTreasury(Store $store, string $date): array
+    private function dailyTreasury(Store $store, BusinessDay $day, CarbonImmutable $asOf): array
     {
-        $start = $this->start($date);
-        $endExclusive = $start->addDay();
-        $today = CarbonImmutable::now($this->timezone)->toDateString();
-        $asOf = $date === $today ? CarbonImmutable::now($this->timezone)->startOfSecond() : $endExclusive->subSecond();
+        $start = $day->startUtc();
         $asOfSql = $asOf->format('Y-m-d H:i:s');
         $opening = $this->movementCents(TreasuryMovement::query()->where('store_id', $store->id)->where('posted_at', '<', $start->format('Y-m-d H:i:s')));
         $movements = TreasuryMovement::query()
@@ -1762,9 +1764,9 @@ class FinancialReportService
 
         return [
             'store' => ['id' => $store->id, 'name' => $store->name],
-            'date' => $date,
-            'timezone' => $this->timezone,
-            'as_of' => $asOf->toIso8601String(),
+            'date' => $day->date(),
+            'timezone' => BusinessDay::timezone(),
+            'as_of' => $asOf->setTimezone(BusinessDay::timezone())->toIso8601String(),
             'opening_balance' => $this->money($opening),
             'incoming_amount' => $this->money($incoming),
             'outgoing_amount' => $this->money($outgoing),
@@ -1784,10 +1786,8 @@ class FinancialReportService
      */
     public function workbenchSiteTreasury(Store $store, CarbonImmutable $asOf): array
     {
-        $localAsOf = $asOf->setTimezone($this->timezone)->startOfSecond();
-        $date = $localAsOf->toDateString();
-        $start = $this->start($date);
-        $asOfSql = $localAsOf->format('Y-m-d H:i:s');
+        $start = BusinessDay::containing($asOf)->startUtc();
+        $asOfSql = $asOf->utc()->format('Y-m-d H:i:s');
         $startSql = $start->format('Y-m-d H:i:s');
 
         $opening = $this->movementCents(
@@ -1825,7 +1825,7 @@ class FinancialReportService
             : collect();
 
         $managementMovements = array_map(fn (array $movement): array => $movement + [
-            'time' => $movement['posted_at'] ? CarbonImmutable::parse($movement['posted_at'])->setTimezone($this->timezone)->format('H:i') : '',
+            'time' => $movement['posted_at'] ? CarbonImmutable::parse($movement['posted_at'])->setTimezone(BusinessDay::timezone())->format('H:i') : '',
         ], $this->siteManagementMovements($store, $start, $asOfSql));
         $managementReferences = collect($managementMovements)->pluck('reference', 'id')->all();
 
@@ -1853,7 +1853,7 @@ class FinancialReportService
                         'reference' => $settlement ? $settlement->reference() : 'BS-'.str_pad((string) $movement->source_id, 4, '0', STR_PAD_LEFT),
                         'branch_id' => $settlement?->branch_store_id,
                         'branch_name' => $settlement?->branchStore?->name ?? '',
-                        'time' => $movement->posted_at?->setTimezone($this->timezone)->format('H:i') ?? '',
+                        'time' => $movement->posted_at?->setTimezone(BusinessDay::timezone())->format('H:i') ?? '',
                         'posted_at' => $movement->posted_at?->toIso8601String(),
                         'amount' => $this->money($debit),
                     ];
@@ -2038,7 +2038,7 @@ class FinancialReportService
     private function mapWorkbenchMovement(TreasuryMovement $movement, $settlementMap, array $managementReferences = []): array
     {
         $base = $this->mapMovement($movement);
-        $time = $movement->posted_at?->setTimezone($this->timezone)->format('H:i') ?? '';
+        $time = $movement->posted_at?->setTimezone(BusinessDay::timezone())->format('H:i') ?? '';
         $type = (string) $movement->movement_type;
         $settlement = $type === 'branch_settlement_sent' ? $settlementMap->get($movement->source_id) : null;
 
@@ -2232,6 +2232,7 @@ class FinancialReportService
             'calculated_amount' => $this->money($this->cents($count->calculated_amount)),
             'variance_amount' => $this->money($this->cents($count->variance_amount)),
             'counted_at' => $count->counted_at?->toIso8601String(),
+            'business_date' => BusinessDay::containing($count->counted_at)->date(),
             'counted_by' => ApiPresenter::fullName($count->countedBy?->first_name, $count->countedBy?->last_name),
         ];
     }
@@ -2300,24 +2301,21 @@ class FinancialReportService
     private function assertDateRange(?string $from, ?string $to): void
     {
         if ($from !== null) {
-            $this->start($from);
+            $this->assertDate($from);
         }
         if ($to !== null) {
-            $this->start($to);
+            $this->assertDate($to);
         }
         if ($from !== null && $to !== null && $from > $to) {
             throw new HttpException(422, 'The report start date must be on or before the end date.');
         }
     }
 
-    private function start(string $date): CarbonImmutable
+    private function assertDate(string $date): void
     {
-        $parsed = CarbonImmutable::createFromFormat('!Y-m-d', $date, $this->timezone);
-        if (! $parsed || $parsed->format('Y-m-d') !== $date) {
+        if (BusinessDay::fromDate($date)->date() !== $date) {
             throw new HttpException(422, 'A valid local date is required.');
         }
-
-        return $parsed;
     }
 
     private function movementCents(Builder $query): int

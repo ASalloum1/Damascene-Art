@@ -18,6 +18,7 @@ class LocationManagedCheckoutTest extends TestCase
 
     public function test_checkout_debits_the_selected_location_without_changing_legacy_product_amount(): void
     {
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(21, 30));
         Event::fake([FulfillmentStatusChanged::class]);
         [$customerUser] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore();
@@ -61,6 +62,7 @@ class LocationManagedCheckoutTest extends TestCase
             ->assertCreated()
             ->json('data.order');
 
+        $this->assertSame(sprintf('ORD-20261216-%04d', $cartId), $order['order_number']);
         $this->assertDatabaseHas('carts', [
             'id' => $cartId,
             'status' => 'new',

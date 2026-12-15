@@ -3,53 +3,17 @@
 // file only names periods and days in the site's time zone and sorts the rows for the page.
 // A week runs Saturday to Friday; keys are `2026-12` (month) and `w2026-12-05` (week).
 
-const ZONE = 'Asia/Damascus';
-const DAY = 24 * 60 * 60 * 1000;
+const dateFormat = (english, options) => new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', { timeZone: 'UTC', ...options });
 
-const dateFormat = (english, options) => new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', { timeZone: ZONE, ...options });
-
-/** The site-calendar date of an instant: `{ year, month, day, weekday }` (weekday 0 = Saturday). */
-function siteDate(ms) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' })
-      .formatToParts(new Date(ms))
-      .map((part) => [part.type, part.value]),
-  );
-  const weekday = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'].indexOf(parts.weekday);
-  return { year: Number(parts.year), month: Number(parts.month), day: Number(parts.day), weekday };
-}
-
-const pad = (n) => String(n).padStart(2, '0');
-
-/** The key of the week or month holding an instant. */
-export function periodKeyAt(ms, unit) {
-  const date = siteDate(ms);
-  if (unit === 'month') return `${date.year}-${pad(date.month)}`;
-  const saturday = new Date(Date.UTC(date.year, date.month - 1, date.day - date.weekday));
-  return `w${saturday.getUTCFullYear()}-${pad(saturday.getUTCMonth() + 1)}-${pad(saturday.getUTCDate())}`;
-}
-
-/** Switching week ↔ month keeps the period's last day in view (or today, for the current one). */
-export function switchUnitKey(period, unit) {
-  const end = Math.min(Date.parse(period.end) - 1, Date.now());
-  return periodKeyAt(end, unit);
-}
-
-/** «كانون الأول 2026», or a week as «5–11 كانون الأول 2026». */
+// The server's ISO boundaries already include the site's local date and offset.
 export function periodLabel(period, english) {
-  const start = Date.parse(period.start);
+  const start = Date.parse(period.start.slice(0, 10));
   if (period.unit === 'month') return dateFormat(english, { month: 'long', year: 'numeric' }).format(start);
-  return dateFormat(english, { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(start, Date.parse(period.end) - DAY);
+  return dateFormat(english, { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(start, Date.parse(period.end.slice(0, 10)) - 1);
 }
-
-/** Local calendar day of an instant, for grouping a period's rows by day. */
-export const dayKey = (iso) => {
-  const date = siteDate(Date.parse(iso));
-  return `${date.year}-${pad(date.month)}-${pad(date.day)}`;
-};
 
 export const dayLabel = (key, english) => dateFormat(english, { weekday: 'long', day: 'numeric', month: 'long' })
-  .format(Date.parse(`${key}T12:00:00+03:00`));
+  .format(Date.parse(key));
 
 /** What a row records: received, accepted, rejected, closed or cancelled. */
 export function rowKind(row) {
@@ -71,7 +35,7 @@ export function rowAmount(row) {
 export function byDay(rows) {
   const groups = new Map();
   for (const row of rows) {
-    const key = dayKey(row.at);
+    const key = row.businessDate;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(row);
   }

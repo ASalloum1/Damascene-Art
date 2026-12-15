@@ -26,7 +26,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
     actual_amount: '138.75',
     calculated_amount: '140.00',
     variance_amount: '-1.25',
-    counted_at: '2026-11-18T12:00:00+03:00',
+    counted_at: '2026-11-17T21:30:00+00:00', business_date: '2026-11-18',
     counted_by: 'Store Manager One',
   };
   const dayTreasury = {
@@ -45,7 +45,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
     }
     if (pathname === '/api/admin/reports/financial' && route.request.method === 'GET') {
       await route.fulfill({ status: 200, json: { message: 'Report', data: {
-        period: { from: '2026-11-18', to: '2026-11-18', timezone: 'Asia/Damascus' },
+        period: { today: '2026-11-18', from: '2026-11-18', to: '2026-11-18', timezone: 'Asia/Damascus' },
         settlement_balances_as_of: '2026-11-18T12:00:00+03:00',
         sales_by_channel: {
           online: { sales_amount: '500.25', refunds_amount: '100.10', net_amount: '400.15' },
@@ -66,7 +66,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
     }
     if (pathname === '/api/admin/treasury' && route.request.method === 'GET') {
       treasuryRequests.push(route.request.url);
-      await route.fulfill({ status: 200, json: { message: 'Treasury', data: { sites: [dayTreasury] } } });
+      await route.fulfill({ status: 200, json: { message: 'Treasury', data: { date: dayTreasury.date, sites: [dayTreasury] } } });
       return;
     }
     await route.continue();
@@ -80,6 +80,8 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   await app.screenshot('spec127-admin-reports-one-tab-bar');
   await expect(main.getByRole('heading', 'Damascene Art Downtown')).toBeVisible();
   await expect(main.getByRole('status')).toBeHidden();
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-18');
+  expect(new URL(countListRequests[0]).searchParams.get('from')).toBe('2026-11-18');
   const loadedTreasuryRequests = [...treasuryRequests];
   const loadedCountListRequests = [...countListRequests];
   await main.getByRole('button', 'عرض #52').tap();
@@ -105,7 +107,7 @@ test('admin opens a cash-count notification without first loading an unrelated t
     actual_amount: '138.75',
     calculated_amount: '140.00',
     variance_amount: '-1.25',
-    counted_at: '2026-11-18T12:00:00+03:00',
+    counted_at: '2026-11-17T21:30:00+00:00', business_date: '2026-11-18',
     counted_by: 'Store Manager One',
   };
   const dayTreasury = {
@@ -163,7 +165,7 @@ test('admin opens a cash-count notification without first loading an unrelated t
       if (params.get('date') !== '2026-11-18' || params.get('store_id') !== '1') {
         untargetedTreasuryRequests.push(url.pathname + url.search);
       }
-      await route.fulfill({ status: 200, json: { message: 'Treasury', data: { sites: [dayTreasury] } } });
+      await route.fulfill({ status: 200, json: { message: 'Treasury', data: { date: dayTreasury.date, sites: [dayTreasury] } } });
       return;
     }
     await route.continue();
@@ -185,7 +187,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
     actual_amount: '138.75',
     calculated_amount: '140.00',
     variance_amount: '-1.25',
-    counted_at: '2026-11-18T12:00:00+03:00',
+    counted_at: '2026-11-17T21:30:00+00:00', business_date: '2026-11-18',
     counted_by: 'Store Manager One',
   };
   const untargetedOnDirectCount = [];
@@ -216,7 +218,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
         json: {
           message: 'Report',
           data: {
-            period: { from, to, timezone: 'Asia/Damascus' },
+            period: { today: '2026-11-18', from, to, timezone: 'Asia/Damascus' },
             settlement_balances_as_of: `${to}T12:00:00+03:00`,
             sales_by_channel: {
               online: { sales_amount: '500.25', refunds_amount: '100.10', net_amount: '400.15' },
@@ -244,7 +246,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
       return;
     }
     if (url.pathname === '/api/admin/treasury' && route.request.method === 'GET') {
-      const date = url.searchParams.get('date') || '2026-11-18';
+      const date = url.searchParams.get('date') || '2026-11-19';
       if (watchingDirectCount && (date !== '2026-11-18' || url.searchParams.get('store_id') !== '1')) {
         untargetedOnDirectCount.push(url.pathname + url.search);
       }
@@ -253,6 +255,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
         json: {
           message: 'Treasury',
           data: {
+            date,
             sites: [{
               store: count.store,
               date,
@@ -321,7 +324,7 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   const store = { id: 1, name: 'Damascene Art Downtown' };
   const movement = (id: number, type: string, direction: string, sourceType: string) => ({
     id, type, direction, amount: '25.00', source_type: sourceType,
-    posted_at: '2026-11-18T11:00:00+03:00', recorded_by: 'Admin User',
+    posted_at: '2026-11-17T21:30:00Z', recorded_by: 'Admin User',
   });
   const dayTreasury = {
     store, date: '2026-11-18', timezone: 'Asia/Damascus', as_of: '2026-11-18T12:00:00+03:00',
@@ -347,7 +350,7 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
       return;
     }
     if (pathname === '/api/admin/treasury') {
-      await route.fulfill({ status: 200, json: { message: 'Treasury', data: { sites: [dayTreasury] } } });
+      await route.fulfill({ status: 200, json: { message: 'Treasury', data: { date: dayTreasury.date, sites: [dayTreasury] } } });
       return;
     }
     await route.continue();
@@ -360,6 +363,8 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   const movements = site.getByRole('region', `حركات خزينة ${store.name}`);
   await expect(movements).toContainText('سحب إلى خزينة الإدارة');
   await expect(movements).toContainText('تغذية من خزينة الإدارة');
+  await expect(movements).toContainText('18/11/2026 · 12:30 ص');
+  await expect(site).toContainText('حتى 12:00 م');
   await expect(movements).toContainText('خزينة الإدارة');
   await expect(site).not.toContainText(/treasury_withdrawal|site_cash_funding/);
   await expect(site).not.toContainText('Asia/Damascus');

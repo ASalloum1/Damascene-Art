@@ -1,18 +1,17 @@
 import { useRef, useState } from 'react';
 import { AlertTriangle, ArrowDownLeft, Check, CircleSlash, RefreshCw, Send } from 'lucide-react';
 import { STATUS } from './receivablesModel.js';
-import { tr, formatDateTime, formatMoney, makeIdempotencyKey, PERIOD_PRESETS, presetOf, presetRange, todayKey } from './reportFormat.js';
+import { tr, formatDateTime, formatMoney, makeIdempotencyKey, PERIOD_PRESETS, presetOf, presetRange } from './reportFormat.js';
 import styles from './parts.module.css';
 
 export function StatusBadge({ status, english }) {
   return <span className={styles.badge} data-status={status}>{STATUS[status]?.[english ? 'en' : 'ar'] ?? status}</span>;
 }
 
-export function PeriodControl({ from, to, onChange, english, idPrefix }) {
+export function PeriodControl({ from, to, today, onChange, english, idPrefix }) {
   const t = tr(english);
-  const today = todayKey();
   const preset = presetOf(from, to, today);
-  const [showCustom, setShowCustom] = useState(preset === 'custom');
+  const [showCustom, setShowCustom] = useState(false);
   const custom = showCustom || preset === 'custom';
   return (
     <div className={styles.period}>
@@ -24,11 +23,12 @@ export function PeriodControl({ from, to, onChange, english, idPrefix }) {
               key={item.id}
               type="button"
               aria-pressed={selected}
+              disabled={!today && item.id !== 'custom' && item.id !== 'today'}
               className={styles.segment}
               onClick={() => {
                 if (item.id === 'custom') { setShowCustom(true); return; }
                 setShowCustom(false);
-                onChange(presetRange(item.id, today));
+                onChange(item.id === 'today' ? {} : presetRange(item.id, today));
               }}
             >
               {english ? item.en : item.ar}

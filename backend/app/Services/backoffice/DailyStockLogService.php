@@ -9,21 +9,22 @@ use App\Models\ProductRequest;
 use App\Models\StockTransferEvent;
 use App\Models\Store;
 use App\Support\ApiPresenter;
-use Illuminate\Support\Carbon;
+use App\Support\BusinessDay;
 
 class DailyStockLogService
 {
     /**
      * Return actual stock-changing movements for a single store (branch or online store).
      *
-     * @return array{date: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>}
      */
     public function forStore(Store $store, ?string $date = null): array
     {
         $day = $this->resolveDay($date);
 
         return [
-            'date' => $day->toDateString(),
+            'date' => $day->date(),
+            'timezone' => BusinessDay::timezone(),
             'store' => [
                 'id' => $store->id,
                 'name' => $store->name,
@@ -36,7 +37,7 @@ class DailyStockLogService
     /**
      * Return actual stock-changing movements across all locations or filtered to one store/warehouse.
      *
-     * @return array{date: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>}
      */
     public function forAdmin(?int $storeId = null, ?string $date = null): array
     {
@@ -48,7 +49,8 @@ class DailyStockLogService
         $storeIds = $storeId !== null ? [$storeId] : null;
 
         return [
-            'date' => $day->toDateString(),
+            'date' => $day->date(),
+            'timezone' => BusinessDay::timezone(),
             'selected_store_id' => $storeId,
             'stores' => $stores->map(fn (Store $store): array => [
                 'id' => $store->id,
@@ -59,30 +61,30 @@ class DailyStockLogService
         ];
     }
 
-    private function resolveDay(?string $date): Carbon
+    private function resolveDay(?string $date): BusinessDay
     {
         if ($date !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
-            return Carbon::createFromFormat('Y-m-d', $date)->startOfDay();
+            return BusinessDay::fromDate($date);
         }
 
-        return now()->startOfDay();
+        return BusinessDay::today();
     }
 
     /**
      * @param  array<int, int>|null  $storeIds
      * @return array<int, array<string, mixed>>
      */
-    private function collectMovements(Carbon $day, ?array $storeIds): array
+    private function collectMovements(BusinessDay $day, ?array $storeIds): array
     {
-        $start = $day->copy()->startOfDay();
-        $end = $day->copy()->endOfDay();
+        $start = $day->startUtc();
+        $end = $day->endUtc();
         $rows = collect();
 
         // 1. Confirmed in-store POS sales (stock out)
         $posItems = InStoreSaleItem::query()
             ->with(['sale.store', 'sale.confirmedBy', 'product'])
             ->whereHas('sale', function ($query) use ($start, $end, $storeIds): void {
-                $query->whereBetween('confirmed_at', [$start, $end]);
+                $query->where('confirmed_at', '>=', $start)->where('confirmed_at', '<', $end);
                 if ($storeIds !== null) {
                     $query->whereIn('store_id', $storeIds);
                 }
@@ -112,13 +114,12 @@ class DailyStockLogService
         }
 
         // 2. Counted stock transfer receipts (physical stock moves at each receipt event, per ADR 0005)
-        $nextDayStart = $start->copy()->addDay();
         $receiptEvents = StockTransferEvent::query()
             ->with(['transfer.product', 'transfer.fromStore', 'transfer.toStore', 'actor'])
             ->where('event_type', 'receipt')
             ->where('quantity', '>', 0)
             ->where('created_at', '>=', $start)
-            ->where('created_at', '<', $nextDayStart)
+            ->where('created_at', '<', $end)
             ->whereHas('transfer', function ($query) use ($storeIds): void {
                 if ($storeIds !== null) {
                     $query->where(function ($storeQuery) use ($storeIds): void {
@@ -183,7 +184,7 @@ class DailyStockLogService
             ->where('type', 'addition')
             ->whereIn('status', ['approved', 'linked'])
             ->where('quantity', '>', 0)
-            ->whereBetween('reviewed_at', [$start, $end])
+            ->where('reviewed_at', '>=', $start)->where('reviewed_at', '<', $end)
             ->when($storeIds !== null, fn ($query) => $query->whereIn('store_id', $storeIds))
             ->get();
 
@@ -210,7 +211,7 @@ class DailyStockLogService
         $returnAcceptances = CustomerReturnUnitAcceptance::query()
             ->with(['store', 'productCart.product', 'visitItem.visit'])
             ->where('decision', 'accepted_sellable')
-            ->whereBetween('accepted_at', [$start, $end])
+            ->where('accepted_at', '>=', $start)->where('accepted_at', '<', $end)
             ->when($storeIds !== null, fn ($query) => $query->whereIn('store_id', $storeIds))
             ->get();
 
@@ -234,7 +235,7 @@ class DailyStockLogService
         $allocations = OrderItemAllocation::query()
             ->with(['store', 'productCart.product', 'productCart.cart'])
             ->whereNotIn('fulfillment_status', ['cancelled', 'cancelled_restocked'])
-            ->whereBetween('created_at', [$start, $end])
+            ->where('created_at', '>=', $start)->where('created_at', '<', $end)
             ->when($storeIds !== null, fn ($query) => $query->whereIn('store_id', $storeIds))
             ->get();
 
