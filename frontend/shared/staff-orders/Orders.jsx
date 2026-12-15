@@ -16,39 +16,100 @@ function stage(row, role) {
 
 function RecordButton({ row, select, task, expanded }) {
   const { t, money, date } = useDesk();
-  return <button className="od-record" aria-expanded={expanded} onClick={() => select(row)}>
-    <span><strong><bdi dir="ltr">{row.order_number}</bdi></strong>
-      <small>{task ? <bdi>{locationLabel(t,row.source_name)}</bdi> : <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>}</small>
-    </span>
-    <span><strong><bdi>{task ? row.product_name : contact(row).name}</bdi></strong>
-      <small>{task ? <bdi>{locationLabel(t,row.destination.name)}</bdi> : <bdi>{row.items.map(i => i.product_name).filter(Boolean).join(t('، ', ', '))}</bdi>}</small>
-    </span>
-    <span className="od-status" data-status={row.status}>{row.can_ship && row.can_cancel ? t('جاهز للشحن','Ready to ship') : label(t, row.status)}</span>
-    <strong>{task ? <>{row.quantity} {t('قطعة', 'pcs')}</> : <bdi dir="ltr">{money(row.total ?? row.amount)}</bdi>}</strong>
-    <ChevronDown size={18} aria-hidden="true"/>
-  </button>;
+  return (
+    <button className="od-record" aria-expanded={expanded} onClick={() => select(row)}>
+      <span>
+        <strong>
+          <bdi dir="ltr">{row.order_number}</bdi>
+        </strong>
+        <small>
+          {task ? (
+            <bdi>{locationLabel(t, row.source_name)}</bdi>
+          ) : (
+            <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
+          )}
+        </small>
+      </span>
+      <span>
+        <strong>
+          <bdi>{task ? row.product_name : contact(row).name}</bdi>
+        </strong>
+        <small>
+          {task ? (
+            <bdi>{locationLabel(t, row.destination.name)}</bdi>
+          ) : (
+            <bdi>
+              {row.items
+                .map((i) => i.product_name)
+                .filter(Boolean)
+                .join(t('، ', ', '))}
+            </bdi>
+          )}
+        </small>
+      </span>
+      <span className="od-status" data-status={row.status}>
+        {row.can_ship && row.can_cancel ? t('جاهز للشحن', 'Ready to ship') : label(t, row.status)}
+      </span>
+      <strong>
+        {task ? (
+          <>
+            {row.quantity} {t('قطعة', 'pcs')}
+          </>
+        ) : (
+          <bdi dir="ltr">{money(row.total ?? row.amount)}</bdi>
+        )}
+      </strong>
+      <ChevronDown size={18} aria-hidden="true" />
+    </button>
+  );
 }
 
 function CurrentTasks({ rows, details, selected, select }) {
   const { currentList: styles, t } = useDesk();
-  return <section className={styles.taskList}>
-    {rows.map(row => <article key={row.id} className={styles.task + ' od-current-task'}>
-      <div className={styles.taskHeader || styles.taskHeading}>
-        <div><p className={styles.orderNumber}>{t('الطلب', 'Order')} <bdi dir="ltr">{row.order_number}</bdi></p>
-          <h2><bdi>{row.product_name}</bdi></h2></div>
-        <span className={styles.status} data-status={row.status}>{label(t,row.status)}</span>
-      </div>
-      <dl className={styles.facts}>
-        <div><dt>{t('الكمية المطلوبة','Quantity')}</dt><dd>{row.quantity}</dd></div>
-        <div><dt>{t('المصدر','Source')}</dt><dd><bdi>{locationLabel(t,row.source_name)}</bdi></dd></div>
-        <div><dt>{t('وجهة التسليم','Destination')}</dt><dd><bdi>{locationLabel(t,row.destination.name)}</bdi></dd></div>
-      </dl>
-      <button className="od-control" onClick={() => select(row)} aria-expanded={selected === row}>
-        {t('مهمة التجهيز','Fulfilment task')}<ChevronDown size={16} aria-hidden="true"/>
-      </button>
-      {selected === row && details(row)}
-    </article>)}
-  </section>;
+  return (
+    <section className={styles.taskList}>
+      {rows.map((row) => (
+        <article key={row.id} className={styles.task + ' od-current-task'}>
+          <div className={styles.taskHeader || styles.taskHeading}>
+            <div>
+              <p className={styles.orderNumber}>
+                {t('الطلب', 'Order')} <bdi dir="ltr">{row.order_number}</bdi>
+              </p>
+              <h2>
+                <bdi>{row.product_name}</bdi>
+              </h2>
+            </div>
+            <span className={styles.status} data-status={row.status}>
+              {label(t, row.status)}
+            </span>
+          </div>
+          <dl className={styles.facts}>
+            <div>
+              <dt>{t('الكمية المطلوبة', 'Quantity')}</dt>
+              <dd>{row.quantity}</dd>
+            </div>
+            <div>
+              <dt>{t('المصدر', 'Source')}</dt>
+              <dd>
+                <bdi>{locationLabel(t, row.source_name)}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{t('وجهة التسليم', 'Destination')}</dt>
+              <dd>
+                <bdi>{locationLabel(t, row.destination.name)}</bdi>
+              </dd>
+            </div>
+          </dl>
+          <button className="od-control" onClick={() => select(row)} aria-expanded={selected === row}>
+            {t('مهمة التجهيز', 'Fulfilment task')}
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          {selected === row && details(row)}
+        </article>
+      ))}
+    </section>
+  );
 }
 
 function CurrentTable({ rows, select, sort, onSort }) {
@@ -56,18 +117,64 @@ function CurrentTable({ rows, select, sort, onSort }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const current = Math.min(page, Math.ceil(rows.length / pageSize));
-  return <DataTable lang={english ? 'en' : 'ar'} headers={[
-    {key:'order_number', label:t('رقم الطلب','Order'), render: value => <bdi dir="ltr">{value}</bdi>},
-    {key:'store', label:t('المتجر','Store'), render: value => <bdi>{value || '—'}</bdi>},
-    {key:'customer', label:t('الزبون','Customer'), render: (value,row) => <><bdi>{value}</bdi><br/><small><bdi dir="ltr">{row.email}</bdi></small></>},
-    {key:'products_count', label:t('المنتجات','Products')},
-    {key:'amount', label:t('المبلغ','Amount'), sortable:true, render: money},
-    {key:'payment_method', label:t('طريقة الدفع','Payment'), render:value => label(t,value)},
-    {key:'status', label:t('الحالة','Status'), render:value => <span className="od-status" data-status={value}>{label(t,value)}</span>},
-    {key:'date', label:t('تاريخ الطلب','Date'), sortable:true, render:date},
-    {key:'actions', label:t('إجراءات','Actions'), render:(_,row) => <button className="od-control" aria-label={t('عرض التفاصيل','View details')} onClick={() => select(row)}><Eye size={16}/></button>},
-  ]} rows={rows.slice((current-1)*pageSize, current*pageSize)} onSort={onSort} sortKey={sort.key} sortDirection={sort.direction}
-    pagination={{ page:current, pageSize, total:rows.length, onPageChange:setPage, onPageSizeChange:size => { setPage(1); setPageSize(size); } }}/>;
+  return (
+    <DataTable
+      lang={english ? 'en' : 'ar'}
+      headers={[
+        { key: 'order_number', label: t('رقم الطلب', 'Order'), render: (value) => <bdi dir="ltr">{value}</bdi> },
+        { key: 'store', label: t('المتجر', 'Store'), render: (value) => <bdi>{value || '—'}</bdi> },
+        {
+          key: 'customer',
+          label: t('الزبون', 'Customer'),
+          render: (value, row) => (
+            <>
+              <bdi>{value}</bdi>
+              <br />
+              <small>
+                <bdi dir="ltr">{row.email}</bdi>
+              </small>
+            </>
+          ),
+        },
+        { key: 'products_count', label: t('المنتجات', 'Products') },
+        { key: 'amount', label: t('المبلغ', 'Amount'), sortable: true, render: money },
+        { key: 'payment_method', label: t('طريقة الدفع', 'Payment'), render: (value) => label(t, value) },
+        {
+          key: 'status',
+          label: t('الحالة', 'Status'),
+          render: (value) => (
+            <span className="od-status" data-status={value}>
+              {label(t, value)}
+            </span>
+          ),
+        },
+        { key: 'date', label: t('تاريخ الطلب', 'Date'), sortable: true, render: date },
+        {
+          key: 'actions',
+          label: t('إجراءات', 'Actions'),
+          render: (_, row) => (
+            <button className="od-control" aria-label={t('عرض التفاصيل', 'View details')} onClick={() => select(row)}>
+              <Eye size={16} />
+            </button>
+          ),
+        },
+      ]}
+      rows={rows.slice((current - 1) * pageSize, current * pageSize)}
+      onSort={onSort}
+      sortKey={sort.key}
+      sortDirection={sort.direction}
+      pagination={{
+        page: current,
+        pageSize,
+        total: rows.length,
+        onPageChange: setPage,
+        onPageSizeChange: (size) => {
+          setPage(1);
+          setPageSize(size);
+        },
+      }}
+    />
+  );
 }
 
 function AdminDetails({ row, children }) {
@@ -78,39 +185,70 @@ function AdminDetails({ row, children }) {
   useEffect(() => {
     if (row.id === refusedOrder.id) return;
     const controller = new AbortController();
-    getOrder(row.id, { signal:controller.signal }).then(data => {
-      if (!controller.signal.aborted) setRecord(data.order);
-    }).catch(err => {
-      if (!controller.signal.aborted) {
-        console.error('AdminDetails.getOrder', { orderId:row.id, status:err.status });
-        setError(true);
-      }
-    });
+    getOrder(row.id, { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setRecord(data.order);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          console.error('AdminDetails.getOrder', { orderId: row.id, status: err.status });
+          setError(true);
+        }
+      });
     return () => controller.abort();
   }, [getOrder, row.id, version]);
   if (row.id === refusedOrder.id) return children(row);
-  if (!record) return <State loading={!error} error={error} empty={t('لا يوجد طلب','Order unavailable')} retry={() => {
-    setError(false);
-    setVersion(version + 1);
-  }}/>;
+  if (!record)
+    return (
+      <State
+        loading={!error}
+        error={error}
+        empty={t('لا يوجد طلب', 'Order unavailable')}
+        retry={() => {
+          setError(false);
+          setVersion(version + 1);
+        }}
+      />
+    );
   return children(record);
 }
 
 function CustomerRecord({ row, rows, close }) {
   const { t, money, date, variant } = useDesk();
   const customer = contact(row);
-  const history = rows.filter(item => customer.email ? contact(item).email === customer.email : item.id === row.id);
-  return <Dialog title={t('بيانات الزبون', 'Customer profile')} close={close}>
-    <div className="od-surface od-stack">
-      <div className="od-line"><h2><bdi>{customer.name}</bdi></h2>
-        {variant !== 'C' && <RefusalCount email={customer.email}/>}</div>
-      <div><p><bdi dir="ltr">{customer.email}</bdi></p><p><bdi dir="ltr">{customer.phone ?? row.shipping?.recipient_phone}</bdi></p></div>
-      {variant === 'C' && <RefusalCount email={customer.email}/>}
-      <h3>{t('طلبات الزبون', 'Customer orders')}</h3>
-      {history.map(item => <div key={item.id} className="od-line"><bdi dir="ltr">{item.order_number}</bdi>
-        <bdi dir="ltr">{date(item.date ?? item.placed_at)}</bdi>{label(t, item.status)}<bdi dir="ltr">{money(item.amount ?? item.total)}</bdi></div>)}
-    </div>
-  </Dialog>;
+  const history = rows.filter((item) =>
+    customer.email ? contact(item).email === customer.email : item.id === row.id,
+  );
+  return (
+    <Dialog title={t('بيانات الزبون', 'Customer profile')} close={close}>
+      <div className="od-surface od-stack">
+        <div className="od-line">
+          <h2>
+            <bdi>{customer.name}</bdi>
+          </h2>
+          {variant !== 'C' && <RefusalCount email={customer.email} />}
+        </div>
+        <div>
+          <p>
+            <bdi dir="ltr">{customer.email}</bdi>
+          </p>
+          <p>
+            <bdi dir="ltr">{customer.phone ?? row.shipping?.recipient_phone}</bdi>
+          </p>
+        </div>
+        {variant === 'C' && <RefusalCount email={customer.email} />}
+        <h3>{t('طلبات الزبون', 'Customer orders')}</h3>
+        {history.map((item) => (
+          <div key={item.id} className="od-line">
+            <bdi dir="ltr">{item.order_number}</bdi>
+            <bdi dir="ltr">{date(item.date ?? item.placed_at)}</bdi>
+            {label(t, item.status)}
+            <bdi dir="ltr">{money(item.amount ?? item.total)}</bdi>
+          </div>
+        ))}
+      </div>
+    </Dialog>
+  );
 }
 
 export default function Orders({ records, role, request, refresh }) {
@@ -120,37 +258,75 @@ export default function Orders({ records, role, request, refresh }) {
   const task = role === 'task';
   const admin = role === 'admin';
   const online = role === 'online';
-  const rows = admin ? [refusedOrder, ...records] : online ? records.map(row => outcomes[row.id]
-    ? { ...row, status: outcomes[row.id].status } : row) : records;
-  const sort = { key: query.sort, direction:query.direction || 'desc' };
-  const filter = (values) => change({ open:null, allocation:null, allocationId:null, order:null, orderId:null, customer:null, ...values });
-  const sortBy = (key, direction) => change({ sort:key, direction:direction || (sort.key === key && sort.direction === 'asc' ? 'desc' : 'asc') });
-  const statuses = [...new Set(rows.map(row => row.status))];
-  const stores = [...new Set(rows.flatMap(row => row.stores?.map(store => store.name) ?? []))];
-  const methods = [...new Set(rows.map(row => row.payment_method).filter(Boolean))];
-  const results = rows.filter(row => (!query.status || row.status === query.status)
-    && (!query.store || row.stores?.some(store => store.name === query.store))
-    && (!query.payment || row.payment_method === query.payment)
-    && [row.order_number, row.product_name, row.source_name, contact(row).name, contact(row).email, ...(row.items?.map(i => i.product_name) ?? [])]
-      .join(' ').toLowerCase().includes(query.q?.trim().toLowerCase() || ''));
-  const value = row => sort.key === 'date' ? Date.parse(row.date ?? row.placed_at) : Number(row.amount ?? row.total);
-  if (sort.key) results.sort((a,b) => (value(a)-value(b)) * (sort.direction === 'asc' ? 1 : -1));
+  const rows = admin
+    ? [refusedOrder, ...records]
+    : online
+      ? records.map((row) => (outcomes[row.id] ? { ...row, status: outcomes[row.id].status } : row))
+      : records;
+  const sort = { key: query.sort, direction: query.direction || 'desc' };
+  const filter = (values) =>
+    change({
+      open: null,
+      allocation: null,
+      allocationId: null,
+      order: null,
+      orderId: null,
+      customer: null,
+      ...values,
+    });
+  const sortBy = (key, direction) =>
+    change({ sort: key, direction: direction || (sort.key === key && sort.direction === 'asc' ? 'desc' : 'asc') });
+  const statuses = [...new Set(rows.map((row) => row.status))];
+  const stores = [...new Set(rows.flatMap((row) => row.stores?.map((store) => store.name) ?? []))];
+  const methods = [...new Set(rows.map((row) => row.payment_method).filter(Boolean))];
+  const results = rows.filter(
+    (row) =>
+      (!query.status || row.status === query.status) &&
+      (!query.store || row.stores?.some((store) => store.name === query.store)) &&
+      (!query.payment || row.payment_method === query.payment) &&
+      [
+        row.order_number,
+        row.product_name,
+        row.source_name,
+        contact(row).name,
+        contact(row).email,
+        ...(row.items?.map((i) => i.product_name) ?? []),
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.q?.trim().toLowerCase() || ''),
+  );
+  const value = (row) =>
+    sort.key === 'date' ? Date.parse(row.date ?? row.placed_at) : Number(row.amount ?? row.total);
+  if (sort.key) results.sort((a, b) => (value(a) - value(b)) * (sort.direction === 'asc' ? 1 : -1));
   const requested = query.open || (task ? query.allocationId : query.orderId);
-  const selected = results.find(row => String(row.id) === String(requested)
-    || (['refuse','delivery'].includes(requested) && (row.status === 'shipped' || outcomes[row.id]))
-    || (query.allocationId && row.items?.some(item => item.allocations?.some(a => a.id === query.allocationId))))
-    ?? (requested === 'first' || (variant === 'A' && online) ? results[0] : null);
+  const selected =
+    results.find(
+      (row) =>
+        String(row.id) === String(requested) ||
+        (['refuse', 'delivery'].includes(requested) && (row.status === 'shipped' || outcomes[row.id])) ||
+        (query.allocationId && row.items?.some((item) => item.allocations?.some((a) => a.id === query.allocationId))),
+    ) ?? (requested === 'first' || (variant === 'A' && online) ? results[0] : null);
   const selectedId = selected?.id;
   useEffect(() => {
     if (!selectedId || admin || variant === 'A') return;
     const target = document.querySelector('.od-expanded, .od .op-main');
-    target?.scrollIntoView({ block:'start' });
+    target?.scrollIntoView({ block: 'start' });
   }, [selectedId, admin, variant]);
-  const close = () => change({ open:null, order:null, orderId:null, allocation:null, allocationId:null, customer:null });
-  const select = row => row === selected && !(online && variant === 'A') ? close() : change({ open: String(row.id), order:null, allocation:null });
-  const title = task ? t('طلبات التجهيز', 'Fulfilment tasks') : admin ? t('كل الطلبات','All orders') : t('طلبات الزبائن','Customer orders');
-  const groups = task ? [t('بانتظار التسليم للنقل','Ready for handoff'), t('متابعة','Follow-up'), t('منتهية','Closed')]
-    : [t('قيد التجميع','Assembly'),t('الشحن والتوصيل','Shipping and delivery'),t('منتهية','Closed')];
+  const close = () =>
+    change({ open: null, order: null, orderId: null, allocation: null, allocationId: null, customer: null });
+  const select = (row) =>
+    row === selected && !(online && variant === 'A')
+      ? close()
+      : change({ open: String(row.id), order: null, allocation: null });
+  const title = task
+    ? t('طلبات التجهيز', 'Fulfilment tasks')
+    : admin
+      ? t('كل الطلبات', 'All orders')
+      : t('طلبات الزبائن', 'Customer orders');
+  const groups = task
+    ? [t('بانتظار التسليم للنقل', 'Ready for handoff'), t('متابعة', 'Follow-up'), t('منتهية', 'Closed')]
+    : [t('قيد التجميع', 'Assembly'), t('الشحن والتوصيل', 'Shipping and delivery'), t('منتهية', 'Closed')];
 
   async function run(endpoint, ...args) {
     if (pending) return false;
@@ -160,78 +336,223 @@ export default function Orders({ records, role, request, refresh }) {
       refresh();
       return true;
     } catch (error) {
-      console.error('Orders.run', { endpoint, status:error.status });
-      showToast({ type:'error', message:error.status === 409
-        ? t('تغيّرت الحالة. راجع السجل قبل المتابعة.', 'The record changed. Review it before continuing.')
-        : t('تعذّر حفظ التغيير. حاول مرة أخرى.', 'Could not save changes. Try again.') });
+      console.error('Orders.run', { endpoint, status: error.status });
+      showToast({
+        type: 'error',
+        message:
+          error.status === 409
+            ? t('تغيّرت الحالة. راجع السجل قبل المتابعة.', 'The record changed. Review it before continuing.')
+            : t('تعذّر حفظ التغيير. حاول مرة أخرى.', 'Could not save changes. Try again.'),
+      });
       if (error.status === 409) refresh();
       return false;
-    } finally { setPending(false); }
+    } finally {
+      setPending(false);
+    }
   }
 
-  const details = row => <OrderDetails key={row.id} row={row} role={role} pending={pending} run={run}
-    openCustomer={() => change({ customer:'profile', open:String(row.id) })}/>;
-  const record = row => <RecordButton key={row.id} task={task} row={row} select={select} expanded={selected === row}/>;
+  const details = (row) => (
+    <OrderDetails
+      key={row.id}
+      row={row}
+      role={role}
+      pending={pending}
+      run={run}
+      openCustomer={() => change({ customer: 'profile', open: String(row.id) })}
+    />
+  );
+  const record = (row) => (
+    <RecordButton key={row.id} task={task} row={row} select={select} expanded={selected === row} />
+  );
   const sortControl = (key, text) => {
     const Icon = sort.key !== key ? ArrowUpDown : sort.direction === 'asc' ? ArrowUp : ArrowDown;
-    return <button className="od-control" aria-pressed={sort.key === key} onClick={() => sortBy(key)}>
-      {text}<Icon size={16} aria-hidden="true"/></button>;
+    return (
+      <button className="od-control" aria-pressed={sort.key === key} onClick={() => sortBy(key)}>
+        {text}
+        <Icon size={16} aria-hidden="true" />
+      </button>
+    );
   };
-  return <div className="od-stack">
-    <header className="od-line"><h1>{title} <small>({results.length})</small></h1>
-      {!task && !(admin && variant === 'A') && <div className="od-actions">
-        {sortControl('amount',t('المبلغ','Amount'))}{sortControl('date',t('التاريخ','Date'))}
-      </div>}
-    </header>
-    {variant === 'A' && admin && <nav className="od-actions" aria-label={t('حالات الطلبات','Order statuses')}>
-      {['',...statuses].map(status => <button key={status} className="od-control"
-        aria-pressed={(query.status || '') === status} onClick={() => filter({ status })}>
-        {status ? label(t,status) : t('الكل','All')} ({status ? rows.filter(row => row.status === status).length : rows.length})
-      </button>)}
-    </nav>}
-    {(variant !== 'A' || admin) && <div className="od-actions od-filters">
-      <label><Search size={18} aria-hidden="true"/>
-        <input type="search" autoComplete="off" dir="auto" name="q" value={query.q || ''} onChange={event => filter({ q:event.target.value })}
-          aria-label={t('بحث','Search')} placeholder={task ? t('رقم الطلب أو المنتج…','Order or product…') : t('رقم الطلب، الزبون أو المنتج…','Order, customer or product…')}/>
-      </label>
-      {variant !== 'A' && <select autoComplete="off" name="status" aria-label={t('الحالة', 'Status')} value={query.status || ''} onChange={event => filter({ status:event.target.value })}>
-        <option value="">{t('كل الحالات','All statuses')}</option>
-        {statuses.map(key => <option key={key} value={key}>{label(t,key)}</option>)}
-      </select>}
-      {admin && <>
-        <select autoComplete="off" name="store" aria-label={t('المتجر','Store')} value={query.store || ''} onChange={event => filter({ store:event.target.value })}>
-          <option value="">{t('كل المتاجر','All stores')}</option>
-          {stores.map(name => <option key={name}>{name}</option>)}
-        </select>
-        <select autoComplete="off" name="payment" aria-label={t('طريقة الدفع','Payment method')} value={query.payment || ''} onChange={event => filter({ payment:event.target.value })}>
-          <option value="">{t('كل طرق الدفع','All payment methods')}</option>
-          {methods.map(key => <option value={key} key={key}>{label(t,key)}</option>)}
-        </select>
-      </>}
-    </div>}
-    {!results.length ? <State empty={t('لا توجد طلبات مطابقة','No matching orders')}/> :
-      variant === 'A' && online ? <div className={currentList.workspace}>
-        <aside className={'od-legacy ' + currentList.orderList}>
-          <div className={currentList.listHeading}><h2>{t('الطلبات','Orders')}</h2><span>{results.length}</span></div>
-          {results.map(row => <button key={row.id} className={[currentList.orderOption, selected === row ? currentList.selected : ''].join(' ')}
-            aria-current={selected === row} onClick={() => select(row)}>
-            <strong><bdi dir="ltr">{row.order_number}</bdi></strong><span><bdi>{row.customer.name}</bdi></span>
-            <small>{label(t,row.status)} · <bdi dir="ltr">{date(row.placed_at)}</bdi></small>
-          </button>)}
-        </aside>{details(selected)}
-      </div> : variant === 'A' && admin ? <CurrentTable rows={results} select={select} sort={sort} onSort={sortBy}/>
-      : variant === 'A' ? <CurrentTasks rows={results} details={details} selected={selected} select={select}/>
-      : variant === 'B' ? <section className="od-register">{results.map(row =>
-        <div key={row.id}>{record(row)}{!admin && row === selected && <div className="od-expanded">{details(row)}</div>}</div>)}</section>
-      : selected && !admin ? <><div><button className="od-link" onClick={close}>{t('العودة إلى القائمة','Back to list')}</button></div>{details(selected)}</>
-      : <section className="od-board">{groups.map((group, i) => {
-        const batch = results.filter(row => stage(row,role) === i);
-        return <section className="od-lane" key={group}>
-          <header className="od-line"><h2>{group}</h2><strong>{batch.length}</strong></header>
-          {batch.length ? batch.map(record) : <p className="od-actions od-muted"><PackageCheck size={18}/>{t('لا طلبات هنا','No orders here')}</p>}
-        </section>;
-      })}</section>}
-    {admin && selected && <Dialog title={title} close={close}><AdminDetails key={selected.id} row={selected}>{details}</AdminDetails></Dialog>}
-    {!task && selected && query.customer && <CustomerRecord row={selected} rows={rows} close={() => change({ customer:null })}/>}
-  </div>;
+  return (
+    <div className="od-stack">
+      <header className="od-line">
+        <h1>
+          {title} <small>({results.length})</small>
+        </h1>
+        {!task && !(admin && variant === 'A') && (
+          <div className="od-actions">
+            {sortControl('amount', t('المبلغ', 'Amount'))}
+            {sortControl('date', t('التاريخ', 'Date'))}
+          </div>
+        )}
+      </header>
+      {variant === 'A' && admin && (
+        <nav className="od-actions" aria-label={t('حالات الطلبات', 'Order statuses')}>
+          {['', ...statuses].map((status) => (
+            <button
+              key={status}
+              className="od-control"
+              aria-pressed={(query.status || '') === status}
+              onClick={() => filter({ status })}
+            >
+              {status ? label(t, status) : t('الكل', 'All')} (
+              {status ? rows.filter((row) => row.status === status).length : rows.length})
+            </button>
+          ))}
+        </nav>
+      )}
+      {(variant !== 'A' || admin) && (
+        <div className="od-actions od-filters">
+          <label>
+            <Search size={18} aria-hidden="true" />
+            <input
+              type="search"
+              autoComplete="off"
+              dir="auto"
+              name="q"
+              value={query.q || ''}
+              onChange={(event) => filter({ q: event.target.value })}
+              aria-label={t('بحث', 'Search')}
+              placeholder={
+                task
+                  ? t('رقم الطلب أو المنتج…', 'Order or product…')
+                  : t('رقم الطلب، الزبون أو المنتج…', 'Order, customer or product…')
+              }
+            />
+          </label>
+          {variant !== 'A' && (
+            <select
+              autoComplete="off"
+              name="status"
+              aria-label={t('الحالة', 'Status')}
+              value={query.status || ''}
+              onChange={(event) => filter({ status: event.target.value })}
+            >
+              <option value="">{t('كل الحالات', 'All statuses')}</option>
+              {statuses.map((key) => (
+                <option key={key} value={key}>
+                  {label(t, key)}
+                </option>
+              ))}
+            </select>
+          )}
+          {admin && (
+            <>
+              <select
+                autoComplete="off"
+                name="store"
+                aria-label={t('المتجر', 'Store')}
+                value={query.store || ''}
+                onChange={(event) => filter({ store: event.target.value })}
+              >
+                <option value="">{t('كل المتاجر', 'All stores')}</option>
+                {stores.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+              <select
+                autoComplete="off"
+                name="payment"
+                aria-label={t('طريقة الدفع', 'Payment method')}
+                value={query.payment || ''}
+                onChange={(event) => filter({ payment: event.target.value })}
+              >
+                <option value="">{t('كل طرق الدفع', 'All payment methods')}</option>
+                {methods.map((key) => (
+                  <option value={key} key={key}>
+                    {label(t, key)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+        </div>
+      )}
+      {!results.length ? (
+        <State empty={t('لا توجد طلبات مطابقة', 'No matching orders')} />
+      ) : variant === 'A' && online ? (
+        <div className={currentList.workspace}>
+          <aside className={'od-legacy ' + currentList.orderList}>
+            <div className={currentList.listHeading}>
+              <h2>{t('الطلبات', 'Orders')}</h2>
+              <span>{results.length}</span>
+            </div>
+            {results.map((row) => (
+              <button
+                key={row.id}
+                className={[currentList.orderOption, selected === row ? currentList.selected : ''].join(' ')}
+                aria-current={selected === row}
+                onClick={() => select(row)}
+              >
+                <strong>
+                  <bdi dir="ltr">{row.order_number}</bdi>
+                </strong>
+                <span>
+                  <bdi>{row.customer.name}</bdi>
+                </span>
+                <small>
+                  {label(t, row.status)} · <bdi dir="ltr">{date(row.placed_at)}</bdi>
+                </small>
+              </button>
+            ))}
+          </aside>
+          {details(selected)}
+        </div>
+      ) : variant === 'A' && admin ? (
+        <CurrentTable rows={results} select={select} sort={sort} onSort={sortBy} />
+      ) : variant === 'A' ? (
+        <CurrentTasks rows={results} details={details} selected={selected} select={select} />
+      ) : variant === 'B' ? (
+        <section className="od-register">
+          {results.map((row) => (
+            <div key={row.id}>
+              {record(row)}
+              {!admin && row === selected && <div className="od-expanded">{details(row)}</div>}
+            </div>
+          ))}
+        </section>
+      ) : selected && !admin ? (
+        <>
+          <div>
+            <button className="od-link" onClick={close}>
+              {t('العودة إلى القائمة', 'Back to list')}
+            </button>
+          </div>
+          {details(selected)}
+        </>
+      ) : (
+        <section className="od-board">
+          {groups.map((group, i) => {
+            const batch = results.filter((row) => stage(row, role) === i);
+            return (
+              <section className="od-lane" key={group}>
+                <header className="od-line">
+                  <h2>{group}</h2>
+                  <strong>{batch.length}</strong>
+                </header>
+                {batch.length ? (
+                  batch.map(record)
+                ) : (
+                  <p className="od-actions od-muted">
+                    <PackageCheck size={18} />
+                    {t('لا طلبات هنا', 'No orders here')}
+                  </p>
+                )}
+              </section>
+            );
+          })}
+        </section>
+      )}
+      {admin && selected && (
+        <Dialog title={title} close={close}>
+          <AdminDetails key={selected.id} row={selected}>
+            {details}
+          </AdminDetails>
+        </Dialog>
+      )}
+      {!task && selected && query.customer && (
+        <CustomerRecord row={selected} rows={rows} close={() => change({ customer: null })} />
+      )}
+    </div>
+  );
 }

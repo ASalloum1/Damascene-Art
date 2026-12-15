@@ -16,30 +16,51 @@ import Orders from '../../../shared/staff-orders/Orders.jsx';
 
 const BranchReturns = lazy(() => import('./BranchReturnsPrototype.jsx'));
 const Followups = lazy(() => import('./ReturnFollowupsPrototype.jsx'));
-const sections = [['orders', 'الطلبات', 'Orders'], ['returns', 'المرتجعات', 'Returns']];
+const sections = [
+  ['orders', 'الطلبات', 'Orders'],
+  ['returns', 'المرتجعات', 'Returns'],
+];
 
 function ManagerOrders({ online, user }) {
   const { request } = useStoreManager();
   const { data, isLoading, error, refresh } = useStoreResource(online ? 'orders' : 'orderFulfillmentTasks');
   const key = user.broadcastChannelKey;
   const ready = ensureStaffEcho(key ? user.role + ':' + user.id + ':' + key : null);
-  return <>
-    {ready && key && <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh}/>}
-    <Resource loading={isLoading} error={error} retry={refresh}>
-      <Orders records={(online ? data?.orders : data?.tasks) ?? []} role={online ? 'online' : 'task'} request={request} refresh={refresh}/>
-    </Resource>
-  </>;
+  return (
+    <>
+      {ready && key && <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh} />}
+      <Resource loading={isLoading} error={error} retry={refresh}>
+        <Orders
+          records={(online ? data?.orders : data?.tasks) ?? []}
+          role={online ? 'online' : 'task'}
+          request={request}
+          refresh={refresh}
+        />
+      </Resource>
+    </>
+  );
 }
 
 export default function StaffOrdersPrototype({ page, navigationOptions: query, onFilterChange }) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const online = page === 'online-orders';
-  return <Desk query={query} change={onFilterChange} tabs={online ? sections : null}
-    kit={{ tabs, showToast, Button, money, date, currentList: online ? ordersList : taskList }}>
-    <Suspense fallback={<State loading/>}>
-      {page === 'returns' ? <BranchReturns/> : online && query.tab === 'returns' ? <Followups/>
-        : <ManagerOrders online={online} user={user}/>}
-    </Suspense>
-  </Desk>;
+  return (
+    <Desk
+      query={query}
+      change={onFilterChange}
+      tabs={online ? sections : null}
+      kit={{ tabs, showToast, Button, money, date, currentList: online ? ordersList : taskList }}
+    >
+      <Suspense fallback={<State loading />}>
+        {page === 'returns' ? (
+          <BranchReturns />
+        ) : online && query.tab === 'returns' ? (
+          <Followups />
+        ) : (
+          <ManagerOrders online={online} user={user} />
+        )}
+      </Suspense>
+    </Desk>
+  );
 }

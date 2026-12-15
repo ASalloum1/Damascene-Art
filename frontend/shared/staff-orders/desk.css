@@ -17,7 +17,7 @@
   overflow-wrap: anywhere;
   container-type: inline-size;
 }
-.od[data-dark=true] {
+.od[data-dark='true'] {
   --paper: var(--color-navy-light);
   --wash: var(--color-navy);
   --line: color-mix(in srgb, var(--color-cream) 23%, var(--paper));
@@ -28,88 +28,270 @@
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
-  .od[data-appearance=system] {
-    --paper:var(--color-navy-light); --wash:var(--color-navy);
-    --line:color-mix(in srgb,var(--color-cream) 23%,var(--paper)); --ink:var(--color-cream);
-    --muted:var(--color-stone-light); --accent:var(--color-gold-light); color-scheme:dark;
+  .od[data-appearance='system'] {
+    --paper: var(--color-navy-light);
+    --wash: var(--color-navy);
+    --line: color-mix(in srgb, var(--color-cream) 23%, var(--paper));
+    --ink: var(--color-cream);
+    --muted: var(--color-stone-light);
+    --accent: var(--color-gold-light);
+    color-scheme: dark;
   }
 }
-.od :where(h1,h2,h3,h4,p,dl,dd) { margin: 0; color: inherit; }
-.od :where(h1,h2,h3,h4) { line-height: 1.4; text-wrap: balance; }
-.od h1 { font-size: clamp(22px, 3cqi, 28px); }
-.od h2 { font-size: 20px; }
-.od h3 { font-size: 17px; }
-.od :where(small,.od-muted) { color: var(--muted); font-size: 14px; }
-.od :where(button,summary) { cursor: pointer; font: inherit; }
-.od :where(button:disabled) { cursor: default; opacity: .6; }
-.od :where(input:not([type=radio],[type=checkbox]),textarea,select) {
-  font: inherit; color: var(--ink); background: var(--paper); min-width: 0;
-  max-width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
-  min-height: 44px; caret-color: var(--accent);
+.od :where(h1, h2, h3, h4, p, dl, dd) {
+  margin: 0;
+  color: inherit;
 }
-.od :where(input,textarea)::placeholder { color: var(--muted); }
-.od :where(input[type=checkbox], input[type=radio]) { accent-color: var(--accent); inline-size: 18px; block-size: 18px; }
-.od :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.od :where(section,article,aside,form,div,label,fieldset) { min-width: 0; }
-.od :where(input,textarea,select,button) { touch-action: manipulation; }
-.od :where(button) { white-space: normal; }
-.od :where(svg) { flex-shrink: 0; }
-.od-stack,.od-field,.od-state { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
-.od-field { gap: 6px; font-weight: 600; }
-.od-field :is(input,textarea,select) { width: 100%; font-weight: 400; }
-.od-line,.od-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
-.od-line { justify-content: space-between; }
-.od-surface,.od-state {
+.od :where(h1, h2, h3, h4) {
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.od h1 {
+  font-size: clamp(22px, 3cqi, 28px);
+}
+.od h2 {
+  font-size: 20px;
+}
+.od h3 {
+  font-size: 17px;
+}
+.od :where(small, .od-muted) {
+  color: var(--muted);
+  font-size: 14px;
+}
+.od :where(button, summary) {
+  cursor: pointer;
+  font: inherit;
+}
+.od :where(button:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+.od :where(input:not([type='radio'], [type='checkbox']), textarea, select) {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 44px;
+  caret-color: var(--accent);
+}
+.od :where(input, textarea)::placeholder {
+  color: var(--muted);
+}
+.od :where(input[type='checkbox'], input[type='radio']) {
+  accent-color: var(--accent);
+  inline-size: 18px;
+  block-size: 18px;
+}
+.od :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.od :where(section, article, aside, form, div, label, fieldset) {
+  min-width: 0;
+}
+.od :where(input, textarea, select, button) {
+  touch-action: manipulation;
+}
+.od :where(button) {
+  white-space: normal;
+}
+.od :where(svg) {
+  flex-shrink: 0;
+}
+.od-stack,
+.od-field,
+.od-state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.od-field {
+  gap: 6px;
+  font-weight: 600;
+}
+.od-field :is(input, textarea, select) {
+  width: 100%;
+  font-weight: 400;
+}
+.od-line,
+.od-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.od-line {
+  justify-content: space-between;
+}
+.od-surface,
+.od-state {
   padding: clamp(14px, 2.2cqi, 24px);
   border-radius: 14px;
   background: var(--paper);
   border: 1px solid var(--line);
 }
-.od-state { padding-block: 42px; justify-items: center; text-align: center; }
-.od-control,.od-link {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  min-height: 42px; padding: 7px 12px; color: var(--ink); background: var(--paper);
-  border: 1px solid var(--line); border-radius: 8px; font-weight: 600;
+.od-state {
+  padding-block: 42px;
+  justify-items: center;
+  text-align: center;
 }
-.od-link { padding-inline: 0; color: inherit; background: transparent; text-decoration: underline; text-underline-offset: 4px; border: none; }
-.od-control:is(:hover,[aria-pressed=true]),.od-link:hover { background: var(--color-gold-bg); border-color: var(--accent); }
-.od-control[aria-pressed=true] { box-shadow: inset 0 -2px var(--accent); }
-.od-error { color: var(--danger); font-size: 14px; }
+.od-control,
+.od-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 7px 12px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-weight: 600;
+}
+.od-link {
+  padding-inline: 0;
+  color: inherit;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  border: none;
+}
+.od-control:is(:hover, [aria-pressed='true']),
+.od-link:hover {
+  background: var(--color-gold-bg);
+  border-color: var(--accent);
+}
+.od-control[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.od-error {
+  color: var(--danger);
+  font-size: 14px;
+}
 .od-switch {
-  font: 14px var(--font-arabic); line-height: 1.4;
-  position: fixed; inset-block-end: max(14px, env(safe-area-inset-bottom)); inset-inline: 0;
-  margin-inline: auto; width: max-content; z-index: 1100; display: flex; align-items: center;
-  background: var(--color-navy); color: var(--color-cream); border-radius: 40px;
-  padding: 4px; box-shadow: var(--shadow-lg); border: 1px solid var(--color-gold);
+  font: 14px var(--font-arabic);
+  line-height: 1.4;
+  position: fixed;
+  inset-block-end: max(14px, env(safe-area-inset-bottom));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  background: var(--color-navy);
+  color: var(--color-cream);
+  border-radius: 40px;
+  padding: 4px;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--color-gold);
 }
-.od-switch button { cursor: pointer; background: transparent; color: var(--color-gold-light); border: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
-.od-switch button:focus-visible { outline: 2px solid var(--color-gold-light); }
-.od-switch button:hover { background: var(--color-navy-mid); }
-.od-switch strong { min-width: 106px; text-align: center; font-size: 14px; }
+.od-switch button {
+  cursor: pointer;
+  background: transparent;
+  color: var(--color-gold-light);
+  border: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.od-switch button:focus-visible {
+  outline: 2px solid var(--color-gold-light);
+}
+.od-switch button:hover {
+  background: var(--color-navy-mid);
+}
+.od-switch strong {
+  min-width: 106px;
+  text-align: center;
+  font-size: 14px;
+}
 .od-dialog {
-  color: var(--ink); background: var(--wash); border: none; border-radius: 16px;
-  width: min(850px, 96vw); max-width: none; margin: auto; max-height: 90dvh;
-  padding: 0 20px 90px; overscroll-behavior: contain; scrollbar-color: var(--accent) var(--wash);
+  color: var(--ink);
+  background: var(--wash);
+  border: none;
+  border-radius: 16px;
+  width: min(850px, 96vw);
+  max-width: none;
+  margin: auto;
+  max-height: 90dvh;
+  padding: 0 20px 90px;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--accent) var(--wash);
 }
-.od-dialog::backdrop { background: var(--color-navy-alpha-60, color-mix(in srgb,var(--color-navy) 65%, transparent)); }
-.od-dialog > header { position: sticky; inset-block-start: 0; background: var(--wash); padding-block: 12px; z-index: 3; }
-.od-dialog .od-switch { inset-block-end: 6dvh; }
+.od-dialog::backdrop {
+  background: var(--color-navy-alpha-60, color-mix(in srgb, var(--color-navy) 65%, transparent));
+}
+.od-dialog > header {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--wash);
+  padding-block: 12px;
+  z-index: 3;
+}
+.od-dialog .od-switch {
+  inset-block-end: 6dvh;
+}
 @container (max-width: 600px) {
-  .od-dialog { padding-inline: 12px; }
-  .od :where(input,textarea,select) { font-size: 16px; }
-  .od-actions > :where(button) { max-width: 100%; }
+  .od-dialog {
+    padding-inline: 12px;
+  }
+  .od :where(input, textarea, select) {
+    font-size: 16px;
+  }
+  .od-actions > :where(button) {
+    max-width: 100%;
+  }
 }
 
-.od-record { content-visibility:auto; contain-intrinsic-block-size:auto 90px; }
-.od :is(input,textarea,select,button,summary,a) { scroll-margin-block:72px; }
-.od:has(> .od-tally),.od:has(> span.od-actions) { padding-block-end:0; }
+.od-record {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 90px;
+}
+.od :is(input, textarea, select, button, summary, a) {
+  scroll-margin-block: 72px;
+}
+.od:has(> .od-tally),
+.od:has(> span.od-actions) {
+  padding-block-end: 0;
+}
 
 body:has(.od-dialog[open]) > .od-switch,
-.od-dialog:has(~ .od-dialog[open]) > .od-switch { display:none; }
-.od .od-secondary, .od button[class*="variant-outline"] { color:var(--ink); }
-.od button[class*="variant-primary"]:hover:not(:disabled) { background:var(--color-gold-light); color:var(--color-text-on-gold); }
-.od button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-.od .od-dialog .od-switch { background:var(--color-navy-deepest, var(--wash)); color:var(--color-gold-light); }
-.od .od-control,.od .od-record,.od .od-link { -webkit-tap-highlight-color:var(--color-gold-bg); }
-.od .od-switch button { outline-color:var(--color-gold-light); }
-.od .od-switch button:focus-visible { outline-offset:-2px; }
+.od-dialog:has(~ .od-dialog[open]) > .od-switch {
+  display: none;
+}
+.od .od-secondary,
+.od button[class*='variant-outline'] {
+  color: var(--ink);
+}
+.od button[class*='variant-primary']:hover:not(:disabled) {
+  background: var(--color-gold-light);
+  color: var(--color-text-on-gold);
+}
+.od button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.od .od-dialog .od-switch {
+  background: var(--color-navy-deepest, var(--wash));
+  color: var(--color-gold-light);
+}
+.od .od-control,
+.od .od-record,
+.od .od-link {
+  -webkit-tap-highlight-color: var(--color-gold-bg);
+}
+.od .od-switch button {
+  outline-color: var(--color-gold-light);
+}
+.od .od-switch button:focus-visible {
+  outline-offset: -2px;
+}

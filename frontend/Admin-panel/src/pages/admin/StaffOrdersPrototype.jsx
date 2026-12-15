@@ -7,8 +7,12 @@ import { useAdmin } from '../../context/adminContext.js';
 import { formatCurrency as money, formatDate as date } from '../../utils/formatters.js';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
 import {
-  fetchOrders, fetchOrder, fetchOrderFulfillmentTasks, handoffOrderFulfillmentTask,
-  reportOrderFulfillmentShortage, sendOrderFulfillmentMessage,
+  fetchOrders,
+  fetchOrder,
+  fetchOrderFulfillmentTasks,
+  handoffOrderFulfillmentTask,
+  reportOrderFulfillmentShortage,
+  sendOrderFulfillmentMessage,
 } from '../../api/adminApi.js';
 import tabs from './HubTabs.module.css';
 import currentList from './WarehouseFulfillment.module.css';
@@ -16,7 +20,10 @@ import FulfillmentStatusSubscriber from '../../../../shared/FulfillmentStatusSub
 import Desk, { Resource } from '../../../../shared/staff-orders/Desk.jsx';
 import Orders from '../../../../shared/staff-orders/Orders.jsx';
 
-const sections = [['fulfillment', 'طلبات التجهيز', 'Fulfilment tasks'], ['all-orders', 'كل الطلبات', 'All orders']];
+const sections = [
+  ['fulfillment', 'طلبات التجهيز', 'Fulfilment tasks'],
+  ['all-orders', 'كل الطلبات', 'All orders'],
+];
 const actions = {
   handoffFulfillmentTask: handoffOrderFulfillmentTask,
   reportFulfillmentShortage: reportOrderFulfillmentShortage,
@@ -30,33 +37,43 @@ function AdminRecords({ all }) {
   const [records, setRecords] = useState(null);
   const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
-  const refresh = useCallback(() => setVersion(v => v + 1), []);
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
   useEffect(() => {
     const controller = new AbortController();
     const load = all ? fetchOrders : fetchOrderFulfillmentTasks;
-    load({ signal: controller.signal }).then(data => {
-      if (controller.signal.aborted) return;
-      setRecords((all ? data.orders : data.tasks) ?? []);
-      setError(null);
-    }).catch(err => {
-      if (controller.signal.aborted) return;
-      console.error('AdminRecords.load', { status:err.status });
-      setError(err);
-    });
+    load({ signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setRecords((all ? data.orders : data.tasks) ?? []);
+        setError(null);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('AdminRecords.load', { status: err.status });
+        setError(err);
+      });
     return () => controller.abort();
   }, [all, version]);
-  return <>
-    {ready && key && <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh}/>}
-    <Resource loading={!records && !error} error={error} retry={refresh}>
-      <Orders records={records || []} role={all ? 'admin' : 'task'} request={request} refresh={refresh}/>
-    </Resource>
-  </>;
+  return (
+    <>
+      {ready && key && <FulfillmentStatusSubscriber broadcastChannelKey={key} useEcho={useEcho} onChange={refresh} />}
+      <Resource loading={!records && !error} error={error} retry={refresh}>
+        <Orders records={records || []} role={all ? 'admin' : 'task'} request={request} refresh={refresh} />
+      </Resource>
+    </>
+  );
 }
 
 export default function StaffOrdersPrototype({ navigationOptions: query, onFilterChange }) {
   const { showToast } = useToast();
-  return <Desk query={query} change={onFilterChange} tabs={sections}
-    kit={{ Button, money, date, showToast, tabs, currentList, DataTable, getOrder:fetchOrder }}>
-    <AdminRecords key={query.tab} all={query.tab === 'all-orders'}/>
-  </Desk>;
+  return (
+    <Desk
+      query={query}
+      change={onFilterChange}
+      tabs={sections}
+      kit={{ Button, money, date, showToast, tabs, currentList, DataTable, getOrder: fetchOrder }}
+    >
+      <AdminRecords key={query.tab} all={query.tab === 'all-orders'} />
+    </Desk>
+  );
 }
