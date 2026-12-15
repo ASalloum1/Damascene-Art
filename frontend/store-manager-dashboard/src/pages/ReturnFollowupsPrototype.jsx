@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Mail, Phone, Search, Store, UserRound, WalletCards } from 'lucide-react';
+import { ArrowDownToLine, CheckCircle2, Mail, Phone, Search, Send, Store, UserRound, X } from 'lucide-react';
+import { BranchReceivablesButton } from '../../../shared/DailyWorkbench.jsx';
+import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Resource } from '../../../shared/staff-orders/Desk.jsx';
@@ -8,6 +10,8 @@ import { useRefusals } from '../../../shared/staff-orders/prototypeOnlyRefusals.
 import { Parcels, RefusalCount } from '../../../shared/staff-orders/Refusals.jsx';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 import './receipt.css';
+
+const RECEIVABLES_ICONS = { ArrowDownToLine, Send, X };
 
 function Request({ item }) {
   const { t, money, date } = useDesk();
@@ -163,7 +167,6 @@ function PromiseRow({ item, saving, onClose }) {
             <small>{t('تأكيد أن الزبون احتفظ بالقطعة ولن يُرجعها؟', 'Confirm customer kept this piece?')}</small>
             <div className="od-actions">
               <Button
-               
                 icon={CheckCircle2}
                 disabled={saving !== null}
                 onClick={() => onClose(item.id)}
@@ -183,7 +186,7 @@ function PromiseRow({ item, saving, onClose }) {
 
 export default function ReturnFollowupsPrototype() {
   const { request } = useStoreManager();
-  const { t, query, change, Button, money, showToast, onNavigate } = useDesk();
+  const { t, english, theme, query, change, Button, money, showToast } = useDesk();
   const [data, setData] = useState(null);
   const [settlementsData, setSettlementsData] = useState(null);
   const [saving, setSaving] = useState(null);
@@ -236,6 +239,28 @@ export default function ReturnFollowupsPrototype() {
     }
   }
 
+  async function sendSettlement(branchStoreId, amount) {
+    try {
+      await request('sendSettlement', {
+        branch_store_id: branchStoreId,
+        amount: String(amount),
+        idempotency_key: generateIdempotencyKey('ret-send'),
+      });
+      showToast({
+        type: 'success',
+        message: t(`أُرسلت دفعة تسديد بقيمة ${money(amount)}.`, `Settlement of ${money(amount)} sent.`),
+      });
+      refresh();
+    } catch (err) {
+      console.error('ReturnFollowupsPrototype.sendSettlement', { branchStoreId, status: err.status });
+      showToast({
+        type: 'error',
+        message: t('تعذّر إرسال دفعة التسديد. راجع المبلغ وحاول مرة أخرى.', 'Could not send the settlement. Check the amount and try again.'),
+      });
+      throw err;
+    }
+  }
+
   const { parcels } = useRefusals();
   const pendingParcels = parcels.filter((p) => !p.inspection).length;
   const requests = data?.requests ?? [];
@@ -244,6 +269,14 @@ export default function ReturnFollowupsPrototype() {
   const totalAccrued = branches.reduce((sum, branch) => sum + Number(branch.accrued_amount ?? 0), 0);
   const totalReceivable = branches.reduce((sum, branch) => sum + Number(branch.receivable_amount ?? 0), 0);
   const totalInTransit = branches.reduce((sum, branch) => sum + Number(branch.in_transit_amount ?? 0), 0);
+  const receivables = branches.map((branch) => ({
+    store_id: branch.id,
+    store_name: branch.name,
+    receivable_amount: branch.receivable_amount ?? 0,
+    available_amount: branch.available_amount ?? 0,
+    in_transit_amount: branch.in_transit_amount ?? 0,
+    under_review_amount: branch.under_review_amount ?? 0,
+  }));
   const section = query.section || 'parcels';
   const pages = {
     parcels: t('طرود المندوب', 'Courier parcels'),
@@ -326,15 +359,13 @@ export default function ReturnFollowupsPrototype() {
               )}
             </p>
           </div>
-          {onNavigate ? (
-            <Button
-             
-              icon={WalletCards}
-              onClick={() => onNavigate('reports', { tab: 'settlements' })}
-            >
-              {t('تسديد مستحقات الفروع', 'Open branch settlements')}
-            </Button>
-          ) : null}
+          <BranchReceivablesButton
+            icons={RECEIVABLES_ICONS}
+            receivables={receivables}
+            language={english ? 'en' : 'ar'}
+            theme={theme}
+            onSendSettlement={sendSettlement}
+          />
         </header>
         <div className="ret-panel-body ret-payouts-body">
           <div className="ret-payout-stats">

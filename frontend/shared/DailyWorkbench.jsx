@@ -1486,6 +1486,63 @@ export function SiteAuditDialog({
 }
 
 /**
+ * The online manager home's «تسديد مستحقات الفروع» button and the popup it opens, for pages outside
+ * the workbench (#272 online returns). `receivables` uses the workbench shape (store_id, store_name,
+ * receivable_amount, available_amount, in_transit_amount, under_review_amount). `onSendSettlement`
+ * resolves when the settlement is sent; the popup closes then and stays open when it rejects.
+ */
+export function BranchReceivablesButton({ icons, receivables, language, theme, onSendSettlement }) {
+  const prefersDark = usePrefersDark();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lang = language === 'en' ? 'en' : 'ar';
+  const isEn = lang === 'en';
+  const { Send } = icons;
+  async function send(branchStoreId, amount) {
+    setBusy(true);
+    try {
+      await onSendSettlement(branchStoreId, amount);
+      setOpen(false);
+    } catch {
+      // The page reports the failure; keep the popup open so the amount can be corrected.
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div
+      className={`${styles.workbench} ${styles.workbenchInline}`}
+      data-theme={resolveEffectiveTheme(theme, prefersDark)}
+      lang={lang}
+      dir={isEn ? 'ltr' : 'rtl'}
+    >
+      <button type="button" className={styles.primaryBtn} onClick={() => setOpen(true)}>
+        <Send size={16} aria-hidden="true" />
+        <span>{isEn ? 'Settle Branch Receivables' : 'تسديد مستحقات الفروع'}</span>
+      </button>
+      {open ? (
+        <CenteredPopupModal
+          icons={icons}
+          modal={{ type: 'receivables' }}
+          onClose={() => setOpen(false)}
+          role="online"
+          lang={lang}
+          isEn={isEn}
+          businessDate=""
+          sites={[]}
+          siteMap={{}}
+          receivables={receivables}
+          busy={busy}
+          onSwitchSite={() => {}}
+          onSaveCashCount={() => {}}
+          onSendSettlement={send}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * Copy for a failed workbench action (#243): picked by the request's status in the workbench's
  * language, never the error's own text, which may be the server's English or a script error.
  */
