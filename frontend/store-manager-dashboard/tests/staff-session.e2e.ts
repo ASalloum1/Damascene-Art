@@ -142,6 +142,10 @@ test('store dashboard checking state keeps auth preferences available and retrie
   await checkSeen;
   try {
     await expect(screen.getByRole('status')).toContainText('جارٍ التحقق من الجلسة...');
+    await browser.keyboard.press('Tab');
+    await expect(screen.getByRole('link', 'تخطّ إلى المحتوى')).toBeFocused();
+    await browser.keyboard.press('Enter');
+    await expect(screen.getByRole('main')).toBeFocused();
     await screen.getByLabel('اللغة').selectOption({ value: 'en' });
     await screen.getByLabel('Appearance').selectOption({ value: 'light' });
     await expect(screen.getByRole('status')).toContainText('Checking your session...');
@@ -150,6 +154,7 @@ test('store dashboard checking state keeps auth preferences available and retrie
   }
 
   await expect(screen.getByRole('alert')).toContainText('Could not verify your session.');
+  await expect(screen.getByRole('link', 'Skip to content')).toHaveCount(1);
   await screen.getByRole('button', 'Try again').tap();
   await retrySeen;
   try {
@@ -194,6 +199,10 @@ test('store dashboard explains an admin role denial in the saved staff language'
 
   await app.open('/store/');
   await expect(screen.getByRole('heading', 'You do not have permission to view this page')).toBeVisible({ timeout: 10_000 });
+  await browser.keyboard.press('Tab');
+  await expect(screen.getByRole('link', 'Skip to content')).toBeFocused();
+  await browser.keyboard.press('Enter');
+  await expect(screen.getByRole('main')).toBeFocused();
   expect.soft(await browser.evaluate(gateStatus)).toEqual({ status: '403', legacy: 0, actions: ['Return to Home'] });
   expect(await browser.evaluate(() => ({
     language: localStorage.getItem('damascene.auth.staff.language.v1'),

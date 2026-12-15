@@ -20,6 +20,7 @@ import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
 import StaffShell from '../../shared/staffShell/StaffShell.jsx';
 import { Icon } from './components/SvgIcons.jsx';
+import StandaloneMain from './components/StandaloneMain.jsx';
 import { formatNumber } from './utils/formatters.js';
 import {
   buildNavigationOptions,
@@ -386,9 +387,9 @@ export default function App() {
   return (
     <AuthPreferencesProvider scope="staff">
       {window.location.pathname === phonePath ? (
-        <Suspense fallback={null}><EmployeePhoneScannerPage /></Suspense>
+        <StandaloneMain><Suspense fallback={null}><EmployeePhoneScannerPage /></Suspense></StandaloneMain>
       ) : import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login' ? (
-        <StaffLoginForm standaloneRole="store" />
+        <StandaloneMain><StaffLoginForm standaloneRole="store" /></StandaloneMain>
       ) : (
         <AuthProvider>
           <StoreManagerProvider>
