@@ -17,3 +17,10 @@ export function contact(order) {
   return typeof order.customer === 'object' && order.customer
     ? order.customer : { name: order.customer || order.shipping?.recipient_name, email: order.email };
 }
+
+export function locationLabel(t, name) {
+  if (name === 'المتجر الإلكتروني') return t(name, 'Online store');
+  if (name === 'المستودع المركزي') return t(name, 'Central warehouse');
+  if (name === 'متعدد') return t(name, 'Multiple stores');
+  return name;
+}

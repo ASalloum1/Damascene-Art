@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Eye, PackageCheck, Search } from 'lucide-react';
-import { Dialog, State, useDesk } from './Desk.jsx';
-import { contact, label } from './labels.js';
+import { useDesk } from './deskContext.js';
+import { Dialog, State } from './Desk.jsx';
+import { contact, label, locationLabel } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { refusedOrder, useRefusals } from './prototypeOnlyRefusals.js';
@@ -17,15 +18,37 @@ function RecordButton({ row, select, task, expanded }) {
   const { t, money, date } = useDesk();
   return <button className="od-record" aria-expanded={expanded} onClick={() => select(row)}>
     <span><strong><bdi dir="ltr">{row.order_number}</bdi></strong>
-      <small>{task ? <bdi>{row.source_name}</bdi> : <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>}</small>
+      <small>{task ? <bdi>{locationLabel(t,row.source_name)}</bdi> : <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>}</small>
     </span>
     <span><strong><bdi>{task ? row.product_name : contact(row).name}</bdi></strong>
-      <small>{task ? <bdi>{row.destination.name}</bdi> : <bdi>{row.items.map(i => i.product_name).filter(Boolean).join(t('، ', ', '))}</bdi>}</small>
+      <small>{task ? <bdi>{locationLabel(t,row.destination.name)}</bdi> : <bdi>{row.items.map(i => i.product_name).filter(Boolean).join(t('، ', ', '))}</bdi>}</small>
     </span>
-    <span className="od-status" data-status={row.status}>{label(t, row.status)}</span>
+    <span className="od-status" data-status={row.status}>{row.can_ship && row.can_cancel ? t('جاهز للشحن','Ready to ship') : label(t, row.status)}</span>
     <strong>{task ? <>{row.quantity} {t('قطعة', 'pcs')}</> : <bdi dir="ltr">{money(row.total ?? row.amount)}</bdi>}</strong>
     <ChevronDown size={18} aria-hidden="true"/>
   </button>;
+}
+
+function CurrentTasks({ rows, details, selected, select }) {
+  const { currentList: styles, t } = useDesk();
+  return <section className={styles.taskList}>
+    {rows.map(row => <article key={row.id} className={styles.task + ' od-current-task'}>
+      <div className={styles.taskHeader || styles.taskHeading}>
+        <div><p className={styles.orderNumber}>{t('الطلب', 'Order')} <bdi dir="ltr">{row.order_number}</bdi></p>
+          <h2><bdi>{row.product_name}</bdi></h2></div>
+        <span className={styles.status} data-status={row.status}>{label(t,row.status)}</span>
+      </div>
+      <dl className={styles.facts}>
+        <div><dt>{t('الكمية المطلوبة','Quantity')}</dt><dd>{row.quantity}</dd></div>
+        <div><dt>{t('المصدر','Source')}</dt><dd><bdi>{locationLabel(t,row.source_name)}</bdi></dd></div>
+        <div><dt>{t('وجهة التسليم','Destination')}</dt><dd><bdi>{locationLabel(t,row.destination.name)}</bdi></dd></div>
+      </dl>
+      <button className="od-control" onClick={() => select(row)} aria-expanded={selected === row}>
+        {t('مهمة التجهيز','Fulfilment task')}<ChevronDown size={16} aria-hidden="true"/>
+      </button>
+      {selected === row && details(row)}
+    </article>)}
+  </section>;
 }
 
 function CurrentTable({ rows, select, sort, onSort }) {
@@ -100,7 +123,7 @@ export default function Orders({ records, role, request, refresh }) {
   const rows = admin ? [refusedOrder, ...records] : online ? records.map(row => outcomes[row.id]
     ? { ...row, status: outcomes[row.id].status } : row) : records;
   const sort = { key: query.sort, direction:query.direction || 'desc' };
-  const filter = (values) => change({ open:null, allocation:null, order:null, ...values });
+  const filter = (values) => change({ open:null, allocation:null, allocationId:null, order:null, orderId:null, customer:null, ...values });
   const sortBy = (key, direction) => change({ sort:key, direction:direction || (sort.key === key && sort.direction === 'asc' ? 'desc' : 'asc') });
   const statuses = [...new Set(rows.map(row => row.status))];
   const stores = [...new Set(rows.flatMap(row => row.stores?.map(store => store.name) ?? []))];
@@ -108,7 +131,7 @@ export default function Orders({ records, role, request, refresh }) {
   const results = rows.filter(row => (!query.status || row.status === query.status)
     && (!query.store || row.stores?.some(store => store.name === query.store))
     && (!query.payment || row.payment_method === query.payment)
-    && [row.order_number, row.product_name, row.source_name, contact(row).name, contact(row).email, ...row.items?.map(i => i.product_name) ?? []]
+    && [row.order_number, row.product_name, row.source_name, contact(row).name, contact(row).email, ...(row.items?.map(i => i.product_name) ?? [])]
       .join(' ').toLowerCase().includes(query.q?.trim().toLowerCase() || ''));
   const value = row => sort.key === 'date' ? Date.parse(row.date ?? row.placed_at) : Number(row.amount ?? row.total);
   if (sort.key) results.sort((a,b) => (value(a)-value(b)) * (sort.direction === 'asc' ? 1 : -1));
@@ -117,6 +140,12 @@ export default function Orders({ records, role, request, refresh }) {
     || (['refuse','delivery'].includes(requested) && (row.status === 'shipped' || outcomes[row.id]))
     || (query.allocationId && row.items?.some(item => item.allocations?.some(a => a.id === query.allocationId))))
     ?? (requested === 'first' || (variant === 'A' && online) ? results[0] : null);
+  const selectedId = selected?.id;
+  useEffect(() => {
+    if (!selectedId || admin || variant === 'A') return;
+    const target = document.querySelector('.od-expanded, .od .op-main');
+    target?.scrollIntoView({ block:'start' });
+  }, [selectedId, admin, variant]);
   const close = () => change({ open:null, order:null, orderId:null, allocation:null, allocationId:null, customer:null });
   const select = row => row === selected && !(online && variant === 'A') ? close() : change({ open: String(row.id), order:null, allocation:null });
   const title = task ? t('طلبات التجهيز', 'Fulfilment tasks') : admin ? t('كل الطلبات','All orders') : t('طلبات الزبائن','Customer orders');
@@ -154,21 +183,27 @@ export default function Orders({ records, role, request, refresh }) {
         {sortControl('amount',t('المبلغ','Amount'))}{sortControl('date',t('التاريخ','Date'))}
       </div>}
     </header>
+    {variant === 'A' && admin && <nav className="od-actions" aria-label={t('حالات الطلبات','Order statuses')}>
+      {['',...statuses].map(status => <button key={status} className="od-control"
+        aria-pressed={(query.status || '') === status} onClick={() => filter({ status })}>
+        {status ? label(t,status) : t('الكل','All')} ({status ? rows.filter(row => row.status === status).length : rows.length})
+      </button>)}
+    </nav>}
     {(variant !== 'A' || admin) && <div className="od-actions od-filters">
       <label><Search size={18} aria-hidden="true"/>
-        <input type="search" dir="auto" name="q" value={query.q || ''} onChange={event => filter({ q:event.target.value })}
+        <input type="search" autoComplete="off" dir="auto" name="q" value={query.q || ''} onChange={event => filter({ q:event.target.value })}
           aria-label={t('بحث','Search')} placeholder={task ? t('رقم الطلب أو المنتج…','Order or product…') : t('رقم الطلب، الزبون أو المنتج…','Order, customer or product…')}/>
       </label>
-      <select aria-label={t('الحالة', 'Status')} value={query.status || ''} onChange={event => filter({ status:event.target.value })}>
+      {variant !== 'A' && <select autoComplete="off" name="status" aria-label={t('الحالة', 'Status')} value={query.status || ''} onChange={event => filter({ status:event.target.value })}>
         <option value="">{t('كل الحالات','All statuses')}</option>
         {statuses.map(key => <option key={key} value={key}>{label(t,key)}</option>)}
-      </select>
+      </select>}
       {admin && <>
-        <select aria-label={t('المتجر','Store')} value={query.store || ''} onChange={event => filter({ store:event.target.value })}>
+        <select autoComplete="off" name="store" aria-label={t('المتجر','Store')} value={query.store || ''} onChange={event => filter({ store:event.target.value })}>
           <option value="">{t('كل المتاجر','All stores')}</option>
           {stores.map(name => <option key={name}>{name}</option>)}
         </select>
-        <select aria-label={t('طريقة الدفع','Payment method')} value={query.payment || ''} onChange={event => filter({ payment:event.target.value })}>
+        <select autoComplete="off" name="payment" aria-label={t('طريقة الدفع','Payment method')} value={query.payment || ''} onChange={event => filter({ payment:event.target.value })}>
           <option value="">{t('كل طرق الدفع','All payment methods')}</option>
           {methods.map(key => <option value={key} key={key}>{label(t,key)}</option>)}
         </select>
@@ -185,7 +220,7 @@ export default function Orders({ records, role, request, refresh }) {
           </button>)}
         </aside>{details(selected)}
       </div> : variant === 'A' && admin ? <CurrentTable rows={results} select={select} sort={sort} onSort={sortBy}/>
-      : variant === 'A' ? <section className={currentList.taskList}>{results.map(details)}</section>
+      : variant === 'A' ? <CurrentTasks rows={results} details={details} selected={selected} select={select}/>
       : variant === 'B' ? <section className="od-register">{results.map(row =>
         <div key={row.id}>{record(row)}{!admin && row === selected && <div className="od-expanded">{details(row)}</div>}</div>)}</section>
       : selected && !admin ? <><div><button className="od-link" onClick={close}>{t('العودة إلى القائمة','Back to list')}</button></div>{details(selected)}</>

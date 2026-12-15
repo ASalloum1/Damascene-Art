@@ -1,8 +1,8 @@
 // Port of #63 online-order-B, with each route marker driven by current API custody.
 import { useState } from 'react';
 import { CheckCircle2, MapPin, MessageSquare, Package, Truck } from 'lucide-react';
-import { useDesk } from './Desk.jsx';
-import { contact, label } from './labels.js';
+import { useDesk } from './deskContext.js';
+import { contact, label, locationLabel } from './labels.js';
 import { Delivery, RefusalCount } from './Refusals.jsx';
 import './journey.css';
 
@@ -15,7 +15,7 @@ function Journey({ piece, order, run, pending }) {
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState('');
   const { id, status, destination, quantity, messages = [] } = piece;
-  const from = piece.source?.name ?? piece.source_name;
+  const from = locationLabel(t, piece.source?.name ?? piece.source_name);
   const online = Boolean(order);
   const current = status === 'shortage' ? 'reserved' : status;
   const position = stops.indexOf(current);
@@ -39,13 +39,13 @@ function Journey({ piece, order, run, pending }) {
         const complete = position > n;
         return <div key={stop} aria-current={current === stop ? 'step' : undefined}>
           <div className="op-marker-slot">
-            {current === stop ? <span className="op-location-marker"><Package size={18}/><span>{t('هنا الآن', 'Here now')}</span></span>
+            {current === stop ? <span className="op-location-marker"><Package size={18} aria-hidden="true"/><span>{t('هنا الآن', 'Here now')}</span></span>
               : <span className={'op-stop-icon' + (complete ? ' op-stop-done' : '')}>
-                {complete ? <CheckCircle2 size={21}/> : n === 1 ? <Truck size={21}/> : <Package size={21}/>}
+                {complete ? <CheckCircle2 size={21} aria-hidden="true"/> : n === 1 ? <Truck size={21} aria-hidden="true"/> : <Package size={21} aria-hidden="true"/>}
               </span>}
           </div>
           <div className="op-stop-label">
-            <strong><bdi>{[from, t('النقل', 'Transport'), destination.name][n]}</bdi></strong>
+            <strong><bdi>{[from, t('النقل', 'Transport'), locationLabel(t, destination.name)][n]}</bdi></strong>
             <span>{label(t, n === 0 && status === 'shortage' ? status : stop)}</span>
           </div>
         </div>;
@@ -73,14 +73,14 @@ function Journey({ piece, order, run, pending }) {
           run('reportFulfillmentShortage', id, note.trim());
         }}>
           <label className="od-field">{t('ملاحظة النقص (اختيارية)', 'Shortage note (optional)')}
-            <textarea name="shortage" dir="auto" maxLength={1000} value={note} onChange={event => setNote(event.target.value)}/>
+            <textarea autoComplete="off" name="shortage" dir="auto" maxLength={1000} value={note} onChange={event => setNote(event.target.value)}/>
           </label>
           <Button type="submit" disabled={pending}>{t('إرسال البلاغ', 'Send report')}</Button>
         </form>}
       </div>}
       {online && status === 'shortage' && order.can_cancel && (piece.alternatives.length ?
         <div className="od-actions">
-          <select aria-label={t('مصدر بديل', 'Replacement source')} value={source} onChange={event => setSource(event.target.value)}>
+          <select name="source" aria-label={t('مصدر بديل', 'Replacement source')} value={source} onChange={event => setSource(event.target.value)}>
             <option value="">{t('اختر مصدراً بديلاً', 'Select replacement source')}</option>
             {piece.alternatives.map(option => <option key={option.store_id} value={option.store_id}>{option.name} · {option.available_quantity}</option>)}
           </select>
@@ -91,7 +91,7 @@ function Journey({ piece, order, run, pending }) {
         <summary><MessageSquare size={16} aria-hidden="true"/> {t('رسائل التجهيز', 'Messages')} ({messages.length})</summary>
         {messages.map(message => <div key={message.id}><strong><bdi>{message.sender}</bdi></strong><p dir="auto">{message.body}</p></div>)}
         <form className="od-actions" onSubmit={send}>
-          <input name="message" aria-label={t('نص الرسالة', 'Message')} placeholder={t('اكتب رسالة…', 'Write a message…')}
+          <input autoComplete="off" name="message" aria-label={t('نص الرسالة', 'Message')} placeholder={t('اكتب رسالة…', 'Write a message…')}
             dir="auto" maxLength={2000} value={draft} onChange={event => setDraft(event.target.value)}/>
           <Button type="submit" disabled={!draft.trim() || pending}>{t('إرسال', 'Send')}</Button>
         </form>
@@ -137,10 +137,10 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
     {!task && <Customer order={row} open={openCustomer}/>}
     <section className="op-status od-actions" role="status"><Truck size={24} aria-hidden="true"/><div>
       <h3>{summary}</h3>
-      {task ? <p>{t('تسليم إلى', 'Deliver to')} <bdi>{row.destination.name}</bdi></p> : online ?
+      {task ? <p>{t('تسليم إلى', 'Deliver to')} <bdi>{locationLabel(t,row.destination.name)}</bdi></p> : online ?
         <p>{t('الحصص المستلمة بعد العدّ', 'Allocations received')} <bdi dir="ltr">{received} / {active.length}</bdi>
           {row.can_cancel && waiting.length > 0 && <> · {waiting.map(item => <bdi key={item.id}> {item.product_name} ({item.quantity}) </bdi>)}</>}</p>
-        : <p><bdi>{row.store}</bdi></p>}
+        : <p><bdi>{locationLabel(t,row.store)}</bdi></p>}
     </div></section>
     {online && ['shipped','refused','completed'].includes(row.status) && row.shipped_at && <Delivery order={row}/>}
     {pieces.length > 0 && <section className="op-journey od-stack">
@@ -150,7 +150,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
     {!task && <section className="od-surface od-stack">
       <h3>{t('ملخّص الطلب', 'Order summary')}</h3>
       {row.items.map((item, index) => <div className="od-line" key={item.id ?? index}>
-        <span><bdi>{item.product_name}</bdi> × {item.quantity} <bdi>{item.store}</bdi></span>
+        <span><bdi>{item.product_name}</bdi> × {item.quantity} <bdi>{locationLabel(t,item.store)}</bdi></span>
         <bdi dir="ltr">{money(item.line_total ?? item.price)}</bdi>
       </div>)}
       {row.discount > 0 && <p>{t('الخصم', 'Discount')} <bdi dir="ltr">{money(row.discount)}</bdi></p>}

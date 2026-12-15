@@ -37,3 +37,14 @@
   .od-register .od-record > strong { grid-row:1; grid-column:2; }
   .od-register .od-record > svg { justify-self:end; }
 }
+
+.od-current-task > button { align-self:start; }
+.od-current-task > div:first-child { flex-wrap:wrap; }
+.od[data-dark=true] .od-current-task { background:var(--paper); border-color:var(--line); }
+.od[data-dark=true] .od-current-task :is(h2,p,dt,dd) { color:var(--ink); }
+.od[data-dark=true] .od-current-task > div:first-child > span { color:var(--ink); background:var(--wash); }
+.od-filters input:dir(ltr):where([dir=auto]) { padding-inline:42px; }
+
+.od-expanded { scroll-margin-block-start:96px; }
+.op-main { scroll-margin-block-start:64px; }
+.od-register > div:has(.od-expanded) > .od-record { content-visibility:visible; }
