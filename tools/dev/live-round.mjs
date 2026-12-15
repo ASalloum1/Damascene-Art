@@ -241,14 +241,14 @@ async function main() {
     }
 
     const down = health.filter((row) => row.state === 'down');
-    const notRun = down.length ? `${down.map((row) => row.name).join(', ')} did not come up` : undefined;
+    const notRunReason = down.length ? `${down.map((row) => row.name).join(', ')} did not come up` : undefined;
     const e2eLog = path.join(round.dir, 'e2e.log');
-    const status = notRun
-      ? (console.error(`✗ not running the tests: ${notRun}; every case is unverified`), 1)
+    const status = notRunReason
+      ? (console.error(`✗ not running the tests: ${notRunReason}; every case is unverified`), 1)
       : await runE2e(layout, testEnv, options.e2eArgs, e2eLog, redact, (child) => { started.e2e = child; });
 
     resumeAll(layout.stateDir);
-    const report = await collectRound({ layout, live, round, env, inputs, notRun, redact });
+    const report = await collectRound({ layout, live, round, env, inputs, notRunReason, redact });
     console.log(`\nreport: ${report}`);
     return status;
   } finally {

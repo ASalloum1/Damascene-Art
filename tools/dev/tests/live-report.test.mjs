@@ -123,7 +123,7 @@ test('the report names the commit, the inputs, what tests recorded, and why test
       scenes: { customerEdit: { file: '.e2e/live-inputs/customer-edit.jpg', source: 'box-shell-flowers.jpg' } },
     },
     notes: [{ test: 'leave mid-generation', serviceAnswered: true, sceneRowKept: true }],
-    notRun: 'scene-generation did not come up',
+    notRunReason: 'scene-generation did not come up',
   }));
   assert.match(report, /Commit: `929978cd3d86` with uncommitted changes/);
   assert.match(report, /219 owner photos, 214 indexed gallery images, 1 held out of the index/);
@@ -228,7 +228,7 @@ test('an AI service that answered no request while tests ran is flagged, since n
   }));
   assert.match(report, /\*\*No request reached visual-search, scene-generation in this round\*\*/);
 
-  const notRun = renderReport(facts({ notRun: 'chatbot did not come up', logs: { chatbot: '' } }));
+  const notRun = renderReport(facts({ notRunReason: 'chatbot did not come up', logs: { chatbot: '' } }));
   assert.doesNotMatch(notRun, /No request reached/);
 });
 

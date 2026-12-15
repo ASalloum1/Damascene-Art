@@ -302,13 +302,13 @@ export function roundRun(run, startedAt) {
 
 export function renderReport(collected) {
   const run = roundRun(collected.run, collected.startedAt);
-  const notRun = collected.notRun ?? (run ? undefined : 'e2e wrote no report for this round (see e2e.log)');
-  const facts = { ...collected, notRun, results: notRun ? [] : run.results };
+  const notRunReason = collected.notRunReason ?? (run ? undefined : 'e2e wrote no report for this round (see e2e.log)');
+  const facts = { ...collected, notRunReason, results: notRunReason ? [] : run.results };
   const cases = casesSection(facts);
   return [
     `# Live AI round ${facts.round}`,
     '',
-    ...(facts.notRun ? [`**The tests did not run**: ${facts.notRun}. Every case is unverified.`, ''] : []),
+    ...(facts.notRunReason ? [`**The tests did not run**: ${facts.notRunReason}. Every case is unverified.`, ''] : []),
     ...provenanceSection(facts),
     '',
     '## Cases',
