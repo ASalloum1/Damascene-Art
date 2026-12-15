@@ -39,6 +39,32 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.od-date-presets {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.od-date-preset {
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.od-date-preset:hover {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.od-date-preset[aria-pressed='true'] {
+  background: var(--deep);
+  color: var(--on-deep);
+  border-color: var(--deep);
+}
 .od-date-select-wrap {
   position: relative;
   display: inline-flex;
@@ -200,4 +226,47 @@
 }
 .od-register > div:has(.od-expanded) > .od-record {
   content-visibility: visible;
+}
+
+.od-profile-orders {
+  display: grid;
+  gap: 8px;
+}
+.od-profile-orders h3 small {
+  font-weight: 500;
+}
+.od-profile-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.od-profile-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: start;
+}
+.od-profile-table thead th {
+  padding: 8px 12px;
+  background: var(--wash);
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-block-end: 1px solid var(--rule);
+  text-align: start;
+}
+.od-profile-table tbody td {
+  padding: 9px 12px;
+  border-block-end: 1px solid var(--rule);
+  vertical-align: middle;
+}
+.od-profile-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+.od-profile-table .od-col-end {
+  text-align: end;
+  white-space: nowrap;
 }

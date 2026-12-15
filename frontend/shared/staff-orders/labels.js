@@ -69,6 +69,8 @@ export function matchesDateFilter(rawDate, query) {
   if (!mode) return true;
   const day = toIsoDay(rawDate);
   if (!day) return false;
+  if (mode === 'today') return day === toIsoDay(new Date());
+  if (mode === 'this_month') return day.slice(0, 7) === toIsoDay(new Date()).slice(0, 7);
   if (mode === 'day') return !query.dateDay || day === query.dateDay;
   if (mode === 'month') return !query.dateMonth || day.slice(0, 7) === query.dateMonth;
   if (mode === 'range') {

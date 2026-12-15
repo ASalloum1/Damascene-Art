@@ -1,7 +1,11 @@
 // Port of #63 online-order-B, with each route marker driven by current API custody.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import gsap from 'gsap';
+import { Flip } from 'gsap/Flip';
+import { useGSAP } from '@gsap/react';
 import {
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   Mail,
   MapPin,
@@ -18,80 +22,133 @@ import { Delivery, RefusalCount } from './Refusals.jsx';
 import './journey.css';
 import ProductLine from './ProductLine.jsx';
 
+gsap.registerPlugin(useGSAP, Flip);
+
+let pendingFlipState = null;
+
+function captureRouteFlip() {
+  if (typeof window === 'undefined') return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const targets = document.querySelectorAll('.op-polished [data-flip-id]');
+  if (targets.length) pendingFlipState = Flip.getState(targets);
+}
+
 export function PieceRoute({ piece }) {
   const { t } = useDesk();
-  if (!['reserved', 'in_transit', 'received', 'shortage'].includes(piece.status)) return null;
+  const rootRef = useRef(null);
+  const trackable = ['reserved', 'in_transit', 'received', 'shortage'].includes(piece.status);
+
+  useGSAP(
+    () => {
+      if (!trackable || !rootRef.current) return undefined;
+      const state = pendingFlipState;
+      pendingFlipState = null;
+      const media = gsap.matchMedia();
+      media.add('(prefers-reduced-motion: no-preference)', () => {
+        if (state) {
+          const targets = rootRef.current.querySelectorAll('[data-flip-id]');
+          if (targets.length) {
+            Flip.from(state, {
+              targets,
+              duration: 0.65,
+              ease: 'power3.inOut',
+              absolute: true,
+              fade: true,
+            });
+            return;
+          }
+        }
+        const marker = rootRef.current.querySelector('.op-location-marker');
+        if (marker) {
+          gsap.from(marker, { y: 6, autoAlpha: 0.65, duration: 0.38, ease: 'expo.out' });
+        }
+      });
+      return () => media.revert();
+    },
+    { scope: rootRef, dependencies: [piece.id, piece.status, trackable], revertOnUpdate: true },
+  );
+
+  if (!trackable) return null;
   const stops = ['reserved', 'in_transit', 'received'];
   const current = piece.status === 'shortage' ? 'reserved' : piece.status;
   const currentIndex = stops.indexOf(current);
   const progress = piece.status === 'received' ? 1 : piece.status === 'in_transit' ? 0.5 : 0;
 
   return (
-    <article
-      className="op-polished op-route-inline"
-      aria-label={t('مسار ', 'Journey for ') + (piece.product_name ?? '')}
-      data-custody={piece.status}
-    >
-      <div className="op-track" style={{ '--route-progress': progress }}>
-        {stops.map((step, n) => {
-          const complete = currentIndex > n;
-          return (
-            <div
-              key={step}
-              aria-current={current === step ? 'step' : undefined}
-              className={currentIndex >= n ? 'op-complete' : ''}
-            >
-              <div className="op-marker-slot">
-                {current === step ? (
-                  <span
-                    className="op-location-marker"
-                    data-flip-id={`journey-${piece.id}`}
-                    aria-label={`${t('الموقع الحالي', 'Current location')} ${label(t, piece.status)}`}
-                  >
-                    <Package size={14} aria-hidden="true" />
-                    <span>{t('هنا الآن', 'Here now')}</span>
-                  </span>
-                ) : (
-                  <span className={`op-stop-icon${complete ? ' op-stop-done' : ''}`}>
-                    {complete ? (
-                      <CheckCircle2 size={15} aria-hidden="true" />
-                    ) : n === 1 ? (
-                      <Truck size={15} aria-hidden="true" />
+    <div className="op-polished op-route-inline" ref={rootRef}>
+      <section className="op-journey">
+        <article
+          aria-label={t('مسار ', 'Journey for ') + (piece.product_name ?? '')}
+          data-custody={piece.status}
+        >
+          <div className="op-track" style={{ '--route-progress': progress }}>
+            {stops.map((s, n) => {
+              const complete = currentIndex > n;
+              return (
+                <div
+                  key={s}
+                  aria-current={current === s ? 'step' : undefined}
+                  className={currentIndex >= n ? 'op-complete' : ''}
+                >
+                  <div className="op-marker-slot">
+                    {current === s ? (
+                      <span
+                        className="op-location-marker"
+                        data-flip-id={`journey-${piece.id}`}
+                        aria-label={`${t('الموقع الحالي', 'Current location')} ${label(t, piece.status)}`}
+                      >
+                        <Package size={18} aria-hidden="true" />
+                        <span>{t('هنا الآن', 'Here now')}</span>
+                      </span>
                     ) : (
-                      <Package size={15} aria-hidden="true" />
+                      <span className={`op-stop-icon${complete ? ' op-stop-done' : ''}`}>
+                        {complete ? (
+                          <CheckCircle2 size={21} aria-hidden="true" />
+                        ) : n === 1 ? (
+                          <Truck size={21} aria-hidden="true" />
+                        ) : (
+                          <Package size={21} aria-hidden="true" />
+                        )}
+                      </span>
                     )}
-                  </span>
-                )}
-              </div>
-              <div className="op-stop-label">
-                <strong>
-                  <bdi>
-                    {n === 0
-                      ? locationLabel(t, piece.source?.name ?? piece.source_name)
-                      : n === 1
-                        ? t('النقل', 'Transport')
-                        : t('الأونلاين', 'Online store')}
-                  </bdi>
-                </strong>
-                <span>{label(t, step)}</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </article>
+                  </div>
+                  <div className="op-stop-label">
+                    <strong>
+                      <bdi>
+                        {n === 0
+                          ? locationLabel(t, piece.source?.name ?? piece.source_name)
+                          : n === 1
+                            ? t('النقل', 'Transport')
+                            : t('الأونلاين', 'Online store')}
+                      </bdi>
+                    </strong>
+                    <span>{label(t, s)}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </article>
+      </section>
+    </div>
   );
 }
 
 export function PieceActions({ piece, order, run, pending }) {
   const { t, Button } = useDesk();
   const [shortage, setShortage] = useState(false);
+  const [messagesOpen, setMessagesOpen] = useState(false);
   const [source, setSource] = useState('');
   const [draft, setDraft] = useState('');
   const [note, setNote] = useState('');
 
   const { id, status, messages = [] } = piece;
   const online = Boolean(order);
+
+  async function runWithFlip(endpoint, ...args) {
+    captureRouteFlip();
+    return run(endpoint, ...args);
+  }
 
   async function send(event) {
     event.preventDefault();
@@ -143,47 +200,22 @@ export function PieceActions({ piece, order, run, pending }) {
         <p className="piece-hint">{t('لا يوجد مصدر يملك الكمية المطلوبة.', 'No source has enough stock.')}</p>
       )}
       <footer className="piece-actions">
-        <details className="op-messages">
-          <summary>
-            <MessageSquare size={14} aria-hidden="true" />
-            <span>
-              {t('رسائل التجهيز', 'Messages')} ({messages.length})
-            </span>
-          </summary>
-          <div className="op-messages-body">
-            {messages.length > 0 ? (
-              messages.map((message) => (
-                <div key={message.id} className="op-message-item">
-                  <strong>
-                    <bdi>{message.sender}</bdi>
-                  </strong>
-                  <p dir="auto">{message.body}</p>
-                </div>
-              ))
-            ) : (
-              <p className="od-muted">{t('لا توجد رسائل بعد.', 'No messages yet.')}</p>
-            )}
-            <form className="od-actions" onSubmit={send}>
-              <input
-                autoComplete="off"
-                name="message"
-                aria-label={t('نص الرسالة', 'Message')}
-                placeholder={t('اكتب رسالة…', 'Write a message…')}
-                dir="auto"
-                maxLength={2000}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-              />
-              <Button size="sm" type="submit" disabled={!draft.trim() || pending}>
-                {t('إرسال', 'Send')}
-              </Button>
-            </form>
-          </div>
-        </details>
+        <button
+          type="button"
+          className="op-messages-toggle"
+          aria-expanded={messagesOpen}
+          onClick={() => setMessagesOpen((open) => !open)}
+        >
+          <ChevronDown size={14} aria-hidden="true" className="op-messages-caret" />
+          <MessageSquare size={14} aria-hidden="true" />
+          <span>
+            {t('رسائل التجهيز', 'Messages')} ({messages.length})
+          </span>
+        </button>
 
         {status === 'in_transit' && online && (
           <div className="od-actions piece-cta">
-            <Button size="sm" disabled={pending} onClick={() => run('receiveOrderAllocation', order.id, id)}>
+            <Button size="sm" disabled={pending} onClick={() => runWithFlip('receiveOrderAllocation', order.id, id)}>
               {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
             </Button>
           </div>
@@ -191,7 +223,7 @@ export function PieceActions({ piece, order, run, pending }) {
 
         {!online && status === 'reserved' && !piece.order_cancelled && (
           <div className="od-actions piece-cta">
-            <Button size="sm" disabled={pending} onClick={() => run('handoffFulfillmentTask', id)}>
+            <Button size="sm" disabled={pending} onClick={() => runWithFlip('handoffFulfillmentTask', id)}>
               {t('تأكيد التسليم للنقل', 'Confirm handoff')}
             </Button>
             <Button size="sm" variant="outline" disabled={pending} onClick={() => setShortage(!shortage)}>
@@ -219,7 +251,7 @@ export function PieceActions({ piece, order, run, pending }) {
             <Button
               size="sm"
               disabled={pending || !source}
-              onClick={() => run('replaceOrderAllocation', order.id, id, Number(source))}
+              onClick={() => runWithFlip('replaceOrderAllocation', order.id, id, Number(source))}
             >
               {t('اعتماد البديل', 'Confirm replacement')}
             </Button>
@@ -227,12 +259,44 @@ export function PieceActions({ piece, order, run, pending }) {
         )}
       </footer>
 
+      {messagesOpen ? (
+        <div className="op-messages-body">
+          {messages.length > 0 ? (
+            messages.map((message) => (
+              <div key={message.id} className="op-message-item">
+                <strong>
+                  <bdi>{message.sender}</bdi>
+                </strong>
+                <p dir="auto">{message.body}</p>
+              </div>
+            ))
+          ) : (
+            <p className="od-muted">{t('لا توجد رسائل بعد.', 'No messages yet.')}</p>
+          )}
+          <form className="od-actions" onSubmit={send}>
+            <input
+              autoComplete="off"
+              name="message"
+              aria-label={t('نص الرسالة', 'Message')}
+              placeholder={t('اكتب رسالة…', 'Write a message…')}
+              dir="auto"
+              maxLength={2000}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <Button size="sm" type="submit" disabled={!draft.trim() || pending}>
+              {t('إرسال', 'Send')}
+            </Button>
+          </form>
+        </div>
+      ) : null}
+
       {!online && status === 'reserved' && !piece.order_cancelled && shortage && (
         <form
           className="od-stack piece-shortage-form"
           onSubmit={(event) => {
             event.preventDefault();
-            run('reportFulfillmentShortage', id, note.trim());
+            runWithFlip('reportFulfillmentShortage', id, note.trim());
           }}
         >
           <label className="od-field">
@@ -336,7 +400,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
       );
   const active = pieces.filter((piece) => piece.status !== 'replaced');
   const received = active.filter((piece) => piece.status === 'received').length;
-  const splitLayout = !task && (variant === 'G' || variant === 'H');
+  const splitLayout = !task && variant === 'G';
 
   const paymentBlock = !task ? (
     <div className="slip-payment">
@@ -429,32 +493,33 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
               </small>
             )}
           </div>
-          {items.map((item, index) => (
-            <section className="slip-item" key={item.id ?? index}>
-              <ProductLine item={item}>
-                {item.store ? (
-                  <small>
-                    {item.quantity} ×{' '}
-                    <bdi dir="ltr">
-                      {money((item.line_total ?? item.price ?? 0) / Math.max(1, item.quantity ?? 1))}
-                    </bdi>{' '}
-                    · <bdi>{locationLabel(t, item.store)}</bdi>
-                  </small>
-                ) : undefined}
-              </ProductLine>
-              {pieces
-                .filter((piece) => task || piece.lineId === item.id)
-                .map((piece) => (
-                  <PieceActions
-                    key={piece.id}
-                    piece={piece}
-                    order={online ? row : null}
-                    run={run}
-                    pending={pending}
-                  />
-                ))}
-            </section>
-          ))}
+          <div className="slip-items-list">
+            {items.map((item, index) => (
+              <section className="slip-item" key={item.id ?? index}>
+                <ProductLine item={item}>
+                  {item.store ? (
+                    <small>
+                      <bdi dir="ltr">
+                        {item.quantity} × {money((item.line_total ?? item.price ?? 0) / Math.max(1, item.quantity ?? 1))}
+                      </bdi>{' '}
+                      · <bdi>{locationLabel(t, item.store)}</bdi>
+                    </small>
+                  ) : undefined}
+                </ProductLine>
+                {pieces
+                  .filter((piece) => task || piece.lineId === item.id)
+                  .map((piece) => (
+                    <PieceActions
+                      key={piece.id}
+                      piece={piece}
+                      order={online ? row : null}
+                      run={run}
+                      pending={pending}
+                    />
+                  ))}
+              </section>
+            ))}
+          </div>
           {!splitLayout && paymentBlock}
         </div>
         {splitLayout ? (

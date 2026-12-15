@@ -4,11 +4,7 @@ import { useDesk } from './deskContext.js';
 export default function DateFilter({ query, onFilter }) {
   const { t } = useDesk();
   const mode = query.dateMode || '';
-  const hasValue = Boolean(
-    (mode === 'day' && query.dateDay) ||
-      (mode === 'month' && query.dateMonth) ||
-      (mode === 'range' && (query.dateFrom || query.dateTo)),
-  );
+  const customMode = ['day', 'month', 'range'].includes(mode) ? mode : '';
 
   function selectMode(nextMode) {
     onFilter({
@@ -22,13 +18,31 @@ export default function DateFilter({ query, onFilter }) {
 
   return (
     <div className="od-date-filter" role="group" aria-label={t('تصفية التاريخ', 'Date filter')}>
+      <div className="od-date-presets">
+        <button
+          type="button"
+          className="od-date-preset"
+          aria-pressed={mode === 'today'}
+          onClick={() => selectMode(mode === 'today' ? '' : 'today')}
+        >
+          {t('اليوم', 'Today')}
+        </button>
+        <button
+          type="button"
+          className="od-date-preset"
+          aria-pressed={mode === 'this_month'}
+          onClick={() => selectMode(mode === 'this_month' ? '' : 'this_month')}
+        >
+          {t('هذا الشهر', 'This month')}
+        </button>
+      </div>
       <span className="od-date-select-wrap">
         <Calendar size={14} aria-hidden="true" />
         <select
           autoComplete="off"
           name="dateMode"
           aria-label={t('نوع تصفية التاريخ', 'Date filter type')}
-          value={mode}
+          value={customMode}
           onChange={(event) => selectMode(event.target.value)}
         >
           <option value="">{t('كل التواريخ', 'All dates')}</option>
@@ -82,7 +96,7 @@ export default function DateFilter({ query, onFilter }) {
           />
         </span>
       ) : null}
-      {(mode || hasValue) ? (
+      {mode ? (
         <button
           type="button"
           className="od-date-clear"

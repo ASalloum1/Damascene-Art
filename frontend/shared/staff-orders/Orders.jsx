@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Eye, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, Eye, Mail, Phone, Search } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
-import Drawer from './Drawer.jsx';
 import { contact, label, locationLabel, matchesDateFilter, merchandiseOrder } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
@@ -12,9 +11,7 @@ import './variants.css';
 
 import DateFilter from './DateFilter.jsx';
 import { Queue } from './Dispatch.jsx';
-import VariantF from './VariantF.jsx';
 import VariantG from './VariantG.jsx';
-import VariantH from './VariantH.jsx';
 
 function RecordButton({ row, select, task, expanded }) {
   const { t, money, date } = useDesk();
@@ -222,35 +219,74 @@ function AdminDetails({ row, children }) {
 function CustomerRecord({ row, rows, close }) {
   const { t, money, date } = useDesk();
   const customer = contact(row);
+  const phoneValue = customer.phone ?? row.shipping?.recipient_phone;
   const history = rows.filter((item) =>
     customer.email ? contact(item).email === customer.email : item.id === row.id,
   );
   return (
     <Dialog title={t('بيانات الزبون', 'Customer profile')} close={close}>
-      <div className="od-surface od-stack">
+      <div className="od-surface od-stack od-customer-profile">
         <div className="od-line">
           <h2>
             <bdi>{customer.name}</bdi>
           </h2>
           <RefusalCount email={customer.email} />
         </div>
-        <div>
-          <p>
-            <bdi dir="ltr">{customer.email}</bdi>
-          </p>
-          <p>
-            <bdi dir="ltr">{customer.phone ?? row.shipping?.recipient_phone}</bdi>
-          </p>
-        </div>
-        <h3>{t('طلبات الزبون', 'Customer orders')}</h3>
-        {history.map((item) => (
-          <div key={item.id} className="od-line">
-            <bdi dir="ltr">{item.order_number}</bdi>
-            <bdi dir="ltr">{date(item.date ?? item.placed_at)}</bdi>
-            {label(t, item.status)}
-            <bdi dir="ltr">{money(item.amount ?? item.total)}</bdi>
+        <ul className="slip-contact-meta">
+          {customer.email ? (
+            <li>
+              <Mail size={13} aria-hidden="true" />
+              <bdi dir="ltr">{customer.email}</bdi>
+            </li>
+          ) : null}
+          {phoneValue ? (
+            <li>
+              <Phone size={13} aria-hidden="true" />
+              <bdi dir="ltr">{phoneValue}</bdi>
+            </li>
+          ) : null}
+        </ul>
+        <div className="od-profile-orders">
+          <h3>
+            {t('طلبات الزبون', 'Customer orders')} <small>({history.length})</small>
+          </h3>
+          <div className="od-profile-table-wrap">
+            <table className="od-profile-table">
+              <thead>
+                <tr>
+                  <th>{t('رقم الطلب', 'Order')}</th>
+                  <th>{t('التاريخ', 'Date')}</th>
+                  <th>{t('الحالة', 'Status')}</th>
+                  <th className="od-col-end">{t('المبلغ', 'Amount')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <strong>
+                        <bdi dir="ltr">{item.order_number}</bdi>
+                      </strong>
+                    </td>
+                    <td>
+                      <bdi dir="ltr">{date(item.date ?? item.placed_at)}</bdi>
+                    </td>
+                    <td>
+                      <span className="od-status" data-status={item.status}>
+                        {label(t, item.status)}
+                      </span>
+                    </td>
+                    <td className="od-col-end">
+                      <strong>
+                        <bdi dir="ltr">{money(item.amount ?? item.total)}</bdi>
+                      </strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ))}
+        </div>
       </div>
     </Dialog>
   );
@@ -381,7 +417,7 @@ export default function Orders({ records, role, request, refresh }) {
       </button>
     );
   };
-  const hideHeaderSort = variant === 'G' || (variant === 'F' && admin);
+  const hideHeaderSort = variant === 'G';
   const selectedIndex = selected ? results.findIndex((r) => r.id === selected.id) : -1;
   const prevRow = selectedIndex > 0 ? results[selectedIndex - 1] : null;
   const nextRow = selectedIndex >= 0 && selectedIndex < results.length - 1 ? results[selectedIndex + 1] : null;
@@ -558,21 +594,7 @@ export default function Orders({ records, role, request, refresh }) {
             </div>
           ))}
         </section>
-      ) : variant === 'F' ? (
-        <VariantF
-          rows={results}
-          allRows={rows}
-          role={role}
-          selected={selected}
-          select={select}
-          close={close}
-          details={details}
-          sort={sort}
-          sortBy={sortBy}
-          statusQuery={query.status || ''}
-          onStatusFilter={(status) => filter({ status })}
-        />
-      ) : variant === 'G' ? (
+      ) : variant === 'G' && online ? (
         <VariantG
           rows={results}
           role={role}
@@ -583,31 +605,16 @@ export default function Orders({ records, role, request, refresh }) {
           sort={sort}
           sortBy={sortBy}
         />
-      ) : variant === 'H' ? (
-        <VariantH rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       ) : (
         <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       )}
-      {admin &&
-        selected &&
-        (variant === 'F' ? (
-          <Drawer title={t('تفاصيل الطلب', 'Order details')} subtitle={contact(selected).name} close={close}>
-            <AdminDetails key={selected.id} row={selected}>
-              {details}
-            </AdminDetails>
-          </Drawer>
-        ) : (
-          <Dialog
-            title={variant === 'G' ? selected.order_number : title}
-            className={variant === 'H' ? 'od-dialog-dossier' : ''}
-            headerEnd={adminStepper}
-            close={close}
-          >
-            <AdminDetails key={selected.id} row={selected}>
-              {details}
-            </AdminDetails>
-          </Dialog>
-        ))}
+      {admin && selected && (
+        <Dialog title={title} headerEnd={adminStepper} close={close}>
+          <AdminDetails key={selected.id} row={selected}>
+            {details}
+          </AdminDetails>
+        </Dialog>
+      )}
       {!task && selected && query.customer && (
         <CustomerRecord row={selected} rows={rows} close={() => change({ customer: null })} />
       )}
