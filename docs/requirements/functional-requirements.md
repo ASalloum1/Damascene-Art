@@ -929,14 +929,14 @@ The system shall allow admins to create, edit, and delete product categories.
 - Deleting a category never deletes a product
 - "Uncategorized" is not a stored category: it cannot be edited, deleted or moved, and customers do not see it as a category
 - The storefront shows categories in the saved order
-- An inactive category is hidden from the storefront
+- An inactive category and its products are hidden from the storefront until it is active again; branch point-of-sale selling is unaffected
 
 **Acceptance Criteria:**
 - [ ] Admin can create category
 - [ ] Edit updates category
 - [ ] Deleting a category with products moves them to the chosen category first
 - [ ] Reordering is saved and the storefront follows it
-- [ ] An inactive category does not appear in the storefront
+- [ ] An inactive category and its products do not appear in the storefront
 
 **Dependencies:**
 - FR-011 (Product Management)
