@@ -22,8 +22,8 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from review_emotion import EMOTIONS
-from review_emotion.corpora import data_dir
+from review_emotion import EMOTIONS, splits
+from review_emotion.corpora import CorpusError, data_dir
 
 MODELS = ("bigru", "transformer")
 SEEDS = (134, 135, 136)
@@ -142,17 +142,24 @@ def summarize(ordered: list[dict]) -> dict:
     return out
 
 
-def assemble(model: str, runs: dict[int, dict], *, latency: dict, tokenizer: dict, machine_load: dict) -> dict:
-    """The results file of one model: seed 134's full metrics, mean ± sd over the seeds, cost, environment."""
+def _validate_runs(model: str, runs: dict[int, dict]) -> None:
     for seed in SEEDS:
         if seed not in runs:
             raise ScratchError(f"assemble: no run for seed {seed}; train it first")
+        if runs[seed].get("seed") != seed:
+            raise ScratchError(f"assemble: the run for seed {seed} does not record that seed")
     ordered = [runs[seed] for seed in SEEDS]
     for key in ("model", "architecture", "hyperparameters", "tokenizer_sha256", "split_seed"):
         if len({json.dumps(run[key], sort_keys=True) for run in ordered}) > 1:
             raise ScratchError(f"assemble: the seeds' runs differ in {key}; every seed must use the same settings")
     if ordered[0]["model"] != model:
         raise ScratchError(f"assemble: the runs are for model {ordered[0]['model']}, not {model}")
+
+
+def assemble(model: str, runs: dict[int, dict], *, latency: dict, tokenizer: dict, machine_load: dict) -> dict:
+    """The results file of one model: seed 134's full metrics, mean ± sd over the seeds, cost, environment."""
+    _validate_runs(model, runs)
+    ordered = [runs[seed] for seed in SEEDS]
     main = runs[CHECKPOINT_SEED]
     primary = PRIMARY_READING[model]
     costs = {str(seed): runs[seed]["cost"] for seed in SEEDS}
@@ -344,8 +351,6 @@ def _count(rows: list[dict], field: str) -> dict[str, int]:
 
 def _data():
     """Pooled Train and Validation, and the SemEval-2018 test, all hash-checked by `splits`."""
-    from review_emotion import splits
-
     semeval, goemotions_train, rule = splits.load_corpora()
     manifest = splits.load_manifest()
     pool = splits.pool_rows(manifest, semeval, goemotions_train, rule)
@@ -399,6 +404,14 @@ def tokenizer_command() -> str:
     return f"wrote {path.name} and {path.with_suffix('.vocab').name} under <data>/models: {tokenizer.vocab_size} pieces, sha256 {tokenizer.sha256}"
 
 
+def _gpu_device(command: str) -> str:
+    import torch
+
+    if not torch.cuda.is_available():
+        raise ScratchError(f"{command}: no CUDA GPU; the reported runs require the laptop's GPU")
+    return "cuda"
+
+
 def train_command(model: str, seed: int, replace: bool = False) -> str:
     # cuBLAS reads this when CUDA starts; deterministic mode raises without it.
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
@@ -413,8 +426,7 @@ def train_command(model: str, seed: int, replace: bool = False) -> str:
     target = run_file(model, seed)
     if target.exists() and not replace:
         raise ScratchError(f"train: {model} seed {seed} already has a run; pass --replace to train it again")
-    if not torch.cuda.is_available():
-        raise ScratchError("train: no CUDA GPU; the reported runs train on the laptop's GPU")
+    device = _gpu_device("train")
     if not tokenizer_file().is_file():
         raise ScratchError("train: no tokenizer; run `python -m review_emotion.scratch tokenizer` first")
     tokenizer = Tokenizer.load(tokenizer_file())
@@ -424,11 +436,11 @@ def train_command(model: str, seed: int, replace: bool = False) -> str:
     start = machine_load()
     torch.cuda.reset_peak_memory_stats()
     started = time.perf_counter()
-    trained = train(model, texts(train_rows), _gold(train_rows), texts(validation), _gold(validation), tokenizer, seed, "cuda")
+    trained = train(model, texts(train_rows), _gold(train_rows), texts(validation), _gold(validation), tokenizer, seed, device)
     train_seconds = time.perf_counter() - started
     peak_allocated, peak_reserved = torch.cuda.max_memory_allocated(), torch.cuda.max_memory_reserved()
-    validation_probs = predict_proba(trained, texts(validation), "cuda")
-    test_probs = predict_proba(trained, texts(test), "cuda")
+    validation_probs = predict_proba(trained, texts(validation), device)
+    test_probs = predict_proba(trained, texts(test), device)
     results = {
         reading: {
             "validation": _scored(_gold(validation), validation_probs, [r["corpus"] for r in validation], thresholds),
@@ -450,7 +462,7 @@ def train_command(model: str, seed: int, replace: bool = False) -> str:
         "results": results,
         "thresholds_tuned": trained.thresholds_tuned,
         "cost": {
-            "device": "cuda",
+            "device": device,
             "train_seconds": round(train_seconds, 2),
             "epochs_run": len(trained.history),
             "best_epoch": trained.best_epoch,
@@ -495,16 +507,18 @@ def report_command(model: str) -> str:
     runs = {seed: json.loads(run_file(model, seed).read_text(encoding="utf-8")) for seed in SEEDS if run_file(model, seed).is_file()}
     if not checkpoint_file(model).is_file():
         raise ScratchError(f"report: no seed-{CHECKPOINT_SEED} checkpoint for {model}; train that seed first")
+    _validate_runs(model, runs)
     trained = load_checkpoint(checkpoint_file(model))
-    if CHECKPOINT_SEED in runs and trained.tokenizer.sha256 != runs[CHECKPOINT_SEED]["tokenizer_sha256"]:
+    if trained.tokenizer.sha256 != runs[CHECKPOINT_SEED]["tokenizer_sha256"]:
         raise ScratchError("report: the checkpoint's tokenizer differs from the seed-134 run's")
+    device = _gpu_device("report")
     _, train_rows, validation, test = _data()
     max_len = trained.hyperparameters["shared"]["max_len"]
     sample = [row["text"] for row in random.Random(CHECKPOINT_SEED).sample(validation, LATENCY_SAMPLE)]
     start = machine_load()
-    measured = {"gpu": latency(trained, sample, "cuda", LATENCY_WARMUP), "cpu": latency(trained, sample, "cpu", LATENCY_WARMUP)}
+    measured = {"gpu": latency(trained, sample, device, LATENCY_WARMUP), "cpu": latency(trained, sample, "cpu", LATENCY_WARMUP)}
     end = machine_load()
-    gap = abs(predict_proba(trained, sample, "cuda") - predict_proba(trained, sample, "cpu")).max()
+    gap = abs(predict_proba(trained, sample, device) - predict_proba(trained, sample, "cpu")).max()
     measured["gpu_cpu_max_abs_probability_difference"] = float(gap)
     measured["what"] = ("wall time per single review, end to end: preprocessing, tokenisation, forward pass in float32, "
                         f"sigmoid; {LATENCY_SAMPLE} Validation texts drawn with seed {CHECKPOINT_SEED}, each read alone, "
@@ -559,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
             print(report_command(args.model))
         else:
             print(tables_command(), end="")
-    except ScratchError as error:
+    except (ScratchError, CorpusError, splits.SplitError) as error:
         print(f"refused: {error}", file=sys.stderr)
         return 2
     return 0
