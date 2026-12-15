@@ -227,3 +227,25 @@ def test_dev_report_tunes_scores_and_writes_only_aggregate_or_id_probability_dat
     assert len(predictions) == 3 and all(set(row) == {"id", "probs"} for row in predictions)
     assert predictions[0]["id"] == "dev-syr" and predictions[0]["probs"]["joy"] == 0.4
     assert json.loads((tmp_path / "models/jev-ekman6.thresholds.json").read_text()) == report["thresholds"]
+
+
+def test_repeat_shares_ceiling_resumes_and_replays_both_answers(capsys):
+    freeze_dev()
+    transport = Stub(*dev_responses())
+    # Three first passes fit. The repeat would put the reservation over budget.
+    assert jev.main(["dev", "--ceiling", "0.0028"], transport=transport) == 2
+    assert "ceiling" in capsys.readouterr().err
+    assert len(transport.calls) == 3
+    assert jev.main(["dev"], transport=transport) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert len(transport.calls) == 4 and transport.calls[0].data == transport.calls[3].data
+    assert report["consistency"] == {
+        "target": 30, "n": 1, "input_tokens": 700, "flipped_reviews": 1,
+        "review_flip_rate": 1, "label_flip_rate": 1 / 6,
+    }
+    assert report["ledger"]["measured_usd"] == pytest.approx(0.0000924)
+    assert jev.main(["dev", "--ceiling", "0"], transport=transport) == 0
+    replay = json.loads(capsys.readouterr().out)
+    assert replay["consistency"] == report["consistency"]
+    assert replay["ledger"] == report["ledger"]
+    assert len(transport.calls) == 4

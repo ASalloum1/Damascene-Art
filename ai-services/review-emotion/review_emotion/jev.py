@@ -12,6 +12,26 @@ from review_emotion.benchmark import files
 from review_emotion.jev_client import MAX_USD, MODEL, USD_PER_TOKEN, Client, send
 
 
+def _consistency(client, rows, results, thresholds):
+    pairs = sorted(
+        ((row, result) for row, result in zip(rows, results, strict=True) if row["edge_cases"]),
+        key=lambda pair: pair[0]["id"],
+    )[:30]
+    flips, tokens = [], 0
+    for row, first in pairs:
+        second = client.predict(row["text"], repeat=True)
+        tokens += second.input_tokens
+        flips.append(sum(
+            (first.probs[e] >= thresholds[e]) != (second.probs[e] >= thresholds[e]) for e in EMOTIONS
+        ))
+    changed = sum(count > 0 for count in flips)
+    return {
+        "target": 30, "n": len(pairs), "input_tokens": tokens, "flipped_reviews": changed,
+        "review_flip_rate": changed / len(pairs) if pairs else None,
+        "label_flip_rate": sum(flips) / (len(pairs) * len(EMOTIONS)) if pairs else None,
+    }
+
+
 def _dev(client: Client, record: dict) -> dict:
     rows = scoring.load_gold("dev")
     if not rows:
@@ -21,6 +41,7 @@ def _dev(client: Client, record: dict) -> dict:
     probs = np.array([[result.probs[e] for e in EMOTIONS] for result in results])
     thresholds = metrics.tune_thresholds(gold, probs, EMOTIONS)
     report = scoring.score(rows, probs, thresholds)
+    report["consistency"] = _consistency(client, rows, results, thresholds)
     root = files.data_dir()
     files.write_jsonl(
         root / "predictions/jev-ekman6.dev.jsonl",
@@ -39,6 +60,7 @@ def _dev(client: Client, record: dict) -> dict:
         "latency_ms": {"p50": float(p50), "p95": float(p95)},
         "input_tokens": tokens,
         "usd_per_1000": float(tokens * USD_PER_TOKEN * 1000 / len(rows)),
+        "ledger": client.ledger(),
     }
 
 

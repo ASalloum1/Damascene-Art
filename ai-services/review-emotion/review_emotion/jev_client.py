@@ -125,7 +125,19 @@ class Client:
         self.ceiling = ceiling
         self.transport = transport
 
-    def predict(self, text: str) -> Result:
+    def ledger(self) -> dict:
+        with closing(sqlite3.connect(data_dir() / "jev/ledger.sqlite3")) as db:
+            total, measured, tokens, successes = db.execute(
+                "SELECT count(*), count(input_tokens), coalesce(sum(input_tokens), 0), count(probs) FROM attempts"
+            ).fetchone()
+        return {
+            "attempts": total,
+            "unsuccessful_or_pending": total - successes,
+            "measured_usd": float(tokens * USD_PER_TOKEN),
+            "reserved_usd": float((total - measured) * MAX_TOKENS * USD_PER_TOKEN),
+        }
+
+    def predict(self, text: str, *, repeat: bool = False) -> Result:
         key = os.environ.get("TYPESAFE_API_KEY", "").strip()
         if not key or not all("!" <= char <= "~" for char in key):
             raise BenchmarkError("missing or invalid TYPESAFE_API_KEY")
@@ -135,11 +147,12 @@ class Client:
         folder = data_dir() / "jev"
         folder.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(folder / "ledger.sqlite3")) as db:
-            return self._predict(db, request)
+            # A second cache slot keeps the repeat independent but resumable.
+            digest = sha256_bytes(body) + (":repeat" if repeat else "")
+            return self._predict(db, request, digest)
 
-    def _predict(self, db: sqlite3.Connection, request: Request) -> Result:
+    def _predict(self, db: sqlite3.Connection, request: Request, digest: str) -> Result:
         deadline = time.monotonic() + 30.0
-        digest = sha256_bytes(request.data)
         for retry in range(3):
             attempt = _reserve(db, self.ceiling, digest)
             if isinstance(attempt, Result):
