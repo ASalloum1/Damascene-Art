@@ -1,11 +1,12 @@
 """Offline contract checks for the Jev experiment. All data and credentials are synthetic."""
 
 import json
+import zipfile
 from decimal import Decimal
 
 import pytest
 
-from review_emotion import EMOTIONS, jev, jev_client
+from review_emotion import EMOTIONS, corpora, jev, jev_client
 from review_emotion.benchmark import files, questions
 
 
@@ -264,3 +265,31 @@ def test_semeval_needs_a_matching_completed_dev_run_before_any_call(capsys):
     assert jev.main(["semeval"], transport=transport) == 2
     assert "dev" in capsys.readouterr().err
     assert transport.calls == []
+
+
+def test_semeval_uses_public_ekman_test_and_dev_thresholds_without_retuning(tmp_path, monkeypatch, capsys):
+    freeze_dev()
+    assert jev.main(["dev"], transport=Stub(*dev_responses())) == 0
+    capsys.readouterr()
+    archive = corpora.corpora_dir() / corpora.SEMEVAL_ZIP
+    archive.parent.mkdir(parents=True)
+    header = "\t".join(["ID", "Tweet", *corpora.SEMEVAL_LABELS]) + "\n"
+    with zipfile.ZipFile(archive, "w") as data:
+        data.writestr("SemEval2018-Task1-all-data/Arabic/E-c/2018-E-c-Ar-test-gold.txt", header +
+                      "ar1\tprivate ar\t0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t0\n"
+                      "ar2\tdrop trust\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t1\n")
+        data.writestr("SemEval2018-Task1-all-data/English/E-c/2018-E-c-En-test-gold.txt", header +
+                      "en1\tprivate en\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\n")
+    monkeypatch.setattr(corpora, "SEMEVAL_SHA256", files.sha256_file(archive))
+    transport = Stub(ok(values=(0.35, 0, 0, 0, 0, 0)), ok(values=(0,) * 6))
+    assert jev.main(["semeval"], transport=transport) == 0
+    assert len(transport.calls) == 2
+    output = capsys.readouterr().out
+    assert "private" not in output
+    report = json.loads(output)
+    assert report == json.loads((tmp_path / "jev/semeval.json").read_text())
+    assert report["n"] == 2 and report["thresholds"]["joy"] == 0.4
+    assert report["per_language"]["ar"]["macro_f1"] == 0
+    assert report["per_language"]["en"]["neutral"]["gold"] == 1
+    assert report["ledger"]["attempts"] == 6
+    assert len(files.read_jsonl(tmp_path / "predictions/jev-ekman6.semeval.jsonl")) == 2
