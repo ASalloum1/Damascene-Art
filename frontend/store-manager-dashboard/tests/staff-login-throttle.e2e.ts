@@ -23,7 +23,7 @@ test('staff login shows the server wait in Western digits after the last allowed
   expect(limited.status).toBe(429);
   const wait = limited.headers['retry-after'];
   expect(Number(wait)).toBeGreaterThan(0);
-  const alert = screen.getByRole('alert');
+  const alert = screen.getByRole('main').getByRole('alert');
   await expect(alert).toContainText(`انتظر ${wait} ثانية`);
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await expect(alert).toContainText(`Wait ${wait} seconds`);

@@ -1,7 +1,19 @@
 import { test } from '@e2e-dev/web';
+import type { Screen } from 'e2e';
 import { credentials, expect } from 'e2e';
 import { createStaffJar } from './support/staff-jar.mjs';
 import { toast } from './support/toast.ts';
+
+async function expectStaffLoginToast(screen: Screen, message: string) {
+  const notice = toast(screen, message);
+  await expect(notice).toHaveText(message);
+  await expect(notice).toHaveAttribute('aria-live', 'polite');
+  await expect(notice.getByRole('link')).toHaveCount(0);
+  await expect(notice.getByRole('button')).toHaveCount(1);
+  await expect(notice.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(screen.getByRole('main').getByText(message)).toHaveCount(0);
+  return notice;
+}
 
 test('staff login has its own panel and both public exits', async ({ app, browser, screen }) => {
   await app.open('/staff/login');
@@ -55,12 +67,7 @@ test('staff login focuses the first invalid field and keeps both credentials LTR
   const submit = screen.getByRole('button', 'تسجيل الدخول');
   await submit.tap();
   const main = screen.getByRole('main');
-  const summary = 'راجع الحقول المظلّلة ثم أعد المحاولة.';
-  const notice = toast(screen, summary);
-  await expect(notice).toHaveAttribute('aria-live', 'polite');
-  await expect(notice.getByRole('button')).toHaveCount(1);
-  await expect(notice.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
-  await expect(main.getByText(summary)).toHaveCount(0);
+  const notice = await expectStaffLoginToast(screen, 'راجع الحقول المظلّلة ثم أعد المحاولة.');
   await expect(main.getByRole('alert').filter({ hasText: 'أدخل البريد الإلكتروني.' })).toBeVisible();
   await expect(main.getByRole('alert').filter({ hasText: 'أدخل كلمة المرور.' })).toBeVisible();
   await expect(email).toBeFocused();
@@ -93,7 +100,8 @@ test('staff login reports invalid credentials without starting a session', async
   await main.getByLabel('البريد الإلكتروني').fill('admin@example.com');
   await main.getByLabel('كلمة المرور').fill('incorrect-password');
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('alert')).toContainText('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+  await expectStaffLoginToast(screen, 'البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+  await expect(main.getByLabel('البريد الإلكتروني')).toHaveValue('admin@example.com');
 });
 
 test('staff login directs a customer to customer sign-in from the alert', async ({ app, browser, screen }) => {
@@ -102,7 +110,7 @@ test('staff login directs a customer to customer sign-in from the alert', async 
   await screen.getByLabel('البريد الإلكتروني').fill(customer.username);
   await screen.getByLabel('كلمة المرور').fill(customer.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  const alert = screen.getByRole('alert');
+  const alert = screen.getByRole('main').getByRole('alert');
   await expect(alert).toContainText('هذا الحساب مخصّص للزبائن.');
   await alert.getByRole('link', 'دخول الزبائن').tap();
   await expect(browser).toHaveURL('/login');
@@ -127,7 +135,8 @@ test('staff login explains how a disabled staff member can get help', async ({ a
   await screen.getByLabel('البريد الإلكتروني').fill(email);
   await screen.getByLabel('كلمة المرور').fill(password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('alert')).toHaveText('هذا الحساب معطّل. تواصل مع مدير المتاجر.');
+  await expectStaffLoginToast(screen, 'هذا الحساب معطّل. تواصل مع مدير المتاجر.');
+  await expect(screen.getByLabel('البريد الإلكتروني')).toHaveValue(email);
 });
 
 test('staff login reports a network failure on submit and allows another attempt', async ({ app, browser, screen }) => {
@@ -138,7 +147,8 @@ test('staff login reports a network failure on submit and allows another attempt
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   const submit = screen.getByRole('button', 'تسجيل الدخول');
   await submit.tap();
-  await expect(screen.getByRole('alert')).toHaveText('تعذّر الاتصال بالخادم، تحقّق من الاتصال وحاول مرة أخرى.');
+  await expectStaffLoginToast(screen, 'تعذّر الاتصال بالخادم، تحقّق من الاتصال وحاول مرة أخرى.');
+  await expect(screen.getByLabel('البريد الإلكتروني')).toHaveValue(admin.username);
   await expect(submit).toBeEnabled();
 });
 

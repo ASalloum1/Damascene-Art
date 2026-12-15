@@ -128,16 +128,20 @@ export function useStaffLogin({ standaloneRole, notify, lang }) {
     return () => controller.abort();
   }, [identity.status, identity.generation, identityKey, userType, goHome]);
 
-  const reportValidation = useCallback((errors) => {
-    setFieldErrors(errors);
-    setValidationCount((count) => count + 1);
+  const notifyError = useCallback((key) => {
     notify({
-      message: STAFF_LOGIN_COPY[lang].errors.validation,
+      message: STAFF_LOGIN_COPY[lang].errors[key],
       type: 'error',
       lang,
       dismissLabel: toastLocale(lang).dismissLabel,
     });
   }, [lang, notify]);
+
+  const reportValidation = useCallback((errors) => {
+    setFieldErrors(errors);
+    setValidationCount((count) => count + 1);
+    notifyError('validation');
+  }, [notifyError]);
 
   const submit = useCallback(async (event) => {
     event.preventDefault();
@@ -180,22 +184,22 @@ export function useStaffLogin({ standaloneRole, notify, lang }) {
         setError('throttled');
         return;
       }
-      setWrongPortal(body.code === 'wrong_portal');
-      setError(
-        body.code === 'wrong_portal'
-          ? 'wrongPortal'
-          : body.code === 'account_disabled'
-            ? 'disabled'
-            : response.status === 401
-              ? 'credentials'
-              : 'unavailable',
-      );
+      if (body.code === 'wrong_portal') {
+        setWrongPortal(true);
+        setError('wrongPortal');
+      } else if (body.code === 'account_disabled') {
+        notifyError('disabled');
+      } else if (response.status === 401) {
+        notifyError('credentials');
+      } else {
+        setError('unavailable');
+      }
     } catch {
-      setError('network');
+      notifyError('network');
     } finally {
       setSubmitting(false);
     }
-  }, [email, password, remember, reportValidation]);
+  }, [email, password, remember, reportValidation, notifyError]);
 
   const retrySessionCheck = useCallback(async () => {
     setIsRetrying(true);
