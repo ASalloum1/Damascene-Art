@@ -61,3 +61,16 @@ def test_http_request_and_measured_probabilities():
     assert result.probs == {"joy": 0.1, "sadness": 0.2, "anger": 0.3, "fear": 0.4, "disgust": 0.5, "surprise": 0.6}
     assert result.input_tokens == 500
     assert result.latency_ms >= 0
+
+
+@pytest.mark.parametrize("key", [None, "", "   ", "a b", "a\x01b", "é"])
+def test_invalid_key_stops_before_transport(monkeypatch, key):
+    transport = Stub(ok())
+    client = jev_client.Client(transport)
+    if key is None:
+        monkeypatch.delenv("TYPESAFE_API_KEY")
+    else:
+        monkeypatch.setenv("TYPESAFE_API_KEY", key)
+    with pytest.raises(files.BenchmarkError, match="TYPESAFE_API_KEY"):
+        client.predict("private")
+    assert transport.calls == []

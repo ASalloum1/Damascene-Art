@@ -9,6 +9,7 @@ from urllib.request import Request
 
 from review_emotion import EMOTIONS
 from review_emotion.benchmark import questions
+from review_emotion.benchmark.files import BenchmarkError
 
 MODEL = "jev-1.14.0"
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
@@ -52,6 +53,8 @@ class Client:
 
     def predict(self, text: str) -> Result:
         key = os.environ.get("TYPESAFE_API_KEY", "").strip()
+        if not key or not all("!" <= char <= "~" for char in key):
+            raise BenchmarkError("missing or invalid TYPESAFE_API_KEY")
         body = json.dumps(request_body(text), ensure_ascii=False).encode()
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         request = Request(ENDPOINT, body, headers, method="POST")
