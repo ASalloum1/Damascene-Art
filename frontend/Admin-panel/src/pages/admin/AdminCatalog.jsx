@@ -5,9 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ban, Eye, Package, Pencil, Plus, QrCode, Trash2, Truck } from 'lucide-react';
 import ProductEditDialog from '../../../../shared/ProductEditDialog.jsx';
-import { FieldError } from '../../../../shared/ProductIntakeDialog.jsx';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
-import formStyles from '../../../../shared/ProductForm.module.css';
 import ProductCatalog from '../../../../shared/ProductCatalog.jsx';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { CatalogControls, CatalogLoadError } from '../../../../shared/CatalogControls.jsx';
@@ -23,11 +21,10 @@ import { useToast } from '../../components/ui/Toast.jsx';
 import {
   deleteProduct,
   describeApiError,
-  fetchCategories,
+  fetchAdminCategories,
   fetchOnlineCatalog,
   fetchProducts,
   fetchStockTransfers,
-  fetchStores,
   updateProduct,
   updateProductStatus,
 } from '../../api/adminApi.js';
@@ -76,13 +73,12 @@ function deleteFailureMessage(error, english) {
  * The approved edit window: the #98 photo gallery and «مشهد تسويقي» (saved at once), then name, specifications
  * and price, plus the card's store and category the Admin also owns.
  */
-function EditCardDialog({ product, stores, categories, english, onClose, onSaved }) {
+function EditCardDialog({ product, categories, english, theme, pickerVariant, onPickerVariantChange, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: product.name ?? '',
     name_en: product.name_en ?? '',
     details: product.details ?? '',
     price: String(product.price ?? ''),
-    store_id: product.store?.id ? String(product.store.id) : '',
     category_id: product.category?.id ? String(product.category.id) : '',
   });
   const [busy, setBusy] = useState(false);
@@ -97,9 +93,8 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
   };
   const change = (field, value) => {
     setErrors((current) => ({ ...current, [field]: null }));
-    setForm((current) => ({ ...current, [field]: value, ...(field === 'store_id' ? { category_id: '' } : null) }));
+    setForm((current) => ({ ...current, [field]: value }));
   };
-  const storeCategories = categories.filter((category) => String(category.store_id) === form.store_id);
 
   async function save(event) {
     event.preventDefault();
@@ -111,8 +106,7 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
         name_en: form.name_en.trim(),
         details: form.details.trim(),
         price: Number(form.price),
-        ...(form.store_id ? { store_id: Number(form.store_id) } : {}),
-        ...(form.category_id ? { category_id: Number(form.category_id) } : {}),
+        category_id: form.category_id ? Number(form.category_id) : null,
       });
       onSaved();
       onClose();
@@ -128,23 +122,22 @@ function EditCardDialog({ product, stores, categories, english, onClose, onSaved
 
   return (
     <ProductEditDialog
-      ui={labelUi} english={english} selected={product} draft={form}
+      ui={labelUi} english={english} theme={theme} selected={product} draft={form}
       change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
-      metadata={(
-        <>
-          <label className={formStyles.field}>{english ? 'Store' : 'المتجر'}<select value={form.store_id} onChange={(event) => change('store_id', event.target.value)}><option value="">{english ? 'Choose a store' : 'اختر المتجر'}</option>{stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select><FieldError message={errors.store_id} /></label>
-          <label className={formStyles.field}>{english ? 'Category' : 'التصنيف'}<select value={form.category_id} onChange={(event) => change('category_id', event.target.value)}><option value="">{english ? 'Choose a category' : 'اختر التصنيف'}</option>{storeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select><FieldError message={errors.category_id} /></label>
-        </>
-      )}
+      categoryPicker={{ categories, pickerVariant, onPickerVariantChange }}
     >
       <AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} />
     </ProductEditDialog>
   );
 }
 
-export default function AdminCatalog({ onProductAction, productAction = null }) {
+export default function AdminCatalog({ onProductAction, productAction = null, navigationOptions = {}, onFilterChange }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const pickerVariant = navigationOptions.picker === '2' ? '2' : '1';
+  const handlePickerVariantChange = useCallback((nextPicker) => {
+    onFilterChange?.({ picker: nextPicker });
+  }, [onFilterChange]);
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -164,9 +157,9 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    Promise.all([fetchProducts(options), fetchStockTransfers(options), fetchOnlineCatalog(options), fetchStores(options), fetchCategories(options)])
-      .then(([catalog, stock, online, stores, categories]) => {
-        setData({ products: catalog?.products ?? [], stock: stock ?? {}, online: online ?? {}, stores: stores?.stores ?? [], categories: categories?.categories ?? [] });
+    Promise.all([fetchProducts(options), fetchStockTransfers(options), fetchOnlineCatalog(options), fetchAdminCategories(options)])
+      .then(([catalog, stock, online, categories]) => {
+        setData({ products: catalog?.products ?? [], stock: stock ?? {}, online: online ?? {}, categories: categories?.categories ?? [] });
         setLoadError(null);
       })
       .catch((error) => {
@@ -246,6 +239,7 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
           actions={actions}
           location={catalogLocation}
           setLocation={setCatalogLocation}
+          initialCategory={navigationOptions.category || ''}
           selectedQrIds={queue.ids}
           onToggleQr={queue.toggle}
           qrClasses={QR_CLASSES}
@@ -264,8 +258,8 @@ export default function AdminCatalog({ onProductAction, productAction = null }) 
 
       {singleQrProduct ? <QrSingleDialog location={catalogLocation} ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen ? <QrBatchDialog ui={labelUi} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
-      {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
-      {editing ? <EditCardDialog key={editing.id} product={editing} stores={data.stores} categories={data.categories} english={english} onClose={() => setEditId(null)} onSaved={reload} /> : null}
+      {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} pickerVariant={pickerVariant} onPickerVariantChange={handlePickerVariantChange} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
+      {editing ? <EditCardDialog key={editing.id} product={editing} categories={data.categories} english={english} theme={preferences.theme} pickerVariant={pickerVariant} onPickerVariantChange={handlePickerVariantChange} onClose={() => setEditId(null)} onSaved={reload} /> : null}
       <ConfirmModal
         isOpen={Boolean(deleting)}
         onClose={closeDelete}

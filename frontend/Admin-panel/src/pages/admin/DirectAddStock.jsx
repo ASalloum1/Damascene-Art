@@ -7,21 +7,22 @@ import DraftMarketingScene from '../../../../shared/DraftMarketingScene.jsx';
 import { addDraftSceneToImages, directAddGalleryFields, draftGallerySubmission } from '../../../../shared/productGallery.mjs';
 import { directAddResultToast } from '../../../../shared/sceneSource.mjs';
 import * as sceneMarketingApi from '../../api/sceneMarketingApi.js';
-import { describeApiError, directAddProductRequest, fetchProductRequestLocations } from '../../api/adminApi.js';
+import { describeApiError, directAddProductRequest, fetchAdminCategories, fetchProductRequestLocations } from '../../api/adminApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 
 import ProductIntakeDialog, { FieldError } from '../../../../shared/ProductIntakeDialog.jsx';
 import { productFieldErrors } from '../../../../shared/productFieldErrors.js';
 import { labelUi } from './AdminQrLabels.jsx';
 
-const INITIAL = { store_id: '', name: '', name_en: '', details: '', price: '', quantity: '' };
+const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', price: '', quantity: '' };
 
 /** @param product the existing card for a batch, or null for a new card */
-export default function DirectAddStock({ product = null, onClose, onAdded }) {
+export default function DirectAddStock({ product = null, pickerVariant, onPickerVariantChange, onClose, onAdded }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
   const [locations, setLocations] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [attempt, setAttempt] = useState(0);
   const [errors, setErrors] = useState({});
   const [loadError, setLoadError] = useState(false);
@@ -32,13 +33,17 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
   const [actionError, setActionError] = useState('');
   useEffect(() => {
     const controller = new AbortController();
-    fetchProductRequestLocations({ signal: controller.signal })
-      .then((data) => {
+    Promise.all([
+      fetchProductRequestLocations({ signal: controller.signal }),
+      product ? Promise.resolve(null) : fetchAdminCategories({ signal: controller.signal }).catch(() => null),
+    ])
+      .then(([data, catData]) => {
         if (controller.signal.aborted) return;
         const next = data?.locations ?? [];
         setLocations(next);
         setLoadError(!next.length);
         setForm((current) => (current.store_id || !next.length ? current : { ...current, store_id: String(next[0].id) }));
+        if (catData?.categories) setCategories(catData.categories);
       })
       .catch((error) => {
         if (controller.signal.aborted) return;
@@ -46,7 +51,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
         setLoadError(true);
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, product]);
 
   const changeImages = (next) => {
     setImages(next);
@@ -81,6 +86,7 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
     } else {
       body = new FormData();
       body.append('store_id', form.store_id);
+      if (form.category_id) body.append('category_id', form.category_id);
       body.append('name', form.name.trim());
       body.append('name_en', form.name_en.trim());
       body.append('details', form.details.trim());
@@ -114,7 +120,8 @@ export default function DirectAddStock({ product = null, onClose, onAdded }) {
       footerNote={english ? 'Direct addition to selected location' : 'إضافة مباشرة إلى الموقع المحدّد'}
       submitLabel={english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة'}
       locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}
-      qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withEnglishName
+      qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withEnglishName theme={preferences.theme}
+      categoryPicker={!product ? { categories, pickerVariant, onPickerVariantChange } : null}
     >
       <ProductGalleryDraftEditor images={images} onChange={changeImages} required busy={busy} productName={form.name.trim()} />
       <FieldError message={actionError} />

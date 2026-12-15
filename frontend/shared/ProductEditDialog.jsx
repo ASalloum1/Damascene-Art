@@ -5,7 +5,7 @@ import styles from './ProductForm.module.css';
 
 export default function ProductEditDialog({
   ui, english, theme, selected, imageSrc, branch = false, includesScene = false,
-  draft, change, errors, onSubmit, onClose, busy, disabled, metadata, withEnglishName = false, children,
+  draft, change, errors, onSubmit, onClose, busy, disabled, metadata, withEnglishName = false, categoryPicker = null, children,
 }) {
   const { Button, Modal, QrCodePreview } = ui;
   return (
@@ -40,6 +40,7 @@ export default function ProductEditDialog({
         )}
         {children}
         <ProductFields draft={draft} change={change} errors={errors} english={english} detailsRequired={!metadata} withEnglishName={withEnglishName}
+          categoryPicker={categoryPicker ? { ...categoryPicker, theme, disabled: busy } : null}
           priceLabel={branch ? (english ? 'Proposed Price' : 'السعر المقترح') : (english ? 'Price' : 'السعر')} />
         {metadata && <div className={styles.fields}>{metadata}</div>}
       </form>

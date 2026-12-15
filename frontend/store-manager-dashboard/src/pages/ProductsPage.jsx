@@ -40,7 +40,7 @@ import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
-const INITIAL_FORM = { name: '', details: '', price: '', quantity: '' };
+const INITIAL_FORM = { name: '', category_id: '', details: '', price: '', quantity: '' };
 
 function displayNumber(value) {
   return toLatinNum(value);
@@ -91,6 +91,19 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [requestDetailId, setRequestDetailId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
+  const [categories, setCategories] = useState([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/customers/categories', { headers: { Accept: 'application/json' }, signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!controller.signal.aborted && Array.isArray(payload?.data?.categories)) {
+          setCategories(payload.data.categories);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [gallerySnapshot, setGallerySnapshot] = useState(null);
   const [galleryDraft, setGalleryDraft] = useState(null);
   const galleryLoad = useRef(null);
@@ -226,6 +239,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setSelectedProduct(product);
     setForm({
       name: product.name ?? '',
+      category_id: product.category?.id ? String(product.category.id) : '',
       details: product.details ?? '',
       price: String(product.price ?? ''),
       quantity: '',
@@ -531,6 +545,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
           footerNote={intakeNote} submitLabel={intakeSubmit} location={onlineManager ? onlineStoreName : storeName}
           qrEnabled={qrEnabled} setQrEnabled={setQrEnabled}
+          categoryPicker={!selectedProduct ? { categories } : null}
         >
           {onlineManager ? (
             <ProductGalleryDraftEditor required images={draftImages} onChange={changeDraftImages} busy={submitting} productName={form.name} />
@@ -551,6 +566,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest}
           busy={submitting} disabled={!onlineManager && !gallerySnapshot}
           includesScene={Boolean(gallerySceneDraftId(proposalImages))}
+          categoryPicker={{ categories }}
         >
           {onlineManager ? (
             <LiveCardGallery
