@@ -114,6 +114,10 @@ test('online returns show branch receivables and retry a payment once using the 
   await main.getByRole('button', 'تسديد مستحقات الفروع').tap();
   const popup = screen.getByRole('dialog');
   await expect(popup).toHaveCount(1);
+  expect(await browser.evaluate(() => Array.from(
+    document.querySelectorAll<HTMLButtonElement>('main [role="dialog"] button'),
+    (button) => button.offsetHeight,
+  ))).toEqual([38, 38]);
   const amount = popup.getByLabel('قيمة الدفعة المدفوعة');
   await amount.fill('25');
   const pay = popup.getByRole('button', 'تأكيد الدفع والإرسال');
