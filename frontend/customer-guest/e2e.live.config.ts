@@ -1,6 +1,7 @@
 import type { E2EConfig } from 'e2e';
 import { chatgpt } from 'e2e/oauth/chatgpt';
 import { web } from '@e2e-dev/web';
+import { PORTS } from '../../tools/dev/layout.mjs';
 
 // The live AI round (#146): `npm run live:ai` at the repository root starts the whole
 // application with the #200 launcher on a copy of the owner-photo dataset, then runs these
@@ -35,8 +36,8 @@ export default {
   targets: [
     {
       engine: web(),
-      // The launcher's fixed gateway address (tools/dev/layout.mjs); it is APP_URL as well.
-      app: { url: 'http://localhost:5173' },
+      // The launcher's gateway, which is APP_URL as well.
+      app: { url: `http://localhost:${PORTS.gateway}` },
     },
   ],
   credentials: {
