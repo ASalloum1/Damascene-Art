@@ -22,7 +22,19 @@ I extracted the files below with `git show 83a7bb40:<path>` and used `diff -u` a
 | B's `contactCopy.js`, `format.js`, form options, thread and rows | #251 decisions 32–33 and #245/#262 distinguish «طلب مخصص» and «طلب جملة» in the owned-record selector and tags. A retains «إرجاع» in its selector. ADRs 0037/0039 account for digit formatting, the shared Arabic locale, isolated references, subjects, contact values, previews and filenames, and automatic message direction. Unselected topic-picker and C-only copy is omitted. |
 | B's `useCustomerSupport.js` and `SupportRealtime.jsx` → `contact/` | #60 and ADRs 0014/0015 retain the production API, A's form state, customer-only subscriptions, read handling, deduplication, stale-request guards, reopening and catch-up. Subscribers formerly imported from A live beside the hook. The photo validator lives in `photo.js`. #254 excludes the prototype chooser, forced states, seed data, prototype-only comments and wrappers. |
 
-The earlier Contact images and findings below describe the first port only. Independent review of the revised Contact page, remaining language/theme/viewport states, functional E2E and post-merge verification remain open.
+### Round 3 evidence
+
+[Open conversation, Arabic light, 1440×900](254/port/af2d583f/thread-ar-light-1440.png) pairs the saved B reference at `83a7bb40` on the left with a new capture of `af2d583f` on the right. Both show the same customer, custom order, messages and three conversations. The left half comes directly from the first comparison. The new isolated preview has different timestamps. The existing storefront assistant appears at the opposite edge under #252/#255. The page heading and panels move up when the preference controls are removed. The active thread has the navy header and the list has visible separators.
+
+The browser showed the guest entry, sign-in, A's form, all three conversations, the live connection indicator and the opened thread. The signed-in page had zero preference controls. The database had three visible review texts. No review files changed. Customer lint passed with the three existing warnings below, the build passed and the production diff scan found zero matches. No E2E, live agent steps, model calls or replay cache changes in this round.
+
+The web design guidelines review found limitations in the selected code. The exact port retains them for owner review.
+
+- `ContactPage.jsx:27–28,130,157–162,192,306` uses buttons for navigation, literal three-dot text, an attachment icon without explicit decorative markup and CSS-sized previews. The list renders every row.
+- `contact/SupportParts.jsx:148,170,180–181` renders all messages, lacks intrinsic image dimensions and uses B's click-to-dismiss image viewer without keyboard dismissal or focus trapping.
+- `contact/ReplyComposer.jsx:21,76,82` uses CSS preview dimensions and disables Send when empty. B's Enter handler does not check for active input composition.
+
+The earlier Contact images and findings below describe the first port only. Independent review of the revised Contact page, remaining language/theme/viewport states, attachments, sending, live catch-up, reopening, error flows, functional E2E and post-merge verification remain open.
 
 ## Round 1 comparisons and gap audit
 
