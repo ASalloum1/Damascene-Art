@@ -82,14 +82,18 @@ export default function StaffOrdersPrototype({ navigationOptions: query, onFilte
       });
     return () => controller.abort();
   }, []);
+  const allOrders = query.tab === 'all-orders';
+  const approvedVariant = allOrders ? 'B' : 'D';
+  const normalizedQuery = { ...query, variant: approvedVariant };
   return (
     <Desk
-      query={query}
+      query={normalizedQuery}
       change={onFilterChange}
+      choices={[approvedVariant]}
       tabs={sections}
       kit={{ products, Button, money, date, showToast, tabs, currentList, DataTable, getOrder: fetchOrder }}
     >
-      <AdminRecords key={query.tab} all={query.tab === 'all-orders'} />
+      <AdminRecords key={query.tab} all={allOrders} />
     </Desk>
   );
 }

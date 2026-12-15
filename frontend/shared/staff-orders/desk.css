@@ -234,7 +234,7 @@
 }
 .od-switch strong {
   min-width: 108px;
-  padding-inline: 4px;
+  padding: 6px 12px;
   text-align: center;
   font-size: 13px;
 }

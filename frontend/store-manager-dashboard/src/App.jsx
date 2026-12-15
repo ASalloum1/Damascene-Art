@@ -173,13 +173,22 @@ function Dashboard() {
       }
     }
     if (legacy?.tab && !query.tab) query.tab = legacy.tab;
+    if (
+      import.meta.env.DEV
+      && routeState.status === 'ok'
+      && routeState.query?.variant
+      && !query.variant
+      && ['online-orders', 'order-fulfillment-tasks', 'returns'].includes(targetRoute?.id)
+    ) {
+      query.variant = targetRoute.id === 'online-orders' && query.tab !== 'returns' ? 'G' : 'D';
+    }
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
       : buildRouteUrl(basePath, String(targetId || ''), query);
     pushRoute(nextUrl);
     setMobileOpen(false);
     setLocationTick((tick) => tick + 1);
-  }, [basePath, isOnlineManager]);
+  }, [basePath, isOnlineManager, routeState]);
 
   const replaceQuery = useCallback((nextQuery = {}) => {
     if (routeState.status !== 'ok') return;
@@ -318,9 +327,9 @@ function Dashboard() {
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const activeNavItem = navigationItems.find((item) => item.id === activePageId);
-  const preview = import.meta.env.DEV && ['A', 'B', 'D', 'F', 'G', 'H'].includes(routeState.query?.variant)
-    && ['online-orders', 'order-fulfillment-tasks', 'returns'].includes(activePageId)
-    && (!(activePageId === 'returns' || routeState.query.tab === 'returns') || ['D', 'F', 'G', 'H'].includes(routeState.query.variant));
+  const preview = import.meta.env.DEV
+    && ['A', 'D', 'G'].includes(routeState.query?.variant)
+    && ['online-orders', 'order-fulfillment-tasks', 'returns'].includes(activePageId);
   const ActivePage = preview ? StaffOrdersPrototype : activePageId ? PAGES[activePageId] : null;
 
   const navigationOptions = useMemo(

@@ -23,7 +23,9 @@ function catalogIndex(products = []) {
 }
 function Switcher() {
   const { query, change, t, variants } = useDesk();
+  const single = variants.length <= 1;
   const move = (offset) => {
+    if (single) return;
     if (
       document.querySelector('.od [data-edited=true]') &&
       !window.confirm(
@@ -34,6 +36,7 @@ function Switcher() {
     change({ variant: variants[(variants.indexOf(query.variant) + offset + variants.length) % variants.length] });
   };
   useEffect(() => {
+    if (single) return undefined;
     function key(event) {
       if (
         event.defaultPrevented ||
@@ -57,21 +60,23 @@ function Switcher() {
     A: t('الحالي', 'Current'),
     B: t('السجل', 'Register'),
     D: t('المكتب', 'Desk'),
-    F: t('اللوحة', 'Pipeline'),
     G: t('الجدول', 'Ledger'),
-    H: t('الدوسيه', 'Folio'),
   };
   return (
     <nav className="od-switch" dir="ltr" aria-label={t('تبديل النموذج', 'Switch prototype')}>
-      <button aria-label={t('السابق', 'Previous')} onClick={() => move(-1)}>
-        <ArrowLeft aria-hidden="true" size={17} />
-      </button>
+      {!single ? (
+        <button aria-label={t('السابق', 'Previous')} onClick={() => move(-1)}>
+          <ArrowLeft aria-hidden="true" size={17} />
+        </button>
+      ) : null}
       <strong aria-live="polite">
         {query.variant} · <bdi>{title[query.variant]}</bdi>
       </strong>
-      <button aria-label={t('التالي', 'Next')} onClick={() => move(1)}>
-        <ArrowRight aria-hidden="true" size={17} />
-      </button>
+      {!single ? (
+        <button aria-label={t('التالي', 'Next')} onClick={() => move(1)}>
+          <ArrowRight aria-hidden="true" size={17} />
+        </button>
+      ) : null}
     </nav>
   );
 }
@@ -100,7 +105,7 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
         ...kit,
         catalog,
         dark,
-        variants: choices ?? ['B', 'D', 'F', 'G', 'H'],
+        variants: choices ?? ['D'],
         t,
         english,
         query,
@@ -126,7 +131,12 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
                 onClick={() =>
                   change({
                     tab: id,
-                    variant: id === 'returns' && !['D', 'F', 'G', 'H'].includes(query.variant) ? 'D' : query.variant,
+                    variant:
+                      id === 'all-orders'
+                        ? 'B'
+                        : id === 'orders'
+                          ? 'G'
+                          : 'D',
                     q: null,
                     status: null,
                     customer: null,

@@ -68,14 +68,11 @@ export function Queue({ rows, role, selected, select, close, details }) {
             <button className="queue-select" aria-current={row === active} onClick={() => select(row)}>
               <span className="queue-top">
                 <bdi dir="ltr">{row.order_number}</bdi>
-                <span className="queue-top-end">
-                  {!task && (
-                    <time>
-                      <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
-                    </time>
-                  )}
-                  <ChevronLeft size={14} aria-hidden="true" />
-                </span>
+                {!task ? (
+                  <time>
+                    <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
+                  </time>
+                ) : null}
               </span>
               <strong>
                 <bdi>{task ? row.product_name : contact(row).name}</bdi>
@@ -87,13 +84,6 @@ export function Queue({ rows, role, selected, select, close, details }) {
               </strong>
               <span className="queue-foot">
                 <Status row={row} />
-                {task ? (
-                  <small>
-                    <bdi>
-                      {row.quantity} {t('قطعة', 'pcs')}
-                    </bdi>
-                  </small>
-                ) : null}
               </span>
             </button>
           </div>

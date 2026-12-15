@@ -185,11 +185,17 @@
 .dispatch-queue .queue-select:focus-visible {
   outline-offset: -3px;
 }
-.dispatch-queue .queue-top,
-.dispatch-queue .queue-foot {
+.dispatch-queue .queue-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dispatch-queue .queue-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: 6px;
   flex-wrap: wrap;
 }

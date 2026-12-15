@@ -48,15 +48,16 @@ export default function StaffOrdersPrototype({ page, navigationOptions: query, o
   const { showToast } = useToast();
   const catalog = useStoreResource('products');
   const online = page === 'online-orders';
+  const onlineReturns = online && query.tab === 'returns';
+  const approvedVariant = online && !onlineReturns ? 'G' : 'D';
+  const normalizedQuery = { ...query, variant: approvedVariant };
   return (
     <Desk
-      query={query}
+      query={normalizedQuery}
       choices={
         page === 'returns' && (query.section || (query.open ? 'parcels' : 'receipt')) !== 'parcels'
           ? []
-          : page === 'returns' || query.tab === 'returns'
-            ? ['D', 'F', 'G', 'H']
-            : ['B', 'D', 'F', 'G', 'H']
+          : [approvedVariant]
       }
       change={onFilterChange}
       tabs={online ? sections : null}
@@ -73,7 +74,7 @@ export default function StaffOrdersPrototype({ page, navigationOptions: query, o
       <Suspense fallback={<State loading />}>
         {page === 'returns' ? (
           <BranchReturns />
-        ) : online && query.tab === 'returns' ? (
+        ) : onlineReturns ? (
           <Followups />
         ) : (
           <ManagerOrders online={online} user={user} />

@@ -169,6 +169,15 @@ function AdminShell() {
     }
     if (legacy?.tab && !query.tab) query.tab = legacy.tab;
     if (
+      import.meta.env.DEV
+      && routeState.status === 'ok'
+      && routeState.query?.variant
+      && targetRoute?.id === 'orders'
+      && !query.variant
+    ) {
+      query.variant = query.tab === 'all-orders' ? 'B' : 'D';
+    }
+    if (
       targetRoute?.id === 'orders'
       && !query.tab
       && (parsePositiveIntParam(query.orderId) ?? parsePositiveIntParam(query.order)) !== null
@@ -180,7 +189,7 @@ function AdminShell() {
       : buildRouteUrl(basePath, String(targetId || ''), query);
     pushRoute(nextUrl);
     setLocationTick((tick) => tick + 1);
-  }, [basePath]);
+  }, [basePath, routeState]);
 
   const replaceQuery = useCallback((nextQuery = {}) => {
     if (routeState.status !== 'ok') return;
@@ -219,7 +228,7 @@ function AdminShell() {
   }, [basePath]);
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
-  const preview = import.meta.env.DEV && ['A', 'B', 'D', 'F', 'G', 'H'].includes(routeState.query?.variant)
+  const preview = import.meta.env.DEV && ['A', 'B', 'D'].includes(routeState.query?.variant)
     && activePageId === 'orders';
   const Page = preview ? StaffOrdersPrototype : activePageId ? PAGES[activePageId] : null;
   const navigationOptions = useMemo(
