@@ -477,7 +477,8 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
   );
 }
 
-export default function Orders({ records, role, request, refresh }) {
+// titleInHeader: the app header already names this list (store app), so the list drops its h1.
+export default function Orders({ records, role, request, refresh, titleInHeader = false }) {
   const { query, change, t, variant, date, showToast, currentList, lightbox, activeTab, setTabCount } = useDesk();
   const { outcomes } = useRefusals();
   const [pending, setPending] = useState(false);
@@ -561,8 +562,8 @@ export default function Orders({ records, role, request, refresh }) {
     : admin
       ? t('كل الطلبات', 'All orders')
       : t('طلبات الزبائن', 'Customer orders');
-  const repeatsHeader = !admin;
-  const countTab = online ? activeTab : null;
+  const repeatsHeader = titleInHeader;
+  const countTab = online && repeatsHeader ? activeTab : null;
   const resultCount = results.length;
   useEffect(() => {
     if (!countTab || !setTabCount) return undefined;
@@ -731,7 +732,7 @@ export default function Orders({ records, role, request, refresh }) {
                 ))}
               </select>
             )}
-            {task ? (
+            {task && repeatsHeader ? (
               <span className="od-list-count">
                 {title}
                 <span className="od-tab-count">{results.length}</span>

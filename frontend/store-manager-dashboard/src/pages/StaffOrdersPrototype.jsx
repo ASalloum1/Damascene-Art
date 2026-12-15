@@ -35,6 +35,7 @@ function ManagerOrders({ online, user }) {
         <Orders
           records={(online ? data?.orders : data?.tasks) ?? []}
           role={online ? 'online' : 'task'}
+          titleInHeader
           request={request}
           refresh={refresh}
         />
