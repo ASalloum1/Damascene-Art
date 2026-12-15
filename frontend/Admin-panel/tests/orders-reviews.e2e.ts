@@ -166,6 +166,25 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
 });
 
+test('all order filters stay on screen as the date controls wrap', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/orders?tab=all-orders');
+  const main = screen.getByRole('main');
+  const filters = main.getByRole('dialog', 'فلاتر الطلبات');
+  for (const width of [390, 820, 1024, 1440]) {
+    await browser.setViewport({ width, height: 844 });
+    for (const value of ['today', 'day', 'range']) {
+      await main.getByLabel('الفترة الزمنية').selectOption({ value });
+      await main.getByRole('button', 'فلاتر').tap();
+      await expect(filters).toBeVisible();
+      const box = await filters.boundingBox();
+      if (!box) throw new Error(`Missing filter bounds at ${width}px (${value})`);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      await browser.keyboard.press('Escape');
+    }
+  }
+});
+
 // #243 and #249: detail status comes from the detail response. Closing refreshes the register.
 test('a linked order shows its current status and refreshes the list on close', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   await app.open('/orders?tab=all-orders');

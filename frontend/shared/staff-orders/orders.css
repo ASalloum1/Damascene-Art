@@ -137,6 +137,21 @@
   display: grid;
   gap: 14px;
 }
+/* A wrapped date control can leave less than a popover's width after the trigger. */
+@container (max-width: 1150px) {
+  .od-filters-stack > .od-filters {
+    position: relative;
+  }
+  .od-popover-anchor {
+    position: static;
+    anchor-name: --order-filters;
+  }
+  .od-filter-popover {
+    max-inline-size: 100%;
+    position-anchor: --order-filters;
+    inset-inline-start: clamp(0px, anchor(start), 100% - 320px);
+  }
+}
 .od-filter-popover-head {
   display: flex;
   align-items: center;
