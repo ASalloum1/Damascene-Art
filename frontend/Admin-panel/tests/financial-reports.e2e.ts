@@ -1,18 +1,15 @@
+import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
 test('new report record tabs follow the English preference', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/reports');
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByRole('button', 'Account menu').tap();
+  await choosePreference(screen, 'اللغة', 'English');
   const refunds = screen.getByRole('main').getByRole('tab', /^Refunds \(\d+\)$/);
   await expect(refunds).toBeVisible();
   await refunds.tap();
   await expect(browser).toHaveURL(/section=returns/);
-  await screen.getByRole('button', 'Account menu').tap();
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
-  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await choosePreference(screen, 'Language', 'العربية');
 });
 
 test('admin drills from a daily treasury site into the saved cash-count detail', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -72,7 +69,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
     await route.continue();
   });
 
-  await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'التقارير والإحصائيات').tap();
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
@@ -276,7 +273,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
 
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'التقارير والإحصائيات').tap();
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');

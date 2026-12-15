@@ -119,7 +119,7 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'arabic-light');
 
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
@@ -280,7 +280,7 @@ test('the edit window says in Arabic that the last photo stays when another wind
   const productName = `E2E Last Photo ${Date.now()}`;
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'last-photo');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE, FIXTURE]);
   const gallery = await openEditWindow({ screen, main }, productName);
@@ -316,7 +316,7 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
   const productName = `E2E Reorder Entry ${Date.now()}`;
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'reorder-entry');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE, FIXTURE]);
   const gallery = await openEditWindow({ screen, main }, productName);
@@ -349,7 +349,7 @@ test('the gallery windows work in English dark at 390×844', { session: 'admin' 
   await setPreferences(app, browser, 'en', 'dark', 'english-dark');
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
 
-  await screen.getByRole('navigation').getByRole('button', 'Products').tap();
+  await screen.getByRole('navigation').getByRole('link', 'Products').tap();
   await main.getByRole('button', 'Add Product', { exact: true }).tap();
   await browser.setViewport({ width: 390, height: 844 });
   const intake = screen.getByRole('dialog', 'Add New Product');
@@ -433,7 +433,7 @@ test('an admin explicitly adds a generated scene without promoting it to primary
     json: { id: draftId, image_url: generatedPreview },
   }));
 
-  await screen.getByRole('navigation').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('ابحث عن منتج').fill('E2E Scene Gallery Product');
   await main.getByRole('option', /E2E Scene Gallery Product/).tap();
@@ -471,7 +471,7 @@ test('#243 a scene photo deleted from the gallery stops showing as added and can
   const productName = `E2E Scene Removed ${Date.now()}`;
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'scene-removed');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE]);
   const gallery = await openEditWindow({ screen, main }, productName);
@@ -528,7 +528,7 @@ test('the scene page names the category, generates through the service and retri
   const product = await findCatalogProduct(browser, 'Ceramic Vase');
   const before = await readGallery(browser, product.id);
 
-  await screen.getByRole('navigation').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('ابحث عن منتج').fill('Ceramic Vase');
   const option = main.getByRole('option', /Ceramic Vase/);
@@ -576,7 +576,7 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'en', 'dark', 'scene-page-en-dark');
   await expect.poll(() => browser.evaluate(() => document.body.dataset.authTheme)).toBe('dark');
-  await screen.getByRole('navigation').getByRole('button', 'Marketing Scene').tap();
+  await screen.getByRole('navigation').getByRole('link', 'Marketing Scene').tap();
   await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Search for a product').fill('Copper Tray');
@@ -607,7 +607,7 @@ test('an admin adds a generated scene to a new card in the direct-add window', {
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'add-scene-arabic-light');
 
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
@@ -675,7 +675,7 @@ test('the direct-add gallery rejects a wrong format and an oversized photo, and 
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'rejections-arabic-light');
 
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const intake = screen.getByRole('dialog', 'إضافة صنف جديد');
@@ -769,7 +769,7 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
   await signInStaff(browser, credentials.user('admin'));
 
   await app.open('/?review-gallery=signed-in');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
   const card = () => main.getByRole('article').filter({ hasText: requestNumber });
   await expect(card()).toBeVisible({ timeout: 10_000 });

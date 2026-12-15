@@ -235,7 +235,7 @@ async function openTreasury(app: any, screen: any, english = false) {
     await app.open('/');
     await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   }
-  await screen.getByRole('navigation').getByRole('button', english ? 'Treasury Management' : 'إدارة الخزائن').tap();
+  await screen.getByRole('navigation').getByRole('link', english ? 'Treasury Management' : 'إدارة الخزائن').tap();
   await expect(main.getByRole('heading', english ? 'Treasury Management' : 'إدارة الخزائن', { level: 1 })).toBeVisible();
   return main;
 }
@@ -448,7 +448,7 @@ test('treasury variance closure stays right-to-left and within a 390px light Ara
   await app.restart();
   const main = screen.getByRole('main');
   await screen.getByRole('button', 'فتح القائمة').tap();
-  await screen.getByRole('navigation').getByRole('button', 'إدارة الخزائن').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة الخزائن').tap();
   await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
 
   const branchRow = main.getByRole('row').filter({ hasText: double.branch.name });
@@ -540,7 +540,7 @@ test('the store row reverses an adjustment posted on an earlier day, in English'
   await browser.setViewport({ width: 1280, height: 900 });
   await app.restart();
   const main = screen.getByRole('main');
-  await screen.getByRole('navigation').getByRole('button', 'Treasury Management').tap();
+  await screen.getByRole('navigation').getByRole('link', 'Treasury Management').tap();
   await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible();
 
   const branchRow = main.getByRole('row').filter({ hasText: double.branch.name });

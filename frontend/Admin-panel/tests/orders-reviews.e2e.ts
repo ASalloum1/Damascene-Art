@@ -40,7 +40,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   // Orders list: GET /api/admin/orders.
-  await nav.getByRole('button', 'طلبات الزبائن').tap();
+  await nav.getByRole('link', 'طلبات الزبائن').tap();
   await screen.getByRole('tab', 'كل الطلبات').tap();
   await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible();
   const orderRow = main.getByRole('row').filter({ hasText: SEED.orderCustomer });
@@ -83,9 +83,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await expect(orderRow.getByText('جديد', { exact: true })).toBeVisible({ timeout: 10_000 });
 
   // Reviews list: GET /api/admin/reviews.
-  // The sidebar button's name ends with a badge count that is still mock
-  // (AdminLayout.jsx), so match the button by its text instead.
-  await nav.getByRole('button').filter({ hasText: 'التقييمات والمراجعات' }).tap();
+  await nav.getByRole('link', 'التقييمات والمراجعات').tap();
   await expect(main.getByRole('heading', 'إدارة التقييمات', { level: 1 })).toBeVisible();
   const reviewRow = main.getByRole('region', 'قائمة المراجعة').getByRole('button').filter({ hasText: SEED.reviewText });
   await expect(reviewRow).toBeVisible({ timeout: 10_000 });
@@ -115,7 +113,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
     generationHandled.resolve();
   });
 
-  await nav.getByRole('button', 'توليد المشهد التسويقي').tap();
+  await nav.getByRole('link', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible();
   const chooseProduct = async (name: string) => {
     await main.getByLabel('ابحث عن منتج').fill(name);

@@ -1,3 +1,4 @@
+import { choosePreference } from './support/account.ts';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from '@e2e-dev/web';
@@ -10,7 +11,7 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   await app.open('/');
   await expect(screen.getByRole('navigation')).toBeVisible({ timeout: 15_000 });
 
-  await screen.getByRole('button', /الرسائل/).tap();
+  await screen.getByRole('navigation').getByRole('link', 'الرسائل').tap();
   await expect(screen.getByRole('tab', 'المحادثات الداخلية')).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('tab', 'دعم الزبائن')).toBeVisible();
   await expect(screen.getByText('متصل لحظياً')).toBeVisible({ timeout: 15_000 });
@@ -71,10 +72,8 @@ test('admin uses internal conversations tab with live Reverb, image attachment, 
   // Switch to English + Dark + Mobile 390x844 via approved header Account Menu (no duplicate page-local controls).
   const duplicatePrefCount = await browser.evaluate(() => document.querySelectorAll('.im-shell .auth-preferences').length);
   expect(duplicatePrefCount).toBe(0);
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
-  await screen.getByRole('button', 'Account menu').tap();
+  await choosePreference(screen, 'اللغة', 'English');
+  await choosePreference(screen, 'Appearance', 'Dark');
   await expect(screen.getByRole('tab', 'Internal conversations')).toBeVisible({ timeout: 5_000 });
   await expect(screen.getByRole('tab', 'Customer support')).toBeVisible();
 

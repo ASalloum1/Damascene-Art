@@ -49,7 +49,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await expect(onlineSales).toContainText(SEED.todayOnlineSales);
 
   // Products list: GET /api/admin/products.
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('cell', SEED.bestSeller)).toBeVisible({ timeout: 10_000 });
 
   // QR labels (#129): two row toggles open the selection bar, whose review window lists both products.
@@ -108,6 +108,6 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
 
   // Log out.
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
 });

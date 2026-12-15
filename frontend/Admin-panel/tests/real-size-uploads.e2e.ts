@@ -42,7 +42,7 @@ async function openArabic({ app, browser }) {
 async function openProducts({ app, browser, screen }) {
   await openArabic({ app, browser });
   const main = screen.getByRole('main');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   return main;
 }
@@ -50,7 +50,7 @@ async function openProducts({ app, browser, screen }) {
 /** Opens a «الرسائل» tab; a tab's name can carry an unread count, so it is matched by a pattern. */
 async function openMessages({ app, browser, screen }, tab: RegExp) {
   await openArabic({ app, browser });
-  await screen.getByRole('navigation').getByRole('button', /الرسائل/).tap();
+  await screen.getByRole('navigation').getByRole('link', /الرسائل/).tap();
   await screen.getByRole('tab', tab).tap();
   await expect(screen.getByRole('tab', tab)).toHaveAttribute('aria-selected', 'true', { timeout: 15_000 });
 }
@@ -203,7 +203,7 @@ test('an admin sends an internal message with a photo at the size limit', { sess
 test('an admin generates a marketing scene from a photo at the size limit', { session: 'admin' }, async ({ app, browser, screen }) => {
   await openArabic({ app, browser });
   const main = screen.getByRole('main');
-  await screen.getByRole('navigation').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('ابحث عن منتج').fill('Copper Tray');
   await main.getByRole('option', /Copper Tray/).tap();
@@ -244,7 +244,7 @@ test('an admin adds a photo at the size limit to a branch gallery proposal and a
   await signInStaff(browser, credentials.user('admin'));
 
   await app.open('/?real-size-uploads=review');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
   const card = main.getByRole('article').filter({ hasText: requestNumber });
   await expect(card).toBeVisible({ timeout: 10_000 });

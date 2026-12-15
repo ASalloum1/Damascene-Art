@@ -229,6 +229,8 @@ function AdminShell() {
       activePage={activePageId}
       pageTitle={pageTitle}
       setActivePage={navigateToPage}
+      query={routeState.query}
+      changeQuery={replaceQuery}
       onSelectNotification={handleSelectNotification}
       adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
       adminId={profile?.id ?? null}

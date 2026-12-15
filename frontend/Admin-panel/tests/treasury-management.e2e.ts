@@ -55,7 +55,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
 
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('navigation').getByRole('button', 'إدارة الخزائن').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة الخزائن').tap();
   await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
   await expect(main.getByText('0.00 $', { exact: true })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('main > div')).backgroundColor)).toBe('rgb(255, 248, 240)');
@@ -105,7 +105,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await app.restart();
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'Open menu').tap();
-  await screen.getByRole('navigation').getByRole('button', 'Treasury Management').tap();
+  await screen.getByRole('navigation').getByRole('link', 'Treasury Management').tap();
   await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('main > div')).backgroundColor)).toBe('rgb(26, 31, 58)');
@@ -198,7 +198,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
 
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('navigation').getByRole('button', 'إدارة الخزائن').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة الخزائن').tap();
   await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
   await expect(main.getByRole('row')).toHaveCount(5);
   await expect(main.getByText('Online store', { exact: true })).toBeVisible();
@@ -258,7 +258,7 @@ test('admin manages spending, direct deposits, and store funding from the three 
   await browser.reload();
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'Open menu').tap();
-  await screen.getByRole('navigation').getByRole('button', 'Treasury Management').tap();
+  await screen.getByRole('navigation').getByRole('link', 'Treasury Management').tap();
   await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible();
   await main.getByRole('tab', 'Spending Summary').tap();
   await expect(main.getByRole('tabpanel', 'Spending Summary')).toContainText('10.00 $');

@@ -20,7 +20,7 @@ test('admin sales opens on today with the report, the analytics view and the sto
   });
 
   const firstReport = browser.waitForResponse(/\/api\/admin\/reports\/financial\?/);
-  await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'التقارير والإحصائيات').tap();
   const requested = new URL((await firstReport).url).searchParams;
   expect(requested.get('from')).toBe(today);
   expect(requested.get('to')).toBe(today);

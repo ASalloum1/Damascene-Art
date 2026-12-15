@@ -40,7 +40,7 @@ test('an admin sends warehouse stock and sees it held outside available stock', 
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
 
   const navigation = screen.getByRole('navigation');
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await navigation.getByRole('link', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'التحويلات').tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
   await expect(main).not.toContainText('الموقع الذي تديره');

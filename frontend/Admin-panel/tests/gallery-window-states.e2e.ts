@@ -60,7 +60,7 @@ test('the Admin add and edit windows show the scene section under the gallery an
   await browser.setViewport({ width: 1280, height: 900 });
   await setPreferences(app, browser, 'en', 'dark');
 
-  await screen.getByRole('navigation').getByRole('button', 'Products').tap();
+  await screen.getByRole('navigation').getByRole('link', 'Products').tap();
   await main.getByRole('button', 'Add Product', { exact: true }).tap();
   const intake = screen.getByRole('dialog', 'Add New Product');
   const scene = intake.getByRole('region', 'Marketing Scene');
@@ -107,7 +107,7 @@ test('the Admin add and edit windows show the scene section under the gallery an
     json: { data: { request: { id: 9201, number: 'PR-9201', type: 'addition', status: 'approved', decision: 'direct_add', scene_publication_pending: true } } },
   }));
   await setPreferences(app, browser, 'ar', 'light');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
   const arabic = screen.getByRole('dialog', 'إضافة صنف جديد');
   await expect(arabic.getByRole('region', 'مشهد تسويقي').getByText('بانتظار صورة الصنف')).toBeVisible();

@@ -15,7 +15,7 @@ async function openCatalog({ app, browser, screen }, language: 'ar' | 'en', them
   }, [language, theme]);
   await app.open(`/?catalog-preferences=${marker}`);
   const english = language === 'en';
-  await screen.getByRole('navigation').getByRole('button', english ? 'Products' : 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', english ? 'Products' : 'إدارة المنتجات').tap();
   const main = screen.getByRole('main');
   await expect(main.getByRole('heading', english ? 'Products Management' : 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   return main;

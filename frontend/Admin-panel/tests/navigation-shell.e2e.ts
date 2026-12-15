@@ -1,3 +1,4 @@
+import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
@@ -26,12 +27,18 @@ test('admin sidebar (14 items), header controls, history sync, 403/404, and matr
 
   // Verify exact 14 sidebar items (12 approved hub items, the #99 treasury item and the #245 requests board) and absence of Notifications / Profile in sidebar.
   // Each item's name is its aria-label: a badge count after it is not part of the label.
-  const navLabels = await browser.evaluate(() =>
-    Array.from(document.querySelectorAll('nav[aria-label="القائمة الرئيسية"] button[aria-label]'))
-      .filter((btn) => !btn.getAttribute('aria-label')?.includes('القائمة'))
-      .map((btn) => btn.getAttribute('aria-label')?.trim()),
-  );
-  expect(navLabels).toEqual(EXPECTED_ADMIN_SIDEBAR);
+  const links = nav.getByRole('link');
+  await expect(links).toHaveCount(EXPECTED_ADMIN_SIDEBAR.length);
+  for (const [index, name] of EXPECTED_ADMIN_SIDEBAR.entries()) {
+    await expect(links.nth(index)).toHaveAttribute('aria-label', name);
+  }
+  await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
+  const brand = screen.getByRole('complementary').getByText('الفن الدمشقي');
+  await expect(brand).toBeHidden();
+  await nav.hover();
+  await expect(brand).toBeVisible();
+  await screen.getByRole('banner').getByRole('heading', 'الرئيسية').hover();
+  await expect(brand).toBeHidden();
 
   // Header notifications popover opens locally without mutating URL.
   const urlBeforePopover = await browser.url();
@@ -41,16 +48,16 @@ test('admin sidebar (14 items), header controls, history sync, 403/404, and matr
 
   // Header account menu contains Profile and Sign out.
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await expect(screen.getByRole('menuitem', 'الملف الشخصي')).toBeVisible();
-  await expect(screen.getByRole('menuitem', 'تسجيل الخروج')).toBeVisible();
+  await expect(screen.getByRole('link', 'الملف الشخصي')).toBeVisible();
+  await expect(screen.getByRole('button', 'تسجيل الخروج')).toBeVisible();
 
   // 3-page history scenario (#62): Home -> Users -> Daily Log, then 2x Back & 2x Forward.
-  await nav.getByRole('button', 'إدارة المستخدمين').tap();
+  await nav.getByRole('link', 'إدارة المستخدمين').tap();
   await expect(browser).toHaveURL(/\/users$/);
   await expect(screen.getByRole('dialog', 'لوحة الإشعارات')).toHaveCount(0);
   expect(await browser.evaluate(() => document.title)).toBe('إدارة المستخدمين | لوحة مدير المتاجر — فن دمشقي');
 
-  await nav.getByRole('button', 'السجل اليومي').tap();
+  await nav.getByRole('link', 'السجل اليومي').tap();
   await expect(browser).toHaveURL(/\/daily-log$/);
   await expect(screen.getByRole('heading', 'السجل اليومي', { level: 2 })).toBeVisible();
   expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة مدير المتاجر — فن دمشقي');
@@ -83,9 +90,8 @@ test('admin sidebar (14 items), header controls, history sync, 403/404, and matr
   await expect(main.getByText('404')).toBeVisible();
 
   // Matrix check: English (LTR) + Dark mode + Mobile 390x844 (zero horizontal overflow, Western digits).
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await choosePreference(screen, 'اللغة', 'English');
+  await choosePreference(screen, 'Appearance', 'Dark');
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByRole('heading', 'Page not found')).toBeVisible();
   const matrixState = await browser.evaluate(() => ({
@@ -98,9 +104,21 @@ test('admin sidebar (14 items), header controls, history sync, 403/404, and matr
   expect(matrixState.lang).toBe('en');
   expect(matrixState.scrollWidth).toBeLessThanOrEqual(matrixState.innerWidth);
 
-  // Reset language/theme back to Arabic/system (account menu is still open).
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
-  await screen.getByLabel('المظهر').selectOption({ value: 'system' });
+  await screen.getByRole('button', 'Open menu').tap();
+  const drawer = screen.getByRole('dialog', 'Main navigation');
+  await expect(drawer.getByRole('link')).toHaveCount(14);
+  await screen.tapAt({ x: 380, y: 200 });
+  await expect(drawer).toBeHidden();
+  await screen.getByRole('button', 'Open menu').tap();
+  await drawer.getByRole('link', 'Users').tap();
+  await expect(drawer).toBeHidden();
+  await expect(browser).toHaveURL(/\/users$/);
+  await screen.getByRole('button', 'Account menu').tap();
+  await expect(screen.getByRole('banner').getByText('Stores Manager', { visible: true })).toBeVisible();
+  await browser.keyboard.press('Escape');
+
+  await choosePreference(screen, 'Language', 'العربية');
+  await choosePreference(screen, 'المظهر', 'النظام');
 });
 
 test('admin logout prevents returning to protected route via browser Back', async ({ app, browser, screen }) => {
@@ -111,11 +129,11 @@ test('admin logout prevents returning to protected route via browser Back', asyn
   await screen.getByRole('button', 'تسجيل الدخول').tap();
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المستخدمين').tap();
+  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'إدارة المستخدمين').tap();
   await expect(browser).toHaveURL(/\/users$/);
 
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 
   await browser.evaluate(() => window.history.back());

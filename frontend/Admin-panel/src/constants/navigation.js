@@ -18,7 +18,7 @@ import {
 // Approved 12-item sidebar for Admin (Stores Manager) per #59 / #62 / #104,
 // plus the standalone Treasury Management item approved in #99 (owner decision, 2026-12-06),
 // and the custom and wholesale requests board after «طلبات الزبائن» (#244, spec #245).
-// Notifications (popover) and Profile / Sign out (account menu) live in the header.
+// The bell opens Notifications. Profile and Sign out live in the account menu.
 export const NAV_ITEMS = [
   { id: 'dashboard', slug: '', label: 'الرئيسية', labelEn: 'Home', icon: LayoutDashboard },
   { id: 'users', slug: 'users', label: 'إدارة المستخدمين', labelEn: 'Users', icon: Users },
@@ -80,6 +80,7 @@ export const ADMIN_ROUTES = [
   },
   { id: 'special-requests', slug: 'special-requests', roles: ['admin'], labels: { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' } },
   { id: 'profile', slug: 'profile', roles: ['admin'], labels: { ar: 'الملف الشخصي', en: 'Profile' } },
+  { id: 'notifications', slug: 'notifications', roles: ['admin'], labels: { ar: 'الإشعارات', en: 'Notifications' } },
 ];
 
 // Known branch-only routes — must resolve as 403 (not 404) for Admin.

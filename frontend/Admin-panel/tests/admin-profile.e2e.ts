@@ -18,7 +18,7 @@ async function signIn(app, screen, email: string, password: string) {
 
 async function signOut(screen) {
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 }
 
@@ -52,7 +52,7 @@ test('an admin edits their own profile and changes their password', async ({ app
   await signIn(app, screen, email, INITIAL_PASSWORD);
   const main = screen.getByRole('main');
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'الملف الشخصي').tap();
+  await screen.getByRole('link', 'الملف الشخصي').tap();
 
   // The page shows the signed-in account, not placeholder data.
   await expect(main.getByRole('heading', 'Rana Profile')).toBeVisible({ timeout: 10_000 });
@@ -65,7 +65,7 @@ test('an admin edits their own profile and changes their password', async ({ app
   await main.getByRole('button', 'حفظ التغييرات').tap();
   await expect(screen.getByRole('alert').filter({ hasText: 'تم حفظ المعلومات الشخصية' })).toBeVisible({ timeout: 10_000 });
   // The header names the account by its saved name at once, not after a reload.
-  await expect(screen.getByRole('banner').getByText('Rana Saved', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', 'قائمة الحساب').getByText('Rana Saved', { exact: true })).toBeVisible();
 
   await browser.reload();
   await expect(main.getByRole('heading', 'Rana Saved')).toBeVisible({ timeout: 10_000 });
