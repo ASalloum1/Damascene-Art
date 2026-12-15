@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\treasury\BranchSettlementService;
 use App\Services\treasury\FinancialReportService;
 use App\Support\ApiPresenter;
+use App\Support\BusinessDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -34,10 +35,11 @@ class DashboardService
             403,
         );
 
-        $timezone = (string) config('app.timezone', 'UTC');
+        $timezone = BusinessDay::timezone();
         $asOf = CarbonImmutable::now($timezone)->startOfSecond();
-        $start = $asOf->startOfDay();
-        $end = $start->addDay();
+        $day = BusinessDay::containing($asOf);
+        $start = $day->startUtc();
+        $end = $day->endUtc();
 
         $transferQuery = StockTransfer::query()
             ->where('from_store_id', $branch->id)
@@ -267,7 +269,7 @@ class DashboardService
         return [
             'scope' => 'branch',
             'as_of' => $asOf->toIso8601String(),
-            'business_date' => $start->toDateString(),
+            'business_date' => $day->date(),
             'tasks' => [
                 $this->task('outgoing_transfers_awaiting_dispatch', $transferQuery->count(), 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
                     'id' => $transfer->id,
@@ -280,14 +282,14 @@ class DashboardService
                 $this->task('order_allocations_awaiting_handoff', $allocationQuery->count(), 'order-fulfillment-tasks', $allocationItems),
             ],
             'metrics' => [
-                $this->metric('today_pos_sales', $this->money($todayPosSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('today_return_refunds', $this->money($todayRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('branch_receivable', (float) $summary['receivable_amount'], 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_pos_sales', $this->money($todayPosSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
+                $this->metric('today_return_refunds', $this->money($todayRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $day->date()]]),
+                $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $day->date()]]),
+                $this->metric('branch_receivable', (float) $summary['receivable_amount'], 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
             ],
             'workbench' => [
                 'role' => 'branch',
-                'business_date' => $start->toDateString(),
+                'business_date' => $day->date(),
                 'as_of' => $asOf->toIso8601String(),
                 'timezone' => $timezone,
                 'tasks' => $workbenchTasks,
@@ -320,10 +322,11 @@ class DashboardService
             403,
         );
 
-        $timezone = (string) config('app.timezone', 'UTC');
+        $timezone = BusinessDay::timezone();
         $asOf = CarbonImmutable::now($timezone)->startOfSecond();
-        $start = $asOf->startOfDay();
-        $end = $start->addDay();
+        $day = BusinessDay::containing($asOf);
+        $start = $day->startUtc();
+        $end = $day->endUtc();
         $terminalStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'shipped', 'completed', 'returned']);
         $nonSalesStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled']);
 
@@ -573,20 +576,20 @@ class DashboardService
         return [
             'scope' => 'online',
             'as_of' => $asOf->toIso8601String(),
-            'business_date' => $start->toDateString(),
+            'business_date' => $day->date(),
             'tasks' => [
                 $this->task('incoming_allocations_awaiting_receipt', $incomingQuery->count(), 'online-orders', $incomingItems),
                 $this->task('orders_ready_to_ship', $readyOrderQuery->count(), 'online-orders', $readyOrderItems),
             ],
             'metrics' => [
-                $this->metric('today_online_sales', $this->money($todayOnlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('today_return_refunds', $allRefundsToday, 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('branch_receivables', $this->money($branchReceivables), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_online_sales', $this->money($todayOnlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
+                $this->metric('today_return_refunds', $allRefundsToday, 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $day->date()]]),
+                $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $day->date()]]),
+                $this->metric('branch_receivables', $this->money($branchReceivables), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
             ],
             'workbench' => [
                 'role' => 'online',
-                'business_date' => $start->toDateString(),
+                'business_date' => $day->date(),
                 'as_of' => $asOf->toIso8601String(),
                 'timezone' => $timezone,
                 'tasks' => $workbenchTasks,
@@ -615,10 +618,11 @@ class DashboardService
     {
         abort_unless($actor->type === 'admin', 403);
 
-        $timezone = (string) config('app.timezone', 'UTC');
+        $timezone = BusinessDay::timezone();
         $asOf = CarbonImmutable::now($timezone)->startOfSecond();
-        $start = $asOf->startOfDay();
-        $end = $start->addDay();
+        $day = BusinessDay::containing($asOf);
+        $start = $day->startUtc();
+        $end = $day->endUtc();
 
         $transferQuery = StockTransfer::query()
             ->where('status', 'shortage')
@@ -981,7 +985,7 @@ class DashboardService
         return [
             'scope' => 'admin',
             'as_of' => $asOf->toIso8601String(),
-            'business_date' => $start->toDateString(),
+            'business_date' => $day->date(),
             'tasks' => [
                 $this->task('transfer_differences_awaiting_review', $transferQuery->count(), 'stock-transfers', $transferItems->map(fn (StockTransfer $transfer): array => [
                     'id' => $transfer->id,
@@ -1000,16 +1004,16 @@ class DashboardService
                 ])),
             ],
             'metrics' => [
-                $this->metric('today_online_sales', $this->money($onlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('today_branch_pos_sales', $this->money($branchSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('today_return_refunds', $this->money($totalRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('current_treasury_balance', $this->money($combinedTreasuryCents / 100), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $start->toDateString()]]),
-                $this->metric('branch_receivables', $this->money($totalRecCents / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $start->toDateString()]]),
+                $this->metric('today_online_sales', $this->money($onlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
+                $this->metric('today_branch_pos_sales', $this->money($branchSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
+                $this->metric('today_return_refunds', $this->money($totalRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $day->date()]]),
+                $this->metric('current_treasury_balance', $this->money($combinedTreasuryCents / 100), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $day->date()]]),
+                $this->metric('branch_receivables', $this->money($totalRecCents / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
             ],
             'sites' => $legacySites,
             'workbench' => [
                 'role' => 'admin',
-                'business_date' => $start->toDateString(),
+                'business_date' => $day->date(),
                 'as_of' => $asOf->toIso8601String(),
                 'timezone' => $timezone,
                 'tasks' => $workbenchTasks,
