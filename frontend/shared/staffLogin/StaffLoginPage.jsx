@@ -58,8 +58,10 @@ export default function StaffLoginPage({ standaloneRole }) {
             <CompactPreferenceSelects />
           </div>
           <div className={styles.panelBody}>
-            <Gem size={32} strokeWidth={1.5} className={styles.mark} aria-hidden="true" />
-            <p className={styles.brand}>{copy.brand}</p>
+            <p className={styles.brand}>
+              <Gem size={32} strokeWidth={1.5} className={styles.mark} aria-hidden="true" />
+              {copy.brand}
+            </p>
             <p className={styles.line}>{copy.brandLine}</p>
           </div>
         </aside>

@@ -87,10 +87,14 @@
 }
 
 .mark {
+  flex: none;
   color: var(--sl-brand-gold);
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0;
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-black);
