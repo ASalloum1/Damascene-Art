@@ -359,6 +359,8 @@ Customer return intent is optional and separate from a physical branch visit. A 
 
 `GET /store-manager/return-orders?order_number=...` returns the order's `status` and its Arabic `status_label`, saved product snapshots, per-unit refundable amounts, which units remain available, open promises, any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
 
+Each open promise and each damaged unit from a return includes the saved purchase price before discounts in `gross_unit_amount`. For in-store damage the field is `null` because there is no purchase.
+
 Start a branch inspection with `POST /store-manager/return-visits`:
 
 ```json

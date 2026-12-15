@@ -848,7 +848,7 @@ function BranchReturns({ canLeave, catalog }) {
                 {damagedItems.map((item) => (
                   <article className="od-damage-card" key={item.id}>
                     <div className="od-damage-top">
-                      <ProductLine item={item}>
+                      <ProductLine item={{ ...item, unit_price: item.gross_unit_amount }}>
                         <small>
                           {DAMAGE_REASONS[item.classification_reason] ?? t('سبب غير محدد', 'Unspecified')}
                           {item.created_at ? (

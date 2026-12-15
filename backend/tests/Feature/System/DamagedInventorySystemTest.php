@@ -89,9 +89,11 @@ class DamagedInventorySystemTest extends TestCase
             'status' => 'damaged',
         ]);
 
+        $product->update(['new_price' => 75]);
         $this->signInPortal($receivingManager)->getJson('/api/store-manager/damaged-inventory')
             ->assertOk()
             ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.gross_unit_amount', 100)
             ->assertJsonPath('data.items.0.classified_by.id', $classifyingManager->id)
             ->assertJsonPath('data.items.0.classified_store.name', $classifyingBranch->name)
             ->assertJsonPath('data.items.0.current_store.name', $classifyingBranch->name);
@@ -99,6 +101,7 @@ class DamagedInventorySystemTest extends TestCase
         $this->postJson('/api/store-manager/damaged-inventory/'.$damagedId.'/repair-receipt', ['note' => 'Repaired and inspected at receiving branch.'])
             ->assertOk()
             ->assertJsonPath('data.item.status', 'released')
+            ->assertJsonPath('data.item.gross_unit_amount', 100)
             ->assertJsonPath('data.item.repair_received_by.id', $receivingManager->id)
             ->assertJsonPath('data.item.repair_received_store.id', $receivingBranch->id);
         $this->postJson('/api/store-manager/damaged-inventory/'.$damagedId.'/repair-receipt', ['note' => 'Retry.'])
@@ -149,7 +152,10 @@ class DamagedInventorySystemTest extends TestCase
             'product_id' => $product->id,
             'quantity' => 1,
             'reason' => 'in_store_damage',
-        ])->assertCreated()->assertJsonPath('data.items.0.classified_by.id', $manager->id);
+        ])->assertCreated()
+            ->assertJsonPath('data.items.0.classified_by.id', $manager->id)
+            ->assertJsonStructure(['data' => ['items' => [['gross_unit_amount']]]])
+            ->assertJsonPath('data.items.0.gross_unit_amount', null);
 
         $this->assertSame(3, (int) $balance->fresh()->quantity);
         $this->assertSame(3, (int) $balance->fresh()->reserved_quantity);

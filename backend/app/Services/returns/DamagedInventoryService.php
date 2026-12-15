@@ -16,7 +16,7 @@ class DamagedInventoryService
     public function index(): array
     {
         $items = DamagedInventoryUnit::query()
-            ->with(['classifiedBy:id,first_name,last_name', 'classifiedStore:id,name', 'currentStore:id,name', 'repairReceivedBy:id,first_name,last_name', 'repairReceivedStore:id,name'])
+            ->with(['classifiedBy:id,first_name,last_name', 'classifiedStore:id,name', 'currentStore:id,name', 'repairReceivedBy:id,first_name,last_name', 'repairReceivedStore:id,name', 'returnVisitItem:id,gross_unit_amount'])
             ->orderByRaw("CASE WHEN status = 'damaged' THEN 0 ELSE 1 END")
             ->orderBy('created_at')
             ->get();
@@ -113,7 +113,7 @@ class DamagedInventoryService
                 'released_to_stock_at' => $now,
             ])->save();
 
-            return ['item' => $this->mapItem($item->fresh(['classifiedBy', 'classifiedStore', 'currentStore', 'repairReceivedBy', 'repairReceivedStore']))];
+            return ['item' => $this->mapItem($item->fresh(['classifiedBy', 'classifiedStore', 'currentStore', 'repairReceivedBy', 'repairReceivedStore', 'returnVisitItem:id,gross_unit_amount']))];
         });
     }
 
@@ -125,6 +125,9 @@ class DamagedInventoryService
             'product_id' => $item->product_id === null ? null : (int) $item->product_id,
             'product_name' => $item->product_name,
             'product_image' => $item->product_image,
+            'gross_unit_amount' => $item->customer_return_visit_item_id && $item->returnVisitItem
+                ? (float) $item->returnVisitItem->gross_unit_amount
+                : null,
             'classification_reason' => $item->classification_reason,
             'status' => $item->status,
             'classified_by' => $this->mapUser($item->classifiedBy),

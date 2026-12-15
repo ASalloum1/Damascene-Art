@@ -128,7 +128,7 @@ function PromiseRow({ item, saving, onClose }) {
   return (
     <article className="ret-promise-card">
       <div className="ret-promise-main">
-        <ProductLine item={item.product}>
+        <ProductLine item={{ ...item.product, unit_price: item.gross_unit_amount }}>
           <small>
             {t('القطعة', 'Piece')} {item.unit_ordinal} ·{' '}
             <bdi dir="ltr">{item.order?.order_number}</bdi>
