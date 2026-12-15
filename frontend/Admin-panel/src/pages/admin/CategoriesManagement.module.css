@@ -489,6 +489,26 @@
   color: var(--wb-ink);
 }
 
+/* The shared VisibilitySwitch reads the global --color-* tokens, which have only light values on
+   this page. Point them at the page's light and dark tokens so its text stays readable in both. */
+.page [role="switch"],
+.modalScope [role="switch"] {
+  --color-white: var(--wb-surface);
+  --color-cream: var(--wb-surface-hover);
+  --color-cream-dark: var(--wb-surface-subtle);
+  --color-cream-deep: var(--wb-border-strong);
+  --color-text-primary: var(--wb-ink);
+  --color-text-secondary: var(--wb-ink-muted);
+  --color-stone-mid: var(--wb-ink-muted);
+  --color-stone-dark: var(--wb-ink-body);
+  --color-navy: var(--wb-ink);
+  --color-gold: var(--wb-gold);
+  --color-gold-bg: var(--wb-gold-bg);
+  --color-gold-dark: var(--wb-gold-text);
+  --color-gold-light: var(--wb-gold-text);
+  --color-on-gold: var(--wb-on-gold);
+}
+
 .statusField > [role="switch"] {
   inline-size: 100%;
   block-size: auto;
