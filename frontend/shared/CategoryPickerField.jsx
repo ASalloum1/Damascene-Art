@@ -253,7 +253,7 @@ function CategoryPickerSearchable({
         aria-controls={open ? listboxId : undefined}
         aria-describedby={hintId}
         disabled={disabled}
-        className={styles.comboTrigger}
+        className={`${styles.comboTrigger} ${selectedCategory && !disabled ? styles.comboTriggerClearable : ''}`}
         data-testid="category-picker-searchable"
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleKeyDown}
@@ -264,20 +264,6 @@ function CategoryPickerSearchable({
           </span>
         </span>
         <span className={styles.comboIcons}>
-          {selectedCategory && !disabled ? (
-            <span
-              role="button"
-              tabIndex={-1}
-              className={styles.clearBtn}
-              aria-label={english ? 'Clear category selection' : 'إلغاء اختيار التصنيف'}
-              onClick={(event) => {
-                event.stopPropagation();
-                onChange('');
-              }}
-            >
-              <X size={13} aria-hidden="true" />
-            </span>
-          ) : null}
           <ChevronDown
             size={16}
             className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`}
@@ -285,6 +271,20 @@ function CategoryPickerSearchable({
           />
         </span>
       </button>
+
+      {selectedCategory && !disabled ? (
+        <button
+          type="button"
+          className={styles.clearBtn}
+          aria-label={english ? 'Clear category selection' : 'إلغاء اختيار التصنيف'}
+          onClick={() => {
+            onChange('');
+            triggerRef.current?.focus();
+          }}
+        >
+          <X size={13} aria-hidden="true" />
+        </button>
+      ) : null}
 
       {open && typeof document !== 'undefined' ? createPortal(
         <div

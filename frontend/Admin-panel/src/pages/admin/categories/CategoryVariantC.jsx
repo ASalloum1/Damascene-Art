@@ -166,6 +166,7 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
               className={styles.input}
               value={name}
               disabled={saving}
+              aria-invalid={Boolean(errors.name)}
               onChange={(event) => {
                 setName(event.target.value);
                 setErrors({});

@@ -47,6 +47,13 @@
   transition: background-color 140ms ease, color 140ms ease;
 }
 
+.variantBtn:focus-visible,
+.clearBtn:focus-visible,
+.option:focus-visible {
+  outline: 2px solid var(--color-focus-ring, #85601E);
+  outline-offset: 2px;
+}
+
 .variantBtn:hover {
   color: var(--color-text-primary);
 }
@@ -59,7 +66,7 @@
 /* ── Picker 1: Standard Select List (selectLists.css compatible) ── */
 .selectControl {
   width: 100%;
-  min-height: 46px;
+  min-height: 49px;
   padding: 12px;
   border: 1px solid var(--color-cream-deep);
   border-radius: var(--radius-sm, 6px);
@@ -80,14 +87,14 @@
 .comboTriggerWrap {
   position: relative;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   width: 100%;
 }
 
 .comboTrigger {
   width: 100%;
-  min-height: 46px;
-  padding-block: 10px;
+  min-height: 49px;
+  padding-block: 11px;
   padding-inline-start: 12px;
   padding-inline-end: 12px;
   border: 1px solid var(--color-cream-deep);
@@ -105,6 +112,10 @@
   cursor: pointer;
   touch-action: manipulation;
   transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.comboTriggerClearable .comboValue {
+  padding-inline-end: 30px;
 }
 
 .comboTrigger:hover:not(:disabled) {
@@ -155,6 +166,8 @@
 }
 
 .clearBtn {
+  position: absolute;
+  inset-inline-end: 36px;
   width: 24px;
   height: 24px;
   border-radius: 9999px;
@@ -166,6 +179,7 @@
   justify-content: center;
   cursor: pointer;
   padding: 0;
+  touch-action: manipulation;
   transition: background-color 140ms ease;
 }
 
@@ -228,7 +242,7 @@
 
 .popover {
   position: fixed;
-  z-index: 320;
+  z-index: 1200;
   background: var(--cp-surface);
   border: 1px solid var(--cp-border);
   border-radius: 12px;

@@ -131,7 +131,6 @@ function SortableCategoryRow({
             disabled={count === 0}
             onClick={() => onOpenProducts(category.name)}
           >
-            <span className={styles.num}>{formatNumber(count)}</span>
             <span>{productCountLabel(count, english)}</span>
             {count > 0 ? <ExternalLink size={12} aria-hidden="true" /> : null}
           </button>
@@ -370,7 +369,6 @@ export default function CategoryVariantA({
                       disabled={uncategorizedCount === 0}
                       onClick={() => onOpenProducts(UNCATEGORIZED_FILTER_KEY)}
                     >
-                      <span className={styles.num}>{formatNumber(uncategorizedCount)}</span>
                       <span>{productCountLabel(uncategorizedCount, english)}</span>
                       {uncategorizedCount > 0 ? <ExternalLink size={12} aria-hidden="true" /> : null}
                     </button>
