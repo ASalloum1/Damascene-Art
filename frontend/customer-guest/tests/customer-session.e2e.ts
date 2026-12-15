@@ -22,6 +22,31 @@ test('staff login has its own panel and both public exits', async ({ app, browse
   await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
 });
 
+test('staff login keeps both preferences beside the store link on desktop', async ({ app, browser, screen }) => {
+  await app.open('/staff/login');
+  const panel = screen.getByRole('complementary');
+  await expect(panel.getByRole('link', 'العودة إلى المتجر')).toBeVisible();
+  for (const language of ['ar', 'en']) {
+    if (language === 'en') await panel.getByLabel('اللغة').selectOption({ value: 'en' });
+    await expect(panel.getByRole('link', language === 'ar' ? 'العودة إلى المتجر' : 'Back to store')).toBeVisible();
+    for (const width of [1440, 901]) {
+      await browser.setViewport({ width, height: 900 });
+      expect(await browser.evaluate(async () => {
+        await document.fonts.ready;
+        const panel = document.querySelector('aside')!;
+        const bounds = panel.getBoundingClientRect();
+        const link = panel.querySelector('a')!.getBoundingClientRect();
+        const selects = [...panel.querySelectorAll('select')];
+        return selects.length === 2 && selects.every((select) => {
+          const rect = select.getBoundingClientRect();
+          return rect.height === 44 && rect.left >= bounds.left && rect.right <= bounds.right
+            && Math.abs(rect.y + rect.height / 2 - link.y - link.height / 2) < 1;
+        });
+      })).toBe(true);
+    }
+  }
+});
+
 test('staff login focuses the first invalid field and keeps both credentials LTR', async ({ app, browser, screen }) => {
   await app.open('/staff/login');
   const email = screen.getByLabel('البريد الإلكتروني');

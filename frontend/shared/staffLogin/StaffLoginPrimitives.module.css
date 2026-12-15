@@ -259,8 +259,7 @@
 }
 
 .selectField select {
-  /* Preserve the previous two-column preference controls, including on narrow screens. */
-  inline-size: min(174px, calc((100vi - 140px) / 2));
+  field-sizing: content;
   min-block-size: 44px;
   padding-block: var(--space-2);
   padding-inline-start: 30px;
@@ -280,12 +279,6 @@
 .selectField select:hover {
   border-color: var(--color-gold-alpha-35);
   background-color: var(--sl-brand-navy-mid);
-}
-
-@media (max-width: 360px) {
-  .selectField select {
-    inline-size: calc(100vi - 128px);
-  }
 }
 
 .selectLeadingIcon {

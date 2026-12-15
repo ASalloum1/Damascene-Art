@@ -52,7 +52,12 @@
   .panelUtility {
     position: absolute;
     inset-block-start: var(--space-6);
-    inset-inline: var(--space-10);
+    /* Keep A1's gutters until the link and preferences need the extra room. */
+    inset-inline: 0;
+    margin-inline: auto;
+    inline-size: max-content;
+    min-inline-size: calc(100% - 2 * var(--space-10));
+    max-inline-size: 100%;
   }
 }
 
