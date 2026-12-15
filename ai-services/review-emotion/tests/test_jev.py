@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from review_emotion import EMOTIONS, jev_client
+from review_emotion import EMOTIONS, jev, jev_client
 from review_emotion.benchmark import files, questions
 
 
@@ -146,9 +146,15 @@ def test_transport_error_is_redacted_and_unmeasured_attempt_stays_reserved():
 
 @pytest.mark.parametrize("value", ["5.00000000000000001", "Infinity", "NaN", "-1"])
 def test_ceiling_flag_cannot_raise_or_disable_the_hard_limit(value, capsys):
-    from review_emotion import jev
-
     transport = Stub()
     assert jev.main(["dev", "--ceiling", value], transport=transport) == 2
     assert "ceiling" in capsys.readouterr().err
+    assert transport.calls == []
+
+
+@pytest.mark.parametrize("command", ["dev", "semeval"])
+def test_missing_dev_freeze_refuses_before_reading_data_or_sending(command, capsys):
+    transport = Stub()
+    assert jev.main([command], transport=transport) == 2
+    assert "dev split is not frozen" in capsys.readouterr().err
     assert transport.calls == []

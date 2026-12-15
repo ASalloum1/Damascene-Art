@@ -15,6 +15,7 @@ def main(argv: list[str] | None = None, *, transport=send) -> int:
     args = parser.parse_args(argv)
     try:
         client = Client(transport, ceiling=Decimal(args.ceiling))
+        record = files.require_dev_frozen()
     except InvalidOperation:
         print("refused: invalid Jev ceiling", file=sys.stderr)
         return 2
