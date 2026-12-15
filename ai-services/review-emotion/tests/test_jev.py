@@ -142,3 +142,13 @@ def test_transport_error_is_redacted_and_unmeasured_attempt_stays_reserved():
     assert "synthetic" not in str(error.value)
     with pytest.raises(files.BenchmarkError, match="ceiling"):
         jev_client.Client(Stub(), ceiling=Decimal("0.005")).predict("private")
+
+
+@pytest.mark.parametrize("value", ["5.00000000000000001", "Infinity", "NaN", "-1"])
+def test_ceiling_flag_cannot_raise_or_disable_the_hard_limit(value, capsys):
+    from review_emotion import jev
+
+    transport = Stub()
+    assert jev.main(["dev", "--ceiling", value], transport=transport) == 2
+    assert "ceiling" in capsys.readouterr().err
+    assert transport.calls == []
