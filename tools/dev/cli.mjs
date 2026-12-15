@@ -2,7 +2,7 @@
 //   npm run dev [-- --no-ai] [-- --ports]   check, prepare the database, start every part, report health
 //   npm run stop                             stop what npm run dev started, from another terminal
 //   npm run doctor [-- --no-ai] [-- --ports] the same checks and, while npm run dev runs, its health
-//   npm run secrets:sync                     copy the shared key pairs into each .env
+//   npm run secrets:sync                     copy the shared key pairs (and the Jev key) into each .env
 // Secret values are read only to hide them in the output (redact.mjs); they are never passed to a part.
 import path from 'node:path';
 import { checkAppUrl, checkUploads } from './checks/backend.mjs';
@@ -30,7 +30,7 @@ Commands:
   dev            check, prepare the database, then start every part in this terminal
   stop           stop what npm run dev started
   doctor         run the checks, and the health checks while npm run dev runs; starts nothing
-  secrets:sync   copy the shared key pairs from the secrets file into each .env
+  secrets:sync   copy the shared key pairs (and the Jev key) from the secrets files into each .env
 
 Options (dev, doctor):
   --no-ai        leave the AI services out

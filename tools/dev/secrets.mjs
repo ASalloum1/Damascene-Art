@@ -1,12 +1,15 @@
 // `npm run secrets:sync`: copies the keys shared between Laravel and the AI services from
-// the secrets file outside the repository into both .env files of each pair, then gives each
-// frontend the Reverb key of backend/.env. Only those keys are written; every other line
+// the secrets file outside the repository into both .env files of each pair, copies the Jev
+// key (ADR 0041) from its own file into backend/.env, then gives each frontend the Reverb key
+// of backend/.env. Only those keys are written; every other line
 // stays as it is. Values are never printed.
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { viteReverbKey } from './checks/keys.mjs';
 import { createEnvFile, readEnvFile, setEnvValues } from './env-file.mjs';
 import { displayPath, KEY_PAIRS } from './layout.mjs';
+
+const JEV_KEY = 'TYPESAFE_API_KEY';
 
 // Writes each file's keys, creating a missing file from its template when it has one.
 function write(layout, updates, out) {
@@ -54,6 +57,10 @@ export function syncSecrets(layout, out = console.log) {
     pairs.add(layout.backend.envFile, pair.laravelKey, value, layout.backend.exampleFile);
     pairs.add(service.envFile, pair.serviceKey, value, service.exampleFile);
   }
+  // Optional: without it the backend leaves reviews pending analysis, so it never fails the sync.
+  const jevKey = readEnvFile(layout.jevSecretsFile).values.get(JEV_KEY);
+  if (jevKey) pairs.add(layout.backend.envFile, JEV_KEY, jevKey, layout.backend.exampleFile);
+  else out(`- ${JEV_KEY} is missing or empty in ${layout.jevSecretsFile}; review emotion analysis stays off.`);
   write(layout, pairs.updates, out);
 
   // The Reverb pair: backend/.env holds the key (it is not in the secrets file), and each

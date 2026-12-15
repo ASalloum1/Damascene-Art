@@ -32,7 +32,7 @@ Each part had its own way to start, and the PHP upload limits applied only to so
   - A test over the whole repository fails on any other place that starts the server.
   - CI's servers are the E2E stacks', which start through the same part, so the workflow keeps no copy of the limits.
 - **Keys live once, outside the repository.**
-  - The shared keys are kept in `~/.config/damascene-art/ai-secrets.env`. `secrets:sync` copies each pair into both `.env` files, and copies the Reverb key into each frontend, printing key names only.
+  - The shared keys are kept in `~/.config/damascene-art/ai-secrets.env`. `secrets:sync` copies each pair into both `.env` files, and copies the Reverb key into each frontend, printing key names only. It also copies the Jev key from `jev.env` into `backend/.env` ([ADR 0041](0041-laravel-calls-jev-for-review-emotions.md)).
   - Everything the launcher prints passes through one redactor.
   - The Gemini keys stay manual.
 - **`doctor` repeats the checks without starting anything.** While a run is live it also shows the health of what that run started. It exits non-zero on any problem.

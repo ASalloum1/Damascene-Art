@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const DEFAULT_SECRETS_FILE = path.join(homedir(), '.config/damascene-art/ai-secrets.env');
+// The Jev key's only home, shared with the review-emotion experiment's harness.
+export const DEFAULT_JEV_SECRETS_FILE = path.join(homedir(), '.config/damascene-art/jev.env');
 
 export const PORTS = {
   backend: 8000,
@@ -40,13 +42,19 @@ function service(root, key, name, folder, port) {
   };
 }
 
-export function createLayout({ root = REPO_ROOT, secretsFile = process.env.DAMASCENE_SECRETS_FILE || DEFAULT_SECRETS_FILE, stateDir } = {}) {
+export function createLayout({
+  root = REPO_ROOT,
+  secretsFile = process.env.DAMASCENE_SECRETS_FILE || DEFAULT_SECRETS_FILE,
+  jevSecretsFile = process.env.DAMASCENE_JEV_SECRETS_FILE || DEFAULT_JEV_SECRETS_FILE,
+  stateDir,
+} = {}) {
   const backendDir = path.join(root, 'backend');
   const frontendDir = path.join(root, 'frontend');
   const app = (key, folder) => ({ key, name: key, dir: path.join(frontendDir, folder) });
   return {
     root,
     secretsFile,
+    jevSecretsFile,
     stateDir: stateDir ?? path.join(root, '.dev'),
     backend: {
       dir: backendDir,
