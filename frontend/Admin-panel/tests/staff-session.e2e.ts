@@ -56,6 +56,8 @@ test('admin standalone staff session survives reload and ends on logout', async 
   const admin = credentials.user('admin');
   await app.open('/');
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
+  await expect(screen.getByRole('complementary').getByText('الفن الدمشقي')).toBeVisible();
+  await screen.getByRole('checkbox', 'تذكرني').check();
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
@@ -63,6 +65,9 @@ test('admin standalone staff session survives reload and ends on logout', async 
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
   await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 10_000 });
+  await app.open('/staff/login?next=%2Fprofile');
+  await expect(browser).toHaveURL('/profile');
+  await expect(screen.getByRole('banner').getByRole('heading', 'الملف الشخصي')).toBeVisible();
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
@@ -76,11 +81,12 @@ test('a staff member without admin access keeps their session on 403', async ({ 
   await app.open('/');
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await screen.getByLabel('Appearance').selectOption({ value: 'light' });
-  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('.staff-login__card')!).colorScheme)).toBe('light');
+  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('main [data-auth-theme]')!).colorScheme)).toBe('light');
   await screen.getByLabel('Email address').fill(manager.username);
   await screen.getByLabel('Password').fill(manager.password);
   await screen.getByRole('button', 'Sign in').tap();
-  await expect(screen.getByRole('alert')).toContainText('Your dashboard is unavailable.', { timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'Your dashboard is unavailable')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('alert')).toContainText('Your sign-in succeeded, but your role dashboard could not be reached right now.');
   await expect(screen.getByText(/Signed in as/)).toBeVisible();
   expect(new URL(await browser.url()).pathname).toBe('/staff/login');
 

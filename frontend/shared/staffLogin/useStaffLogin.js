@@ -1,0 +1,219 @@
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { staffSession } from '../browserStaffSession.mjs';
+import { staffIdentityKey } from '../staffAuth.mjs';
+import { staffHome } from '../staffNavigation.mjs';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function parseRetryAfter(response, body) {
+  const header = response?.headers?.get?.('Retry-After');
+  const raw = header ?? body?.retry_after;
+  const parsed = Number.parseInt(String(raw ?? ''), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Shared real staff authentication state and actions for /staff/login variants.
+ * Uses the exact same scoped cookie + CSRF session flow as StaffLoginForm (ADR 0014).
+ */
+export function useStaffLogin({ standaloneRole } = {}) {
+  const [email, setEmailState] = useState('');
+  const [password, setPasswordState] = useState('');
+  const [remember, setRemember] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({ email: '', password: '' });
+  const [validationCount, setValidationCount] = useState(0);
+  const [wrongPortal, setWrongPortal] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [destinationUnavailable, setDestinationUnavailable] = useState('');
+
+  const initialCheckDone = useRef(false);
+  const identity = useSyncExternalStore(staffSession.subscribe, staffSession.snapshot);
+  const identityKey = staffIdentityKey(identity.user);
+  const userType = identity.user?.type ?? identity.user?.actor_type;
+
+  const checking = identity.status === 'refreshing'
+    || (identity.status === 'checking' && (!initialCheckDone.current || isRetrying));
+  const unavailable = identity.status === 'unavailable';
+
+  const setEmail = useCallback((value) => {
+    setEmailState(value);
+    setFieldErrors((current) => (current.email ? { ...current, email: '' } : current));
+  }, []);
+
+  const setPassword = useCallback((value) => {
+    setPasswordState(value);
+    setFieldErrors((current) => (current.password ? { ...current, password: '' } : current));
+  }, []);
+
+  const toggleShowPassword = useCallback(() => {
+    setShowPassword((visible) => !visible);
+  }, []);
+
+  const goHome = useCallback(async (type, generation, expectedIdentityKey, signal) => {
+    const role = type === 'admin' ? 'admin' : 'store';
+    const ports = {
+      admin: import.meta.env.VITE_STANDALONE_ADMIN_PORT,
+      store: import.meta.env.VITE_STANDALONE_STORE_PORT,
+    };
+    if (standaloneRole && role !== standaloneRole && !ports[role]) {
+      setDestinationUnavailable('unconfigured');
+      return;
+    }
+    const target = staffHome(type, window.location, ports);
+    const url = new URL(target, window.location.origin);
+    // The gateway mounts dashboards under /admin/ and /store/. Separate Vite ports serve them at /.
+    if (ports[role] || standaloneRole) {
+      url.pathname = url.pathname.slice(role.length + 1);
+      const next = new URLSearchParams(window.location.search).get('next');
+      // Only the same standalone app can request an unprefixed local page.
+      if (role === standaloneRole && /^\/[a-z0-9-]*(?:[?#]|$)/.test(next)) {
+        url.href = new URL(next, url.origin).href;
+      }
+    }
+    if (url.origin !== window.location.origin) {
+      try {
+        await fetch(url.origin, {
+          mode: 'no-cors',
+          signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+        });
+      } catch {
+        if (!signal.aborted && staffSession.snapshot().generation === generation) {
+          setDestinationUnavailable(url.toString());
+        }
+        return;
+      }
+    }
+    const current = staffSession.snapshot();
+    if (
+      signal.aborted
+      || current.status !== 'ready'
+      || current.generation !== generation
+      || staffIdentityKey(current.user) !== expectedIdentityKey
+    ) {
+      return;
+    }
+    window.location.replace(url.toString());
+  }, [standaloneRole]);
+
+  useEffect(() => {
+    staffSession.check();
+  }, []);
+
+  useEffect(() => {
+    if (identity.status === 'checking' || identity.status === 'refreshing') {
+      return undefined;
+    }
+    initialCheckDone.current = true;
+    if (!identityKey || !userType || identity.status !== 'ready') {
+      setDestinationUnavailable('');
+      return undefined;
+    }
+
+    setDestinationUnavailable('');
+    const controller = new AbortController();
+    goHome(userType, identity.generation, identityKey, controller.signal);
+    return () => controller.abort();
+  }, [identity.status, identity.generation, identityKey, userType, goHome]);
+
+  const submit = useCallback(async (event) => {
+    event.preventDefault();
+    setError('');
+    setRetryAfterSeconds(null);
+    setWrongPortal(false);
+
+    const trimmedEmail = email.trim();
+    const nextFieldErrors = {
+      email: !trimmedEmail ? 'emailRequired' : (!EMAIL_RE.test(trimmedEmail) ? 'emailInvalid' : ''),
+      password: !password ? 'passwordRequired' : '',
+    };
+    if (nextFieldErrors.email || nextFieldErrors.password) {
+      setFieldErrors(nextFieldErrors);
+      setValidationCount((count) => count + 1);
+      setError('validation');
+      return;
+    }
+
+    setFieldErrors({ email: '', password: '' });
+    setSubmitting(true);
+    try {
+      const response = await staffSession.login(trimmedEmail, password, remember);
+      const body = await response.json().catch(() => ({}));
+      if (response.ok && body.data?.user) {
+        return;
+      }
+      if (body.code === 'already_authenticated') {
+        staffSession.check();
+        return;
+      }
+      if (response.status === 422) {
+        const serverErrors = body.errors || {};
+        setFieldErrors({
+          email: serverErrors.email ? 'emailInvalid' : '',
+          password: serverErrors.password ? 'passwordRequired' : '',
+        });
+        setValidationCount((count) => count + 1);
+        setError('validation');
+        return;
+      }
+      if (response.status === 429) {
+        setRetryAfterSeconds(parseRetryAfter(response, body));
+        setError('throttled');
+        return;
+      }
+      setWrongPortal(body.code === 'wrong_portal');
+      setError(
+        body.code === 'wrong_portal'
+          ? 'wrongPortal'
+          : body.code === 'account_disabled'
+            ? 'disabled'
+            : response.status === 401
+              ? 'credentials'
+              : 'unavailable',
+      );
+    } catch {
+      setError('network');
+    } finally {
+      setSubmitting(false);
+    }
+  }, [email, password, remember]);
+
+  const retrySessionCheck = useCallback(async () => {
+    setIsRetrying(true);
+    try {
+      await staffSession.check();
+    } finally {
+      setIsRetrying(false);
+    }
+  }, []);
+
+  const signedInName = `${identity.user?.first_name || ''} ${identity.user?.last_name || ''}`.trim();
+
+  return {
+    email,
+    setEmail,
+    password,
+    setPassword,
+    remember,
+    setRemember,
+    showPassword,
+    toggleShowPassword,
+    error,
+    retryAfterSeconds,
+    fieldErrors,
+    validationCount,
+    wrongPortal,
+    submitting,
+    checking,
+    unavailable,
+    isRetrying,
+    destinationUnavailable,
+    signedInName,
+    signedInEmail: identity.user?.email,
+    submit,
+    retrySessionCheck,
+  };
+}

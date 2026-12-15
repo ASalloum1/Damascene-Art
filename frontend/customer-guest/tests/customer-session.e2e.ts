@@ -1,6 +1,54 @@
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 
+test('staff login has its own panel and both public exits', async ({ app, browser, screen }) => {
+  await app.open('/staff/login');
+  await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
+  await expect(screen.getByRole('banner')).toHaveCount(0);
+  await expect(screen.getByRole('contentinfo')).toHaveCount(0);
+  await expect(screen.getByRole('button', 'المساعد الذكي، Damascene Art')).toHaveCount(0);
+  const panel = screen.getByRole('complementary');
+  await expect(panel.getByText('الفن الدمشقي')).toBeVisible();
+  await expect(panel.getByRole('list')).toHaveCount(0);
+  await panel.getByRole('link', 'العودة إلى المتجر').tap();
+  await expect(browser).toHaveURL('/');
+  await expect(screen.getByRole('banner')).toBeVisible();
+  await expect(screen.getByRole('contentinfo')).toBeVisible();
+  await expect(screen.getByRole('button', 'المساعد الذكي، Damascene Art')).toBeVisible();
+  await app.open('/staff/login');
+  await screen.getByRole('link', 'دخول الزبائن').tap();
+  await expect(browser).toHaveURL('/login');
+  await expect(screen.getByRole('main').getByRole('heading', 'تسجيل الدخول')).toBeVisible();
+});
+
+test('staff login focuses the first invalid field and keeps both credentials LTR', async ({ app, browser, screen }) => {
+  await app.open('/staff/login');
+  const email = screen.getByLabel('البريد الإلكتروني');
+  const password = screen.getByLabel('كلمة المرور');
+  const submit = screen.getByRole('button', 'تسجيل الدخول');
+  await submit.tap();
+  await expect(screen.getByRole('alert').filter({ hasText: 'أدخل البريد الإلكتروني.' })).toBeVisible();
+  await expect(screen.getByRole('alert').filter({ hasText: 'أدخل كلمة المرور.' })).toBeVisible();
+  await expect(email).toBeFocused();
+  await email.fill('invalid');
+  await expect(email).toBeFocused();
+  await submit.tap();
+  await expect(screen.getByText('أدخل بريداً إلكترونياً صحيحاً.')).toBeVisible();
+  await expect(email).toBeFocused();
+  await email.fill('admin@example.com');
+  await submit.tap();
+  await expect(password).toBeFocused();
+  await expect(email).toHaveAttribute('dir', 'ltr');
+  const direction = () => browser.evaluate(() => getComputedStyle(document.querySelector('input[autocomplete="current-password"]')!).direction);
+  expect(await direction()).toBe('ltr');
+  await screen.getByRole('button', 'إظهار الأحرف').tap();
+  await expect(browser.locator('input[type="text"][autocomplete="current-password"][dir="ltr"]')).toBeVisible();
+  expect(await direction()).toBe('ltr');
+  await screen.getByRole('button', 'إخفاء الأحرف').tap();
+  await expect(screen.getByRole('button', 'إظهار الأحرف')).toBeVisible();
+  expect(await direction()).toBe('ltr');
+});
+
 test('staff login reports invalid credentials without starting a session', async ({ app, screen }) => {
   await app.open('/staff/login');
   const main = screen.getByRole('main');
@@ -16,8 +64,12 @@ test('staff login supports English and digits on a narrow dark screen', async ({
   await browser.emulateMedia({ colorScheme: 'dark' });
   await app.open('/staff/login');
   const main = screen.getByRole('main');
-  await main.getByLabel('اللغة').selectOption({ value: 'en' });
-  await main.getByLabel('Appearance').selectOption({ value: 'dark' });
+  const panel = main.getByRole('complementary');
+  await panel.getByLabel('اللغة').selectOption({ value: 'en' });
+  await panel.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await expect(panel.getByRole('link', 'Back to store')).toBeVisible();
+  await expect(main.getByRole('link', 'Customer sign in')).toBeVisible();
+  await expect(browser.locator('main [lang="en"][dir="ltr"][data-auth-theme="dark"]')).toBeVisible();
   await expect(main.getByRole('heading', 'Staff sign in')).toBeVisible();
   await main.getByLabel('Email address').fill('staff0123456789@example.com');
   await expect(main.getByLabel('Email address')).toHaveValue('staff0123456789@example.com');
@@ -198,12 +250,12 @@ test('staff session preferences survive an outage and do not change customer lan
     releaseFirstCheck();
   }
 
-  await expect(main.getByRole('alert')).toContainText('Could not verify your session.');
-  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('.auth-theme-surface')!).colorScheme)).toBe('light');
+  await expect(main.getByRole('alert')).toContainText('Unable to reach the server to verify your session.');
+  expect(await browser.evaluate(() => getComputedStyle(document.querySelector('main [data-auth-theme]')!).colorScheme)).toBe('light');
   await main.getByRole('button', 'Try again').tap();
   await retryCheckSeen;
   try {
-    await expect(main.getByRole('status')).toContainText('Checking your session...');
+    await expect(main.getByRole('status')).toContainText('Checking your current session…');
   } finally {
     releaseRetryCheck();
   }

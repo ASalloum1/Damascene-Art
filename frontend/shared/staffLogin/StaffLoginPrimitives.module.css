@@ -1,0 +1,368 @@
+/* Accessible form & state primitives for /staff/login variant A (#276). */
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--sl-text);
+  text-align: start;
+}
+
+.input,
+.passwordShell {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--sl-border);
+  border-radius: var(--radius-md);
+  background-color: var(--sl-input-bg);
+  color: var(--sl-text);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.input {
+  padding-block: var(--space-3);
+  padding-inline: var(--space-3);
+  font: inherit;
+  font-size: var(--font-size-base);
+  direction: ltr;
+  text-align: start;
+}
+
+.input::placeholder,
+.passwordInput::placeholder {
+  color: var(--sl-text-muted);
+  opacity: 0.78;
+}
+
+.input:focus,
+.passwordShell:focus-within {
+  border-color: var(--sl-brand-gold);
+  box-shadow: 0 0 0 3px var(--color-gold-alpha-25);
+  outline: none;
+}
+
+.inputError {
+  border-color: var(--sl-error-border);
+}
+
+.inputError:focus,
+.passwordShell.inputError:focus-within {
+  border-color: var(--sl-error-text);
+  box-shadow: 0 0 0 3px var(--sl-error-bg);
+}
+
+.passwordShell {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  /* Emails and passwords are Latin even in Arabic: the whole field runs left to right. */
+  direction: ltr;
+}
+
+.passwordInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* The 1px borders moved to the shell. Keep the input's own hit area. */
+  padding-block: calc(var(--space-3) + 1px);
+  padding-inline: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-base);
+  direction: ltr;
+  text-align: start;
+}
+
+/* The shell draws the focus ring; the surface's :focus-visible rule would add a second one inside it. */
+.passwordInput:focus,
+.passwordShell .passwordInput:focus-visible {
+  outline: none;
+}
+
+.passwordToggle {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding-inline: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--sl-text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.passwordToggle:hover {
+  color: var(--sl-text);
+  background-color: var(--color-gold-alpha-10);
+}
+
+.fieldError {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--sl-error-text);
+  text-align: start;
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding-block: var(--space-1);
+  cursor: pointer;
+  color: var(--sl-text);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.rememberControl {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.remember input {
+  inline-size: 18px;
+  block-size: 18px;
+  margin-block-start: 2px;
+  accent-color: var(--sl-brand-gold);
+  cursor: pointer;
+  flex: none;
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-md);
+  background-color: var(--sl-btn-bg);
+  color: var(--sl-btn-text);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+
+.submitBtn:hover:not(:disabled) {
+  background-color: var(--sl-btn-bg-hover);
+  color: var(--sl-btn-text-hover);
+}
+
+.submitBtn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.submitBtn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.spin {
+  animation: staffLoginSpin 900ms linear infinite;
+}
+
+@keyframes staffLoginSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+
+  .submitBtn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+  text-align: start;
+}
+
+.noticeError {
+  composes: notice;
+  border: 1px solid var(--sl-error-border);
+  background-color: var(--sl-error-bg);
+  color: var(--sl-error-text);
+}
+
+.noticeWarning {
+  composes: notice;
+  border: 1px solid var(--sl-warning-border);
+  background-color: var(--sl-warning-bg);
+  color: var(--sl-warning-text);
+}
+
+.noticeIcon {
+  flex: none;
+  margin-block-start: 2px;
+}
+
+.notice a {
+  color: inherit;
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The navy trigger stays local. All three apps import the shared selectLists.css picker. */
+.compactPrefs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.selectField {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.selectField select {
+  /* Preserve the previous two-column preference controls, including on narrow screens. */
+  inline-size: min(174px, calc((100vi - 140px) / 2));
+  min-block-size: 44px;
+  padding-block: var(--space-2);
+  padding-inline-start: 30px;
+  padding-inline-end: var(--space-3);
+  border: 1px solid var(--color-white-alpha-15);
+  border-radius: var(--radius-md);
+  background-color: var(--sl-brand-navy-soft);
+  color: var(--sl-brand-ivory);
+  font-family: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: inherit;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.selectField select:hover {
+  border-color: var(--color-gold-alpha-35);
+  background-color: var(--sl-brand-navy-mid);
+}
+
+@media (max-width: 360px) {
+  .selectField select {
+    inline-size: calc(100vi - 128px);
+  }
+}
+
+.selectLeadingIcon {
+  position: absolute;
+  inset-inline-start: 10px;
+  color: var(--sl-brand-gold-light);
+  pointer-events: none;
+}
+
+/* State views (checking, unavailable, destination unavailable) */
+.stateBox {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  text-align: start;
+}
+
+.stateIcon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-gold-alpha-15);
+  color: var(--sl-link);
+}
+
+.stateIconError {
+  composes: stateIcon;
+  background-color: var(--sl-error-bg);
+  color: var(--sl-error-text);
+}
+
+.stateTitle {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+  color: var(--sl-text);
+  line-height: 1.3;
+}
+
+.stateText {
+  margin: 0;
+  font-size: var(--font-size-base);
+  color: var(--sl-text-muted);
+  line-height: 1.7;
+  max-width: 44ch;
+}
+
+.stateIdentity {
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--sl-subtle-bg);
+  color: var(--sl-text);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.stateActionLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-md);
+  background-color: var(--sl-btn-bg);
+  color: var(--sl-btn-text);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.stateActionLink:hover {
+  background-color: var(--sl-btn-bg-hover);
+  color: var(--sl-btn-text-hover);
+  text-decoration: none;
+}
