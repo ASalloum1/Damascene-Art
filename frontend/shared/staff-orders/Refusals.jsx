@@ -43,6 +43,8 @@ export function Delivery({ order }) {
     {result.reason && <Reason parcel={result}/>}
   </section>;
 
+  if (order.status !== 'shipped') return null;
+
   function submit(event) {
     event.preventDefault();
     setSubmitted(true);

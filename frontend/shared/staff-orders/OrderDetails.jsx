@@ -142,7 +142,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
           {row.can_cancel && waiting.length > 0 && <> · {waiting.map(item => <bdi key={item.id}> {item.product_name} ({item.quantity}) </bdi>)}</>}</p>
         : <p><bdi>{row.store}</bdi></p>}
     </div></section>
-    {online && row.status === 'shipped' && <Delivery order={row}/>}
+    {online && ['shipped','refused','completed'].includes(row.status) && row.shipped_at && <Delivery order={row}/>}
     {pieces.length > 0 && <section className="op-journey od-stack">
       <h3>{t('من المصدر إلى التجميع', 'From source to assembly')}</h3>
       {pieces.map(piece => <Journey key={piece.id} piece={piece} order={online ? row : null} run={run} pending={pending}/>)}

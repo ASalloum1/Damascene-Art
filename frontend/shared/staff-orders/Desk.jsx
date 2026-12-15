@@ -1,5 +1,6 @@
 // #272 · A keeps the existing list, B opens a register, C groups work by stage.
 import { createContext, useContext, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Inbox, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import './desk.css';
@@ -20,6 +21,7 @@ function Switcher() {
           event.target.closest('input, textarea, select, [contenteditable], [role="tablist"]')) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
+        event.stopImmediatePropagation();
         move(event.key === 'ArrowLeft' ? -1 : 1);
       }
     }
@@ -40,16 +42,16 @@ export default function Desk({ query, change, kit, tabs, children }) {
   const t = (ar, en) => english ? en : ar;
   const active = query.tab || tabs?.[0]?.[0];
   return <DeskContext.Provider value={{ ...kit, t, english, query, change, variant: query.variant }}>
-    <div className="od" dir={english ? 'ltr' : 'rtl'} data-layout={query.variant}>
+    <div className="od" data-appearance={preferences.theme} data-dark={preferences.theme === 'dark' || (preferences.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)} dir={english ? 'ltr' : 'rtl'} data-layout={query.variant}>
       {tabs && <nav className={kit.tabs.tabBar} aria-label={t('طلبات الزبائن', 'Customer orders')}>
         {tabs.map(([id, ar, en]) => <button key={id} type="button" aria-pressed={id === active}
           className={[kit.tabs.tabBtn, id === active ? kit.tabs.tabActive : ''].join(' ')}
-          onClick={() => change({ tab: id, open: null, order: null, allocation: null, section: null, state: null })}>
+          onClick={() => change({ tab: id, q:null, status:null, customer:null, find:null, store:null, payment:null, sort:null, direction:null, open: null, order: null, allocation: null, section: null, state: null })}>
           {t(ar, en)}
         </button>)}
       </nav>}
       {children}
-      {import.meta.env.DEV && <Switcher />}
+      {import.meta.env.DEV && createPortal(<Switcher/>, document.body)}
     </div>
   </DeskContext.Provider>;
 }

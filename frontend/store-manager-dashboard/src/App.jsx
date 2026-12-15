@@ -66,6 +66,8 @@ const CouponsPage = lazy(() => import('./pages/CouponsPage.jsx'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage.jsx'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
 
+const StaffOrdersPrototype = import.meta.env.DEV ? lazy(() => import('./pages/StaffOrdersPrototype.jsx')) : null;
+
 const PAGES = {
   dashboard: DashboardPage,
   products: ProductsHubPage,
@@ -316,7 +318,9 @@ function Dashboard() {
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const activeNavItem = navigationItems.find((item) => item.id === activePageId);
-  const ActivePage = activePageId ? PAGES[activePageId] : null;
+  const preview = import.meta.env.DEV && ['A', 'B', 'C'].includes(routeState.query?.variant)
+    && ['online-orders', 'order-fulfillment-tasks', 'returns'].includes(activePageId);
+  const ActivePage = preview ? StaffOrdersPrototype : activePageId ? PAGES[activePageId] : null;
 
   const navigationOptions = useMemo(
     () => buildNavigationOptions(routeState, locationTick),
@@ -372,6 +376,7 @@ function Dashboard() {
             <div key={activePageId} className={styles.pageWrapper}>
               <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
                 <ActivePage
+                  page={activePageId}
                   onNavigate={navigateToPage}
                   navigationOptions={navigationOptions}
                   onTabChange={handleTabChange}

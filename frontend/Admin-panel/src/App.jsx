@@ -41,6 +41,8 @@ const MessagesPage = lazy(() => import('./pages/admin/Messages.jsx'));
 const AdminProfilePage = lazy(() => import('./pages/admin/AdminProfile.jsx'));
 const SpecialRequestsPage = lazy(() => import('./pages/admin/SpecialRequests.jsx'));
 
+const StaffOrdersPrototype = import.meta.env.DEV ? lazy(() => import('./pages/admin/StaffOrdersPrototype.jsx')) : null;
+
 const PAGES = {
   dashboard: DashboardPage,
   users: UserManagementPage,
@@ -217,7 +219,9 @@ function AdminShell() {
   }, [basePath]);
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
-  const Page = activePageId ? PAGES[activePageId] : null;
+  const preview = import.meta.env.DEV && ['A', 'B', 'C'].includes(routeState.query?.variant)
+    && activePageId === 'orders';
+  const Page = preview ? StaffOrdersPrototype : activePageId ? PAGES[activePageId] : null;
   const navigationOptions = useMemo(
     () => buildNavigationOptions(routeState, locationTick),
     [routeState, locationTick],

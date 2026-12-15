@@ -27,6 +27,13 @@
   --danger: color-mix(in srgb, var(--color-red) 48%, var(--color-white));
   color-scheme: dark;
 }
+@media (prefers-color-scheme: dark) {
+  .od[data-appearance=system] {
+    --paper:var(--color-navy-light); --wash:var(--color-navy);
+    --line:color-mix(in srgb,var(--color-cream) 23%,var(--paper)); --ink:var(--color-cream);
+    --muted:var(--color-stone-light); --accent:var(--color-gold-light); color-scheme:dark;
+  }
+}
 .od :where(h1,h2,h3,h4,p,dl,dd) { margin: 0; color: inherit; }
 .od :where(h1,h2,h3,h4) { line-height: 1.4; text-wrap: balance; }
 .od h1 { font-size: clamp(22px, 3cqi, 28px); }
@@ -69,12 +76,14 @@
 .od-control[aria-pressed=true] { box-shadow: inset 0 -2px var(--accent); }
 .od-error { color: var(--danger); font-size: 14px; }
 .od-switch {
+  font: 14px var(--font-arabic); line-height: 1.4;
   position: fixed; inset-block-end: max(14px, env(safe-area-inset-bottom)); inset-inline: 0;
   margin-inline: auto; width: max-content; z-index: 80; display: flex; align-items: center;
   background: var(--color-navy); color: var(--color-cream); border-radius: 40px;
   padding: 4px; box-shadow: var(--shadow-lg); border: 1px solid var(--color-gold);
 }
-.od-switch button { background: transparent; color: var(--color-gold-light); border: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.od-switch button { cursor: pointer; background: transparent; color: var(--color-gold-light); border: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.od-switch button:focus-visible { outline: 2px solid var(--color-gold-light); }
 .od-switch button:hover { background: var(--color-navy-mid); }
 .od-switch strong { min-width: 106px; text-align: center; font-size: 14px; }
 .od-dialog {
