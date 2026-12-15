@@ -169,7 +169,7 @@ export function PieceActions({ piece, order, run, pending }) {
           <span>
             <bdi>{locationLabel(t, piece.source?.name)}</bdi> · {piece.quantity}
           </span>
-          <span className="od-status" data-status={status}>
+          <span className="od-status" role="status" data-status={status}>
             {label(t, status)}
           </span>
         </div>

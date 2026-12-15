@@ -78,12 +78,12 @@ test('branch and online managers move split stock through one customer order', a
     await sourceTask.getByRole('button', { name: 'تسجيل التسليم إلى الأونلاين' }).click();
     await sourceTask.getByText('بالطريق إلى الأونلاين').waitFor({ timeout: 10_000 });
     const branchAllocation = main.getByRole('region', 'Fulfillment Test Bowl من Damascene Art Downtown');
-    await expect(branchAllocation.getByText('بالطريق إلى الأونلاين')).toBeVisible({ timeout: 10_000 });
+    await expect(branchAllocation.getByRole('status')).toHaveText('بالطريق إلى الأونلاين', { timeout: 10_000 });
     expect(await browser.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
 
     // The online store receives it; the branch's open task card shows it received without a reload.
     await branchAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
-    await expect(branchAllocation.getByText('مستلم لدى الأونلاين')).toBeVisible({ timeout: 10_000 });
+    await expect(branchAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
     await sourceTask.getByText('مستلم لدى الأونلاين').waitFor({ timeout: 10_000 });
     expect(await branchPage.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
   } finally {
@@ -93,7 +93,8 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByRole('region', 'بيانات الزبون والتوصيل').getByText('Rama Ali')).toBeVisible();
   await expect(orderDetail.getByText('38.5 $')).toHaveCount(0);
   await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('190 $');
-  await expect(orderDetail.getByRole('status')).toContainText('1 / 2');
+  const tally = orderDetail.getByRole('status').filter({ hasText: 'المستلم بعد العدّ' });
+  await expect(tally).toContainText('1 / 2');
   await expect(orderDetail.getByText('بانتظار اكتمال التجميع')).toBeVisible();
   const ship = orderDetail.getByRole('button', 'تأكيد تسليم الطرد لشركة الشحن');
   await expect(ship).toBeDisabled();
@@ -102,8 +103,8 @@ test('branch and online managers move split stock through one customer order', a
 
   const warehouseAllocation = main.getByRole('region', 'Fulfillment Test Bowl من المستودع المركزي');
   await warehouseAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
-  await expect(warehouseAllocation.getByText('مستلم لدى الأونلاين')).toBeVisible({ timeout: 10_000 });
-  await expect(orderDetail.getByRole('status')).toContainText('2 / 2');
+  await expect(warehouseAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
+  await expect(tally).toContainText('2 / 2');
   await expect(orderDetail.getByText('الطلب جاهز للشحن')).toBeVisible();
   await expect(ship).toBeEnabled();
 
