@@ -147,6 +147,8 @@ function browserSection(facts) {
 // The scene service's routes that each make one image generation.
 const GENERATION_ROUTES = ['POST /customer-edit', 'POST /marketing'];
 const succeeded = (byStatus) => Object.entries(byStatus).filter(([status]) => status.startsWith('2')).reduce((sum, [, n]) => sum + n, 0);
+// Estimated USD of a model's successful calls, or undefined with no price on record.
+const estimate = (model, count) => (USD_PER_IMAGE[model] === undefined ? undefined : succeeded(count.byStatus) * USD_PER_IMAGE[model]);
 const statuses = (byStatus) => Object.entries(byStatus).map(([status, count]) => `${status}: ${count}`).join(', ');
 
 function servicesSection(facts) {
@@ -174,11 +176,9 @@ function servicesSection(facts) {
     .filter(([route]) => GENERATION_ROUTES.includes(route))
     .reduce((sum, [, count]) => sum + succeeded(count.byStatus), 0);
   const unlogged = answered - images.reduce((sum, [, count]) => sum + succeeded(count.byStatus), 0);
-  const cost = (model, count) => {
-    const price = USD_PER_IMAGE[model];
-    if (price === undefined) return 'no price on record';
-    return `about ${(succeeded(count.byStatus) * price).toFixed(3)} USD at ${price} USD per 1K image (ADR 0026)`;
-  };
+  const cost = (model, count) => (estimate(model, count) === undefined
+    ? 'no price on record'
+    : `about ${estimate(model, count).toFixed(3)} USD at ${USD_PER_IMAGE[model]} USD per 1K image (ADR 0026)`);
   return [
     '## AI services',
     '',
@@ -203,6 +203,37 @@ function servicesSection(facts) {
       ...images.map(([model, count]) => `| ${model} | ${count.total} | ${statuses(count.byStatus)} | ${cost(model, count)} |`),
     ] : []),
     ...(unlogged > 0 ? ['', `**${plural(unlogged, 'generation')} the scene service answered ${unlogged === 1 ? 'has' : 'have'} no provider call in its log**: the count and cost above miss ${unlogged === 1 ? 'it' : 'them'}.`] : []),
+  ];
+}
+
+// Image generations of every round that saved its scene log, so the spend against the owner's
+// budget is not added up by hand.
+function spendSection(facts) {
+  if (!facts.spend?.length) return [];
+  const rounds = facts.spend.filter((entry) => entry.log !== null)
+    .map((entry) => ({ round: entry.round, models: Object.entries(countProviderCalls(entry.log)) }))
+    .filter((entry) => entry.models.length);
+  const total = (entry, value) => entry.models.reduce((sum, [model, count]) => sum + value(model, count), 0);
+  const calls = (entry) => total(entry, (model, count) => count.total);
+  const answered = (entry) => total(entry, (model, count) => succeeded(count.byStatus));
+  const usd = (entry) => total(entry, (model, count) => estimate(model, count) ?? 0);
+  const sum = (value) => rounds.reduce((all, entry) => all + value(entry), 0);
+  const unpriced = [...new Set(rounds.flatMap((entry) => entry.models)
+    .filter(([model, count]) => estimate(model, count) === undefined).map(([model]) => model))];
+  const unsaved = facts.spend.filter((entry) => entry.log === null).map((entry) => entry.round);
+  return [
+    '',
+    '## Scene generations across live rounds',
+    '',
+    `All saved rounds: ${answered({ models: rounds.flatMap((entry) => entry.models) })} generations answered of ${plural(sum(calls), 'provider call')}, about ${sum(usd).toFixed(3)} USD (ADR 0026), from the scene logs kept in the live folder. Generations made outside \`npm run live:ai\` are not in it.`,
+    ...(unpriced.length ? [`No price on record for ${unpriced.join(', ')}, so their cost is not in that sum.`] : []),
+    ...(rounds.length ? [
+      '',
+      '| Round | Provider calls | Answered | Estimated USD |',
+      '| --- | --- | --- | --- |',
+      ...rounds.map((entry) => `| ${entry.round} | ${calls(entry)} | ${answered(entry)} | ${usd(entry).toFixed(3)} |`),
+    ] : []),
+    ...(unsaved.length ? ['', `No scene log was saved for ${unsaved.join(', ')}: whatever they spent is not counted.`] : []),
   ];
 }
 
@@ -334,6 +365,7 @@ export function renderReport(collected) {
     ...agentSection(facts),
     '',
     ...servicesSection(facts),
+    ...spendSection(facts),
     '',
     ...browserSection(facts),
     '',

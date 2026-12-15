@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
-import { handRuns, saveServiceLogs } from '../live/collect.mjs';
+import { handRuns, saveServiceLogs, sceneLogs } from '../live/collect.mjs';
 
 const folders = [];
 function folder() {
@@ -30,6 +30,19 @@ test('a round keeps only the service logs its own run wrote, redacted', () => {
   assert.equal(logs['scene-generation'], 'key=[redacted]\n');
   assert.equal(logs.chatbot, '');
   assert.equal(readFileSync(path.join(dir, 'logs/scene-generation.log'), 'utf8'), 'key=[redacted]\n');
+});
+
+test('the generation record reads every round folder, and tells a missing log from an empty one', () => {
+  const rounds = folder();
+  put(rounds, '2026-12-09T13-00-00-000Z/logs/scene-generation.log', 'one');
+  put(rounds, '2026-12-09T14-00-00-000Z/logs/scene-generation.log', '');
+  put(rounds, '2026-12-09T15-00-00-000Z/launcher.log', 'never started');
+
+  assert.deepEqual(sceneLogs(rounds), [
+    { round: '2026-12-09T13-00-00-000Z', log: 'one' },
+    { round: '2026-12-09T14-00-00-000Z', log: '' },
+    { round: '2026-12-09T15-00-00-000Z', log: null },
+  ]);
 });
 
 test('hand runs are every report of this round under the --serve folder and the default output', () => {

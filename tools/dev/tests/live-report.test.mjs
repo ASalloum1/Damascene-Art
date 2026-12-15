@@ -266,3 +266,20 @@ test('a --serve round records every hand run and gives no readiness verdict', ()
   const none = renderReport(facts({ run: null, handRuns: [] }));
   assert.match(none, /No test run by hand wrote a report\./);
 });
+
+test('scene generations are totalled across rounds, and a round with no saved log is named, not counted as zero', () => {
+  const call = 'INFO:httpx:HTTP Request: POST https://x/v1beta/models/gemini-3.1-flash-lite-image:generateContent "HTTP/1.1 200 OK"';
+  const report = renderReport(facts({
+    spend: [
+      { round: 'round-a', log: [call, call].join('\n') },
+      { round: 'round-b', log: '' },
+      { round: 'round-c', log: null },
+      { round: 'round-d', log: call },
+    ],
+  }));
+  assert.match(report, /\| round-a \| 2 \| 2 \|/);
+  assert.match(report, /\| round-d \| 1 \| 1 \|/);
+  assert.doesNotMatch(report, /\| round-b \|/);
+  assert.match(report, /All saved rounds: 3 generations answered of 3 provider calls, about 0\.051 USD/);
+  assert.match(report, /No scene log was saved for round-c/);
+});

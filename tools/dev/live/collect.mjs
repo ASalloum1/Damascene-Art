@@ -107,6 +107,18 @@ export function saveServiceLogs({ stateDir, dir, startedAt, redact }) {
   }));
 }
 
+// The scene log of every round folder, `null` where none was saved.
+export function sceneLogs(roundsDir) {
+  return readdirSync(roundsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort()
+    .map((round) => {
+      const file = path.join(roundsDir, round, 'logs', 'scene-generation.log');
+      return { round, log: existsSync(file) ? readFileSync(file, 'utf8') : null };
+    });
+}
+
 // The e2e reports a --serve round's hand runs left: one folder per run under `serveDir` (the
 // --output of the printed command), and `defaultDir` for a run made without it.
 export function handRuns({ serveDir, defaultDir, startedAt }) {
@@ -134,6 +146,7 @@ export async function collectRound({ layout, live, round, env, inputs, services,
     base: readJson(live.base.manifest),
     inputs,
     logs,
+    spend: sceneLogs(live.roundsDir),
     notes: readLines(path.join(round.dir, 'notes.jsonl')),
     testSources: testSources(path.join(layout.frontendDir, 'customer-guest/tests-live')),
     run,
