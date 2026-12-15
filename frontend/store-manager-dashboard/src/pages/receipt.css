@@ -1,103 +1,175 @@
-/* in-store-return: each selected piece links back from the sticky receipt. */
-.od .od-receipt article[data-selected='true'] {
-  border-color: var(--accent);
-  background: var(--color-gold-bg);
+/* Integrate #63 with the authenticated shell. */
+.od .receipt63 {
+  --thumb: 130px;
+  min-inline-size: 0;
 }
-.od .od-receipt article {
-  scroll-margin-block: 70px;
+.od .receipt63 .shell {
+  inline-size: 100%;
 }
-.od .od-summary a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.od .receipt63 .piece .slip-photo {
+  background: var(--wash);
+  width: min(100%, 130px);
+  height: auto;
+  min-height: 44px;
 }
-.od .od-summary {
-  max-height: 72dvh;
+.od .receipt63 .piece .slip-photo img {
+  width: 100%;
+  height: auto;
+  max-height: 150px;
+  object-fit: contain;
+}
+.od .receipt63 .piece h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.od .receipt63 .piece h3 bdi[dir='ltr'] {
+  white-space: nowrap;
+}
+.od .receipt63 .piece {
+  scroll-margin-block-start: 90px;
+}
+.od .receipt63 .refund-work {
+  scroll-margin-block-start: 88px;
+}
+.od .receipt63 aside {
+  inset-block-start: 84px;
+  max-height: calc(100dvh - 180px);
   overflow: auto;
 }
-.od .od-review {
-  inset-block-end: 74px;
+.od .receipt63 #lookup-status[role='alert'] {
+  color: var(--error);
 }
-.od .od-receipt .refund-layout-a {
-  grid-template-columns: minmax(0, 1.4fr) minmax(270px, 1fr);
-  gap: 32px;
-  align-items: start;
-  padding: 24px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+.od .receipt63 .invoice-lines .slip-photo {
+  display: inline-grid;
+  vertical-align: middle;
+  --thumb: 48px;
+  padding: 0;
+  min-height: 0;
+  margin-inline-end: 8px;
 }
-.od .refund-layout-a .refund-actions {
-  padding-inline-start: 32px;
-  border-inline-start: 1px solid var(--line);
+.od .receipt63 .mobile-review {
+  inset-block-end: 0;
+  z-index: 1101;
 }
-.od .refund-actions > strong {
-  padding-block: 8px 20px;
-  border-block-end: 1px solid var(--line);
-  font-size: clamp(28px, 3cqi, 38px);
-  line-height: 1.25;
+.od .receipt63 .lookup input {
+  min-width: min(100%, 120px);
 }
-.od .refund-layout-a h3 {
-  font-size: 18px;
+.od .receipt63 .order-title bdi {
+  overflow-wrap: anywhere;
 }
-.od .refund-layout-a td {
-  padding-block: 12px;
+.od .receipt63 .piece-note {
+  margin-block-start: 16px;
 }
-.od .refund-layout-a small {
-  display: block;
+.od .receipt63 .piece .status {
+  color: var(--success);
 }
-.od .od-receipt-sections {
-  gap: 8px;
+.od .receipt63 .od-dialog {
+  background: var(--white);
+  color: var(--ink);
+  padding: 0 12px 12px;
 }
-.od .od-receipt-sections button {
-  flex: 1 1 124px;
+.od .receipt63 .od-dialog header {
+  background: var(--white);
 }
-.od .od-receipt img {
-  object-fit: cover;
+.od .receipt63 .od-dialog img.slip-full {
+  max-width: 100%;
+  width: 100%;
+  height: 65dvh;
+  max-height: none;
+  object-fit: contain;
 }
-@container (min-width: 930px) {
-  .od[data-layout='C'] .od-receipt {
-    display: grid;
-    grid-template-columns: 184px minmax(0, 1fr);
-    align-content: start;
+@media (max-width: 850px) {
+  .od .receipt63 .piece .slip-photo {
+    grid-column: 1;
+    grid-row: 1/3;
+    max-width: 85px;
   }
-  .od[data-layout='C'] .od-receipt > header {
-    grid-column: 1/-1;
+  .od .receipt63 aside {
+    max-height: none;
+    overflow: visible;
   }
-  .od[data-layout='C'] .od-receipt-sections {
-    display: grid;
-    align-content: start;
-    grid-row: 2/6;
-  }
-  .od[data-layout='C'] .od-receipt-sections button {
-    justify-content: start;
-  }
-}
-@container (max-width: 890px) {
-  .od .od-receipt .refund-layout-a {
+  .od .receipt63 .refund-layout-view-a .refund-cause {
     grid-template-columns: minmax(0, 1fr);
-    padding: 14px;
-    gap: 24px;
   }
-  .od .refund-layout-a .refund-actions {
-    padding-inline-start: 0;
-    border-inline-start: 0;
-    padding-block-start: 18px;
-    border-block-start: 1px solid var(--line);
+  .od .receipt63 .invoice-lines .slip-photo {
+    display: grid;
+    margin-block-end: 6px;
   }
-}
-@container (max-width: 600px) {
-  .od .od-receipt > section {
-    padding: 12px;
-  }
-  .od .od-receipt label {
+  .od .receipt63 .invoice-lines th:last-child {
     white-space: normal;
   }
-  .od .od-receipt .od-summary {
-    max-height: none;
+  body:has(.receipt63 .mobile-review:not([hidden])) > .od-switch {
+    display: none;
   }
 }
-.od[data-dark='true'] :is(.od-receipt, .od-legacy) {
+@container (max-width:850px) {
+  .od .receipt63 .workspace,
+  .od .receipt63 .refund-layout-view-a .refund-layout-a {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .od .receipt63 .refund-layout-view-a .refund-layout-a > .refund-actions {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+    border-block-start: 1px solid var(--line);
+    padding-block-start: 24px;
+  }
+}
+.od-return-nav {
+  display: flex;
+  gap: 6px 20px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-block-end: 1px solid var(--line);
+  padding-inline: 8px;
+}
+.od-return-nav button {
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  min-height: 46px;
+  padding: 8px;
+  border: 0;
+  border-block-end: 2px solid transparent;
+}
+.od-return-nav button:hover,
+.od-return-nav button[aria-pressed='true'] {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.od-return-nav strong {
+  padding-inline: 6px;
+  color: var(--ink);
+  background: var(--color-gold-bg);
+  border-radius: 5px;
+  margin-inline-start: 6px;
+}
+.od-return-nav + section {
+  margin-block-start: 20px;
+}
+.od-receipt {
+  min-width: 0;
+}
+.od-receipt :is(article, section, form) {
+  min-width: 0;
+}
+@container (max-width:600px) {
+  .od-return-nav {
+    gap: 4px 12px;
+    padding: 0;
+  }
+  .od-return-nav button {
+    padding: 8px 2px;
+  }
+}
+.od[data-dark='true']
+  :is(
+    .od-receipt > section:not(.parcel-queue, .od-stack),
+    .od-legacy,
+    .parcel-sections > section:not(.parcel-queue, .od-stack)
+  ) {
   --color-navy: var(--ink);
   --color-white: var(--paper);
   --color-cream: var(--color-navy-deepest);
@@ -108,14 +180,10 @@
   --color-gold-dark: var(--accent);
   --color-red: var(--danger);
 }
-.od[data-dark='true'] .od-summary {
-  background: var(--color-navy-deepest);
-  color: var(--ink);
+.od .od-receipt .full-damage {
+  display: block;
 }
-.od[data-dark='true'] .od-summary :is(h3, p, li, small, strong) {
-  color: var(--ink);
-}
-.od[data-dark='true'] .od-receipt button {
+.od[data-dark='true'] .od-receipt > section:not(.parcel-queue, .od-stack) button {
   --color-navy: var(--color-navy-deepest);
   --color-white: var(--ink);
 }
@@ -128,4 +196,46 @@
 }
 .od[data-dark='true'] .od-legacy .od-dialog {
   --color-navy: var(--wash);
+}
+
+.od .receipt63[data-dark='true'] aside .review-piece {
+  background: transparent;
+  color: var(--ink);
+}
+.od .receipt63[data-dark='true'] aside .review-piece:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.od .receipt63[data-dark='true'] aside #commit:hover:not(:disabled) {
+  background: var(--gold);
+  color: var(--bg);
+}
+.od .receipt63 .piece button.slip-photo {
+  padding: 0;
+  border: 0;
+}
+.od .receipt63 .piece .slip-photo img {
+  max-width: 100%;
+  margin: 0;
+}
+.od .receipt63 .refund-action:disabled {
+  opacity: 0.55;
+}
+.od .receipt63[data-dark='true'] .refund-layout-view-a .refund-action {
+  color: var(--bg);
+}
+.od .receipt63 aside button:focus-visible {
+  outline-color: var(--color-gold-light);
+}
+.od .receipt63 .piece h3 label {
+  overflow-wrap: anywhere;
+}
+.od .receipt63 .piece h3 bdi[dir='ltr'] {
+  margin-inline-start: auto;
+}
+.od .receipt63 .piece .slip-photo:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.od .receipt63 #refund-work:has(.refund-note-field:focus-within) {
+  scroll-margin-block-end: 84px;
 }

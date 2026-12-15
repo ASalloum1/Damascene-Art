@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Check, PackageCheck, RotateCcw, Search, ShieldAlert, Trash2 } from 'lucide-react';
+import { Check, PackageCheck, ShieldAlert, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
@@ -14,7 +14,8 @@ import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { useRefusals } from '../../../shared/staff-orders/prototypeOnlyRefusals.js';
 import { Parcels } from '../../../shared/staff-orders/Refusals.jsx';
-import './receipt.css';
+import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
+import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 
 function returnLabels(t) {
   const DECISIONS = [
@@ -56,7 +57,6 @@ function returnLabels(t) {
     REQUEST_REASONS,
     DAMAGE_REASONS,
     NOT_DELIVERED,
-    decisionLabel: (decision) => DECISIONS.find(([value]) => value === decision)?.[1] ?? decision,
   };
 }
 
@@ -64,157 +64,25 @@ function unitKey(productCartId, ordinal) {
   return `${productCartId}:${ordinal}`;
 }
 
-function indexOrderItems(items = []) {
-  const linesByProductCartId = new Map();
-  const unitsByKey = new Map();
-  for (const line of items) {
-    if (!linesByProductCartId.has(line.product_cart_id)) {
-      linesByProductCartId.set(line.product_cart_id, line);
-    }
-    for (const unit of line.units ?? []) {
-      const key = unitKey(line.product_cart_id, unit.unit_ordinal);
-      if (!unitsByKey.has(key)) unitsByKey.set(key, unit);
-    }
-  }
-  return { linesByProductCartId, unitsByKey };
-}
-
-// #63 refund-A: invoice lines and payout remain side by side until the phone breakpoint.
-function ReturnInvoice({
-  visit,
-  items,
-  dirty = false,
-  savingKey,
-  actualPaid,
-  onActualPaid,
-  onConfirm,
-  onSave,
-  onEdit,
-  inputId,
-}) {
-  const { t } = useDesk();
-  const excessive =
-    actualPaid !== '' && !dirty && visit.preview_valid && Number(actualPaid) > Number(visit.due_amount);
-  const { decisionLabel, REASONS } = returnLabels(t);
-  return (
-    <div className={'refund-layout-a ' + styles.invoice}>
-      <div>
-        <h3>
-          {t('تفاصيل الفاتورة ·', 'Invoice details ·')} {toLatinNum(items.length)}{' '}
-          {t('وحدات مفحوصة', 'pieces inspected')}
-        </h3>
-        <table className={styles.invoiceLines} aria-label={t('بنود فاتورة الإرجاع', 'Return invoice lines')}>
-          <thead>
-            <tr>
-              <th scope="col">{t('القطعة وقرار الفحص', 'Piece and inspection')}</th>
-              <th scope="col">{t('قيمة الاسترداد', 'Refund value')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={unitKey(item.product_cart_id, item.unit_ordinal)}>
-                <td>
-                  <bdi>{item.name}</bdi> · {t('القطعة', 'Piece')} {toLatinNum(item.unit_ordinal)}
-                  <br />
-                  <small>
-                    {decisionLabel(item.decision)} ·{' '}
-                    {REASONS.find(([value]) => value === item.reason)?.[1] ?? item.reason} ·{' '}
-                    <span dir="auto">{item.note || t('لا توجد ملاحظات', 'No notes')}</span>
-                  </small>
-                </td>
-                <td>{formatCurrency(item.refundable_amount ?? 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {dirty ? (
-          <p>{t('احفظ التغييرات لتحديث المبلغ المستحق.', 'Save changes to update the amount due.')}</p>
-        ) : visit.preview_valid ? (
-          <p>
-            {t('المستحق المحسوب:', 'Calculated refund')} {formatCurrency(visit.due_amount)}
-          </p>
-        ) : (
-          <p>
-            {t(
-              'تغيرت حالة إحدى القطع. عدّل الفحص قبل التأكيد.',
-              'A piece has changed. Review the inspection before confirming.',
-            )}
-          </p>
-        )}
-        {dirty ? (
-          <Button icon={Check} loading={savingKey === 'draft'} disabled={savingKey !== ''} onClick={onSave}>
-            {t('حفظ التغييرات', 'Save changes')}
-          </Button>
-        ) : null}
-        <p>
-          {t(
-            'المبلغ الفارغ يعتمد المستحق المحسوب بعد استبعاد ما سُوّي سابقاً، والصفر يسجل الاستلام بلا صرف.',
-            'Leave blank to pay the amount due after prior payments. Enter 0 to receive without a payout.',
-          )}
-        </p>
-      </div>
-      <form
-        className={'refund-actions ' + styles.confirmForm}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!excessive) onConfirm();
-        }}
-      >
-        <h3>{t('المبلغ المحسوب من الفاتورة', 'Calculated refund')}</h3>
-        <strong>
-          {visit.preview_valid && !dirty
-            ? formatCurrency(visit.due_amount)
-            : t('راجع الفحص أولاً', 'Review inspection first')}
-        </strong>
-        <label htmlFor={inputId}>{t('المبلغ المدفوع فعلياً', 'Actual payout')}</label>
-        <input
-          id={inputId}
-          aria-invalid={Boolean(excessive)}
-          aria-describedby={excessive ? inputId + '-error' : undefined}
-          dir="ltr"
-          autoComplete="off"
-          name="payout"
-          type="number"
-          min="0"
-          step="0.01"
-          inputMode="decimal"
-          value={actualPaid}
-          onChange={(event) => onActualPaid(event.target.value)}
-          placeholder={t('اتركه فارغاً لحساب الفاتورة', 'Leave blank for the calculated amount')}
-        />
-        {excessive && (
-          <span className="od-error" role="alert" id={inputId + '-error'}>
-            {t('يجب ألّا يتجاوز المبلغ قيمة الفاتورة.', 'Payout cannot exceed the calculated refund.')}
-          </span>
-        )}
-        <Button
-          type="submit"
-          icon={Check}
-          loading={savingKey === `confirm-${visit.id}`}
-          disabled={savingKey !== '' || dirty || !visit.preview_valid}
-        >
-          {t('تأكيد الاستلام والصرف', 'Confirm receipt and payout')}
-        </Button>
-        {onEdit ? (
-          <Button
-            type="button"
-            variant="outline"
-            loading={savingKey === 'edit-draft'}
-            disabled={savingKey !== ''}
-            onClick={onEdit}
-          >
-            {t('تعديل الفحص', 'Edit inspection')}
-          </Button>
-        ) : null}
-      </form>
-    </div>
+function restoreSelection(visit) {
+  return Object.fromEntries(
+    visit.items.map((item) => [
+      unitKey(item.product_cart_id, item.unit_ordinal),
+      {
+        ...item,
+        selected: true,
+        condition:
+          item.decision === 'accepted_sellable' ? 'good' : item.decision === 'accepted_damaged' ? 'damaged' : '',
+        choice: item.decision === 'promised' ? 'promise' : item.decision === 'rejected' ? 'reject' : 'accept',
+      },
+    ]),
   );
 }
 
 export default function BranchReturnsPrototype() {
-  const { t, english, query, change, variant } = useDesk();
+  const { t, english, query, change, products = [] } = useDesk();
   const { user } = useAuth();
-  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, decisionLabel } = returnLabels(t);
+  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED } = returnLabels(t);
   const { parcels } = useRefusals();
   const incoming = parcels.filter((parcel) => !parcel.inspection && parcel.destination === user.storeName).length;
   const section = query.section || (query.open ? 'parcels' : 'receipt');
@@ -232,7 +100,7 @@ export default function BranchReturnsPrototype() {
   const [selectedUnits, setSelectedUnits] = useState({});
   const [drafts, setDrafts] = useState([]);
   const [damagedItems, setDamagedItems] = useState([]);
-  const [products, setProducts] = useState([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [savingKey, setSavingKey] = useState('');
@@ -253,14 +121,9 @@ export default function BranchReturnsPrototype() {
   const [draftToDelete, setDraftToDelete] = useState(null);
 
   const refreshOperations = useCallback(async () => {
-    const [draftData, damageData, productData] = await Promise.all([
-      request('returnVisits'),
-      request('damagedInventory'),
-      request('products'),
-    ]);
+    const [draftData, damageData] = await Promise.all([request('returnVisits'), request('damagedInventory')]);
     setDrafts(draftData?.drafts ?? []);
     setDamagedItems(damageData?.items ?? []);
-    setProducts(productData?.products ?? []);
   }, [request]);
 
   useEffect(() => {
@@ -268,16 +131,25 @@ export default function BranchReturnsPrototype() {
     Promise.all([
       request('returnVisits'),
       request('damagedInventory'),
-      request('products'),
+
       query.receipt ? request('lookupReturnOrder', query.receipt) : null,
     ])
-      .then(([draftData, damageData, productData, initial]) => {
+      .then(async ([draftData, damageData, initial]) => {
         if (!active) return;
-        if (initial) setOrder(initial.order);
-        if (query.invoice && draftData.drafts?.length) setCurrentVisit(draftData.drafts[0]);
+        const visit = query.invoice && draftData.drafts?.[0];
+        if (visit) {
+          const result =
+            initial?.order?.order_number === visit.order_number
+              ? initial
+              : await request('lookupReturnOrder', visit.order_number);
+          if (!active) return;
+          setCurrentVisit(visit);
+          setOrder(result.order);
+          setOrderNumber(visit.order_number);
+          setSelectedUnits(restoreSelection(visit));
+        } else if (initial) setOrder(initial.order);
         setDrafts(draftData?.drafts ?? []);
         setDamagedItems(damageData?.items ?? []);
-        setProducts(productData?.products ?? []);
       })
       .catch((loadError) => {
         if (!active) return;
@@ -297,11 +169,26 @@ export default function BranchReturnsPrototype() {
   const requestItemsByUnit = useMemo(
     () =>
       new Map(
-        (order?.return_request?.items ?? []).map((item) => [unitKey(item.product_cart_id, item.unit_ordinal), item]),
+        (order?.return_request?.items ?? []).map((item) => [
+          unitKey(item.product_cart_id, item.unit_ordinal),
+          item,
+        ]),
       ),
     [order?.return_request?.items],
   );
-  const orderItemsByKey = useMemo(() => indexOrderItems(order?.items), [order?.items]);
+  const units = (order?.items ?? []).flatMap((line) =>
+    line.units.map((unit) => {
+      const key = unitKey(line.product_cart_id, unit.unit_ordinal);
+      return {
+        key,
+        line,
+        unit,
+        request: requestItemsByUnit.get(key),
+        value: selectedUnits[key] ?? {},
+        complete: !unit.available_for_return && !unit.open_promise_item_id,
+      };
+    }),
+  );
 
   const selectedItems = [];
   for (const [key, value] of Object.entries(selectedUnits)) {
@@ -323,7 +210,8 @@ export default function BranchReturnsPrototype() {
   async function lookup(event) {
     event.preventDefault();
     const number = orderNumber.trim();
-    if (!number) return;
+    if (!number)
+      return setOrderNumberError(t('أدخل رقم الطلب من الإيصال.', 'Enter the order number from the receipt.'));
     setIsSearching(true);
 
     setOrderNumberError('');
@@ -340,6 +228,8 @@ export default function BranchReturnsPrototype() {
           ),
         );
       setOrder(loadedOrder);
+      setActualPaid('');
+      setDraftDirty(false);
       setSelectedUnits({});
     } catch (lookupError) {
       setOrder(null);
@@ -372,6 +262,7 @@ export default function BranchReturnsPrototype() {
   }
 
   function toggleUnit(line, unit, checked) {
+    if (currentVisit?.status === 'confirmed') setCurrentVisit(null);
     setDraftDirty(true);
     const key = unitKey(line.product_cart_id, unit.unit_ordinal);
     const requestItem = requestItemsByUnit.get(key);
@@ -428,16 +319,17 @@ export default function BranchReturnsPrototype() {
 
     setNotice('');
     try {
-      const result = currentVisit
-        ? await request('updateReturnVisit', currentVisit.id, {
-            items,
-            preview_fingerprint: currentVisit.preview_fingerprint,
-          })
-        : await request('createReturnVisit', {
-            order_number: order.order_number,
-            ...(order.return_request?.status === 'open' ? { return_request_id: order.return_request.id } : {}),
-            items,
-          });
+      const result =
+        currentVisit?.status === 'draft'
+          ? await request('updateReturnVisit', currentVisit.id, {
+              items,
+              preview_fingerprint: currentVisit.preview_fingerprint,
+            })
+          : await request('createReturnVisit', {
+              order_number: order.order_number,
+              ...(order.return_request?.status === 'open' ? { return_request_id: order.return_request.id } : {}),
+              items,
+            });
       setCurrentVisit(result?.visit ?? null);
       setDraftDirty(false);
       setActualPaid('');
@@ -475,20 +367,51 @@ export default function BranchReturnsPrototype() {
     }
   }
 
-  async function confirmVisit(visit = currentVisit) {
+  async function confirmVisit(visit, amount, changes) {
     if (!visit) return;
     setSavingKey(`confirm-${visit.id}`);
 
     setNotice('');
-    const payment = actualPaid.trim();
-    const payload = {
-      ...(payment === '' ? {} : { actual_paid: payment }),
-      preview_fingerprint: visit.preview_fingerprint,
-    };
     try {
-      const result = await request('confirmReturnVisit', visit.id, payload);
+      let invoice = visit;
+      if (Object.keys(changes).length) {
+        const items = visit.items.map(
+          ({
+            product_cart_id,
+            unit_ordinal,
+            decision,
+            reason,
+            note,
+            fulfills_visit_item_id,
+            return_request_item_id,
+          }) => ({
+            product_cart_id,
+            unit_ordinal,
+            decision,
+            reason,
+            note,
+            ...changes,
+            ...(fulfills_visit_item_id ? { fulfills_visit_item_id } : {}),
+            ...(return_request_item_id ? { return_request_item_id } : {}),
+          }),
+        );
+        const revised = await request('updateReturnVisit', visit.id, {
+          items,
+          preview_fingerprint: visit.preview_fingerprint,
+        });
+        invoice = revised.visit;
+        setCurrentVisit(invoice);
+        setSelectedUnits(restoreSelection(invoice));
+      }
+      // Never let an older server default the payout to merchandise plus shipping.
+      const result = await request('confirmReturnVisit', invoice.id, {
+        actual_paid: amount.toFixed(2),
+        preview_fingerprint: invoice.preview_fingerprint,
+      });
       const confirmed = result?.visit;
       setCurrentVisit(confirmed ?? visit);
+      setSelectedUnits({});
+      setActualPaid('');
       setNotice(
         `${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(confirmed?.actual_paid ?? 0)}.`,
       );
@@ -521,29 +444,12 @@ export default function BranchReturnsPrototype() {
     try {
       const result = await request('lookupReturnOrder', visit.order_number);
       setOrder(result.order);
-      if (variant !== 'A') change({ section: 'receipt' });
+      change({ section: 'receipt' });
+      setOrderNumber(visit.order_number);
       setCurrentVisit(visit);
       setDraftDirty(false);
-      const orderItemsByKey = indexOrderItems(result.order.items);
-      setSelectedUnits(
-        Object.fromEntries(
-          visit.items.map((item) => [
-            unitKey(item.product_cart_id, item.unit_ordinal),
-            {
-              selected: true,
-              decision: item.decision,
-              reason: item.reason,
-              note: item.note ?? '',
-              fulfills_visit_item_id:
-                item.fulfills_visit_item_id ??
-                orderItemsByKey.unitsByKey.get(unitKey(item.product_cart_id, item.unit_ordinal))
-                  ?.open_promise_item_id ??
-                null,
-              return_request_item_id: item.return_request_item_id,
-            },
-          ]),
-        ),
-      );
+      setSelectedUnits(restoreSelection(visit));
+      setActualPaid('');
     } catch (editError) {
       console.error('ReturnsPage.editDraft: failed to retrieve order', {
         visitId: visit.id,
@@ -665,6 +571,7 @@ export default function BranchReturnsPrototype() {
     }
   }
 
+  const locked = Boolean((currentVisit && !draftDirty && currentVisit.status === 'draft') || savingKey);
   return (
     <Resource
       loading={isLoading}
@@ -675,435 +582,73 @@ export default function BranchReturnsPrototype() {
         setReload(reload + 1);
       }}
     >
-      <div className={'od-receipt ' + styles.page}>
-        <header className={styles.header}>
-          <div className={styles.headerMark} aria-hidden="true">
-            <RotateCcw size={24} />
-          </div>
-          <div>
-            <h1>{t('الإرجاعات والتالف', 'Returns and damage')}</h1>
-            <p>
-              {t(
-                'افحص كل قطعة على حدة، ثم أكد ما دفعه الفرع فعلياً بعد مراجعة الفاتورة والخزينة.',
-                'Inspect each piece, review the invoice and cash balance, then confirm the actual payout.',
-              )}
-            </p>
-          </div>
-        </header>
-
-        {variant !== 'A' && (
-          <nav className="od-actions od-receipt-sections" aria-label={t('أقسام الإرجاع', 'Return sections')}>
-            {sections.map(([key, title]) => (
-              <button
-                key={key}
-                className="od-control"
-                aria-pressed={section === key}
-                onClick={() => change({ section: key, open: null })}
-              >
-                {title}
-                {key === 'parcels' && incoming > 0 && ' (' + incoming + ')'}
-                {key === 'drafts' && ' (' + drafts.length + ')'}
-              </button>
-            ))}
-          </nav>
-        )}
-        {(variant === 'A' || section === 'parcels') && <Parcels location={user.storeName} />}
-        {notice ? (
+      <div className="od-receipt">
+        <nav className="od-return-nav" aria-label={t('أقسام الإرجاع', 'Return sections')}>
+          {sections.map(([key, title]) => (
+            <button key={key} aria-pressed={section === key} onClick={() => change({ section: key, open: null })}>
+              {title}
+              {key === 'parcels' && incoming > 0 && <strong>{incoming}</strong>}
+              {key === 'drafts' && <strong>{drafts.length}</strong>}
+            </button>
+          ))}
+        </nav>
+        {section === 'parcels' && <Parcels location={user.storeName} />}
+        {section !== 'receipt' && notice && (
           <p className={styles.notice} role="status">
             <Check size={18} />
             {notice}
           </p>
-        ) : null}
-
-        {(variant === 'A' || section === 'receipt') && (
-          <section className={styles.workspace} aria-labelledby="return-lookup-heading">
-            <div className={styles.sectionTitle}>
-              <div>
-                <h2 id="return-lookup-heading">{t('استلام إرجاع أونلاين', 'Receive an online return')}</h2>
-                <p>
-                  {t('يستطيع الفرع بدء الإرجاع مباشرة حتى من دون طلب مسبق.', 'No prior return request is required.')}
-                </p>
-              </div>
-              {order ? (
-                <span className={styles.balance}>
-                  {t('الخزينة الحالية ·', 'Cash balance ·')} {formatCurrency(order.treasury_balance ?? 0)}
-                </span>
-              ) : null}
-            </div>
-            <form className={styles.searchForm} onSubmit={lookup}>
-              <label htmlFor="return-order-number">{t('رقم الطلب', 'Order number')}</label>
-              <div className={styles.searchRow}>
-                <input
-                  dir="ltr"
-                  id="return-order-number"
-                  name="orderNumber"
-                  spellCheck={false}
-                  value={orderNumber}
-                  onChange={(event) => {
-                    setOrderNumber(event.target.value);
-                    setOrderNumberError('');
-                  }}
-                  placeholder="ORD-…"
-                  autoComplete="off"
-                  required
-                  aria-invalid={orderNumberError ? true : undefined}
-                  aria-describedby={orderNumberError ? 'return-order-number-error' : undefined}
-                />
-                <Button type="submit" icon={Search} loading={isSearching} disabled={isSearching}>
-                  {t('فتح الطلب', 'Open order')}
-                </Button>
-              </div>
-              {orderNumberError ? (
-                <p id="return-order-number-error" className={styles.fieldError} role="alert">
-                  {orderNumberError}
-                </p>
-              ) : null}
-              <small>
-                {t(
-                  'إذا لم يتذكر الزبون مرجع طلب الإرجاع، يمكن لمدير الأونلاين البحث برقم الطلب أو بيانات الحساب.',
-                  'If the customer lost the return reference, the online manager can search by order or account.',
-                )}
-              </small>
-            </form>
-
-            {order?.return_request ? (
-              <div className={styles.requestBanner}>
-                <strong>{t('طلب إرجاع مرتبط', 'Linked return request')}</strong>
-                <span>
-                  {t('المرجع', 'Reference')} <bdi dir="ltr">{order.return_request.reference_code}</bdi>
-                </span>
-                <span>
-                  {toLatinNum(order.return_request.items.length)}{' '}
-                  {t('قطع محددة من الزبون', 'pieces selected by the customer')}
-                </span>
-              </div>
-            ) : null}
-
-            {order ? (
-              <>
-                <div className={styles.inspectionLayout}>
-                  <div>
-                    <div className={styles.orderHeading}>
-                      <div>
-                        <h3>
-                          {t('قطع الطلب', 'Order items')} <bdi dir="ltr">{order.order_number}</bdi>
-                        </h3>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={
-                          savingKey !== '' ||
-                          currentVisit?.status === 'confirmed' ||
-                          !order.items.some((line) =>
-                            line.units.some((unit) => unit.available_for_return || unit.open_promise_item_id),
-                          )
-                        }
-                        onClick={toggleAllUnits}
-                      >
-                        {t('تحديد أو إلغاء تحديد الكل', 'Toggle all')}
-                      </Button>
-                      <span>
-                        {t('الشحن الأصلي:', 'Original shipping')} {formatCurrency(order.shipping_fee ?? 0)} ·{' '}
-                        {t(
-                          'يُرد مرة واحدة عند اكتمال إرجاع نقدي مؤهل',
-                          'Refunded once on a qualifying full cash return',
-                        )}
-                      </span>
-                    </div>
-
-                    <div className={styles.unitList} aria-label={t('وحدات الطلب للفحص', 'Pieces for inspection')}>
-                      {order.items.map((line) =>
-                        line.units.map((unit) => {
-                          const key = unitKey(line.product_cart_id, unit.unit_ordinal);
-                          const value = selectedUnits[key] ?? {};
-                          const requestItem = requestItemsByUnit.get(key);
-                          const blocked = !unit.available_for_return && !unit.open_promise_item_id;
-                          return (
-                            <article
-                              className={styles.unit}
-                              key={key}
-                              id={'piece-' + key}
-                              data-selected={Boolean(value.selected)}
-                            >
-                              <div className={styles.unitIntro}>
-                                {line.snapshot.image ? (
-                                  <img
-                                    loading="lazy"
-                                    width="74"
-                                    height="74"
-                                    src={line.snapshot.image}
-                                    alt={line.snapshot.name ?? ''}
-                                  />
-                                ) : (
-                                  <div className={styles.imageFallback} aria-hidden="true">
-                                    <PackageCheck size={22} />
-                                  </div>
-                                )}
-                                <div className={styles.unitIdentity}>
-                                  <h3>
-                                    {line.snapshot.name ? (
-                                      <bdi>{line.snapshot.name}</bdi>
-                                    ) : (
-                                      t('قطعة من الطلب', 'Order item')
-                                    )}
-                                  </h3>
-                                  <p>
-                                    {t('القطعة', 'Piece')} {toLatinNum(unit.unit_ordinal)} ·{' '}
-                                    {t('من لقطة الشراء المحفوظة', 'Saved purchase record')}
-                                  </p>
-                                  <p>
-                                    {t('سعر الشراء', 'Purchase price')} {formatCurrency(unit.gross_unit_amount)} ·{' '}
-                                    {t('قيمة الاسترداد', 'Refund value')} {formatCurrency(unit.refundable_amount)}
-                                  </p>
-                                  {requestItem ? (
-                                    <small>
-                                      {t('سبب الزبون:', 'Customer reason')}{' '}
-                                      {REQUEST_REASONS[requestItem.reason] ?? requestItem.reason} ·{' '}
-                                      {requestItem.status === 'promised'
-                                        ? t('موعد إحضار لاحق', 'Promised for later')
-                                        : t('طلب اختياري', 'Optional request')}
-                                    </small>
-                                  ) : null}
-                                  {unit.open_promise_item_id ? (
-                                    <small className={styles.promiseNote}>
-                                      {t(
-                                        'هذه قطعة موعودة. اربط الفحص الحالي بالوعد المفتوح.',
-                                        'Match this piece to its open promise.',
-                                      )}
-                                    </small>
-                                  ) : null}
-                                </div>
-                              </div>
-                              <label className={styles.inspectToggle}>
-                                <input
-                                  type="checkbox"
-                                  aria-label={`${t('فحص القطعة', 'Inspect piece')} ${unit.unit_ordinal}: ${line.snapshot.name}`}
-                                  checked={Boolean(value.selected)}
-                                  disabled={
-                                    (blocked && !value.selected) ||
-                                    currentVisit?.status === 'confirmed' ||
-                                    savingKey !== ''
-                                  }
-                                  onChange={(event) => toggleUnit(line, unit, event.target.checked)}
-                                />
-                                <span>
-                                  {blocked
-                                    ? t('استُلمت هذه القطعة سابقاً', 'Already received')
-                                    : t('القطعة حاضرة للفحص', 'Present for inspection')}
-                                </span>
-                              </label>
-                              {value.selected ? (
-                                <div className={styles.inspectionFields}>
-                                  <fieldset
-                                    className={styles.choices}
-                                    disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
-                                  >
-                                    <legend>{t('قرار الفحص', 'Inspection decision')}</legend>
-                                    {[
-                                      ['accepted', t('قبول الإرجاع', 'Accept return')],
-                                      ['rejected', t('رفض الإرجاع', 'Reject return')],
-                                      ['promised', t('وعد بإحضارها لاحقاً', 'Promised for later')],
-                                    ].map(([decision, label]) => (
-                                      <label key={decision}>
-                                        <input
-                                          type="radio"
-                                          name={`decision-${key}`}
-                                          aria-label={`${label}: ${line.snapshot.name}، ${t('القطعة', 'Piece')} ${unit.unit_ordinal}`}
-                                          checked={
-                                            decision === 'accepted'
-                                              ? ['accepted', 'accepted_sellable', 'accepted_damaged'].includes(
-                                                  value.decision,
-                                                )
-                                              : value.decision === decision
-                                          }
-                                          disabled={blocked && decision !== 'rejected'}
-                                          onChange={() => updateUnit(key, { decision })}
-                                        />
-                                        {label}
-                                      </label>
-                                    ))}
-                                  </fieldset>
-                                  {['accepted', 'accepted_sellable', 'accepted_damaged'].includes(value.decision) ? (
-                                    <fieldset
-                                      className={styles.choices}
-                                      disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
-                                    >
-                                      <legend>{t('حالة القطعة المقبولة', 'Condition')}</legend>
-                                      {[
-                                        ['accepted_sellable', t('سليمة', 'Sellable')],
-                                        ['accepted_damaged', t('تالفة', 'Damaged')],
-                                      ].map(([decision, label]) => (
-                                        <label key={decision}>
-                                          <input
-                                            type="radio"
-                                            name={`condition-${key}`}
-                                            aria-label={`${label}: ${line.snapshot.name}، ${t('القطعة', 'Piece')} ${unit.unit_ordinal}`}
-                                            checked={value.decision === decision}
-                                            disabled={blocked}
-                                            onChange={() => updateUnit(key, { decision })}
-                                          />
-                                          {label}
-                                        </label>
-                                      ))}
-                                    </fieldset>
-                                  ) : null}
-                                  <label>
-                                    {t('سبب الإرجاع', 'Return reason')}
-                                    <select
-                                      aria-label={`${t('سبب الوحدة', 'Reason for piece')} ${unit.unit_ordinal}: ${line.snapshot.name}`}
-                                      name={'reason-' + key}
-                                      autoComplete="off"
-                                      value={value.reason ?? 'customer_preference'}
-                                      disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
-                                      onChange={(event) => updateUnit(key, { reason: event.target.value })}
-                                    >
-                                      {REASONS.map(([reason, label]) => (
-                                        <option value={reason} key={reason}>
-                                          {label}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </label>
-                                  <label className={styles.noteField}>
-                                    {t('ملاحظة الفحص', 'Inspection note')}
-                                    <textarea
-                                      dir="auto"
-                                      aria-label={`${t('ملاحظة الوحدة', 'Note for piece')} ${unit.unit_ordinal}: ${line.snapshot.name}`}
-                                      rows={2}
-                                      maxLength={1000}
-                                      name={'note-' + key}
-                                      autoComplete="off"
-                                      value={value.note ?? ''}
-                                      disabled={savingKey !== '' || currentVisit?.status === 'confirmed'}
-                                      onChange={(event) => updateUnit(key, { note: event.target.value })}
-                                    />
-                                  </label>
-                                  {value.fulfills_visit_item_id ? (
-                                    <input
-                                      type="hidden"
-                                      value={value.fulfills_visit_item_id}
-                                      readOnly
-                                      aria-label={`${t('معرّف الوعد للقطعة', 'Promise ID for piece')} ${unit.unit_ordinal}`}
-                                    />
-                                  ) : null}
-                                </div>
-                              ) : null}
-                            </article>
-                          );
-                        }),
-                      )}
-                    </div>
-                  </div>
-                  <aside
-                    id="return-summary"
-                    className={'od-summary ' + styles.summary}
-                    aria-labelledby="return-summary-heading"
-                  >
-                    <h3 id="return-summary-heading">{t('ملخّص الاستلام', 'Receipt summary')}</h3>
-                    <div className={styles.summaryCount}>
-                      <span>{t('القطع المحددة', 'Selected pieces')}</span>
-                      <strong>{toLatinNum(selectedItems.length)}</strong>
-                    </div>
-                    {selectedItems.length ? (
-                      <ul>
-                        {selectedItems.map((item) => {
-                          const line = orderItemsByKey.linesByProductCartId.get(item.product_cart_id);
-                          return (
-                            <li key={unitKey(item.product_cart_id, item.unit_ordinal)}>
-                              <strong>
-                                <bdi>{line?.snapshot.name}</bdi> · {t('القطعة', 'Piece')}{' '}
-                                {toLatinNum(item.unit_ordinal)}
-                              </strong>
-                              <a href={'#piece-' + unitKey(item.product_cart_id, item.unit_ordinal)}>
-                                {item.decision === 'accepted'
-                                  ? t('اختر حالة القطعة', 'Select condition')
-                                  : decisionLabel(item.decision) || t('اختر قرار الفحص', 'Choose a decision')}
-                              </a>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : (
-                      <p>{t('اختر قطعة أو أكثر من الطلب للفحص.', 'Select one or more pieces to inspect.')}</p>
-                    )}
-                    {!currentVisit ? (
-                      <Button
-                        icon={Check}
-                        loading={savingKey === 'draft'}
-                        disabled={
-                          savingKey !== '' ||
-                          !selectedItems.length ||
-                          selectedItems.some((item) => !DECISIONS.some(([decision]) => decision === item.decision))
-                        }
-                        onClick={saveDraft}
-                      >
-                        {t('حفظ مسودة الفحص', 'Save inspection draft')}
-                      </Button>
-                    ) : null}
-                    <small>
-                      {t(
-                        'لا تتغير الأرصدة حتى تأكيد الاستلام والصرف.',
-                        'Balances change only when you confirm receipt and payout.',
-                      )}
-                    </small>
-                  </aside>
-                </div>
-                {!currentVisit && selectedItems.length ? (
-                  <nav
-                    className={'od-review ' + styles.mobileReview}
-                    aria-label={t('مراجعة الاختيارات', 'Review selection')}
-                  >
-                    <span>
-                      {toLatinNum(selectedItems.length)} {t('قطع مختارة', 'pieces selected')}
-                    </span>
-                    <a href="#return-summary">{t('مراجعة الاختيارات', 'Review selection')}</a>
-                  </nav>
-                ) : null}
-
-                {!currentVisit || currentVisit.status !== 'confirmed' ? (
-                  <div className={styles.returnActions}>
-                    {!currentVisit ? (
-                      <>
-                        <p>
-                          {t(
-                            'المسودة تحفظ قرارات الفحص فقط، ولا تغير المخزون أو الخزينة.',
-                            'Saving a draft changes neither stock nor cash.',
-                          )}
-                        </p>
-                      </>
-                    ) : (
-                      <ReturnInvoice
-                        visit={currentVisit}
-                        items={selectedItems.map((item) => {
-                          const line = orderItemsByKey.linesByProductCartId.get(item.product_cart_id);
-                          const unit = orderItemsByKey.unitsByKey.get(
-                            unitKey(item.product_cart_id, item.unit_ordinal),
-                          );
-                          return { ...item, name: line?.snapshot.name, refundable_amount: unit?.refundable_amount };
-                        })}
-                        dirty={draftDirty}
-                        savingKey={savingKey}
-                        actualPaid={actualPaid}
-                        onActualPaid={setActualPaid}
-                        onConfirm={confirmVisit}
-                        onSave={saveDraft}
-                        inputId="return-actual-paid"
-                      />
-                    )}
-                  </div>
-                ) : (
-                  <p className={styles.confirmed} role="status">
-                    {t('تم تأكيد الإرجاع · المدفوع فعلياً', 'Return confirmed · Actual payout')}{' '}
-                    {formatCurrency(currentVisit.actual_paid)}
-                  </p>
-                )}
-              </>
-            ) : null}
-          </section>
         )}
-
-        {(variant === 'A' || section === 'drafts') &&
+        {section === 'receipt' && (
+          <ReturnReceipt
+            store={user.storeName}
+            orderNumber={orderNumber}
+            onNumber={(number) => {
+              setOrderNumber(number);
+              setOrderNumberError('');
+            }}
+            lookup={lookup}
+            searching={isSearching}
+            error={orderNumberError}
+            order={order}
+            units={units}
+            busy={Boolean(savingKey)}
+            toggleAll={toggleAllUnits}
+            toggle={toggleUnit}
+            update={updateUnit}
+            commit={saveDraft}
+            notice={notice}
+            requestReasons={REQUEST_REASONS}
+            locked={locked}
+          >
+            {order && currentVisit && !draftDirty && (
+              <Refund
+                key={currentVisit.id}
+                order={order}
+                visit={currentVisit}
+                reasons={REASONS}
+                busy={Boolean(savingKey)}
+                onEdit={(changes) => {
+                  setSelectedUnits(
+                    restoreSelection({
+                      ...currentVisit,
+                      items: currentVisit.items.map((item) => ({ ...item, ...changes })),
+                    }),
+                  );
+                  setDraftDirty(true);
+                  setNotice('');
+                  requestAnimationFrame(() =>
+                    document.querySelector('.piece[data-selected="true"] input')?.focus(),
+                  );
+                }}
+                onPay={confirmVisit}
+                actualPaid={actualPaid}
+                onActualPaid={setActualPaid}
+              />
+            )}
+          </ReturnReceipt>
+        )}
+        {section === 'drafts' &&
           (drafts.length ? (
             <section className={styles.drafts} aria-labelledby="drafts-heading">
               <div className={styles.sectionTitle}>
@@ -1130,12 +675,7 @@ export default function BranchReturnsPrototype() {
                       size="sm"
                       variant="outline"
                       disabled={savingKey !== ''}
-                      onClick={() => {
-                        setOrder(null);
-                        setSelectedUnits({});
-                        setCurrentVisit(draft);
-                        setActualPaid('');
-                      }}
+                      onClick={() => editDraft(draft)}
                     >
                       {t('فتح الفاتورة', 'Open invoice')}
                     </Button>
@@ -1151,24 +691,11 @@ export default function BranchReturnsPrototype() {
                   </div>
                 </article>
               ))}
-              {currentVisit?.status === 'draft' && !order ? (
-                <ReturnInvoice
-                  visit={currentVisit}
-                  items={currentVisit.items.map((item) => ({ ...item, name: item.snapshot.name }))}
-                  savingKey={savingKey}
-                  actualPaid={actualPaid}
-                  onActualPaid={setActualPaid}
-                  onConfirm={confirmVisit}
-                  onEdit={() => editDraft(currentVisit)}
-                  inputId="draft-actual-paid"
-                />
-              ) : null}
             </section>
-          ) : variant !== 'A' ? (
+          ) : (
             <p className="od-state">{t('لا توجد مسودات', 'No saved drafts')}</p>
-          ) : null)}
-
-        {(variant === 'A' || section === 'damage') && (
+          ))}
+        {section === 'damage' && (
           <section className={styles.damageWorkspace} aria-labelledby="damaged-inventory-heading">
             <div className={styles.sectionTitle}>
               <div>
@@ -1283,18 +810,9 @@ export default function BranchReturnsPrototype() {
             {damagedItems.length ? (
               <div className={styles.damagedList}>
                 {damagedItems.map((item) => (
-                  <article className={styles.damagedItem} key={item.id}>
-                    {item.product_image ? (
-                      <img loading="lazy" width="74" height="74" src={item.product_image} alt={item.product_name} />
-                    ) : (
-                      <div className={styles.imageFallback} aria-hidden="true">
-                        <AlertTriangle size={20} />
-                      </div>
-                    )}
+                  <article className={styles.damagedItem + ' full-damage'} key={item.id}>
                     <div className={styles.damagedDetails}>
-                      <h3>
-                        <bdi>{item.product_name}</bdi>
-                      </h3>
+                      <ProductLine item={item} />
                       <p>
                         {DAMAGE_REASONS[item.classification_reason] ?? t('سبب غير محدد', 'Unspecified')} ·{' '}
                         {item.status === 'damaged'
