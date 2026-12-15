@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -35,7 +36,8 @@ test('live header notification deep-links online manager to exact conversation w
     await branchPage.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await branchPage.waitForURL('**/store/**', { timeout: 15_000 });
 
-    await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('button', { name: 'الرسائل' }).click();
+    await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
+    await branchPage.getByRole('banner').hover();
     await branchPage.getByRole('button', { name: 'محادثة جديدة' }).click();
     const startResponsePromise = branchPage.waitForResponse(
       (res) => res.request().method() === 'POST' && /\/api\/staff\/internal-conversations(?:\?|$)/.test(res.url()),
@@ -59,7 +61,8 @@ test('live header notification deep-links online manager to exact conversation w
 
   // 3. Live Reverb notification updates both bell badge and sidebar messages badge while popover is closed.
   await expect(screen.getByRole('button', /^الإشعارات \([1-9]\d*/)).toBeVisible({ timeout: 15_000 });
-  await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', /^الرسائل \([1-9]\d*\)$/)).toBeVisible({ timeout: 10_000 });
+  const messages = screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الرسائل');
+  await expect(messages.getByText(/^[1-9]\d*$/, { visible: true }).first()).toBeVisible({ timeout: 10_000 });
 
   // 4. Open popover, verify close does not re-fetch, reopen cleanly, click notification -> canonical URL & exact conversation selected (zero React render-phase console errors).
   await browser.evaluate(() => {
@@ -124,7 +127,7 @@ test('live header notification deep-links online manager to exact conversation w
   await expect(screen.getByText(uniqueMessage).first()).toBeVisible({ timeout: 15_000 });
 
   // 6. Navigate to Daily Log, then Back -> returns to exact conversation, Forward -> Daily Log.
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'السجل اليومي').tap();
+  await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);
   await browser.evaluate(() => window.history.back());
   await expect(browser).toHaveURL(new RegExp(`/store/messages\\?.*conversation=${conversationId}`), { timeout: 10_000 });
@@ -248,7 +251,8 @@ test('#243 a branch notification whose page does not exist says so and stays put
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
 
   const popover = await openNotification(screen, 'إشعار فرع صفحته غير موجودة');
-  await expect(popover.getByRole('alert')).toContainText('تعذّر فتح هذا الإشعار: صفحته غير متاحة.');
+  await expect(popover).toBeVisible();
+  await expect(screen.getByRole('alert').filter({ hasText: 'صفحة هذا الإشعار غير متاحة.' })).toBeVisible();
   await expect(browser).toHaveURL(/\/store\/daily-log$/);
 });
 
@@ -284,7 +288,7 @@ test('#243 failed reads of one or all branch notifications say so', { session: '
     { id: 990231, type: 'alert', title: 'إشعار فرع أول للقراءة', link: '/store/daily-log' },
     { id: 990232, type: 'alert', title: 'إشعار فرع ثان للقراءة', link: '/store/daily-log' },
   ], { readStatus: 500 });
-  // «قراءة الكل» answers 500 only once the panel has been closed.
+  // «تحديد الكل كمقروء» answers 500 only once the panel has been closed.
   let releaseReadAll = () => {};
   const readAllHeld = new Promise<void>((resolve) => { releaseReadAll = resolve; });
   await browser.route('**/api/store-manager/notifications/read-all', async (route) => {
@@ -292,17 +296,19 @@ test('#243 failed reads of one or all branch notifications say so', { session: '
     await route.fulfill({ status: 500, json: { message: 'Server Error' } });
   });
   await app.open('/store/');
-  const unreadBell = screen.getByRole('button', 'الإشعارات (2 غير مقروءة)');
+  const unreadBell = screen.getByRole('button', 'الإشعارات (2)');
   await expect(unreadBell).toBeVisible({ timeout: 15_000 });
 
   await unreadBell.tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
-  await popover.getByRole('button', 'قراءة الكل').tap();
+  await popover.getByRole('button', 'تحديد الكل كمقروء').tap();
   await browser.keyboard.press('Escape');
   await expect(popover).toHaveCount(0);
   releaseReadAll();
-  // The failure reopens the panel to say so.
-  await expect(popover.getByRole('alert')).toContainText('تعذّر تعليم الإشعارات كمقروءة، أعد المحاولة.');
+  // The toast must still report a failure after the panel closes.
+  await expect(screen.getByRole('alert').filter({ hasText: 'تعذّرت قراءة الكل، أعد المحاولة.' })).toBeVisible();
+  await expect(popover).toHaveCount(0);
+  await unreadBell.tap();
   await expect(unreadBell).toBeVisible();
 
   await popover.getByRole('button').filter({ hasText: 'إشعار فرع أول للقراءة' }).tap();
@@ -321,7 +327,7 @@ test('#243 every unread branch notification is reachable from the bell, not only
     link: '/store/daily-log',
   })));
   await app.open('/store/');
-  await expect(screen.getByRole('button', 'الإشعارات (15 غير مقروءة)')).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('button', 'الإشعارات (15)')).toBeVisible({ timeout: 15_000 });
 
   await screen.getByRole('button', /^الإشعارات/).tap();
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');

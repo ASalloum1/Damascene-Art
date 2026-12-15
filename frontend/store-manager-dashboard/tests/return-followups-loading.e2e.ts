@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -40,8 +41,7 @@ test('online manager keeps return follow-up results loading while an older searc
   const endpoint = /\/api\/online-manager\/return-requests/;
 
   await app.open('/store/');
-  await screen.getByRole('navigation', 'القائمة الرئيسية')
-    .getByRole('button', 'طلبات الزبائن').tap();
+  await openFromRail(screen, 'طلبات الزبائن');
   await screen.getByRole('tab', 'المرتجعات').tap();
   await expect(main.getByRole('heading', 'متابعة الإرجاع والمستحقات', { level: 1 })).toBeVisible();
   await expect(main.getByText('جارٍ تحميل المتابعات...')).toHaveCount(0);

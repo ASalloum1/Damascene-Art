@@ -1,3 +1,4 @@
+import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -82,8 +83,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await expect(workbench).not.toContainText('مواقع البيع');
 
   // The workbench follows the language and appearance selected in the account menu.
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('heading', /^All Stores \(\d+\): Home$/, { level: 1 })).toBeVisible();
   await expect(workbench).toContainText('individual store auditing');
@@ -97,12 +97,11 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   const englishSites = main.getByTestId('admin-sites-table');
   await expect(englishSites.getByRole('row').filter({ hasText: 'Online Store' })).toHaveCount(1);
   await expect(englishSites).not.toContainText('المتجر الإلكتروني');
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await choosePreference(screen, 'Appearance', 'Dark');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
-  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
+  await choosePreference(screen, 'Appearance', 'Light');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
-  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await choosePreference(screen, 'Language', 'العربية');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
   // Mobile 390x844 layout check
@@ -154,7 +153,7 @@ test('admin dashboard renders Design B, excludes warehouse from sales sites, aud
   await selectedSettlement.getByRole('button', 'إغلاق التفاصيل').tap();
   await expect(selectedSettlement).toHaveCount(0);
 
-  await screen.getByRole('navigation').getByRole('button', 'الرئيسية').tap();
+  await screen.getByRole('navigation').getByRole('link', 'الرئيسية').tap();
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
   const businessDate = await browser.evaluate(async () => {
     const response = await fetch('/api/admin/dashboard', { headers: { accept: 'application/json' } });

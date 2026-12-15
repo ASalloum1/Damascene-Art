@@ -32,7 +32,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   });
   const navigation = screen.getByRole('navigation');
   const initialSettlementsResponse = browser.waitForResponse(/\/api\/admin\/branch-settlements(?:\?|$)/);
-  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await navigation.getByRole('link', 'التقارير والإحصائيات').tap();
   await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   expect((await initialSettlementsResponse).status).toBe(503);
   const title = main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true });
@@ -97,7 +97,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   const notificationsDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(notificationsDialog).toBeVisible();
   await expect(notificationsDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
-  await expect(notificationsDialog.getByText('لا توجد إشعارات حالياً.')).toHaveCount(0);
+  await expect(notificationsDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.notifications = false;
   await notificationsDialog.getByRole('button', 'إعادة المحاولة').tap();
   await expect(notificationsDialog.getByText(/الفرق البالغ 20\.00 قيد التحقق/)).toBeVisible();

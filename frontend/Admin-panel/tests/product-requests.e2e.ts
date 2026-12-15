@@ -1,20 +1,6 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-async function closeMobileDrawerIfOpen(browser, navigation, activeItem) {
-  const isOpen = await browser.evaluate(() => {
-    const drawer = document.querySelector('nav[aria-label="Main navigation"], nav[aria-label="التنقل الرئيسي"]');
-    if (!drawer) return false;
-    return getComputedStyle(drawer).transform === 'none';
-  });
-  if (isOpen) await navigation.getByRole('button', activeItem).tap();
-  await expect.poll(() => browser.evaluate(() => {
-    const drawer = document.querySelector('nav[aria-label="Main navigation"], nav[aria-label="التنقل الرئيسي"]');
-    if (!drawer) return true;
-    return getComputedStyle(drawer).transform !== 'none';
-  })).toBe(true);
-}
-
 const hasArabicDigits = (browser) => browser.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.body.innerText));
 const headerButtons = (browser) => browser.evaluate(() => [...document.querySelectorAll('main header')]
   .find((header) => header.querySelector('h1'))?.querySelectorAll('button').length ?? -1);
@@ -28,7 +14,7 @@ test('an admin can review additions and modifications in English', { session: 'a
     window.location.reload();
   });
   const navigation = screen.getByRole('navigation', 'Main navigation');
-  await navigation.getByRole('button', 'Products').tap();
+  await navigation.getByRole('link', 'Products').tap();
   await main.getByRole('tab', 'Review Requests', { exact: true }).tap();
   await expect(main.getByRole('tab', 'Review Requests', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
 
@@ -37,7 +23,7 @@ test('an admin can review additions and modifications in English', { session: 'a
   await expect(main.getByRole('button', 'Open Requests')).toHaveAttribute('aria-pressed', 'true');
   await app.screenshot('product-request-queue-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await closeMobileDrawerIfOpen(browser, navigation, 'Products');
+  await expect(navigation).toBeHidden();
   const queueViewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(queueViewport.scrollWidth).toBeLessThanOrEqual(queueViewport.width);
   await app.screenshot('product-request-queue-en-dark-mobile');
@@ -97,13 +83,13 @@ test('an admin reviews a branch request and directly adds a product into the war
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
   const navigation = screen.getByRole('navigation');
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await navigation.getByRole('link', 'إدارة المنتجات').tap();
   await screen.getByRole('tab', 'مراجعة الطلبات').tap();
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('review-queue-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await closeMobileDrawerIfOpen(browser, navigation, 'إدارة المنتجات');
+  await expect(navigation).toBeHidden();
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('review-queue-ar-light-mobile');
   await browser.setViewport({ width: 1280, height: 720 });
@@ -160,10 +146,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('pendingRequest-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expect.poll(() => browser.evaluate(() => {
-    const bounds = document.querySelector('nav[class*="sidebar"]')?.getBoundingClientRect();
-    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
-  })).toBe(true);
+  await expect(navigation).toBeHidden();
   await browser.evaluate(() => document.querySelector('section[aria-label="أثر القرار على كل رصيد"]')?.scrollIntoView({ block: 'center' }));
   const viewport = await browser.evaluate(() => ({ width: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth }));
   expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width);
@@ -258,7 +241,7 @@ test('an admin reviews a branch request and directly adds a product into the war
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('restock-transfer-action-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await closeMobileDrawerIfOpen(browser, navigation, 'إدارة المنتجات');
+  await expect(navigation).toBeHidden();
   const mobileTransferForm = await browser.evaluate(() => {
     const row = document.querySelector('[role="dialog"] form [class*="inlineFormRow"]');
     return row ? getComputedStyle(row).flexDirection : null;

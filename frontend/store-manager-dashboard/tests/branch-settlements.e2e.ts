@@ -1,10 +1,11 @@
+import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { signInStaff } from './support/staffSignIn';
 
 async function signOut(app, screen, main) {
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 }
 
@@ -65,8 +66,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const onlineTitle = main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true });
   const branchTitle = main.getByRole('heading', 'مستحقّاتي على الأونلاين', { level: 2 });
 
-  let navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await openFromRail(screen, 'التقارير والإحصائيات');
   const initialSettlementsResponse = browser.waitForResponse(/\/api\/online-manager\/settlements(?:\?|$)/);
   await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   const response = await initialSettlementsResponse;
@@ -104,8 +104,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
 
   await signOut(app, screen, main);
   await signInStaff({ app, browser, screen }, branchManager);
-  navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await openFromRail(screen, 'التقارير والإحصائيات');
   const branchSettlementLoadResponse = browser.waitForResponse(/\/api\/store-manager\/settlements(?:\?|$)/);
   await screen.getByRole('tab', 'مستحقّات الأونلاين').tap();
   expect((await branchSettlementLoadResponse).status).toBe(503);
@@ -155,8 +154,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
 
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'فتح القائمة').tap();
-  navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('dialog', 'القائمة الرئيسية').getByRole('link', 'التقارير والإحصائيات').tap();
   await screen.getByRole('tab', 'مستحقّات الأونلاين').tap();
   await expect(branchTitle).toBeVisible();
   // A phone shows one lane at a time, chosen from the status tabs.
@@ -164,11 +162,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await expect(card('وصلت كاملة')).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
-  await expect.poll(() => browser.evaluate(() => {
-    const sidebar = document.querySelector('[aria-label="القائمة الجانبية"]');
-    const bounds = sidebar?.getBoundingClientRect();
-    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await screenshotFullPage(app, browser, 'branch-settlements-branch-manager-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
 
@@ -179,7 +173,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const branchNotifDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(branchNotifDialog).toBeVisible();
   await expect(branchNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
-  await expect(branchNotifDialog.getByText('لا توجد إشعارات حالياً.')).toHaveCount(0);
+  await expect(branchNotifDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.storeNotifications = false;
   await branchNotifDialog.getByRole('button', 'إعادة المحاولة').tap();
   await expect(branchNotifDialog.getByText(/أرسل مدير الأونلاين/)).toBeVisible();
@@ -195,7 +189,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   const onlineNotifDialog = screen.getByRole('dialog', 'لوحة الإشعارات');
   await expect(onlineNotifDialog).toBeVisible();
   await expect(onlineNotifDialog.getByRole('alert')).toContainText('تعذّر تحميل الإشعارات.');
-  await expect(onlineNotifDialog.getByText('لا توجد إشعارات حالياً.')).toHaveCount(0);
+  await expect(onlineNotifDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.onlineNotifications = false;
   await onlineNotifDialog.getByRole('button', 'إعادة المحاولة').tap();
   await expect(onlineNotifDialog.getByText(/أكد Store Manager One استلام 180/)).toBeVisible();
@@ -205,17 +199,12 @@ test('online manager sends and branch manager confirms actual cash with a later 
 
   await browser.setViewport({ width: 390, height: 844 });
   await screen.getByRole('button', 'فتح القائمة').tap();
-  navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'التقارير والإحصائيات').tap();
+  await screen.getByRole('dialog', 'القائمة الرئيسية').getByRole('link', 'التقارير والإحصائيات').tap();
   await screen.getByRole('tab', 'مستحقّات الفروع').tap();
   await expect(onlineTitle).toBeVisible();
   await expectRtlViewport(browser, 390);
   await dismissToasts(screen);
-  await expect.poll(() => browser.evaluate(() => {
-    const sidebar = document.querySelector('[aria-label="القائمة الجانبية"]');
-    const bounds = sidebar?.getBoundingClientRect();
-    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
-  })).toBe(true);
+  await expectMobileDrawerClosed(screen);
   await screenshotFullPage(app, browser, 'branch-settlements-mobile');
   await browser.unroute(apiRoute);
 });

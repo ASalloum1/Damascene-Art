@@ -8,6 +8,7 @@
 }
 
 .page[data-auth-theme='dark'] {
+  &, & > .section[data-approved-theme] { background: transparent; }
   color-scheme: dark;
   --color-white: #252b4a;
   --color-cream: #1a1f3a;
@@ -26,6 +27,7 @@
 
 @media (prefers-color-scheme: dark) {
   .page[data-auth-theme='system'] {
+    &, & > .section[data-approved-theme] { background: transparent; }
     color-scheme: dark;
     --color-white: #252b4a;
     --color-cream: #1a1f3a;

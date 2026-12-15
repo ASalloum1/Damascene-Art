@@ -121,7 +121,7 @@ test('an admin opens a new custom order from its notification and sees every fie
 
 test('the board is in the admin navigation and closed to a branch manager', { session: 'admin' }, async ({ app, browser, screen }) => {
   await openArabic({ app, browser });
-  await expect(screen.getByRole('navigation').getByRole('button', /^الطلبات المخصصة والجملة/)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('navigation').getByRole('link', /^الطلبات المخصصة والجملة/)).toBeVisible({ timeout: 15_000 });
 
   // The online manager is covered by AdminSpecialRequestsTest; this suite has the branch manager's login.
   await app.open('/api/staff/me');

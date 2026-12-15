@@ -1,6 +1,6 @@
 // Approved sidebar navigation and route definitions for #59 / #62 / #104.
 // Branch manager: 9 sidebar items. Online manager: 10 sidebar items.
-// Notifications (popover) and Profile / Sign out (account menu) live in the header.
+// Notifications and Profile are reached from the header only.
 
 export const menuItems = [
   { id: 'dashboard', slug: '', icon: 'dashboard', label: 'الرئيسية', labelEn: 'Home' },
@@ -124,6 +124,12 @@ export const STORE_ROUTES = [
     },
     defaultTab: 'internal',
     labels: { ar: 'الرسائل', en: 'Messages' },
+  },
+  {
+    id: 'notifications',
+    slug: 'notifications',
+    roles: ['store-manager', 'online-manager'],
+    labels: { ar: 'الإشعارات', en: 'Notifications' },
   },
   {
     id: 'profile',

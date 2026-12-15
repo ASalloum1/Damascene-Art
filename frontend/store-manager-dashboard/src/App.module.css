@@ -4,16 +4,6 @@
   overflow: hidden;
 }
 
-.body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-  /* Smooth reflow when sidebar collapses */
-  transition: margin-inline-start var(--transition-layout);
-}
-
 .content {
   flex: 1;
   overflow-y: auto;
@@ -29,12 +19,16 @@
 .layout[data-staff-theme="dark"] .content {
   background: var(--color-navy-deepest, #111528);
   color: var(--color-cream);
+
+  .pageWrapper > :global(.daily-log-page) { background: transparent; }
 }
 
 @media (prefers-color-scheme: dark) {
   .layout[data-staff-theme="system"] .content {
     background: var(--color-navy-deepest, #111528);
     color: var(--color-cream);
+
+    .pageWrapper > :global(.daily-log-page) { background: transparent; }
   }
 }
 

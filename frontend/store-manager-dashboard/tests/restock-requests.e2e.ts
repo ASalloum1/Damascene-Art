@@ -1,16 +1,9 @@
+import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { browserApi, switchStaff } from './support/staffSignIn';
 
 const hasArabicDigits = (browser) => browser.evaluate(() => /[\u0660-\u0669\u06F0-\u06F9]/.test(document.body.innerText));
-
-// Resizing from desktop never opens the drawer; wait for its slide-out to settle and require it off screen.
-async function expectMobileDrawerClosed(browser) {
-  await expect.poll(() => browser.evaluate(() => {
-    const bounds = document.querySelector('nav[aria-label="القائمة الرئيسية"], nav[aria-label="Main navigation"]')?.getBoundingClientRect();
-    return !bounds || bounds.right <= 0 || bounds.left >= window.innerWidth;
-  })).toBe(true);
-}
 
 test('a branch manager submits a multi-item restock with an optional manager estimate', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
@@ -22,8 +15,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
     window.location.reload();
   });
 
-  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('tab', 'المخزون', { exact: true }).tap();
   await expect(main.getByRole('tab', 'المخزون', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(main.getByRole('button', /أصناف الموقع/)).toHaveAttribute('aria-pressed', 'true');
@@ -65,7 +57,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('inventory-metrics-table-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expectMobileDrawerClosed(browser);
+  await expectMobileDrawerClosed(screen);
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('inventory-metrics-table-ar-light-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
@@ -160,7 +152,7 @@ test('a branch manager submits a multi-item restock with an optional manager est
   expect(await hasArabicDigits(browser)).toBe(false);
   await app.screenshot('my-requests-ar-light-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expectMobileDrawerClosed(browser);
+  await expectMobileDrawerClosed(screen);
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('my-requests-ar-light-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
@@ -222,8 +214,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   const main = screen.getByRole('main');
   await app.open('/store/');
 
-  const navigation = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await navigation.getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('tab', 'المخزون', { exact: true }).tap();
   await expect(main.getByRole('tab', 'المخزون', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await main.getByLabel('بحث في أرصدة الأصناف').fill('Mosaic Mirror');
@@ -248,7 +239,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
 
   await switchStaff({ app, browser, screen }, admin);
   await app.open('/admin/');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   const reviewCard = main.getByRole('article').filter({ hasText: request.number });
@@ -307,7 +298,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await switchStaff({ app, browser, screen }, sourceManager);
   await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('tab', 'التحويلات', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
@@ -320,7 +311,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
   await switchStaff({ app, browser, screen }, manager);
   await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 10_000 });
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('tab', 'التحويلات', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تحويلات البضاعة', { level: 2 })).toBeVisible();
@@ -364,7 +355,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
 
   await switchStaff({ app, browser, screen }, admin);
   await app.open('/admin/');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('tab', 'مراجعة الطلبات', { exact: true }).tap();
   await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   const finalReviewCard = main.getByRole('article').filter({ hasText: request.number });
@@ -404,7 +395,7 @@ test('a requester sees split receipts, completion, purchase reopening, and closu
 
   await switchStaff({ app, browser, screen }, manager);
   await app.open('/store/');
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('tab', 'طلباتي', { exact: true }).tap();
   await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
@@ -437,9 +428,8 @@ test('an Online Manager submits a restock request in English dark mode and canno
     window.location.reload();
   });
 
-  const navigation = screen.getByRole('navigation', 'Main navigation');
-  await expect(navigation).toBeVisible({ timeout: 10_000 });
-  await navigation.getByRole('button', 'Products').tap();
+  await expect(screen.getByRole('navigation', 'Main navigation')).toBeVisible({ timeout: 10_000 });
+  await openFromRail(screen, 'Products');
   await main.getByRole('tab', 'Inventory', { exact: true }).tap();
   await expect(main.getByRole('tab', 'Inventory', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
   await expect(main.getByRole('region', 'Product stock levels').getByRole('table')).toBeVisible();
@@ -496,7 +486,7 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await expect(requesterDialog).toContainText('No qty (Manager decides)');
   await app.screenshot('online-my-request-detail-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expectMobileDrawerClosed(browser);
+  await expectMobileDrawerClosed(screen);
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(await browser.evaluate(() => {
     const bounds = document.querySelector('[role="dialog"]')?.getBoundingClientRect();
@@ -532,7 +522,7 @@ test('an Online Manager submits a restock request in English dark mode and canno
   await expect(statusFilters.getByRole('button', 'Open Requests')).toHaveAttribute('aria-pressed', 'true');
   await app.screenshot('online-review-queue-en-dark-desktop');
   await browser.setViewport({ width: 390, height: 844 });
-  await expectMobileDrawerClosed(browser);
+  await expectMobileDrawerClosed(screen);
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('online-review-queue-en-dark-mobile');
   await browser.setViewport({ width: 1280, height: 800 });

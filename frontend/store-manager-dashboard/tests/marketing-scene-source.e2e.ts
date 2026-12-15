@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
@@ -61,7 +62,7 @@ test('an online manager generates a scene from a picked product photo in English
   const other = tray.images.findIndex((image) => !image.is_primary);
   const bodies = await captureGeneration(browser);
 
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Marketing Scene').tap();
+  await openFromRail(screen, 'Marketing Scene');
   await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Search for a product').fill('Copper Tray');
@@ -97,7 +98,7 @@ test('an online manager falls back to an uploaded photo for a product without ph
   await browser.route(`**/api/online-manager/products/${box.id}/images`, (route) => route.fulfill({ status: 200, json: { data: { images: [], fingerprint: 'empty' } } }));
   const bodies = await captureGeneration(browser);
 
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await openFromRail(screen, 'توليد المشهد التسويقي');
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByText('اختر منتجاً لعرض صوره، أو ارفع صورة.')).toBeVisible();

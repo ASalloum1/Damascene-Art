@@ -1,5 +1,13 @@
+import { choosePreference, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { checkPhoneHeader } from '../../tests/support/phoneHeader.mjs';
+
+for (const session of ['store-manager', 'online-manager']) {
+  test(`${session} phone header keeps a long title and three touch targets in one row`, { session }, async (fixtures) => {
+    await checkPhoneHeader(fixtures, '/store/expenses-vendors', { ar: 'المصاريف والدفعات', en: 'Expenses & Payments' });
+  });
+}
 
 const EXPECTED_BRANCH_SIDEBAR = [
   'الرئيسية',
@@ -26,19 +34,67 @@ const EXPECTED_ONLINE_SIDEBAR = [
   'الرسائل',
 ];
 
+async function checkShell(screen, expected: string[], store: string, role: string) {
+  await expect(screen.getByRole('link', 'تخطّ إلى المحتوى')).toHaveAttribute('href', '#main-content');
+  const banner = screen.getByRole('banner');
+  const nav = banner.getByRole('navigation', 'القائمة الرئيسية');
+  await expect(nav).toBeVisible({ timeout: 15_000 });
+  const links = nav.getByRole('link');
+  await expect(links).toHaveCount(expected.length);
+  for (const [index, name] of expected.entries()) {
+    await expect(links.nth(index)).toHaveAttribute('aria-label', name);
+  }
+  await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
+  expect((await banner.boundingBox())?.height).toBe(64);
+  const title = banner.getByText('الرئيسية', { visible: true });
+  await expect(title).toBeVisible();
+  const brand = banner.getByRole('complementary').getByText('الفن الدمشقي');
+  await expect(brand).toBeHidden();
+  await nav.hover();
+  await expect(brand).toBeVisible();
+  await banner.hover();
+  await expect(brand).toBeHidden();
+  await banner.getByRole('button', 'قائمة الحساب').tap();
+  const account = banner.getByRole('group', 'قائمة الحساب');
+  await expect(account.getByText(store)).toBeVisible();
+  await expect(account.getByText(role)).toBeHidden();
+  await expect(account.getByRole('link', 'الملف الشخصي')).toBeVisible();
+  await expect(account.getByRole('button', 'تسجيل الخروج')).toBeVisible();
+  await banner.getByRole('button', 'قائمة الحساب').tap();
+}
+
+for (const session of ['store-manager', 'online-manager']) {
+  test(`${session} uses one dark background across home, catalog, requests and daily log`, { session }, async ({ app, browser, screen }) => {
+    await app.open('/store/');
+    await choosePreference(screen, 'المظهر', 'داكن');
+    const requests = session === 'store-manager' ? 'requests' : 'my-requests';
+    const pages = [
+      ['', '[data-daily-home]'],
+      ['products', '[data-auth-theme] > section[data-approved-theme]'],
+      [`products?tab=${requests}`, '[data-auth-theme]'],
+      ['daily-log', 'section[aria-labelledby="daily-log-heading"]'],
+    ];
+    for (const [path, selector] of pages) {
+      await app.open('/store/' + path);
+      await expect(browser.locator('[data-staff-theme="dark"] main ' + selector)).toBeVisible();
+      const layers = await browser.evaluate((wrapper) => {
+        const main = document.querySelector('main')!;
+        const backgrounds = [];
+        for (let node = main.querySelector(wrapper); node && node !== main; node = node.parentElement) {
+          const color = getComputedStyle(node).backgroundColor;
+          if (color !== 'rgba(0, 0, 0, 0)') backgrounds.push(color);
+        }
+        return backgrounds;
+      }, selector);
+      expect(layers).toEqual([]);
+    }
+  });
+}
+
 test('branch manager sidebar (9 items), header controls, history sync, 403/404, and matrix', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
-  const nav = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(nav).toBeVisible({ timeout: 15_000 });
-
-  // Verify exact 9 sidebar items and absence of Notifications / Profile in sidebar.
-  const navLabels = await browser.evaluate(() =>
-    Array.from(document.querySelectorAll('nav[aria-label="القائمة الرئيسية"] button')).map((btn) =>
-      btn.textContent?.trim(),
-    ),
-  );
-  expect(navLabels).toEqual(EXPECTED_BRANCH_SIDEBAR);
+  await checkShell(screen, EXPECTED_BRANCH_SIDEBAR, 'Damascene Art Downtown', 'مدير الفرع');
 
   // Header notifications popover opens locally without mutating URL and closes on page navigation.
   const urlBeforePopover = await browser.url();
@@ -46,13 +102,8 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await expect(screen.getByRole('dialog', 'لوحة الإشعارات')).toBeVisible();
   expect(await browser.url()).toBe(urlBeforePopover);
 
-  // Header account menu contains Profile and Sign out.
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await expect(screen.getByRole('menuitem', 'الملف الشخصي')).toBeVisible();
-  await expect(screen.getByRole('menuitem', 'تسجيل الخروج')).toBeVisible();
-
   // 3-page history scenario: Home -> Products (?tab=transfers via replaceState) -> Daily Log, then 2x Back & 2x Forward.
-  await nav.getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await expect(browser).toHaveURL(/\/store\/products$/);
   await expect(screen.getByRole('dialog', 'لوحة الإشعارات')).toHaveCount(0);
   expect(await browser.evaluate(() => document.title)).toBe('إدارة المنتجات | لوحة الفرع — فن دمشقي');
@@ -60,7 +111,7 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await screen.getByRole('tab', 'التحويلات').tap();
   await expect(browser).toHaveURL(/\/store\/products\?tab=transfers$/);
 
-  await nav.getByRole('button', 'السجل اليومي').tap();
+  await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);
   await expect(screen.getByRole('heading', 'السجل اليومي', { level: 2 })).toBeVisible();
   expect(await browser.evaluate(() => document.title)).toBe('السجل اليومي | لوحة الفرع — فن دمشقي');
@@ -115,9 +166,8 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await expect(main.getByText('404')).toBeVisible();
 
   // Matrix check: English (LTR) + Dark mode + Mobile 390x844 (zero horizontal overflow, Western digits).
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
+  await choosePreference(screen, 'اللغة', 'English');
+  await choosePreference(screen, 'Appearance', 'Dark');
   await browser.setViewport({ width: 390, height: 844 });
   await expect(main.getByRole('heading', 'Page not found')).toBeVisible();
   const matrixState = await browser.evaluate(() => ({
@@ -130,30 +180,43 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   expect(matrixState.lang).toBe('en');
   expect(matrixState.scrollWidth).toBeLessThanOrEqual(matrixState.innerWidth);
 
-  // Reset language/theme back to Arabic/system for subsequent tests (account menu is still open).
-  await screen.getByLabel('Language').selectOption({ value: 'ar' });
-  await screen.getByLabel('المظهر').selectOption({ value: 'system' });
+  await screen.getByRole('button', 'Open menu').tap();
+  const drawer = screen.getByRole('dialog', 'Main navigation');
+  await expect(drawer.getByRole('link')).toHaveCount(EXPECTED_BRANCH_SIDEBAR.length);
+  await screen.tapAt({ x: 380, y: 200 });
+  await expect(drawer).toBeHidden();
+  await screen.getByRole('button', 'Open menu').tap();
+  await drawer.getByRole('link', 'Products').tap();
+  await expect(drawer).toBeHidden();
+  await expect(browser).toHaveURL('/store/products');
+  await expect(main.getByRole('heading', 'Products Management', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => [
+    getComputedStyle(document.documentElement).direction,
+    getComputedStyle(document.body).direction,
+    getComputedStyle(document.querySelector('main')!).direction,
+    getComputedStyle(document.querySelector('main h1')!).direction,
+  ])).toEqual(['ltr', 'ltr', 'ltr', 'ltr']);
+  await screen.getByRole('button', 'Account menu').tap();
+  const account = screen.getByRole('group', 'Account menu');
+  await expect(account.getByText('Branch Manager')).toBeVisible();
+  await expect(account.getByText('Store Manager One')).toBeVisible();
+  await browser.keyboard.press('Escape');
+
+  await choosePreference(screen, 'Language', 'العربية');
+  await choosePreference(screen, 'المظهر', 'النظام');
 });
 
 test('online manager sidebar (10 items), history sync, and 403 on POS', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
-  const nav = screen.getByRole('navigation', 'القائمة الرئيسية');
-  await expect(nav).toBeVisible({ timeout: 15_000 });
-
-  const navLabels = await browser.evaluate(() =>
-    Array.from(document.querySelectorAll('nav[aria-label="القائمة الرئيسية"] button')).map((btn) =>
-      btn.textContent?.trim(),
-    ),
-  );
-  expect(navLabels).toEqual(EXPECTED_ONLINE_SIDEBAR);
+  await checkShell(screen, EXPECTED_ONLINE_SIDEBAR, 'المتجر الإلكتروني', 'مدير الأونلاين');
 
   // 3-page history scenario: Home -> Customer Orders -> Coupons, then 2x Back & 2x Forward.
-  await nav.getByRole('button', 'طلبات الزبائن').tap();
+  await openFromRail(screen, 'طلبات الزبائن');
   await expect(browser).toHaveURL(/\/store\/orders$/);
   expect(await browser.evaluate(() => document.title)).toBe('طلبات الزبائن | لوحة الأونلاين — فن دمشقي');
 
-  await nav.getByRole('button', 'الكوبونات').tap();
+  await openFromRail(screen, 'الكوبونات');
   await expect(browser).toHaveURL(/\/store\/coupons$/);
   expect(await browser.evaluate(() => document.title)).toBe('الكوبونات | لوحة الأونلاين — فن دمشقي');
 

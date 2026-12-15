@@ -16,7 +16,7 @@ async function openProducts({ app, browser, screen }) {
   });
   await app.open('/?product-english-name=ar');
   const main = screen.getByRole('main');
-  await screen.getByRole('navigation').getByRole('button', 'إدارة المنتجات').tap();
+  await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
   return main;
 }

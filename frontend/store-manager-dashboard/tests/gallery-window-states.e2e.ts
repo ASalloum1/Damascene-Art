@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -72,7 +73,7 @@ test('the branch add window shows the scene section before any photo and its sen
   const main = screen.getByRole('main');
   await usePreferences(app, browser, 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 800 });
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
@@ -112,7 +113,7 @@ test('the English dark branch edit window shows the scene section, a loaded ligh
   const productName = 'E2E Scene Gallery Product';
   await usePreferences(app, browser, 'en', 'dark');
   await browser.setViewport({ width: 1280, height: 800 });
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
+  await openFromRail(screen, 'Products');
   await main.getByLabel('Search name or QR...').fill(productName);
   const row = main.getByRole('row').filter({ hasText: productName });
   const dialog = screen.getByRole('dialog', `Request Edit: ${productName}`);
@@ -227,7 +228,7 @@ test('the online add and edit windows show the scene section and raise toasts in
 
   await usePreferences(app, browser, 'en', 'dark');
   await browser.setViewport({ width: 1280, height: 800 });
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
+  await openFromRail(screen, 'Products');
   await addProduct(true);
 
   // The online «تعديل المنتج وصوره» window: live gallery, then the scene section, then the fields.
@@ -245,7 +246,7 @@ test('the online add and edit windows show the scene section and raise toasts in
   await expectToast(screen, browser, { english: true, text: 'The card was updated.' });
 
   await usePreferences(app, browser, 'ar', 'light');
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await addProduct(false);
 
   // The real direct add, unstubbed: its success toast in Arabic.

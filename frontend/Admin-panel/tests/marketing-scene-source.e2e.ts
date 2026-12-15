@@ -59,7 +59,7 @@ test('the scene page preselects the primary photo and generates from another pic
   const mirrorPrimary = mirror.images.findIndex((image) => image.is_primary);
   const bodies = await captureGeneration(browser);
 
-  await screen.getByRole('navigation').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await choose(main, 'Copper Tray');
   const picker = main.getByRole('group', 'اختيار صورة المصدر للمشهد التسويقي');
@@ -116,7 +116,7 @@ test('the scene page falls back to an uploaded photo for a product without photo
   await browser.route(`**/api/admin/products/${box.id}/images`, (route) => route.fulfill({ status: 200, json: { data: { images: [], fingerprint: 'empty' } } }));
   const bodies = await captureGeneration(browser);
 
-  await screen.getByRole('navigation').getByRole('button', 'Marketing Scene').tap();
+  await screen.getByRole('navigation').getByRole('link', 'Marketing Scene').tap();
   await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Search for a product').fill('Wooden Box');
@@ -158,7 +158,7 @@ test('an unreadable source photo shows the source error and sends nothing to sce
   });
   const bodies = await captureGeneration(browser);
 
-  await screen.getByRole('navigation').getByRole('button', 'توليد المشهد التسويقي').tap();
+  await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await choose(main, 'Copper Tray');
   const picker = main.getByRole('group', 'اختيار صورة المصدر للمشهد التسويقي');

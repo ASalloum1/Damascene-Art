@@ -265,11 +265,11 @@ test('the phone lanes are named formally, and the sidebar badge says what it cou
   await openIn('ar', { app, browser });
   await expect(main.getByRole('region', 'بانتظارنا')).toBeVisible({ timeout: 15_000 });
   const badge = await browser.evaluate(() => {
-    const button = document.querySelector('nav[aria-label="القائمة الرئيسية"] button[aria-label="الطلبات المخصصة والجملة"]');
-    const described = button?.getAttribute('aria-describedby');
+    const link = document.querySelector('nav[aria-label="القائمة الرئيسية"] a[aria-label="الطلبات المخصصة والجملة"]');
+    const described = link?.getAttribute('aria-describedby');
     return {
       description: described ? document.getElementById(described)?.textContent.trim() : null,
-      title: button?.querySelector('[title]:not(button)')?.getAttribute('title') ?? null,
+      title: link?.querySelector('[title]')?.getAttribute('title') ?? null,
     };
   });
   expect(badge.description).toMatch(/^جديدة أو غير مقروءة: \d+$/);

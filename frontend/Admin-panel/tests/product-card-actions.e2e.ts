@@ -1,3 +1,4 @@
+import { choosePreference } from './support/account.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { staffXsrfToken } from './support/staffSignIn';
@@ -212,9 +213,7 @@ test('the English catalog names the central warehouse by kind', { session: 'admi
 
   await app.open('/');
   await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
-  await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-  await screen.getByRole('button', 'Account menu').tap();
+  await choosePreference(screen, 'اللغة', 'English');
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   try {
     await app.open('/products');
@@ -236,9 +235,7 @@ test('the English catalog names the central warehouse by kind', { session: 'admi
     await app.open('/');
     await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
     if (await main.getByTestId('daily-workbench').getAttribute('dir') === 'ltr') {
-      await screen.getByRole('button', 'Account menu').tap();
-      await screen.getByLabel('Language').selectOption({ value: 'ar' });
-      await screen.getByRole('button', 'قائمة الحساب').tap();
+      await choosePreference(screen, 'Language', 'العربية');
     }
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
   }

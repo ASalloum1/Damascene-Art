@@ -6,6 +6,7 @@ export function useStaffNotifications({
   loadNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  select,
   // Called with the staff-language message when reading one notification fails (#243); the
   // header has usually closed on the way to the record, so the app shows it (a toast).
   onReadFailed,
@@ -83,7 +84,7 @@ export function useStaffNotifications({
     [notifications],
   );
 
-  return {
+  return useMemo(() => ({
     notifications,
     unreadCount,
     loading,
@@ -91,5 +92,6 @@ export function useStaffNotifications({
     refresh,
     markRead,
     markAllRead,
-  };
+    select,
+  }), [notifications, unreadCount, loading, error, refresh, markRead, markAllRead, select]);
 }

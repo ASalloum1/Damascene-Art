@@ -1,3 +1,4 @@
+import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -44,7 +45,7 @@ test('an online manager adds a new card with an ordered gallery and an independe
 
   await usePreferences(app, browser, 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 800 });
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByRole('button', 'إضافة منتج', { exact: true }).tap();
 
   const dialog = screen.getByRole('dialog', 'إضافة صنف جديد');
@@ -115,7 +116,7 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
 
   await usePreferences(app, browser, 'ar', 'light');
   await browser.setViewport({ width: 1280, height: 800 });
-  await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'إدارة المنتجات').tap();
+  await openFromRail(screen, 'إدارة المنتجات');
   await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(productRow).toBeVisible({ timeout: 10_000 });
@@ -165,7 +166,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
 
   await usePreferences(app, browser, 'en', 'dark');
   await browser.setViewport({ width: 1280, height: 800 });
-  await screen.getByRole('navigation', 'Main navigation').getByRole('button', 'Products', { exact: true }).tap();
+  await openFromRail(screen, 'Products');
   await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(productRow).toBeVisible({ timeout: 10_000 });

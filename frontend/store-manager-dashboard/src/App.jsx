@@ -4,8 +4,6 @@ import { ToastProvider } from './components/ui/Toast.jsx';
 import { useToast } from './components/ui/toastContext.js';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { StoreManagerProvider, useStoreManager } from './context/StoreManagerContext.jsx';
-import Sidebar from './components/Sidebar';
-import Header from './components/Header';
 import {
   getStoreLegacyAliases,
   menuItems,
@@ -20,6 +18,10 @@ import { fetchInternalConversations, fetchSupportConversations } from '../../sha
 import { ensureStaffEcho } from './utils/staffEcho.js';
 import { useStaffNotifications } from '../../shared/useStaffNotifications.js';
 import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
+import StaffShell from '../../shared/staffShell/StaffShell.jsx';
+import { Icon } from './components/SvgIcons.jsx';
+import StandaloneMain from './components/StandaloneMain.jsx';
+import { formatNumber } from './utils/formatters.js';
 import {
   buildNavigationOptions,
   buildRouteUrl,
@@ -99,15 +101,13 @@ function resolveCurrentLocation(basePath, role, isOnlineManager) {
 function Dashboard() {
   const { user } = useAuth();
   const { preferences } = useAuthPreferences();
-  const { request } = useStoreManager();
+  const { request, logout } = useStoreManager();
   const english = preferences.language === 'en';
   const role = user?.role || 'store-manager';
   const isOnlineManager = role === 'online-manager';
   const basePath = useMemo(() => normalizeBasePath(import.meta.env.BASE_URL || '/'), []);
   const navigationItems = isOnlineManager ? onlineManagerMenuItems : menuItems;
   const [locationTick, setLocationTick] = useState(0);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [messagesUnreadCount, setMessagesUnreadCount] = useState(0);
   const echoReady = ensureStaffEcho(
     user?.id && user?.broadcastChannelKey ? `${role}:${user.id}:${user.broadcastChannelKey}` : null,
@@ -128,7 +128,6 @@ function Dashboard() {
   // Subscribe to browser Back/Forward navigation.
   useEffect(() => {
     function handlePopState() {
-      setMobileOpen(false);
       setLocationTick((tick) => tick + 1);
     }
     window.addEventListener('popstate', handlePopState);
@@ -175,7 +174,6 @@ function Dashboard() {
       ? buildRouteUrl(basePath, targetRoute.slug, query)
       : buildRouteUrl(basePath, String(targetId || ''), query);
     pushRoute(nextUrl);
-    setMobileOpen(false);
     setLocationTick((tick) => tick + 1);
   }, [basePath, isOnlineManager]);
 
@@ -196,29 +194,6 @@ function Dashboard() {
     replaceQuery({ tab: tabId });
   }, [replaceQuery]);
 
-  const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
-  const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
-  const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
-  const { showToast } = useToast();
-  const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
-
-  const {
-    notifications,
-    unreadCount,
-    loading: notificationsLoading,
-    error: notificationsError,
-    refresh: refreshNotifications,
-    markRead: handleMarkNotificationRead,
-    markAllRead: handleMarkAllNotificationsRead,
-  } = useStaffNotifications({
-    english,
-    logContext: 'Dashboard',
-    loadNotifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-    onReadFailed: reportReadFailure,
-  });
-
   const refreshMessagesUnread = useCallback(async (signal) => {
     try {
       const [internalRes, supportRes] = await Promise.all([
@@ -238,15 +213,6 @@ function Dashboard() {
       }
     }
   }, [isOnlineManager]);
-
-  const handleRealtimeNotification = useCallback(() => {
-    void refreshNotifications();
-    void refreshMessagesUnread();
-    window.dispatchEvent(new Event('internal-messages-refresh'));
-    if (isOnlineManager) {
-      window.dispatchEvent(new Event('support-messages-refresh'));
-    }
-  }, [isOnlineManager, refreshNotifications, refreshMessagesUnread]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -314,8 +280,32 @@ function Dashboard() {
     return true;
   }, [basePath, role, isOnlineManager]);
 
+  const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
+  const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
+  const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
+  const { showToast } = useToast();
+  const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
+  const feed = useStaffNotifications({
+    english,
+    logContext: 'Dashboard',
+    select: handleSelectNotification,
+    loadNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    onReadFailed: reportReadFailure,
+  });
+  const { refresh: refreshNotifications } = feed;
+
+  const handleRealtimeNotification = useCallback(() => {
+    void refreshNotifications();
+    void refreshMessagesUnread();
+    window.dispatchEvent(new Event('internal-messages-refresh'));
+    if (isOnlineManager) {
+      window.dispatchEvent(new Event('support-messages-refresh'));
+    }
+  }, [isOnlineManager, refreshNotifications, refreshMessagesUnread]);
+
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
-  const activeNavItem = navigationItems.find((item) => item.id === activePageId);
   const ActivePage = activePageId ? PAGES[activePageId] : null;
 
   const navigationOptions = useMemo(
@@ -324,6 +314,25 @@ function Dashboard() {
   );
 
   const navigationKey = `${routeState.status}:${routeState.canonicalUrl}`;
+
+  const page = routeState.status === 'ok' && ActivePage ? (
+    <div key={activePageId} className={styles.pageWrapper}>
+      <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
+        <ActivePage
+          onNavigate={navigateToPage}
+          navigationOptions={navigationOptions}
+          onTabChange={handleTabChange}
+          onFilterChange={replaceQuery}
+        />
+      </Suspense>
+    </div>
+  ) : (
+    <StaffRouteStatus
+      status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
+      language={preferences.language}
+      onGoHome={() => navigateToPage('dashboard')}
+    />
+  );
 
   return (
     <div
@@ -339,55 +348,25 @@ function Dashboard() {
           onNotify={handleRealtimeNotification}
         />
       ) : null}
-      <Sidebar
-        activePage={activePageId}
-        onNavigate={navigateToPage}
-        collapsed={sidebarCollapsed}
-        onToggle={() => setSidebarCollapsed((collapsed) => !collapsed)}
-        mobileOpen={mobileOpen}
-        onMobileClose={() => setMobileOpen(false)}
-        badgeCounts={{ messages: messagesUnreadCount }}
+      <StaffShell
+        query={routeState.query}
+        changeQuery={replaceQuery}
+        active={activePageId}
+        title={pageTitle}
+        navigate={navigateToPage}
+        navigationKey={navigationKey}
         items={navigationItems}
-        subtitle={portalTitle}
-      />
-      <div className={styles.body}>
-        <Header
-          pageTitle={pageTitle}
-          pageIcon={activeNavItem?.icon}
-          onNavigate={navigateToPage}
-          onMobileMenuOpen={() => setMobileOpen(true)}
-          notifications={notifications}
-          notificationCount={unreadCount}
-          notificationsLoading={notificationsLoading}
-          notificationsError={notificationsError}
-          onOpenNotifications={() => refreshNotifications()}
-          onRetryNotifications={() => refreshNotifications()}
-          onMarkNotificationRead={handleMarkNotificationRead}
-          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
-          onSelectNotification={handleSelectNotification}
-          navigationKey={navigationKey}
-        />
-        <main id="main-content" className={styles.content} aria-label={english ? 'Page content' : 'محتوى الصفحة'}>
-          {routeState.status === 'ok' && ActivePage ? (
-            <div key={activePageId} className={styles.pageWrapper}>
-              <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
-                <ActivePage
-                  onNavigate={navigateToPage}
-                  navigationOptions={navigationOptions}
-                  onTabChange={handleTabChange}
-                  onFilterChange={replaceQuery}
-                />
-              </Suspense>
-            </div>
-          ) : (
-            <StaffRouteStatus
-              status={routeState.status === 'forbidden' ? 'forbidden' : 'not-found'}
-              language={preferences.language}
-              onGoHome={() => navigateToPage('dashboard')}
-            />
-          )}
-        </main>
-      </div>
+        MenuIcon={Icon}
+        badges={{ messages: messagesUnreadCount }}
+        identity={{ role, name: user?.fullName, store: user?.storeName }}
+        logout={logout}
+        formatNumber={formatNumber}
+        showToast={showToast}
+        feed={feed}
+        contentClass={styles.content}
+      >
+        {page}
+      </StaffShell>
     </div>
   );
 }
@@ -402,11 +381,13 @@ export default function App() {
   return (
     <AuthPreferencesProvider scope="staff">
       {window.location.pathname === phonePath ? (
-        <Suspense fallback={null}><EmployeePhoneScannerPage /></Suspense>
+        <StandaloneMain><Suspense fallback={null}><EmployeePhoneScannerPage /></Suspense></StandaloneMain>
       ) : import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login' ? (
-        <ToastProvider>
-          <StandaloneStaffLogin />
-        </ToastProvider>
+        <StandaloneMain>
+          <ToastProvider>
+            <StandaloneStaffLogin />
+          </ToastProvider>
+        </StandaloneMain>
       ) : (
         <AuthProvider>
           <StoreManagerProvider>

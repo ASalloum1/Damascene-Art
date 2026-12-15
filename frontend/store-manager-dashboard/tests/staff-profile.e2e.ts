@@ -18,7 +18,7 @@ async function signIn(app, screen, email: string, password: string) {
 
 async function openProfile(screen) {
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'الملف الشخصي').tap();
+  await screen.getByRole('link', 'الملف الشخصي').tap();
 }
 
 test('a branch manager sees and edits their own profile', async ({ app, browser, screen }) => {
@@ -40,7 +40,8 @@ test('a branch manager sees and edits their own profile', async ({ app, browser,
     await main.getByRole('button', 'حفظ التغييرات').tap();
     await expect(screen.getByRole('alert').filter({ hasText: 'تم حفظ المعلومات الشخصية' })).toBeVisible({ timeout: 10_000 });
     // The header names the manager by the saved name at once, not after a reload.
-    await expect(screen.getByRole('banner').getByText('Store Manager Renamed', { exact: true })).toBeVisible();
+    const account = screen.getByRole('banner').getByRole('button', 'قائمة الحساب');
+    await expect(account.getByText('Store Manager Renamed', { exact: true })).toBeVisible();
 
     await browser.reload();
     await expect(main.getByLabel('العنوان')).toHaveValue('Damascus, Old City', { timeout: 10_000 });

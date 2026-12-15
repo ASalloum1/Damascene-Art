@@ -23,21 +23,21 @@ test('store manager session survives reload and ends on logout', async ({ app, b
   await expect(browser).toHaveURL('/store/');
   const [themes] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/themes'),
-    screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'توليد المشهد التسويقي').tap(),
+    screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'توليد المشهد التسويقي').tap(),
   ]);
   expect(themes.status).toBe(200);
   expect((await browser.cookies()).some((cookie) => cookie.name === 'damascene_staff_session' && cookie.httpOnly)).toBe(true);
   await browser.reload();
   await expect(screen.getByRole('button', 'قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
 test('same staff identity stays mounted but hidden until a bfcache session check succeeds', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/');
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'الملف الشخصي').tap();
+  await screen.getByRole('link', 'الملف الشخصي').tap();
   await expect(screen.getByRole('button', 'تغيير الصورة')).toBeVisible();
   const draftName = screen.getByLabel('الاسم الأول');
   const draftEmail = screen.getByLabel('البريد الإلكتروني');
@@ -93,11 +93,11 @@ test('online manager opens the online dashboard with a staff session', async ({ 
   await screen.getByLabel('البريد الإلكتروني').fill(online.username);
   await screen.getByLabel('كلمة المرور').fill(online.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 10_000 });
   await expect(browser).toHaveURL('/store/');
-  await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'طلبات الزبائن')).toBeVisible();
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'طلبات الزبائن')).toBeVisible();
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
@@ -109,7 +109,7 @@ test('unsupported avatar upload stays disabled and sends no request', async ({ a
   await screen.getByLabel('Password').fill(manager.password);
   await screen.getByRole('button', 'Sign in').tap();
   await screen.getByRole('button', 'Account menu').tap();
-  await screen.getByRole('menuitem', 'Profile').tap();
+  await screen.getByRole('link', 'Profile').tap();
   await expect(screen.getByRole('button', 'Change photo')).toBeVisible();
   await expect(screen.getByText('Profile photo uploads are not available yet.')).toBeVisible();
   const result = await browser.evaluate(() => {
@@ -157,6 +157,10 @@ test('store dashboard checking state keeps auth preferences available and retrie
   await checkSeen;
   try {
     await expect(screen.getByRole('status')).toContainText('جارٍ التحقق من الجلسة...');
+    await browser.keyboard.press('Tab');
+    await expect(screen.getByRole('link', 'تخطّ إلى المحتوى')).toBeFocused();
+    await browser.keyboard.press('Enter');
+    await expect(screen.getByRole('main')).toBeFocused();
     await screen.getByLabel('اللغة').selectOption({ value: 'en' });
     await screen.getByLabel('Appearance').selectOption({ value: 'light' });
     await expect(screen.getByRole('status')).toContainText('Checking your session...');
@@ -165,6 +169,7 @@ test('store dashboard checking state keeps auth preferences available and retrie
   }
 
   await expect(screen.getByRole('alert')).toContainText('Could not verify your session.');
+  await expect(screen.getByRole('link', 'Skip to content')).toHaveCount(1);
   await screen.getByRole('button', 'Try again').tap();
   await retrySeen;
   try {
@@ -209,6 +214,10 @@ test('store dashboard explains an admin role denial in the saved staff language'
 
   await app.open('/store/');
   await expect(screen.getByRole('heading', 'You do not have permission to view this page')).toBeVisible({ timeout: 10_000 });
+  await browser.keyboard.press('Tab');
+  await expect(screen.getByRole('link', 'Skip to content')).toBeFocused();
+  await browser.keyboard.press('Enter');
+  await expect(screen.getByRole('main')).toBeFocused();
   expect.soft(await browser.evaluate(gateStatus)).toEqual({ status: '403', legacy: 0, actions: ['Return to Home'] });
   expect(await browser.evaluate(() => ({
     language: localStorage.getItem('damascene.auth.staff.language.v1'),
@@ -275,7 +284,7 @@ test('online manager product image API reuses one staff upload bootstrap across 
 // #243: a refused sign-out says so; the session and the live connection stay until one succeeds.
 test('#243 a failed sign-out says so and keeps the branch session and its live updates', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/');
-  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 15_000 });
   // The header's live notifications ride one Reverb socket (pusher-js keeps every client in Pusher.instances).
   const socketState = () => browser.evaluate(() => {
     const live = (window as typeof window & { __liveSocket?: { connection: { state: string } } }).__liveSocket;
@@ -298,15 +307,15 @@ test('#243 a failed sign-out says so and keeps the branch session and its live u
     await route.fulfill({ status: 500, json: { message: 'Server Error' } });
   });
   await screen.getByRole('button', 'قائمة الحساب').tap();
-  await screen.getByRole('menuitem', 'تسجيل الخروج').tap();
+  await screen.getByRole('button', 'تسجيل الخروج').tap();
   await browser.keyboard.press('Escape');
-  await expect(screen.getByRole('menu', 'قائمة الحساب')).toHaveCount(0);
+  await expect(screen.getByRole('group', 'قائمة الحساب')).toBeHidden();
   releaseSignOut();
 
-  // The failure reopens the menu to say so.
-  await expect(screen.getByRole('menu', 'قائمة الحساب').getByRole('alert')).toContainText('تعذّر تسجيل الخروج، أعد المحاولة.');
+  // The failure is reported even after the account menu is closed.
+  await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تسجيل الخروج، أعد المحاولة.' })).toBeVisible();
   expect(signOutRequests).toBe(1);
   expect(await socketState()).toBe('connected');
-  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible();
+  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible();
   expect(await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status)).toBe(200);
 });

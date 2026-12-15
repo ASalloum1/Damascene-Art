@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { staffHome } from '../shared/staffNavigation.mjs';
 import { buildNavigationOptions, notificationLocation, resolveStaffRoute } from '../shared/staffRouter.mjs';
-import { ADMIN_FORBIDDEN_SLUGS, ADMIN_LEGACY_ALIASES, ADMIN_ROUTES } from '../Admin-panel/src/constants/navigation.js';
-import { STORE_FORBIDDEN_SLUGS, STORE_ROUTES, getStoreLegacyAliases } from '../store-manager-dashboard/src/data/menuData.js';
+import { ADMIN_FORBIDDEN_SLUGS, ADMIN_LEGACY_ALIASES, ADMIN_ROUTES, NAV_ITEMS } from '../Admin-panel/src/constants/navigation.js';
+import { STORE_FORBIDDEN_SLUGS, STORE_ROUTES, getStoreLegacyAliases, menuItems, onlineManagerMenuItems } from '../store-manager-dashboard/src/data/menuData.js';
 
 test('staff home uses only configured same-host sibling ports', () => {
   const location = new URL('http://127.0.0.1:18173/staff/login?next=%2Fstore%2F%3Fpage%3Dorders');
@@ -54,6 +54,14 @@ function opened(resolved) {
 // #243 N1: links stored before the fix name the record by path; the server now
 // writes the query form. Both open the same page with the same record.
 for (const basePath of ['/', '/admin/']) {
+  test(`admin notifications keep both filters outside the sidebar (base ${basePath})`, () => {
+    const resolved = openAdminLink('/admin/notifications?unread=1&category=financial', basePath);
+    assert.equal(opened(resolved).route, 'notifications');
+    assert.equal(resolved.query.unread, '1');
+    assert.equal(resolved.query.category, 'financial');
+    assert.equal(NAV_ITEMS.some(item => item.id === 'notifications'), false);
+  });
+
   test(`admin order and low-stock notifications open their record (base ${basePath})`, () => {
     for (const link of ['/admin/orders/41', '/admin/orders?tab=all-orders&order=41']) {
       const target = opened(openAdminLink(link, basePath));
@@ -71,6 +79,16 @@ for (const basePath of ['/', '/admin/']) {
 }
 
 for (const basePath of ['/', '/store/']) {
+  for (const [role, items] of [['store-manager', menuItems], ['online-manager', onlineManagerMenuItems]]) {
+    test(`${role} notifications keep both filters outside the sidebar (base ${basePath})`, () => {
+      const resolved = openStoreLink('/store/notifications?unread=1&category=financial', basePath, role);
+      assert.equal(opened(resolved).route, 'notifications');
+      assert.equal(resolved.query.unread, '1');
+      assert.equal(resolved.query.category, 'financial');
+      assert.equal(items.some(item => item.id === 'notifications'), false);
+    });
+  }
+
   test(`branch order and low-stock notifications open their record (base ${basePath})`, () => {
     for (const link of ['/store/orders/41', '/store/fulfillment-tasks?order=41']) {
       const target = opened(openStoreLink(link, basePath, 'store-manager'));

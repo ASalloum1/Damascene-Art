@@ -1,3 +1,4 @@
+import { choosePreference, openFromRail } from './support/staffShell.ts';
 import { readFileSync } from 'node:fs';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -19,7 +20,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     expect((await adminLogin).status).toBe(200);
     await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
 
-    await screen.getByRole('navigation').getByRole('button', 'إدارة الخزائن').tap();
+    await openFromRail(screen, 'إدارة الخزائن');
     await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
     const treasuryCard = main.getByRole('region', 'إدارة الخزائن');
 
@@ -124,7 +125,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(branchRow.getByRole('button', 'تسوية الفرق')).toBeVisible();
 
     // The Admin home rail card reads the same management treasury: 100 deposited, 25 funded, 10 withdrawn.
-    await screen.getByRole('navigation').getByRole('button', 'الرئيسية').tap();
+    await openFromRail(screen, 'الرئيسية');
     const managementCard = main.getByTestId('management-treasury-rail-card');
     await expect(managementCard).toContainText('خزينة الإدارة');
     await expect(managementCard).toContainText('للمدير حصراً');
@@ -175,10 +176,8 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await statement.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
     // English, dark and 390px states of the same section.
-    await screen.getByRole('button', 'قائمة الحساب').tap();
-    await screen.getByLabel('اللغة').selectOption({ value: 'en' });
-    await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
-    await screen.getByRole('button', 'Account menu').tap();
+    await choosePreference(screen, 'اللغة', 'English');
+    await choosePreference(screen, 'Appearance', 'Dark');
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
     await browser.setViewport({ width: 390, height: 844 });
@@ -199,10 +198,8 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await app.screenshot('manager-home-management-section-en-dark-390');
     await screen.getByTestId('centered-popup-dialog').getByRole('button', 'Close popup window').tap();
     await browser.setViewport({ width: 1280, height: 720 });
-    await screen.getByRole('button', 'Account menu').tap();
-    await screen.getByLabel('Appearance').selectOption({ value: 'light' });
-    await screen.getByLabel('Language').selectOption({ value: 'ar' });
-    await screen.getByRole('button', 'قائمة الحساب').tap();
+    await choosePreference(screen, 'Appearance', 'Light');
+    await choosePreference(screen, 'Language', 'العربية');
     await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
     await app.open('/store/?page=financial-reports&tab=treasury');

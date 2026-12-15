@@ -34,7 +34,7 @@ test('an admin lists and creates users, then changes a store status', { session:
   await expectRtlViewport(browser, 1440);
 
   // Users list: GET /api/admin/users.
-  await nav.getByRole('button', 'إدارة المستخدمين').tap();
+  await nav.getByRole('link', 'إدارة المستخدمين').tap();
   await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible();
   await expect(main.getByText(SEED.customerEmail)).toBeVisible({ timeout: 10_000 });
 
@@ -86,7 +86,7 @@ test('an admin lists and creates users, then changes a store status', { session:
 
   await browser.setViewport({ width: 1440, height: 900 });
   // Stores list: GET /api/admin/stores.
-  await nav.getByRole('button', 'إدارة المتاجر').tap();
+  await nav.getByRole('link', 'إدارة المتاجر').tap();
   const storeCard = main.getByRole('article', SEED.store);
   await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 10_000 });
   await expect(storeCard.getByText('نشط')).toBeVisible();
