@@ -24,7 +24,7 @@
   --ink: var(--color-navy);
   --muted: color-mix(in srgb, var(--color-navy) 62%, var(--color-cream));
   /* gold-dark alone is 4.0:1 on white; a touch of navy keeps gold text at AA (≥4.5:1 on paper, wash and tint). */
-  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest));
+  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
   --danger: var(--color-red);
   --rule: var(--line);
   --quiet: var(--muted);
@@ -422,7 +422,7 @@ body:has(.od-dialog[open]) > .od-switch,
 .od-portal {
   color: var(--color-text-primary);
   --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
-  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest));
+  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
 }
 [data-auth-theme='dark'] .od-portal {
   --accent: var(--color-gold-light);

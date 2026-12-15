@@ -348,6 +348,7 @@
   align-self: flex-start;
   background: transparent;
   border: 0;
+  min-height: var(--od-btn-h-sm);
   padding: 2px 0;
   color: var(--ink);
   font-size: var(--od-fs-body);

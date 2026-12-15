@@ -252,7 +252,7 @@
 }
 .od[data-layout='D'] .receipt63 .search .text-button {
   justify-self: start;
-  min-height: var(--od-btn-h-sm);
+  min-height: var(--od-btn-h);
   padding: 0;
   font-size: var(--od-fs-body);
   font-weight: 600;
