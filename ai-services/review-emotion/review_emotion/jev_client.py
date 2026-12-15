@@ -4,7 +4,7 @@ import json
 import os
 import sqlite3
 import time
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
 from email.utils import parsedate_to_datetime
@@ -80,15 +80,28 @@ def _probabilities(response: dict) -> dict[str, float]:
     return probs
 
 
+@contextmanager
+def _ledger():
+    path = data_dir() / "jev/ledger.sqlite3"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.exists()
+    try:
+        with closing(sqlite3.connect(path)) as db:
+            if new:
+                db.execute("""CREATE TABLE IF NOT EXISTS attempts (
+                    id INTEGER PRIMARY KEY, digest TEXT NOT NULL, input_tokens INTEGER,
+                    status INTEGER, latency_ms REAL, model TEXT, probs TEXT
+                )""")
+                db.execute("CREATE INDEX IF NOT EXISTS by_request ON attempts(digest)")
+            yield db
+    except sqlite3.Error:
+        raise BenchmarkError("cannot read or update the Jev ledger, check it before resuming") from None
+
+
 def _reserve(db: sqlite3.Connection, ceiling: Decimal, digest: str) -> int | Result:
     # Commit before sending. Even a crash leaves a full reservation for unknown usage.
     with db:
         db.execute("BEGIN IMMEDIATE")
-        db.execute("""CREATE TABLE IF NOT EXISTS attempts (
-            id INTEGER PRIMARY KEY, digest TEXT NOT NULL, input_tokens INTEGER,
-            status INTEGER, latency_ms REAL, model TEXT, probs TEXT
-        )""")
-        db.execute("CREATE INDEX IF NOT EXISTS by_request ON attempts(digest)")
         cached = db.execute(
             "SELECT probs, input_tokens, latency_ms FROM attempts WHERE digest=? AND probs IS NOT NULL",
             (digest,),
@@ -129,7 +142,7 @@ class Client:
         self.sheet = questions.load()
 
     def ledger(self) -> dict:
-        with closing(sqlite3.connect(data_dir() / "jev/ledger.sqlite3")) as db:
+        with _ledger() as db:
             total, measured, tokens, successes = db.execute(
                 "SELECT count(*), count(input_tokens), coalesce(sum(input_tokens), 0), count(probs) FROM attempts"
             ).fetchone()
@@ -147,9 +160,7 @@ class Client:
         body = json.dumps(request_body(text, self.sheet), ensure_ascii=False).encode()
         headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
         request = Request(ENDPOINT, body, headers, method="POST")
-        folder = data_dir() / "jev"
-        folder.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(folder / "ledger.sqlite3")) as db:
+        with _ledger() as db:
             # A second cache slot keeps the repeat independent but resumable.
             digest = sha256_bytes(body) + (":repeat" if repeat else "")
             return self._predict(db, request, digest)

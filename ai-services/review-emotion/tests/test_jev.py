@@ -325,3 +325,15 @@ def test_cli_refuses_in_checkout_data_before_writing_predictions(tmp_path, monke
     assert jev.main(["dev"], transport=transport) == 2
     assert "outside" in capsys.readouterr().err
     assert transport.calls == [] and not (tmp_path / "jev").exists()
+
+
+@pytest.mark.parametrize("damaged", [b"", b"invalid ledger"])
+def test_damaged_ledger_does_not_restart_the_budget(tmp_path, capsys, damaged):
+    freeze_dev()
+    ledger = tmp_path / "jev/ledger.sqlite3"
+    ledger.parent.mkdir()
+    ledger.write_bytes(damaged)
+    transport = Stub(*dev_responses())
+    assert jev.main(["dev"], transport=transport) == 2
+    assert "ledger" in capsys.readouterr().err
+    assert transport.calls == []
