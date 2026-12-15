@@ -21,13 +21,12 @@ function DailyChart({ model, english }) {
   );
   return (
     <figure className={styles.chart} aria-label={label}>
-      <div className={styles.plot} role="region" aria-label={label} tabIndex={0} style={{ '--days': days.length, '--up': upShare }}>
+      <div className={styles.plot} style={{ '--days': days.length, '--up': upShare }}>
         {days.map((day) => (
-          <div key={day.key} className={styles.column} title={`${formatShortDay(day.key, english, 'UTC')}: ${formatMoneyCents(day.sales, english)}${day.refunds ? ` / ${formatMoneyCents(-day.refunds, english)}` : ''}`}>
-            <span className={parts.srOnly}>{formatDay(day.key, english, 'UTC')} · {t('المبيعات', 'Sales')} {formatMoneyCents(day.sales, english)} · {t('المردود', 'Refunds')} {formatMoneyCents(day.refunds, english)}</span>
+          <div key={day.key} className={styles.column} title={`${formatShortDay(day.key, english)}: ${formatMoneyCents(day.sales, english)}${day.refunds ? ` / ${formatMoneyCents(-day.refunds, english)}` : ''}`}>
             <div className={styles.up}><span style={{ blockSize: `${(day.sales / top) * 100}%` }} /></div>
             <div className={styles.down}>{bottom ? <span data-deducts={model.refundsDeduct ? 'yes' : 'no'} style={{ blockSize: `${(day.refunds / bottom) * 100}%` }} /> : null}</div>
-            <small>{days.length > 16 ? Number(day.key.slice(8)) : formatShortDay(day.key, english, 'UTC')}</small>
+            <small>{days.length > 16 ? Number(day.key.slice(8)) : formatShortDay(day.key, english)}</small>
           </div>
         ))}
       </div>
@@ -39,72 +38,91 @@ function DailyChart({ model, english }) {
   );
 }
 
+function RowsTable({ rows, columns, label }) {
+  return (
+    <div className={parts.tableWrap} role="region" aria-label={label} tabIndex={0}>
+      <table className={parts.table}>
+        <thead><tr>{columns.map((column) => <th key={column.key} scope="col" className={column.num ? parts.num : undefined}>{column.label}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={`${row.channel ?? row.kind}-${row.id}`}>
+              {columns.map((column) => <td key={column.key} className={column.num ? parts.num : undefined}>{column.render(row)}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Ledger({ model, kind, english, columns, empty, label }) {
+  const t = tr(english);
+  const days = model.days.filter((day) => day.rows.some((row) => row.kind === kind)).reverse();
+  if (!days.length) return <EmptyBlock icon={ReceiptText} title={empty} />;
+  return (
+    <div className={styles.ledger}>
+      {days.map((day) => (
+        <section key={day.key} className={styles.day} aria-label={formatDay(day.key, english)}>
+          <header>
+            <h4>{formatDay(day.key, english)}</h4>
+            <span>{kind === 'sale'
+              ? t(`المبيعات: ${day.count}`, `${day.count} ${day.count === 1 ? 'sale' : 'sales'}`)
+              : t(`المبالغ المردودة: ${day.refundCount}`, `${day.refundCount} ${day.refundCount === 1 ? 'refund' : 'refunds'}`)}</span>
+            <strong>{formatMoneyCents(kind === 'sale' ? day.sales : day.refunds, english)}</strong>
+          </header>
+          <RowsTable rows={day.rows.filter((row) => row.kind === kind)} columns={columns} label={label} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function Details({ model, role, english, section, onFilterChange }) {
   const t = tr(english);
   const tab = section === 'returns' ? 'refunds' : section === 'expenses' ? 'expenses' : 'sales';
-  const refunds = tab === 'refunds';
+  const setTab = (next) => onFilterChange({ section: next === 'refunds' ? 'returns' : next === 'sales' ? undefined : 'expenses' });
+  const money = (cents) => formatMoneyCents(cents, english);
   const tabs = [
     { id: 'sales', label: t(`المبيعات (${model.sales.length})`, `Sales (${model.sales.length})`) },
     { id: 'refunds', label: model.refundsDeduct ? t(`المبالغ المردودة (${model.refunds.length})`, `Refunds (${model.refunds.length})`) : t(`مرتجعات أونلاين دفعها الفرع (${model.refunds.length})`, `Online returns the branch paid (${model.refunds.length})`) },
-    { id: 'expenses', label: t('المصاريف ودفعات التجار', 'Expenses and vendor payments') },
+    { id: 'expenses', label: t('المصاريف ودفعات التجار', 'Expenses and vendors') },
   ];
-  const days = model.days.filter((day) => day.rows.some((row) => row.kind === (refunds ? 'refund' : 'sale'))).reverse();
   return (
     <section className={styles.details} aria-label={t('التفاصيل', 'Details')}>
-      <div className={styles.tabs} role="group" aria-label={t('نوع السجل', 'Record type')}>
+      <div className={styles.tabs} role="tablist" aria-label={t('التفاصيل', 'Details')}>
         {tabs.map((item) => (
-          <button key={item.id} type="button" aria-pressed={tab === item.id}
-            onClick={() => onFilterChange({ section: item.id === 'refunds' ? 'returns' : item.id === 'sales' ? undefined : 'expenses' })}>
-            {item.label}
-          </button>
+          <button key={item.id} type="button" role="tab" id={`report-sales-tab-${item.id}`} aria-controls="report-sales-panel" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>{item.label}</button>
         ))}
       </div>
-      {tab === 'expenses' ? (
-        <div className={styles.spending}>
-          <dl className={styles.totals}>
-            <div><dt>{t('إجمالي المصاريف', 'Total expenses')}</dt><dd>{formatMoney(model.expenses.expense_total, english)}</dd></div>
-            <div><dt>{t('إجمالي دفعات التجّار', 'Total vendor payments')}</dt><dd>{formatMoney(model.expenses.vendor_payment_total, english)}</dd></div>
-          </dl>
-          <a href={`${import.meta.env.BASE_URL}expenses-vendors`}>{t('المصاريف والدفعات', 'Expenses & Payments')}</a>
-        </div>
-      ) : days.length ? (
-        <div className={styles.ledger}>
-          {days.map((day) => {
-            const rows = day.rows.filter((row) => row.kind === (refunds ? 'refund' : 'sale'));
-            return (
-              <section key={day.key} className={styles.day}>
-                <header>
-                  <h3>{formatDay(day.key, english, 'UTC')}</h3>
-                  <span>{t('عدد العمليات', 'Transactions')} · {rows.length}</span>
-                  <strong>{formatMoneyCents(refunds ? day.refunds : day.sales, english)}</strong>
-                </header>
-                <div className={parts.tableWrap} role="region" aria-label={formatDay(day.key, english, 'UTC')} tabIndex={0}>
-                  <table className={parts.table}>
-                    <thead><tr>
-                      <th scope="col">{t('الوقت', 'Time')}</th>
-                      <th scope="col">{refunds ? t('رقم الطلب', 'Order') : t('المرجع', 'Reference')}</th>
-                      <th scope="col">{refunds ? t('سجّله', 'Recorded by') : t('القناة', 'Channel')}</th>
-                      {refunds || role !== 'branch' ? <th scope="col">{refunds ? t('متجر ردّ المبلغ', 'Paid at') : t('المتجر', 'Store')}</th> : null}
-                      <th scope="col" className={parts.num}>{refunds ? t('المبلغ', 'Amount') : t('قيمة البيع', 'Sale value')}</th>
-                    </tr></thead>
-                    <tbody>
-                      {rows.map((row) => (
-                        <tr key={`${row.channel ?? row.kind}-${row.id}`}>
-                          <td><time dateTime={row.at}>{formatTime(row.at, english, model.timeZone)}</time></td>
-                          <td><bdi dir="ltr">{row.reference ?? '—'}</bdi></td>
-                          <td>{refunds ? <bdi>{row.recorded_by ?? '—'}</bdi> : row.channel === 'online' ? t('أونلاين', 'Online') : t('حضوري', 'In store')}</td>
-                          {refunds || role !== 'branch' ? <td><bdi>{row.store?.name ?? '—'}</bdi></td> : null}
-                          <td className={parts.num}>{formatMoneyCents(row.cents, english)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      ) : <EmptyBlock icon={ReceiptText} title={refunds ? t('لا مبالغ مردودة في هذه الفترة.', 'No refunds in this period.') : t('لا مبيعات في هذه الفترة.', 'No sales in this period.')} />}
+      <div id="report-sales-panel" role="tabpanel" aria-labelledby={`report-sales-tab-${tab}`}>
+        {tab === 'sales' ? (
+          <Ledger model={model} kind="sale" english={english} label={tabs[0].label} empty={t('لا مبيعات في هذه الفترة.', 'No sales in this period.')} columns={[
+            { key: 'at', label: t('الوقت', 'Time'), render: (row) => formatTime(row.at, english, model.timeZone) },
+            { key: 'reference', label: t('المرجع', 'Reference'), render: (row) => <bdi dir="ltr">{row.reference ?? '—'}</bdi> },
+            { key: 'channel', label: t('القناة', 'Channel'), render: (row) => (row.channel === 'online' ? t('أونلاين', 'Online') : t('حضوري', 'In store')) },
+            ...(role === 'branch' ? [] : [{ key: 'store', label: t('المتجر', 'Store'), render: (row) => <bdi>{row.store?.name ?? '—'}</bdi> }]),
+            { key: 'amount', label: t('قيمة البيع', 'Sale value'), num: true, render: (row) => money(row.cents) },
+          ]} />
+        ) : null}
+        {tab === 'refunds' ? (
+          <Ledger model={model} kind="refund" english={english} label={tabs[1].label} empty={t('لا مبالغ مردودة في هذه الفترة.', 'No refunds in this period.')} columns={[
+            { key: 'at', label: t('تاريخ الردّ', 'Refunded'), render: (row) => formatTime(row.at, english, model.timeZone) },
+            { key: 'reference', label: t('رقم الطلب', 'Order'), render: (row) => <bdi dir="ltr">{row.reference ?? '—'}</bdi> },
+            { key: 'store', label: t('متجر ردّ المبلغ', 'Paid at'), render: (row) => <bdi>{row.store?.name ?? '—'}</bdi> },
+            { key: 'by', label: t('سجّله', 'Recorded by'), render: (row) => <bdi>{row.recorded_by ?? '—'}</bdi> },
+            { key: 'amount', label: t('المبلغ', 'Amount'), num: true, render: (row) => money(row.cents) },
+          ]} />
+        ) : null}
+        {tab === 'expenses' ? (
+          <div className={styles.spending}>
+            <dl className={styles.totals}>
+              <div><dt>{t('إجمالي المصاريف', 'Total expenses')}</dt><dd>{formatMoney(model.expenses.expense_total, english)}</dd></div>
+              <div><dt>{t('إجمالي دفعات التجّار', 'Total vendor payments')}</dt><dd>{formatMoney(model.expenses.vendor_payment_total, english)}</dd></div>
+            </dl>
+            <a href={`${import.meta.env.BASE_URL}expenses-vendors`}>{t('المصاريف والدفعات', 'Expenses & Payments')}</a>
+          </div>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -184,7 +202,7 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
   const empty = model && !model.sales.length && !model.refunds.length;
   const scope = role === 'branch'
     ? t('مبيعات فرعك الحضورية', 'Your branch\'s in-store sales')
-    : role === 'online' ? t('مبيعات المتجر الإلكتروني فقط', 'Online store sales only') : t('كل المتاجر أو متجر واحد حسب اختيارك', 'All stores or one selected store');
+    : role === 'online' ? t('مبيعات المتجر الإلكتروني فقط', 'Online store sales only') : t('كل المتاجر، أو متجر واحد من الفلتر', 'Every store, or one store from the filter');
 
   return (
     <section className={`${parts.surface} ${styles.page}`} aria-labelledby="report-sales-title" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>

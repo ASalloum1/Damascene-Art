@@ -22,15 +22,17 @@ export function deriveSales(report, from, to) {
   const sales = (report?.sales ?? []).map((row) => ({ ...row, kind: 'sale', cents: toCents(row.amount) ?? 0, at: row.sold_at }));
   const refunds = (report?.returns ?? []).map((row) => ({ ...row, kind: 'refund', cents: toCents(row.amount) ?? 0, at: row.refunded_at, reference: row.order_number }));
 
-  const days = new Map(daysBetween(from, to).map((key) => [key, { key, sales: 0, refunds: 0, rows: [] }]));
+  const days = new Map(daysBetween(from, to).map((key) => [key, { key, sales: 0, refunds: 0, count: 0, refundCount: 0, rows: [] }]));
   for (const row of [...sales, ...refunds]) {
     const key = dayKey(row.at, timeZone);
-    if (!days.has(key)) days.set(key, { key, sales: 0, refunds: 0, rows: [] });
+    if (!days.has(key)) days.set(key, { key, sales: 0, refunds: 0, count: 0, refundCount: 0, rows: [] });
     const day = days.get(key);
     if (row.kind === 'sale') {
       day.sales += row.cents;
+      day.count += 1;
     } else {
       day.refunds += row.cents;
+      day.refundCount += 1;
     }
     day.rows.push(row);
   }
@@ -48,6 +50,7 @@ export function deriveSales(report, from, to) {
     const entry = site(row.store, row.channel);
     entry.sales += row.cents;
   }
+  for (const row of refunds) site(row.store, 'in_store');
 
   return {
     timeZone,

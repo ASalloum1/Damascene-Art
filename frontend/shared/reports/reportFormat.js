@@ -75,12 +75,11 @@ export function shiftDay(key, days) {
   return date.toISOString().slice(0, 10);
 }
 
-/** Every day key from `from` to `to`, inclusive. */
+/** Every day key from `from` to `to`, inclusive (capped at 92 days). */
 export function daysBetween(from, to) {
   const days = [];
-  for (let key = from; key <= to && days.length < 366; key = shiftDay(key, 1)) days.push(key);
-  // For longer spans keep the actual operation days instead of a partial calendar.
-  return days.at(-1) === to ? days : [];
+  for (let key = from; key <= to && days.length < 92; key = shiftDay(key, 1)) days.push(key);
+  return days;
 }
 
 export const PERIOD_PRESETS = [
