@@ -46,9 +46,7 @@ export const CONTACT_COPY = {
   },
   replyPlaceholder: { ar: 'اكتب ردّك إلى فريق الدعم', en: 'Write your reply to the Support Team' },
   replyLabel: { ar: 'ردّك', en: 'Your reply' },
-  send: { ar: 'إرسال', en: 'Send' },
   sending: { ar: 'جارٍ الإرسال', en: 'Sending' },
-  enterHint: { ar: '\u2066Enter\u2069 للإرسال، و\u2066Shift+Enter\u2069 لسطر جديد', en: 'Enter to send, Shift+Enter for a new line' },
   // New message
   newTitle: { ar: 'رسالة جديدة إلى فريق الدعم', en: 'New message to the Support Team' },
   topicLabel: { ar: 'عمّ تريد أن تسألنا؟', en: 'What is it about?' },

@@ -105,7 +105,6 @@ export default function SupportInboxPanel({
   const [error, setError] = useState(null);
   const [body, setBody] = useState('');
   const [imageFile, setImageFile] = useState(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
 
   // «محادثة دعم جديدة»: a staff member starts a conversation with a registered customer.
   const [proactiveOpen, setProactiveOpen] = useState(false);
@@ -121,7 +120,6 @@ export default function SupportInboxPanel({
   const startPhotoInputRef = useRef(null);
   const startPhoto = useStartPhoto(startPhotoInputRef);
 
-  const fileInputRef = useRef(null);
   const messagesEndRef = useRef(null);
   const selectedIdRef = useRef(selectedId);
   useEffect(() => {
@@ -235,16 +233,6 @@ export default function SupportInboxPanel({
     window.addEventListener('support-messages-refresh', handleRefresh);
     return () => window.removeEventListener('support-messages-refresh', handleRefresh);
   }, [loadConversations, loadThread]);
-
-  useEffect(() => {
-    if (!imageFile) {
-      setImagePreviewUrl(null);
-      return undefined;
-    }
-    const url = URL.createObjectURL(imageFile);
-    setImagePreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [imageFile]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -404,21 +392,11 @@ export default function SupportInboxPanel({
       }
       setBody('');
       setImageFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       reportFailure(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
     } finally {
       setSending(false);
     }
-  }
-
-  function clearReplyImage() {
-    setImageFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  }
-
-  function openReplyPicker() {
-    fileInputRef.current?.click();
   }
 
   const filteredConversations = useMemo(() => {
@@ -449,7 +427,7 @@ export default function SupportInboxPanel({
     selectedId, setSelectedId, activeConversation, messages, loadingThread, onOpenLightbox,
     isClaimedByMe, isClaimedByOther, isClosed, busyAction,
     handleClaim, handleRelease, handleToggleStatus,
-    body, setBody, imageFile, imagePreviewUrl, setImageFile, clearReplyImage, openReplyPicker, sending, handleSend,
+    body, setBody, imageFile, setImageFile, sending, handleSend,
     proactiveOpen, openProactive, handleCancelProactive, customers,
     proactiveCustomerId, setProactiveCustomerId, proactiveSubject, setProactiveSubject,
     proactiveBody, setProactiveBody, startPhoto, startingProactive, startError, handleStartProactive, proactiveLink,
@@ -479,7 +457,6 @@ export default function SupportInboxPanel({
       <SupportInboxLayout
         inbox={inbox}
         endRef={messagesEndRef}
-        replyFileInputRef={fileInputRef}
         photoInputRef={startPhotoInputRef}
       />
     </>
@@ -546,10 +523,7 @@ function buildInbox(p) {
       body: p.body,
       setBody: p.setBody,
       imageFile: p.imageFile,
-      imagePreviewUrl: p.imagePreviewUrl,
       setImageFile: p.setImageFile,
-      clearImage: p.clearReplyImage,
-      openPicker: p.openReplyPicker,
       sending: p.sending,
       send: p.handleSend,
     },

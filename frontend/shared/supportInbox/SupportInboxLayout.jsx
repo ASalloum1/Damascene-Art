@@ -7,12 +7,12 @@ import TruncatedValue from '../TruncatedValue.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronDown, Plus, X } from 'lucide-react';
 import {
-  ListStatus, MessageList, ReplyBanner, ReplyComposer, StartFields, StartMessageAndPhoto, ThreadEmpty,
+  ListStatus, MessageList, ReplyBanner, SupportReplyComposer, StartFields, StartMessageAndPhoto, ThreadEmpty,
 } from './SupportInboxParts.jsx';
 import { formatSupportTime, linkedRecordLabel, previewText, supportGroups } from './supportInboxText.js';
 import s from './SupportInboxLayout.module.css';
 
-export default function SupportInboxLayout({ inbox, endRef, replyFileInputRef, photoInputRef }) {
+export default function SupportInboxLayout({ inbox, endRef, photoInputRef }) {
   const { english, list, start, active } = inbox;
   const BackIcon = english ? ArrowLeft : ArrowRight;
   const [closedOpen, setClosedOpen] = useState(false);
@@ -134,7 +134,7 @@ export default function SupportInboxLayout({ inbox, endRef, replyFileInputRef, p
             ) : (
               <>
                 <ClaimBar inbox={inbox} />
-                <ReplyComposer inbox={inbox} fileInputRef={replyFileInputRef} />
+                <SupportReplyComposer inbox={inbox} />
               </>
             )}
           </>
