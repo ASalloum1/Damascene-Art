@@ -68,19 +68,27 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('rtl');
   await expect(dialog.getByLabel('المتجر / الفرع')).toHaveValue('41');
   await expect.poll(() => browser.evaluate(() => {
-    const cards = [...document.querySelectorAll('[role="dialog"] fieldset label')];
+    const cards = [...document.querySelectorAll('[data-testid="withdraw-preset-cards"] button')];
     return cards.length >= 2 && Math.abs(cards[0].getBoundingClientRect().top - cards[1].getBoundingClientRect().top) < 1;
   })).toBe(true);
-  await expect(dialog).toContainText('100.00 $');
-  await expect(dialog.getByRole('button', 'أقر باستلام المبلغ المعروض')).toBeVisible();
+  await expect(dialog.getByTestId('withdraw-site-calculated')).toHaveText('100 $');
+  await dialog.getByRole('button', /سحب جزئي/).tap();
+  const partial = dialog.getByLabel('المبلغ المسحوب (الحد الأقصى 100 $)');
+  await partial.fill('100.01');
+  await expect(dialog.getByTestId('confirm-withdraw-btn')).toBeDisabled();
+  await partial.fill('17.25');
+  await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('82.75 $');
+  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('17.25 $');
+  await dialog.getByTestId('full-reset-btn').tap();
+  await expect(dialog.getByRole('button', /أقر باستلام المبلغ المعروض/)).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-arabic-light-modal');
   await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
-  await dialog.getByLabel('النقد الفعلي قبل السحب').fill('80');
-  await expect(dialog).toContainText('80.00 $');
-  await expect(dialog).toContainText('20.00 $');
-  await expect(dialog.getByTestId('management-after-withdrawal')).toHaveText('80.00 $');
-  await dialog.getByRole('button', 'أقر باستلام المبلغ المعروض').tap();
+  await dialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('80');
+  await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('0 $');
+  await expect(dialog.getByRole('status')).toContainText('فرق نقص 20 $ عن المحسوب (100 $)');
+  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('80 $');
+  await dialog.getByRole('button', 'تأكيد سحب 80 $').tap();
 
   await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
   await expect(main.getByText('80.00 $', { exact: true })).toBeVisible();
@@ -109,12 +117,12 @@ test('admin records counted cash before withdrawing and can record a zero count 
   expect(await onlineDialog.getAttribute('lang')).toBe('en');
   expect(await onlineDialog.getAttribute('dir')).toBe('ltr');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('ltr');
-  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"] fieldset')).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
-  await expect(onlineDialog.getByRole('button', 'I received the amount shown')).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[data-testid="withdraw-preset-cards"]')).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
+  await expect(onlineDialog.getByRole('button', /I received the amount shown/)).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-english-dark-mobile-modal');
   await onlineDialog.getByText('+ Record cash count or variance', { exact: true }).tap();
-  await onlineDialog.getByLabel('Physical cash before withdrawal').fill('0');
+  await onlineDialog.getByLabel('Actual Cash Counted in Drawer').fill('0');
   await onlineDialog.getByRole('button', 'Record count only').tap();
 
   await expect(main.getByText('Cash count recorded. No withdrawal was made.', { exact: true })).toBeVisible();
@@ -240,8 +248,8 @@ test('admin manages spending, direct deposits, and store funding from the three 
   expect(await withdrawalDialog.getAttribute('dir')).toBe('rtl');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('rtl');
   await withdrawalDialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
-  await expect(withdrawalDialog.getByTestId('management-after-withdrawal')).toHaveText('145.00 $');
-  await withdrawalDialog.getByRole('button', 'إلغاء').tap();
+  await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('145 $');
+  await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'en');
@@ -260,12 +268,12 @@ test('admin manages spending, direct deposits, and store funding from the three 
   withdrawalDialog = screen.getByRole('dialog');
   expect(await withdrawalDialog.getAttribute('lang')).toBe('en');
   expect(await withdrawalDialog.getAttribute('dir')).toBe('ltr');
-  await withdrawalDialog.getByLabel('Store / branch').selectOption({ value: '42' });
-  await expect(withdrawalDialog.getByTestId('management-after-withdrawal')).toHaveText('120.00 $');
+  await withdrawalDialog.getByLabel('Store / Branch').selectOption({ value: '42' });
+  await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$120');
   await expect.poll(() => browser.evaluate(() => {
-    const cards = [...document.querySelectorAll('[role="dialog"] fieldset label')];
-    return cards.length >= 2 && Math.abs(cards[0].getBoundingClientRect().top - cards[1].getBoundingClientRect().top) < 1;
-  })).toBe(false);
+    const cards = [...document.querySelectorAll('[data-testid="withdraw-preset-cards"] button')];
+    return cards.length === 2 && cards[1].getBoundingClientRect().top > cards[0].getBoundingClientRect().bottom;
+  })).toBe(true);
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await expect.poll(() => browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
 });
