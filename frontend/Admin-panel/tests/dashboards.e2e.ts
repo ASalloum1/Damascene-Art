@@ -236,3 +236,39 @@ test('a failed workbench action on the Admin home explains itself in Arabic, nev
   await expect(main.getByText(serverText)).toHaveCount(0);
   await browser.unroute(receiptRoute);
 });
+
+// #165 / #179: the home names a counted difference as a shortage or a surplus, not a signed number.
+test('admin home words a cash count difference as a shortage or a surplus', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/');
+  await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
+  const site = await browser.evaluate(async () => {
+    const response = await fetch('/api/admin/treasury/management', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Management request failed: ${response.status}`);
+    return (await response.json()).data.sites.find((item) => Number(item.balance) >= 10);
+  });
+  expect(site).toBeDefined();
+  const recordCount = (actual: number) => browser.evaluate(async ({ storeId, amount, expected }) => {
+    const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const response = await fetch('/api/admin/treasury/counts', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+      body: JSON.stringify({ store_id: storeId, actual_amount: amount, expected_balance: expected, idempotency_key: crypto.randomUUID() }),
+    });
+    return response.status;
+  }, { storeId: site.store.id, amount: actual.toFixed(2), expected: site.balance });
+
+  expect(await recordCount(Number(site.balance) - 10)).toBe(201);
+  await app.open('/');
+  await expect(main.getByTestId('daily-workbench')).toContainText('نقص 10 $ في العدّ الفعلي', { timeout: 15_000 });
+
+  expect(await recordCount(Number(site.balance) + 10)).toBe(201);
+  await app.open('/');
+  await expect(main.getByTestId('daily-workbench')).toContainText('زيادة 10 $ في العدّ الفعلي', { timeout: 15_000 });
+
+  // A matching count closes the task, so later tests meet the seeded balances with no open difference.
+  expect(await recordCount(Number(site.balance))).toBe(201);
+  await app.open('/');
+  await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByTestId('daily-workbench')).not.toContainText('10 $ في العدّ الفعلي');
+});
