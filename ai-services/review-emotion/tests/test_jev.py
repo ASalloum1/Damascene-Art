@@ -130,3 +130,15 @@ def test_retry_after_backoff_and_two_retry_cap(status, monkeypatch):
     with pytest.raises(files.BenchmarkError, match="ceiling"):
         jev_client.Client(transport, ceiling=Decimal("0.010")).predict("retry")
     assert len(transport.calls) == 3
+
+
+def test_transport_error_is_redacted_and_unmeasured_attempt_stays_reserved():
+    def disconnected(request, timeout):
+        raise OSError("private synthetic")
+
+    with pytest.raises(files.BenchmarkError, match="transport") as error:
+        jev_client.Client(disconnected).predict("private")
+    assert "private" not in str(error.value)
+    assert "synthetic" not in str(error.value)
+    with pytest.raises(files.BenchmarkError, match="ceiling"):
+        jev_client.Client(Stub(), ceiling=Decimal("0.005")).predict("private")

@@ -8,7 +8,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from decimal import Decimal
 from email.utils import parsedate_to_datetime
-from http.client import HTTPSConnection
+from http.client import HTTPException, HTTPSConnection
 from urllib.request import Request
 
 from review_emotion import EMOTIONS
@@ -147,7 +147,10 @@ class Client:
             start = time.monotonic()
             if start >= deadline:
                 raise BenchmarkError("Jev retry budget exhausted")
-            status, raw, retry_after = self.transport(request, min(10.0, deadline - start))
+            try:
+                status, raw, retry_after = self.transport(request, min(10.0, deadline - start))
+            except (OSError, HTTPException, ValueError):
+                raise BenchmarkError("Jev transport failed, full token reservation retained") from None
             latency_ms = (time.monotonic() - start) * 1000
             with db:
                 db.execute("UPDATE attempts SET status=?, latency_ms=? WHERE id=?", (status, latency_ms, attempt))
