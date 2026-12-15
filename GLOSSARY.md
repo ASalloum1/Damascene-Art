@@ -11,6 +11,11 @@ _Avoid_: الصنف (the interface uses it for a **Product**)
 
 One sellable design with its own name and specifications, such as a 28 cm round copper tray in the copperware **Category**. Three matching trays are three units of the same product. The Arabic interface calls it الصنف.
 
+**English name**
+
+The name a **Product** shows in the English interface: the one staff wrote, or else a translation of its Arabic name. Without either, the English interface shows the Arabic name. The Arabic interface calls it الاسم بالإنجليزية.
+_Avoid_: Translated name
+
 **Similar products**
 
 Up to four other in-stock **Products** shown on a product page: first those whose photos look most like this one, then others from the same **Category**, then others close in price. The Arabic interface calls them منتجات مشابهة.
@@ -64,16 +69,76 @@ The saved portion of the order's net merchandise amount allocated to one purchas
 
 **Coupon**
 
-A code a customer types at checkout to take a fixed amount or a percentage off the order. Staff can switch it off without deleting it.
+A code that takes a fixed amount or a percentage off an online order or a walk-in sale. Staff can switch it off without deleting it.
 
 **Coupon audience**
 
-Who may use a **Coupon**: every customer (عام) or one named customer (خاص).
+Who may use a **Coupon**. A public code (عام) can include walk-in sales. A private code (خاص) belongs to one named customer.
 
 **VIP coupon**
 
 A **Coupon** whose audience is one named customer. Nobody else can use its code. The interface calls it كوبون VIP or خاص.
 _Avoid_: Special coupon
+
+## Custom and wholesale requests
+
+**Custom order**
+
+A signed-in customer's request for **Products** made to their wishes: catalog products or ones they describe under «أخرى», with quantities, an approximate budget and an optional reference photo. The interface calls it طلب مخصص.
+_Avoid_: Special order, طلب خاص
+
+**Wholesale request**
+
+A signed-in customer's request for quantities of **Products** for an organization or company, with the organization's and delivery details. The interface calls it طلب جملة.
+_Avoid_: Bulk order
+
+**Follow-up stage**
+
+Where a **Custom order** or **Wholesale request** stands before the admin decides: جديد، قيد المعالجة، تم الرد (a general answer, such as about sizes)، بانتظار التسعير (the team owes a **Quote**)، بانتظار موافقة الزبون (the **Quote** was sent). It moves by itself with what the admin and the customer do, never by hand. The customer sees every follow-up stage as بانتظار الموافقة.
+_Avoid_: بانتظار موافقة الزبون على السعر (the old, longer name)
+
+**Whose turn**
+
+The question the requests board answers, in three columns: بانتظارنا (new, or the store is talking and pricing), بانتظار الزبون (a **Quote** waits for the customer's answer) and قيد التنفيذ (an **Accepted request** being made, shipped and delivered). The interface calls it «لمن الدور الآن؟».
+_Avoid_: Stage column, pipeline
+
+**Quote**
+
+The price the admin sends the customer in the request's messages before acceptance. The customer agrees to it in the conversation; it becomes the **Agreed price** only when the admin accepts the request. The interface calls the action «أرسل السعر للزبون».
+_Avoid_: **Agreed price** (set only at acceptance), offer
+
+**Agreed price**
+
+The price in US dollars the admin and the customer settled on for a **Custom order** or **Wholesale request**. The admin cannot accept a request without one.
+_Avoid_: Budget (the customer's approximate figure when sending)
+
+**Accepted request**
+
+A **Custom order** or **Wholesale request** the admin accepted at its **Agreed price**. It stays that request, never a **Cart**, and the admin takes it through the execution stages قيد التجهيز، تم الشحن، تم التسليم, one at a time. It has no **Customer return** after delivery.
+
+**Rejected request**
+
+A **Custom order** or **Wholesale request** the store declined to make, with an optional reason. The interface calls it مرفوض.
+
+**Closed request**
+
+A **Custom order** or **Wholesale request** that ended before acceptance because the inquiry ran its course or the customer chose not to go on, with an optional note. The interface calls it مغلق.
+_Avoid_: Rejected request (the store did not decline it)
+
+**Cancelled request**
+
+An **Accepted request** the admin stopped before delivery. It keeps its **Agreed price**. The interface calls it ملغي.
+_Avoid_: **Cancellation** (an online order's reversal by the online manager)
+
+**Collected amount**
+
+The US dollars the store actually received for an **Accepted request**, which the admin records on delivery (تم التسليم); its date is the delivery date. It starts as the **Agreed price** and may differ from it, and it is not yet a **Treasury movement**. The interface calls it المبلغ المحصّل, and the log's row قُبض المبلغ.
+_Avoid_: Payment, **Agreed price** (the price settled before acceptance)
+
+**Awaiting collection**
+
+The **Agreed prices** of every **Accepted request** not yet delivered and not cancelled, as of today: one figure that belongs to no week or month. The interface calls it بانتظار القبض.
+_Avoid_: Outstanding balance, receivables
 
 ## Reviews
 
@@ -143,6 +208,10 @@ The human-readable product identifier, DA- followed by the product number padded
 **Product request**
 
 A location-specific request to add incoming stock, propose a shared product card, or change an existing card. A pending request changes neither shared product information nor location stock until a reviewer decides it.
+
+**طلب تعبئة** (Restock request)
+
+A branch or **Online manager** asks the **Stores Manager** to supply one or more catalog **Products** to their own store. Any catalog product is eligible, even if the store has never held it.
 
 **Stock transfer**
 
@@ -289,3 +358,20 @@ _Avoid_: Unanalysed review, failed analysis
 
 A **Product review** or **Store rating** with stars and no text. It has nothing to analyse, and no emotion is read from its stars. The interface calls it تقييم بلا نص.
 _Avoid_: Empty review
+
+## In-store sales
+
+**Paired phone**
+
+An employee phone authorized to scan product labels and enter or remove a coupon code on a branch invoice. Only the manager can confirm the sale. It keeps its pairing while offline. The manager can change its short label independently of the automatically reported device name.
+
+**Connected phone**
+
+A **Paired phone** that has recently reported its presence. The POS badge counts connected phones even while the laptop is temporarily unable to accept scans.
+
+## Staff roles
+
+**Stores Manager**
+
+The Admin role: the staff member who runs every store, the warehouse and the management treasury. The Arabic interface calls it مدير المتاجر (owner decision on #243).
+_Avoid_: مسؤول النظام, system administrator

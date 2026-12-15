@@ -42,13 +42,40 @@ jobs:
         if: matrix.app == 'store-manager-dashboard'
         run: npm run verify:zxing-patch
 
-      # Scanner unit tests, including the ZXing pairing decoder corpus.
-      - name: Scanner unit tests
-        if: matrix.app == 'store-manager-dashboard'
+      # Unit tests: the shared Western-digits guard and formatter tests in
+      # every app, plus the store manager's scanner tests, including the ZXing
+      # pairing decoder corpus.
+      - name: Unit tests
         run: npm run test:unit
+
+      # The request tools' error copy (#243); in the Admin panel also its session and upload clients.
+      - name: Unit tests
+        if: matrix.app == 'Admin-panel'
+        run: node --test tests/*.test.mjs
+
+      - name: Request error unit tests
+        if: matrix.app == 'store-manager-dashboard'
+        run: node --test tests/api-errors.test.mjs
 
       - name: Lint
         run: npm run lint
+
+      # frontend/shared has no package of its own (#243): lint it with the Admin panel's ESLint
+      # and its own config (Admin-panel/eslint.shared.config.js: recommended and React hooks rules
+      # on .js, .jsx and .mjs), and run its unit tests with the staff session tests. tests/e2e-reverb-lifecycle.test.mjs needs a running stack;
+      # the E2E jobs run it as `npm run test:reverb-lifecycle`.
+      - name: Lint shared code
+        if: ${{ matrix.app == 'Admin-panel' && !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: frontend
+        run: Admin-panel/node_modules/.bin/eslint --config Admin-panel/eslint.shared.config.js shared
+
+      - name: Shared unit tests
+        if: ${{ matrix.app == 'Admin-panel' && !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: frontend
+        run: >-
+          node --test shared/*.test.mjs
+          tests/dev-gateway.test.mjs tests/legacy-browser-credentials.test.mjs tests/staff-auth.test.mjs
+          tests/staff-http.test.mjs tests/staff-navigation.test.mjs tests/staff-xhr.test.mjs
 
       # Build even when lint fails, so one run reports both results.
       - name: Build
@@ -360,7 +387,9 @@ jobs:
   e2e-store-manager:
     name: E2E (store-manager-dashboard)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The isolated runner starts a fresh stack per test file (35 files); it
+    # passed 19 minutes in December 2026, so 20 left no room.
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: frontend/store-manager-dashboard

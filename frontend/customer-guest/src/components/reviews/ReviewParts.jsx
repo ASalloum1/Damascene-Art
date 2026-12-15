@@ -226,7 +226,7 @@ export function PublicReviewCard({ review, english, replyCollapsible = false }) 
     <article className={styles.reviewCard}>
       <div className={styles.reviewHeader}>
         <div>
-          <p className={styles.reviewName} dir="auto">{review.author ?? pick(english, COPY.anonymous)}</p>
+          <p className={styles.reviewName}>{review.author != null ? <bdi>{review.author}</bdi> : pick(english, COPY.anonymous)}</p>
           <Stars rating={review.rating} size={14} english={english} />
         </div>
         <time className={styles.reviewDate} dateTime={review.submitted_at}>{formatDate(english, review.submitted_at)}</time>

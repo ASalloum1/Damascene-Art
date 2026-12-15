@@ -66,6 +66,33 @@ class CartService
         });
     }
 
+    public function removeCoupon(Customer $customer): ?Cart
+    {
+        return DB::transaction(function () use ($customer): ?Cart {
+            $cart = $this->cartLifecycleService
+                ->activeCartQuery($customer)
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $cart) {
+                return null;
+            }
+
+            if ($cart->coupon_name !== null) {
+                $cart->forceFill(['coupon_name' => null])->save();
+                $this->cartPricingService->recalculateCart($cart, $customer);
+                // The price review token covers the coupon, so an approval given with it no longer holds.
+                $this->cartLifecycleService->markPricingChanged($cart);
+            }
+
+            $cart = $cart->fresh(['productCarts.product']);
+            $this->cartPricingService->presentCartQuote($cart, $customer);
+
+            return $cart;
+        });
+    }
+
     /**
      * @return Collection<int, array<string, mixed>>
      */

@@ -4,6 +4,7 @@ namespace App\Services\shared;
 
 use App\Models\Cart;
 use App\Models\ContactUs;
+use App\Models\OrderItemAllocation;
 use App\Models\Product;
 use App\Models\SpecialOrder;
 use App\Models\Store;
@@ -14,7 +15,7 @@ class NotificationService
 {
     public function notifyNewOrder(Cart $cart): void
     {
-        $cart->loadMissing('customer.user', 'productCarts.product.category.store', 'productCarts.allocations.store');
+        $cart->loadMissing('customer.user', 'productCarts.allocations.store');
 
         $customerName = ApiPresenter::fullName(
             $cart->customer?->user?->first_name,
@@ -28,37 +29,37 @@ class NotificationService
             number_format((float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0), 2, '.', ''),
         ));
 
-        $this->createNotification('admin', null, 'order', $title, $description, '/admin/orders/'.$cart->id);
+        // Links name a page the staff apps route, with the record in the query (staffRouter.mjs, #243).
+        $this->createNotification('admin', null, 'order', $title, $description, '/admin/orders?tab=all-orders&order='.$cart->id);
 
-        $allocations = $cart->productCarts->flatMap->allocations;
-        if ($allocations->isNotEmpty()) {
-            foreach ($allocations->where('fulfillment_status', 'reserved')->groupBy('store_id') as $storeId => $tasks) {
-                if ($tasks->first()->store?->kind !== 'physical') {
-                    continue;
-                }
-                $this->createNotification('store-manager', (int) $storeId, 'order', $title,
-                    'لديك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.', '/store/order-fulfillment-tasks');
-            }
+        // 16.15: a branch hears of a customer order only through a fulfillment task assigned to it.
+        $tasks = $cart->productCarts->flatMap->allocations->where('fulfillment_status', 'reserved');
+        foreach ($tasks->groupBy('store_id') as $storeTasks) {
+            $this->notifyFulfillmentAssigned($storeTasks->first(), $title, 'لديك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.');
+        }
+    }
 
+    /**
+     * Tells a branch manager that a fulfillment task was assigned to the branch: at checkout, or
+     * later when the online manager replaces a shortage from that branch (16.15). The warehouse
+     * and the online store are not branches and get no branch notification.
+     */
+    public function notifyFulfillmentAssigned(OrderItemAllocation $task, ?string $title = null, ?string $description = null): void
+    {
+        $task->loadMissing('store', 'productCart.cart');
+        if ($task->store?->kind !== 'physical' || $task->fulfillment_status !== 'reserved') {
             return;
         }
 
-        $storeIds = $cart->productCarts
-            ->map(fn ($productCart) => $productCart->product?->category?->store_id)
-            ->filter()
-            ->unique()
-            ->values();
-
-        foreach ($storeIds as $storeId) {
-            $this->createNotification(
-                'store-manager',
-                (int) $storeId,
-                'order',
-                $title,
-                $description,
-                '/store/orders/'.$cart->id,
-            );
-        }
+        $orderNumber = $task->productCart?->cart ? ApiPresenter::orderNumber($task->productCart->cart) : '';
+        $this->createNotification(
+            'store-manager',
+            (int) $task->store_id,
+            'order',
+            $title ?? trim('مهمة تجهيز للطلب '.$orderNumber),
+            $description ?? 'أُسندت إلى فرعك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.',
+            '/store/fulfillment-tasks?allocation='.$task->id,
+        );
     }
 
     public function notifyNewContact(ContactUs $contactUs): void
@@ -79,22 +80,29 @@ class NotificationService
         $this->createNotification('admin', null, 'message', 'رسالة جديدة من العملاء', $description, '/admin/messages');
     }
 
+    /** The admin alone; the link opens this request on the board (#258). */
     public function notifyNewSpecialOrder(SpecialOrder $specialOrder): void
     {
-        $specialOrder->loadMissing('customer.user', 'store');
+        $specialOrder->loadMissing('customer.user');
 
         $customerName = ApiPresenter::fullName(
             $specialOrder->customer?->user?->first_name,
             $specialOrder->customer?->user?->last_name,
         );
 
-        $description = sprintf(
-            'طلب مخصص جديد من %s في تصنيف %s.',
-            $customerName ?: 'عميل',
-            $specialOrder->category ?: 'غير محدد',
-        );
+        $wholesale = $specialOrder->isWholesale();
+        $title = SpecialOrder::typeLabel($specialOrder->type).' جديد';
+        $description = sprintf('%s #%d من %s', $title, $specialOrder->id, $customerName ?: 'زبون')
+            .($wholesale ? ': '.$specialOrder->organization_name.'.' : '.');
 
-        $this->createNotification('admin', null, 'message', 'طلب مخصص جديد', $description, '/admin/messages');
+        $this->createNotification(
+            'admin',
+            null,
+            'message',
+            $title,
+            $description,
+            '/admin/special-requests?request='.$specialOrder->id,
+        );
     }
 
     public function notifyLowStock(Product $product): void
@@ -111,7 +119,7 @@ class NotificationService
             (int) $product->amount,
         );
 
-        $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $description, '/admin/products/'.$product->id);
+        $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $description, '/admin/products?tab=warehouse&product='.$product->id);
 
         if ($product->category?->store_id) {
             $this->createNotification(
@@ -120,7 +128,7 @@ class NotificationService
                 'alert',
                 'تنبيه مخزون منخفض',
                 $description,
-                '/store/products/'.$product->id,
+                '/store/products?tab=inventory&product='.$product->id,
             );
         }
     }

@@ -12,23 +12,21 @@ import {
   ChevronUp,
   ClipboardCheck,
   Eye,
-  Globe,
   Landmark,
   LayoutDashboard,
-  Moon,
   PackageCheck,
   PlusCircle,
   ReceiptText,
   RefreshCw,
   Send,
   Store,
-  Sun,
   Truck,
   Undo2,
   Wallet,
   X,
 } from 'lucide-react';
 import DailyWorkbench from '../../../../shared/DailyWorkbench.jsx';
+import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
 import { generateIdempotencyKey } from '../../../../shared/dailyWorkbenchHelpers.mjs';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { useWorkbenchLiveRefresh } from '../../../../shared/useWorkbenchLiveRefresh.js';
@@ -59,17 +57,14 @@ const WORKBENCH_ICONS = {
   ChevronUp,
   ClipboardCheck,
   Eye,
-  Globe,
   Landmark,
   LayoutDashboard,
-  Moon,
   PackageCheck,
   PlusCircle,
   ReceiptText,
   RefreshCw,
   Send,
   Store,
-  Sun,
   Truck,
   Undo2,
   Wallet,
@@ -78,13 +73,14 @@ const WORKBENCH_ICONS = {
 
 export default function DashboardPage({ onNavigate = () => {} }) {
   const { profile } = useAdmin();
-  const { preferences, setPreference } = useAuthPreferences();
+  const { preferences } = useAuthPreferences();
   const adminScopeKey = profile?.id ? `${profile.id}:admin` : 'admin';
   const [state, setState] = useState({ scopeKey: adminScopeKey, data: null, error: null, loading: true });
   const [revision, setRevision] = useState(0);
   // Admin-only management treasury (#95 section 6): the rail card and the withdraw, spend, fund,
   // deposit and reverse dialogs the approved prototype opens from the home page.
-  const [treasury, setTreasury] = useState({ scopeKey: adminScopeKey, data: null });
+  const [treasury, setTreasury] = useState({ scopeKey: adminScopeKey, data: null, error: null });
+  const [treasuryRevision, setTreasuryRevision] = useState(0);
   const [withdrawRequest, setWithdrawRequest] = useState(null);
   const [operationRequest, setOperationRequest] = useState(null);
   const [reverseTarget, setReverseTarget] = useState(null);
@@ -124,7 +120,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
     const controller = new AbortController();
     fetchManagementTreasury({ signal: controller.signal })
       .then((result) => {
-        if (!controller.signal.aborted) setTreasury({ scopeKey: adminScopeKey, data: result });
+        if (!controller.signal.aborted) setTreasury({ scopeKey: adminScopeKey, data: result, error: null });
       })
       .catch((loadError) => {
         if (controller.signal.aborted) return;
@@ -132,26 +128,40 @@ export default function DashboardPage({ onNavigate = () => {} }) {
           status: loadError?.status,
           message: loadError?.message,
         });
+        // Keep the last good balances; without any, the card's place says why and offers a retry (#243).
+        setTreasury((prev) => ({
+          scopeKey: adminScopeKey,
+          data: prev.scopeKey === adminScopeKey ? prev.data : null,
+          error: loadError,
+        }));
       });
     return () => controller.abort();
-  }, [adminScopeKey, revision]);
+  }, [adminScopeKey, revision, treasuryRevision]);
 
   const refresh = useCallback(() => {
     setRevision((current) => current + 1);
   }, []);
 
   const treasuryData = treasury.scopeKey === adminScopeKey ? treasury.data : null;
+  const treasuryError = treasury.scopeKey === adminScopeKey ? treasury.error : null;
   const treasurySites = treasuryData?.sites;
   const managementBalance = treasuryData?.management?.balance ?? '0.00';
-  const setTreasuryData = useCallback((next) => setTreasury({ scopeKey: adminScopeKey, data: next }), [adminScopeKey]);
+  const setTreasuryData = useCallback((next) => setTreasury({ scopeKey: adminScopeKey, data: next, error: null }), [adminScopeKey]);
+  const retryTreasury = useCallback(() => setTreasuryRevision((current) => current + 1), []);
 
   const treasuryActions = useMemo(() => {
-    if (!treasurySites) return null;
+    if (!treasurySites?.length || !treasuryData.management) return null;
     const siteFor = (storeId) => treasurySites.find((site) => site.store.id === storeId) ?? null;
     return {
       withdrawSite: (storeId) => {
+        const site = storeId === null ? null : siteFor(storeId);
+        // A missing row target must never fall back to another store's cash.
+        if (storeId !== null && !site) {
+          setNotice(english ? 'This store is no longer available.' : 'لم يعد هذا المتجر متاحاً.');
+          return;
+        }
         setNotice('');
-        setWithdrawRequest({ id: Date.now(), site: storeId === null ? null : siteFor(storeId) });
+        setWithdrawRequest({ id: Date.now(), site });
       },
       openOperation: (type) => {
         setNotice('');
@@ -163,7 +173,7 @@ export default function DashboardPage({ onNavigate = () => {} }) {
         setReverseTarget(reversalTarget({ ...movement, store: { id: site.store_id, name: site.store_name } }, 'store'));
       },
     };
-  }, [treasurySites, onNavigate]);
+  }, [treasurySites, treasuryData, onNavigate, english]);
 
   const posted = useCallback((message) => {
     setNotice(message);
@@ -211,11 +221,12 @@ export default function DashboardPage({ onNavigate = () => {} }) {
         error={error}
         errorMessage={error ? describeApiError(error) : ''}
         preferences={preferences}
-        setPreference={setPreference}
         onRefresh={refresh}
         onNavigate={onNavigate}
         actions={actions}
         managementTreasury={treasuryData?.management ?? null}
+        managementTreasuryError={treasuryError && !treasuryData ? apiErrorMessage(treasuryError, { lang: english ? 'en' : 'ar' }) : ''}
+        onRetryManagementTreasury={retryTreasury}
         treasuryActions={treasuryActions}
         notice={notice}
         onDismissNotice={() => setNotice('')}

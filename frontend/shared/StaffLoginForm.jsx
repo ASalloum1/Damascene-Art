@@ -127,7 +127,7 @@ export default function StaffLoginForm({ standaloneRole }) {
       <div className="staff-login staff-login--state auth-theme-surface" lang={preferences.language} dir={direction} data-auth-theme={preferences.theme}>
         <div className="staff-login__card auth-theme-card">
           <AuthPreferenceControls />
-          <p>{english ? 'Signed in as' : 'تم تسجيل الدخول باسم'} {`${signedInUser?.first_name || ''} ${signedInUser?.last_name || ''}`.trim() || signedInUser?.email}</p>
+          <p>{english ? 'Signed in as' : 'تم تسجيل الدخول باسم'} <bdi>{`${signedInUser?.first_name || ''} ${signedInUser?.last_name || ''}`.trim() || signedInUser?.email}</bdi></p>
           <p role="alert">{english ? 'Your dashboard is unavailable.' : 'لوحة دورك غير متاحة حالياً.'} {destinationUnavailable !== 'unconfigured' ? <a href={destinationUnavailable}>{english ? 'Try again' : 'حاول مجدداً'}</a> : null}</p>
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
   fetchTreasuryCount,
   fetchTreasuryCounts,
 } from '../../api/adminApi.js';
+import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../../shared/treasuryMovementLabels.mjs';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters.js';
 import styles from './FinancialReports.module.css';
 
@@ -57,19 +58,20 @@ function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId }
 function TreasurySite({ site }) {
   return (
     <section className={styles.site} aria-label={`خزينة ${site.store?.name}`}>
-      <div className={styles.siteHeading}><div><h3>{site.store?.name}</h3><p>{site.date} · {site.timezone} · حتى {formatTime(site.as_of)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
+      <div className={styles.siteHeading}><div><h3><bdi>{site.store?.name}</bdi></h3><p>{site.date} · حتى {formatTime(site.as_of)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
       <dl className={styles.balanceLine}>
         <div><dt>رصيد بداية اليوم</dt><dd>{formatCurrency(site.opening_balance)}</dd></div>
         <div><dt>داخل</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
         <div><dt>خارج</dt><dd>{formatCurrency(site.outgoing_amount)}</dd></div>
       </dl>
+      {/* Movement and source names in Arabic, never the API's keys (#243). */}
       <MoneyTable label={`حركات خزينة ${site.store?.name}`} rows={site.movements} columns={[
-        { key: 'type', label: 'نوع الحركة' },
-        { key: 'direction', label: 'الاتجاه', render: (value) => value === 'incoming' ? 'داخل' : 'خارج' },
+        { key: 'type', label: 'نوع الحركة', render: (value) => treasuryMovementLabel(value, 'ar') },
+        { key: 'direction', label: 'الاتجاه', render: (value) => treasuryDirectionLabel(value, 'ar') },
         { key: 'amount', label: 'المبلغ', render: formatCurrency },
-        { key: 'source_type', label: 'المصدر' },
+        { key: 'source_type', label: 'المصدر', render: (value) => treasurySourceLabel(value, 'ar') },
         { key: 'posted_at', label: 'الوقت', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
-        { key: 'recorded_by', label: 'سجّله' },
+        { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
       ]} />
     </section>
   );
@@ -237,8 +239,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         <h2>المبيعات المسجّلة بعد المفاصلة</h2>
         <MoneyTable label="تفاصيل المبيعات" rows={rows} columns={[
           { key: 'channel', label: 'القناة', render: (value) => value === 'online' ? 'أونلاين' : 'حضوري' },
-          { key: 'reference', label: 'المرجع' },
-          { key: 'store', label: 'الموقع', render: (value) => value?.name || '—' },
+          { key: 'reference', label: 'المرجع', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+          { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
           { key: 'amount', label: 'قيمة البيع', render: formatCurrency },
           { key: 'sold_at', label: 'تاريخ البيع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
         ]} />
@@ -246,8 +248,8 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         <p className={styles.inlineTotals}>مصاريف: {formatCurrency(report.expenses.expense_total)} · دفعات التجار: {formatCurrency(report.expenses.vendor_payment_total)}</p>
         <MoneyTable label="المصاريف ودفعات التجار" rows={report.expenses.items} columns={[
           { key: 'kind', label: 'النوع', render: (value) => value === 'expense' ? 'مصروف' : 'دفعة تاجر' },
-          { key: 'store', label: 'الموقع', render: (value) => value?.name || '—' },
-          { key: 'description', label: 'التفاصيل' },
+          { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name || '—'}</bdi> },
+          { key: 'description', label: 'التفاصيل', render: (value) => <bdi>{value ?? '—'}</bdi> },
           { key: 'amount', label: 'المبلغ', render: formatCurrency },
           { key: 'paid_at', label: 'تاريخ الدفع', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
         ]} />
@@ -256,11 +258,11 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       {activeTab === 'returns' && report ? <section className={styles.section}>
         <h2>المبالغ المردودة في تاريخ دفعها</h2>
         <MoneyTable label="تفاصيل المبالغ المردودة" rows={report.returns} columns={[
-          { key: 'order_number', label: 'رقم الطلب' },
-          { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => value?.name || '—' },
+          { key: 'order_number', label: 'رقم الطلب', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+          { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => <bdi>{value?.name || '—'}</bdi> },
           { key: 'amount', label: 'المبلغ المردود', render: formatCurrency },
           { key: 'refunded_at', label: 'تاريخ ردّ المبلغ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
-          { key: 'recorded_by', label: 'سجّله' },
+          { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
         ]} />
       </section> : null}
 
@@ -269,17 +271,17 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         {treasurySites.length ? treasurySites.map((site) => <TreasurySite key={site.store?.id} site={site} />) : <p className={styles.emptyText}>لا توجد مواقع نشطة لعرضها.</p>}
         <h2>سجل العدّ الفعلي</h2>
         {activeCountDetail ? <article className={styles.countDetail} aria-live="polite">
-          <div><h3>تفاصيل العدّ رقم {activeCountDetail.id}</h3><p>{activeCountDetail.store.name} · {formatDate(activeCountDetail.counted_at)} · {formatTime(activeCountDetail.counted_at)} · {activeCountDetail.counted_by}</p></div>
+          <div><h3>تفاصيل العدّ رقم {activeCountDetail.id}</h3><p><bdi>{activeCountDetail.store.name}</bdi> · {formatDate(activeCountDetail.counted_at)} · {formatTime(activeCountDetail.counted_at)} · <bdi>{activeCountDetail.counted_by}</bdi></p></div>
           <dl><div><dt>النقد الفعلي</dt><dd>{formatCurrency(activeCountDetail.actual_amount)}</dd></div><div><dt>الرصيد المحسوب</dt><dd>{formatCurrency(activeCountDetail.calculated_amount)}</dd></div><div><dt>الفرق</dt><dd>{formatCurrency(activeCountDetail.variance_amount)}</dd></div></dl>
         </article> : null}
         <MoneyTable label="سجل العدّ الفعلي" rows={counts} columns={[
           { key: 'id', label: 'رقم العدّ', render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => handleSelectCount(row.id)}>عرض #{value}</button> },
-          { key: 'store', label: 'الموقع', render: (value) => value?.name },
+          { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name}</bdi> },
           { key: 'counted_at', label: 'وقت العدّ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
           { key: 'actual_amount', label: 'النقد الفعلي', render: formatCurrency },
           { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatCurrency },
           { key: 'variance_amount', label: 'الفرق', render: formatCurrency },
-          { key: 'counted_by', label: 'الفاعل' },
+          { key: 'counted_by', label: 'الفاعل', render: (value) => <bdi>{value ?? '—'}</bdi> },
         ]} emptyText="لم يُسجّل عدّ فعلي للفترة المحددة." />
       </section> : null}
 
@@ -287,7 +289,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         <h2>مستحقات المواقع</h2>
         <p className={styles.caption}>الأرصدة وحالة التسويات الحالية حتى {formatDate(report.settlement_balances_as_of)} · {formatTime(report.settlement_balances_as_of)}. تشمل التفاصيل التسويات المرتبطة بالفترة المحددة.</p>
         <MoneyTable label="مستحقات الفروع" rows={report.receivables} columns={[
-          { key: 'store', label: 'الفرع', render: (value) => value?.name },
+          { key: 'store', label: 'الفرع', render: (value) => <bdi>{value?.name}</bdi> },
           { key: 'accrued_amount', label: 'مستحق من الإرجاعات', render: formatCurrency },
           { key: 'received_amount', label: 'مقبوض', render: formatCurrency },
           { key: 'receivable_amount', label: 'المتبقي', render: formatCurrency },
@@ -296,9 +298,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         ]} />
         <h2>تفاصيل التسويات</h2>
         {report.settlements.map((settlement) => <article className={styles.settlement} key={settlement.id}>
-          <header><div><h3>{settlement.reference} · {settlement.branch?.name}</h3><p>أُرسل {formatCurrency(settlement.sent_amount)} · {formatDate(settlement.sent_at)}</p></div><span className={styles.status}>{settlement.status === 'in_transit' ? 'بالطريق' : settlement.status === 'under_review' ? 'قيد التحقق' : settlement.status === 'received' ? 'مستلم' : 'محسوم'}</span></header>
+          <header><div><h3><bdi dir="ltr">{settlement.reference}</bdi> · <bdi>{settlement.branch?.name}</bdi></h3><p>أُرسل {formatCurrency(settlement.sent_amount)} · {formatDate(settlement.sent_at)}</p></div><span className={styles.status}>{settlement.status === 'in_transit' ? 'بالطريق' : settlement.status === 'under_review' ? 'قيد التحقق' : settlement.status === 'received' ? 'مستلم' : 'محسوم'}</span></header>
           <p>المقبوض {formatCurrency(settlement.received_amount)} · المتبقي {formatCurrency(settlement.outstanding_amount)}</p>
-          <ol>{settlement.events.map((event) => <li key={event.id}>{event.type === 'receipt' ? 'استلام' : 'حسم فرق'} {formatCurrency(event.amount)} · {formatDate(event.at)} · {event.recorded_by}</li>)}</ol>
+          <ol>{settlement.events.map((event) => <li key={event.id}>{event.type === 'receipt' ? 'استلام' : 'حسم فرق'} {formatCurrency(event.amount)} · {formatDate(event.at)} · <bdi>{event.recorded_by}</bdi></li>)}</ol>
         </article>)}
         {!report.settlements.length ? <p className={styles.emptyText}>لا توجد تسويات ضمن الفترة المحددة.</p> : null}
       </section> : null}

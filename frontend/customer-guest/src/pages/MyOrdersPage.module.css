@@ -249,7 +249,7 @@
 .returnUnitFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); padding-inline-start: var(--space-6); }
 .returnUnitFields label { display: grid; gap: var(--space-1); color: var(--color-navy); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 .returnUnitFields select,
-.returnUnitFields textarea { inline-size: 100%; min-inline-size: 0; padding: var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-navy); font: inherit; }
+.returnUnitFields textarea { inline-size: 100%; min-inline-size: 0; padding: var(--space-3); border: 1px solid var(--color-cream-deep); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-navy); font: inherit; resize: none; }
 .returnUnitFields select:focus-visible,
 .returnUnitFields textarea:focus-visible { outline: 2px solid var(--color-gold-dark); outline-offset: 2px; }
 .returnError { margin: 0; color: var(--color-error); }

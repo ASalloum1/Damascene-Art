@@ -41,6 +41,15 @@ class ChatResponse(BaseModel):
     session_id: str
 
 
+class ProductNameRequest(BaseModel):
+    # The Arabic name as staff saved it (products.name holds up to 255 characters).
+    name: str = Field(..., min_length=1, max_length=255)
+
+
+class ProductNameResponse(BaseModel):
+    name: str
+
+
 class HealthResponse(BaseModel):
     status: str
     kb_size: int
@@ -122,6 +131,15 @@ def create_app(warmup: bool = True) -> FastAPI:
             language=language,
         )
         return ChatResponse(response=response_text, session_id=request.session_id)
+
+    @app.post("/translate/product-name", response_model=ProductNameResponse, dependencies=[Depends(require_api_key)])
+    def translate_product_name(request: ProductNameRequest, llm: LLMService = Depends(get_llm_service)):
+        """The English name of a product whose staff wrote only the Arabic one (#264).
+
+        Laravel calls it from its queue (TranslateProductName), never from a page request.
+        A plain `def`, so FastAPI runs the blocking model call in its thread pool.
+        """
+        return ProductNameResponse(name=llm.translate_product_name(request.name))
 
     @app.get("/health", response_model=HealthResponse)
     async def health():

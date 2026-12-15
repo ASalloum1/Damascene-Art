@@ -73,7 +73,7 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
           <input
             type="search"
             className={styles.searchInput}
-            placeholder="ابحث باسم القطعة أو التصنيف أو المتجر"
+            placeholder="ابحث باسم المنتج أو التصنيف أو المتجر"
             dir="auto"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
@@ -86,12 +86,12 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
       {status === 'ready' && results.length > 0 ? (
         <p className={styles.resultsMeta} aria-live="polite">
           {formatCount(results.length)} {results.length === 1 ? 'نتيجة' : 'نتائج'} للبحث عن{' '}
-          <span className={styles.resultsKeyword} dir="auto">«{query}»</span>
+          <span className={styles.resultsKeyword}>«<bdi>{query}</bdi>»</span>
         </p>
       ) : null}
 
       {status === 'idle' ? (
-        <p className={styles.hint}>اكتب اسم قطعة أو تصنيف أو متجر ثم اضغط بحث</p>
+        <p className={styles.hint}>اكتب اسم منتج أو تصنيف أو متجر ثم اضغط بحث</p>
       ) : status === 'loading' ? (
         <div className={styles.grid} aria-busy="true" aria-label="جاري البحث">
           <Skeleton variant="card" count={6} />
@@ -108,7 +108,7 @@ export function SearchPage({ onNavigate, onReplaceUrl, params }) {
         <EmptyState
           icon={SearchX}
           title="لا توجد نتائج"
-          description={`لا توجد قطع تطابق «${query}»، جرّب كلمة أخرى أو تصفّح المتجر`}
+          description={<>لا توجد منتجات تطابق «<bdi>{query}</bdi>»، جرّب كلمة أخرى أو تصفّح المتجر</>}
           actionLabel="تصفّح المتجر"
           onAction={() => onNavigate?.('shop')}
         />

@@ -32,6 +32,23 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('portal-login', fn (Request $request): Limit => Limit::perMinute((int) config('auth.portal_login_per_minute', 10))
             ->by($request->ip().'|'.$request->path()));
+        // POST /api/customers/register: a taken email answers 422 `taken`, so attempts are
+        // capped per IP, failed ones included (#243). RegisterPage.jsx shows the 429 as a Toast.
+        RateLimiter::for('customer-register', function (Request $request): array {
+            $tooMany = fn (Request $request, array $headers) => response()->json([
+                'error_code' => 'rate_limited',
+                'message' => 'Too many registration attempts. Try again later.',
+            ], 429, $headers);
+
+            return [
+                Limit::perMinute((int) config('auth.customer_register_per_minute'))
+                    ->by('customer-register:minute:'.$request->ip())
+                    ->response($tooMany),
+                Limit::perHour((int) config('auth.customer_register_per_hour'))
+                    ->by('customer-register:hour:'.$request->ip())
+                    ->response($tooMany),
+            ];
+        });
         Auth::extend('portal_session', function ($app, string $name, array $config): SessionGuard {
             $guard = new SessionGuard(
                 $name,

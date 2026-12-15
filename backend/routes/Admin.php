@@ -3,6 +3,7 @@
 use App\Http\Controllers\admins\DatabaseTableController;
 use App\Http\Controllers\admins\ExpensesVendorsController;
 use App\Http\Controllers\admins\PortalController;
+use App\Http\Controllers\admins\SpecialRequestController;
 use App\Http\Controllers\admins\StoreManagerController;
 use App\Http\Controllers\FinancialReportsController;
 use App\Http\Controllers\shared\ProductImageGalleryController;
@@ -63,6 +64,7 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('transfers/{transfer}/report-found', [StockTransferController::class, 'reportFound'])->whereNumber('transfer');
     Route::post('transfers/{transfer}/resolve-found', [StockTransferController::class, 'resolveFound'])->whereNumber('transfer');
     Route::post('transfers/{transfer}/resolve-lost', [StockTransferController::class, 'resolveLost'])->whereNumber('transfer');
+    Route::post('transfers/{transfer}/cancel', [StockTransferController::class, 'cancel'])->whereNumber('transfer');
     Route::get('branch-settlements', [PortalController::class, 'branchSettlements']);
     Route::post('branch-settlements/{settlement}/receipts', [PortalController::class, 'receiveBranchSettlement'])->whereNumber('settlement');
     Route::post('branch-settlements/{settlement}/shortfall-release', [PortalController::class, 'releaseBranchSettlementShortfall'])->whereNumber('settlement');
@@ -106,6 +108,19 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::delete('coupons/{audience}/{coupon}', [PortalController::class, 'destroyCoupon']);
     Route::get('messages', [PortalController::class, 'messages']);
     Route::post('messages/{kind}/{message}/status', [PortalController::class, 'updateMessageStatus']);
+    // Custom orders and wholesale requests (spec #245): the admin's board, admin only.
+    Route::get('special-requests', [SpecialRequestController::class, 'index']);
+    // #263: the log by week or month, `?period=2026-12|w2026-12-05` (current month by default).
+    Route::get('special-requests/log', [SpecialRequestController::class, 'log']);
+    Route::get('special-requests/{specialOrder}', [SpecialRequestController::class, 'show'])->whereNumber('specialOrder');
+    Route::patch('special-requests/{specialOrder}/read', [SpecialRequestController::class, 'markRead'])->whereNumber('specialOrder');
+    // #260: stages and the decision; a refused move is 409 with a `code`.
+    Route::post('special-requests/{specialOrder}/quote', [SpecialRequestController::class, 'quote'])->whereNumber('specialOrder');
+    Route::post('special-requests/{specialOrder}/accept', [SpecialRequestController::class, 'accept'])->whereNumber('specialOrder');
+    Route::post('special-requests/{specialOrder}/reject', [SpecialRequestController::class, 'reject'])->whereNumber('specialOrder');
+    Route::post('special-requests/{specialOrder}/close', [SpecialRequestController::class, 'close'])->whereNumber('specialOrder');
+    Route::post('special-requests/{specialOrder}/advance', [SpecialRequestController::class, 'advance'])->whereNumber('specialOrder');
+    Route::post('special-requests/{specialOrder}/cancel', [SpecialRequestController::class, 'cancel'])->whereNumber('specialOrder');
     Route::get('reviews', [PortalController::class, 'reviews']);
     Route::post('reviews/{source}/{review}/status', [PortalController::class, 'updateReviewStatus']);
     Route::post('reviews/{source}/{review}/reply', [PortalController::class, 'replyToReview']);

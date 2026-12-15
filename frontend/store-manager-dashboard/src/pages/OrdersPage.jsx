@@ -20,7 +20,7 @@ import Timeline from '../components/ui/Timeline.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import styles from './OrdersPage.module.css';
 
 const STATUS_VARIANT = {
@@ -167,22 +167,22 @@ export default function OrdersPage() {
   }, [request, refresh, showToast]);
 
   const headers = useMemo(() => [
-    { key: 'orderNumber', label: 'رقم الطلب' },
-    { key: 'store',       label: 'المتجر' },
+    { key: 'orderNumber', label: 'رقم الطلب', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+    { key: 'store', label: 'المتجر', render: (value) => <bdi>{value ?? '—'}</bdi> },
     {
       key: 'customer',
       label: 'العميل',
       render: (val, row) => (
         <div className={styles.customerCell} aria-label={`العميل: ${val}`}>
-          <span className={styles.customerName}>{val}</span>
-          <span className={styles.customerEmail}>{row.email}</span>
+          <span className={styles.customerName}><bdi>{val}</bdi></span>
+          <span className={styles.customerEmail}><bdi dir="ltr">{row.email}</bdi></span>
         </div>
       ),
     },
     {
       key: 'productsCount',
       label: 'المنتجات',
-      render: (val) => `${toArabicNum(val)} منتج`,
+      render: (val) => `${toLatinNum(val)} منتج`,
     },
     {
       key: 'amount',
@@ -347,19 +347,19 @@ export default function OrdersPage() {
             <div className={styles.infoGrid}>
               <div className={styles.infoItem}>
                 <label>رقم الطلب</label>
-                <p>{viewOrder?.orderNumber}</p>
+                <p><bdi dir="ltr">{viewOrder?.orderNumber}</bdi></p>
               </div>
               <div className={styles.infoItem}>
                 <label>العميل</label>
-                <p>{viewOrder?.customer}</p>
+                <p><bdi>{viewOrder?.customer}</bdi></p>
               </div>
               <div className={styles.infoItem}>
                 <label>البريد الإلكتروني</label>
-                <p>{viewOrder?.email}</p>
+                <p><bdi dir="ltr">{viewOrder?.email}</bdi></p>
               </div>
               <div className={styles.infoItem}>
                 <label>المتجر</label>
-                <p>{viewOrder?.store}</p>
+                <p><bdi>{viewOrder?.store}</bdi></p>
               </div>
               <div className={styles.infoItem}>
                 <label>تاريخ الطلب</label>
@@ -415,8 +415,8 @@ export default function OrdersPage() {
               </div>
               {(viewOrder?.items || []).map((item, idx) => (
                 <div key={idx} className={styles.tableRow}>
-                  <span className={styles.colProduct}>{item.productName}</span>
-                  <span className={styles.colQuantity}>{toArabicNum(item.quantity)}</span>
+                  <span className={styles.colProduct}><bdi>{item.productName}</bdi></span>
+                  <span className={styles.colQuantity}>{toLatinNum(item.quantity)}</span>
                   <span className={styles.colPrice}>
                     {formatCurrency(item.quantity > 0 ? item.lineTotal / item.quantity : item.lineTotal)}
                   </span>

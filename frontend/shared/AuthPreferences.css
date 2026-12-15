@@ -10,7 +10,7 @@
   display: grid;
   min-width: 0;
   gap: var(--space-1, 4px);
-  color: inherit;
+  color: var(--select-text);
   font-size: var(--font-size-xs, 12px);
 }
 
@@ -35,7 +35,7 @@
 .auth-theme-surface[data-auth-theme="dark"] .auth-preferences__field select {
   border-color: var(--color-navy-light);
   background: var(--color-navy-mid);
-  color: var(--color-cream);
+  color: inherit;
 }
 
 .auth-theme-surface {
@@ -127,7 +127,7 @@
   .auth-theme-surface[data-auth-theme="system"] .auth-preferences__field select {
     border-color: var(--color-navy-light);
     background: var(--color-navy-mid);
-    color: var(--color-cream);
+    color: inherit;
   }
 }
 

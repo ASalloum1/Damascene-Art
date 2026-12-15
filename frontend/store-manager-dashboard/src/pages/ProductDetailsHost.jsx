@@ -1,6 +1,7 @@
 // The approved product details window (#86 prototype, commit 24c50983), the same wherever it opens,
 // with the #98 read-only gallery (primary first, scene thumbnails) once the saved gallery loads.
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
+import styles from '../../../shared/ProductDetailsDialog.module.css';
 import ProductDetailsDialog from '../../../shared/ProductDetailsDialog.jsx';
 import { useProductGallery } from '../../../shared/useProductGallery.js';
 import VisibilitySwitch from '../../../shared/VisibilitySwitch.jsx';
@@ -10,8 +11,9 @@ import Modal from '../components/ui/Modal.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 
-/** @param actions the prototype's detail actions `{ label, icon, disabled, onClick }[]` (everything but "View") */
+/** @param actions the prototype's detail actions `{ label, icon, disabled, disabledReason, onClick }[]` (everything but "View") */
 export default function ProductDetailsHost({ product, english, onlineManager, visibility, actions, onClose }) {
+  const reasonId = useId();
   const warehouseLabel = english ? 'Warehouse allowance' : 'منحة المستودع';
   const { request } = useStoreManager();
   const loadGallery = useCallback((productId, signal) => request('productImages', productId, signal), [request]);
@@ -54,7 +56,12 @@ export default function ProductDetailsHost({ product, english, onlineManager, vi
           onChange={() => visibility.toggleProduct(product)}
         />
       ) : null}
-      actions={actions.map((action) => (
+      actions={actions.map((action, index) => action.disabledReason ? (
+        <div className={styles.disabledAction} key={action.label}>
+          <Button variant="outline" icon={action.icon} disabled aria-describedby={`${reasonId}-${index}`}>{action.label}</Button>
+          <small id={`${reasonId}-${index}`}>{action.disabledReason}</small>
+        </div>
+      ) : (
         <Button key={action.label} variant="outline" icon={action.icon} disabled={action.disabled} onClick={() => { onClose(); action.onClick(); }}>{action.label}</Button>
       ))}
       onClose={onClose}

@@ -1,0 +1,99 @@
+:root {
+  /* Text-safe tints of the semantic colours on the dark surface. */
+  --support-error-on-dark: color-mix(in srgb, var(--color-error), var(--color-white) 45%);
+  --support-success-on-dark: color-mix(in srgb, var(--color-success), var(--color-white) 35%);
+  --support-warning-on-dark: color-mix(in srgb, var(--color-warning), var(--color-white) 25%);
+  /* Text-safe tints on the light surfaces: the base gold, stone and status
+     colours fall below WCAG AA (4.5:1) as small text on white and cream. */
+  --support-gold-text: color-mix(in srgb, var(--color-gold-dark), var(--color-navy) 30%);
+  --support-success-text: color-mix(in srgb, var(--color-success), var(--color-navy) 45%);
+  --support-warning-text: color-mix(in srgb, var(--color-warning), var(--color-navy) 45%);
+  --support-error-text: color-mix(in srgb, var(--color-error), var(--color-navy) 20%);
+}
+
+/* Light (and the light-only host slots): text-coloured tokens take their safe tints.
+   The dark rules below set these tokens again, so they win there. */
+.support-surface {
+  --color-gold-dark: var(--support-gold-text);
+  --color-stone: var(--color-stone-mid);
+  --color-success: var(--support-success-text);
+  --color-warning: var(--support-warning-text);
+  --color-error: var(--support-error-text);
+  color: var(--color-navy);
+}
+
+/* The shared outline Button draws its label in base gold (2.35:1 on white). */
+.support-surface .support-outline {
+  color: var(--color-gold-dark);
+}
+
+.support-surface ::selection {
+  background: var(--color-gold-alpha-35);
+}
+
+.support-surface[data-auth-theme='dark'] {
+  color-scheme: dark;
+  --color-white: var(--color-ink-soft);
+  --color-cream: var(--color-navy-deep);
+  --color-cream-dark: var(--color-navy-deep);
+  --color-cream-mid: var(--color-navy-mid);
+  --color-cream-deep: var(--color-navy-mid);
+  --color-navy: var(--color-ivory);
+  --color-navy-light: var(--color-ivory-mid);
+  --color-stone-dark: var(--color-ivory-mid);
+  --color-stone-mid: var(--color-ivory-dark);
+  --color-stone: var(--color-ivory-deep);
+  --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+  --color-gold-dark: var(--color-gold-light);
+  --color-error: var(--support-error-on-dark);
+  --color-success: var(--support-success-on-dark);
+  --color-warning: var(--support-warning-on-dark);
+  --color-text-on-gold: var(--color-navy-deep);
+  --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.4);
+  color: var(--color-navy);
+}
+
+@media (prefers-color-scheme: dark) {
+  .support-surface[data-auth-theme='system'] {
+    color-scheme: dark;
+    --color-white: var(--color-ink-soft);
+    --color-cream: var(--color-navy-deep);
+    --color-cream-dark: var(--color-navy-deep);
+    --color-cream-mid: var(--color-navy-mid);
+    --color-cream-deep: var(--color-navy-mid);
+    --color-navy: var(--color-ivory);
+    --color-navy-light: var(--color-ivory-mid);
+    --color-stone-dark: var(--color-ivory-mid);
+    --color-stone-mid: var(--color-ivory-dark);
+    --color-stone: var(--color-ivory-deep);
+    --color-stone-light: color-mix(in srgb, var(--color-ivory), transparent 72%);
+    --color-gold-dark: var(--color-gold-light);
+    --color-error: var(--support-error-on-dark);
+    --color-success: var(--support-success-on-dark);
+    --color-warning: var(--support-warning-on-dark);
+    --color-text-on-gold: var(--color-navy-deep);
+    --shadow-xs: 0 1px 4px rgba(0, 0, 0, 0.3);
+    --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 6px 24px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.4);
+    color: var(--color-navy);
+  }
+}
+
+/* The surface fills the page between the navbar and the footer, so dark reaches the edges. */
+.support-surface {
+  background: var(--color-cream);
+  min-block-size: 70vh;
+}
+
+.support-surface :focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.support-surface .tabular {
+  font-variant-numeric: tabular-nums;
+}

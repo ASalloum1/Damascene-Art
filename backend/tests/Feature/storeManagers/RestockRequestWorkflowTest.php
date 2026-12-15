@@ -65,6 +65,32 @@ class RestockRequestWorkflowTest extends TestCase
             ->assertJsonCount(2, 'data.requests.0.lines');
     }
 
+    public function test_managers_can_request_a_catalog_product_their_store_has_never_held(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $onlineManager = $this->createOnlineManager();
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Store');
+        $product = $this->createProduct($other, 'First delivery');
+        StoreStockBalance::query()->create(['store_id' => $other->id, 'product_id' => $product->id, 'quantity' => 3]);
+
+        foreach ([
+            [$manager, $branch, '/api/store-manager/product-requests', ['type' => 'restock']],
+            [$onlineManager, $onlineStore, '/api/online-manager/product-requests/restock', []],
+        ] as [$actor, $site, $endpoint, $fields]) {
+            $balance = ['store_id' => $site->id, 'product_id' => $product->id];
+            $this->assertDatabaseMissing('store_stock_balances', $balance);
+            $this->signInPortal($actor);
+            $this->postJson($endpoint, $fields + ['items' => [['product_id' => $product->id]]])
+                ->assertCreated()
+                ->assertJsonPath('data.request.status', 'pending')
+                ->assertJsonPath('data.request.store.id', $site->id)
+                ->assertJsonPath('data.request.lines.0.product.id', $product->id)
+                ->assertJsonPath('data.request.lines.0.current_balance', 0);
+            $this->assertDatabaseMissing('store_stock_balances', $balance);
+        }
+    }
+
     public function test_restock_submission_rejects_duplicate_products_and_zero_estimates(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();

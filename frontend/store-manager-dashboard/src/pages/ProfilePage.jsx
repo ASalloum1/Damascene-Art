@@ -263,6 +263,7 @@ export default function ProfilePage() {
         <div className={styles.cardBody}>
           <div className={styles.formGrid}>
             <InputField
+              dir="ltr"
               label={copy.currentPassword}
               type={shown.current ? 'text' : 'password'}
               autoComplete="current-password"
@@ -271,6 +272,7 @@ export default function ProfilePage() {
               suffix={<RevealButton shown={shown.current} copy={copy} onToggle={() => setShown((s) => ({ ...s, current: !s.current }))} />}
             />
             <InputField
+              dir="ltr"
               label={copy.newPassword}
               type={shown.newPass ? 'text' : 'password'}
               autoComplete="new-password"
@@ -279,6 +281,7 @@ export default function ProfilePage() {
               suffix={<RevealButton shown={shown.newPass} copy={copy} onToggle={() => setShown((s) => ({ ...s, newPass: !s.newPass }))} />}
             />
             <InputField
+              dir="ltr"
               label={copy.confirmPassword}
               type={shown.confirm ? 'text' : 'password'}
               autoComplete="new-password"

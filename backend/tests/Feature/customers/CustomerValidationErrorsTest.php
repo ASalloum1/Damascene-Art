@@ -65,20 +65,20 @@ class CustomerValidationErrorsTest extends TestCase
             ->assertJsonValidationErrors(['first_name']);
     }
 
-    public function test_special_order_without_description_returns_422(): void
+    public function test_special_order_other_line_without_description_returns_422(): void
     {
         [$user] = $this->createCustomer('customer@example.com');
 
         $this->signInPortal($user);
 
         $this->postJson('/api/customers/special-orders', [
-            'category' => 'Wood inlay',
-            'variants' => 'Walnut, mother of pearl',
+            'type' => 'custom',
+            'lines' => [['product_id' => null, 'quantity' => 1]],
             'budget' => 250,
         ])
             ->assertStatus(422)
             ->assertJsonPath('message', 'Validation failed.')
-            ->assertJsonValidationErrors(['description']);
+            ->assertJsonValidationErrors(['lines.0.description']);
     }
 
     public function test_register_with_taken_email_and_short_password_returns_422(): void

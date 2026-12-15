@@ -15,7 +15,6 @@ use App\Models\RateFeedback;
 use App\Models\RateFeedbackProduct;
 use App\Models\ReviewModerationEvent;
 use App\Models\SpecialCoupon;
-use App\Models\SpecialOrder;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreManager;
@@ -23,11 +22,14 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
+use App\Services\messaging\FulfillmentStatusAnnouncer;
+use App\Services\messaging\SupportConversationService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
 use App\Support\ReviewAnalysis;
 use App\Support\ReviewVisibility;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +42,7 @@ class BackofficeService
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly ProductImageGalleryService $galleryService,
+        private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
     ) {}
 
     /**
@@ -210,9 +213,10 @@ class BackofficeService
             $user->forceFill([
                 'first_name' => $data['first_name'] ?? $user->first_name,
                 'last_name' => $data['last_name'] ?? $user->last_name,
-                'phone' => $data['phone'] ?? $user->phone,
+                // A nullable field sent empty is cleared; a field left out keeps its value.
+                'phone' => array_key_exists('phone', $data) ? $data['phone'] : $user->phone,
                 'email' => $data['email'] ?? $user->email,
-                'address' => $data['address'] ?? $user->address,
+                'address' => array_key_exists('address', $data) ? $data['address'] : $user->address,
                 'type' => $type,
                 'status' => $status,
             ])->save();
@@ -223,10 +227,8 @@ class BackofficeService
 
             $this->ensureActorRelation($user, $type, $status);
 
-            if ($type === 'store-manager' && ! empty($data['store_id']) && $user->storeManager) {
-                Store::query()->whereKey($data['store_id'])->update([
-                    'store_manager_id' => $user->storeManager->id,
-                ]);
+            if ($type === 'store-manager' && array_key_exists('store_id', $data) && $user->storeManager) {
+                $this->assignManagerStore($user->storeManager, $data['store_id'] === null ? null : (int) $data['store_id']);
             }
 
             if ($previousType === 'online-manager' && $type !== 'online-manager') {
@@ -355,12 +357,14 @@ class BackofficeService
             $store->store_manager_id = $manager->id;
         }
 
+        // A nullable field sent empty is cleared; a field left out (the status toggle) keeps its value.
+        $nullable = fn (string $field): mixed => array_key_exists($field, $data) ? $data[$field] : $store->{$field};
         $store->forceFill([
             'name' => $data['name'] ?? $store->name,
-            'description' => $data['description'] ?? $store->description,
-            'email' => $data['email'] ?? $store->email,
-            'phone' => $data['phone'] ?? $store->phone,
-            'address' => $data['address'] ?? $store->address,
+            'description' => $nullable('description'),
+            'email' => $nullable('email'),
+            'phone' => $nullable('phone'),
+            'address' => $nullable('address'),
             'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
         ])->save();
 
@@ -373,6 +377,22 @@ class BackofficeService
     public function updateStoreStatus(int $storeId, string $status): array
     {
         return $this->updateStore($storeId, ['status' => $status]);
+    }
+
+    /**
+     * Gives a branch manager exactly one physical store, or none («بدون متجر»): the stores it
+     * managed before are released, so the old store cannot come back on the next read.
+     */
+    private function assignManagerStore(StoreManager $storeManager, ?int $storeId): void
+    {
+        Store::query()
+            ->where('store_manager_id', $storeManager->id)
+            ->when($storeId !== null, fn ($query) => $query->whereKeyNot($storeId))
+            ->update(['store_manager_id' => null]);
+
+        if ($storeId !== null) {
+            Store::query()->whereKey($storeId)->update(['store_manager_id' => $storeManager->id]);
+        }
     }
 
     /**
@@ -410,6 +430,7 @@ class BackofficeService
             $product = Product::query()->create([
                 'category_id' => $categoryId,
                 'name' => $data['name'],
+                'name_en' => $data['name_en'] ?? null,
                 'old_price' => $data['old_price'] ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
                 'amount' => $quantity,
@@ -468,7 +489,13 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        [$resolvedStore, $categoryId] = $this->resolveStoreAndCategory($data, $store, $product);
+        // Direct intake records stock by location without assigning the shared card a category.
+        // An edit to that card must not invent a store or infer status from the legacy amount.
+        $categoryId = null;
+        $assigningCategory = isset($data['store_id']) || isset($data['category_id']) || isset($data['category_name']);
+        if ($store || $product->category_id !== null || $assigningCategory) {
+            [, $categoryId] = $this->resolveStoreAndCategory($data, $store, $product);
+        }
 
         $price = (float) ($data['price'] ?? $data['new_price'] ?? $product->new_price ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? $product->amount);
@@ -482,14 +509,18 @@ class BackofficeService
                 DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
             }
             $lockedProduct = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+            $usesLegacyQuantity = $categoryId !== null || isset($data['quantity']) || isset($data['amount']);
+            $defaultStatus = $usesLegacyQuantity && $quantity <= 0 ? 'out_of_stock' : $lockedProduct->status;
             $lockedProduct->forceFill([
-                'category_id' => $categoryId,
+                'category_id' => $categoryId ?? $lockedProduct->category_id,
                 'name' => $data['name'] ?? $lockedProduct->name,
+                // Only the admin form sends it; an empty field removes it (ADR 0038).
+                'name_en' => array_key_exists('name_en', $data) ? $data['name_en'] : $lockedProduct->name_en,
                 'details' => array_key_exists('details', $data) ? $data['details'] : $lockedProduct->details,
                 'old_price' => $data['old_price'] ?? $lockedProduct->old_price ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
                 'amount' => $quantity,
-                'status' => ApiPresenter::normalizeProductStatus((string) ($requestedStatus ?? ($quantity > 0 ? $lockedProduct->status : 'out_of_stock'))),
+                'status' => ApiPresenter::normalizeProductStatus((string) ($requestedStatus ?? $defaultStatus)),
                 'average_rate' => $data['average_rate'] ?? $lockedProduct->average_rate,
             ])->save();
 
@@ -501,7 +532,6 @@ class BackofficeService
             }
         });
 
-        unset($resolvedStore);
         $product = $product->fresh();
 
         $this->notificationService->notifyLowStock($product->fresh('category.store'));
@@ -591,7 +621,8 @@ class BackofficeService
         $oldStatus = ApiPresenter::normalizeOrderStatus($cart->status);
         $newStatus = ApiPresenter::normalizeOrderStatus($status);
 
-        DB::transaction(function () use ($cart, $oldStatus, $newStatus): void {
+        $completedAllocatedOrder = false;
+        DB::transaction(function () use ($cart, $oldStatus, $newStatus, &$completedAllocatedOrder): void {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
             if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
@@ -602,6 +633,7 @@ class BackofficeService
                     throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
                 }
                 $lockedCart->update(['status' => 'completed']);
+                $completedAllocatedOrder = true;
 
                 return;
             }
@@ -643,6 +675,11 @@ class BackofficeService
                 'status' => $newStatus,
             ])->save();
         });
+
+        // 16.19: completing a shipped online order updates its open online order page.
+        if ($completedAllocatedOrder) {
+            $this->fulfillmentStatusAnnouncer->announce($cart->id, 'BackofficeService.updateOrderStatus');
+        }
 
         return $this->mapOrder($cart->fresh(['productCarts.product.category.store', 'shipping', 'customer.user']), $store);
     }
@@ -832,7 +869,7 @@ class BackofficeService
             'reply' => $data['reply'] ?? $model->reply,
         ])->save();
 
-        return $this->mapMessage($model->fresh(['customer.user', 'store']), $kind === 'special-order' ? 'special_order' : 'inquiry');
+        return $this->mapMessage($model->fresh(['customer.user', 'store']));
     }
 
     /**
@@ -1022,7 +1059,7 @@ class BackofficeService
 
     public function markAllOnlineManagerNotificationsRead(?User $actor = null): void
     {
-        $this->notificationService->markAllRead('online-manager', null, $actor?->id);
+        $this->visibleNotificationsQuery('online-manager', null, $actor?->id)->update(['is_read' => true]);
     }
 
     /**
@@ -1062,6 +1099,16 @@ class BackofficeService
                     ->when($storeId !== null, fn ($q) => $q->where('store_id', $storeId))
                     ->when($audience === 'store-manager', fn ($q) => $q->where('type', '!=', 'message'));
             });
+
+            // Transfer notices are addressed to the physical location, including the online store.
+            if ($audience === 'online-manager') {
+                $query->orWhere(function ($transfer): void {
+                    $transfer->whereNull('user_id')
+                        ->where('audience', 'store-manager')
+                        ->where('type', 'transfer')
+                        ->whereHas('store', fn ($store) => $store->where('system_key', 'online-store'));
+                });
+            }
 
             if ($userId !== null) {
                 $query->orWhere('user_id', $userId);
@@ -1443,6 +1490,8 @@ class BackofficeService
         return [
             'id' => $product->id,
             'name' => $product->name,
+            // What staff wrote; the form never shows the automatic translation as theirs.
+            'name_en' => $product->name_en,
             'details' => $product->details,
             'image' => $product->image,
             'images' => $product->images,
@@ -1451,6 +1500,7 @@ class BackofficeService
             'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
+            ...($inventoryStore ? ['has_site_balance' => $product->stockBalances->isNotEmpty()] : []),
             'stock' => $inventoryStore
                 ? (int) ($product->stockBalances->first()?->quantity ?? 0)
                 : (int) $product->amount,
@@ -1560,83 +1610,66 @@ class BackofficeService
         ];
     }
 
-    private function messageItems(?Store $store = null): Collection
+    /** A contact's optional store address cannot override its conversation's audience. */
+    private function visibleContacts(?Store $store): Builder
     {
-        $contactMessages = ContactUs::query()
-            ->with(['customer.user', 'store'])
-            ->latest('id')
-            ->get()
-            ->map(fn (ContactUs $contactUs): array => $this->mapMessage($contactUs, 'inquiry'));
-
-        $specialOrders = SpecialOrder::query()
-            ->with(['customer.user', 'store'])
-            ->latest('id')
-            ->get()
-            ->map(fn (SpecialOrder $specialOrder): array => $this->mapMessage($specialOrder, 'special_order'));
-
-        $messages = $contactMessages
-            ->concat($specialOrders)
-            ->sortByDesc('date')
-            ->values();
-
+        $contacts = ContactUs::query()->with(['customer.user', 'store']);
         if (! $store) {
-            return $messages;
+            return $contacts;
         }
 
-        return $messages
-            ->filter(fn (array $message) => (int) ($message['store_id'] ?? 0) === $store->id)
+        return $contacts->where('store_id', $store->id)
+            ->whereNotIn('id', Conversation::query()
+                ->select('contact_us_id')
+                ->whereNotNull('contact_us_id')
+                ->whereIn('linked_type', SupportConversationService::ADMIN_ONLY_LINKED_TYPES));
+    }
+
+    private function messageItems(?Store $store = null): Collection
+    {
+        return $this->visibleContacts($store)
+            ->latest('id')
+            ->get()
+            ->map(fn (ContactUs $contactUs): array => $this->mapMessage($contactUs))
+            ->sortByDesc('date')
             ->values();
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function mapMessage(ContactUs|SpecialOrder $message, string $typeKey): array
+    private function mapMessage(ContactUs $message): array
     {
-        $isSpecialOrder = $message instanceof SpecialOrder;
         $customerName = ApiPresenter::fullName($message->customer?->user?->first_name, $message->customer?->user?->last_name);
-        $subject = $isSpecialOrder
-            ? 'طلب مخصص: '.($message->category ?: 'غير محدد')
-            : ($message->subject ?: 'بدون عنوان');
-        $preview = $isSpecialOrder
-            ? $message->description
-            : ($message->message ?: $message->description);
 
         return [
             'id' => $message->id,
-            'kind' => $isSpecialOrder ? 'special-order' : 'contact',
-            'type_key' => $typeKey,
-            'type' => ApiPresenter::messageTypeLabel($typeKey),
+            'kind' => 'contact',
+            'type_key' => 'inquiry',
+            'type' => ApiPresenter::messageTypeLabel('inquiry'),
             'sender' => $customerName ?: 'عميل',
-            'subject' => $subject,
-            'preview' => $preview,
+            'subject' => $message->subject ?: 'بدون عنوان',
+            'preview' => $message->message ?: $message->description,
             'store_id' => $message->store_id,
             'store' => $message->store?->name,
             'status' => ApiPresenter::normalizeMessageStatus($message->status),
             'status_label' => ApiPresenter::messageStatusLabel($message->status),
             'unread' => ! (bool) $message->is_read,
-            'urgent' => $typeKey === 'special_order',
+            'urgent' => false,
             'reply' => $message->reply,
             'date' => $message->created_at,
             'updated_at' => $message->updated_at,
         ];
     }
 
-    private function resolveMessageModel(string $kind, int $messageId, ?Store $store = null): ContactUs|SpecialOrder
+    /** `{kind}` is `contact`; any other kind, `special-order` included, is not found. */
+    private function resolveMessageModel(string $kind, int $messageId, ?Store $store = null): ContactUs
     {
-        if ($kind === 'special-order') {
-            $message = SpecialOrder::query()->with(['customer.user', 'store'])->find($messageId);
+        $message = $kind === 'contact'
+            ? $this->visibleContacts($store)->find($messageId)
+            : null;
 
-            if (! $message || ($store && (int) $message->store_id !== $store->id)) {
-                throw new HttpException(404, 'Message not found.');
-            }
-
-            return $message;
-        }
-
-        $message = ContactUs::query()->with(['customer.user', 'store'])->find($messageId);
-
-        if (! $message || ($store && (int) $message->store_id !== $store->id)) {
+        if (! $message) {
             throw new HttpException(404, 'Message not found.');
         }
 

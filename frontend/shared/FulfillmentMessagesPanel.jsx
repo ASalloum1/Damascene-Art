@@ -1,3 +1,4 @@
+import TruncatedValue from './TruncatedValue.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchFulfillmentMessages, sendFulfillmentMessage } from './internalMessagingApi.mjs';
 
@@ -17,11 +18,45 @@ function formatLatinTime(isoString, english) {
   }
 }
 
+// Reloads the threads when a fulfillment task message arrives (#243). The event carries ids only:
+// the reload goes through the API, which returns only the tasks this staff member may open. It also
+// reloads on every (re)subscription, so a message sent while the socket was away is not missed:
+// pusher-js resubscribes every channel on each `connected` (src/core/pusher.ts, `subscribeAll`).
+function FulfillmentMessagesSubscriber({ broadcastChannelKey, useEcho, onChange }) {
+  const callbackRef = useRef(onChange);
+
+  useEffect(() => {
+    callbackRef.current = onChange;
+  }, [onChange]);
+
+  const { channel } = useEcho(
+    `fulfillment-messages.${broadcastChannelKey}`,
+    '.fulfillment.message.sent',
+    () => callbackRef.current(),
+    [broadcastChannelKey],
+  );
+
+  useEffect(() => {
+    const sub = typeof channel === 'function' ? channel()?.subscription : null;
+    if (!sub || typeof sub.bind !== 'function') return undefined;
+    const handleSubscribed = () => callbackRef.current();
+    sub.bind('pusher:subscription_succeeded', handleSubscribed);
+    return () => {
+      if (typeof sub.unbind === 'function') sub.unbind('pusher:subscription_succeeded', handleSubscribed);
+    };
+  }, [channel, broadcastChannelKey]);
+
+  return null;
+}
+
 export default function FulfillmentMessagesPanel({
   currentUserId,
+  broadcastChannelKey = null,
+  useEcho,
   english,
   icons,
   onNavigate,
+  notify,
 }) {
   const { ArrowLeft, ArrowRight, Lock, MessageSquare, Send } = icons;
   const [threads, setThreads] = useState([]);
@@ -48,11 +83,19 @@ export default function FulfillmentMessagesPanel({
     }
   }, [english]);
 
-  useEffect(() => {
+  // The newest load wins: a realtime reload aborts the one still in flight.
+  const loadAbortRef = useRef(null);
+  const reloadThreads = useCallback(() => {
+    loadAbortRef.current?.abort();
     const controller = new AbortController();
-    loadThreads(controller.signal);
-    return () => controller.abort();
+    loadAbortRef.current = controller;
+    void loadThreads(controller.signal);
   }, [loadThreads]);
+
+  useEffect(() => {
+    reloadThreads();
+    return () => loadAbortRef.current?.abort();
+  }, [reloadThreads]);
 
   const filteredThreads = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -85,7 +128,10 @@ export default function FulfillmentMessagesPanel({
       }
       setBody('');
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send fulfillment message.' : 'تعذّر إرسال رسالة التجهيز.'));
+      // A failed send is an operation error: the app's toast through `notify` (#243, owner decisions 17.3 and Q52).
+      const message = err?.message || (english ? 'Failed to send fulfillment message.' : 'تعذّر إرسال رسالة التجهيز.');
+      if (notify) notify({ message, type: 'error' });
+      else setError(message);
     } finally {
       setSending(false);
     }
@@ -95,6 +141,13 @@ export default function FulfillmentMessagesPanel({
 
   return (
     <>
+      {useEcho && broadcastChannelKey ? (
+        <FulfillmentMessagesSubscriber
+          broadcastChannelKey={broadcastChannelKey}
+          useEcho={useEcho}
+          onChange={reloadThreads}
+        />
+      ) : null}
       {error ? (
         <div className="im-error-banner" role="alert">
           <span>{error}</span>
@@ -108,6 +161,7 @@ export default function FulfillmentMessagesPanel({
         <aside className="im-sidebar" aria-label={english ? 'Fulfillment task messages' : 'رسائل مهام التجهيز'}>
           <div className="im-sidebar-top">
             <input
+              dir="auto"
               type="search"
               className="im-search-input"
               value={search}
@@ -146,7 +200,7 @@ export default function FulfillmentMessagesPanel({
                       onClick={() => setSelectedAllocationId(thread.allocation_id)}
                     >
                       <div className="im-conv-top">
-                        <span className="im-conv-name">{thread.order_number} · {thread.product_name}</span>
+                        <span className="im-conv-name"><bdi dir="ltr">{thread.order_number}</bdi> · <bdi>{thread.product_name}</bdi></span>
                         <span className="im-conv-time">{formatLatinTime(thread.last_message_at, english)}</span>
                       </div>
                       <div className="im-pill-row">
@@ -154,12 +208,12 @@ export default function FulfillmentMessagesPanel({
                           {english ? 'Fulfillment task' : 'مهمة تجهيز'}
                         </span>
                         <span className="im-pill">
-                          {thread.source_store_name} × {thread.quantity}
+                          <bdi>{thread.source_store_name}</bdi> × {thread.quantity}
                         </span>
                       </div>
                       <div className="im-conv-preview-row">
                         <p className="im-conv-preview">
-                          {lastMsg?.body || (english ? 'No task messages yet' : 'لا توجد رسائل على المهمة بعد')}
+                          {lastMsg?.body ? <TruncatedValue>{lastMsg.body}</TruncatedValue> : (english ? 'No task messages yet' : 'لا توجد رسائل على المهمة بعد')}
                         </p>
                       </div>
                     </button>
@@ -197,9 +251,9 @@ export default function FulfillmentMessagesPanel({
                   </button>
                   <div className="im-thread-peer-meta">
                     <div className="im-conv-name">
-                      {activeThread.order_number} · {activeThread.product_name} (×{activeThread.quantity})
+                      <bdi dir="ltr">{activeThread.order_number}</bdi> · <bdi>{activeThread.product_name}</bdi> (×{activeThread.quantity})
                     </div>
-                    <div className="im-conv-role">{activeThread.source_store_name}</div>
+                    <div className="im-conv-role"><bdi>{activeThread.source_store_name}</bdi></div>
                   </div>
                 </div>
                 <div className="im-thread-actions">
@@ -237,10 +291,10 @@ export default function FulfillmentMessagesPanel({
                     return (
                       <div key={msg.id} className="im-msg-row" data-own={isOwn ? 'true' : 'false'}>
                         <div className="im-bubble">
-                          <p className="im-msg-text">{msg.body}</p>
+                          <p dir="auto" className="im-msg-text">{msg.body}</p>
                         </div>
                         <span className="im-msg-meta">
-                          {msg.sender_name || ''} · {formatLatinTime(msg.created_at, english)}
+                          <bdi>{msg.sender_name || ''}</bdi> · {formatLatinTime(msg.created_at, english)}
                         </span>
                       </div>
                     );
@@ -252,6 +306,7 @@ export default function FulfillmentMessagesPanel({
               <form className="im-composer" onSubmit={handleSend}>
                 <div className="im-composer-row">
                   <textarea
+                    dir="auto"
                     className="im-textarea"
                     rows={2}
                     value={body}

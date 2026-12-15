@@ -7,12 +7,36 @@ Use this workflow when a ticket names an approved UI prototype.
 3. **Compare the prototype and app in review.** Use the pinned role and scenario with equivalent data and state in both. At desktop and mobile widths, compare layout, navigation, available actions, and state transitions. Link paired evidence in the PR and record the application commit SHA and viewport widths. Sign off when the implementation matches the pinned approval, with explicit approval and recorded rationale for each deviation. Resolve any remaining mismatch before signing off.
 4. **Recheck after integration changes.** If a merge, rebase, or conflict resolution changes the reviewed UI or its supporting flow, rerun the affected E2E checks and repeat the comparison on the integrated tree. The updated evidence supersedes the earlier evidence for that flow. Update the PR before sign-off.
 
+## Language and appearance controls
+
+When the app header offers language and appearance controls, keep them there only. Do not repeat them inside a page or add a refresh button alongside them. Keep retries in error states.
+
+Login, auth and status screens without those header controls keep their own. Contact has no in-page language or appearance controls. The store header owns both, per the [#251 approval](https://github.com/ASalloum1/Damascene-Art/issues/251#issuecomment-7666983069).
+
+> «هدول ممنوع ينحطوا ضمن الصفحة لان صاروا بالهيدر»
+
+> «اي شيلهن من الاتنين، شيلهن من اي صفحة بالتطبيق لان صاروا ضمن الهيدر»
+
 ## When a prototype is required
 
-A ticket that designs a new page, or changes the design of an existing one, needs an approved prototype before implementation. A ticket that only matches an approved design, or keeps the current look, needs none.
+Matching an approved design or keeping the current look needs no new prototype. When the owner needs to choose a design, use the scope of the change to decide where to build the options.
 
-- **Separate session.** The prototype runs in its own `/prototype` session, never inside the implementation session. When the need is known while writing tickets, a prototype ticket blocks the implementation ticket. When an implementation run finds it, the run keeps the element's current code as variant A, continues its other work, and writes a `/handoff` for the prototype session: the element, its pages and files, the commit holding variant A, and the data and API it will use.
-- **Several designs to choose from.** The prototype session shows the owner 2 to 3 structurally different variants on the page through `?variant=` and a switcher bar. Code an implementation run already built counts as variant A; the other variants are new designs.
-- **Built to build on.** Build the variants in the app's own stack and components with the frontend skill recorded in [`decisions/frontend-skill.md`](../../decisions/frontend-skill.md), applying `vercel-react-best-practices`. Unlike the prototype skill's throwaway default, the chosen variant is kept and finished, not redrawn.
-- **Hand back.** After the owner picks a variant, the prototype session commits the variants to a `prototype/<name>` branch, records the approval (variant and commit) on the ticket, and writes a `/handoff` back to the implementation session.
-- **Finish the chosen variant.** The implementation session ports the chosen variant's components from that commit, brings them to production standard (real API, every state, tests), removes the switcher, the other variants and the stand-in data, and then follows the steps above.
+### Whole pages
+
+Designing or redesigning one or more complete pages requires a separate `/prototype` session and owner approval before implementation. If known at planning time, the prototype ticket blocks the implementation ticket. If discovered during implementation, continue independent work and write a `/handoff` identifying the pages, files, current commit, data and API.
+
+The prototype session shows 2 to 3 structurally different options through `?variant=` and a switcher bar. An existing implementation counts as A. Commit the options on `prototype/<name>`, record the owner's pick and commit on the ticket, and hand the chosen components back to the implementation session.
+
+### Small element changes
+
+Stay in the running implementation session. You may use the `prototype` skill there. Keep the existing element as A and build 3 structurally different alternatives, B, C and D. Let the owner switch among them in the real page using a URL parameter and a development-only switcher. Keep the options in separate commits so the decision can reference the exact code.
+
+The owner explained the distinction on 2026-12-14.
+
+> «هدول تعديلات بسيطة مافي داعي لجلسة بروتوتايب كاملة هيك انت عم تصرف توكنز كتير عل فاضي — جلسة بروتوتايب منعملها لما بدنا نصمم صفحة او عدة صفحات بشكل كامل اما غير هيك بكون صرف توكنز»
+
+> «طبعا بيقدروا يستخدموا المهارة تبع البروتوتايب بس مو شرط جلسة جديدة من الصفر»
+
+### Finish the chosen design
+
+For either scope, use the app's components and real API data, the [recorded frontend skill](../../decisions/frontend-skill.md), `vercel-react-best-practices` and `vercel-composition-patterns`. Keep mock data out of app source. Record the owner's choice, keep the chosen implementation and finish it for production. Remove the switcher, its URL parameter and all unpicked variants. Cover the relevant roles and states, review with `web-design-guidelines`, then follow the verification steps above.

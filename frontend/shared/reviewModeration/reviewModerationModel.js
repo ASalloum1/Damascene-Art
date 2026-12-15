@@ -237,13 +237,16 @@ export const moderationCopy = (english) => COPY[english ? 'en' : 'ar'];
 
 export const reviewKey = (review) => `${review.source}-${review.id}`;
 
-// The review screens write numbers with the digits 0–9 in both languages (#122), so the
-// emotion analysis and the board never show two digit styles on one screen.
+// Arabic uses Western digits 0-9 like English (ADR 0037); `-u-nu-latn` keeps Intl from
+// switching to the locale's default Eastern Arabic digits.
+const ARABIC_LOCALE = 'ar-SY-u-nu-latn';
+
+/** Text for a count or rating; both languages show 0-9 (ADR 0037). */
 export const localDigits = (value) => String(value);
 
 const relativeFormatters = {};
 function relativeFormatter(english) {
-  const locale = english ? 'en' : 'ar-SY-u-nu-latn';
+  const locale = english ? 'en' : ARABIC_LOCALE;
   if (!relativeFormatters[locale]) relativeFormatters[locale] = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
   return relativeFormatters[locale];
 }
@@ -263,12 +266,12 @@ export function reviewSubject(review, english) {
 
 export function formatDateTime(iso, english) {
   if (!iso) return '';
-  const locale = english ? 'en-GB' : 'ar-SY-u-nu-latn';
+  const locale = english ? 'en-GB' : ARABIC_LOCALE;
   if (!dateFormatters[locale]) dateFormatters[locale] = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   return dateFormatters[locale].format(new Date(iso));
 }
 
-/** «منذ 3 ساعات» / «3 hours ago». */
+/** «قبل 3 ساعات» / «3 hours ago». */
 export function timeAgo(iso, english, now = Date.now()) {
   if (!iso) return '';
   const hours = (new Date(iso).getTime() - now) / HOUR;

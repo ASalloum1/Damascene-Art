@@ -3,6 +3,8 @@
 // sandbox tools. One card grid for add, edit and review: upload card last, lightbox, desktop
 // drag (pointer + keyboard), earlier/later buttons, primary badge/pill, «تعيين كرئيسية» in
 // place, delete with promotion, «مضافة» / «مطلوب حذفها» badges and «إبقاء الصورة».
+import TruncatedValue from './TruncatedValue.jsx';
+import { inlineValue } from './inlineValue.jsx';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
@@ -54,7 +56,7 @@ import {
 import './approvedRestockTheme.css';
 import styles from './ProductGalleryGrid.module.css';
 
-const GalleryCard = memo(function GalleryCard({
+const VariantACard = memo(function VariantACard({
   image,
   index,
   total,
@@ -68,7 +70,7 @@ const GalleryCard = memo(function GalleryCard({
   onDelete,
   onZoom,
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
     id: image.id,
     disabled: readOnly || busy,
   });
@@ -80,6 +82,24 @@ const GalleryCard = memo(function GalleryCard({
   const canDelete = isRemoved ? !image.keepOnRemove : activeTotal > 1;
   const EarlierIcon = english ? ChevronLeft : ChevronRight;
   const LaterIcon = english ? ChevronRight : ChevronLeft;
+  // #243: deleting a saved photo of the live gallery is permanent, so the card asks first (inline,
+  // like the coupon cards). Draft photos and a proposal's saved photos stay one tap: they are
+  // reversible until the form is sent.
+  const asksBeforeDelete = image.productImageId != null && !image.keepOnRemove && !isRemoved;
+  const [confirming, setConfirming] = useState(false);
+  const returnFocusRef = useRef(false);
+  const focusOnMount = useCallback((node) => node?.focus(), []);
+  const deleteButtonRef = useCallback((node) => {
+    if (node && returnFocusRef.current) {
+      returnFocusRef.current = false;
+      node.focus();
+    }
+  }, []);
+
+  function cancelDelete() {
+    returnFocusRef.current = true;
+    setConfirming(false);
+  }
 
   let deleteLabel;
   let deleteTitle;
@@ -124,6 +144,7 @@ const GalleryCard = memo(function GalleryCard({
         {!readOnly ? (
           <button
             type="button"
+            ref={setActivatorNodeRef}
             className={styles.dragChip}
             aria-label={english ? `Drag to reorder photo ${index + 1}` : `اسحب لإعادة ترتيب الصورة ${index + 1}`}
             disabled={busy}
@@ -174,8 +195,8 @@ const GalleryCard = memo(function GalleryCard({
 
       <div className={styles.aCardBody}>
         <div className={styles.aMetaRow}>
-          <span className={styles.orderBadge} dir="ltr">#{index + 1}</span>
-          <span className={styles.fileName} title={label}>{label}</span>
+          <span className={styles.orderBadge}><bdi dir="ltr">#{index + 1}</bdi></span>
+          <span className={styles.fileName} title={label}>{image.name ? <TruncatedValue>{label}</TruncatedValue> : label}</span>
           {!readOnly && !isRemoved && total > 1 ? (
             <div className={styles.miniMoveGroup}>
               <button
@@ -202,7 +223,41 @@ const GalleryCard = memo(function GalleryCard({
           ) : null}
         </div>
 
-        {!readOnly ? (
+        {!readOnly && confirming ? (
+          <div
+            className={styles.deleteConfirm}
+            role="group"
+            aria-label={english ? `Confirm deleting photo ${index + 1}` : `تأكيد حذف الصورة ${index + 1}`}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                // The confirmation closes, not the window around the gallery.
+                event.stopPropagation();
+                cancelDelete();
+              }
+            }}
+          >
+            <p className={styles.deleteConfirmText}>
+              {english ? 'Delete this photo from the gallery for good?' : 'حذف هذه الصورة من المعرض نهائياً؟'}
+            </p>
+            <div className={styles.deleteConfirmActions}>
+              <button
+                type="button"
+                className={styles.deleteConfirmBtn}
+                disabled={busy}
+                onClick={() => {
+                  setConfirming(false);
+                  onDelete(image.id);
+                }}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                <span>{english ? 'Delete' : 'حذف'}</span>
+              </button>
+              <button type="button" ref={focusOnMount} className={styles.deleteCancelBtn} onClick={cancelDelete}>
+                {english ? 'Cancel' : 'إلغاء'}
+              </button>
+            </div>
+          </div>
+        ) : !readOnly ? (
           <div className={styles.aActionsRow}>
             {isRemoved ? (
               <button type="button" className={styles.restoreBtn} disabled={busy} onClick={() => onRestore(image.id)}>
@@ -221,10 +276,11 @@ const GalleryCard = memo(function GalleryCard({
               </button>
             )}
             <button
+              ref={deleteButtonRef}
               type="button"
               className={styles.deleteIconBtn}
               disabled={busy || !canDelete}
-              onClick={() => onDelete(image.id)}
+              onClick={() => (asksBeforeDelete ? setConfirming(true) : onDelete(image.id))}
               aria-label={deleteLabel}
               title={deleteTitle}
             >
@@ -236,6 +292,108 @@ const GalleryCard = memo(function GalleryCard({
     </article>
   );
 });
+
+function VariantAEditorialGrid({
+  images,
+  activeCount,
+  maxImages,
+  lang,
+  busy,
+  ids,
+  readOnly,
+  isDropOver,
+  dropDisabled,
+  onOpenPicker,
+  dropHandlers,
+  onSetPrimary,
+  onRestore,
+  onMove,
+  onDelete,
+  onZoom,
+  sensors,
+  onDragEnd,
+}) {
+  const isEn = lang === 'en';
+  const remaining = Math.max(0, maxImages - activeCount);
+  const galleryFull = activeCount >= maxImages;
+
+  return (
+    <div className={styles.variantRoot}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={ids} strategy={rectSortingStrategy}>
+          <div className={styles.aGrid}>
+            {images.map((image, idx) => (
+              <VariantACard
+                key={image.id}
+                image={image}
+                index={idx}
+                total={images.length}
+                activeTotal={activeCount}
+                english={isEn}
+                busy={busy}
+                readOnly={readOnly}
+                onSetPrimary={onSetPrimary}
+                onRestore={onRestore}
+                onMove={onMove}
+                onDelete={onDelete}
+                onZoom={onZoom}
+              />
+            ))}
+            {!readOnly && (
+              <div
+                className={[
+                  styles.aDropZone,
+                  isDropOver ? styles.dropZoneOver : '',
+                  dropDisabled ? styles.dropZoneDisabled : '',
+                  busy ? styles.dropZoneBusy : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                role="button"
+                tabIndex={dropDisabled ? -1 : 0}
+                aria-disabled={dropDisabled}
+                aria-busy={busy || undefined}
+                aria-label={isEn ? 'Upload product photos by dragging or clicking' : 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار'}
+                onClick={() => !dropDisabled && onOpenPicker()}
+                onKeyDown={(e) => {
+                  if (dropDisabled) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenPicker();
+                  }
+                }}
+                {...dropHandlers}
+              >
+                <span className={styles.aDropIcon}>
+                  <Upload size={22} aria-hidden="true" />
+                </span>
+                <strong className={styles.aDropTitle}>
+                  {galleryFull
+                    ? (isEn ? `Gallery full (${maxImages} of ${maxImages})` : `اكتمل الحد الأقصى للصور (${maxImages} من ${maxImages})`)
+                    : busy
+                      ? (isEn ? 'Saving photos…' : 'جارٍ حفظ الصور…')
+                      : (isEn ? 'Drag photos here or click to upload' : 'اسحب الصور هنا أو انقر للاختيار')}
+                </strong>
+                <small className={styles.aDropMeta}>
+                  {isEn
+                    ? `JPEG, PNG, WebP · max 5 MB each · ${remaining} of ${maxImages} slots left`
+                    : `JPEG · PNG · WebP · حد أقصى 5 MB · متبقّي ${remaining} من ${maxImages}`}
+                </small>
+                {!dropDisabled && (
+                  <span className={styles.aDropCta} aria-hidden="true">
+                    <Plus size={14} />
+                    <span>{isEn ? 'Choose Photos' : 'اختيار ملفات'}</span>
+                  </span>
+                )}
+              </div>
+            )}
+
+          </div>
+        </SortableContext>
+      </DndContext>
+    </div>
+  );
+}
 
 /**
  * Controlled gallery manager. Every edit is computed with `productGallery.mjs` and reported
@@ -293,7 +451,6 @@ export default function ProductGalleryGrid({
   const activeCount = activeImagesCount(images);
   const galleryFull = activeCount >= maxImages;
   const dropDisabled = readOnly || busy || galleryFull;
-  const remaining = Math.max(0, maxImages - activeCount);
   const resolvedTitle = title || (english ? 'Product Photos' : 'صور المنتج');
   const ids = useMemo(() => images.map((image) => image.id), [images]);
   const shownErrors = error ? [error, ...errors] : errors;
@@ -318,7 +475,9 @@ export default function ProductGalleryGrid({
 
   const lightboxIndex = zoomIndex !== null && zoomIndex < images.length ? zoomIndex : null;
 
-  const messageFor = useCallback((value) => galleryErrorMessage(value, lang, maxImages), [lang, maxImages]);
+  const messageFor = useCallback((value) => value.fileName
+    ? inlineValue((fileName) => galleryErrorMessage({ ...value, fileName }, lang, maxImages), <bdi>{value.fileName}</bdi>)
+    : galleryErrorMessage(value, lang, maxImages), [lang, maxImages]);
 
   const processIncomingFiles = useCallback((fileList) => {
     const files = Array.from(fileList || []);
@@ -380,7 +539,7 @@ export default function ProductGalleryGrid({
     onChange?.(next, { type: 'set-primary', id });
     const index = next.findIndex((image) => image.id === id);
     const label = imageDisplayLabel(next[index], index, lang);
-    announce(english ? `"${label}" is now the primary photo.` : `تم تعيين "${label}" كصورة أساسية للمنتج.`, next);
+    announce(english ? <>"<bdi>{label}</bdi>" is now the primary photo.</> : <>تم تعيين "<bdi>{label}</bdi>" كصورة أساسية للمنتج.</>, next);
   }, [announce, english, images, lang, onChange]);
 
   const handleRestore = useCallback((id) => {
@@ -406,8 +565,8 @@ export default function ProductGalleryGrid({
       const index = result.nextImages.findIndex((image) => image.id === result.promotedImage.id);
       const label = imageDisplayLabel(result.promotedImage, index, lang);
       announce(english
-        ? `Primary photo removed. "${label}" was automatically promoted to primary.`
-        : `تم حذف الصورة الأساسية، وترقية "${label}" تلقائياً لتصبح الصورة الأساسية.`, result.nextImages);
+        ? <>Primary photo removed. "<bdi>{label}</bdi>" was automatically promoted to primary.</>
+        : <>تم حذف الصورة الأساسية، وترقية "<bdi>{label}</bdi>" تلقائياً لتصبح الصورة الأساسية.</>, result.nextImages);
     } else {
       announce(english ? 'Photo removed from gallery.' : 'تمت إزالة الصورة من المعرض.', result.nextImages);
     }
@@ -449,8 +608,8 @@ export default function ProductGalleryGrid({
       <div className={styles.headerStrip}>
         <div className={styles.headerTitleGroup}>
           <h3 className={styles.headerTitle}>{resolvedTitle}</h3>
-          <span dir="ltr" className={`${styles.countPill} ${galleryFull ? styles.countPillFull : ''}`}>
-            {activeCount} / {maxImages}
+          <span className={`${styles.countPill} ${galleryFull ? styles.countPillFull : ''}`}>
+            <bdi dir="ltr">{activeCount} / {maxImages}</bdi>
           </span>
         </div>
         {headerAside}
@@ -500,77 +659,13 @@ export default function ProductGalleryGrid({
         aria-label={english ? 'Choose gallery images' : 'اختيار صور المعرض'}
       />
 
-      <div className={styles.variantRoot}>
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={ids} strategy={rectSortingStrategy}>
-            <div className={styles.aGrid}>
-              {images.map((image, index) => (
-                <GalleryCard
-                  key={image.id}
-                  image={image}
-                  index={index}
-                  total={images.length}
-                  activeTotal={activeCount}
-                  english={english}
-                  readOnly={readOnly}
-                  busy={busy}
-                  onSetPrimary={handleSetPrimary}
-                  onRestore={handleRestore}
-                  onMove={handleMove}
-                  onDelete={handleDelete}
-                  onZoom={setZoomIndex}
-                />
-              ))}
-              {!readOnly ? (
-                <div
-                  className={[
-                    styles.aDropZone,
-                    isDropOver ? styles.dropZoneOver : '',
-                    dropDisabled ? styles.dropZoneDisabled : '',
-                    busy ? styles.dropZoneBusy : '',
-                  ].filter(Boolean).join(' ')}
-                  role="button"
-                  tabIndex={dropDisabled ? -1 : 0}
-                  aria-disabled={dropDisabled}
-                  aria-busy={busy || undefined}
-                  aria-label={english ? 'Upload product photos by dragging or clicking' : 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار'}
-                  onClick={handleOpenPicker}
-                  onKeyDown={(event) => {
-                    if (dropDisabled) return;
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      handleOpenPicker();
-                    }
-                  }}
-                  {...dropHandlers}
-                >
-                  <span className={styles.aDropIcon}>
-                    <Upload size={22} aria-hidden="true" />
-                  </span>
-                  <strong className={styles.aDropTitle}>
-                    {galleryFull
-                      ? (english ? `Gallery full (${maxImages} of ${maxImages})` : `اكتمل الحد الأقصى للصور (${maxImages} من ${maxImages})`)
-                      : busy
-                        ? (english ? 'Saving photos…' : 'جارٍ حفظ الصور…')
-                        : (english ? 'Drag photos here or click to upload' : 'اسحب الصور هنا أو انقر للاختيار')}
-                  </strong>
-                  <small className={styles.aDropMeta}>
-                    {english
-                      ? `JPEG, PNG, WebP · max 5 MB each · ${remaining} of ${maxImages} slots left`
-                      : `JPEG · PNG · WebP · حد أقصى 5 MB · متبقّي ${remaining} من ${maxImages}`}
-                  </small>
-                  {!dropDisabled ? (
-                    <span className={styles.aDropCta} aria-hidden="true">
-                      <Plus size={14} />
-                      <span>{english ? 'Choose Photos' : 'اختيار ملفات'}</span>
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          </SortableContext>
-        </DndContext>
-      </div>
+      <VariantAEditorialGrid
+        images={images} ids={ids} activeCount={activeCount} maxImages={maxImages}
+        lang={lang} readOnly={readOnly} busy={busy} sensors={sensors}
+        isDropOver={isDropOver} dropDisabled={dropDisabled} dropHandlers={dropHandlers}
+        onOpenPicker={handleOpenPicker} onDragEnd={handleDragEnd} onZoom={setZoomIndex}
+        onSetPrimary={handleSetPrimary} onRestore={handleRestore} onMove={handleMove} onDelete={handleDelete}
+      />
 
       {lightboxIndex !== null ? (
         <ImageLightbox
@@ -578,7 +673,7 @@ export default function ProductGalleryGrid({
           src={galleryForLightbox[lightboxIndex].url}
           alt={galleryForLightbox[lightboxIndex].alt}
           title={productName
-            ? (english ? `Photo preview: ${productName}` : `معاينة صور: ${productName}`)
+            ? (english ? <>Photo preview: <bdi>{productName}</bdi></> : <>معاينة صور: <bdi>{productName}</bdi></>)
             : (english ? 'Product Photo Preview' : 'معاينة صورة المنتج')}
           gallery={galleryForLightbox}
           activeIndex={lightboxIndex}

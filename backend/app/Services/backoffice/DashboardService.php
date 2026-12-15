@@ -42,14 +42,14 @@ class DashboardService
         $transferQuery = StockTransfer::query()
             ->where('from_store_id', $branch->id)
             ->where('status', 'awaiting_sender')
-            ->with('toStore:id,name')
+            ->with('toStore:id,name,kind')
             ->latest('id');
         $transferItems = $transferQuery->limit(5)->get();
 
         $incomingTransferQuery = StockTransfer::query()
             ->where('to_store_id', $branch->id)
             ->where('status', 'in_transit')
-            ->with('fromStore:id,name')
+            ->with('fromStore:id,name,kind')
             ->latest('id');
         $incomingTransferItems = $incomingTransferQuery->limit(5)->get();
 
@@ -103,6 +103,8 @@ class DashboardService
         foreach ($openSettlements->take(5) as $settlement) {
             $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
             $outstanding = $this->moneyString($this->cents($settlement['outstanding_amount'] ?? $settlement['sent_amount'] ?? 0));
+            $sentText = $this->taskAmount($sent);
+            $remainingText = $this->taskAmount($outstanding);
             $workbenchTasks[] = [
                 'id' => 'br-st-'.$settlement['id'],
                 'key' => 'branch_settlements_awaiting_receipt',
@@ -124,7 +126,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'دفعة بانتظار الاستلام',
                     'title' => 'عدّ واستلام دفعة تسديد من الأونلاين',
-                    'subtitle' => "مرسلة بقيمة {$sent} $ (المتبقي {$outstanding} $) لتسديد مستحق {$branch->name}",
+                    'subtitle' => "مرسلة بقيمة {$sentText} $ (المتبقي {$remainingText} $) لتسديد مستحق {$branch->name}",
                     'counterparty' => 'المتجر الإلكتروني',
                     'cta' => 'عدّ وتأكيد الاستلام',
                     'destination' => 'التقارير والإحصائيات · مستحقات الأونلاين',
@@ -132,7 +134,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Settlement Awaiting Receipt',
                     'title' => 'Count & confirm settlement from Online',
-                    'subtitle' => "Dispatched \${$sent} (\${$outstanding} remaining) toward {$branch->name} receivable",
+                    'subtitle' => "Dispatched \${$sentText} (\${$remainingText} remaining) toward {$branch->name} receivable",
                     'counterparty' => 'Online Store',
                     'cta' => 'Count & Confirm',
                     'destination' => 'Reports & Analytics · Online Receivables',
@@ -142,6 +144,7 @@ class DashboardService
 
         foreach ($transferItems as $transfer) {
             $toName = $transfer->toStore?->name ?? '';
+            $toNameEn = $this->englishStoreName($transfer->toStore);
             $workbenchTasks[] = [
                 'id' => 'br-tr-out-'.$transfer->id,
                 'key' => 'outgoing_transfers_awaiting_dispatch',
@@ -170,8 +173,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Transfer Awaiting Dispatch',
                     'title' => $transfer->product_name,
-                    'subtitle' => "Qty: {$transfer->quantity} units · Destination: {$toName} · Awaiting sender confirmation",
-                    'counterparty' => "To {$toName}",
+                    'subtitle' => "Qty: {$transfer->quantity} units · Destination: {$toNameEn} · Awaiting sender confirmation",
+                    'counterparty' => "To {$toNameEn}",
                     'cta' => 'Confirm Dispatch',
                     'destination' => 'Products Management · Transfers',
                 ],
@@ -180,6 +183,7 @@ class DashboardService
 
         foreach ($incomingTransferItems as $transfer) {
             $fromName = $transfer->fromStore?->name ?? '';
+            $fromNameEn = $this->englishStoreName($transfer->fromStore);
             $workbenchTasks[] = [
                 'id' => 'br-tr-in-'.$transfer->id,
                 'key' => 'incoming_transfers_awaiting_receipt',
@@ -208,8 +212,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Incoming Transfer to Count',
                     'title' => $transfer->product_name,
-                    'subtitle' => "Sent: {$transfer->quantity} units from {$fromName} · Awaiting count & receipt",
-                    'counterparty' => "From {$fromName}",
+                    'subtitle' => "Sent: {$transfer->quantity} units from {$fromNameEn} · Awaiting count & receipt",
+                    'counterparty' => "From {$fromNameEn}",
                     'cta' => 'Count & Receive',
                     'destination' => 'Products Management · Transfers',
                 ],
@@ -328,7 +332,7 @@ class DashboardService
             ->whereHas('productCart.cart', fn ($query) => $query
                 ->whereNotNull('status')
                 ->whereNotIn('status', $terminalStatuses))
-            ->with(['store:id,name', 'productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
+            ->with(['store:id,name,kind', 'productCart.cart:id,order_number', 'productCart:id,cart_id,product_snapshot'])
             ->latest('id');
         $incomingModels = $incomingQuery->limit(5)->get();
         $incomingItems = $incomingModels->map(fn (OrderItemAllocation $allocation): array => [
@@ -360,7 +364,7 @@ class DashboardService
 
         $pendingRequests = ProductRequest::query()
             ->where('status', 'pending')
-            ->with('store:id,name')
+            ->with('store:id,name,kind')
             ->latest('id')
             ->limit(5)
             ->get();
@@ -400,6 +404,7 @@ class DashboardService
         foreach ($incomingModels as $allocation) {
             $orderRef = $allocation->productCart?->cart?->order_number ?? (string) $allocation->id;
             $fromName = $allocation->store?->name ?? '';
+            $fromNameEn = $this->englishStoreName($allocation->store);
             $productName = is_array($allocation->productCart?->product_snapshot)
                 ? ($allocation->productCart->product_snapshot['name'] ?? $orderRef)
                 : $orderRef;
@@ -435,8 +440,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Incoming Items to Count',
                     'title' => $productName,
-                    'subtitle' => "Qty: {$allocation->quantity} unit(s) sent from {$fromName} · Awaiting count & receipt",
-                    'counterparty' => "From {$fromName}",
+                    'subtitle' => "Qty: {$allocation->quantity} unit(s) sent from {$fromNameEn} · Awaiting count & receipt",
+                    'counterparty' => "From {$fromNameEn}",
                     'cta' => 'Count & Confirm',
                     'destination' => 'Customer Orders · Orders',
                 ],
@@ -447,6 +452,7 @@ class DashboardService
             $orderRef = $cart->order_number ?? (string) $cart->id;
             $customerName = ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name) ?: $orderRef;
             $orderTotal = $this->moneyString($this->cents($cart->total_price_after_coupon));
+            $orderTotalText = $this->taskAmount($orderTotal);
             $itemCount = $cart->productCarts->count();
             $workbenchTasks[] = [
                 'id' => 'on-ship-'.$cart->id,
@@ -468,7 +474,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'جاهز للشحن',
                     'title' => "طلب زبون مكتمل التجميع · {$orderRef}",
-                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotal} $ · جاهز لتأكيد الشحن",
+                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotalText} $ · جاهز لتأكيد الشحن",
                     'counterparty' => $customerName,
                     'cta' => 'تأكيد الشحن',
                     'destination' => 'طلبات الزبائن · الطلبات',
@@ -476,7 +482,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Ready to Ship',
                     'title' => "Assembled Customer Order · {$orderRef}",
-                    'subtitle' => "{$itemCount} item(s) fully received · Order total \${$orderTotal} · Ready to dispatch",
+                    'subtitle' => "{$itemCount} item(s) fully received · Order total \${$orderTotalText} · Ready to dispatch",
                     'counterparty' => $customerName,
                     'cta' => 'Confirm Shipment',
                     'destination' => 'Customer Orders · Orders',
@@ -487,6 +493,7 @@ class DashboardService
         foreach ($pendingRequests as $productRequest) {
             $reqRef = 'REQ-'.$productRequest->id;
             $storeName = $productRequest->store?->name ?? '';
+            $storeNameEn = $this->englishStoreName($productRequest->store);
             $proposalName = is_array($productRequest->proposal) ? ($productRequest->proposal['name'] ?? $reqRef) : $reqRef;
             $workbenchTasks[] = [
                 'id' => 'on-req-'.$productRequest->id,
@@ -513,8 +520,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Product Request Review',
                     'title' => $proposalName,
-                    'subtitle' => "Pending catalog review from {$storeName}",
-                    'counterparty' => $storeName,
+                    'subtitle' => "Pending catalog review from {$storeNameEn}",
+                    'counterparty' => $storeNameEn,
                     'cta' => 'Review Request',
                     'destination' => 'Products Management · Review Requests',
                 ],
@@ -525,6 +532,7 @@ class DashboardService
             if ($this->cents($rec['available_amount']) <= 0) {
                 continue;
             }
+            $availableText = $this->taskAmount($rec['available_amount']);
             $workbenchTasks[] = [
                 'id' => 'on-set-'.$rec['store_id'],
                 'key' => 'branch_settlements_available',
@@ -545,8 +553,8 @@ class DashboardService
                 ],
                 'ar' => [
                     'type_label' => 'تسديد مستحق فرع',
-                    'title' => "مستحق متاح للتسديد لـ{$rec['store_name']}",
-                    'subtitle' => "المتاح للتسديد {$rec['available_amount']} $ · يُخصم من خزينة الأونلاين عند الدفع الفعلي فقط",
+                    'title' => "مستحق متاح للتسديد لـ {$rec['store_name']}",
+                    'subtitle' => "المتاح للتسديد {$availableText} $ · يُخصم من خزينة الأونلاين عند الدفع الفعلي فقط",
                     'counterparty' => $rec['store_name'],
                     'cta' => 'إرسال دفعة تسديد',
                     'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
@@ -554,7 +562,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Branch Settlement Due',
                     'title' => "Available receivable for {$rec['store_name']}",
-                    'subtitle' => "\${$rec['available_amount']} available to settle · Deducts from Online treasury on actual payment only",
+                    'subtitle' => "\${$availableText} available to settle · Deducts from Online treasury on actual payment only",
                     'counterparty' => $rec['store_name'],
                     'cta' => 'Send Settlement',
                     'destination' => 'Reports & Analytics · Branch Receivables',
@@ -614,7 +622,7 @@ class DashboardService
 
         $transferQuery = StockTransfer::query()
             ->where('status', 'shortage')
-            ->with(['fromStore:id,name', 'toStore:id,name'])
+            ->with(['fromStore:id,name,kind', 'toStore:id,name,kind'])
             ->latest('id');
         $transferItems = $transferQuery->limit(5)->get();
 
@@ -782,7 +790,7 @@ class DashboardService
 
         $pendingRequests = ProductRequest::query()
             ->where('status', 'pending')
-            ->with('store:id,name')
+            ->with('store:id,name,kind')
             ->latest('id')
             ->limit(5)
             ->get();
@@ -805,6 +813,8 @@ class DashboardService
         foreach ($transferItems as $transfer) {
             $fromName = $transfer->fromStore?->name ?? '';
             $toName = $transfer->toStore?->name ?? '';
+            $fromNameEn = $this->englishStoreName($transfer->fromStore);
+            $toNameEn = $this->englishStoreName($transfer->toStore);
             $received = (int) ($transfer->received_quantity ?? 0);
             $short = max(0, $transfer->quantity - $received);
             $workbenchTasks[] = [
@@ -832,8 +842,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Open Transfer Shortage',
                     'title' => "{$short}-unit shortage on {$transfer->product_name}",
-                    'subtitle' => "{$fromName} → {$toName} · Sent {$transfer->quantity}, received {$received}",
-                    'counterparty' => "{$fromName} · {$toName}",
+                    'subtitle' => "{$fromNameEn} → {$toNameEn} · Sent {$transfer->quantity}, received {$received}",
+                    'counterparty' => "{$fromNameEn} · {$toNameEn}",
                     'cta' => 'Review Shortage',
                     'destination' => 'Products Management · Transfers',
                 ],
@@ -845,6 +855,9 @@ class DashboardService
             $sent = $this->moneyString($this->cents($settlement['sent_amount'] ?? 0));
             $received = $this->moneyString($this->cents($settlement['received_amount'] ?? 0));
             $branchName = $settlement['branch']['name'] ?? '';
+            $sentText = $this->taskAmount($sent);
+            $receivedText = $this->taskAmount($received);
+            $remainingText = $this->taskAmount($outstanding);
             $workbenchTasks[] = [
                 'id' => 'ad-st-'.$settlement['id'],
                 'key' => 'settlements_with_shortfalls',
@@ -865,16 +878,16 @@ class DashboardService
                 ],
                 'ar' => [
                     'type_label' => 'نقص دفعة تسديد',
-                    'title' => "فرق {$outstanding} $ قيد التحقق في دفعة {$branchName}",
-                    'subtitle' => "أرسل الأونلاين {$sent} $ واستلم الفرع {$received} $ · المتبقي قيد التحقق {$outstanding} $",
+                    'title' => "فرق {$remainingText} $ قيد التحقق في دفعة {$branchName}",
+                    'subtitle' => "أرسل الأونلاين {$sentText} $ واستلم الفرع {$receivedText} $ · المتبقي قيد التحقق {$remainingText} $",
                     'counterparty' => "الأونلاين · {$branchName}",
                     'cta' => 'تثبيت نتيجة التحقق',
                     'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
                 ],
                 'en' => [
                     'type_label' => 'Settlement Shortfall',
-                    'title' => "\${$outstanding} under verification on {$branchName} settlement",
-                    'subtitle' => "Online sent \${$sent}, branch counted \${$received} · \${$outstanding} locked until verification",
+                    'title' => "\${$remainingText} under verification on {$branchName} settlement",
+                    'subtitle' => "Online sent \${$sentText}, branch counted \${$receivedText} · \${$remainingText} locked until verification",
                     'counterparty' => "Online · {$branchName}",
                     'cta' => 'Record Verification',
                     'destination' => 'Reports & Analytics · Branch Receivables',
@@ -889,6 +902,7 @@ class DashboardService
         foreach ($pendingRequests as $productRequest) {
             $reqRef = 'REQ-'.$productRequest->id;
             $storeName = $productRequest->store?->name ?? '';
+            $storeNameEn = $this->englishStoreName($productRequest->store);
             $proposalName = is_array($productRequest->proposal) ? ($productRequest->proposal['name'] ?? $reqRef) : $reqRef;
             $workbenchTasks[] = [
                 'id' => 'ad-req-'.$productRequest->id,
@@ -915,8 +929,8 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Product / Restock Request',
                     'title' => $proposalName,
-                    'subtitle' => "Open request from {$storeName}",
-                    'counterparty' => $storeName,
+                    'subtitle' => "Open request from {$storeNameEn}",
+                    'counterparty' => $storeNameEn,
                     'cta' => 'Review Request',
                     'destination' => 'Products Management · Review Requests',
                 ],
@@ -1035,6 +1049,13 @@ class DashboardService
         $time = $this->formatTime($latest['counted_at'] ?? null, $timezone);
         $ref = 'CC-'.str_pad((string) ($latest['id'] ?? $store->id), 4, '0', STR_PAD_LEFT);
         $isStale = $status['state'] === 'stale';
+        $amount = $this->taskAmount(ltrim($diff, '-'));
+        $short = $this->cents($diff) < 0;
+        $varianceAr = $short ? "نقص {$amount} $" : "زيادة {$amount} $";
+        $varianceEn = $short ? "\${$amount} shortage" : "\${$amount} surplus";
+        $currentDiffEn = ($short ? '-' : '').'$'.$amount;
+        $calculated = $this->taskAmount($calculated);
+        $counted = $this->taskAmount($counted);
 
         return [
             'id' => 'ad-cc-'.($latest['id'] ?? $store->id),
@@ -1057,8 +1078,8 @@ class DashboardService
             'ar' => [
                 'type_label' => $isStale ? 'تغيّر رصيد بعد العدّ' : 'فرق عدّ خزينة',
                 'title' => $isStale
-                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$diff} $)"
-                    : "فرق {$diff} $ في العدّ الفعلي لخزينة {$store->name}",
+                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$this->taskAmount($diff)} $)"
+                    : "{$varianceAr} في العدّ الفعلي لخزينة {$store->name}",
                 'subtitle' => "الرصيد المحسوب {$calculated} $ · المعدود فعلياً {$counted} $ · سجّله {$countedBy} الساعة {$time}",
                 'counterparty' => $store->name,
                 'cta' => 'تدقيق كشف الخزينة',
@@ -1067,8 +1088,8 @@ class DashboardService
             'en' => [
                 'type_label' => $isStale ? 'Balance Changed After Count' : 'Cash Count Discrepancy',
                 'title' => $isStale
-                    ? "Balance changed after count at {$store->name} (current diff {$diff})"
-                    : "Variance of {$diff} in {$store->name} physical cash count",
+                    ? "Balance changed after count at {$store->name} (current diff {$currentDiffEn})"
+                    : "{$varianceEn} in {$store->name} physical cash count",
                 'subtitle' => "Calculated \${$calculated} · Counted \${$counted} · Recorded by {$countedBy} at {$time}",
                 'counterparty' => $store->name,
                 'cta' => 'Audit Treasury Ledger',
@@ -1103,6 +1124,19 @@ class DashboardService
         return round((float) $amount, 2);
     }
 
+    /**
+     * The name of a store in an English line (#243): a store has one stored name, in Arabic for the two
+     * system locations, so those are named by their kind; a branch keeps its stored name.
+     */
+    private function englishStoreName(?Store $store): string
+    {
+        return match ($store?->kind) {
+            'online' => 'Online Store',
+            'warehouse' => 'Central Warehouse',
+            default => $store?->name ?? '',
+        };
+    }
+
     private function formatTime(?string $iso, string $timezone): string
     {
         if (! $iso) {
@@ -1128,6 +1162,18 @@ class DashboardService
         $cents = ((int) $matches[2] * 100) + (int) $fraction;
 
         return ($matches[1] ?? '') === '-' ? -$cents : $cents;
+    }
+
+    // Localized task text follows the home's formatMoney: whole amounts show no
+    // decimals (1,180), any other amount always shows two (1,420.50).
+    // Action payloads keep fixed decimal strings.
+    private function taskAmount(string $decimal): string
+    {
+        [$whole, $fraction] = array_pad(explode('.', $decimal, 2), 2, '');
+        $fraction = substr(str_pad($fraction, 2, '0'), 0, 2);
+
+        return (str_starts_with($whole, '-') ? '-' : '').number_format(abs((int) $whole))
+            .($fraction === '00' ? '' : '.'.$fraction);
     }
 
     private function moneyString(int $cents): string

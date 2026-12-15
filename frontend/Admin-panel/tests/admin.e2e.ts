@@ -58,7 +58,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   const qrSelection = main.getByRole('region', 'تحديد ملصقات QR');
   await expect(qrSelection).toContainText('محدّد صنفان لطباعة ملصقات QR');
   await qrSelection.getByRole('button', 'مراجعة وطباعة (2)').tap();
-  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (2 ملصق)');
+  const qrReview = screen.getByRole('dialog', 'طباعة ملصقات QR لعدة أصناف (4 ملصق)');
   await expect(qrReview.getByRole('listitem')).toHaveCount(2);
   await qrReview.getByRole('button', 'إغلاق').tap();
   await qrSelection.getByRole('button', 'إلغاء تحديد الكل').tap();
@@ -80,13 +80,13 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
 
   // Edit: the card's price, store and category.
   await productRow().getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'تعديل البطاقة').tap();
-  const edit = screen.getByRole('dialog', `تعديل البطاقة: ${product}`);
+  await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+  const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
   await expect(edit.getByLabel('السعر')).toHaveValue('150');
   await edit.getByLabel('السعر').fill('175');
   await edit.getByLabel('المتجر').selectOption({ label: SEED.store });
   await edit.getByLabel('التصنيف').selectOption({ label: SEED.category });
-  await edit.getByRole('button', 'حفظ التغييرات').tap();
+  await edit.getByRole('button', 'حفظ التعديلات').tap();
   await expect(productRow()).toContainText('175 $', { timeout: 10_000 });
   await expect(productRow()).toContainText(SEED.category);
 

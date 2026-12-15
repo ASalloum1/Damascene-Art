@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import TruncatedValue from './TruncatedValue.jsx';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import {
   fetchInternalContacts,
@@ -34,7 +35,7 @@ function roleLabel(role, storeName, english) {
   if (role === 'online-manager') return english ? 'Online Manager' : 'مدير الأونلاين';
   if (role === 'store-manager') {
     const base = english ? 'Branch Manager' : 'مدير فرع';
-    return storeName ? `${base} (${storeName})` : base;
+    return storeName ? <>{base} (<bdi>{storeName}</bdi>)</> : base;
   }
   return role || '';
 }
@@ -153,6 +154,22 @@ function WorkspaceSupportInboxSubscriber({
   return null;
 }
 
+// Reports the Echo connection status to the workspace. It is mounted only while the app passes the
+// hook (Echo configured), so the hook is never called conditionally (#243). A layout effect reports
+// before paint (React docs, useLayoutEffect: https://react.dev/reference/react/useLayoutEffect), so
+// the status pill does not flash "disconnected" on an open connection.
+function ConnectionStatusReporter({ useConnectionStatus, onChange }) {
+  const status = useConnectionStatus();
+
+  useLayoutEffect(() => {
+    onChange(status);
+  }, [status, onChange]);
+
+  useLayoutEffect(() => () => onChange('disconnected'), [onChange]);
+
+  return null;
+}
+
 export default function InternalMessagesWorkspace({
   currentUserId,
   currentUserRole,
@@ -160,12 +177,15 @@ export default function InternalMessagesWorkspace({
   initialConversationId = null,
   initialTab = 'internal',
   navNonce = 0,
+  supportStartFor = null,
+  onSupportStartForDone,
   useEcho,
   useConnectionStatus,
   icons,
   onTotalUnreadChange,
   onNavigate,
   onTabChange,
+  notify,
 }) {
   const {
     ArrowLeft,
@@ -181,6 +201,9 @@ export default function InternalMessagesWorkspace({
   } = icons;
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  // A failed start or send is an operation error: the app's toast through `notify` (#243, owner decisions
+  // 17.3 and Q52). Load failures keep the banner with its retry.
+  const reportFailure = (message) => (notify ? notify({ message, type: 'error' }) : setError(message));
   const showSupportTab = currentUserRole === 'admin' || currentUserRole === 'online-manager';
 
   const [activeTab, setActiveTab] = useState(() => (
@@ -214,7 +237,8 @@ export default function InternalMessagesWorkspace({
   const messagesEndRef = useRef(null);
   const lightboxTriggerRef = useRef(null);
   const lightboxCloseBtnRef = useRef(null);
-  const connectionStatus = useConnectionStatus ? useConnectionStatus() : 'disconnected';
+  // null until the reporter's first status: the catch-up below only follows a later reconnect.
+  const [connectionStatus, setConnectionStatus] = useState(null);
 
   const handleSelectTab = useCallback((nextTab) => {
     const normalized = nextTab === 'support' && showSupportTab ? 'support' : 'internal';
@@ -558,7 +582,7 @@ export default function InternalMessagesWorkspace({
       setSelectedId(conv.id);
       setError(null);
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to start conversation.' : 'تعذّر بدء المحادثة.'));
+      reportFailure(err?.message || (english ? 'Unable to start conversation.' : 'تعذّر بدء المحادثة.'));
     }
   }
 
@@ -590,7 +614,7 @@ export default function InternalMessagesWorkspace({
       setImageFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
+      reportFailure(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
     } finally {
       setSending(false);
     }
@@ -632,6 +656,10 @@ export default function InternalMessagesWorkspace({
       data-im-theme={preferences.theme}
       aria-label={english ? 'Messages' : 'الرسائل'}
     >
+      {useConnectionStatus ? (
+        <ConnectionStatusReporter useConnectionStatus={useConnectionStatus} onChange={setConnectionStatus} />
+      ) : null}
+
       {selectedId && useEcho && broadcastChannelKey ? (
         <ActiveConversationSubscriber
           conversationId={selectedId}
@@ -722,8 +750,11 @@ export default function InternalMessagesWorkspace({
           currentUserRole={currentUserRole}
           broadcastChannelKey={broadcastChannelKey}
           english={english}
+          notify={notify}
           initialConversationId={initialSupportConvId}
           navNonce={navNonce}
+          startFor={supportStartFor}
+          onStartForDone={onSupportStartForDone}
           useEcho={useEcho}
           onUnreadChange={handleSupportUnreadChange}
           onOpenLightbox={openLightbox}
@@ -752,7 +783,10 @@ export default function InternalMessagesWorkspace({
           {internalSection === 'fulfillment' ? (
             <FulfillmentMessagesPanel
               currentUserId={currentUserId}
+              broadcastChannelKey={broadcastChannelKey}
+              useEcho={useEcho}
               english={english}
+              notify={notify}
               icons={icons}
               onNavigate={onNavigate}
             />
@@ -781,6 +815,7 @@ export default function InternalMessagesWorkspace({
                 </button>
               </div>
               <input
+                dir="auto"
                 type="search"
                 className="im-search-input"
                 value={search}
@@ -796,6 +831,7 @@ export default function InternalMessagesWorkspace({
                   {english ? 'Choose an active manager' : 'اختر مديراً نشطاً'}
                 </p>
                 <input
+                  dir="auto"
                   type="search"
                   className="im-search-input"
                   value={contactSearch}
@@ -817,7 +853,7 @@ export default function InternalMessagesWorkspace({
                         onClick={() => void handleStartConversation(contact.id)}
                       >
                         <div>
-                          <div className="im-conv-name">{contact.full_name}</div>
+                          <div className="im-conv-name"><bdi>{contact.full_name}</bdi></div>
                           <div className="im-conv-role">
                             {roleLabel(contact.role, contact.store_name, english)}
                           </div>
@@ -862,14 +898,14 @@ export default function InternalMessagesWorkspace({
                         onClick={() => setSelectedId(conv.id)}
                       >
                         <div className="im-conv-top">
-                          <span className="im-conv-name">{conv.peer?.full_name || conv.peer?.email || `#${conv.id}`}</span>
+                          <span className="im-conv-name">{conv.peer?.full_name ? <bdi>{conv.peer.full_name}</bdi> : <bdi dir="ltr">{conv.peer?.email || `#${conv.id}`}</bdi>}</span>
                           <span className="im-conv-time">{formatLatinTime(conv.last_message_at, english)}</span>
                         </div>
                         <span className="im-conv-role">
                           {roleLabel(conv.peer?.role, conv.peer?.store_name, english)}
                         </span>
                         <div className="im-conv-preview-row">
-                          <p className="im-conv-preview">{preview}</p>
+                          <p className="im-conv-preview">{conv.last_message?.body ? <TruncatedValue>{preview}</TruncatedValue> : preview}</p>
                           {conv.unread_count > 0 ? (
                             <span className="im-badge">{conv.unread_count}</span>
                           ) : null}
@@ -908,7 +944,11 @@ export default function InternalMessagesWorkspace({
                       <BackIcon size={16} />
                     </button>
                     <div className="im-thread-peer-meta">
-                      <div className="im-conv-name">{activeConversation.peer?.full_name || activeConversation.peer?.email}</div>
+                      <div className="im-conv-name">
+                        {activeConversation.peer?.full_name
+                          ? <bdi>{activeConversation.peer.full_name}</bdi>
+                          : <bdi dir="ltr">{activeConversation.peer?.email}</bdi>}
+                      </div>
                       <div className="im-conv-role">
                         {roleLabel(activeConversation.peer?.role, activeConversation.peer?.store_name, english)}
                       </div>
@@ -937,7 +977,7 @@ export default function InternalMessagesWorkspace({
                       return (
                         <div key={msg.id} className="im-msg-row" data-own={isOwn ? 'true' : 'false'}>
                           <div className="im-bubble">
-                            {msg.body ? <p className="im-msg-text">{msg.body}</p> : null}
+                            {msg.body ? <p dir="auto" className="im-msg-text">{msg.body}</p> : null}
                             {(msg.attachments ?? []).map((att) => (
                               <button
                                 key={att.id}
@@ -957,7 +997,7 @@ export default function InternalMessagesWorkspace({
                             ))}
                           </div>
                           <span className="im-msg-meta">
-                            {msg.sender?.full_name || ''} · {formatLatinTime(msg.created_at, english)}
+                            <bdi>{msg.sender?.full_name || ''}</bdi> · {formatLatinTime(msg.created_at, english)}
                           </span>
                         </div>
                       );
@@ -970,7 +1010,7 @@ export default function InternalMessagesWorkspace({
                   {imagePreviewUrl ? (
                     <div className="im-attachment-preview">
                       <img src={imagePreviewUrl} alt={imageFile?.name || 'Preview'} className="im-attachment-thumb" />
-                      <span>{imageFile?.name}</span>
+                      <span><bdi>{imageFile?.name}</bdi></span>
                       <button
                         type="button"
                         className="im-secondary-btn"
@@ -1006,6 +1046,7 @@ export default function InternalMessagesWorkspace({
                       <ImagePlus size={18} />
                     </button>
                     <textarea
+                      dir="auto"
                       className="im-textarea"
                       rows={2}
                       value={body}

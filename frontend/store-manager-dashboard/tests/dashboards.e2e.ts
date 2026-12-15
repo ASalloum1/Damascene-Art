@@ -35,6 +35,37 @@ async function captureMobileDashboard(app, browser, screen, screenshotName) {
   await browser.setViewport({ width: 1280, height: 720 });
 }
 
+// B165-04 (R-HOME §3): a centred popup traps focus, and Escape, × and a click outside it
+// each close it, returning focus to the button that opened it.
+async function assertPopupDismissals(browser, screen, opener) {
+  const dialog = screen.getByTestId('centered-popup-dialog');
+  const focusInsideDialog = () => browser.evaluate(() => Boolean(
+    document.querySelector('[data-testid="centered-popup-dialog"]')?.contains(document.activeElement),
+  ));
+  const focusOnOpener = (testId) => browser.evaluate((id) => document.activeElement?.getAttribute('data-testid') === id, testId);
+  const openerId = await opener.getAttribute('data-testid');
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await expect.poll(focusInsideDialog, { message: 'opening the popup moves focus into it' }).toBe(true);
+  // Shift+Tab from the first control (×) wraps to the popup's last control instead of leaving it.
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').press('Shift+Tab');
+  await expect.poll(focusInsideDialog, { message: 'focus stays trapped inside the popup' }).toBe(true);
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => focusOnOpener(openerId), { message: 'closing returns focus to the opener' }).toBe(true);
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await screen.getByTestId('centered-popup-backdrop').tap({ position: { x: 4, y: 4 } });
+  await expect(dialog).toHaveCount(0);
+
+  await opener.tap();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
+  await expect(dialog).toHaveCount(0);
+}
+
 test('branch dashboard renders Design B, 3-section treasury, persisted cash count, and task navigation', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/store/');
@@ -55,18 +86,22 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await assertWesternDigitsOnly(browser);
   await app.screenshot('branch-dashboard-desktop');
 
-  // Verify AR/EN and Light/Dark switches on workbench
-  await main.getByTestId('workbench-lang-toggle').tap();
+  // The workbench follows the language and appearance selected in the account menu.
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('heading', /Home/, { level: 1 })).toBeVisible();
-  await main.getByTestId('workbench-theme-toggle').tap();
+  await screen.getByLabel('Appearance').selectOption({ value: 'dark' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'dark');
-  await main.getByTestId('workbench-theme-toggle').tap();
+  await screen.getByLabel('Appearance').selectOption({ value: 'light' });
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('data-theme', 'light');
-  await main.getByTestId('workbench-lang-toggle').tap();
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
   await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
 
   await captureMobileDashboard(app, browser, screen, 'branch-dashboard-mobile');
+
+  await assertPopupDismissals(browser, screen, main.getByTestId('open-cash-count-popup'));
 
   // Open centered Branch Treasury popup and verify 3 sections + collapsed chronological cash movements
   await main.getByTestId('open-treasury-popup').tap();
@@ -136,6 +171,16 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   // #132 unified the term to "متجر / فرع" on every home.
   await expect(main.getByTestId('daily-workbench')).not.toContainText(/مواقع البيع|موقع بيع/);
 
+  // #243 (13b): in English the home names the online store by its kind, not by its stored Arabic name.
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await screen.getByLabel('اللغة').selectOption({ value: 'en' });
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByTestId('daily-workbench').getByRole('heading', 'Online Store: Home')).toBeVisible();
+  await expect(main.getByTestId('daily-workbench')).not.toContainText('المتجر الإلكتروني');
+  await screen.getByLabel('Language').selectOption({ value: 'ar' });
+  await screen.getByRole('button', 'قائمة الحساب').tap();
+  await expect(main.getByTestId('daily-workbench')).toHaveAttribute('dir', 'rtl');
+
   const initialPageModules = await browser.evaluate(() => performance.getEntriesByType('resource')
     .map((entry) => new URL(entry.name).pathname)
     .filter((pathname) => pathname.includes('/src/pages/')));
@@ -148,6 +193,8 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
 
   // Verify separate Branch Receivables table is visible on Online dashboard
   await expect(main.getByTestId('branch-receivables-table')).toBeVisible();
+
+  await assertPopupDismissals(browser, screen, main.getByTestId('open-receivables-popup'));
 
   // Open centered Online Treasury popup and verify 3 sections + collapsed movements
   await main.getByTestId('open-treasury-popup').tap();
@@ -174,7 +221,7 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/OnlineOrdersPage.jsx')))).toBe(true);
   await expect(main.getByText('طلب رقم DA-E2E-70-001')).toBeVisible();
-  await expect(main.getByText('Fulfillment Test Bowl')).toBeVisible();
+  await expect(main.getByRole('heading', 'Fulfillment Test Bowl', { level: 4 })).toBeVisible();
 
   await screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('button', 'الرئيسية').tap();
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
@@ -253,4 +300,63 @@ test('open online workbench automatically updates balance and stale count status
   await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+15 $)', { timeout: 12_000 });
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
+});
+
+// #243: a failed workbench action shows Arabic copy chosen by its status, never the server's English text.
+test('a failed cash count on the branch home explains itself in Arabic, never in the server text', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const serverText = 'Unable to record the cash count right now.';
+  const countRoute = /\/api\/store-manager\/treasury\/counts$/;
+  await browser.route(countRoute, (route) => route.fulfill({ status: 503, json: { message: serverText } }));
+
+  await app.open('/store/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await main.getByTestId('open-treasury-popup').tap();
+  const popup = screen.getByTestId('centered-popup-dialog');
+  await popup.getByRole('spinbutton').fill('0');
+  const [count] = await Promise.all([
+    browser.waitForResponse(countRoute),
+    popup.getByRole('button', 'حفظ العدّ الفعلي').tap(),
+  ]);
+  expect(count.status).toBe(503);
+  await expect(main.getByRole('alert')).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
+  await expect(screen.getByText(serverText)).toHaveCount(0);
+  await browser.unroute(countRoute);
+});
+
+// #165 / #179: the header action opens on a branch that can be paid, even when the first row
+// cannot, and the payment is sent from the home itself.
+test('online home settlement opens on a payable branch and sends a payment', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/');
+  await expect(main.getByTestId('branch-receivables-table')).toBeVisible({ timeout: 15_000 });
+  const receivables = () => browser.evaluate(async () => {
+    const response = await fetch('/api/online-manager/dashboard', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`Dashboard request failed: ${response.status}`);
+    return (await response.json()).data.workbench.receivables;
+  });
+  const before = await receivables();
+  // The seed's first branch has nothing to pay, so "first row" and "first payable" differ.
+  expect(Number(before[0].available_amount)).toBe(0);
+  const payable = before.find((branch) => Number(branch.available_amount) > 0);
+  expect(payable).toBeDefined();
+
+  await main.getByTestId('open-receivables-popup').tap();
+  const popup = screen.getByTestId('centered-popup-dialog');
+  await expect(popup.getByLabel('الفرع المستلم')).toHaveValue(String(payable.store_id));
+  await expect(popup.getByLabel('قيمة الدفعة المدفوعة')).toHaveValue(String(payable.available_amount));
+
+  await popup.getByLabel('قيمة الدفعة المدفوعة').fill('25');
+  const settlementRoute = /\/api\/online-manager\/settlements(?:\?|$)/;
+  const [sent] = await Promise.all([
+    browser.waitForResponse(settlementRoute),
+    popup.getByRole('button', 'تأكيد الدفع والإرسال').tap(),
+  ]);
+  expect(sent.status).toBe(201);
+  await expect(popup).toHaveCount(0);
+  await expect(main).toContainText('تم دفع وإرسال دفعة تسديد بقيمة 25 $ وتحديث كشف الخزينة.');
+
+  const after = (await receivables()).find((branch) => branch.store_id === payable.store_id);
+  expect(Number(after.available_amount)).toBe(Number(payable.available_amount) - 25);
+  expect(Number(after.in_transit_amount)).toBe(Number(payable.in_transit_amount) + 25);
 });

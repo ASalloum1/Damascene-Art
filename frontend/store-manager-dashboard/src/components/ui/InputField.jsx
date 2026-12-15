@@ -44,6 +44,7 @@ export default function InputField({
       ) : null}
       <div className={styles.inputWrapper}>
         <input
+          dir={['email', 'tel', 'url', 'password'].includes(type) ? 'ltr' : 'auto'}
           id={inputId}
           name={name}
           type={type}

@@ -147,6 +147,8 @@ function browserSection(facts) {
 // The scene service's routes that each make one image generation.
 const GENERATION_ROUTES = ['POST /customer-edit', 'POST /marketing'];
 const succeeded = (byStatus) => Object.entries(byStatus).filter(([status]) => status.startsWith('2')).reduce((sum, [, n]) => sum + n, 0);
+// Estimated USD of a model's successful calls, or undefined with no price on record.
+const estimate = (model, count) => (USD_PER_IMAGE[model] === undefined ? undefined : succeeded(count.byStatus) * USD_PER_IMAGE[model]);
 const statuses = (byStatus) => Object.entries(byStatus).map(([status, count]) => `${status}: ${count}`).join(', ');
 
 function servicesSection(facts) {
@@ -174,11 +176,9 @@ function servicesSection(facts) {
     .filter(([route]) => GENERATION_ROUTES.includes(route))
     .reduce((sum, [, count]) => sum + succeeded(count.byStatus), 0);
   const unlogged = answered - images.reduce((sum, [, count]) => sum + succeeded(count.byStatus), 0);
-  const cost = (model, count) => {
-    const price = USD_PER_IMAGE[model];
-    if (price === undefined) return 'no price on record';
-    return `about ${(succeeded(count.byStatus) * price).toFixed(3)} USD at ${price} USD per 1K image (ADR 0026)`;
-  };
+  const cost = (model, count) => (estimate(model, count) === undefined
+    ? 'no price on record'
+    : `about ${estimate(model, count).toFixed(3)} USD at ${USD_PER_IMAGE[model]} USD per 1K image (ADR 0026)`);
   return [
     '## AI services',
     '',
@@ -203,6 +203,54 @@ function servicesSection(facts) {
       ...images.map(([model, count]) => `| ${model} | ${count.total} | ${statuses(count.byStatus)} | ${cost(model, count)} |`),
     ] : []),
     ...(unlogged > 0 ? ['', `**${plural(unlogged, 'generation')} the scene service answered ${unlogged === 1 ? 'has' : 'have'} no provider call in its log**: the count and cost above miss ${unlogged === 1 ? 'it' : 'them'}.`] : []),
+  ];
+}
+
+// Image generations of every round that saved its scene log, so the spend against the owner's
+// budget is not added up by hand.
+function spendSection(facts) {
+  if (!facts.spend?.length) return [];
+  const rounds = facts.spend.filter((entry) => entry.log !== null)
+    .map((entry) => ({ round: entry.round, models: Object.entries(countProviderCalls(entry.log)) }))
+    .filter((entry) => entry.models.length);
+  const total = (entry, value) => entry.models.reduce((sum, [model, count]) => sum + value(model, count), 0);
+  const calls = (entry) => total(entry, (model, count) => count.total);
+  const answered = (entry) => total(entry, (model, count) => succeeded(count.byStatus));
+  const usd = (entry) => total(entry, (model, count) => estimate(model, count) ?? 0);
+  const sum = (value) => rounds.reduce((all, entry) => all + value(entry), 0);
+  const unpriced = [...new Set(rounds.flatMap((entry) => entry.models)
+    .filter(([model, count]) => estimate(model, count) === undefined).map(([model]) => model))];
+  const unsaved = facts.spend.filter((entry) => entry.log === null).map((entry) => entry.round);
+  return [
+    '',
+    '## Scene generations across live rounds',
+    '',
+    `All saved rounds: ${sum(answered)} generations answered of ${plural(sum(calls), 'provider call')}, about ${sum(usd).toFixed(3)} USD (ADR 0026), from the scene logs kept in the live folder. Generations made outside \`npm run live:ai\` are not in it.`,
+    ...(unpriced.length ? [`No price on record for ${unpriced.join(', ')}, so their cost is not in that sum.`] : []),
+    ...(rounds.length ? [
+      '',
+      '| Round | Provider calls | Answered | Estimated USD |',
+      '| --- | --- | --- | --- |',
+      ...rounds.map((entry) => `| ${entry.round} | ${calls(entry)} | ${answered(entry)} | ${usd(entry).toFixed(3)} |`),
+    ] : []),
+    ...(unsaved.length ? ['', `No scene log was saved for ${unsaved.join(', ')}: whatever they spent is not counted.`] : []),
+  ];
+}
+
+// The runs a --serve round made by hand. It gives no readiness verdict: a hand run may be a
+// deliberate break.
+function handRunsSection(facts) {
+  // e2e also lists every test a run's command did not select, skipped with `selected: false`
+  // (nonRunResult in its dist/run/units.js).
+  const rows = facts.handRuns.flatMap(({ name, run }) => runRows(run.results)
+    .filter((entry) => entry.selected !== false)
+    .map((entry) => `| ${name} | ${cell(title(entry))} | ${entry.status} | ${liveCalls(entry)} | ${cell(failure(entry))} |`));
+  return [
+    '## Tests run by hand',
+    '',
+    '`--serve` keeps the stack up for tests run by hand, so this report records what ran and gives no readiness verdict.',
+    '',
+    ...(rows.length ? ['| Run | Test | Status | Live model calls | Failure |', '| --- | --- | --- | --- | --- |', ...rows] : ['No test run by hand wrote a report.']),
   ];
 }
 
@@ -301,23 +349,28 @@ export function roundRun(run, startedAt) {
 }
 
 export function renderReport(collected) {
-  const run = roundRun(collected.run, collected.startedAt);
-  const notRun = collected.notRun ?? (run ? undefined : 'e2e wrote no report for this round (see e2e.log)');
-  const facts = { ...collected, notRun, results: notRun ? [] : run.results };
-  const cases = casesSection(facts);
+  const { handRuns } = collected;
+  const run = handRuns ? null : roundRun(collected.run, collected.startedAt);
+  const notRunReason = handRuns
+    ? undefined
+    : collected.notRunReason ?? (run ? undefined : 'e2e wrote no report for this round (see e2e.log)');
+  const results = handRuns ? handRuns.flatMap((hand) => hand.run.results) : notRunReason ? [] : run.results;
+  const facts = { ...collected, notRunReason, results };
+  // Without a report from this round's run, whether any test ran is unknown.
+  const noReport = !handRuns && !collected.notRunReason && !run;
   return [
-    `# Live AI round ${facts.round}`,
+    `# Live AI round ${facts.round}${handRuns ? ' (--serve)' : ''}`,
     '',
-    ...(facts.notRun ? [`**The tests did not run**: ${facts.notRun}. Every case is unverified.`, ''] : []),
+    ...(facts.stoppedReason ? [`**The round was cut short**: ${facts.stoppedReason}. A case whose test did not finish is unverified.`, ''] : []),
+    ...(facts.notRunReason ? [`**${noReport ? 'No test results' : 'The tests did not run'}**: ${facts.notRunReason}. Every case is unverified.`, ''] : []),
     ...provenanceSection(facts),
     '',
-    '## Cases',
-    '',
-    ...cases.lines,
+    ...(handRuns ? handRunsSection(facts) : ['## Cases', '', ...casesSection(facts).lines]),
     '',
     ...agentSection(facts),
     '',
     ...servicesSection(facts),
+    ...spendSection(facts),
     '',
     ...browserSection(facts),
     '',

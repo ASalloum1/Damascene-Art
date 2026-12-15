@@ -112,6 +112,15 @@ test('a failed live gallery save is explained in the staff language, never in th
     gallerySaveErrorMessage(rejected({ replacement_image_id: ['Choose another image in this gallery.'] }), [], 'en'),
     'Choose another photo in this gallery to become the primary.',
   );
+  // The reorder route's per-entry rules (`order.*`: required, integer, distinct) answer on `order.<index>` (#243).
+  assert.equal(
+    gallerySaveErrorMessage(rejected({ 'order.1': ['The order.1 field has a duplicate value.'] }), [], 'ar'),
+    'تغيّر المعرض في نافذة أخرى. راجع الصور المعروضة الآن ثم حاول مجدداً.',
+  );
+  assert.equal(
+    gallerySaveErrorMessage(rejected({ 'order.0': ['The order.0 field must be an integer.'] }), [], 'en'),
+    'The gallery changed in another window. Check the photos shown now and try again.',
+  );
   // Any other failure, a 422 the gallery does not name included, gets the gallery's own fallback.
   for (const error of [rejected({ source: ['A scene needs a product request or marketing draft.'] }), { status: 404, message: 'Product image not found.' }, { status: 503 }, undefined]) {
     assert.equal(gallerySaveErrorMessage(error, [], 'ar'), 'تعذّر حفظ المعرض. حاول مجدداً.');

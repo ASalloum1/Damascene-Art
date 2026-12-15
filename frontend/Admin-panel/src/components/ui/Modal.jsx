@@ -15,7 +15,7 @@ const SIZE_MAP = {
  *
  * @param {boolean} isOpen
  * @param {function} onClose
- * @param {string} title — Arabic title
+ * @param {React.ReactNode} title — Dialog heading
  * @param {string} [lang] — language of the dialog content; inherits the document language when omitted
  * @param {'ltr'|'rtl'} [dir] — direction of the dialog content; inherits the document direction when omitted
  * @param {'sm'|'md'|'lg'|'xl'} [size='md']
@@ -81,6 +81,8 @@ export default function Modal({
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
+      // Escape belongs to the open select before it belongs to the dialog.
+      if (e.target instanceof HTMLOptionElement) return;
       if (e.key === 'Escape') onClose?.();
       if (e.key === 'Tab') trapFocus(e);
     };

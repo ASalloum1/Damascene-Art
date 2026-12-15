@@ -2,7 +2,9 @@
    ChatbotFab — gold "inlay seal" floating action button.
    Z-index 300 (sits above page content, below drawer/backdrop).
    Position uses inset-inline-end so it lives on the right in LTR
-   and on the left in RTL — matching the reading-exit edge.
+   and on the left in RTL — matching the reading-exit edge. From 1024 px
+   (#252 round 4, owner) it sits bottom-right in both languages, opposite
+   the toasts at the bottom-left.
    ───────────────────────────────────────────────────────────────── */
 
 .fab {
@@ -141,5 +143,14 @@
   }
   .pulse {
     animation: none;
+  }
+}
+
+/* #252 round 4 (owner): desktop keeps the chat at the physical bottom-right in both
+   languages; toasts take the bottom-left (Toast.module.css). */
+@media (min-width: 1024px) {
+  .fab {
+    left: auto;
+    right: var(--space-6);
   }
 }

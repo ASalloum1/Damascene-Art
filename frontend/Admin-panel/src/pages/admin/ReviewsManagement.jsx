@@ -16,6 +16,7 @@ import {
   saveReviewPublicReply,
   updateReviewStatus,
 } from '../../api/adminApi.js';
+import { toLatinNum } from '../../utils/formatters.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { matchesQueueFilter, reviewKey, reviewSubject, reviewSummary } from '../../../../shared/reviewModeration/reviewModerationModel.js';
 import { createReviewModerationApi } from '../../../../shared/reviewModeration/reviewModerationApi.js';
@@ -164,7 +165,7 @@ export default function ReviewsManagementPage({ onNavigate }) {
         title={t('إدارة التقييمات', 'Review management')}
         subtitle={t('مراجعة تقييمات العملاء ونشرها أو إخفاؤها', 'Review customer feedback, then publish or hide it')}
         attention={attention > 0
-          ? t(`${attention} تنتظر قراراً`, `${attention} need a decision`)
+          ? t(`${toLatinNum(attention)} تنتظر قراراً`, `${toLatinNum(attention)} need a decision`)
           : ''}
       />
 

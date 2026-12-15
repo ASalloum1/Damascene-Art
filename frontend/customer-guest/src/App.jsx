@@ -139,6 +139,10 @@ function AppContent() {
     setChatbotOpen((v) => !v);
   }, []);
   const handleCloseChatbot = useCallback(() => setChatbotOpen(false), []);
+  const handleOpenChatbot = useCallback(() => {
+    setChatbotInitialized(true);
+    setChatbotOpen(true);
+  }, []);
   const isLoggedIn = Boolean(session.user);
   const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -412,7 +416,10 @@ function AppContent() {
 
   return (
     <>
-      <div className={styles.layout} data-auth-theme={preferences.theme}>
+      <div
+        className={ActivePage === NotFoundPage ? `${styles.layout} auth-theme-surface` : styles.layout}
+        data-auth-theme={preferences.theme}
+      >
         {isPending ? (
           <div className="top-progress" aria-hidden="true" />
         ) : null}
@@ -468,6 +475,7 @@ function AppContent() {
             <Suspense fallback={<PageFallback english={english} />}>
               <ActivePage
                 onNavigate={handleNavigate}
+                onOpenChatbot={handleOpenChatbot}
                 onReplaceUrl={handleReplaceUrl}
                 onTitleChange={setEntityTitle}
                 onLogout={handleLogout}

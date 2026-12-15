@@ -1,8 +1,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { test } from '@e2e-dev/web';
+import { afterEach, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhoto.mjs';
+import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+import { ARABIC_INDIC_DIGITS } from './support/digits.ts';
+
+// Real-size photos are up to 10 MB each; remove them when each test ends.
+afterEach(removeRealSizePhotos);
 
 // The stack's visual-search stand-in (scripts/visual-search-stand-in.js) indexes
 // the seeded gallery through the real sync command. reference.png has the bytes
@@ -12,7 +16,6 @@ import { laravelMaxBytes, realSizePhoto } from '../../tests/support/realSizePhot
 const MATCHING_PHOTO = 'tests/fixtures/reference.png';
 const UNAVAILABLE_PHOTO = 'tests/fixtures/visual-search-unavailable.png';
 const SEEDED_MATCHES = ['Copper Tray', 'E2E Scene Gallery Product', 'Mosaic Mirror'];
-const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
 
 // Generated at run time so no large files are committed (.e2e/ is git-ignored).
 const GENERATED_DIR = '.e2e/visual-search-fixtures';
@@ -25,7 +28,7 @@ function generatedPhoto(name: string, bytes: Buffer): string {
 const noMatchPng = readFileSync('tests/fixtures/visual-search-no-match.png');
 // The largest photo VisualSearchController::MAX_FILE_KILOBYTES (10240) accepts (#203): far above
 // PHP's 2 MB default, so it only passes with the stack's php/uploads.ini.
-const LARGE_NO_MATCH_PHOTO = realSizePhoto('tests/fixtures/visual-search-no-match.png', 'large-no-match.png', laravelMaxBytes(10240));
+const largeNoMatchPhoto = () => realSizePhoto('tests/fixtures/visual-search-no-match.png', 'large-no-match.png', laravelMaxBytes(10240));
 const TOO_LARGE_PHOTO = generatedPhoto('too-large.png', Buffer.concat([noMatchPng, Buffer.alloc(10 * 1024 * 1024)]));
 const BROKEN_PHOTO = generatedPhoto('not-really.png', Buffer.from('plain text pretending to be a photo'));
 
@@ -60,12 +63,17 @@ test('an Arabic customer finds one card per product and opens the matching produ
   expect(body.results.map((result) => result.product.name).sort()).toEqual(SEEDED_MATCHES);
   expect(body.results[0].product.currency).toBe('USD');
 
+  // Design C (#255): the closest product stands beside the photo in «الأقرب إلى صورتك», and
+  // the other close products follow as rows in «منتجات قريبة أخرى».
   const results = main.getByRole('region', 'نتائج البحث البصري');
-  const cards = results.getByRole('button', /^عرض المنتج: /);
-  await expect(cards).toHaveCount(3);
-  await expect(results.getByRole('button', 'عرض المنتج: Copper Tray')).toHaveCount(1);
-  await expect(results.getByText('97% تطابق')).toBeVisible();
-  await expect(results.getByText(`${body.results[0].product.price} $`).first()).toBeVisible();
+  const others = main.getByRole('region', /^منتجات قريبة أخرى/);
+  await expect(results.getByRole('button', /^عرض المنتج: /)).toHaveCount(1);
+  await expect(others.getByRole('button', /^عرض المنتج: /)).toHaveCount(2);
+  await expect(main.getByRole('button', /^عرض المنتج: /)).toHaveCount(3);
+  await expect(main.getByRole('button', 'عرض المنتج: Copper Tray')).toHaveCount(1);
+  await expect(results.getByText('97%', { exact: true })).toBeVisible();
+  expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="نسبة التطابق 97 بالمئة"]').length)).toBe(1);
+  await expect(results.getByText(`${body.results[0].product.price} $`)).toBeVisible();
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
   expect(resultsText).not.toMatch(ARABIC_INDIC_DIGITS);
 
@@ -75,6 +83,41 @@ test('an Arabic customer finds one card per product and opens the matching produ
   await expect(browser).toHaveURL(new RegExp(`/products/${body.results[0].product.id}$`));
 });
 
+// The seeded gallery has three matches, one page. This answer has the server's shape
+// (CustomerVisualSearchService::search) for 23 matches, so the total differs from a page's size.
+function pageOfMatches(page: number) {
+  const total = 23;
+  const first = (page - 1) * 10;
+  return {
+    query_id: 1,
+    service_available: true,
+    results: Array.from({ length: Math.min(10, total - first) }, (_, index) => ({
+      rank: first + index + 1,
+      similarity_score: 0.9 - (first + index) / 100,
+      product_image_id: first + index + 1,
+      matched_image_url: null,
+      product: { id: first + index + 1, name: `Match ${first + index + 1}`, price: 10, currency: 'USD', in_stock: true, thumbnail_url: null, category: null },
+    })),
+    pagination: { page, per_page: 10, total_pages: 3, total_results: total },
+  };
+}
+
+test('the heading counts every match, not just the page on screen', async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1280, height: 800 });
+  const pages = [1, 3];
+  await browser.route('**/api/visual-search', (route) => route.fulfill({ status: 200, json: pageOfMatches(pages.shift()!) }));
+  await openVisualSearch({ app, browser }, 'ar', 'light');
+  const main = screen.getByRole('main');
+  await main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(MATCHING_PHOTO);
+
+  const others = main.getByRole('region', /^منتجات قريبة أخرى/);
+  await expect(others.getByText('23 منتجاً مشابهاً', { exact: true })).toBeVisible();
+  // The last page holds three results; the count must not follow it.
+  await main.getByRole('button', 'الصفحة 3').tap();
+  await expect(others.getByRole('button', 'عرض المنتج: Match 23')).toBeVisible();
+  await expect(others.getByText('23 منتجاً مشابهاً', { exact: true })).toBeVisible();
+});
+
 test('a photo with no match shows the empty state and leads to text search', async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1280, height: 800 });
   await openVisualSearch({ app, browser }, 'ar', 'light');
@@ -82,7 +125,7 @@ test('a photo with no match shows the empty state and leads to text search', asy
 
   const [searchResponse] = await Promise.all([
     browser.waitForResponse('**/api/visual-search'),
-    main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(LARGE_NO_MATCH_PHOTO),
+    main.getByRole('button', 'منطقة رفع الصورة. اضغط لاختيار صورة أو اسحب صورة من جهازك').setInputFiles(largeNoMatchPhoto()),
   ]);
   expect(searchResponse.status).toBe(200);
   expect((await searchResponse.json()).results).toEqual([]);
@@ -125,12 +168,14 @@ test('unsupported and oversized photos get a clear message and a way to choose a
   expect(rejected.status).toBe(422);
   expect((await rejected.json()).code).toBe('unsupported_file');
   const alert = main.getByRole('alert');
-  await expect(alert.getByRole('heading', 'نوع الملف غير مدعوم. اختر صورة بصيغة JPEG أو PNG أو WebP.')).toBeVisible();
+  await expect(alert.getByRole('heading', 'تعذّر إكمال البحث')).toBeVisible();
+  await expect(alert.getByText('نوع الملف غير مدعوم. اختر صورة بصيغة JPEG أو PNG أو WebP.')).toBeVisible();
   await alert.getByRole('button', 'اختيار صورة أخرى').tap();
 
   // Over 10 MB is refused before uploading, with the same copy the server's 413 maps to.
   await dropZone.setInputFiles(TOO_LARGE_PHOTO);
-  await expect(main.getByRole('alert').getByRole('heading', 'حجم الصورة أكبر من 10 ميجابايت. اختر صورة أصغر.')).toBeVisible();
+  await expect(main.getByRole('alert').getByRole('heading', 'تعذّر إكمال البحث')).toBeVisible();
+  await expect(main.getByRole('alert').getByText('حجم الصورة أكبر من 10 ميجابايت. اختر صورة أصغر.')).toBeVisible();
   await main.getByRole('alert').getByRole('button', 'اختيار صورة أخرى').tap();
   await expect(dropZone).toBeVisible();
 });
@@ -155,14 +200,16 @@ test('an English customer on a dark phone screen gets every visual-search state 
   const dropZone = main.getByRole('button', 'Photo upload area. Click to choose a photo or drag one from your device');
   await dropZone.setInputFiles(MATCHING_PHOTO);
   const results = main.getByRole('region', 'Visual search results');
-  await expect(results.getByRole('button', /^View product: /)).toHaveCount(3);
-  await expect(results.getByText('97% match')).toBeVisible();
+  await expect(results.getByRole('button', /^View product: /)).toHaveCount(1);
+  await expect(main.getByRole('region', /^Other close products/).getByRole('button', /^View product: /)).toHaveCount(2);
+  await expect(results.getByText('97%', { exact: true })).toBeVisible();
+  expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="97 percent match"]').length)).toBe(1);
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
   expect(resultsText).not.toMatch(ARABIC_INDIC_DIGITS);
   const fitsPhone = await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fitsPhone).toBe(true);
 
-  await searchAgain({ browser, main }, LARGE_NO_MATCH_PHOTO);
+  await searchAgain({ browser, main }, largeNoMatchPhoto());
   await expect(main.getByRole('heading', 'No matching products found')).toBeVisible();
   await expect(main.getByRole('button', 'Search our products by name')).toBeVisible();
 
@@ -170,5 +217,6 @@ test('an English customer on a dark phone screen gets every visual-search state 
   await expect(main.getByRole('alert').getByRole('heading', 'Visual search is unavailable right now')).toBeVisible();
 
   await searchAgain({ browser, main }, TOO_LARGE_PHOTO);
-  await expect(main.getByRole('alert').getByRole('heading', 'The photo is larger than 10 MB. Choose a smaller one.')).toBeVisible();
+  await expect(main.getByRole('alert').getByRole('heading', 'The search could not finish')).toBeVisible();
+  await expect(main.getByRole('alert').getByText('The photo is larger than 10 MB. Choose a smaller one.')).toBeVisible();
 });

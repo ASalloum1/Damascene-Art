@@ -123,7 +123,7 @@ test('the report names the commit, the inputs, what tests recorded, and why test
       scenes: { customerEdit: { file: '.e2e/live-inputs/customer-edit.jpg', source: 'box-shell-flowers.jpg' } },
     },
     notes: [{ test: 'leave mid-generation', serviceAnswered: true, sceneRowKept: true }],
-    notRun: 'scene-generation did not come up',
+    notRunReason: 'scene-generation did not come up',
   }));
   assert.match(report, /Commit: `929978cd3d86` with uncommitted changes/);
   assert.match(report, /219 owner photos, 214 indexed gallery images, 1 held out of the index/);
@@ -149,12 +149,12 @@ test('the report lists every network stand-in in the live test sources, and says
 test('an e2e report from before the round is not this round\'s: its tests are not counted', () => {
   const earlier = { startedAt: '2026-12-09T12:00:00.000Z', results: [result('finds a product', ['case:vs-result'], 'passed')] };
   const report = renderReport(facts({ run: earlier }));
-  assert.match(report, /\*\*The tests did not run\*\*: e2e wrote no report for this round \(see e2e\.log\)\. Every case is unverified\./);
+  assert.match(report, /\*\*No test results\*\*: e2e wrote no report for this round \(see e2e\.log\)\. Every case is unverified\./);
   assert.match(line(report, '| Result card'), /\| unverified \|/);
   assert.doesNotMatch(report, /\| finds a product \|/);
 
   const missing = renderReport(facts({ run: null }));
-  assert.match(missing, /\*\*The tests did not run\*\*: e2e wrote no report for this round/);
+  assert.match(missing, /\*\*No test results\*\*: e2e wrote no report for this round/);
 });
 
 test('the report names the test agent\'s model from the steps that called it', () => {
@@ -228,7 +228,7 @@ test('an AI service that answered no request while tests ran is flagged, since n
   }));
   assert.match(report, /\*\*No request reached visual-search, scene-generation in this round\*\*/);
 
-  const notRun = renderReport(facts({ notRun: 'chatbot did not come up', logs: { chatbot: '' } }));
+  const notRun = renderReport(facts({ notRunReason: 'chatbot did not come up', logs: { chatbot: '' } }));
   assert.doesNotMatch(notRun, /No request reached/);
 });
 
@@ -236,4 +236,65 @@ test('each case names the earlier live evidence it builds on, or that it is new 
   const report = renderReport(facts());
   assert.match(line(report, '| Path A'), /\| unverified \| #118 and #119 server paths \(`live-report-118-119\.html`\) \|$/);
   assert.match(line(report, '| Leaving mid-generation'), /\| unverified \| none: new after #136 \|$/);
+});
+
+test('a round cut short says why at the top, so an unverified case is not left unexplained', () => {
+  const report = renderReport(facts({
+    stoppedReason: 'e2e ran for more than 45 minutes and was stopped',
+    results: [result('finds a product', ['case:vs-result'], 'passed')],
+  }));
+  assert.match(report, /^\*\*The round was cut short\*\*: e2e ran for more than 45 minutes and was stopped\./m);
+  assert.match(line(report, '| Unavailable'), /\| unverified \|/);
+  assert.doesNotMatch(renderReport(facts()), /cut short/);
+
+  // Stopped before e2e wrote its report: the tests may well have run, so it must not say they did not.
+  const stopped = renderReport(facts({ run: null, stoppedReason: 'e2e ran for more than 45 minutes and was stopped' }));
+  assert.match(stopped, /\*\*No test results\*\*/);
+  assert.doesNotMatch(stopped, /did not run/);
+});
+
+test('a --serve round records every hand run and gives no readiness verdict', () => {
+  const run = (name, results) => ({ name, run: { startedAt: '2026-12-09T13:44:02.000Z', results } });
+  const report = renderReport(facts({
+    run: null,
+    handRuns: [
+      run('101500', [{ ...result('path C', ['case:scene-c'], 'failed'), attempts: [{ status: 'failed', steps: [judgment(1)], error: { message: 'no download' } }] }]),
+      run('102000', [
+        result('path C', ['case:scene-c'], 'passed', { steps: [judgment(1)] }),
+        { ...result('not selected', [], 'skipped'), selected: false },
+        { ...result('skipped on purpose', [], 'skipped'), selected: true },
+      ]),
+    ],
+  }));
+  assert.match(report, /^# Live AI round \S+ \(--serve\)$/m);
+  assert.match(report, /\| 101500 \| path C \| failed \| 1 \| no download \|/);
+  assert.match(report, /\| 102000 \| path C \| passed \| 1 \|  \|/);
+  assert.match(report, /Test-agent model calls: 2 live in 2 steps/);
+  assert.doesNotMatch(report, /not selected/);
+  assert.match(report, /\| 102000 \| skipped on purpose \| skipped \|/);
+  assert.doesNotMatch(report, /Ready on this round|\*\*Not ready\*\*|The tests did not run/);
+
+  const none = renderReport(facts({ run: null, handRuns: [] }));
+  assert.match(none, /No test run by hand wrote a report\./);
+});
+
+test('scene generations are totalled across rounds, and a round with no saved log is named, not counted as zero', () => {
+  const call = 'INFO:httpx:HTTP Request: POST https://x/v1beta/models/gemini-3.1-flash-lite-image:generateContent "HTTP/1.1 200 OK"';
+  const report = renderReport(facts({
+    spend: [
+      { round: 'round-a', log: [call, call].join('\n') },
+      { round: 'round-b', log: '' },
+      { round: 'round-c', log: null },
+      { round: 'round-d', log: call },
+      // A call the provider refused is not a generation, and a model with no price adds no cost.
+      { round: 'round-e', log: [call.replace('200 OK', '429 Too Many Requests'), call.replace('gemini-3.1-flash-lite-image', 'gemini-9-image')].join('\n') },
+    ],
+  }));
+  assert.match(report, /\| round-a \| 2 \| 2 \|/);
+  assert.match(report, /\| round-d \| 1 \| 1 \|/);
+  assert.doesNotMatch(report, /\| round-b \|/);
+  assert.match(report, /\| round-e \| 2 \| 1 \|/);
+  assert.match(report, /All saved rounds: 4 generations answered of 5 provider calls, about 0\.051 USD/);
+  assert.match(report, /No price on record for gemini-9-image, so their cost is not in that sum\./);
+  assert.match(report, /No scene log was saved for round-c/);
 });

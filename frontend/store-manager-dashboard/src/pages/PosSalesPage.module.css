@@ -6,10 +6,14 @@
   background: var(--color-cream);
 }
 
+:global(#main-content):has(.page[data-auth-theme='dark']) {
+  background-color: var(--color-ink);
+}
+
 .page[data-auth-theme='dark'] {
   color-scheme: dark;
   --color-white: #252b4a;
-  --color-cream: #1a1f3a;
+  --color-cream: var(--color-ink);
   --color-cream-dark: #2d3460;
   --color-cream-mid: #252b4a;
   --color-cream-deep: #515878;
@@ -24,10 +28,14 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  :global(#main-content):has(.page[data-auth-theme='system']) {
+    background-color: var(--color-ink);
+  }
+
   .page[data-auth-theme='system'] {
     color-scheme: dark;
     --color-white: #252b4a;
-    --color-cream: #1a1f3a;
+    --color-cream: var(--color-ink);
     --color-cream-dark: #2d3460;
     --color-cream-mid: #252b4a;
     --color-cream-deep: #515878;
@@ -44,7 +52,6 @@
 
 .pageHeading,
 .sectionHeading,
-.ticketFooter > div,
 .confirmationBanner,
 .receiptHeader,
 .receiptLine,
@@ -56,41 +63,19 @@
   gap: var(--space-4);
 }
 
-.pageHeading h1 {
+.pageHeading h2 {
   margin: 0;
   color: var(--color-navy);
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-bold);
 }
 
-.pageHeading p,
 .sectionHeading p {
   margin-block-start: var(--space-1);
   color: var(--color-text-secondary);
 }
 
-.pageHeadingActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.storeBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-md);
-  background: var(--color-white);
-  color: var(--color-navy);
-  white-space: nowrap;
-}
-
-.storeBadge svg {
-  color: var(--color-gold-dark);
-}
+.pageHeading { flex-wrap: wrap; }
 
 .workbench {
   display: grid;
@@ -198,7 +183,6 @@
 }
 
 .productInfo,
-.cartLineInfo,
 .reviewProduct {
   display: flex;
   flex-direction: column;
@@ -224,6 +208,7 @@
 }
 
 .productPrice,
+.cartLineTotal,
 .invoiceSubtotal {
   color: var(--color-navy);
   font-variant-numeric: tabular-nums;
@@ -247,6 +232,13 @@
   gap: var(--space-3);
   padding-block: var(--space-3);
   border-block-end: 1px solid var(--color-cream-dark);
+}
+
+/* R-PH (QrPosLabelsPrototype.module.css .lineHighlighted): the line a phone scan just changed. */
+.lineHighlighted {
+  outline: 2px solid var(--color-gold);
+  background: var(--color-gold-bg);
+  transition: background-color 250ms ease;
 }
 
 .cartLineActions {
@@ -316,12 +308,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--color-cream-dark);
-}
-
-.ticketFooter > div {
-  color: var(--color-navy);
 }
 
 .ticketFooter strong {
@@ -448,6 +434,15 @@
   border-radius: var(--radius-md);
   background: var(--color-cream);
   color: var(--color-navy);
+}
+
+.leaseAlert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
 }
 
 .modalActions {
@@ -683,16 +678,203 @@
   .mobileQuick > button:disabled { opacity: .5; }
   .desktopCart { display: none; }
   .mobileCart { display: grid; gap: var(--space-2); }
-  .mobileCartLine { display: flex; justify-content: space-between; gap: var(--space-2); }
+  .mobileCartLine { display: flex; justify-content: space-between; gap: var(--space-2); overflow-wrap: anywhere; }
+  .mobileCartLine strong { white-space: nowrap; }
   .mobileCart summary { cursor: pointer; color: var(--color-navy); font-weight: var(--font-weight-semibold); }
   .productRow { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
-.phonePairingControl {
-  display: flex;
+
+.cartLineInfo { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.cartLineInfo .productPhoto { flex: none; }
+.cartLineDetails {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 760px) {
-  .phonePairingControl {
-    display: none;
-  }
+.cartLineDetails p {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.qrCodeText {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  letter-spacing: 0.03em;
+  margin-inline-start: 6px;
+}
+
+/* R-PH PosPrototypePage invoice and coupon controls. */
+.couponPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  color: var(--color-navy);
+}
+
+.couponHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.couponHeading > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.couponHeading h3 {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.couponHeading span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.couponEntry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.couponEntry input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-stone-light);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font: inherit;
+}
+
+.couponEntry input:focus {
+  border-color: var(--color-gold-dark);
+  outline: 2px solid var(--color-gold-alpha-15);
+}
+
+.couponEntry input:disabled {
+  background: var(--color-cream-dark);
+  color: var(--color-stone-dark);
+}
+
+.couponError {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.couponApplied {
+  margin: 0;
+  color: var(--color-green, var(--color-success));
+  font-weight: var(--font-weight-semibold);
+}
+
+.summaryRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--color-cream-dark);
+  color: var(--color-text-secondary);
+}
+
+.summaryRows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.summaryRows strong {
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryRows .summaryTotal {
+  color: var(--color-navy);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.summaryRows .summaryTotal > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.summaryRows .summaryTotal small {
+  color: var(--color-green, var(--color-success));
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.textButton {
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  min-height: 38px;
+  padding-inline: var(--space-2);
+  color: var(--color-navy);
+  font-weight: var(--font-weight-semibold);
+}
+
+.textButton:hover {
+  color: var(--color-gold-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ticketPanel .couponPanel { margin-inline: 0; padding: var(--space-4) 0; border: 0; border-block-start: 1px solid var(--color-cream-dark); border-radius: 0; background: transparent; }
+.ticketPanel .couponEntry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+.ticketPanel .couponEntry input { min-width: 0; width: 100%; }
+.ticketPanel .couponEntry > button {
+  block-size: auto;
+  background-color: var(--color-gold);
+  border-color: var(--color-gold-dark);
+  color: var(--color-text-on-gold);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ticketPanel .couponEntry > button:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--color-gold) 75%, var(--color-gold-dark));
+}
+
+.ticketPanel .couponEntry > button:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
+}
+
+.couponEntry > button { flex-shrink: 0; }
+.couponApplied { overflow-wrap: anywhere; }
+:global(body[data-theme="dark"] .employeePhoneBody) .couponPanel {
+  --color-navy: var(--color-cream);
+  --color-white: var(--color-navy-mid);
+  --color-text-secondary: var(--color-stone-light);
+  --color-cream-dark: var(--color-navy-mid);
+  --color-stone-dark: var(--color-stone-light);
+  background: transparent;
 }

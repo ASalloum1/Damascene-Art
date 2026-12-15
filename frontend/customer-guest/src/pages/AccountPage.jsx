@@ -1,3 +1,4 @@
+import { AR_LOCALE } from '../utils/locale.js';
 import { clearCustomer, customerFetch, notifyCustomerChange } from '../api/customerAuth.js';
 import { useState, useEffect } from 'react';
 import { Package, Heart, Star, MapPin, LogOut, UserRound, KeyRound } from 'lucide-react';
@@ -10,7 +11,6 @@ import { fieldErrorsFrom, readJson } from '../utils/customerApi.js';
 import { fetchMyReviews } from '../api/reviewsApi.js';
 import styles from './AccountPage.module.css';
 
-const AR_LOCALE = 'ar-EG';
 
 const STATS = [
   { icon: Package, label: 'طلباتي',   page: 'my-orders',  countKey: 'orders' },
@@ -335,7 +335,7 @@ export function AccountPage({ onNavigate, onLogout }) {
     }
   };
 
-  const greeting = profile?.first_name ? `مرحباً، ${profile.first_name}` : 'مرحباً بك';
+  const greeting = profile?.first_name ? <>مرحباً، <bdi>{profile.first_name}</bdi></> : 'مرحباً بك';
   const profileDisabled = profileLoad !== 'ready' || savingProfile;
 
   return (
@@ -396,7 +396,7 @@ export function AccountPage({ onNavigate, onLogout }) {
               const status = orderStatus(order.status);
               return (
                 <li key={order.id} className={styles.orderRow}>
-                  <span className={styles.orderId}>{order.order_number ?? `#${order.id}`}</span>
+                  <span className={styles.orderId}><bdi dir="ltr">{order.order_number ?? `#${order.id}`}</bdi></span>
                   <span className={styles.orderDate}>{formatDate(order.created_at)}</span>
                   <span className={styles.orderTotal}>{formatTotal(order.total_price)}</span>
                   <Badge text={status.label} variant={status.variant} />

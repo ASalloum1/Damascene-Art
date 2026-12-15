@@ -6,7 +6,7 @@
 //      `download`) sidesteps the cross-origin "download attribute is
 //      ignored" behavior that browsers apply when the asset host differs
 //      from the page host (e.g. ngrok-free.dev vs localhost dev).
-//   2. استخدم للطلب الخاص (Use for Custom Order) — the integration §5
+//   2. استخدم للطلب المخصص (Use for Custom Order) — the integration §5
 //      handoff. The actual side-effect (sessionStorage write +
 //      mark-used-in-order POST + navigate) lives on the page, since it
 //      needs router access. We just call the prop.

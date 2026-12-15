@@ -36,6 +36,8 @@ import styles from './MarketingSceneSection.module.css';
 export default function MarketingSceneSection({
   images = [],
   sourceImageId = null,
+  generatedFrom = null,
+  cleared = false,
   onSourceImageIdChange = null,
   sceneImage = '',
   generating = false,
@@ -62,6 +64,7 @@ export default function MarketingSceneSection({
   const activeSource = activeSceneSource(galleryImages, sourceImageId);
 
   const sourceUrl = activeSource?.url || '';
+  const comparisonSource = galleryImages.find((image) => image.id === generatedFrom) ?? activeSource;
 
   return (
     <>
@@ -111,26 +114,33 @@ export default function MarketingSceneSection({
           <SceneSourcePicker images={galleryImages} selectedId={activeSource?.id ?? null} onSelect={onSourceImageIdChange} english={english} />
         ) : null}
 
-        {sceneImage && sourceUrl ? (
+        {cleared && (
+          <p role="status" className={styles.sceneNotice}>
+            {english
+              ? 'Marketing scene draft cleared because its source photo was removed.'
+              : 'تم تصفير مسودة المشهد التسويقي لأن صورة المصدر حُذفت.'}
+          </p>
+        )}
+        {sceneImage && comparisonSource ? (
           <div className={styles.comparison} aria-label={english ? 'Compare product photo with proposed scene' : 'مقارنة صورة القطعة بالمشهد المقترح'} aria-live="polite">
             <figure className={styles.sourceFigure}>
               <button
                 type="button"
                 className={styles.imageFrame}
                 onClick={() => setPreview({
-                  src: sourceUrl,
+                  src: comparisonSource.url,
                   alt: english ? 'Selected source product photo' : 'صورة القطعة المختارة كمصدر',
                   title: english ? 'Source Photo' : 'صورة المصدر',
                 })}
                 aria-label={english ? 'Zoom source photo' : 'تكبير صورة المصدر'}
                 title={english ? 'View full-size photo' : 'عرض الصورة بالحجم الكامل'}
               >
-                <img src={sourceUrl} alt={english ? 'Selected source product photo' : 'صورة القطعة المختارة كمصدر'} />
+                <img src={comparisonSource.url} alt={english ? 'Selected source product photo' : 'صورة القطعة المختارة كمصدر'} />
                 <span className={styles.zoomHint}><Maximize2 size={14} aria-hidden="true" /></span>
               </button>
               <figcaption>
                 <strong>{english ? 'Source Photo' : 'صورة المصدر'}</strong>
-                <span>{activeSource?.isPrimary ? (english ? 'Primary' : 'الأساسية') : (english ? 'Selected' : 'مختارة')}</span>
+                <span>{comparisonSource.isPrimary ? (english ? 'Primary' : 'الأساسية') : (english ? 'Selected' : 'مختارة')}</span>
               </figcaption>
             </figure>
             {english
@@ -163,21 +173,25 @@ export default function MarketingSceneSection({
               {sourceUrl ? <Check size={17} aria-hidden="true" /> : <ImagePlus size={19} aria-hidden="true" />}
             </span>
             <div>
-              <strong>{sourceUrl
-                ? (english ? 'Source photo ready for scene generation' : 'صورة المصدر جاهزة لتوليد المشهد')
-                : (english ? 'Waiting for product photo' : 'بانتظار صورة الصنف')}</strong>
-              <span>{sourceUrl
-                ? (activeSource?.isPrimary
-                  ? (english ? 'Will generate from the Primary photo (or pick another above).' : 'سيُنشأ المشهد من الصورة الأساسية تلقائياً (أو اختر صورة أخرى أعلاه).')
-                  : (english ? 'Will generate from your selected source photo.' : 'سيُنشأ المشهد من الصورة المختارة كمصدر.'))
-                : (english ? 'Upload at least 1 product photo to enable scene generation.' : 'ارفع صورة واحدة على الأقل لتفعيل توليد المشهد.')}</span>
+              <strong>
+                {sourceUrl
+                  ? (english ? 'Source photo ready for scene generation' : 'صورة المصدر جاهزة لتوليد المشهد')
+                  : (english ? 'Waiting for product photo' : 'بانتظار صورة الصنف')}
+              </strong>
+              <span>
+                {sourceUrl
+                  ? (activeSource?.isPrimary
+                    ? (english ? 'Will generate from the Primary photo (or pick another above).' : 'سيُنشأ المشهد من الصورة الأساسية تلقائياً (أو اختر صورة أخرى أعلاه).')
+                    : (english ? 'Will generate from your selected source photo.' : 'سيُنشأ المشهد من الصورة المختارة كمصدر.'))
+                  : (english ? 'Upload at least 1 product photo to enable scene generation.' : 'ارفع صورة واحدة على الأقل لتفعيل توليد المشهد.')}
+              </span>
             </div>
           </div>
         )}
 
         {error ? <p className={styles.errorNote} role="alert">{error}</p> : null}
 
-        {sceneImage ? (
+        {sceneImage && (
           <button
             type="button"
             className={styles.generate}
@@ -187,9 +201,9 @@ export default function MarketingSceneSection({
             {sceneAdded ? <Check size={16} aria-hidden="true" /> : <ImagePlus size={16} aria-hidden="true" />}
             {sceneAdded ? (english ? 'Added to gallery' : 'مضافة إلى المعرض') : addLabel || (english ? 'Add to gallery' : 'إضافة إلى المعرض')}
           </button>
-        ) : null}
+        )}
       </section>
-      {preview ? (
+      {preview && sceneImage && (
         <ImageLightbox
           english={english}
           src={preview.src}
@@ -197,7 +211,7 @@ export default function MarketingSceneSection({
           title={english ? `Zoomed preview: ${preview.title}` : `معاينة مكبّرة: ${preview.title}`}
           onClose={() => setPreview(null)}
         />
-      ) : null}
+      )}
     </>
   );
 }

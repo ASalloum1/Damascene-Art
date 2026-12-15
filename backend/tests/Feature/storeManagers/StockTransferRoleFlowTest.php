@@ -5,6 +5,7 @@ namespace Tests\Feature\storeManagers;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
+use App\Models\SystemNotification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -27,6 +28,7 @@ class StockTransferRoleFlowTest extends TestCase
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $destination->id, 'quantity' => 1]);
 
         $this->signInPortal($admin);
+        $this->getJson('/api/admin/transfers')->assertOk()->assertJsonMissingPath('data.notifications');
         $transferId = $this->postJson('/api/admin/transfers', [
             'from_store_id' => $source->id,
             'to_store_id' => $destination->id,
@@ -81,8 +83,10 @@ class StockTransferRoleFlowTest extends TestCase
         ])->assertOk();
 
         $this->signInPortal($branchManager);
-        $branchInbox = $this->getJson('/api/store-manager/transfers')->assertOk()->json('data.notifications');
-        $this->assertStringStartsWith('تحويل وارد ', $branchInbox[0]['title']);
+        $this->getJson('/api/store-manager/transfers')->assertOk()->assertJsonMissingPath('data.notifications');
+        $branchInbox = collect($this->getJson('/api/store-manager/notifications')->assertOk()->json('data.notifications'));
+        $branchNotice = $branchInbox->firstWhere('type', 'transfer');
+        $this->assertStringStartsWith('تحويل وارد ', $branchNotice['title']);
         $this->postJson('/api/store-manager/transfers/'.$transferId.'/receipt', [
             'quantity' => 2,
             'idempotency_key' => 'branch-received-from-online',
@@ -105,7 +109,19 @@ class StockTransferRoleFlowTest extends TestCase
 
         $this->signInPortal($onlineManager);
         $onlineInbox = $this->getJson('/api/online-manager/transfers')->assertOk()->json('data');
-        $this->assertStringStartsWith('تحويل وارد ', $onlineInbox['notifications'][0]['title']);
+        $this->assertArrayNotHasKey('notifications', $onlineInbox);
+        $bell = collect($this->getJson('/api/online-manager/notifications')->assertOk()->json('data.notifications'));
+        $incoming = $bell->firstWhere('type', 'transfer');
+        $this->assertStringStartsWith('تحويل وارد ', $incoming['title']);
+        $this->assertFalse($bell->contains('id', $branchNotice['id']));
+        $this->postJson('/api/online-manager/notifications/'.$branchNotice['id'].'/read')->assertNotFound();
+        $this->postJson('/api/online-manager/notifications/'.$incoming['id'].'/read')->assertOk()
+            ->assertJsonPath('data.notification.read', true);
+        // Exercise the same location-scoped notice through the bulk action too.
+        SystemNotification::findOrFail($incoming['id'])->update(['is_read' => false]);
+        $this->postJson('/api/online-manager/notifications/read-all')->assertOk();
+        $this->assertDatabaseMissing('system_notifications', ['store_id' => $onlineStore->id, 'type' => 'transfer', 'is_read' => false]);
+        $this->assertDatabaseHas('system_notifications', ['id' => $branchNotice['id'], 'is_read' => false]);
         $this->assertSame($inboundToOnline, $onlineInbox['transfers'][0]['id']);
     }
 

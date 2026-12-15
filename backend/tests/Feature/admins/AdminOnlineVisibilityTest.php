@@ -55,6 +55,31 @@ class AdminOnlineVisibilityTest extends TestCase
         $this->assertSame('Brass, 30 cm', $product->fresh()->details);
     }
 
+    public function test_admin_can_edit_an_uncategorized_card_without_bypassing_store_rules(): void
+    {
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($branch, 'Warehouse tray', amount: 0);
+        $categoryId = $product->category_id;
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $url = '/api/admin/products/'.$product->id;
+        $this->signInPortal($this->createAdmin());
+
+        $this->putJson($url, ['store_id' => $warehouse->id, 'category_id' => $categoryId])->assertUnprocessable();
+        $this->assertSame($categoryId, $product->fresh()->category_id);
+
+        $product->forceFill(['category_id' => null])->save();
+        $this->putJson($url, ['category_name' => 'No store'])->assertUnprocessable();
+        $this->putJson($url, ['price' => 235])
+            ->assertOk()
+            ->assertJsonPath('data.product.price', 235)
+            ->assertJsonPath('data.product.category', null)
+            ->assertJsonPath('data.product.store', null)
+            ->assertJsonPath('data.product.status', 'active');
+
+        $this->putJson($url, ['store_id' => $branch->id, 'category_id' => $categoryId])->assertOk();
+        $this->assertSame($categoryId, $product->fresh()->category_id);
+    }
+
     /** #59 (comment 7133833478): the online manager adds and edits catalog cards directly. */
     public function test_online_manager_edits_a_catalog_card_directly(): void
     {

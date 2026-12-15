@@ -31,7 +31,7 @@
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-family: var(--font-arabic);
-  direction: inherit;
+  text-align: start;
   background-color: var(--color-cream);
   color: var(--color-navy-light);
   box-sizing: border-box;
@@ -60,17 +60,17 @@
   opacity: 0.6;
 }
 
+/* No resize handle on the storefront's text boxes (owner, 13 Dec 2026). */
 textarea.field {
-  resize: vertical;
+  resize: none;
 }
 
 .select {
-  appearance: none;
   cursor: pointer;
 }
 
 .hasSuffix {
-  padding-inline-end: var(--space-10);
+  padding-inline: var(--space-10);
 }
 
 .suffix {

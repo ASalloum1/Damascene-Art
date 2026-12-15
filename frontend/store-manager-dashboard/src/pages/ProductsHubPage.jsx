@@ -23,7 +23,7 @@ const ONLINE_TABS = [
   { id: 'my-requests', ar: 'طلباتي', en: 'My Requests' },
 ];
 
-export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onTabChange }) {
+export default function ProductsHubPage({ onNavigate, navigationOptions = {}, onTabChange, onFilterChange }) {
   const { user, storeName } = useAuth();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
@@ -35,25 +35,29 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
 
   // The approved quick "refill" product action opens the inventory request modal with that product.
   const [refillProductId, setRefillProductId] = useState(null);
+  // Details actions chosen in the inventory tab run where the products tab keeps them.
+  const [productAction, setProductAction] = useState(null);
   const selectTab = (tabId) => {
     setRefillProductId(null);
+    setProductAction(null);
     onTabChange?.(tabId);
   };
   const requestRefill = (productId) => {
     setRefillProductId(productId);
     onTabChange?.('inventory');
   };
-  // Details actions chosen in the inventory tab run where the products tab keeps them.
-  const [productAction, setProductAction] = useState(null);
   const runProductAction = (action, id) => {
     setRefillProductId(null);
     setProductAction({ action, id });
-    onTabChange?.(action === 'transfer' ? 'transfers' : 'catalog');
+    const tab = action === 'transfer' ? 'transfers' : 'catalog';
+    // The details window closes first and drops a linked product; the tab change keeps it dropped (#243).
+    if (onFilterChange) onFilterChange({ tab, product: undefined, productId: undefined });
+    else onTabChange?.(tab);
   };
 
   const subtitle = isOnlineManager
     ? (english ? 'Manage products, shared QR labels & stock across all stores' : 'عرض وتتبع منتجات كل المتاجر والمستودع وملصقات QR')
-    : (english ? `Manage products & QR labels for ${storeName}` : `عرض وتتبع منتجات ${storeName} وملصقات QR`);
+    : (english ? <>Manage products &amp; QR labels for <bdi>{storeName}</bdi></> : <>عرض وتتبع منتجات <bdi>{storeName}</bdi> وملصقات QR</>);
 
   const fallback = (
     <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
@@ -65,9 +69,9 @@ export default function ProductsHubPage({ onNavigate, navigationOptions = {}, on
         {activeTab === 'catalog' ? (
           <ProductsPage key="catalog" embedded onTabChange={onTabChange} onRequestRefill={requestRefill} productAction={productAction} onNavigate={onNavigate} navigationOptions={{ ...navigationOptions, tab: 'catalog' }} />
         ) : activeTab === 'inventory' ? (
-          <InventoryPage onNavigate={onNavigate} onProductAction={runProductAction} navigationOptions={navigationOptions} initialProductId={refillProductId} />
+          <InventoryPage onProductAction={runProductAction} navigationOptions={navigationOptions} onFilterChange={onFilterChange} initialProductId={refillProductId} />
         ) : activeTab === 'transfers' ? (
-          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
+          <StockTransfersPage onNavigate={onNavigate} navigationOptions={navigationOptions} transferProductId={productAction?.action === 'transfer' ? productAction.id : null} />
         ) : activeTab === 'review-requests' && isOnlineManager ? (
           <ProductRequestsPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (

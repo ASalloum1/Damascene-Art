@@ -84,7 +84,7 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   await main.getByRole('button', 'عرض #52').tap();
   const detail = main.getByRole('article');
   await expect(detail.getByRole('heading', 'تفاصيل العدّ رقم 52')).toBeVisible();
-  await expect(detail.getByText('١٣٨.٧٥ $', { exact: true })).toBeVisible();
+  await expect(detail.getByText('138.75 $', { exact: true })).toBeVisible();
   await expect(detail).toContainText('Store Manager One');
   await expect(main.getByRole('status')).toBeHidden();
   expect(treasuryRequests.slice(loadedTreasuryRequests.length).map((url) => new URL(url).searchParams.get('date'))).toEqual(['2026-11-18']);
@@ -309,4 +309,55 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await expect(browser).toHaveURL(/tab=treasury/);
   await expect(browser).toHaveURL(/countId=52/);
   expect(untargetedOnDirectCount).toEqual([]);
+});
+
+// #243: the treasury report names each movement and its source in Arabic, and the site heading
+// shows the day and time without the server's raw timezone name.
+test('the treasury report shows Arabic movement names and no raw timezone', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const store = { id: 1, name: 'Damascene Art Downtown' };
+  const movement = (id: number, type: string, direction: string, sourceType: string) => ({
+    id, type, direction, amount: '25.00', source_type: sourceType,
+    posted_at: '2026-11-18T11:00:00+03:00', recorded_by: 'Admin User',
+  });
+  const dayTreasury = {
+    store, date: '2026-11-18', timezone: 'Asia/Damascus', as_of: '2026-11-18T12:00:00+03:00',
+    opening_balance: '100.00', incoming_amount: '25.00', outgoing_amount: '25.00', calculated_balance: '100.00',
+    movements: [
+      movement(1, 'treasury_withdrawal', 'outgoing', 'treasury_withdrawal'),
+      movement(2, 'site_cash_funding', 'incoming', 'site_cash_funding'),
+    ],
+    counts: [], latest_count: null,
+  };
+  await browser.route(/\/api\/admin\/(stores|treasury)/, async (route) => {
+    const { pathname } = new URL(route.request.url);
+    if (route.request.method !== 'GET') {
+      await route.continue();
+      return;
+    }
+    if (pathname === '/api/admin/stores') {
+      await route.fulfill({ status: 200, json: { message: 'Sites', data: { stores: [{ ...store, status: 'active' }] } } });
+      return;
+    }
+    if (pathname === '/api/admin/treasury/counts') {
+      await route.fulfill({ status: 200, json: { message: 'Counts', data: { counts: [] } } });
+      return;
+    }
+    if (pathname === '/api/admin/treasury') {
+      await route.fulfill({ status: 200, json: { message: 'Treasury', data: { sites: [dayTreasury] } } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/reports?tab=treasury&date=2026-11-18');
+  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const site = main.getByRole('region', `خزينة ${store.name}`);
+  await expect(site.getByRole('heading', store.name)).toBeVisible({ timeout: 10_000 });
+  const movements = site.getByRole('region', `حركات خزينة ${store.name}`);
+  await expect(movements).toContainText('سحب إلى خزينة الإدارة');
+  await expect(movements).toContainText('تغذية من خزينة الإدارة');
+  await expect(movements).toContainText('خزينة الإدارة');
+  await expect(site).not.toContainText(/treasury_withdrawal|site_cash_funding/);
+  await expect(site).not.toContainText('Asia/Damascus');
 });

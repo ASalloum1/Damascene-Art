@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEcho } from '@laravel/echo-react';
 import { AlertTriangle, CheckCircle2, MapPin, PackageCheck, RefreshCw, Truck, XCircle } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import FulfillmentTimeline from '../components/FulfillmentTimeline.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, toLatinNum } from '../utils/formatters.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
+import { ensureStaffEcho } from '../utils/staffEcho.js';
+import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
 import styles from './OnlineOrdersPage.module.css';
 
 function statusTone(status) {
@@ -16,7 +20,13 @@ function statusTone(status) {
 
 export default function OnlineOrdersPage({ navigationOptions = {} }) {
   const { request } = useStoreManager();
+  const { user } = useAuth();
+  const broadcastChannelKey = user?.broadcastChannelKey ?? null;
+  const echoReady = ensureStaffEcho(
+    user?.id && broadcastChannelKey ? `${user.role || 'store-manager'}:${user.id}:${broadcastChannelKey}` : null,
+  );
   const { data, error, isLoading, refresh } = useStoreResource('orders');
+  const focusedRef = useRef(null);
   const orders = useMemo(() => data?.orders ?? [], [data?.orders]);
   const [selectedId, setSelectedId] = useState(null);
   const [savingKey, setSavingKey] = useState('');
@@ -43,7 +53,13 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
         : navigationOptions.orderId
           ? `dashboard-order-${navigationOptions.orderId}`
           : null;
-      if (targetId) focusDashboardRecord(targetId);
+      // Focus once per navigation, once the record is on screen (the linked order may be selected a
+      // render later): a live status reload must not pull the page back to the record.
+      const key = `${targetId}:${navigationOptions.navNonce ?? 0}`;
+      if (targetId && focusedRef.current !== key && document.getElementById(targetId)) {
+        focusedRef.current = key;
+        focusDashboardRecord(targetId);
+      }
     }
   }, [isLoading, navigationOptions.allocationId, navigationOptions.orderId, navigationOptions.navNonce, selectedOrder]);
 
@@ -94,6 +110,9 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
 
   return (
     <div className={styles.page}>
+      {echoReady && broadcastChannelKey ? (
+        <FulfillmentStatusSubscriber broadcastChannelKey={broadcastChannelKey} useEcho={useEcho} onChange={refresh} />
+      ) : null}
       <header className={styles.header}>
         <div className={styles.headerMark} aria-hidden="true"><PackageCheck size={25} /></div>
         <div>
@@ -126,7 +145,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
           <aside className={styles.orderList} aria-label="قائمة الطلبات">
             <div className={styles.listHeading}>
               <h2>الطلبات</h2>
-              <span>{toArabicNum(orders.length)}</span>
+              <span>{toLatinNum(orders.length)}</span>
             </div>
             {orders.map((order) => (
               <button
@@ -136,8 +155,8 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                 onClick={() => { setSelectedId(order.id); setCancelPrompt(false); setActionError(''); }}
                 aria-current={selectedOrder.id === order.id ? 'true' : undefined}
               >
-                <strong>{order.order_number}</strong>
-                <span>{order.customer.name}</span>
+                <strong><bdi dir="ltr">{order.order_number}</bdi></strong>
+                <span><bdi>{order.customer.name}</bdi></span>
                 <small>{order.status_label} · {formatDate(order.placed_at)}</small>
               </button>
             ))}
@@ -146,7 +165,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
           <article id={`dashboard-order-${selectedOrder.id}`} tabIndex={-1} className={styles.detail} aria-label={`تفاصيل الطلب ${selectedOrder.order_number}`}>
             <div className={styles.detailHeader}>
               <div>
-                <p className={styles.orderNumber}>طلب رقم {selectedOrder.order_number}</p>
+                <p className={styles.orderNumber}>طلب رقم <bdi dir="ltr">{selectedOrder.order_number}</bdi></p>
                 <h2>{selectedOrder.status_label}</h2>
               </div>
               <span className={styles.parcelCount}>
@@ -158,10 +177,10 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
             <section className={styles.customer} aria-labelledby="customer-title">
               <h3 id="customer-title">بيانات العميل والتوصيل</h3>
               <div className={styles.customerGrid}>
-                <p><span>العميل</span><strong>{selectedOrder.customer.name}</strong></p>
-                <p><span>البريد الإلكتروني</span><strong dir="ltr">{selectedOrder.customer.email}</strong></p>
-                <p><span>الهاتف</span><strong dir="ltr">{selectedOrder.shipping?.recipient_phone ?? selectedOrder.customer.phone}</strong></p>
-                <p className={styles.address}><span><MapPin size={15} aria-hidden="true" />عنوان التسليم</span><strong>{selectedOrder.shipping?.street}، {selectedOrder.shipping?.city}، {selectedOrder.shipping?.country}</strong></p>
+                <p><span>العميل</span><strong><bdi>{selectedOrder.customer.name}</bdi></strong></p>
+                <p><span>البريد الإلكتروني</span><strong><bdi dir="ltr">{selectedOrder.customer.email}</bdi></strong></p>
+                <p><span>الهاتف</span><strong><bdi dir="ltr">{selectedOrder.shipping?.recipient_phone ?? selectedOrder.customer.phone}</bdi></strong></p>
+                <p className={styles.address}><span><MapPin size={15} aria-hidden="true" />عنوان التسليم</span><strong><bdi>{selectedOrder.shipping?.street}</bdi>، <bdi>{selectedOrder.shipping?.city}</bdi>، <bdi>{selectedOrder.shipping?.country}</bdi></strong></p>
               </div>
             </section>
 
@@ -170,7 +189,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                 <Truck size={21} aria-hidden="true" />
                 <div>
                   <h3>{pendingItems.length ? 'الشحن ينتظر اكتمال التجميع' : 'اكتمل الاستلام، الطلب جاهز للتجهيز في طرد واحد'}</h3>
-                  <p>{pendingItems.length ? `بانتظار استكمال: ${pendingItems.map((item) => item.product_name).join('، ')}` : 'يبقى الإلغاء متاحاً حتى تأكيد الشحن.'}</p>
+                  <p>{pendingItems.length ? <>بانتظار استكمال: {pendingItems.map((item, index) => <span key={item.id ?? index}>{index ? '، ' : ''}<bdi>{item.product_name}</bdi></span>)}</> : 'يبقى الإلغاء متاحاً حتى تأكيد الشحن.'}</p>
                 </div>
               </section>
             ) : null}
@@ -178,44 +197,44 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
             <section className={styles.items} aria-label="حصص الطلب ومصادرها">
               <div className={styles.sectionHeading}>
                 <h3>المنتجات ومصادر المخزون</h3>
-                <span>{toArabicNum(selectedOrder.items.length)} منتجات</span>
+                <span>{toLatinNum(selectedOrder.items.length)} منتجات</span>
               </div>
               {selectedOrder.items.map((item) => (
                 <div className={styles.item} key={item.id}>
                   <div className={styles.itemHeading}>
                     <div>
-                      <h4>{item.product_name}</h4>
-                      <p>{toArabicNum(item.quantity)} قطعة · {formatCurrency(item.line_total)}</p>
+                      <h4><bdi>{item.product_name}</bdi></h4>
+                      <p>{toLatinNum(item.quantity)} قطعة · {formatCurrency(item.line_total)}</p>
                     </div>
                   </div>
                   {item.allocations.map((allocation) => (
                     <section id={`dashboard-allocation-${allocation.id}`} tabIndex={-1} className={styles.allocation} key={allocation.id} aria-label={`${item.product_name} من ${allocation.source.name}`}>
                       <div className={styles.allocationHeader}>
                         <div>
-                          <strong>{allocation.source.name}</strong>
-                          <span>{toArabicNum(allocation.quantity)} قطعة إلى {allocation.destination.name}</span>
+                          <strong><bdi>{allocation.source.name}</bdi></strong>
+                          <span>{toLatinNum(allocation.quantity)} قطعة إلى <bdi>{allocation.destination.name}</bdi></span>
                         </div>
                         <span className={styles.status} data-tone={statusTone(allocation.status)}>{allocation.status_label}</span>
                       </div>
                       <FulfillmentTimeline status={allocation.status} />
 
                       {allocation.shortage_note ? (
-                        <p className={styles.shortage}><AlertTriangle size={16} aria-hidden="true" />{allocation.shortage_note}</p>
+                        <p className={styles.shortage}><AlertTriangle size={16} aria-hidden="true" /><bdi>{allocation.shortage_note}</bdi></p>
                       ) : null}
                       {allocation.order_cancelled && allocation.status === 'in_transit' ? (
                         <p className={styles.transitNote}>الطلب ملغي والحصة ما زالت في النقل. أكّد استلامها عند وصولها لإعادتها إلى رصيد الأونلاين.</p>
                       ) : null}
                       {allocation.replacement ? (
-                        <p className={styles.replacement}>المصدر البديل: {allocation.replacement.source_name}</p>
+                        <p className={styles.replacement}>المصدر البديل: <bdi>{allocation.replacement.source_name}</bdi></p>
                       ) : null}
                       {allocation.replacement_for ? (
-                        <p className={styles.replacement}>استبدلت الحصة القادمة من {allocation.replacement_for.source_name}</p>
+                        <p className={styles.replacement}>استبدلت الحصة القادمة من <bdi>{allocation.replacement_for.source_name}</bdi></p>
                       ) : null}
 
                       {allocation.messages?.length ? (
                         <div className={styles.messages} aria-label="سجل الرسائل">
                           {allocation.messages.map((message) => (
-                            <p key={message.id}><strong>{message.sender}</strong><span>{message.body}</span></p>
+                            <p key={message.id}><strong><bdi>{message.sender}</bdi></strong><span dir="auto">{message.body}</span></p>
                           ))}
                         </div>
                       ) : null}
@@ -238,7 +257,7 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                               <option value="">اختر مصدراً</option>
                               {allocation.alternatives.map((source) => (
                                 <option key={source.store_id} value={source.store_id}>
-                                  {source.name} · المتاح {toArabicNum(source.available_quantity)}
+                                  {source.name} · المتاح {toLatinNum(source.available_quantity)}
                                 </option>
                               ))}
                             </select>
@@ -256,9 +275,10 @@ export default function OnlineOrdersPage({ navigationOptions = {} }) {
                       ) : null}
 
                       <form className={styles.messageForm} onSubmit={(event) => sendMessage(event, allocation)}>
-                        <label htmlFor={`online-message-${allocation.id}`}>رسالة إلى {allocation.source.name}</label>
+                        <label htmlFor={`online-message-${allocation.id}`}>رسالة إلى <bdi>{allocation.source.name}</bdi></label>
                         <div>
                           <input
+                            dir="auto"
                             id={`online-message-${allocation.id}`}
                             value={messageDrafts[allocation.id] ?? ''}
                             onChange={(event) => setMessageDrafts((current) => ({ ...current, [allocation.id]: event.target.value }))}

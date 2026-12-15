@@ -58,6 +58,29 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertCount(0, Storage::disk('public')->allFiles());
     }
 
+    public function test_manager_catalogs_distinguish_zero_at_the_site_from_no_balance_there(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        $onlineManager = $this->createOnlineManager();
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $branchOnly = $this->createProduct($branch, 'Branch only');
+        $onlineOnly = $this->createProduct($branch, 'Online only');
+        StoreStockBalance::query()->create(['store_id' => $branch->id, 'product_id' => $branchOnly->id, 'quantity' => 0]);
+        StoreStockBalance::query()->create(['store_id' => $onlineStore->id, 'product_id' => $onlineOnly->id, 'quantity' => 0]);
+
+        foreach ([
+            [$manager, '/api/store-manager/products', 'stock', $branchOnly, $onlineOnly],
+            [$onlineManager, '/api/online-manager/products', 'own_stock', $onlineOnly, $branchOnly],
+        ] as [$actor, $endpoint, $quantity, $local, $other]) {
+            $this->signInPortal($actor);
+            $products = collect($this->getJson($endpoint)->assertOk()->json('data.products'))->keyBy('id');
+            $this->assertSame(0, $products[$local->id][$quantity]);
+            $this->assertTrue($products[$local->id]['has_site_balance']);
+            $this->assertSame(0, $products[$other->id][$quantity]);
+            $this->assertFalse($products[$other->id]['has_site_balance']);
+        }
+    }
+
     public function test_branch_submits_a_private_multi_image_gallery_proposal_until_review(): void
     {
         Storage::fake('local');

@@ -1,0 +1,509 @@
+/* The stepped custom-order form (spec #245), ported from prototype #244 variant C (59788eac): a stepper that starts with the request type. */
+
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* ── Step indicator ───────────────────────────────────────────────────── */
+.stepsNav {
+  margin-block-end: var(--space-1);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+/* The connector runs from this marker to the next one. */
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 15px;
+  inset-inline-start: calc(50% + 22px);
+  inline-size: calc(100% - 44px + var(--space-2));
+  block-size: 2px;
+  border-radius: var(--radius-full);
+  background: var(--color-cream-mid);
+}
+
+.step[data-state='done']:not(:last-child)::after {
+  background: var(--color-gold);
+}
+
+.stepMarker {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 2px solid var(--color-cream-mid);
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+/* The digit in the middle of its circle (owner, 13 Dec 2026). The circle centres the digit's
+   box, but the font draws digits high in it. line-height: 1 keeps the font's line gap out of
+   the box, and the shift moves the drawn digit's middle onto the box's middle: the technique
+   #252 uses for its result rows (3bdcabe6). The offset is tuned for the current font
+   (Tajawal, whose digits stand a little taller than the capitals #252's 0.17em centres).
+   Whichever of this branch and feat/brand-fonts merges second re-measures and retunes it:
+   tests/custom-order-step-marker.e2e.ts measures the drawn digit against the circle.
+   #255 can later merge this rule and #252's into one shared rule. */
+.stepDigit {
+  position: relative;
+  top: 0.21em;
+  line-height: 1;
+}
+
+.step[data-state='current'] .stepMarker {
+  border-color: var(--color-gold);
+  color: var(--color-navy);
+}
+
+.step[data-state='done'] .stepMarker {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-text-on-gold, var(--color-navy-deep));
+}
+
+.stepLabel {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.4;
+  color: var(--color-stone);
+}
+
+.step[data-state='current'] .stepLabel {
+  color: var(--color-navy);
+}
+
+.stepHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--color-cream-mid);
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+  color: var(--color-navy);
+  outline: none;
+}
+
+.stepTitle:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+/* ── Step 1: the two request types ────────────────────────────────────── */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-block-size: 180px;
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--wp-tile-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-cream);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.choice:hover {
+  border-color: var(--color-gold);
+}
+
+.choice[aria-pressed='true'] {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 1px var(--color-gold);
+  background: var(--color-gold-alpha-08);
+}
+
+.choice:focus-visible {
+  outline: none;
+  box-shadow: var(--glow-gold);
+}
+
+/* The card moves on when pressed: an arrow says so, and nudges forward on hover. */
+.choiceGo {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  display: grid;
+  color: var(--wp-accent-text);
+  opacity: 0.55;
+  transition: opacity var(--transition-fast), translate 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.choice:hover .choiceGo,
+.choice:focus-visible .choiceGo {
+  opacity: 1;
+  translate: -4px 0;
+}
+
+[dir='ltr'] .choice:hover .choiceGo,
+[dir='ltr'] .choice:focus-visible .choiceGo {
+  translate: 4px 0;
+}
+
+.choiceIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  margin-block-end: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-gold-dark);
+}
+
+.choiceTitle {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.choiceBody {
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+  color: var(--color-navy-light);
+}
+
+.choiceCheck {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--radius-full);
+  background: var(--color-gold);
+  color: var(--color-text-on-gold, var(--color-navy-deep));
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity var(--transition-fast), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.choice[aria-pressed='true'] .choiceCheck {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ── Wholesale step 2: item lines ─────────────────────────────────────── */
+.linesBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--wp-tile-border);
+  border-radius: var(--radius-lg);
+}
+
+.lineHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 32px;
+}
+
+.lineHead strong {
+  font-size: var(--font-size-sm);
+  color: var(--color-navy);
+}
+
+.lineGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-navy-light);
+}
+
+.required {
+  color: var(--color-error);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Same look as InputField's select, which has no option groups. */
+.select {
+  inline-size: 100%;
+  block-size: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--color-cream-mid);
+  border-radius: var(--radius-md);
+  background-color: var(--color-cream);
+  color: var(--color-navy-light);
+  font-family: var(--font-arabic);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.select:focus-visible {
+  border-color: var(--color-gold);
+  box-shadow: var(--glow-gold);
+}
+
+.selectInvalid { border-color: var(--color-error); }
+
+.linesFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.linesTotal {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-navy-light);
+}
+
+/* ── Review ───────────────────────────────────────────────────────────── */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.reviewSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-cream);
+}
+
+.reviewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.reviewTitle {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+}
+
+.reviewList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.reviewRow {
+  display: grid;
+  grid-template-columns: minmax(120px, 34%) minmax(0, 1fr);
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+}
+
+.reviewRow dt { color: var(--color-stone); }
+
+.reviewRow dd {
+  margin: 0;
+  color: var(--color-navy);
+  overflow-wrap: anywhere;
+}
+
+.muted { color: var(--color-stone); }
+
+.reviewLines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviewLines li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.reviewLineName {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  color: var(--color-navy);
+}
+
+.reviewLineName small {
+  font-size: var(--font-size-xs);
+  color: var(--color-stone);
+}
+
+.reviewLineQty {
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-navy);
+  white-space: nowrap;
+}
+
+.reviewTotal {
+  margin: 0;
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-cream-mid);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-navy-light);
+}
+
+/* ── Back / next ──────────────────────────────────────────────────────── */
+.navBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-cream-mid);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Sending needs a signed-in customer: said once on the type step, once by the send button. */
+.account {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+  color: var(--color-navy-light);
+}
+
+.wizard > .account {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-cream-mid);
+}
+
+.account svg {
+  flex-shrink: 0;
+  margin-block-start: 0.3em;
+  color: var(--color-gold-dark);
+}
+
+/* ── Sent ─────────────────────────────────────────────────────────────── */
+.sentFacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-cream);
+  font-size: var(--font-size-sm);
+}
+
+.sentFacts > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sentFacts dt { color: var(--color-stone); }
+
+.sentFacts dd {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 520px) {
+  .steps { gap: var(--space-1); }
+  .stepLabel { display: none; }
+  .step[data-state='current'] .stepLabel { display: none; }
+  .choices { grid-template-columns: 1fr; }
+  .choice { min-block-size: 0; padding: var(--space-5) var(--space-4); }
+  .lineGrid { grid-template-columns: 1fr; }
+  .reviewSection { padding: var(--space-4); }
+  .reviewRow { grid-template-columns: 1fr; gap: 0; }
+  .nav :global(button) { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choiceCheck,
+  .choiceGo { transition: none; }
+}

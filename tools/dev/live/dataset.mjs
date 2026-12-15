@@ -15,7 +15,7 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, renameSync, r
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { prepareDatabase, readGallery } from '../database.mjs';
+import { artisan, lastLines, prepareDatabase, readGallery } from '../database.mjs';
 import { probe } from '../health.mjs';
 import { buildParts } from '../parts.mjs';
 import { isTreeRunning, signalTree, terminate } from '../process-tree.mjs';
@@ -85,13 +85,12 @@ export function galleryPaths(database) {
   }
 }
 
-function artisan(caller, layout, env, args, { out }) {
+// An artisan command of the round, shown as it runs and fatal when it fails.
+function runArtisan(caller, layout, env, args, { out }) {
   out(`  php artisan ${args.join(' ')}`);
-  const result = spawnSync('php', ['artisan', ...args, '--no-interaction'], { cwd: layout.backend.dir, env, encoding: 'utf8' });
-  if (result.error) throw new Error(`${caller}: could not run php: ${result.error.message}`);
+  const result = artisan(caller, layout, env, args);
   if (result.status !== 0) {
-    const tail = `${result.stdout}\n${result.stderr}`.trim().split('\n').slice(-8).join('\n');
-    throw new Error(`${caller}: "php artisan ${args[0]}" exited with code ${result.status}:\n${tail}`);
+    throw new Error(`${caller}: "php artisan ${args[0]}" exited with code ${result.status}:\n${lastLines(result)}`);
   }
   return result.stdout;
 }
@@ -132,12 +131,13 @@ export function syncVisualSearch(layout, env, { out }) {
     const gallery = readGallery(layout, { env });
     if (!gallery) throw new Error('syncVisualSearch: could not read the dataset gallery');
     if (gallery.pendingChanges === 0) return gallery;
-    artisan('syncVisualSearch', layout, env, ['product-images:sync-visual-search', '--limit=1000'], { out });
+    runArtisan('syncVisualSearch', layout, env, ['product-images:sync-visual-search', '--limit=1000'], { out });
   }
   throw new Error('syncVisualSearch: gallery changes are still pending after 5 runs of product-images:sync-visual-search');
 }
 
-function gitCommit(root) {
+// The checkout's commit, for the dataset's manifest and the round report.
+export function gitCommit(root) {
   const result = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
   return result.status === 0 ? result.stdout.trim() : 'unknown';
 }
@@ -164,7 +164,7 @@ export async function buildBase(layout, live, { out = console.log } = {}) {
 
   out(`building the live dataset from ${live.photos} (a few minutes, once)`);
   prepareDatabase(layout, { env, out: (line) => out(`  ${line}`) });
-  artisan('buildBase', layout, env, [
+  runArtisan('buildBase', layout, env, [
     'products:import-owner-photos', live.photos,
     ...HELD_OUT_PHOTOS.map((photo) => `--exclude=${photo.path}`),
   ], { out });

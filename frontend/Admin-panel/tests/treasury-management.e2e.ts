@@ -68,19 +68,27 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('rtl');
   await expect(dialog.getByLabel('المتجر / الفرع')).toHaveValue('41');
   await expect.poll(() => browser.evaluate(() => {
-    const cards = [...document.querySelectorAll('[role="dialog"] fieldset label')];
+    const cards = [...document.querySelectorAll('[data-testid="withdraw-preset-cards"] button')];
     return cards.length >= 2 && Math.abs(cards[0].getBoundingClientRect().top - cards[1].getBoundingClientRect().top) < 1;
   })).toBe(true);
-  await expect(dialog).toContainText('100.00 $');
-  await expect(dialog.getByRole('button', 'أقر باستلام المبلغ المعروض')).toBeVisible();
+  await expect(dialog.getByTestId('withdraw-site-calculated')).toHaveText('100 $');
+  await dialog.getByRole('button', /سحب جزئي/).tap();
+  const partial = dialog.getByLabel('المبلغ المسحوب (الحد الأقصى 100 $)');
+  await partial.fill('100.01');
+  await expect(dialog.getByTestId('confirm-withdraw-btn')).toBeDisabled();
+  await partial.fill('17.25');
+  await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('82.75 $');
+  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('17.25 $');
+  await dialog.getByTestId('full-reset-btn').tap();
+  await expect(dialog.getByRole('button', /أقر باستلام المبلغ المعروض/)).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-arabic-light-modal');
   await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
-  await dialog.getByLabel('النقد الفعلي قبل السحب').fill('80');
-  await expect(dialog).toContainText('80.00 $');
-  await expect(dialog).toContainText('20.00 $');
-  await expect(dialog.getByTestId('management-after-withdrawal')).toHaveText('80.00 $');
-  await dialog.getByRole('button', 'أقر باستلام المبلغ المعروض').tap();
+  await dialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('80');
+  await expect(dialog.getByTestId('withdraw-preview-site')).toHaveText('0 $');
+  await expect(dialog.getByRole('status')).toContainText('فرق نقص 20 $ عن المحسوب (100 $)');
+  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('80 $');
+  await dialog.getByRole('button', 'تأكيد سحب 80 $').tap();
 
   await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
   await expect(main.getByText('80.00 $', { exact: true })).toBeVisible();
@@ -109,12 +117,12 @@ test('admin records counted cash before withdrawing and can record a zero count 
   expect(await onlineDialog.getAttribute('lang')).toBe('en');
   expect(await onlineDialog.getAttribute('dir')).toBe('ltr');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('ltr');
-  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"] fieldset')).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
-  await expect(onlineDialog.getByRole('button', 'I received the amount shown')).toBeVisible();
+  await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[data-testid="withdraw-preset-cards"]')).gridTemplateColumns.trim().split(/\s+/).length)).toBe(1);
+  await expect(onlineDialog.getByRole('button', /I received the amount shown/)).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('treasury-withdrawal-english-dark-mobile-modal');
   await onlineDialog.getByText('+ Record cash count or variance', { exact: true }).tap();
-  await onlineDialog.getByLabel('Physical cash before withdrawal').fill('0');
+  await onlineDialog.getByLabel('Actual Cash Counted in Drawer').fill('0');
   await onlineDialog.getByRole('button', 'Record count only').tap();
 
   await expect(main.getByText('Cash count recorded. No withdrawal was made.', { exact: true })).toBeVisible();
@@ -240,8 +248,8 @@ test('admin manages spending, direct deposits, and store funding from the three 
   expect(await withdrawalDialog.getAttribute('dir')).toBe('rtl');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('rtl');
   await withdrawalDialog.getByLabel('المتجر / الفرع').selectOption({ value: '41' });
-  await expect(withdrawalDialog.getByTestId('management-after-withdrawal')).toHaveText('145.00 $');
-  await withdrawalDialog.getByRole('button', 'إلغاء').tap();
+  await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('145 $');
+  await withdrawalDialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
 
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.staff.language.v1', 'en');
@@ -260,12 +268,113 @@ test('admin manages spending, direct deposits, and store funding from the three 
   withdrawalDialog = screen.getByRole('dialog');
   expect(await withdrawalDialog.getAttribute('lang')).toBe('en');
   expect(await withdrawalDialog.getAttribute('dir')).toBe('ltr');
-  await withdrawalDialog.getByLabel('Store / branch').selectOption({ value: '42' });
-  await expect(withdrawalDialog.getByTestId('management-after-withdrawal')).toHaveText('120.00 $');
+  await withdrawalDialog.getByLabel('Store / Branch').selectOption({ value: '42' });
+  await expect(withdrawalDialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$120');
   await expect.poll(() => browser.evaluate(() => {
-    const cards = [...document.querySelectorAll('[role="dialog"] fieldset label')];
-    return cards.length >= 2 && Math.abs(cards[0].getBoundingClientRect().top - cards[1].getBoundingClientRect().top) < 1;
-  })).toBe(false);
+    const cards = [...document.querySelectorAll('[data-testid="withdraw-preset-cards"] button')];
+    return cards.length === 2 && cards[1].getBoundingClientRect().top > cards[0].getBoundingClientRect().bottom;
+  })).toBe(true);
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await expect.poll(() => browser.evaluate(() => document.body.dataset.adminTheme)).toBe('dark');
+});
+
+// #243: «كشف» shows that the statement is loading, says when it failed, and opens on the next click.
+test('the treasury statement button shows loading and failure and works again after a failure', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  let releaseHeld!: () => void;
+  const held = new Promise<void>((done) => { releaseHeld = done; });
+  const gate = { fail: true };
+  await browser.route(/\/api\/admin\/dashboard(\?|$)/, async (route) => {
+    await held;
+    if (gate.fail) {
+      await route.fulfill({ status: 500, json: { message: 'Server Error' } });
+      return;
+    }
+    await route.continue();
+  });
+
+  try {
+    await app.open('/treasury-management');
+    await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    const site = main.getByTestId(/^treasury-site-/).first();
+    const siteName = (await site.getByRole('rowheader').textContent())!.trim();
+    const statement = site.getByRole('button', 'كشف');
+    await statement.tap();
+    await expect.soft(statement, 'the statement button shows it is loading').toHaveAttribute('aria-busy', 'true');
+    releaseHeld();
+    const failure = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل كشف' });
+    await expect.soft(failure, 'the failed statement says so').toBeVisible();
+    await expect.soft(failure).not.toContainText('Server Error');
+    // A load failure stays in place as a card like the page's other cards (17.3, Q52): their surface, not a red strip.
+    await expect(failure.getByRole('button', 'إعادة المحاولة')).toBeVisible();
+    await expect.poll(() => browser.evaluate(() => {
+      const card = [...document.querySelectorAll('[role="alert"]')].find((node) => node.textContent?.includes('تعذّر تحميل كشف'));
+      const panel = document.getElementById('treasury-sites-panel');
+      if (!card || !panel) return 'missing';
+      return getComputedStyle(card).backgroundColor === getComputedStyle(panel).backgroundColor ? 'card surface' : getComputedStyle(card).backgroundColor;
+    }), { message: 'the statement failure uses the card surface' }).toBe('card surface');
+
+    gate.fail = false;
+    await statement.tap();
+    const popup = screen.getByTestId('centered-popup-dialog');
+    await expect(popup).toBeVisible({ timeout: 10_000 });
+    await expect(popup).toContainText(siteName);
+    await expect(failure).toHaveCount(0);
+  } finally {
+    releaseHeld();
+  }
+});
+
+// #243 13b: an English treasury page names the online store by its kind, in the sites table and in the
+// dialogs' store lists; a branch keeps its stored name.
+test('the English treasury page names the online store by kind', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/treasury-management');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  try {
+    await browser.reload();
+    await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    const sitesTable = main.getByRole('tabpanel', /Store treasuries/);
+    await expect.soft(sitesTable.getByRole('rowheader', 'Online Store')).toHaveCount(1);
+    await expect.soft(sitesTable).not.toContainText('المتجر الإلكتروني');
+
+    await main.getByRole('region', 'Treasury Management').getByRole('button', 'Fund Store').tap();
+    const funding = screen.getByRole('dialog');
+    await expect(funding).toBeVisible();
+    const options = await browser.evaluate(() => [...document.querySelectorAll('[role="dialog"] select option')].map((option) => option.textContent ?? ''));
+    expect.soft(options.some((text) => text.startsWith('Online Store ('))).toBe(true);
+    expect.soft(options.some((text) => text.includes('المتجر الإلكتروني'))).toBe(false);
+    await funding.getByRole('button', 'Cancel').tap();
+  } finally {
+    await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
+  }
+});
+
+// #243 13b: the English management ledger names the online store of a funding by kind.
+test('the English management ledger names the online store by kind', { session: 'admin', tags: ['treasury', 'issue-243'] }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const online = { id: 42, name: 'المتجر الإلكتروني', kind: 'online', cash_type: 'cod' };
+  await browser.route(/\/api\/admin\/treasury\/management(\?|$)/, (route) => route.fulfill({ status: 200, json: { message: 'Management treasury', data: {
+    management: { id: 1, name: 'Management treasury', balance: '90.00' },
+    sites: [{ store: online, balance: '60.00' }],
+    withdrawals: [],
+    movements: [{
+      id: 1, reference: 'SF-00000001', type: 'site_cash_funding', amount: '10.00', signed_amount: '-10.00', direction: 'outgoing',
+      balance_after: '90.00', store: online, destination_store: online, note: null, recorded_by: 'Admin User', posted_at: '2026-12-03T10:00:00+03:00',
+    }],
+    spending_summary: { by_category: { salaries: '0.00', owner_draw: '0.00', general_admin: '0.00', other: '0.00' }, total: '0.00' },
+  } } }));
+  await app.open('/treasury-management');
+  await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'en'));
+  try {
+    await browser.reload();
+    await expect(main.getByRole('heading', 'Treasury Management', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await main.getByRole('tab', 'Management treasury ledger').tap();
+    const row = main.getByTestId('ledger-row-SF-00000001');
+    await expect(row).toBeVisible();
+    await expect.soft(row).toContainText('Online Store');
+    await expect.soft(row).not.toContainText('المتجر الإلكتروني');
+  } finally {
+    await browser.evaluate(() => localStorage.setItem('damascene.auth.staff.language.v1', 'ar'));
+  }
 });

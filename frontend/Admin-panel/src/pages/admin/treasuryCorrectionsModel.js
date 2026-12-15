@@ -1,4 +1,6 @@
 // Copy and pure helpers for the #116 treasury correction dialogs (kept apart from components for fast refresh).
+import { isolateText } from '../../../../shared/textDirection.js';
+import { serverMessageOf } from '../../../../shared/apiErrorMessages.mjs';
 import { ApiError } from '../../api/adminApi.js';
 import { cents } from './treasuryMoney.js';
 
@@ -123,10 +125,13 @@ export const CORRECTION_COPY = {
   },
 };
 
-/** Classifies a 409 from the correction endpoints; every other failure keeps its fallback. */
+/**
+ * Classifies a 409 from the correction endpoints by the server's text (kept on `serverMessage`,
+ * never shown); every other failure keeps its fallback.
+ */
 export function correctionConflict(error) {
   if (!(error instanceof ApiError) || error.status !== 409) return null;
-  const message = String(error.message || '');
+  const message = serverMessageOf(error);
   if (/latest cash count/i.test(message)) return 'notLatest';
   if (/already been adjusted/i.test(message)) return 'alreadyAdjusted';
   if (/already been reversed/i.test(message)) return 'alreadyReversed';
@@ -187,5 +192,5 @@ export function adjustmentReversalTarget(site) {
 export function movementNote(movement, english) {
   const reversed = movement.reverses_reference ?? (movement.type === 'movement_reversal' ? movement.original_reference : null);
   if (!reversed) return movement.note || '—';
-  return `${english ? 'Reverses' : 'عكس'} ${reversed}${movement.note ? `: ${movement.note}` : ''}`;
+  return `${english ? 'Reverses' : 'عكس'} ${reversed}${movement.note ? `: ${isolateText(movement.note)}` : ''}`;
 }

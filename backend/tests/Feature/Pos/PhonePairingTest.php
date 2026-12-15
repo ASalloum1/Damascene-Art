@@ -6,6 +6,7 @@ use App\Models\StoreStockBalance;
 use App\Services\Auth\RevokeUserCredentials;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -108,11 +109,15 @@ class PhonePairingTest extends TestCase
         $this->unencryptedCookies = [];
         $this->withoutHeader('X-XSRF-TOKEN');
         auth()->forgetGuards();
-        $token = $this->postJson('/api/pos/phone-pairings', ['code' => $code, 'label' => 'Counter phone'])->assertCreated()->json('token');
+        $token = $this->postJson('/api/pos/phone-pairings', ['code' => $code, 'label' => 'Counter phone', 'device_name' => 'Pixel 8'])->assertCreated()->json('token');
         $this->signInPortal($manager);
         $id = $this->getJson('/api/store-manager/pos/phones')->assertOk()->json('devices.0.id');
         $this->patchJson("/api/store-manager/pos/phones/{$id}", ['label' => 'Ahmed'])->assertOk()->assertJsonPath('label', 'Ahmed');
+        $this->getJson('/api/store-manager/pos/phones')->assertOk()->assertJsonPath('devices.0.device_name', 'Pixel 8');
         $this->deleteJson("/api/store-manager/pos/phones/{$id}")->assertNoContent();
+        // #243: revoking deletes the phone's token, and the device row cascades with it.
+        $this->getJson('/api/store-manager/pos/phones')->assertOk()->assertJsonCount(0, 'devices');
+        $this->assertDatabaseMissing('pos_phone_devices', ['id' => $id]);
         $this->defaultCookies = [];
         $this->unencryptedCookies = [];
         $this->withoutHeader('X-XSRF-TOKEN');
@@ -195,7 +200,35 @@ class PhonePairingTest extends TestCase
         $token = $this->postJson('/api/pos/phone-pairings', ['code' => $code, 'label' => 'Phone'])->assertCreated()->json('token');
         $this->withToken($token)->postJson('/api/pos/phone/scans', [
             'request_id' => '2e00d9da-7a1a-4c9e-ab29-e35b79d6db33', 'code' => 'QR-DA-001',
-        ])->assertStatus(409);
+        ])->assertStatus(409)->assertJsonPath('readiness', 'away');
+    }
+
+    public function test_scanner_receives_only_the_reason_for_an_unavailable_desktop(): void
+    {
+        [$manager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($manager);
+        $this->postJson('/api/store-manager/pos/draft/lease', [
+            'tab_id' => (string) Str::uuid(), 'realtime_ready' => true,
+        ])->assertOk();
+        $code = $this->postJson('/api/store-manager/pos/pairing-codes')->assertCreated()->json('code');
+        $this->defaultCookies = [];
+        $this->unencryptedCookies = [];
+        $this->withoutHeader('X-XSRF-TOKEN');
+        auth()->forgetGuards();
+        $token = $this->postJson('/api/pos/phone-pairings', ['code' => $code, 'label' => 'Phone'])->assertCreated()->json('token');
+        foreach ([
+            'review' => ['state' => 'review'],
+            'receipt' => ['state' => 'receipt'],
+            'offline' => ['state' => 'editing', 'phone_ready' => false],
+            'away' => ['state' => 'suspended', 'lease_expires_at' => now()],
+            'logged_out' => ['session_id' => 'ended'],
+        ] as $reason => $state) {
+            DB::table('pos_drafts')->where('store_id', $manager->storeManager->store->id)->update($state);
+            $this->withToken($token)->postJson('/api/pos/phone/scans', [
+                'request_id' => (string) Str::uuid(), 'code' => 'QR-DA-001',
+            ])->assertConflict()->assertExactJson(['message' => 'POS is not ready.', 'readiness' => $reason]);
+        }
+        $this->assertDatabaseCount('pos_phone_scans', 0);
     }
 
     public function test_pos_lease_is_exclusive_and_can_be_released(): void

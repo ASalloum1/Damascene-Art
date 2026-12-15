@@ -8,7 +8,6 @@
  *
  * Composition (top → bottom):
  *   ChatbotHeader
- *   [ChatbotErrorBanner]                  — when offline OR service_down
  *   ChatbotEmptyState | ChatbotMessageList — empty state when messages.length === 0
  *   ChatbotComposer
  *
@@ -33,11 +32,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useChatbot } from '../../hooks/useChatbot.js';
 import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
 import { getChatbotCopy } from './chatbotCopy.js';
+import { useToast } from '../toastContext.js';
 import { ChatbotHeader } from './ChatbotHeader.jsx';
 import { ChatbotMessageList } from './ChatbotMessageList.jsx';
 import { ChatbotEmptyState } from './ChatbotEmptyState.jsx';
 import { ChatbotComposer } from './ChatbotComposer.jsx';
-import { ChatbotErrorBanner } from './ChatbotErrorBanner.jsx';
 import styles from './ChatbotDrawer.module.css';
 
 const TABLET_BREAKPOINT = 1024; // ≥ this → desktop floating, no backdrop, no aria-modal, no trap.
@@ -102,7 +101,7 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
     setInputDraft,
     sendMessage,
     stop,
-    retryLast,
+    resendMessage,
     clearChat,
   } = useChatbot();
 
@@ -120,6 +119,50 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
   }
 
   const isAwaitingResponse = status === 'sending' || status === 'streaming';
+
+  // #252 (owner): a failed send is a toast, not a bubble in the thread, and the toast only
+  // informs (round 3: no chat toast has a button). The failed message stays in the thread
+  // marked not sent and is itself the resend button (ChatbotMessageList, resendMessage).
+  // After 3 failed attempts (ADR 0025's service_down) the toast says «الخدمة غير متاحة»;
+  // being offline is a toast too, until the connection returns. Both replace the in-drawer
+  // banner (ADR 0025, amended for #255).
+  const { showToast, dismissToast } = useToast();
+  const serviceDown = status === 'service_down';
+  const lastMessage = messages[messages.length - 1];
+  const failure =
+    open && lastMessage?.error && (status === 'error' || serviceDown) ? lastMessage.error.kind : null;
+  const failureKey = failure ? `${lastMessage.id}:${status}` : null;
+  const failureMessage = !failure
+    ? ''
+    : serviceDown
+      ? copy.banners.service_down
+      : copy.errors[failure] || copy.fallbackError;
+  const toastLang = english ? 'en' : 'ar';
+  useEffect(() => {
+    if (!failureKey) return undefined;
+    const id = showToast({
+      message: failureMessage,
+      type: 'error',
+      duration: 0,
+      dismissLabel: copy.dismiss,
+      lang: toastLang,
+    });
+    // A new send, a resend, clearing the chat or closing the drawer takes the toast away.
+    return () => dismissToast(id);
+  }, [failureKey, failureMessage, copy.dismiss, toastLang, showToast, dismissToast]);
+
+  const offlineMessage = open && isOffline ? copy.banners.offline : null;
+  useEffect(() => {
+    if (!offlineMessage) return undefined;
+    const id = showToast({
+      message: offlineMessage,
+      type: 'warning',
+      duration: 0,
+      dismissLabel: copy.dismiss,
+      lang: toastLang,
+    });
+    return () => dismissToast(id);
+  }, [offlineMessage, copy.dismiss, toastLang, showToast, dismissToast]);
 
   // ── Esc closes ────────────────────────────────────────────────
   useEffect(() => {
@@ -228,12 +271,6 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
   // are short and there's no expensive sub-tree to recreate.
   if (!open) return null;
 
-  // Determine error banner variant. status takes priority over isOffline so that
-  // a transient service_down banner shows even when the user is online.
-  let bannerVariant = null;
-  if (status === 'service_down') bannerVariant = 'service_down';
-  else if (isOffline || status === 'offline') bannerVariant = 'offline';
-
   return (
     <>
       {isMobileOrTablet ? (
@@ -259,20 +296,16 @@ export function ChatbotDrawer({ open, onClose, onNavigate }) {
           onClose={onClose}
           onClearChat={handleClear}
           hasMessages={hasMessages}
-          showAvailability={!bannerVariant}
+          showAvailability={!isOffline && !serviceDown}
           copy={copy}
         />
-
-        {bannerVariant ? (
-          <ChatbotErrorBanner variant={bannerVariant} copy={copy} />
-        ) : null}
 
         {hasMessages ? (
           <ChatbotMessageList
             messages={messages}
             isAwaitingResponse={isAwaitingResponse}
             streamingMessageId={streamingMessageId}
-            onRetry={retryLast}
+            onResend={resendMessage}
             copy={copy}
           />
         ) : (

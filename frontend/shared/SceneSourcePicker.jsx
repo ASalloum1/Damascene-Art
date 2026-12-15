@@ -36,7 +36,7 @@ export default function SceneSourcePicker({ images, selectedId, onSelect, englis
                   <Crown size={10} aria-hidden="true" />
                 </span>
               ) : null}
-              <span className={styles.sourceIdx} dir="ltr">#{index + 1}</span>
+              <span className={styles.sourceIdx}><bdi dir="ltr">#{index + 1}</bdi></span>
             </button>
           );
         })}

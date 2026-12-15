@@ -15,8 +15,8 @@ export function EmotionBadge({ emotion, probability, english, followUp = false, 
   return (
     <span className={styles.emotion} data-tone={look.tone} data-size={size} data-follow-up={followUp ? 'true' : undefined} data-unknown={look.known ? undefined : 'true'}>
       <Icon size={size === 'md' ? 14 : 12} strokeWidth={2.2} aria-hidden="true" />
-      <span dir="auto">{look.label}</span>
-      {probability === undefined ? null : <span className={styles.emotionPct}>{percent(probability)}</span>}
+      <bdi>{look.label}</bdi>
+      {probability === undefined ? null : <bdi dir="ltr" className={styles.emotionPct}>{percent(probability)}</bdi>}
     </span>
   );
 }
@@ -62,7 +62,7 @@ export function AnalysisSignal({ view, english, followUpKeys, max = 2, withPerce
           english={english}
         />
       ))}
-      {rest > 0 ? <span className={styles.more}>{localDigits(copy.more(rest))}</span> : null}
+      {rest > 0 ? <bdi dir="ltr" className={styles.more}>{localDigits(copy.more(rest))}</bdi> : null}
     </>
   );
 }
@@ -80,7 +80,7 @@ export function ProbabilityList({ view, english, followUpKeys }) {
           <div key={emotion.key} className={styles.probabilityRow} data-tone={look.tone}>
             <dt className={styles.probabilityLabel}>
               <Icon size={14} strokeWidth={2.2} aria-hidden="true" />
-              <span dir="auto">{look.label}</span>
+              <bdi>{look.label}</bdi>
               {followUp ? (
                 <span className={styles.probabilityFlag} title={copy.followUp}>
                   <Flag size={11} strokeWidth={2.4} aria-hidden="true" />
@@ -91,7 +91,7 @@ export function ProbabilityList({ view, english, followUpKeys }) {
             <dd className={styles.probabilityBar} aria-hidden="true">
               <span style={{ inlineSize: `${Math.round(emotion.probability * 100)}%` }} />
             </dd>
-            <dd className={styles.probabilityValue}>{percent(emotion.probability)}</dd>
+            <dd className={styles.probabilityValue}><bdi dir="ltr">{percent(emotion.probability)}</bdi></dd>
           </div>
         );
       })}
@@ -106,7 +106,7 @@ export function AnalysisMeta({ view, english }) {
   return (
     <p className={styles.meta}>
       <Cpu size={13} aria-hidden="true" />
-      <span>{copy.model}: <bdi className={styles.metaCode}>{view.model.id}</bdi> · <bdi className={styles.metaCode}>{view.model.version}</bdi></span>
+      <span>{copy.model}: <bdi dir="ltr" className={styles.metaCode}>{view.model.id}</bdi> · <bdi dir="ltr" className={styles.metaCode}>{view.model.version}</bdi></span>
       {view.analysedAt ? (
         <span>
           · {copy.analysedAt}{' '}

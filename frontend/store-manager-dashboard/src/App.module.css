@@ -22,6 +22,10 @@
   transition: background var(--transition-slow);
 }
 
+.content:has([data-daily-home]) {
+  padding: 24px 28px;
+}
+
 .layout[data-staff-theme="dark"] .content {
   background: var(--color-navy-deepest, #111528);
   color: var(--color-cream);
@@ -37,6 +41,10 @@
 @media (max-width: 768px) {
   .content {
     padding: var(--space-4);
+  }
+
+  .content:has([data-daily-home]) {
+    padding: 16px 12px;
   }
 }
 

@@ -22,7 +22,7 @@ const ICONS = {
   info: Info,
 };
 
-function ToastItem({ id, message, type = 'info', locale, onDismiss }) {
+function ToastItem({ id, message, type = 'info', locale, duration, onDismiss }) {
   const Icon = ICONS[type] || Info;
   const [visible, setVisible] = useState(false);
 
@@ -46,6 +46,8 @@ function ToastItem({ id, message, type = 'info', locale, onDismiss }) {
       ]
         .filter(Boolean)
         .join(' ')}
+      // The progress bar runs for as long as the toast shows (an inline style: the value is per toast).
+      style={{ '--toast-duration': `${duration}ms` }}
       role="alert"
       aria-live="polite"
       lang={locale.lang}
@@ -79,9 +81,15 @@ export function ToastProvider({ children }) {
       const id = `toast-${++counterRef.current}`;
       setToasts((prev) => {
         // The toast keeps the language of the page that raised it (#131 owner review).
-        const updated = [...prev, { id, message, type, locale: documentToastLocale() }];
-        return updated.slice(-5); // max 5 visible
+        const updated = [...prev, { id, message, type, duration, locale: documentToastLocale() }];
+        // Keep persistent notices until dismissed, even during a burst of notifications.
+        if (updated.length > 5) {
+          const oldestTimed = updated.findIndex((toast) => toast.duration > 0);
+          updated.splice(Math.max(0, oldestTimed), 1);
+        }
+        return updated;
       });
+      if (duration === 0) return () => dismiss(id);
       if (duration > 0) {
         setTimeout(() => dismiss(id), duration);
       }
@@ -107,6 +115,7 @@ export function ToastProvider({ children }) {
                 message={t.message}
                 type={t.type}
                 locale={t.locale}
+                duration={t.duration}
                 onDismiss={dismiss}
               />
             ))}

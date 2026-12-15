@@ -8,7 +8,7 @@ import SelectField from '../components/ui/SelectField.jsx';
 import TextArea from '../components/ui/TextArea.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
-import { formatCurrency, formatDate, formatTime, toArabicNum } from '../utils/formatters.js';
+import { formatCurrency, formatDate, formatTime, toLatinNum } from '../utils/formatters.js';
 import styles from './ExpensesVendorsPage.module.css';
 
 const SECTIONS = [
@@ -27,6 +27,9 @@ const CATEGORY_LABELS = {
   misc: 'متفرقات',
 };
 const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
+// The expense category starts empty for the branch and the online manager alike (owner decision
+// 16.13): the manager chooses one, so nothing is filed under «مستلزمات» by mistake.
+const CATEGORY_REQUIRED = 'اختر تصنيف المصروف.';
 const EMPTY_LIST = Object.freeze([]);
 
 function dateLabel(value) {
@@ -49,6 +52,7 @@ export default function ExpensesVendorsPage() {
   const [dialog, setDialog] = useState(null);
   const [form, setForm] = useState({});
   const [formError, setFormError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
   const invoices = data?.invoices ?? EMPTY_LIST;
@@ -82,6 +86,7 @@ export default function ExpensesVendorsPage() {
     setDialog(kind);
     setForm(defaults);
     setFormError('');
+    setFieldErrors({});
   }
 
   function closeDialog() {
@@ -89,16 +94,29 @@ export default function ExpensesVendorsPage() {
     setDialog(null);
     setForm({});
     setFormError('');
+    setFieldErrors({});
   }
 
   function setField(name, value) {
     setForm((previous) => ({ ...previous, [name]: value }));
     setFormError('');
+    setFieldErrors((previous) => (previous[name] ? { ...previous, [name]: '' } : previous));
+  }
+
+  // The browser's own check would block the save with its bubble; the field says why under itself instead.
+  function markInvalidField(event) {
+    if (event.target.name !== 'category') return;
+    event.preventDefault();
+    setFieldErrors((previous) => ({ ...previous, category: CATEGORY_REQUIRED }));
   }
 
   async function saveDialog(event) {
     event.preventDefault();
     if (!dialog || isSaving) return;
+    if (dialog === 'expense' && !form.category) {
+      setFieldErrors((previous) => ({ ...previous, category: CATEGORY_REQUIRED }));
+      return;
+    }
     setIsSaving(true);
     setFormError('');
 
@@ -213,7 +231,7 @@ export default function ExpensesVendorsPage() {
         <Metric label="مصروفات الفرع" value={data?.totals?.expenses_paid} note="المبالغ المدفوعة من الصندوق" />
         <div className={styles.metricCard}>
           <span>نطاق العرض</span>
-          <strong>{data?.stores?.[0]?.name || 'فرعي'}</strong>
+          <strong>{data?.stores?.[0]?.name ? <bdi>{data.stores[0].name}</bdi> : 'فرعي'}</strong>
           <small>بيانات المتجر المرتبط بحسابك</small>
         </div>
       </section>
@@ -232,7 +250,7 @@ export default function ExpensesVendorsPage() {
             >
               {createElement(icon, { size: 17, 'aria-hidden': true })}
               <span>{label}</span>
-              {count !== null ? <small>{toArabicNum(count)}</small> : null}
+              {count !== null ? <small>{toLatinNum(count)}</small> : null}
             </button>
           );
         })}
@@ -247,7 +265,7 @@ export default function ExpensesVendorsPage() {
           <label className={styles.search}>
             <Search size={17} aria-hidden="true" />
             <span className={styles.srOnly}>بحث في السجلات</span>
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? 'ابحث باسم التاجر أو رقم الفاتورة' : 'ابحث في السجلات'} />
+            <input dir="auto" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={section === 'invoices' ? 'ابحث باسم التاجر أو رقم الفاتورة' : 'ابحث في السجلات'} />
           </label>
         </div>
 
@@ -256,14 +274,14 @@ export default function ExpensesVendorsPage() {
             <div className={styles.statusFilters} aria-label="تصفية حسب الحالة">
               {[['all', 'الكل'], ['open', 'جارية'], ['on_hold', 'معلّقة'], ['closed', 'مغلقة']].map(([value, label]) => (
                 <button key={value} type="button" className={statusFilter === value ? styles.chosenFilter : ''} onClick={() => setStatusFilter(value)}>
-                  {label} <span>{toArabicNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length)}</span>
+                  {label} <span>{toLatinNum(value === 'all' ? invoices.length : invoices.filter((invoice) => invoice.status === value).length)}</span>
                 </button>
               ))}
             </div>
             {isLoading && !data ? <LoadingState /> : filteredInvoices.length ? (
               <div className={styles.splitView}>
                 <div className={styles.invoiceList} aria-label="قائمة الفواتير">
-                  <div className={styles.listHeading}>الفواتير <span>{toArabicNum(filteredInvoices.length)}</span></div>
+                  <div className={styles.listHeading}>الفواتير <span>{toLatinNum(filteredInvoices.length)}</span></div>
                   {filteredInvoices.map((invoice) => (
                     <button
                       type="button"
@@ -274,8 +292,8 @@ export default function ExpensesVendorsPage() {
                       onClick={() => setSelectedInvoiceId(invoice.id)}
                     >
                       <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
-                      <b>{invoice.vendor.name}</b>
-                      <small>{invoice.invoice_number} · {formatDate(invoice.received_at)}</small>
+                      <b><bdi>{invoice.vendor.name}</bdi></b>
+                      <small><bdi dir="ltr">{invoice.invoice_number}</bdi> · {formatDate(invoice.received_at)}</small>
                       <strong>{formatCurrency(invoice.remaining_amount)}</strong>
                     </button>
                   ))}
@@ -293,7 +311,7 @@ export default function ExpensesVendorsPage() {
                 <thead><tr><th>تفاصيل المشتريات</th><th>التصنيف</th><th>تاريخ الدفع</th><th>المبلغ المدفوع</th></tr></thead>
                 <tbody>{filteredExpenses.map((expense) => (
                   <tr key={expense.id}>
-                    <td><b>{expense.description}</b><small>{expense.expense_number}</small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>تصحيح: {correction.reason}</small>)}</td>
+                    <td><b><bdi>{expense.description}</bdi></b><small><bdi dir="ltr">{expense.expense_number}</bdi></small>{expense.corrections?.map((correction) => <small key={correction.id} className={styles.auditNote}>تصحيح: <bdi>{correction.reason}</bdi></small>)}</td>
                     <td>{CATEGORY_LABELS[expense.category] || expense.category}</td>
                     <td><bdi>{dateLabel(expense.paid_at)}</bdi></td>
                     <td className={styles.moneyCell}>{formatCurrency(expense.amount)}</td>
@@ -310,7 +328,7 @@ export default function ExpensesVendorsPage() {
               <div className={`${styles.metricCard} ${styles.metricAccent}`}>
                 <span>إجمالي الخروج النقدي الظاهر</span>
                 <strong>{formatCurrency(treasuryTotal)}</strong>
-                <small>{toArabicNum(movements.length)} حركة مسجلة</small>
+                <small>{toLatinNum(movements.length)} حركة مسجلة</small>
               </div>
             </div>
             {isLoading && !data ? <LoadingState /> : movements.length ? (
@@ -324,7 +342,7 @@ export default function ExpensesVendorsPage() {
                     return (
                       <tr key={movement.id}>
                         <td><span className={`${styles.movementType} ${isExpense ? styles.expenseType : ''}`}>{isExpense ? 'مصروف' : 'دفعة تاجر'}</span></td>
-                        <td>{expense?.description || `${payment?.invoice?.invoice_number || '—'} · ${payment?.invoice?.vendor?.name || 'تاجر'}`}</td>
+                        <td>{expense?.description ? <bdi>{expense.description}</bdi> : <><bdi dir="ltr">{payment?.invoice?.invoice_number || '—'}</bdi> · <bdi>{payment?.invoice?.vendor?.name || 'تاجر'}</bdi></>}</td>
                         <td><bdi>{dateLabel(movement.posted_at)}</bdi></td>
                         <td className={styles.moneyCell}>{formatCurrency(Math.abs(movement.signed_amount))}</td>
                       </tr>
@@ -342,8 +360,8 @@ export default function ExpensesVendorsPage() {
               {visibleVendors.map((vendor) => (
                 <section className={styles.vendorGroup} key={vendor.id} aria-label={`فواتير ${vendor.name}`}>
                   <div className={styles.vendorHeader}>
-                    <h3>{vendor.name}</h3>
-                    <span>{toArabicNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
+                    <h3><bdi>{vendor.name}</bdi></h3>
+                    <span>{toLatinNum(vendor.invoice_count)} فاتورة · مدفوع {formatCurrency(vendor.paid_amount)} · مستحق {formatCurrency(vendor.outstanding_amount)}</span>
                   </div>
                   <div className={styles.invoiceList}>
                     {invoices.filter((invoice) => invoice.vendor.id === vendor.id).map((invoice) => (
@@ -353,7 +371,7 @@ export default function ExpensesVendorsPage() {
                         setSelectedInvoiceId(invoice.id);
                         setSection('invoices');
                       }}>
-                        <b>{invoice.invoice_number}</b>
+                        <b><bdi dir="ltr">{invoice.invoice_number}</bdi></b>
                         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
                         <small>{formatDate(invoice.received_at)} · الإجمالي {formatCurrency(invoice.total_amount)} · المدفوع {formatCurrency(invoice.paid_amount)}</small>
                         <strong>المتبقي {formatCurrency(invoice.remaining_amount)}</strong>
@@ -371,6 +389,8 @@ export default function ExpensesVendorsPage() {
         dialog={dialog}
         form={form}
         formError={formError}
+        fieldErrors={fieldErrors}
+        onInvalidField={markInvalidField}
         isSaving={isSaving}
         onClose={closeDialog}
         onSave={saveDialog}
@@ -403,13 +423,13 @@ function InvoiceDetails({ invoice, onAction }) {
     <article className={styles.invoiceDetails}>
       <header className={styles.invoiceHeader}>
         <div>
-          <span>{invoice.invoice_number} · استلام {formatDate(invoice.received_at)}</span>
-          <h3>{invoice.vendor.name}</h3>
+          <span><bdi dir="ltr">{invoice.invoice_number}</bdi> · استلام {formatDate(invoice.received_at)}</span>
+          <h3><bdi>{invoice.vendor.name}</bdi></h3>
           <small>تاريخ إدخال الفاتورة: <bdi>{dateLabel(invoice.created_at)}</bdi></small>
         </div>
         <span className={`${styles.status} ${styles[STATUS_CLASSES[invoice.status]]}`}>{STATUS_LABELS[invoice.status] || invoice.status}</span>
       </header>
-      {invoice.hold_reason ? <div className={styles.holdReason}><CircleAlert size={16} />سبب التعليق: {invoice.hold_reason}</div> : null}
+      {invoice.hold_reason ? <div className={styles.holdReason}><CircleAlert size={16} />سبب التعليق: <bdi>{invoice.hold_reason}</bdi></div> : null}
       <div className={styles.balanceGrid}>
         <div className={styles.balancePrimary} role="group" aria-label="المتبقي للتاجر"><span>المتبقي للتاجر</span><strong>{formatCurrency(invoice.remaining_amount)}</strong></div>
         <div role="group" aria-label="إجمالي الفاتورة"><span>إجمالي الفاتورة</span><strong>{formatCurrency(invoice.total_amount)}</strong></div>
@@ -433,7 +453,7 @@ function InvoiceDetails({ invoice, onAction }) {
       </div>
       <div className={styles.ledgerHeading}>
         <div><h4>الدفعات والملاحظات</h4><span>يظهر تاريخ إضافة كل قيد، مع حفظ يوم الدفع الفعلي.</span></div>
-        <span>{toArabicNum(entries.length)}</span>
+        <span>{toLatinNum(entries.length)}</span>
       </div>
       {entries.length ? (
         <ol className={styles.ledgerList}>
@@ -442,10 +462,10 @@ function InvoiceDetails({ invoice, onAction }) {
               <span className={`${styles.entryDot} ${styles[`${entry.kind}Dot`]}`} aria-hidden="true" />
               <div>
                 <b>{entry.kind === 'payment' ? `دفعة للتاجر · ${formatCurrency(entry.amount)}` : entry.kind === 'discount' ? `حسم · ${formatCurrency(entry.amount)}` : 'ملاحظة استلام'}</b>
-                <small><bdi>{dateLabel(entry.date)}</bdi>{entry.kind === 'discount' ? ` · ${entry.reason}` : entry.kind === 'payment' && entry.note ? ` · ${entry.note}` : ''}</small>
-                {entry.kind === 'note' ? <p>{entry.body}</p> : null}
+                <small><bdi>{dateLabel(entry.date)}</bdi>{entry.kind === 'discount' ? <> · <bdi>{entry.reason}</bdi></> : entry.kind === 'payment' && entry.note ? <> · <bdi>{entry.note}</bdi></> : ''}</small>
+                {entry.kind === 'note' ? <p dir="auto">{entry.body}</p> : null}
                 {entry.corrections?.map((correction) => (
-                  <small className={styles.auditNote} key={correction.id}>تصحيح بواسطة مدير المتاجر: {correction.reason} · {formatCurrency(correction.amount_before)} ← {formatCurrency(correction.amount_after)}</small>
+                  <small className={styles.auditNote} key={correction.id}>تصحيح بواسطة مدير المتاجر: <bdi>{correction.reason}</bdi> · {formatCurrency(correction.amount_before)} ← {formatCurrency(correction.amount_after)}</small>
                 ))}
               </div>
             </li>
@@ -457,7 +477,7 @@ function InvoiceDetails({ invoice, onAction }) {
   );
 }
 
-function LedgerDialog({ dialog, form, formError, isSaving, onClose, onSave, onChange }) {
+function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose, onSave, onChange, onInvalidField }) {
   const title = {
     invoice: 'فاتورة تاجر جديدة',
     expense: 'تسجيل مصروف',
@@ -472,7 +492,7 @@ function LedgerDialog({ dialog, form, formError, isSaving, onClose, onSave, onCh
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title || ''} size="md" closeOnBackdrop={!isSaving}>
       {dialog ? (
-        <form id="expenses-vendors-form" className={styles.form} onSubmit={onSave}>
+        <form id="expenses-vendors-form" className={styles.form} onSubmit={onSave} onInvalid={onInvalidField}>
           {dialog === 'invoice' ? <>
             <InputField label="اسم التاجر" value={form.vendor_name || ''} onChange={set('vendor_name')} required maxLength={255} />
             <InputField label="إجمالي الفاتورة" type="number" min="0.01" step="0.01" value={form.total_amount || ''} onChange={set('total_amount')} required />
@@ -481,7 +501,7 @@ function LedgerDialog({ dialog, form, formError, isSaving, onClose, onSave, onCh
           </> : null}
           {dialog === 'expense' ? <>
             <InputField label="وصف المصروف" value={form.description || ''} onChange={set('description')} required maxLength={255} />
-            <SelectField label="التصنيف" value={form.category || 'supplies'} onChange={set('category')} options={CATEGORY_OPTIONS} required />
+            <SelectField label="التصنيف" name="category" placeholder="اختر التصنيف" value={form.category || ''} onChange={set('category')} options={CATEGORY_OPTIONS} error={fieldErrors.category} required />
             <InputField label="المبلغ المدفوع" type="number" min="0.01" step="0.01" value={form.amount || ''} onChange={set('amount')} required />
           </> : null}
           {dialog === 'payment' ? <>

@@ -1,9 +1,8 @@
 import { useId } from 'react';
-import { ChevronDown } from 'lucide-react';
 import styles from './SelectField.module.css';
 
 /**
- * SelectField — native select with styled wrapper
+ * SelectField — native select with a label and validation
  *
  * @param {string} label — Arabic label
  * @param {Array<{value, label}>} options
@@ -37,35 +36,27 @@ export default function SelectField({
           {required ? <span className={styles.required} aria-hidden="true"> *</span> : null}
         </label>
       ) : null}
-      <div className={styles.selectWrapper}>
-        <select
-          id={selectId}
-          name={name}
-          value={value}
-          onChange={onChange}
-          disabled={disabled}
-          required={required}
-          aria-invalid={!!error}
-          className={[styles.select, error ? styles.selectError : '']
-            .filter(Boolean)
-            .join(' ')}
-        >
-          {placeholder ? (
-            <option value="">{placeholder}</option>
-          ) : null}
-          {options.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          size={16}
-          strokeWidth={1.8}
-          className={styles.chevron}
-          aria-hidden="true"
-        />
-      </div>
+      <select
+        id={selectId}
+        name={name}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        required={required}
+        aria-invalid={!!error}
+        className={[styles.select, error ? styles.selectError : '']
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {placeholder ? (
+          <option value="">{placeholder}</option>
+        ) : null}
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
       {error ? (
         <span className={styles.errorMsg} role="alert">
           {error}

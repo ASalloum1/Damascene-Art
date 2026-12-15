@@ -39,13 +39,13 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await expect(invoiceButton()).toBeVisible({ timeout: 10_000 });
   await invoiceButton().tap();
   const invoiceDetails = main.getByRole('article').filter({ hasText: supplier });
-  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('١,٠٠٠,٠٠٠ $', { exact: true })).toBeVisible();
-  await expect(invoiceDetails.getByRole('group', 'إجمالي الفاتورة').getByText('١,٠٠٠,٠٠٠ $', { exact: true })).toBeVisible();
+  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('1,000,000 $', { exact: true })).toBeVisible();
+  await expect(invoiceDetails.getByRole('group', 'إجمالي الفاتورة').getByText('1,000,000 $', { exact: true })).toBeVisible();
   await expect(main.getByText('استلام نصف البضاعة', { exact: true })).toBeVisible();
 
   await main.getByRole('tab', /سجل التجار/).tap();
   const vendor = main.getByRole('region', `فواتير ${supplier}`);
-  await expect(vendor).toContainText('١,٠٠٠,٠٠٠ $');
+  await expect(vendor).toContainText('1,000,000 $');
   await app.screenshot('expenses-vendor-ledger-desktop');
   await browser.setViewport({ width: 390, height: 844 });
   await expect.poll(() => browser.evaluate(() => {
@@ -56,7 +56,7 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await browser.evaluate(() => document.querySelector('section[aria-label^="فواتير "]')?.scrollIntoView());
   await app.screenshot('expenses-vendor-ledger-mobile');
   await vendor.getByRole('button', new RegExp(`فتح فاتورة ${supplier}`)).tap();
-  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر')).toContainText('١,٠٠٠,٠٠٠ $');
+  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر')).toContainText('1,000,000 $');
   await browser.setViewport({ width: 1440, height: 900 });
 
   await main.getByRole('button', 'تسجيل دفعة').tap();
@@ -64,15 +64,15 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await paymentDialog.getByLabel('مبلغ الدفعة').fill('900000');
   await paymentDialog.getByLabel('ملاحظة الدفعة').fill('دفعة أولى');
   await paymentDialog.getByRole('button', 'حفظ الدفعة').tap();
-  await expect(invoiceDetails.getByRole('group', 'مدفوع للتاجر').getByText('٩٠٠,٠٠٠ $', { exact: true })).toBeVisible();
-  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('١٠٠,٠٠٠ $', { exact: true })).toBeVisible();
+  await expect(invoiceDetails.getByRole('group', 'مدفوع للتاجر').getByText('900,000 $', { exact: true })).toBeVisible();
+  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('100,000 $', { exact: true })).toBeVisible();
 
   await main.getByRole('button', 'تسجيل حسم').tap();
   const discountDialog = screen.getByRole('dialog');
   await discountDialog.getByLabel('مبلغ الحسم').fill('100000');
   await discountDialog.getByLabel('سبب الحسم').fill('تعويض عن القطع الناقصة');
   await discountDialog.getByRole('button', 'حفظ الحسم').tap();
-  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('٠ $', { exact: true })).toBeVisible();
+  await expect(invoiceDetails.getByRole('group', 'المتبقي للتاجر').getByText('0 $', { exact: true })).toBeVisible();
   await expect(invoiceDetails.getByRole('listitem').filter({ hasText: 'تعويض عن القطع الناقصة' })).toBeVisible();
 
   await main.getByRole('button', 'إضافة ملاحظة').tap();
@@ -92,7 +92,7 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await expect(main.getByText('دفعة تاجر')).toBeVisible();
   await expect(main.getByText('مصروف')).toBeVisible();
   await expect(main.getByText('إجمالي الخروج النقدي الظاهر')).toBeVisible();
-  await expect(main.getByText('٩٨٥,٠٠٠ $', { exact: true })).toBeVisible();
+  await expect(main.getByText('985,000 $', { exact: true })).toBeVisible();
   const treasuryRows = main.getByRole('table').getByRole('row');
   await expect(treasuryRows.filter({ hasText: 'مواد تغليف E2E' })).toHaveCount(1);
   await expect(treasuryRows.filter({ hasText: supplier })).toHaveCount(1);
@@ -101,3 +101,45 @@ test('a branch records expenses and vendor invoices in its treasury', { session:
   await expectRtlViewport(browser, 390);
   await app.screenshot('expenses-vendors-mobile');
 });
+
+// #243, owner decision 16.13 (both roles, coordinator 2026-12-12): the expense category starts
+// empty, so nothing is filed under «مستلزمات» by mistake; saving without one says so under the
+// field and sends nothing, and the expense is recorded in the category the manager chose.
+for (const persona of [
+  { session: 'store-manager', role: 'branch manager' },
+  { session: 'online-manager', role: 'online manager' },
+] as const) {
+  test(`a ${persona.role} must choose an expense category before saving`, { session: persona.session }, async ({ app, browser, screen }) => {
+    const description = `مصروف بتصنيف مختار ${persona.session} ${Date.now()}`;
+    const main = screen.getByRole('main');
+    const posted: string[] = [];
+    await browser.route('**/expenses', async (route) => {
+      if (route.request.method === 'POST') posted.push(route.request.url);
+      await route.continue();
+    });
+
+    await app.open('/store/expenses-vendors');
+    await expect(main.getByRole('heading', 'المصاريف وفواتير التجار', { level: 1 })).toBeVisible({ timeout: 15_000 });
+    await main.getByRole('button', 'تسجيل مصروف').tap();
+    const dialog = screen.getByRole('dialog');
+    const category = dialog.getByLabel('التصنيف');
+    await expect(category).toHaveValue('');
+    await dialog.getByLabel('وصف المصروف').fill(description);
+    await dialog.getByLabel('المبلغ المدفوع').fill('1200');
+    await dialog.getByRole('button', 'حفظ المصروف').tap();
+
+    await expect(dialog.getByRole('alert')).toHaveText('اختر تصنيف المصروف.');
+    await expect(category).toHaveAttribute('aria-invalid', 'true');
+    await expect(dialog).toBeVisible();
+    expect(posted).toEqual([]);
+
+    await category.selectOption('نقل');
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await dialog.getByRole('button', 'حفظ المصروف').tap();
+    const row = main.getByRole('table').getByRole('row').filter({ hasText: description });
+    await expect(row).toHaveCount(1, { timeout: 10_000 });
+    await expect(row.getByRole('cell').nth(1)).toHaveText('نقل');
+    await expect(screen.getByRole('dialog')).toBeHidden();
+    expect(posted).toHaveLength(1);
+  });
+}

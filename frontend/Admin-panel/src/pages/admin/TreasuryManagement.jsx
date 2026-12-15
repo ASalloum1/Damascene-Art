@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { storeDisplayName } from '../../../../shared/storeDisplayName.mjs';
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -30,6 +31,7 @@ import { useAdminTreasuryTheme } from './useAdminTreasuryTheme.js';
 const TAB_IDS = ['sites', 'ledger', 'summary'];
 const TAB_ELEMENT_IDS = { sites: 'treasury-sites-tab', ledger: 'management-ledger-tab', summary: 'spending-summary-tab' };
 const AUDIT_ICONS = { ArrowDownToLine, ChevronDown, ChevronUp, Send, Undo2, X };
+const CLOSED_STATEMENT = { siteId: null, status: 'idle', sites: [], businessDate: '' };
 
 export default function TreasuryManagementPage({ navigationOptions = {} }) {
   const { preferences } = useAuthPreferences();
@@ -46,8 +48,9 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
   const [operationRequest, setOperationRequest] = useState(null);
   const [reverseTarget, setReverseTarget] = useState(null);
   const [adjustSite, setAdjustSite] = useState(null);
-  const [auditSiteId, setAuditSiteId] = useState(null);
-  const [audit, setAudit] = useState({ revision: -1, sites: [], businessDate: '' });
+  // The «كشف» popup: idle, loading, ready or error for one site (#243).
+  const [statement, setStatement] = useState(CLOSED_STATEMENT);
+  const statementRequest = useRef(null);
   const currency = copy.currency;
 
   useAdminTreasuryTheme(preferences.theme);
@@ -68,20 +71,31 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
     return () => controller.abort();
   }, [loadRevision]);
 
-  // The statement popup is the home workbench's site audit popup, fed by the same dashboard payload.
-  const auditOpen = auditSiteId !== null;
-  useEffect(() => {
-    if (!auditOpen) return undefined;
+  // The statement popup is the home workbench's site audit popup, fed by the same dashboard payload. Each «كشف»
+  // click loads it afresh, so a click after a failure tries again (#243).
+  useEffect(() => () => statementRequest.current?.abort(), []);
+
+  const openStatement = async (siteId) => {
+    statementRequest.current?.abort();
     const controller = new AbortController();
-    fetchDashboard({ signal: controller.signal }).then((result) => {
+    statementRequest.current = controller;
+    setStatement({ ...CLOSED_STATEMENT, siteId, status: 'loading' });
+    try {
+      const result = await fetchDashboard({ signal: controller.signal });
       if (controller.signal.aborted) return;
       const workbench = result?.workbench || {};
-      setAudit({ revision: loadRevision, sites: workbench.sites || [], businessDate: workbench.business_date || result?.business_date || '' });
-    }).catch((error) => {
-      if (!controller.signal.aborted) console.error('TreasuryManagementPage: failed to load the store audit statement', { status: error?.status, message: error?.message });
-    });
-    return () => controller.abort();
-  }, [auditOpen, loadRevision]);
+      setStatement({ siteId, status: 'ready', sites: workbench.sites || [], businessDate: workbench.business_date || result?.business_date || '' });
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      console.error('TreasuryManagementPage.openStatement: failed to load the store audit statement', { storeId: siteId, status: error?.status });
+      setStatement({ ...CLOSED_STATEMENT, siteId, status: 'error' });
+    }
+  };
+
+  const closeStatement = () => {
+    statementRequest.current?.abort();
+    setStatement(CLOSED_STATEMENT);
+  };
 
   const sites = data?.sites || [];
   const managementBalance = data?.management?.balance ?? '0.00';
@@ -154,13 +168,8 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
   return (
     <div className={styles.page} lang={lang} dir={english ? 'ltr' : 'rtl'}>
       <header className={styles.header}>
-        <div className={styles.titleGroup}>
-          <span className={styles.headerIcon}><WalletCards size={22} aria-hidden="true" /></span>
-          <div><h1>{copy.title}</h1><p>{copy.intro}</p></div>
-        </div>
-        <div className={styles.headerActions}>
-          <Button variant="ghost" icon={RefreshCw} onClick={refresh}>{copy.retry}</Button>
-        </div>
+        <span className={styles.headerIcon}><WalletCards size={22} aria-hidden="true" /></span>
+        <div><h1>{copy.title}</h1><p>{copy.intro}</p></div>
       </header>
 
       <section className={styles.summary} aria-label={copy.title}>
@@ -193,6 +202,16 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
       {successMessage ? <p className={styles.success} role="status">{successMessage}</p> : null}
       {loadState === 'loading' ? <p className={styles.loading} role="status">{english ? 'Loading treasury balances…' : 'جارٍ تحميل أرصدة الخزائن…'}</p> : null}
       {loadState === 'error' ? <p className={styles.error} role="alert"><AlertTriangle size={18} aria-hidden="true" />{copy.noCount}<button type="button" onClick={refresh}>{copy.retry}</button></p> : null}
+      {/* A load failure stays in place as a card like the page's others, with a retry (owner decisions 17.3, Q52). */}
+      {statement.status === 'error' ? <section className={styles.loadFailure} role="alert">
+        <AlertTriangle size={20} className={styles.loadFailureIcon} aria-hidden="true" />
+        <p>
+          {english
+            ? <>The statement of <bdi>{storeDisplayName(siteById(statement.siteId)?.store, true) || 'the store'}</bdi> could not be loaded.</>
+            : <>تعذّر تحميل كشف <bdi>{siteById(statement.siteId)?.store.name ?? 'المتجر'}</bdi>.</>}
+        </p>
+        <Button size="sm" variant="outline" icon={RefreshCw} onClick={() => openStatement(statement.siteId)}>{copy.retry}</Button>
+      </section> : null}
 
       {loadState === 'ready' && tab === 'sites' ? <section id="treasury-sites-panel" role="tabpanel" aria-labelledby="treasury-sites-tab" className={styles.tableSection}>
         <h2>{copy.sitesTab(sites.length)}</h2>
@@ -200,13 +219,13 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
           <table className={styles.table}>
             <thead><tr><th scope="col">{copy.store}</th><th scope="col">{copy.cashKind}</th><th scope="col">{copy.balance}</th><th scope="col">{correctionCopy.countColumn}</th><th scope="col">{copy.action}</th></tr></thead>
             <tbody>{sites.map((site) => <tr key={site.store.id} data-testid={`treasury-site-${site.store.id}`}>
-              <th scope="row">{site.store.name}</th>
+              <th scope="row"><bdi>{storeDisplayName(site.store, english)}</bdi></th>
               <td>{site.store.cash_type === 'cod' ? copy.onlineCash : copy.branchCash}</td>
               <td className={styles.number}>{money(site.balance, currency)}</td>
               <td><CountStatusPill site={site} copy={correctionCopy} currency={currency} /></td>
               <td><div className={styles.rowActions}>
                 <Button size="sm" variant="outline" icon={ArrowDownToLine} onClick={() => openWithdrawal(site)} disabled={cents(site.balance) <= 0}>{copy.withdraw}</Button>
-                <Button size="sm" variant="ghost" icon={Eye} onClick={() => setAuditSiteId(site.store.id)}>{correctionCopy.statement}</Button>
+                <Button size="sm" variant="ghost" icon={Eye} loading={statement.status === 'loading' && statement.siteId === site.store.id} onClick={() => openStatement(site.store.id)}>{correctionCopy.statement}</Button>
                 {hasOpenVariance(site) ? <Button size="sm" variant="outline" icon={Scale} onClick={() => setAdjustSite(site)}>{correctionCopy.adjustVariance}</Button> : null}
                 {site.latest_count?.adjustment?.movement_id ? <Button size="sm" variant="outline" icon={Undo2} onClick={() => { setSuccessMessage(''); setReverseTarget(adjustmentReversalTarget(site)); }}>{correctionCopy.reverseAdjustment}</Button> : null}
               </div></td>
@@ -221,14 +240,14 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
           <table className={styles.table}>
             <thead><tr><th scope="col">{copy.reference}</th><th scope="col">{copy.movement}</th><th scope="col">{copy.store}</th><th scope="col">{copy.amount}</th><th scope="col">{copy.destinationBalance}</th><th scope="col">{copy.recordedBy}</th><th scope="col">{copy.noteColumn}</th><th scope="col">{copy.date}</th><th scope="col">{copy.action}</th></tr></thead>
             <tbody>{ledgerMovements.map((movement) => <tr key={`${movement.type}-${movement.id}`} data-testid={`ledger-row-${movement.reference}`}>
-              <th scope="row"><bdi>{movement.reference}</bdi></th>
+              <th scope="row"><bdi dir="ltr">{movement.reference}</bdi></th>
               <td>{ledgerLabel(movement)}
                 {movement.reversed_by ? <> <span className={`${styles.pill} ${styles.pillNeutral}`}>{correctionCopy.reversedLabel} (<bdi>{movement.reversed_by}</bdi>)</span></> : null}</td>
-              <td>{movement.store?.name || movement.source_store?.name || '—'}</td>
+              <td><bdi>{storeDisplayName(movement.store ?? movement.source_store, english) || '—'}</bdi></td>
               <td className={styles.number}>{money(movement.signed_amount ?? movement.amount, currency)}</td>
               <td className={styles.number}>{money(movement.balance_after ?? movement.management_balance_after, currency)}</td>
-              <td>{movement.recorded_by || movement.withdrawn_by || '—'}</td>
-              <td>{movementNote(movement, english)}</td>
+              <td><bdi>{movement.recorded_by || movement.withdrawn_by || '—'}</bdi></td>
+              <td dir={movement.reverses_reference || movement.type === 'movement_reversal' ? undefined : 'auto'}>{movementNote(movement, english)}</td>
               <td><time dateTime={movement.posted_at}>{formatDateTime(movement.posted_at, english)}</time></td>
               <td>{movement.type !== 'movement_reversal' && !movement.reversed_by && movement.movement_id
                 ? <button type="button" className={styles.reverseButton} onClick={() => setReverseTarget(reversalTarget(movement, 'management'))}><Undo2 size={12} aria-hidden="true" /><span>{correctionCopy.reverse}</span></button>
@@ -277,18 +296,18 @@ export default function TreasuryManagementPage({ navigationOptions = {} }) {
         onPosted={(message) => { setOperationRequest(null); posted(message); }}
         onDataRefreshed={setData}
       />
-      {auditOpen && audit.revision === loadRevision ? <SiteAuditDialog
+      {statement.status === 'ready' ? <SiteAuditDialog
         icons={AUDIT_ICONS}
-        sites={audit.sites}
-        siteId={auditSiteId}
-        businessDate={audit.businessDate}
+        sites={statement.sites}
+        siteId={statement.siteId}
+        businessDate={statement.businessDate}
         language={lang}
         theme={preferences.theme}
-        onSwitchSite={setAuditSiteId}
-        onClose={() => setAuditSiteId(null)}
-        onWithdrawSite={(storeId) => { setAuditSiteId(null); openWithdrawal(siteById(storeId)); }}
+        onSwitchSite={(siteId) => setStatement((current) => ({ ...current, siteId }))}
+        onClose={closeStatement}
+        onWithdrawSite={(storeId) => { closeStatement(); openWithdrawal(siteById(storeId)); }}
         onReverseMovement={(movement, site) => {
-          setAuditSiteId(null);
+          closeStatement();
           setReverseTarget(reversalTarget({ ...movement, store: { id: site.store_id, name: site.store_name } }, 'store'));
         }}
       /> : null}

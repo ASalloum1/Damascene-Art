@@ -23,7 +23,11 @@
 //   - `errorCode` (string from the response body's `error_code`)
 //   - `errors` (Laravel 422 field map, when present)
 //   - `body` (raw parsed body, for debugging only — NEVER render directly)
+//   - `serverMessage` (the server's text, for logs only)
+// Its `message` is the shared status copy (#243); pages pick their own text
+// with `sceneErrorMessage`.
 
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { staffSession } from '../../../shared/browserStaffSession.mjs';
 
 // ── Allowlists (integration §4) ───────────────────────────────────────
@@ -89,15 +93,15 @@ async function throwForResponse(response) {
     body && typeof body === 'object' ? body.error_code || null : null;
   const errors =
     body && typeof body === 'object' && body.errors ? body.errors : null;
-  const message =
-    (body && typeof body === 'object' && body.message) ||
-    `Request failed with status ${response.status}`;
-  throw new SceneApiError(message, {
+  const error = new SceneApiError(apiErrorMessage({ status: response.status, body }), {
     status: response.status,
     errorCode,
     errors,
     body,
   });
+  error.serverMessage =
+    body && typeof body === 'object' && typeof body.message === 'string' ? body.message : '';
+  throw error;
 }
 
 /**

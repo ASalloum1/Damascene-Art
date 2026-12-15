@@ -25,6 +25,7 @@ export function InputField({
   const errorId = `${fieldId}-error`;
   const hintId = `${fieldId}-hint`;
   const describedBy = error ? errorId : hint ? hintId : undefined;
+  const ltr = ['email', 'tel', 'url', 'password'].includes(type);
 
   return (
     <div className={styles.wrapper}>
@@ -38,6 +39,7 @@ export function InputField({
       <div className={styles.inputWrapper}>
         {textarea ? (
           <textarea
+            dir="auto"
             id={fieldId}
             name={name}
             placeholder={placeholder}
@@ -92,6 +94,7 @@ export function InputField({
             name={name}
             type={type}
             placeholder={placeholder}
+            dir={ltr ? 'ltr' : 'auto'}
             className={[
               styles.field,
               error ? styles.inputError : '',

@@ -3,9 +3,13 @@
 namespace Tests\Feature\storeManagers;
 
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Models\User;
+use App\Services\backoffice\PointOfSaleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -24,20 +28,18 @@ class PointOfSaleTest extends TestCase
             'quantity' => 1,
         ]);
 
-        $this->signInPortal($manager);
-
-        $this->postJson('/api/store-manager/pos/sales', [
+        $sale = $this->confirmSale($manager, $store, [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [[
                 'product_id' => $product->id,
                 'quantity' => 1,
             ]],
-        ])
-            ->assertCreated()
-            ->assertJsonPath('data.sale.subtotal', 120)
-            ->assertJsonPath('data.sale.total', 120)
-            ->assertJsonPath('data.sale.items.0.catalog_unit_price', 120)
-            ->assertJsonPath('data.sale.items.0.unit_price', 120);
+        ]);
+
+        $this->assertEquals(120, $sale['subtotal']);
+        $this->assertEquals(120, $sale['total']);
+        $this->assertEquals(120, $sale['items'][0]['catalog_unit_price']);
+        $this->assertEquals(120, $sale['items'][0]['unit_price']);
 
         $this->assertDatabaseHas('treasury_movements', [
             'store_id' => $store->id,
@@ -63,20 +65,20 @@ class PointOfSaleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.products.0.available_quantity', 3);
 
-        $this->postJson('/api/store-manager/pos/sales', [
+        $this->confirmSale($manager, $store, [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [['product_id' => $product->id, 'quantity' => 3]],
-        ])->assertCreated();
+        ]);
 
         $this->assertSame(2, (int) $balance->fresh()->quantity);
         $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
         $this->assertSame(0, $balance->fresh()->availableQuantity());
         $this->assertDatabaseCount('in_store_sales', 1);
 
-        $this->postJson('/api/store-manager/pos/sales', [
+        $this->assertSaleRefused(409, $manager, $store, [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [['product_id' => $product->id, 'quantity' => 1]],
-        ])->assertStatus(409);
+        ]);
 
         $this->assertSame(2, (int) $balance->fresh()->quantity);
         $this->assertSame(2, (int) $balance->fresh()->reserved_quantity);
@@ -156,14 +158,13 @@ class PointOfSaleTest extends TestCase
             'final_total' => 150,
         ];
 
-        $sale = $this->postJson('/api/store-manager/pos/sales', $payload)
-            ->assertCreated()
-            ->assertJsonPath('data.sale.subtotal', 160)
-            ->assertJsonPath('data.sale.total', 150)
-            ->assertJsonPath('data.sale.items.0.unit_price', 80)
-            ->assertJsonPath('data.sale.items.0.line_total', 160);
+        $sale = $this->confirmSale($manager, $store, $payload);
+        $this->assertEquals(160, $sale['subtotal']);
+        $this->assertEquals(150, $sale['total']);
+        $this->assertEquals(80, $sale['items'][0]['unit_price']);
+        $this->assertEquals(160, $sale['items'][0]['line_total']);
 
-        $saleId = $sale->json('data.sale.id');
+        $saleId = $sale['id'];
 
         $this->assertDatabaseHas('in_store_sales', [
             'id' => $saleId,
@@ -194,9 +195,7 @@ class PointOfSaleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.products.0.price', 120);
 
-        $this->postJson('/api/store-manager/pos/sales', $payload)
-            ->assertCreated()
-            ->assertJsonPath('data.sale.id', $saleId);
+        $this->assertSame($saleId, $this->confirmSale($manager, $store, $payload)['id']);
 
         $this->assertSame(1, (int) $balance->fresh()->quantity);
         $this->assertSame(120.0, (float) $product->fresh()->new_price);
@@ -221,16 +220,14 @@ class PointOfSaleTest extends TestCase
             'quantity' => 1,
         ]);
 
-        $this->signInPortal($manager);
-
-        $this->postJson('/api/store-manager/pos/sales', [
+        $this->assertSaleRefused(409, $manager, $store, [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [
                 ['product_id' => $firstProduct->id, 'quantity' => 1],
                 ['product_id' => $secondProduct->id, 'quantity' => 2],
             ],
             'final_total' => 200,
-        ])->assertStatus(409);
+        ]);
 
         $this->assertSame(3, (int) $firstBalance->fresh()->quantity);
         $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
@@ -263,10 +260,10 @@ class PointOfSaleTest extends TestCase
             ->assertJsonPath('data.products.0.id', $ownProduct->id)
             ->assertJsonMissing(['id' => $otherProduct->id]);
 
-        $this->postJson('/api/store-manager/pos/sales', [
+        $this->assertSaleRefused(404, $manager, $store, [
             'confirmation_key' => (string) Str::uuid(),
             'items' => [['product_id' => $otherProduct->id, 'quantity' => 1]],
-        ])->assertNotFound();
+        ]);
 
         $this->assertSame(2, (int) $ownBalance->fresh()->quantity);
         $this->assertSame(2, (int) $otherBalance->fresh()->quantity);
@@ -285,17 +282,14 @@ class PointOfSaleTest extends TestCase
         ]);
         $confirmationKey = (string) Str::uuid();
 
-        $this->signInPortal($manager);
-
         $payload = [
             'confirmation_key' => $confirmationKey,
             'items' => [['product_id' => $product->id, 'quantity' => 1]],
             'final_total' => 120,
         ];
 
-        $this->postJson('/api/store-manager/pos/sales', $payload)->assertCreated();
-        $this->postJson('/api/store-manager/pos/sales', array_merge($payload, ['final_total' => 100]))
-            ->assertStatus(409);
+        $this->confirmSale($manager, $store, $payload);
+        $this->assertSaleRefused(409, $manager, $store, array_merge($payload, ['final_total' => 100]));
 
         $this->assertDatabaseCount('in_store_sales', 1);
         $this->assertDatabaseCount('in_store_sale_items', 1);
@@ -339,5 +333,31 @@ class PointOfSaleTest extends TestCase
         $this->getJson('/api/store-manager/pos/products?search=%20%20')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('search');
+    }
+
+    /**
+     * The sale service behind the POS draft's `pos/draft/sale` endpoint (the legacy
+     * `POST pos/sales` route had no caller and was removed in #243).
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function confirmSale(User $manager, Store $store, array $payload): array
+    {
+        return app(PointOfSaleService::class)->confirmSale($store, $manager, $payload);
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function assertSaleRefused(int $status, User $manager, Store $store, array $payload): void
+    {
+        try {
+            $this->confirmSale($manager, $store, $payload);
+        } catch (HttpException $exception) {
+            $this->assertSame($status, $exception->getStatusCode());
+
+            return;
+        }
+
+        $this->fail("The sale was not refused with HTTP {$status}.");
     }
 }

@@ -23,14 +23,14 @@ class PointOfSaleService
     }
 
     /**
-     * @return array<int, array{id:int,name:string,image:?string,price:float,available_quantity:int}>
+     * @return array<int, array{id:int,name:string,category:string,qr_enabled:bool,qr_code:?string,image:?string,price:float,available_quantity:int}>
      */
     public function searchProducts(Store $store, ?string $search): array
     {
         $qrProductId = $search === null ? null : Product::idFromQrCode($search);
 
         return Product::query()
-            ->with(['stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
+            ->with(['category:id,name', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
             ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
             ->where(function ($query): void {
                 $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']);
@@ -52,6 +52,7 @@ class PointOfSaleService
             ->map(fn (Product $product): array => [
                 'id' => $product->id,
                 'name' => $product->name,
+                'category' => $product->category->name,
                 'qr_enabled' => (bool) $product->qr_enabled,
                 'qr_code' => $product->qr_code,
                 'image' => $product->image,
@@ -65,13 +66,14 @@ class PointOfSaleService
      * Create a confirmed sale and its cash movement together. Confirmation keys
      * are unique per store; identical retries return the saved sale.
      *
-     * @param  array{confirmation_key:string,items:array<int,array{product_id:int,quantity:int,unit_price?:numeric|null}>,final_total?:numeric|null}  $data
+     * @param  array{confirmation_key:string,items:array<int,array{product_id:int,quantity:int,unit_price?:numeric|null}>,final_total?:numeric|null,coupon_code?:string|null,coupon_terms?:array|null}  $data
      * @return array<string, mixed>
      */
     public function confirmSale(Store $store, User $actor, array $data): array
     {
         $lines = collect($data['items']);
-        $fingerprint = $this->fingerprint($lines, $data['final_total'] ?? null);
+        $code = isset($data['coupon_code']) ? strtoupper(trim($data['coupon_code'])) : null;
+        $fingerprint = $this->fingerprint($lines, $data['final_total'] ?? null, $code);
         $confirmationKey = $data['confirmation_key'];
 
         if ($existing = $this->findSale($store, $confirmationKey)) {
@@ -79,7 +81,7 @@ class PointOfSaleService
         }
 
         try {
-            return DB::transaction(function () use ($store, $actor, $data, $lines, $confirmationKey, $fingerprint): array {
+            return DB::transaction(function () use ($store, $actor, $data, $lines, $confirmationKey, $fingerprint, $code): array {
                 if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()) {
                     throw new HttpException(404, 'Store not found.');
                 }
@@ -165,6 +167,12 @@ class PointOfSaleService
                 $total = isset($data['final_total']) && $data['final_total'] !== null
                     ? $this->money($data['final_total'])
                     : $subtotal;
+                $redemption = null;
+                if ($code !== null) {
+                    abort_if(isset($data['final_total']) || $lines->contains(fn ($line) => isset($line['unit_price'])), 422);
+                    $redemption = app(PosCouponService::class)->redeem($code, $data['coupon_terms'] ?? null, (float) $subtotal);
+                    $total = $this->money($redemption['total']);
+                }
                 $confirmedAt = now();
 
                 $sale = InStoreSale::query()->create([
@@ -172,6 +180,9 @@ class PointOfSaleService
                     'confirmed_by_user_id' => $actor->id,
                     'confirmation_key' => $confirmationKey,
                     'request_fingerprint' => $fingerprint,
+                    'coupon_id' => $redemption['id'] ?? null,
+                    'coupon_code' => $code,
+                    'coupon_discount' => $redemption['discount'] ?? 0,
                     'subtotal' => $subtotal,
                     'total' => $total,
                     'confirmed_at' => $confirmedAt,
@@ -212,7 +223,7 @@ class PointOfSaleService
         }
     }
 
-    private function fingerprint(Collection $lines, mixed $finalTotal): string
+    private function fingerprint(Collection $lines, mixed $finalTotal, ?string $code): string
     {
         $normalizedLines = $lines
             ->map(fn (array $line): array => [
@@ -228,6 +239,7 @@ class PointOfSaleService
 
         return hash('sha256', json_encode([
             'items' => $normalizedLines,
+            ...($code === null ? [] : ['coupon_code' => $code]),
             'final_total' => $finalTotal === null ? null : $this->money($finalTotal),
         ], JSON_THROW_ON_ERROR));
     }
@@ -267,6 +279,8 @@ class PointOfSaleService
             ],
             'confirmed_by' => $sale->confirmedBy?->first_name,
             'confirmed_at' => $sale->confirmed_at?->toIso8601String(),
+            'coupon_code' => $sale->coupon_code,
+            'coupon_discount' => (float) $sale->coupon_discount,
             'subtotal' => (float) $sale->subtotal,
             'total' => (float) $sale->total,
             'items' => $sale->items

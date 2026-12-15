@@ -19,6 +19,10 @@ export function OrderSummary({
   onApplyCoupon,
   isApplyingCoupon = false,
   couponMessage = '',
+  couponMessageVariant = 'success',
+  appliedCoupon = '',
+  onRemoveCoupon,
+  isRemovingCoupon = false,
 }) {
   return (
     <aside className={styles.card}>
@@ -43,7 +47,7 @@ export function OrderSummary({
               <li key={idx} className={styles.itemRow}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>
                   <span className={styles.itemName}>
-                    {item.name}
+                    <bdi>{item.name}</bdi>
                   </span>
                   <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-stone)' }}>
                     {item.unitPrice} $ ×{item.qty} = {item.subtotal} $
@@ -76,25 +80,41 @@ export function OrderSummary({
 
       {showCoupon ? (
         <div>
-          <div className={styles.couponRow}>
-            <InputField
-              placeholder="كوبون الخصم"
-              value={couponCode}
-              onChange={(e) => onCouponChange?.(e.target.value)}
-            />
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onApplyCoupon}
-              disabled={isApplyingCoupon}
-            >
-              {isApplyingCoupon ? 'جاري...' : 'تطبيق'}
-            </Button>
-          </div>
+          {appliedCoupon ? (
+            <div className={styles.appliedCoupon}>
+              <span>كود الخصم المطبّق: <bdi dir="ltr">{appliedCoupon}</bdi></span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onRemoveCoupon}
+                loading={isRemovingCoupon}
+                ariaLabel={`إزالة كود الخصم ${appliedCoupon}`}
+              >
+                إزالة
+              </Button>
+            </div>
+          ) : (
+            <div className={styles.couponRow}>
+              <InputField
+                dir="ltr"
+                placeholder="كوبون الخصم"
+                value={couponCode}
+                onChange={(e) => onCouponChange?.(e.target.value)}
+              />
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={onApplyCoupon}
+                disabled={isApplyingCoupon}
+              >
+                {isApplyingCoupon ? 'جاري...' : 'تطبيق'}
+              </Button>
+            </div>
+          )}
           {couponMessage && (
             <p
               className={
-                couponMessage.includes('خطأ')
+                couponMessageVariant === 'error'
                   ? styles.couponMessageError
                   : styles.couponMessageSuccess
               }

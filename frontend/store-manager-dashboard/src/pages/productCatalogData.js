@@ -35,7 +35,7 @@ export function useCatalogRows(data, { onlineManager, storeName }) {
 }
 
 /** Online manager's visibility switches and source order; each call refreshes the catalog. */
-export function useOnlineVisibility({ english, refresh, sources }) {
+export function useOnlineVisibility({ english, refresh, sources, onError }) {
   const { request } = useStoreManager();
   const [savingKey, setSavingKey] = useState('');
   const [error, setError] = useState('');
@@ -48,7 +48,8 @@ export function useOnlineVisibility({ english, refresh, sources }) {
       refresh();
     } catch (saveError) {
       console.error('useOnlineVisibility.save: online visibility update failed', { key, status: saveError?.status });
-      setError(failure);
+      if (onError) onError(failure);
+      else setError(failure);
     } finally {
       setSavingKey('');
     }
@@ -64,7 +65,8 @@ export function useOnlineVisibility({ english, refresh, sources }) {
       const ids = sources.map((source) => source.store_id);
       const target = index + offset;
       if (target < 0 || target >= ids.length) return;
-      [ids[index], ids[target]] = [ids[target], ids[index]];
+      const [moved] = ids.splice(index, 1);
+      ids.splice(target, 0, moved);
       save('source-order', () => request('updateSourceOrder', ids), english ? 'The source order could not be saved. Try again.' : 'تعذّر حفظ ترتيب المصادر. أعد المحاولة.');
     },
   };

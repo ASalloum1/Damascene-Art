@@ -10,10 +10,22 @@ const DROP_ZONE = {
   en: 'Photo upload area. Click to choose a photo or drag one from your device',
 };
 
-// The product names on the result cards, in page order, read from each card's button label.
-async function cardNames(browser, region: string, prefix: string): Promise<string[]> {
-  return browser.evaluate(({ region, prefix }) => [...document.querySelectorAll(`[aria-label="${region}"] button[aria-label^="${prefix}"]`)]
-    .map((button) => button.getAttribute('aria-label').slice(prefix.length)), { region, prefix });
+// The product names on the results, read from each open button's label in page order: the best
+// match beside the photo (rank 1), then the ranked rows of the other close products (#255).
+async function resultNames(browser, prefix: string): Promise<string[]> {
+  return browser.evaluate((prefix: string) => [...document.querySelectorAll(`main button[aria-label^="${prefix}"]`)]
+    .map((button) => button.getAttribute('aria-label').slice(prefix.length)), prefix);
+}
+
+// The photo of one result: inside the best match's button, or beside a row's button, where the
+// thumbnail has no alt text (its zoom button names it).
+async function resultPhotoLoaded(browser, label: string): Promise<boolean> {
+  return browser.evaluate((label: string) => {
+    const button = document.querySelector(`main button[aria-label="${label}"]`);
+    const image = (button?.closest('li') ?? button)?.querySelector('img');
+    image?.scrollIntoView({ block: 'center' });
+    return Boolean(image?.complete && image.naturalWidth > 0);
+  }, label);
 }
 
 test('an Arabic customer finds a real product from another photo of it', { tags: ['live-model', 'case:vs-result', 'case:combo-digits'] }, async ({ app, agent, browser, screen }) => {
@@ -36,19 +48,21 @@ test('an Arabic customer finds a real product from another photo of it', { tags:
   expect(names.slice(0, 5)).toContain(query.product);
   const hit = body.results.find((result) => result.product.name === query.product);
 
-  const results = main.getByRole('region', 'نتائج البحث البصري');
-  await expect(results.getByRole('button', /^عرض المنتج: /)).toHaveCount(names.length);
-  const card = results.getByRole('button', `عرض المنتج: ${query.product}`);
-  await expect(card.getByRole('heading', query.product, { level: 3 })).toBeVisible();
+  // Design C (#255): the closest product stands beside the photo, the rest follow as rows.
+  const best = main.getByRole('region', 'نتائج البحث البصري').getByRole('button', /^عرض المنتج: /);
+  await expect(best).toHaveCount(1);
+  await expect(main.getByRole('region', /^منتجات قريبة أخرى/).getByRole('button', /^عرض المنتج: /)).toHaveCount(names.length - 1);
+  expect(await resultNames(browser, 'عرض المنتج: ')).toEqual(names);
+  const card = main.getByRole('button', `عرض المنتج: ${query.product}`);
+  await expect(card.getByText(query.product, { exact: true })).toBeVisible();
   await expect(card).toContainText(`${hit.product.price} $`);
-  await expect(card).toContainText(`${Math.round(hit.similarity_score * 100)}% تطابق`);
+  // The meter shows the percentage, and names it «التطابق» for screen readers only.
+  await expect(card).toContainText(`${Math.round(hit.similarity_score * 100)}%`);
+  await expect(card).toContainText('التطابق');
   expect(hit.product.currency).toBe('USD');
   expect(await mainText(browser)).not.toMatch(ARABIC_INDIC_DIGITS);
-  // Card photos load lazily: the judgment needs both photos on screen with their pixels.
-  await browser.evaluate((name: string) => (
-    Array.from(document.images).find((image) => image.alt === name)?.scrollIntoView({ block: 'center' })
-  ), query.product);
-  await expect.poll(() => imageLoaded(browser, query.product), { timeout: 15_000 }).toBe(true);
+  // Row photos load lazily: the judgment needs both photos on screen with their pixels.
+  await expect.poll(() => resultPhotoLoaded(browser, `عرض المنتج: ${query.product}`), { timeout: 15_000 }).toBe(true);
   await expect.poll(() => imageLoaded(browser, 'الصورة المرفوعة للبحث')).toBe(true);
   await judgeScreen(
     agent,
@@ -89,10 +103,9 @@ test('a newer photo replaces a search still in flight, on an English dark phone'
   expect(response.status).toBe(200);
   const names: string[] = (await response.json()).results.map((result) => result.product.name);
   expect(names.slice(0, 5)).toContain(second.product);
-  const results = main.getByRole('region', 'Visual search results');
-  await expect(results.getByRole('button', `View product: ${second.product}`)).toBeVisible({ timeout: 30_000 });
-  // The cards are the newer search's results, in its order, and none is left from the first.
-  expect(await cardNames(browser, 'Visual search results', 'View product: ')).toEqual(names);
+  await expect(main.getByRole('button', `View product: ${second.product}`)).toBeVisible({ timeout: 30_000 });
+  // The results are the newer search's, in its order, and none is left from the first.
+  expect(await resultNames(browser, 'View product: ')).toEqual(names);
   expect(await fetches()).toEqual({ started: 2, aborted: 1, settled: 1 });
   expect(await mainText(browser)).not.toMatch(ARABIC_INDIC_DIGITS);
   expect(await fitsViewport(browser)).toBe(true);
@@ -132,5 +145,5 @@ test('an unresponsive visual-search service shows the unavailable state, and ret
     alert.getByRole('button', 'إعادة المحاولة').tap(),
   ]);
   expect(retried.status).toBe(200);
-  await expect(main.getByRole('region', 'نتائج البحث البصري').getByRole('button', `عرض المنتج: ${query.product}`)).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('button', `عرض المنتج: ${query.product}`)).toBeVisible({ timeout: 15_000 });
 });

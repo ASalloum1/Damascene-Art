@@ -1,3 +1,5 @@
+import { isolatedList } from '../../../shared/inlineValue.jsx';
+import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect } from 'react';
 import { Package, RotateCcw } from 'lucide-react';
@@ -8,9 +10,13 @@ import { Badge } from '../components/Badge.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { StoreFeedbackRowSlot } from '../components/reviews/StoreRating.jsx';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { SentRequests } from './myOrders/SentRequests.jsx';
+import { sentRequestsCopyFor } from './myOrders/sentRequestsModel.js';
+import { useToast } from '../components/toastContext.js';
+import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './MyOrdersPage.module.css';
 
-const AR_LOCALE = 'ar-EG';
 
 function toArabicDigits(value) {
   if (value === null || value === undefined) return '';
@@ -52,6 +58,19 @@ function mapStatus(order) {
   };
 }
 
+// A refused unit comes back as items.<n>.unit_ordinal; it and any other 422
+// field get the status text.
+const RETURN_REQUEST_COPY = {
+  lang: 'ar',
+  byField: { order: 'يتاح طلب الإرجاع بعد تسليم الطلب.' },
+  byStatus: {
+    404: 'لم نجد هذا الطلب في حسابك.',
+    409: 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.',
+    422: 'تعذّر قبول أحد المنتجات المختارة، حدّث الصفحة وأعد الاختيار.',
+  },
+  fallback: 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.',
+};
+
 function orderDate(order) {
   return order?.placed_at ?? order?.created_at;
 }
@@ -63,6 +82,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   const [error, setError] = useState('');
   const [returnSelection, setReturnSelection] = useState({});
   const [returnError, setReturnError] = useState('');
+  const { showToast } = useToast();
   const [returnMessage, setReturnMessage] = useState('');
   const [isSubmittingReturn, setIsSubmittingReturn] = useState(false);
 
@@ -106,7 +126,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
 
   const { variant, label } = mapStatus(order);
   const shipping = order.shipping;
-  const address = [shipping?.street, shipping?.city, shipping?.country].filter(Boolean).join('، ');
+  const address = [shipping?.street, shipping?.city, shipping?.country].filter(Boolean);
   const delivered = order.status === 'completed';
   const hasOpenRequest = order.return_request?.status === 'open';
 
@@ -131,7 +151,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
         };
       });
     if (!items.length) {
-      setReturnError('اختر قطعة واحدة على الأقل لطلب الإرجاع.');
+      setReturnError('اختر منتجاً واحداً على الأقل لطلب الإرجاع.');
       return;
     }
 
@@ -147,16 +167,15 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
           body: JSON.stringify({ items }),
         }),
       );
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data?.message || 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.');
-      }
+      const data = await readCustomerResponse(response, RETURN_REQUEST_COPY);
       const request = data?.data?.request;
       setOrder((current) => ({ ...current, return_request: request }));
       setReturnSelection({});
       setReturnMessage(`تم إرسال طلب الإرجاع. احتفظ بالمرجع ${request.reference_code}.`);
     } catch (requestError) {
-      setReturnError(requestError.message || 'تعذّر إرسال الطلب. حاول مرة أخرى.');
+      // #243 round 2: sending the request is an operation, so its failure is a Toast; the
+      // section's own check («اختر منتجاً…») stays in the form.
+      showToast({ message: customerErrorMessage(requestError, RETURN_REQUEST_COPY), type: 'error' });
     } finally {
       setIsSubmittingReturn(false);
     }
@@ -166,7 +185,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
     <section aria-labelledby="order-details-heading" className={styles.details}>
       <div className={styles.itemHeader}>
         <h4 id="order-details-heading" className={styles.detailsHeading}>
-          تفاصيل الطلب {order.order_number}
+          تفاصيل الطلب <bdi dir="ltr">{order.order_number}</bdi>
         </h4>
         <Badge text={label} variant={variant} />
       </div>
@@ -188,7 +207,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
             </div>
             <div className={styles.metaRow}>
               <span className={styles.metaLabel}>العنوان:</span>
-              <span className={styles.metaValue}>{address}</span>
+              <span className={styles.metaValue}>{isolatedList(address, '، ')}</span>
             </div>
           </>
         ) : null}
@@ -197,7 +216,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
       <ul className={styles.lines} aria-label="منتجات الطلب">
         {(order.product_carts ?? []).map((line) => (
           <li key={line.id} className={styles.line}>
-            <span className={styles.metaValue}>{line.product?.name ?? 'منتج غير متوفر'}</span>
+            <span className={styles.metaValue}>{line.product?.name != null ? <bdi>{line.product.name}</bdi> : 'منتج غير متوفر'}</span>
             <span className={styles.metaLabel}>× {toArabicDigits(line.count)}</span>
             <span className={styles.metaTotal}>{formatTotal(line.sum_price)} $</span>
           </li>
@@ -248,18 +267,18 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
             <RotateCcw size={18} aria-hidden="true" />
             <div>
               <h5 id="return-request-heading">طلب إرجاع اختياري</h5>
-              <p>اختر القطع التي ترغب بمراجعتها في أحد الفروع. لا يؤكد هذا الطلب استلام القطعة أو ردّ المبلغ.</p>
+              <p>اختر المنتجات التي ترغب بمراجعتها في أحد الفروع. لا يؤكد هذا الطلب استلام المنتج أو ردّ المبلغ.</p>
             </div>
           </div>
 
           {order.return_request ? (
             <div className={styles.returnRequestStatus} role="status">
               <strong>{hasOpenRequest ? 'طلبك قيد المتابعة' : 'آخر طلب إرجاع'}</strong>
-              <span>المرجع: <bdi>{order.return_request.reference_code}</bdi></span>
+              <span>المرجع: <bdi dir="ltr">{order.return_request.reference_code}</bdi></span>
               <ul>
                 {order.return_request.items.map((item) => (
                   <li key={item.id}>
-                    {item.product?.name || 'قطعة من الطلب'}، القطعة {toArabicDigits(item.unit_ordinal)} · {item.status === 'promised' ? 'متاحة للإحضار لاحقاً' : item.status === 'received' ? 'تم استلامها' : item.status === 'retained' ? 'أُغلقت المتابعة' : item.status === 'rejected' ? 'لم تُقبل' : 'بانتظار مراجعة الفرع'}
+                    <bdi>{item.product?.name || 'منتج من الطلب'}</bdi>، المنتج {toArabicDigits(item.unit_ordinal)} · {item.status === 'promised' ? 'متاح للإحضار لاحقاً' : item.status === 'received' ? 'تم استلامه' : item.status === 'retained' ? 'أُغلقت المتابعة' : item.status === 'rejected' ? 'لم يُقبل' : 'بانتظار مراجعة الفرع'}
                   </li>
                 ))}
               </ul>
@@ -269,7 +288,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
           {!hasOpenRequest ? (
             <form className={styles.returnForm} onSubmit={submitReturnRequest}>
               <fieldset className={styles.returnLines}>
-                <legend>اختر القطع وحدّد السبب لكل قطعة</legend>
+                <legend>اختر المنتجات وحدّد السبب لكل منتج</legend>
                 {(order.product_carts ?? []).map((line) => {
                   const productName = line.product?.name || 'منتج غير متوفر';
                   return Array.from({ length: Number(line.count) || 0 }, (_, index) => {
@@ -281,13 +300,13 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                         <label className={styles.returnUnitChoice}>
                           <input
                             type="checkbox"
-                            aria-label={`طلب إرجاع القطعة ${ordinal} من ${productName}`}
+                            aria-label={`طلب إرجاع المنتج ${ordinal} من ${productName}`}
                             checked={Boolean(selection.selected)}
                             onChange={(event) => updateReturnUnit(key, { selected: event.target.checked })}
                           />
                           <span>
-                            <strong>{productName}</strong>
-                            <small>القطعة {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} $</small>
+                            <strong><bdi>{productName}</bdi></strong>
+                            <small>المنتج {toArabicDigits(ordinal)} من الطلب · {formatTotal(Number(line.sum_price || 0) / Math.max(1, Number(line.count) || 1))} $</small>
                           </span>
                         </label>
                         {selection.selected ? (
@@ -295,7 +314,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                             <label>
                               سبب الطلب
                               <select
-                                aria-label={`سبب طلب الإرجاع للقطعة ${ordinal}`}
+                                aria-label={`سبب طلب الإرجاع للمنتج ${ordinal}`}
                                 value={selection.reason || 'customer_preference'}
                                 onChange={(event) => updateReturnUnit(key, { reason: event.target.value })}
                               >
@@ -307,7 +326,8 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
                             <label>
                               ملاحظة اختيارية
                               <textarea
-                                aria-label={`ملاحظة القطعة ${ordinal}`}
+                                dir="auto"
+                                aria-label={`ملاحظة المنتج ${ordinal}`}
                                 rows={2}
                                 maxLength={1000}
                                 value={selection.note || ''}
@@ -338,6 +358,10 @@ export function MyOrdersPage({ onNavigate, params }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [orders, setOrders] = useState([]);
   const selectedOrderId = params?.orderId ? Number(params.orderId) : null;
+  // The requests block reads in Arabic or English; the rest of the page is Arabic-only today.
+  const { preferences } = useAuthPreferences();
+  const english = preferences.language === 'en';
+  const requestCopy = sentRequestsCopyFor(english);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -383,6 +407,8 @@ export function MyOrdersPage({ onNavigate, params }) {
   return (
     <div className={styles.page}>
       <SectionHeader title="طلباتي" subtitle="تتبّع حالة طلباتك السابقة" />
+      {/* Approved placement (#244 design C): the requests block sits above «سجل الطلبات». */}
+      {selectedOrderId ? null : <SentRequests t={requestCopy} english={english} onNavigate={onNavigate} />}
 
       <div className={styles.card}>
         <h3 className={styles.cardHeading}>
@@ -416,7 +442,7 @@ export function MyOrdersPage({ onNavigate, params }) {
                 <li key={order.id} className={styles.item}>
                   <div className={styles.itemMain}>
                     <div className={styles.itemHeader}>
-                      <span className={styles.orderNumber}>{order.order_number}</span>
+                      <span className={styles.orderNumber}><bdi dir="ltr">{order.order_number}</bdi></span>
                       <Badge text={label} variant={variant} />
                     </div>
                     <div className={styles.itemMeta}>

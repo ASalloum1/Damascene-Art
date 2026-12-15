@@ -85,6 +85,18 @@ Unexpected server errors usually use HTTP `500`:
 - Login sets scoped cookies and returns the signed-in user; it does not return a browser Bearer token.
 - The `password` field is hidden on the `user` model in API responses.
 
+## Realtime: fulfillment task messages
+
+Staff pages follow fulfillment task messages on the grant-scoped private channel `fulfillment-messages.{channelKey}` ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)), where `channelKey` is the `broadcast_channel_key` from `/staff/login` or `/staff/me`. Authorize it with `POST /staff/broadcasting/auth`; the key must belong to the current staff session, and the actor must be an Admin, the Online store manager, or a branch manager with an assigned store (`403` otherwise).
+
+Every new message on a task, whichever route saved it (`/staff/fulfillment-messages/{allocation}/messages`, the branch or warehouse task card, or the online order page), sends `fulfillment.message.sent` to the sessions of every Admin, the Online store manager, and the manager of the task's branch. The payload carries ids only, `{ "allocation_id": 12, "message_id": 40 }`; the page reloads `GET /staff/fulfillment-messages` for the text, so each viewer still sees only the tasks the API allows. A failed broadcast is logged and never undoes the saved message.
+
+## Realtime: fulfillment status
+
+The branch task cards, the Admin warehouse view and the online order page follow fulfillment status changes on the grant-scoped private channel `fulfillment-status.{channelKey}` (#243, owner decision 16.19). Authorization is the same as for `fulfillment-messages.{channelKey}`: an Admin, the Online store manager, or a branch manager with an assigned store, each with its own session's key (`403` otherwise).
+
+A hand-off or shortage report on a task, a receipt or replacement on the online order page, and cancelling or shipping the order each send `fulfillment.status.changed` after the change commits, to the sessions of every Admin, the Online store manager, and the managers of the branches with a task on the order. The payload carries the order id only, `{ "order_id": 42 }`; each page reloads its own list through the API, which applies its permissions, and also reloads whenever its channel subscription is (re)established. A failed broadcast is logged and never undoes the change.
+
 ## Quick Postman Flow
 
 1. Register a customer with `POST {{base_url}}/customers/register`.
@@ -161,6 +173,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/transfers/{transfer}/report-found` | Admin reports found stock when the central warehouse is the sender. |
 | `POST` | `/admin/transfers/{transfer}/resolve-found` | Admin approves release of a shortage quantity reported found at its sender. |
 | `POST` | `/admin/transfers/{transfer}/resolve-lost` | Admin records a lost shortage quantity and its reason. |
+| `POST` | `/admin/transfers/{transfer}/cancel` | Admin cancels a transfer still awaiting its sender; a restock allocation reopens its line. |
 | `GET` | `/admin/products` | Admin catalog products page with search, category, store, and status filters. |
 | `GET` | `/admin/product-requests` | Admin review queue for additions, card edits, and grouped restock requests with persisted line and transfer history. |
 | `GET` | `/admin/product-requests/restock/{productRequest}/comparison?days=7\|30\|90` | Item-specific balances and sales for active locations; defaults to 30 days. |
@@ -169,9 +182,9 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/product-requests/restock/{productRequest}/reopen` | Reopen an awaiting-purchase line. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/complete` | Explicitly complete a partially fulfilled manager-estimate line. |
 | `POST` | `/admin/product-requests/restock/{productRequest}/close` | Close an unfulfilled remainder with an optional requester-visible reason. |
-| `POST` | `/admin/products` | Admin create-product form. |
+| `POST` | `/admin/products` | Admin create-product form. Optional `name_en`, the English name, at most 70 characters in Latin letters, digits 0-9 and a name's punctuation ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). |
 | `GET` | `/admin/products/{product}` | Admin product details view. |
-| `PUT` | `/admin/products/{product}` | Admin product edit form. |
+| `PUT` | `/admin/products/{product}` | Admin product edit form («تعديل المنتج وصوره»). Optional `name_en`, at most 70 characters in Latin letters, digits 0-9 and a name's punctuation; an empty value removes it, and the queue then translates the Arabic name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The product's JSON returns the staff's `name_en`. |
 | `DELETE` | `/admin/products/{product}` | Admin delete-product action. |
 | `POST` | `/admin/products/{product}/status` | Admin quick product visibility/stock state action. |
 | `GET` | `/admin/orders` | Admin order list page with search, payment, and status filtering. |
@@ -182,8 +195,11 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/admin/coupons` | Admin create coupon flow for public or VIP customers. |
 | `PUT` | `/admin/coupons/{audience}/{coupon}` | Admin coupon edit form. |
 | `DELETE` | `/admin/coupons/{audience}/{coupon}` | Admin coupon delete action. |
-| `GET` | `/admin/messages` | Admin inbox for contact-us messages and special orders. |
-| `POST` | `/admin/messages/{kind}/{message}/status` | Admin reply/close workflow for support messages and special-order requests. |
+| `GET` | `/admin/messages` | Admin inbox for contact-us messages. |
+| `POST` | `/admin/messages/{kind}/{message}/status` | Admin reply/close workflow for contact-us messages. |
+| `GET` | `/admin/special-requests` | The board of custom orders and wholesale requests (spec #245). |
+| `GET` | `/admin/special-requests/{specialOrder}` | One request, as a notification opens it. |
+| `PATCH` | `/admin/special-requests/{specialOrder}/read` | Mark a request read or unread. |
 | `GET` | `/admin/reviews` | Admin review moderation page, with the status customers see, the 72-hour deadline and each review's emotion analysis. |
 | `POST` | `/admin/reviews/{source}/{review}/status` | Publish, or hide for a listed reason, a product review or store rating. |
 | `POST` | `/admin/reviews/{source}/{review}/reply` | Private email reply to the customer who wrote the review. |
@@ -234,6 +250,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/store-feedback/pending` | The newest received order still waiting for a store rating. |
 | `POST` | `/customers/store-feedback` | Rate the store once for a received order. |
 | `POST` | `/customers/carts/apply-coupon` | Coupon field on the cart page or checkout step. |
+| `POST` | `/customers/carts/remove-coupon` | «إزالة» beside the applied coupon on the cart page. |
 | `GET` | `/customers/addresses` | Address book page and checkout saved-address selector. |
 | `POST` | `/customers/addresses` | Add-address modal or address book form. |
 | `POST` | `/customers/addresses/delete` | Delete-address action in account or checkout. |
@@ -245,28 +262,23 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/product-carts/plus-one` | Cart page quantity increment control. |
 | `POST` | `/customers/product-carts/minus-one` | Cart page quantity decrement control. |
 | `POST` | `/customers/contact-us` | Logged-in customer contact page. |
-| `POST` | `/customers/special-orders` | Custom order / bespoke request page. |
+| `GET` | `/customers/special-orders` | «طلباتي»: the block of custom orders and wholesale requests. |
+| `GET` | `/customers/special-orders/{specialOrder}` | One of the customer's own requests. «طلباتي» shows each request as a row from the list and has no details page (owner, 13 Dec 2026). |
+| `POST` | `/customers/special-orders` | The stepped form: a custom order («طلب مخصص») or a wholesale request («طلب جملة»). |
 
 ### Physical Store Manager
 
 | Method | Path | Integration note |
 | --- | --- | --- |
 | `GET` | `/store-manager/dashboard` | Assigned branch tasks, today's POS/refund activity, current treasury, and branch receivable. |
-| `GET` | `/store-manager/inventory` | Store inventory page with low-stock alerts and recent movements. |
-| `GET` | `/store-manager/reports` | Store manager reports page with revenue, category sales, and satisfaction metrics. |
 | `GET` | `/store-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Assigned-site report with POS sales, site-paid online refunds, treasury-independent settlement balances, and paid expenses. |
 | `GET` | `/store-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the authenticated manager's assigned site. |
 | `POST` | `/store-manager/treasury/counts` | Save an actual cash count against the current calculated balance; mismatch notices administrators without creating a movement. |
 | `GET` | `/store-manager/products` | Store manager products list page. |
-| `POST` | `/store-manager/products` | Store manager create-product form. |
 | `GET` | `/store-manager/products/{product}` | Store manager product details page. |
-| `PUT` | `/store-manager/products/{product}` | Store manager edit-product form. |
-| `DELETE` | `/store-manager/products/{product}` | Store manager delete-product action for products in the assigned store only. |
-| `POST` | `/store-manager/products/{product}/status` | Store manager quick stock/visibility action. |
 | `GET` | `/store-manager/product-requests` | Assigned branch's submitted addition, card-edit, and grouped restock request history; accepts optional `type` and `status` filters. |
 | `POST` | `/store-manager/product-requests` | Submit a new product request or a multi-item restock request for the assigned branch. |
 | `GET` | `/store-manager/pos/products` | Branch POS catalog with optional product-name search. |
-| `POST` | `/store-manager/pos/sales` | Confirm a sale, decrement branch stock, and record its cash receipt atomically. |
 | `GET` | `/store-manager/expenses-vendors` | Branch ledger for expenses, vendor invoices, payments, notes, discounts, and treasury movements. |
 | `POST` | `/store-manager/expenses` | Record an ordinary store expense and its paid cash outflow in the assigned branch. |
 | `POST` | `/store-manager/vendor-invoices` | Record a vendor invoice when goods are received, including an optional receiving note. |
@@ -278,19 +290,21 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/store-manager/return-visits` | List this branch's inspection drafts. |
 | `POST` | `/store-manager/return-visits` | Start an inspection draft with one decision per purchased unit; has no stock or cash effect. |
 | `PATCH` | `/store-manager/return-visits/{visit}` | Replace the unit decisions in an unconfirmed draft and return the recalculated payable amount. |
+| `DELETE` | `/store-manager/return-visits/{visit}` | Delete an unconfirmed draft of this branch; it never had a stock or cash effect. |
 | `POST` | `/store-manager/return-visits/{visit}/confirm` | Confirm accepted units and actual cash paid; applies stock/damaged custody and a treasury refund movement atomically. |
 | `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
 | `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
 | `POST` | `/store-manager/damaged-inventory/{unit}/repair-receipt` | Receive a repaired unit into the assigned branch's physical stock once. |
-| `GET` | `/store-manager/transfers` | Assigned branch transfer history, its own balances, and transfer notices. |
+| `GET` | `/store-manager/transfers` | Assigned branch transfer history and its own balances. Transfer notices appear in `/store-manager/notifications`. |
 | `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
 | `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
 | `POST` | `/store-manager/transfers/{transfer}/receipt` | Recipient records the actual quantity received; stock moves once from sender to destination. |
 | `POST` | `/store-manager/transfers/{transfer}/report-found` | Sender reports shortage stock found at the source for admin approval. |
+| `POST` | `/store-manager/transfers/{transfer}/cancel` | Sender cancels a transfer its branch created, while it still awaits shipment. |
 | `GET` | `/store-manager/orders` | Store manager order list page scoped to the assigned store. |
 | `GET` | `/store-manager/orders/{order}` | Store manager order details page scoped to the assigned store. |
 | `POST` | `/store-manager/orders/{order}/status` | Store manager order workflow controls. |
-| `GET` | `/store-manager/messages` | Store manager inbox for store-specific contact messages and special orders. |
+| `GET` | `/store-manager/messages` | Store manager inbox for store-specific contact messages. |
 | `POST` | `/store-manager/messages/{kind}/{message}/status` | Store manager reply/close workflow for store-specific messages. |
 | `GET` | `/store-manager/notifications` | Store manager notification bell or notification center. |
 | `POST` | `/store-manager/notifications/{notification}/read` | Store manager mark-one-notification-as-read action. |
@@ -318,19 +332,24 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/online-manager/product-requests/mine` | Read-only request history submitted by the signed-in Online Manager, including restock requests. |
 | `PUT` | `/online-manager/sources/{store}/status` | Online manager globally enables or disables a physical branch or warehouse source. Disabling a source retains every product-specific visibility choice. |
 | `PUT` | `/online-manager/products/{product}/sources/{store}` | Online manager saves whether one product is visible from one source, including while that source is globally disabled. |
-| `GET` | `/online-manager/transfers` | Assigned Online-store transfer history, its own balances, and incoming transfer notices. |
+| `GET` | `/online-manager/transfers` | Assigned Online-store transfer history and its own balances. Transfer notices appear in `/online-manager/notifications`. |
 | `POST` | `/online-manager/transfers` | Create a transfer from the Online store to another active location. |
 | `POST` | `/online-manager/transfers/{transfer}/ship` | Online manager confirms shipment from the Online store. |
 | `POST` | `/online-manager/transfers/{transfer}/receipt` | Online manager records the actual quantity received into the Online store. |
 | `POST` | `/online-manager/transfers/{transfer}/report-found` | Online sender reports shortage stock found for admin approval. |
+| `POST` | `/online-manager/transfers/{transfer}/cancel` | Online sender cancels a transfer the Online store created, while it still awaits shipment. |
 
 ### Stock Transfer Lifecycle
 
-Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, or `resolved` statuses and include sent, received, unresolved, event-history, and location details. `creator_name` names who opened the transfer, and `request_number` gives the linked restock request (`RR-…`) when an Admin allocated the transfer to one, otherwise `null`.
+Transfer creation does not hold inventory. The sender's `ship` confirmation atomically increases `reserved_quantity` while leaving physical `quantity` unchanged. Transfer responses use `awaiting_sender`, `in_transit`, `shortage`, `received`, `resolved`, or `cancelled` statuses and include sent, received, unresolved, event-history, and location details. `creator_name` names who opened the transfer, `created_by_admin` is `true` when an admin opened it, `restock_allocated` is `true` when an Admin allocated it to a restock request, and `request_number` gives that restock request (`RR-…`), otherwise `null`.
 
 Every action body includes an `idempotency_key` (string, max 120 characters). Receipt and shortage-resolution actions also include `quantity` (integer, at least 1). Lost resolution also requires `reason` (string, max 2000 characters). Repeating an action with the same transfer key does not apply stock movement twice.
 
 Managers can read balances only for their assigned location. Admins can read balances for all locations and create transfers between any active locations. Admin shipment and receipt confirmations apply only to the warehouse side; branch and Online-store managers confirm their own side. A branch-to-branch transfer created by an admin waits for its actual branch sender.
+
+`POST …/transfers/{transfer}/cancel` (body: `idempotency_key`) cancels a transfer still in `awaiting_sender` (#243). Nothing was reserved yet, so no stock moves: the transfer becomes `cancelled` with `completed_at` set and a `cancelled` event, its quantity stops counting against the sender's transfer planning capacity, and it no longer blocks deleting its product. The admin cancels any such transfer; a branch or Online-store manager cancels only a transfer its own location created as the sender, not one an admin directed (`403`). The other locations on the transfer get an «إلغاء التحويل TR-…» notice. A transfer that already left its sender returns `409` with `error_code: "transfer.not_cancellable"`. An unknown transfer returns `404` on every transfer action.
+
+Only the admin cancels a transfer allocated to a restock request, since the admin directed it (16.7, 16.8). Its restock line opens again for the quantity that will not arrive, so the admin can allocate it from another source: a pending, partially fulfilled, fulfilled or closed line becomes `partially_fulfilled` while another live transfer remains, otherwise `pending`; reopening a closed line clears its `close_reason` and `closed_quantity`. A line awaiting purchase stays awaiting purchase, and a known-quantity line that already has its requested quantity received or on the way stays fulfilled. The line's history gets a `transfer_cancelled` event.
 
 Partial receipt moves only the counted quantity to the recipient. The remaining quantity stays reserved and keeps the transfer in `shortage` until it is received, released as found by an admin, or recorded as lost by an admin with a reason. The recipient's incoming notice and sender/admin shortage follow-up are available in the transfer response.
 
@@ -338,7 +357,7 @@ Partial receipt moves only the counted quantity to the recipient. The remaining 
 
 Customer return intent is optional and separate from a physical branch visit. A customer can submit a request only for a delivered order they own. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference and request-item statuses. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
 
-`GET /store-manager/return-orders?order_number=...` returns saved product snapshots, per-unit refundable amounts, which units remain available, open promises, any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
+`GET /store-manager/return-orders?order_number=...` returns the order's `status` and its Arabic `status_label`, saved product snapshots, per-unit refundable amounts, which units remain available, open promises, any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
 
 Start a branch inspection with `POST /store-manager/return-visits`:
 
@@ -359,7 +378,7 @@ Start a branch inspection with `POST /store-manager/return-visits`:
 }
 ```
 
-`return_request_id`, `return_request_item_id`, and `note` are optional. Decisions are `accepted_sellable`, `accepted_damaged`, `rejected`, or `promised`. A later visit can fulfill a promise by sending its `fulfills_visit_item_id`. Creating or updating a draft has no stock or cash effect. Use `PATCH /store-manager/return-visits/{visit}` with a complete nonempty `items` array and the last `preview_fingerprint` to save revisions; the response's `due_amount` previews the current invoice and is recalculated at confirmation. Pass the reviewed `preview_fingerprint` on confirmation to reject stale reviews with `409`; tokenless legacy confirmation settles the latest saved draft. Only delivered orders are eligible. Rolling back the concurrent-draft migration requires resolving duplicate promise links first; the rollback refuses to alter them.
+`return_request_id`, `return_request_item_id`, and `note` are optional. Decisions are `accepted_sellable`, `accepted_damaged`, `rejected`, or `promised`. A later visit can fulfill a promise by sending its `fulfills_visit_item_id`. Creating or updating a draft has no stock or cash effect. Use `PATCH /store-manager/return-visits/{visit}` with a complete nonempty `items` array and the last `preview_fingerprint` to save revisions; the response's `due_amount` previews the current invoice and is recalculated at confirmation. Pass the reviewed `preview_fingerprint` on confirmation to reject stale reviews with `409`; tokenless legacy confirmation settles the latest saved draft. Only delivered orders are eligible; any other order answers the lookup and draft creation with `422` on `order_status` (a `422` on `order_number` means its saved purchase amounts need review). `DELETE /store-manager/return-visits/{visit}` removes a draft and its unit decisions and answers `200` with `data.visit_id`; a confirmed visit returns `409`, and another branch's visit returns `404`. Rolling back the concurrent-draft migration requires resolving duplicate promise links first; the rollback refuses to alter them.
 
 Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `actual_paid` amount is in the currency's major unit and may be less than or equal to the visit due amount. If omitted, the due amount is paid; an explicit `0` records physical receipt without cash movement or receivable accrual. Confirmation is idempotent: retrying a confirmed visit returns the original totals and does not accept stock or post cash twice. Refunds are limited to the current assigned-branch treasury balance under the shared Store lock. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
 
@@ -462,6 +481,33 @@ Success `201`:
   }
 }
 ```
+
+Validation failed `422`: `errors` holds Laravel's English messages and `error_codes` one code per refused field, which the page reads instead of the text (#243):
+
+```json
+{
+  "message": "Validation failed.",
+  "errors": { "email": ["The email has already been taken."] },
+  "error_codes": { "email": "taken" }
+}
+```
+
+| Code | Rule |
+| --- | --- |
+| `required` | missing or empty |
+| `too_long` | over the field's `max` (an email longer than the rule allows gets this code even when it is also malformed) |
+| `too_short` | under the field's `min` (the password) |
+| `invalid` | not a valid email, or not a string |
+| `mismatch` | `password_confirmation` differs |
+| `taken` | the email already has an account |
+
+Rate limit (`customer-register` limiter): per IP, failed attempts included, `CUSTOMER_REGISTER_PER_MINUTE` (default 10) a minute and `CUSTOMER_REGISTER_PER_HOUR` (default 60) an hour (`backend/config/auth.php`). It slows checking which emails have accounts (OWASP Authentication Cheat Sheet). Over either limit, with a `Retry-After` header:
+
+```json
+{ "error_code": "rate_limited", "message": "Too many registration attempts. Try again later." }
+```
+
+Possible errors: `419` missing or stale CSRF token, `422` validation failed, `429` too many attempts, `500` `Unable to register customer right now.`
 
 ## Chatbot
 
@@ -731,7 +777,7 @@ Possible errors: `401`, `403`, `422`, `429`, `503`.
 
 ### POST `/staff/scene/marketing/{draft}/save`
 
-Approve and publish a pending marketing draft created by the signed-in admin or online manager. Repeating a successful save is idempotent. A product-less add-window draft returns `422` (`product_id` error); reference it from the add submission instead. The route also retries an add-window scene whose publication after a direct addition was left pending.
+Approve and publish a pending marketing draft created by the signed-in admin or online manager. Repeating a successful save is idempotent while the scene's gallery copy exists. The draft keeps its private image after publication, so its signed preview stays viewable when its gallery copy or the photo it came from is deleted, and saving it again after its gallery copy was deleted returns the scene to the end of the gallery once (#243, owner decision 16.16). A draft published before that change has no private image left; saving it again then returns `409`. A product-less add-window draft returns `422` (`product_id` error); reference it from the add submission instead. The route also retries an add-window scene whose publication after a direct addition was left pending.
 
 Auth: staff cookie session for the draft's creator (admin or online manager).
 
@@ -980,6 +1026,8 @@ Success `200`:
 
 List all products with their category relation.
 
+Each product carries `english_name`, the name the English interface shows: the staff's English name, else the queued translation of the current Arabic `name`, else `null` for the saved name ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The staff field and the stored translation are not sent.
+
 For a product with at least one `store_stock_balances` row, `amount` is calculated from the Online-store balance plus enabled sources whose product visibility is on. Warehouse stock contributes at most the remaining admin grant. When a product has no location balance rows, `amount` falls back to its legacy `products.amount` value.
 
 Auth: none
@@ -996,7 +1044,8 @@ Success `200`:
       {
         "id": 1,
         "category_id": 1,
-        "name": "Handmade Table",
+        "name": "طاولة خشب مطعّمة بالصدف",
+        "english_name": "Mother-of-Pearl Inlaid Wooden Table",
         "old_price": "120.00",
         "new_price": "95.00",
         "amount": 10,
@@ -1327,6 +1376,45 @@ Success `200`:
       "coupon_name": "SAVE10",
       "total_price_before_coupon": "95.00",
       "total_price_after_coupon": "85.50"
+    },
+    "product_carts": [
+      {
+        "id": 9,
+        "product_id": 1,
+        "count": 1,
+        "sum_price": "95.00"
+      }
+    ]
+  }
+}
+```
+
+### POST `/customers/carts/remove-coupon`
+
+Remove the coupon from the current in-progress cart. The cart is priced again
+without it, and a price review the customer approved with the coupon no longer
+holds (the cart's pricing revision advances).
+
+Auth: customer cookie session
+
+Body: none
+
+Notes:
+
+- Returns `404` (`No in progress cart found.`) if the customer has no in-progress cart
+- A cart without a coupon answers `200` too and stays as it is
+
+Success `200`:
+
+```json
+{
+  "message": "Coupon removed successfully.",
+  "data": {
+    "cart": {
+      "id": 5,
+      "coupon_name": null,
+      "total_price_before_coupon": "95.00",
+      "total_price_after_coupon": "95.00"
     },
     "product_carts": [
       {
@@ -1761,6 +1849,7 @@ Notes:
 
 - `type` is optional and defaults to `inquiry`
 - `store_id` is optional and lets the frontend attach the message to a specific store
+- `linked_type` and `linked_id` together identify the customer's own `order`, `return_request` or `special_order`. Only the admin receives a `special_order` contact on the staff side, even when a store is specified. This applies to both the support conversation and its Contact inbox entry.
 
 Success `201`:
 
@@ -1786,31 +1875,46 @@ Success `201`:
 
 ### POST `/customers/special-orders`
 
-Create a custom special order.
+Send a custom order («طلب مخصص», spec #245): product lines, a budget and an optional photo. Or send a wholesale request («طلب جملة», #259): product lines, the organization and delivery, and an optional budget, extras and photo.
 
 Auth: customer cookie session
 
-Body (`multipart/form-data` when it carries `photo`, JSON otherwise):
+Body (`multipart/form-data`; the rules are in `StoreSpecialOrderRequest`):
 
-```json
-{
-  "category": "Furniture",
-  "variants": "Walnut wood, dark finish",
-  "pudget": 500,
-  "description": "Custom dining table for 6 people",
-  "store_id": 1
-}
+```
+type=custom
+lines[0][product_id]=3
+lines[0][quantity]=2
+lines[0][description]=Engrave the family name in the middle.
+lines[1][quantity]=1
+lines[1][description]=A walnut side table inlaid with mother-of-pearl
+budget=450
+photo=<file>
 ```
 
-Also accepted:
+A wholesale request (`type=wholesale`) adds:
 
-- `budget` instead of `pudget`
+```
+organization[name]=Jasmine Hotel
+organization[type]=hotel
+contact[phone]=+963 944 123 456
+delivery[city]=Damascus
+delivery[date]=2027-01-20
+budget=6000
+budget_basis=total
+customizations[]=logo
+customizations[]=gift_wrap
+```
 
-Important:
+Rules:
 
-- The stored field name in code is `pudget`, so that exact key will appear in saved data and validation output
-- `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB (the rule is in `StoreSpecialOrderRequest`). Any other file, or a string such as a URL, gets `422`. The response's `photo` is the stored file's path on the public disk (`special-orders/...`), or `null` without a photo
-- `store_id` is optional and lets the request target a specific store
+- `type` is `custom` or `wholesale`
+- `lines` holds 1 to 20 lines. A line without `product_id` is «أخرى»: its `description` is then required. On a line with a catalog product the description is optional
+- `product_id` must be a product customers can see online; `quantity` is a whole number up to 99999, from 1 in a custom order and from 2 (`SpecialOrder::WHOLESALE_MIN_PER_PRODUCT`) on every line of a wholesale request; `description` is at most 2000 characters
+- `budget` is a number above zero, required in a custom order and optional in a wholesale request
+- Wholesale only (dropped from a custom order): `organization[name]` (at most 120 characters), `organization[type]` (`hotel`, `restaurant`, `company`, `retailer`, `public`, `other`), `contact[phone]` (digits, spaces, `+`, `(`, `)`, `-`, at least 7 digits, at most 30 characters) and `delivery[city]` (at most 80) are required. `delivery[date]` is optional, `Y-m-d`, after today in the site's time zone (`APP_SITE_TIMEZONE`, Asia/Damascus). `budget_basis` is `total` (the default) or `unit`, kept only with a budget. `customizations[]` («ملاحظات على الطلب») holds any of `logo`, `gift_wrap`, `card`, `other`. With `other` («أخرى»), `notes` is required (the customer's note, at most 2000 characters, `422` on `notes` when missing or blank); without it `notes` is dropped. Whether the note stays required is open question 6 on #244
+- `photo` is optional and must be an uploaded image file: JPG, PNG or WEBP, at most 10 MB. Any other file, or a string such as a URL, gets `422`
+- The admin gets a `طلب مخصص جديد` notification, or `طلب جملة جديد` with the organization's name in its description, whose link opens the request: `/admin/special-requests?request={id}`
 
 Success `201`:
 
@@ -1819,21 +1923,60 @@ Success `201`:
   "message": "Special order created successfully.",
   "data": {
     "special_order": {
-      "id": 1,
-      "customer_id": 1,
-      "store_id": 1,
-      "category": "Furniture",
-      "variants": "Walnut wood, dark finish",
-      "pudget": 500,
-      "description": "Custom dining table for 6 people",
-      "photo": "special-orders/1JkQzX8vT2.jpg",
-      "status": "new",
-      "is_read": false,
-      "reply": null
+      "id": 12,
+      "type": "custom",
+      "customer_status": "pending",
+      "items": [
+        {
+          "position": 1,
+          "product": { "id": 3, "name": "صينية نحاس", "english_name": "Copper Tray", "image_url": "/storage/copper-tray.jpg" },
+          "product_name": "صينية نحاس",
+          "quantity": 2,
+          "description": "Engrave the family name in the middle."
+        },
+        { "position": 2, "product": null, "product_name": null, "quantity": 1, "description": "A walnut side table inlaid with mother-of-pearl" }
+      ],
+      "budget": 450,
+      "budget_basis": null,
+      "organization": null,
+      "contact": null,
+      "delivery": null,
+      "customizations": [],
+      "notes": null,
+      "agreed_price": null,
+      "rejection_reason": null,
+      "photo_url": "/storage/special-orders/1JkQzX8vT2.png",
+      "legacy": null,
+      "created_at": "2026-12-11T09:00:00.000000Z",
+      "updated_at": "2026-12-11T09:00:00.000000Z"
     }
   }
 }
 ```
+
+The shape (`SpecialOrderPresenter`):
+
+- `status` (admin shape only; the customer never sees the internal stage) is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
+- `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
+- A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` , `customizations` and `notes` (the note of `other`, else `null`). A custom order has `null` in each, and `[]` in `customizations`
+- `rejection_reason` (customer shape only): the admin's reason on a `rejected` request, else `null` (owner, 12 Dec 2026). The closing note, the cancellation reason and the reply never reach the customer
+- `product` is `null` for «أخرى», and once the product is deleted; `product_name` keeps the name it had when the order was sent
+- `product.english_name` is the name the English interface shows, else `null` for `product.name` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). `product_name` keeps the Arabic name only
+- A request sent with the single-field form before #258 has no lines: it reads as one «أخرى» line (its description, or its category) with quantity 1, and `legacy` keeps `{ category, variants }`
+
+### GET `/customers/special-orders`
+
+The signed-in customer's own custom orders and wholesale requests, newest first («طلباتي», #261).
+
+Auth: customer cookie session. A guest gets `401`.
+
+Success `200`: `{ "message": "Special orders retrieved successfully.", "data": { "special_orders": [ ... ] } }`, each in the shape of `POST /customers/special-orders`.
+
+The page shows `customer_status`: `pending` reads «بانتظار الموافقة» / "Awaiting approval"; then `processing` «قيد التجهيز», `shipped` «تم الشحن», `completed` «تم التسليم», `cancelled` «ملغي», `rejected` «مرفوض», `closed` «مغلق». `agreed_price` is set once the request is accepted.
+
+### GET `/customers/special-orders/{specialOrder}`
+
+One of the customer's own requests, in the same shape under `data.special_order`. Another customer's request, or an id that does not exist, gets `404` (`Special order not found for your account.`); a guest gets `401`.
 
 ## Portal APIs
 
@@ -2465,7 +2608,7 @@ Body: `{ "order_id": 12, "rating": 1-5, "text": "optional, at most 500 character
 
 #### GET `/customers/store-feedback/highlights`
 
-Public. The newest six visible store ratings that have text, each tied to a received order: `{ "reviews": [ { "author", "rating", "text", "submitted_at" } ] }`.
+Public. Returns the latest 3 visible store ratings with text from received orders, regardless of stars ([ADR 0031](../decisions/0031-review-moderation-policy.md)). The response is `{ "reviews": [ { "author", "rating", "text", "submitted_at" } ] }`.
 
 ## Admin Portal APIs
 
@@ -2652,6 +2795,8 @@ Update body for `PUT /admin/users/{user}`:
 }
 ```
 
+Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store.
+
 Status body for `POST /admin/users/{user}/status`:
 
 ```json
@@ -2717,7 +2862,7 @@ Create body for `POST /admin/stores`:
 }
 ```
 
-Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial.
+Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, and `address` sent as `null` or `""` are cleared. The status toggle changes only `status`.
 
 Status body for `POST /admin/stores/{store}/status`:
 
@@ -2870,6 +3015,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `product_id` | existing product id; adds stock only. Cannot be combined with `images`. |
 | `quantity` | required integer, at least 1 |
 | `name`, `details`, `price` | required without `product_id` |
+| `name_en` | Admin only: optional English name of a new card, at most 70 characters. Cannot be combined with `product_id` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)) |
 | `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
 | `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
 | `scene_draft_id` | optional UUID of the actor's own pending product-less draft from `POST /staff/scene/marketing`. Cannot be combined with `product_id`. The scene counts toward the five-image limit (`422` on `images` when uploads plus the scene exceed five) |
@@ -3000,18 +3146,18 @@ Routes:
 - `GET /admin/messages`
 - `POST /admin/messages/{kind}/{message}/status`
 
-Integration note: use on the admin inbox for contact-us tickets and special-order requests.
+Integration note: use on the admin inbox for contact-us tickets. Custom orders and wholesale requests are on `/admin/special-requests`, not here.
 
 Query params for `GET /admin/messages`:
 
 - `search` optional sender/subject/preview search
-- `type` optional type filter such as `inquiry` or `special_order`
+- `type` optional type filter such as `inquiry`
 - `unread` optional boolean filter
 - `status` optional message status filter
 
 Path notes:
 
-- `kind` is `contact` or `special-order`
+- `kind` is `contact`; any other kind gets `404`
 
 Update body for `POST /admin/messages/{kind}/{message}/status`:
 
@@ -3049,6 +3195,120 @@ Success shape:
   }
 }
 ```
+
+### Admin custom orders and wholesale requests
+
+Routes (admin only; the online and branch managers get `403`):
+
+- `GET /admin/special-requests`
+- `GET /admin/special-requests/log?period=` (#263, see below)
+- `GET /admin/special-requests/{specialOrder}`
+- `PATCH /admin/special-requests/{specialOrder}/read` with `{ "read": true }` or `{ "read": false }`
+- `POST /admin/special-requests/{specialOrder}/quote` with `{ "price", "message"? }`: «أرسل السعر للزبون» (round 4, see below)
+- `POST /admin/special-requests/{specialOrder}/accept` with `{ "price" }`
+- `POST /admin/special-requests/{specialOrder}/reject` with `{ "reason"? }`
+- `POST /admin/special-requests/{specialOrder}/close` with `{ "note"? }`
+- `POST /admin/special-requests/{specialOrder}/advance` with `{ "status": "shipped" }` or `{ "status": "completed", "amount" }`
+- `POST /admin/special-requests/{specialOrder}/cancel` with `{ "reason"? }`
+
+Integration note: the board of spec #245. The list holds every request, latest first; the board shows the stages before the decision and the accepted requests being executed (it filters in the browser, so delivered, rejected, closed and cancelled requests leave it for the log). A notification opens one request through `?request={id}`. An accepted request stays a special order that the admin takes to the end without a branch ([ADR 0035](../decisions/0035-accepted-special-requests-stay-with-the-admin.md)).
+
+Stage moves (#260):
+
+| From | Route | To |
+| --- | --- | --- |
+| any of the five | `quote` | `awaiting_customer`; see «Sending the price» below |
+| any of the five | `accept` | `processing`; `price` is required, in USD, above 0, at most two decimals (`422` on `price`) |
+| any of the five | `reject` | `rejected` (the store declined the order) |
+| any of the five | `close` | `closed` (the inquiry ended, or the customer chose not to go on) |
+| `processing` | `advance` `shipped` | `shipped` |
+| `shipped` | `advance` `completed` | `completed` (the end: nothing moves after delivery, and there are no returns); `amount` is required: the USD actually collected, above 0, at most two decimals (`422` on `amount`). The `shipped` step ignores `amount` |
+| `processing`, `shipped` | `cancel` | `cancelled`; the acceptance record stays |
+
+`accept`, `reject` and `close` also mark the request read (`unread: false`); `advance` and `cancel` leave it. `accept`, `reject` and `close` store the decision time and the admin; `reason` and `note` are optional, at most 300 characters. `cancel` stores its own time, admin and reason. `advance` to `completed` stores the collected amount with its time and admin. A move the current stage does not allow answers `409` `{ "message", "code" }`, and the board shows its own text for each code:
+
+- `request_decided`: `quote`, `accept`, `reject` or `close` on a request no longer in a follow-up stage
+- `request_not_in_execution`: `advance` or `cancel` on a request not at `processing` or `shipped`
+- `stage_skipped`: `advance` to anything but the next step, including a step already made
+
+Sending the price (#245, prototype round 4): `POST …/quote` with `{ "price", "message"? }`:
+
+- `price` is required, in USD, above 0, at most two decimals (`422` on `price`). `message` is optional, at most 5000 characters (`422` on `message`); without it the server writes `السعر المقترح لطلبك المخصص #{id}: {price} $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.` (`لطلب الجملة` for a wholesale request), with digits 0-9
+- In one transaction: the message goes into the request's support conversation as the admin (the one `support_conversation` names; a new one starts when there is none or it is closed), the quote is stored with its time and admin, and the request moves to `awaiting_customer` and is read. A new price on a request already at `awaiting_customer` replaces the quote
+- `409` `request_decided` when the request is past the follow-up stages; nothing is sent. `422` when the request's customer has no account to message
+- The answer is the request, with `support_conversation` and `quote: { "price", "at", "by" }`. `quote` is admin only (the customer reads the price in the conversation) and stays apart from `agreed_price`, which only `accept` sets
+
+Stages that move by themselves (#245, prototype round 4): the board has no stage picker, so the follow-up stages follow what the admin and the customer do; no route sets one by hand. Each rule moves a request forward only.
+
+- `PATCH read` with `{ "read": true }` (the admin opens the request) moves `new` to `in_progress`. `{ "read": false }` leaves the stage
+- A message from the admin in a support conversation linked to the request (`POST /staff/support-conversations` or its `/messages`) moves `new` and `in_progress` to `replied` («تم الرد»)
+- A message from the customer in such a conversation (a new linked conversation or a reply) moves `replied` to `awaiting_quote` («بانتظار التسعير»): the turn is the store's again, and the next step is a price. On `awaiting_customer` the stage stays; the board shows the conversation's unread count
+
+Each request is the customer shape of `POST /customers/special-orders` plus `status` (the internal stage) and:
+
+```json
+{
+  "unread": true,
+  "reply": null,
+  "support_conversation": { "id": 31, "status": "open", "unread": 1, "last_message_at": "2026-12-11T10:00:00.000000Z" },
+  "customer": { "id": 4, "user_id": 7, "name": "Rama Ali", "email": "customer1@example.com", "phone": "0999000004" },
+  "decision": null,
+  "cancellation": null,
+  "collection": null,
+  "quote": null
+}
+```
+
+- `support_conversation` is the site conversation about the request (#262): the newest open one linked to it, else the newest, with the admin's unread count; `null` when there is none. A customer can link several conversations to one request from the support page
+- `customer.user_id` is the account to message: `customer_user_id` in `POST /staff/support-conversations`
+- `decision` is `null` until the request is accepted, rejected or closed, then `{ "kind": "accepted" | "rejected" | "closed", "at", "price", "reason", "by" }`; `reason` is the rejection reason or the closing note, both optional. A rejected or closed request from before #258 has `at: null`. A cancelled request keeps its `accepted` decision
+- `cancellation` is `null` unless the status is `cancelled`, then `{ "at", "reason", "by" }`
+- `notes` is the customer's note of «أخرى» on a wholesale request, shown under «ملاحظات الزبون»; the admin shape has no `rejection_reason` (it is `decision.reason`)
+- `collection` is `null` until delivery, then `{ "amount", "at", "by" }`: the collected amount in USD, recorded at `completed`. The customer's shape never has it
+- `quote` is `null` until the admin sends a price, then `{ "price", "at", "by" }`, the last price sent; the accept dialog starts from it. The customer's shape never has it
+
+To message the customer about a request, an admin starts a support conversation with `POST /staff/support-conversations`, sending `linked_type` `special_order` and the request's id as `linked_id`, plus `body` or `image`. `subject` may be left out: the server names the conversation `طلب مخصص #{id}` or `طلب جملة #{id}` by the request's type, and ignores a sent subject. The online manager gets `403` for that link, whatever the id. A conversation linked to a request, whoever started it, is the admin's alone ([ADR 0015](../decisions/0015-realtime-reverb-broadcasting.md)): the online manager does not list it, gets `404` on its show, read, attachment, message, claim, release and status routes, cannot authorize its channel, and gets no broadcast or notification about it. Its `linked_record` carries `order_type` (`custom` or `wholesale`). In the customer's `GET /customers/support-conversations/linkables`, each `special_orders` entry carries `order_type` and `customer_status` (as in `GET /customers/special-orders`), never the internal stage.
+
+The list has no type filter: the board filters by `type` in the browser, because its type chips count both types (`frontend/shared/specialRequests/requestsModel.js`, `filterRequests` and `countRequests`).
+
+Success shapes: `{ "data": { "requests": [...] } }` for the list, `{ "data": { "request": {...} } }` for one request, for `read` and for every stage move.
+
+#### The requests log (#263)
+
+`GET /admin/special-requests/log?period=` answers one week or calendar month in the site's time zone (`config('app.site_timezone')`, `Asia/Damascus`; stored times stay UTC):
+
+- `period` is a month `2026-12` or a week `w2026-12-05`, named by its first day, a Saturday: a week runs Saturday to Friday. Without it, the current month
+- `422` on `period` for a malformed key, a week key that is not a Saturday, or a period after the current one. Any earlier period answers, empty or not
+
+A request shows in every period where something happened to it (owner, 12 Dec 2026), one row per event:
+
+| `event` | In the period of | `amount` |
+| --- | --- | --- |
+| `decided` | the decision (`decision.at`): accepted, rejected or closed | the agreed price when accepted; `null` when rejected or closed |
+| `collected` | the delivery (`collection.at`) | the collected amount |
+| `cancelled` | the cancellation (`cancellation.at`) | `null` |
+
+A request accepted in November and collected in December has a `decided` row in November and a `collected` row in December, so a period's `totals.collected` is the sum of its `collected` rows' amounts. A cancelled request keeps its `decided` row as accepted.
+
+```json
+{
+  "data": {
+    "timezone": "Asia/Damascus",
+    "period": { "unit": "month", "key": "2026-12", "start": "2026-12-01T00:00:00+03:00", "end": "2027-01-01T00:00:00+03:00", "current": true, "previous": "2026-11", "next": null },
+    "totals": { "collected": 630, "collected_count": 2, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 },
+    "pending": { "amount": 900, "count": 2 },
+    "rows": [ { "event": "collected", "at": "2026-12-08T09:00:00.000000Z", "amount": 250, "request": { "id": 7, "...": "the admin shape above" } } ],
+    "periods": [ { "unit": "month", "key": "2026-12", "start": "…", "end": "…", "current": true, "rows": 4, "collected": 630, "collected_count": 2, "accepted": 2, "rejected": 1, "closed": 0, "cancelled": 1, "agreed": 850 } ]
+  }
+}
+```
+
+- `rows`: newest event first; on the same instant, cancelled, then collected, then decided
+- `totals`: `collected` sums the `collected` rows and `collected_count` counts them; `accepted`, `rejected` and `closed` count the `decided` rows by kind; `cancelled` counts the `cancelled` rows; `agreed` sums the agreed price of the accepted ones
+- `pending`: money still to collect as of now, in no period (owner, round 5): the agreed prices (`amount`) and number (`count`) of every accepted request not yet delivered and not cancelled, whenever it was accepted. The same for every `period`
+- `periods`: the side rail, every period of the same unit from the one holding the earliest event to the current one, newest first, each with its totals; only the current one when nothing happened yet
+- `next` is `null` for the current period. A request without a decision date fits no period. No link to the management treasury yet (#256)
+- Each row's `request` is the admin shape above, with `support_conversation` (round 4), so a log row opens the request's conversation as a board card does
 
 ### Admin reviews
 
@@ -3271,6 +3531,9 @@ Success `200`:
       {
         "id": 5,
         "name": "Mosaic Mirror",
+        "category": "Handmade Decor",
+        "qr_enabled": true,
+        "qr_code": "QR-DA-005",
         "image": "mosaic-mirror.jpg",
         "price": 120,
         "available_quantity": 3
@@ -3282,36 +3545,19 @@ Success `200`:
 
 The `image` field contains the product image reference or `null`.
 
-### POST `/store-manager/pos/sales`
-
-Confirm the reviewed invoice. Confirmation records a sale and immutable line snapshots, conditionally decrements branch stock, and posts a signed treasury movement equal to the confirmed total in one transaction. Negotiated unit prices and an optional final total do not update catalog prices. When omitted, line prices use the current catalog price and the total is the line subtotal.
-
-This legacy staff endpoint remains available for existing clients. The paired-phone POS uses the server-owned draft and `/store-manager/pos/draft/sale` described below so phone scans and desktop quantity changes share the same revision.
-
-```json
-{
-  "confirmation_key": "8d8ca221-5c8e-47d5-b896-a4607744f802",
-  "items": [
-    { "product_id": 5, "quantity": 2, "unit_price": 80 }
-  ],
-  "final_total": 150
-}
-```
-
-Success `201` includes the confirmed total and item snapshots. Repeating the same request with the same key returns the existing sale without another stock decrement or treasury movement. Reusing a key for a different invoice, or confirming when the branch balance is insufficient, returns `409` and leaves the sale, stock, and treasury unchanged.
-
 ### Paired phone scanner and POS draft
 
 All `/store-manager/pos/...` routes below require the staff cookie, staff CSRF for mutations, and a physical branch manager. Their responses are direct JSON, rather than the usual `data` wrapper. The server derives the branch from the staff account.
 
 - `POST /store-manager/pos/pairing-codes` returns an `id`, a one-use `code`, and `expires_in: 120`. The code is a secret; place it in the phone scanner URL fragment, never in a query string or server log. Generating a new code invalidates the previous unused code for the branch.
 - `GET /store-manager/pos/pairing-codes/{id}` returns `pending`, `consumed`, or `expired` for the issuing session.
-- `GET /store-manager/pos/phones` lists active paired grants and their labels, expiry, last scan, last heartbeat and scan count, plus `pos_ready` for the current validated branch POS lease. `PATCH /store-manager/pos/phones/{id}` updates `label`; `DELETE` on that path or on `/store-manager/pos/phones` revokes one or all branch phones.
-- `POST /store-manager/pos/draft/lease` accepts a UUID `tab_id` and boolean `realtime_ready`. It acquires or renews the exclusive 15-second lease and returns the draft state, generation, revision, lines, product details and a saved receipt when present. `DELETE` releases it. A different active tab receives `409`.
+- `GET /store-manager/pos/phones` lists active paired grants and their labels, optional automatic `device_name`, expiry, last scan, last heartbeat and scan count, plus `pos_ready` for the current validated branch POS lease. `PATCH /store-manager/pos/phones/{id}` updates `label`; `DELETE` on that path or on `/store-manager/pos/phones` revokes one or all branch phones.
+- `POST /store-manager/pos/draft/lease` accepts a UUID `tab_id` and boolean `realtime_ready`. It acquires or renews the exclusive 15-second lease and returns the draft state, generation, revision, lines, product details, optional `coupon` (ID, code, type and value) and a saved receipt when present. `DELETE` releases it. A different active tab receives `409`.
+- `PUT /store-manager/pos/draft/coupon` takes `tab_id`, `revision` and `coupon_code` (null removes). An accepted edit advances the revision and returns the selected coupon or null. A stale edit returns 409 and an unavailable public code returns 422. No usage is spent before confirmation.
 - `PUT /store-manager/pos/draft/line` accepts `tab_id`, `revision`, `product_id`, and `quantity` (zero removes the line); stale revisions or unavailable quantities return `409`. `POST /store-manager/pos/draft/review` freezes the current revision; `POST /store-manager/pos/draft/edit` returns a review to editing or starts a fresh invoice after a receipt.
-- `POST /store-manager/pos/draft/scans/{id}/ack` accepts `tab_id` and atomically applies an eligible pending scan once. `POST /store-manager/pos/draft/sale` confirms the frozen draft with `tab_id`, `revision`, `confirmation_key`, `prices` (product ID and optional overridden unit price entries), and optional `final_total`. Retrying the same confirmation key is idempotent.
+- `POST /store-manager/pos/draft/scans/{id}/ack` accepts `tab_id` and atomically applies an eligible pending scan once. `POST /store-manager/pos/draft/sale` confirms the frozen draft with `tab_id`, `revision`, `confirmation_key`, `prices` (product ID and optional overridden unit price entries), and optional `final_total`. For a coupon sale send `coupon_code`, an empty `prices` array and no manual total. The code must match any applied draft coupon. Confirmation rechecks availability, terms and POS limits, then returns `sale.coupon_code`, `sale.coupon_discount` and the net `sale.total`. An identical retry is idempotent. A different code with that confirmation key returns 409.
 
-The phone first exchanges `{ "code": "…", "label": "…" }` at `POST /pos/phone-pairings`; this returns a seven-day bearer token with `pos:scan` only. Subsequent phone endpoints require that persisted device token, not a staff or customer cookie: `GET /pos/phone`, `POST /pos/phone/heartbeat`, `DELETE /pos/phone`, `POST /pos/phone/scans`, and `GET /pos/phone/scans/{request_id}`. A scan includes a UUID `request_id` and product `code`; the result contains only its outcome and nonfinancial product/quantity feedback. No ready desktop returns `409`, and an unacknowledged request expires rather than being replayed. Camera access on a phone requires HTTPS. See [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md) for the lease, revocation and in-flight boundaries.
+The phone first exchanges `{ "code": "…", "label": "…", "device_name": "…" }` at `POST /pos/phone-pairings`; this returns a seven-day bearer token with `pos:scan` only. The optional `device_name` (up to 80 characters) describes the model or device family separately from the editable label. Subsequent phone endpoints require that persisted device token, not a staff or customer cookie: `GET /pos/phone`, `POST /pos/phone/heartbeat`, `DELETE /pos/phone`, `PUT /pos/phone/coupon`, `POST /pos/phone/scans`, and `GET /pos/phone/scans/{request_id}`. When ready, the phone status and heartbeat include `generation`, `revision` and `coupon_code`. PUT the generation, revision and a public coupon code (or null) to the phone coupon endpoint. Only the code and new revision are returned. The endpoint rejects stale or non-editable drafts with 409. A scan includes a UUID `request_id` and product `code`; the result contains only its outcome and nonfinancial product/quantity feedback. A rejected scan returns HTTP 409 with `readiness` set to one of `away`, `logged_out`, `review`, `receipt`, `offline`. A conflicting request ID returns 409 without a readiness reason. Unacknowledged requests expire without replay. Camera access on a phone requires HTTPS. See [ADR 0016](../decisions/0016-phone-scanner-draft-and-readiness.md) for the lease, revocation and in-flight boundaries.
 
 ### GET `/store-manager/dashboard`
 
@@ -3370,114 +3616,22 @@ Success `200`:
 }
 ```
 
-### GET `/store-manager/inventory`
-
-Return store inventory summary, low-stock alerts, and recent stock movements.
-
-Integration note: use on the store inventory page and low-stock widgets.
-
-Body: none
-
-Success `200`:
-
-```json
-{
-  "message": "Inventory retrieved successfully.",
-  "data": {
-    "summary": {
-      "total_products": 12,
-      "low_stock_count": 3,
-      "out_of_stock_count": 1
-    },
-    "alerts": [
-      {
-        "product_id": 5,
-        "product_name": "Mosaic Mirror",
-        "category": "Handmade Decor",
-        "current_quantity": 2,
-        "minimum_quantity": 5,
-        "status": "low_stock",
-        "status_label": "منخفض"
-      }
-    ],
-    "movements": []
-  }
-}
-```
-
-### GET `/store-manager/reports`
-
-Return store-scoped revenue, category sales, return rate, and customer satisfaction metrics.
-
-Integration note: use on the store manager reports page.
-
-Body: none
-
-Success `200`:
-
-```json
-{
-  "message": "Reports retrieved successfully.",
-  "data": {
-    "monthly_revenue": [],
-    "category_sales": [],
-    "performance": {
-      "monthly_revenue": 4200,
-      "average_order_value": 210,
-      "return_rate": 5,
-      "customer_satisfaction": 4.8
-    }
-  }
-}
-```
-
 ### Store manager product management
 
 Routes:
 
 - `GET /store-manager/products`
-- `POST /store-manager/products`
 - `GET /store-manager/products/{product}`
-- `PUT /store-manager/products/{product}`
-- `DELETE /store-manager/products/{product}`
-- `POST /store-manager/products/{product}/status`
 
-Integration note: use on the store manager catalog page and product create/edit forms.
+Integration note: use on the store manager catalog page. Branch managers change products through product requests, not directly.
+
+Both manager product lists include the full catalog. Filter inventory by `has_site_balance`, which is true when the manager’s own location has a balance row, even at 0. Products without a row are still eligible for restock requests.
 
 Query params for `GET /store-manager/products`:
 
 - `search` optional product-name search
 - `category` optional category-name filter
 - `status` optional product status filter
-
-Create body for `POST /store-manager/products`:
-
-```json
-{
-  "name": "Copper Tray",
-  "category_name": "Handmade Decor",
-  "price": 90,
-  "old_price": 100,
-  "new_price": 90,
-  "quantity": 8,
-  "image": "tray.jpg",
-  "status": "active",
-  "average_rate": 4.5
-}
-```
-
-Notes:
-
-- `store_id` is not accepted here because the store is inferred from the logged-in manager
-- `category_id` is optional if `category_name` is supplied
-
-Status body for `POST /store-manager/products/{product}/status`:
-
-```json
-{
-  "status": "out_of_stock"
-}
-```
 
 Success shape:
 
@@ -3491,6 +3645,7 @@ Success shape:
         "name": "Copper Tray",
         "price": 90,
         "stock": 8,
+        "has_site_balance": true,
         "status": "active",
         "store": {
           "id": 1,
@@ -3538,7 +3693,9 @@ Create a split allocation with `POST /admin/product-requests/restock/{productReq
 
 `quantity` must be a positive integer. It may exceed what a known-quantity line still needs (the reviewer is warned in the UI and decides); the line's `remaining_quantity` then reads `0`. The only cap is the source's current available stock, which also accounts for other outgoing transfers awaiting sender confirmation. The source balance and line are locked while capacity is checked and the transfer and allocation are created. The response includes the linked transfer reference and status. Reusing the same key and payload returns the existing allocation; reusing it with different values returns `409`.
 
-Review actions use a unique `idempotency_key` (string, max 120 characters). `awaiting-purchase` moves an open line to awaiting purchase, and `reopen` returns it to pending or partially fulfilled. `complete` is only valid for a partially fulfilled manager-estimate line (at least one linked transfer was created); it does not require shipment or receipt, and later shipment and receipt leave the line fulfilled. A line awaiting purchase must be reopened first. A known-quantity line is marked fulfilled automatically when its requested quantity is received. `close` accepts an optional `reason` (string, max 2000 characters), stores the unfulfilled remainder, and exposes the reason in requester history. Review decisions do not move stock. Only sender shipment and recipient receipt actions apply the existing transfer balance rules.
+A cancelled transfer counts toward none of the line's `transferred_quantity`, `received_quantity` or `outstanding_quantity`, so `remaining_quantity` includes what it would have brought.
+
+Review actions use a unique `idempotency_key` (string, max 120 characters). `awaiting-purchase` moves an open line to awaiting purchase, and `reopen` returns it to partially fulfilled when a transfer that was not cancelled is linked, otherwise to pending. `complete` is only valid for a partially fulfilled manager-estimate line (at least one linked transfer was created); it does not require shipment or receipt, and later shipment and receipt leave the line fulfilled. A line awaiting purchase must be reopened first. A known-quantity line is marked fulfilled automatically when its requested quantity is received. `close` accepts an optional `reason` (string, max 2000 characters), stores the unfulfilled remainder, and exposes the reason in requester history. Review decisions do not move stock. Only sender shipment and recipient receipt actions apply the existing transfer balance rules.
 
 ### Store manager order management
 
@@ -3597,7 +3754,7 @@ Routes:
 - `GET /store-manager/messages`
 - `POST /store-manager/messages/{kind}/{message}/status`
 
-Integration note: use on the store manager inbox for store-specific inquiries and special-order requests.
+Integration note: use on the store manager inbox for store-specific inquiries. Managers have no access to custom orders or wholesale requests.
 
 Query params for `GET /store-manager/messages`:
 
@@ -3608,7 +3765,7 @@ Query params for `GET /store-manager/messages`:
 
 Path notes:
 
-- `kind` is `contact` or `special-order`
+- `kind` is `contact`; any other kind gets `404`
 
 Update body:
 
@@ -3628,13 +3785,13 @@ Success shape:
     "messages": [
       {
         "id": 4,
-        "kind": "special-order",
-        "type_key": "special_order",
-        "type": "طلبات مخصصة",
+        "kind": "contact",
+        "type_key": "inquiry",
+        "type": "استفسارات",
         "sender": "Rama Ali",
-        "subject": "طلب مخصص: Furniture",
+        "subject": "Question about my order",
         "status": "new",
-        "urgent": true
+        "urgent": false
       }
     ]
   }
@@ -3804,7 +3961,7 @@ Return the signed-in online manager's profile and Online-store assignment.
 
 Return products with source availability and manager-editable visibility choices.
 
-Success `200` contains `sources` for global source status and `products` with a per-product `sources` array:
+Success `200` contains `sources` for global source status and `products` with a per-product `sources` array. `images` lists the product's gallery URLs, primary first, as in the other staff product lists:
 
 ```json
 {
@@ -3822,9 +3979,14 @@ Success `200` contains `sources` for global source status and `products` with a 
       {
         "id": 11,
         "name": "Copper Tray",
+        "images": [
+          "http://localhost/storage/product-images/11/front.png",
+          "http://localhost/storage/product-images/11/side.png"
+        ],
         "qr_code": "QR-DA-011",
         "online_visible": true,
         "own_stock": 0,
+        "has_site_balance": true,
         "available_quantity": 8,
         "sources": [
           {

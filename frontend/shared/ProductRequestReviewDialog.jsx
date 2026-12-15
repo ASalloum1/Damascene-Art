@@ -87,15 +87,15 @@ function ImpactTable({ rows, failed, onRetry, english }) {
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <th scope="row">{row.kind === 'warehouse_grant' ? (english ? 'Warehouse allowance' : 'منحة المستودع') : row.name}</th>
-                <td dir="ltr">{row.before}</td>
-                <td dir="ltr" className={row.before !== row.after ? styles.changedQuantity : ''}>{row.after}</td>
+                <th scope="row">{row.kind === 'warehouse_grant' ? (english ? 'Warehouse allowance' : 'منحة المستودع') : <bdi>{row.name}</bdi>}</th>
+                <td><bdi dir="ltr">{row.before}</bdi></td>
+                <td className={row.before !== row.after ? styles.changedQuantity : ''}><bdi dir="ltr">{row.after}</bdi></td>
               </tr>
             ))}
             <tr className={styles.totalRow}>
               <th scope="row">{english ? 'Total' : 'المجموع'}</th>
-              <td dir="ltr">{before}</td>
-              <td dir="ltr">{after}</td>
+              <td><bdi dir="ltr">{before}</bdi></td>
+              <td><bdi dir="ltr">{after}</bdi></td>
             </tr>
           </tbody>
         </table>
@@ -122,16 +122,18 @@ function ResolutionPanel({ item, english }) {
     );
   }
   const reviewer = item.reviewer?.name || (english ? 'Reviewer' : 'مراجع');
-  const parts = [english ? `Resolved by ${reviewer}` : `حسمه ${reviewer}`];
+  const separator = english ? ', ' : '، ';
   const resolution = resolutionText(item, english);
-  if (resolution) parts.push(resolution);
-  if (item.rejection_reason) parts.push(`${english ? 'reason' : 'السبب'}: ${reasonText(item.rejection_reason, english)}`);
   return (
     <section className={`${styles.resolutionPanel} ${rejected ? styles.rejectedResolution : ''}`} role="status">
       <span className={styles.resolutionIcon}>{rejected ? <CircleAlert size={19} aria-hidden="true" /> : <BadgeCheck size={19} aria-hidden="true" />}</span>
       <div>
         <strong>{rejected ? (english ? 'Request Rejected' : 'الطلب مرفوض') : (english ? 'Request Resolved' : 'الطلب محسوم')}</strong>
-        <p>{parts.join(english ? ', ' : '، ')}.</p>
+        <p>
+          {english ? 'Resolved by' : 'حسمه'} <bdi>{reviewer}</bdi>
+          {resolution ? <>{separator}{resolution}</> : null}
+          {item.rejection_reason ? <>{separator}{english ? 'reason' : 'السبب'}: <bdi>{reasonText(item.rejection_reason, english)}</bdi></> : null}.
+        </p>
       </div>
     </section>
   );
@@ -181,7 +183,7 @@ function RejectionPanel({ english, reason, note, onReason, onNote, onConfirm, on
         </label>
         {reason === OTHER_REASON ? <label className={styles.field}>
           <span>{english ? 'Explain the reason' : 'وضّح السبب'}</span>
-          <textarea aria-label={english ? 'Rejection reason details' : 'توضيح سبب الرفض'} rows="2" maxLength={2000} value={note} onChange={(event) => onNote(event.target.value)} />
+          <textarea dir="auto" aria-label={english ? 'Rejection reason details' : 'توضيح سبب الرفض'} rows="2" maxLength={2000} value={note} onChange={(event) => onNote(event.target.value)} />
         </label> : null}
         <div className={styles.actionButtons}>
           <button type="button" className={styles.dangerButton} onClick={onConfirm} disabled={busy || !reason || (reason === OTHER_REASON && !note.trim())}>{english ? 'Confirm Rejection' : 'تأكيد الرفض'}</button>
@@ -321,7 +323,7 @@ export default function ProductRequestReviewDialog({
 
   const footerDir = english ? 'ltr' : 'rtl';
   const footerContext = addition ? <div className={styles.footerContext}>
-    <strong>{item.store?.name}</strong>
+    <strong><bdi>{item.store?.name}</bdi></strong>
     <span>{linking && !candidate
       ? (english ? 'Select the existing product to link' : 'اختر المنتج الذي ستُضاف كميته إلى هذا المتجر')
       : (english ? `Add ${item.quantity} pcs to this site only` : `إضافة ${qtyText(item.quantity, false)} إلى رصيد هذا المتجر فقط`)}</span>
@@ -358,7 +360,7 @@ export default function ProductRequestReviewDialog({
   const heading = readOnly ? (english ? 'Request Details' : 'تفاصيل الطلب') : (english ? 'Review Request' : 'مراجعة الطلب');
 
   return (
-    <Modal isOpen onClose={onClose} title={`${heading} ${item.number}`} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
+    <Modal isOpen onClose={onClose} title={<>{heading} <bdi dir="ltr">{item.number}</bdi></>} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
       <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={`${styles.summary} ${photoExpanded ? styles.summaryExpanded : ''}`}>
@@ -368,10 +370,10 @@ export default function ProductRequestReviewDialog({
           </button>
           <div>
             <p>{requestStatusLabel(item, english)}</p>
-            <h3>{title}</h3>
-            <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong>{item.store?.name}</strong></p>
+            <h3><bdi>{title}</bdi></h3>
+            <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong><bdi>{item.store?.name}</bdi></strong></p>
             {addition ? <p>{english ? 'Quantity to add' : 'الكمية المطلوب إضافتها'}: {qtyText(item.quantity, english)}</p> : null}
-            {details ? <p>{details}</p> : null}
+            {details ? <p dir="auto">{details}</p> : null}
           </div>
         </div>
 
@@ -453,16 +455,16 @@ export default function ProductRequestReviewDialog({
             <h3>{english ? 'Search and select matching product' : 'ابحث واختر المنتج الذي يمثّل نفس الصنف'}</h3>
             <label>
               {english ? 'Search catalog' : 'البحث في الكتالوج'}
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details' : 'اسم المنتج أو رقمه أو مواصفاته'} />
+              <input dir="auto" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={english ? 'Name, number, or details' : 'اسم المنتج أو رقمه أو مواصفاته'} />
             </label>
             <div className={styles.results}>
               {matches.map((product) => (
                 <button type="button" key={product.id} aria-pressed={candidate?.id === product.id} onClick={() => setCandidateId(product.id)}>
                   <Photo src={imageFor(product.image)} alt="" />
                   <span>
-                    <strong>{product.name}</strong>
+                    <strong><bdi>{product.name}</bdi></strong>
                     <small>{productCode(product.id)} · {moneyText(product.price, english)}</small>
-                    {product.details ? <small>{product.details}</small> : null}
+                    {product.details ? <small dir="auto">{product.details}</small> : null}
                   </span>
                   {candidate?.id === product.id ? <Check className={styles.selectedCheck} size={20} aria-hidden="true" /> : null}
                 </button>
@@ -497,7 +499,7 @@ export default function ProductRequestReviewDialog({
             <div className={styles.fieldsGrid}>
               <label className={styles.field}>
                 <span>{english ? 'Product Name' : 'اسم البطاقة'}</span>
-                <input aria-label={english ? 'Product Name' : 'اسم البطاقة'} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} />
+                <input dir="auto" aria-label={english ? 'Product Name' : 'اسم البطاقة'} value={draft.name} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} />
               </label>
               <label className={styles.field}>
                 <span>{english ? 'Price' : 'السعر'}</span>
@@ -508,7 +510,7 @@ export default function ProductRequestReviewDialog({
               </label>
               <label className={`${styles.field} ${styles.fieldWide}`}>
                 <span>{english ? 'Specifications' : 'المواصفات'}</span>
-                <textarea aria-label={english ? 'Specifications' : 'المواصفات'} rows="2" value={draft.details} onChange={(event) => setDraft((current) => ({ ...current, details: event.target.value }))} />
+                <textarea dir="auto" aria-label={english ? 'Specifications' : 'المواصفات'} rows="2" value={draft.details} onChange={(event) => setDraft((current) => ({ ...current, details: event.target.value }))} />
               </label>
             </div>
           </section>

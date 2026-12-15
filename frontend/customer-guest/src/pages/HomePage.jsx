@@ -7,6 +7,7 @@ import { Button } from '../components/Button.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { CategoryCard } from '../components/CategoryCard.jsx';
 import { TestimonialCard } from '../components/TestimonialCard.jsx';
+import '../components/reviews/reviewsTheme.css';
 import { Ornament } from '../components/Ornament.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { fetchCategories, fetchStoreHighlights, formatCount, searchProducts } from '../api/catalogApi.js';
@@ -63,9 +64,12 @@ export function HomePage({ onNavigate }) {
   useEffect(() => {
     const controller = new AbortController();
     fetchStoreHighlights(baseUrl, controller.signal)
-      .then(setTestimonials)
+      .then((reviews) => {
+        if (!controller.signal.aborted) setTestimonials(reviews);
+      })
       .catch((err) => {
         if (controller.signal.aborted) return;
+        setTestimonials([]);
         console.error('HomePage: store ratings request failed', { status: err?.status });
       });
     return () => controller.abort();
@@ -208,7 +212,13 @@ export function HomePage({ onNavigate }) {
 
       {/* ── 5. Testimonials ── */}
       {testimonials.length > 0 ? (
-        <section className={styles.testimonials} aria-label={testimonialsTitle}>
+        <section
+          className={`reviews-surface ${styles.testimonials}`}
+          data-auth-theme={preferences.theme}
+          lang={english ? 'en' : 'ar'}
+          dir={english ? 'ltr' : 'rtl'}
+          aria-label={testimonialsTitle}
+        >
           <div className={styles.container}>
             <SectionHeader title={testimonialsTitle} />
             <div className={styles.testimonialGrid}>

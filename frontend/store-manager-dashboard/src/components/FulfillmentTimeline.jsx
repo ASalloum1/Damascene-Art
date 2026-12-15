@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { toArabicNum } from '../utils/formatters.js';
+import { toLatinNum } from '../utils/formatters.js';
 import styles from './FulfillmentTimeline.module.css';
 
 const STEPS = ['حصة محجوزة في المصدر', 'في الطريق إلى الأونلاين', 'استلام مؤكد'];
@@ -26,7 +26,7 @@ export default function FulfillmentTimeline({ status }) {
           className={`${styles.step} ${index < active ? styles.complete : ''} ${index === active ? styles.current : ''}`}
           aria-current={index === active ? 'step' : undefined}
         >
-          <span className={styles.marker} aria-hidden="true">{index < active ? <Check size={14} /> : toArabicNum(index + 1)}</span>
+          <span className={styles.marker} aria-hidden="true">{index < active ? <Check size={14} /> : toLatinNum(index + 1)}</span>
           <span className={styles.label}>{label}</span>
         </li>
       ))}

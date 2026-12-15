@@ -4,14 +4,15 @@
 // customers, orders), fixed footer with page numbers. Charts are NOT
 // rendered in v1 (raster export not worth the bundle weight).
 //
-// Numbers use Eastern Arabic digits via toArabicNum/formatCurrency. The
+// Numbers use Western digits (0-9) via toLatinNum/formatCurrency. The
 // Tajawal font is registered for both digit sets (Latin + Arabic-Indic).
 
+import { isolateText, pdfTextStyle } from '../../../../shared/textDirection.js';
 import { Document, Page, Text, View } from '@react-pdf/renderer';
 import { registerPdfFonts } from './fonts.js';
 import { pdfStyles } from './styles.js';
 import {
-  toArabicNum,
+  toLatinNum,
   formatCurrency,
   formatDate,
 } from '../formatters.js';
@@ -30,7 +31,7 @@ function Header({ storeName, fromLabel, toLabel, generatedLabel }) {
         <View style={pdfStyles.headerTitleBlock}>
           <Text style={pdfStyles.headerBrand}>الفن الدمشقي</Text>
           <Text style={pdfStyles.headerTitle}>
-            تقرير متجر — {storeName || '—'}
+            تقرير متجر — {isolateText(storeName || '—')}
           </Text>
         </View>
       </View>
@@ -51,14 +52,14 @@ function Header({ storeName, fromLabel, toLabel, generatedLabel }) {
 function KpiStrip({ kpis }) {
   const cells = [
     { label: 'إيرادات الفترة', value: formatCurrency(kpis.revenue) },
-    { label: 'عدد الطلبات', value: toArabicNum(kpis.ordersCount) },
+    { label: 'عدد الطلبات', value: toLatinNum(kpis.ordersCount) },
     {
       label: 'متوسط قيمة الطلب',
       value: formatCurrency(kpis.avgOrderValue),
     },
     {
       label: 'متوسط التقييم',
-      value: `${toArabicNum(Number(kpis.avgRating).toFixed(1))} / ٥`,
+      value: `${toLatinNum(Number(kpis.avgRating).toFixed(1))} / 5`,
     },
   ];
   return (
@@ -108,6 +109,7 @@ function PdfTable({ columns, rows, emptyText = 'لا توجد بيانات' }) {
               key={c.key}
               style={[
                 pdfStyles.tableCell,
+                c.textStyle?.(row[c.key]),
                 c.flex ? { flex: c.flex } : null,
               ]}
             >
@@ -137,11 +139,11 @@ function Section({ title, children }) {
 function PdfFooter() {
   return (
     <View style={pdfStyles.footer} fixed>
-      <Text style={pdfStyles.footerText}>© ٢٠٢٦ الفن الدمشقي</Text>
+      <Text style={pdfStyles.footerText}>© 2026 الفن الدمشقي</Text>
       <Text
         style={pdfStyles.footerText}
         render={({ pageNumber, totalPages }) =>
-          `صفحة ${toArabicNum(pageNumber)} من ${toArabicNum(totalPages)}`
+          `صفحة ${toLatinNum(pageNumber)} من ${toLatinNum(totalPages)}`
         }
       />
     </View>
@@ -150,9 +152,9 @@ function PdfFooter() {
 
 // ── Column definitions ──────────────────────────────────────────
 const PRODUCT_COLS = [
-  { key: 'name', label: 'المنتج', flex: 2 },
-  { key: 'category', label: 'التصنيف', flex: 1.2 },
-  { key: 'sold', label: 'المبيعات', render: (r) => toArabicNum(r.sold) },
+  { key: 'name', textStyle: pdfTextStyle, label: 'المنتج', flex: 2 },
+  { key: 'category', textStyle: pdfTextStyle, label: 'التصنيف', flex: 1.2 },
+  { key: 'sold', label: 'المبيعات', render: (r) => toLatinNum(r.sold) },
   {
     key: 'revenue',
     label: 'الإيرادات',
@@ -162,17 +164,17 @@ const PRODUCT_COLS = [
   {
     key: 'rating',
     label: 'التقييم',
-    render: (r) => `${toArabicNum(Number(r.rating).toFixed(1))} / ٥`,
+    render: (r) => `${toLatinNum(Number(r.rating).toFixed(1))} / 5`,
   },
 ];
 
 const CUSTOMER_COLS = [
-  { key: 'fullName', label: 'العميل', flex: 1.4 },
-  { key: 'email', label: 'البريد الإلكتروني', flex: 2 },
+  { key: 'fullName', textStyle: pdfTextStyle, label: 'العميل', flex: 1.4 },
+  { key: 'email', textStyle: () => ({ direction: 'ltr' }), label: 'البريد الإلكتروني', flex: 2 },
   {
     key: 'ordersCount',
     label: 'عدد الطلبات',
-    render: (r) => toArabicNum(r.ordersCount),
+    render: (r) => toLatinNum(r.ordersCount),
   },
   {
     key: 'totalSpend',
@@ -189,8 +191,8 @@ const CUSTOMER_COLS = [
 ];
 
 const ORDER_COLS = [
-  { key: 'orderNumber', label: 'رقم الطلب', flex: 1.4 },
-  { key: 'customer', label: 'العميل', flex: 1.4 },
+  { key: 'orderNumber', textStyle: () => ({ direction: 'ltr' }), label: 'رقم الطلب', flex: 1.4 },
+  { key: 'customer', textStyle: pdfTextStyle, label: 'العميل', flex: 1.4 },
   {
     key: 'amount',
     label: 'المبلغ',

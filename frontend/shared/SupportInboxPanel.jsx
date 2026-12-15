@@ -82,11 +82,17 @@ export default function SupportInboxPanel({
   english,
   initialConversationId = null,
   navNonce = 0,
+  startFor = null,
+  onStartForDone,
   useEcho,
   onUnreadChange,
   onOpenLightbox,
+  notify,
 }) {
   const isAdmin = currentUserRole === 'admin';
+  // Claim, release, status, reply and start failures are operation errors: the app's toast through
+  // `notify` (#243, owner decisions 17.3 and Q52). Load failures keep the banner with its retry.
+  const reportFailure = (message) => (notify ? notify({ message, type: 'error' }) : setError(message));
 
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(() => (initialConversationId ? Number(initialConversationId) : null));
@@ -107,6 +113,9 @@ export default function SupportInboxPanel({
   const [proactiveCustomerId, setProactiveCustomerId] = useState('');
   const [proactiveSubject, setProactiveSubject] = useState('');
   const [proactiveBody, setProactiveBody] = useState('');
+  // A conversation about one record, e.g. a custom order from the admin's board (#262):
+  // `{ customerUserId, linkedType, linkedId, orderType }`. The server names it.
+  const [proactiveLink, setProactiveLink] = useState(null);
   const [startingProactive, setStartingProactive] = useState(false);
   const [startError, setStartError] = useState(null);
   const startPhotoInputRef = useRef(null);
@@ -190,6 +199,21 @@ export default function SupportInboxPanel({
     }
   }, [initialConversationId, navNonce]);
 
+  // Opening Messages to start a conversation about a record opens the start form for it.
+  const startForCustomer = startFor?.customerUserId ?? null;
+  const startForType = startFor?.linkedType ?? null;
+  const startForId = startFor?.linkedId ?? null;
+  const startForOrderType = startFor?.orderType ?? null;
+  useEffect(() => {
+    if (!startForCustomer || !startForType || !startForId) return;
+    setProactiveLink({ linkedType: startForType, linkedId: startForId, orderType: startForOrderType });
+    setProactiveCustomerId(String(startForCustomer));
+    setProactiveSubject('');
+    void openProactive();
+    // openProactive reads the customer list once; the effect runs per navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startForCustomer, startForType, startForId, startForOrderType, navNonce]);
+
   useEffect(() => {
     if (!selectedId) {
       setMessages([]);
@@ -256,20 +280,28 @@ export default function SupportInboxPanel({
     setProactiveOpen(false);
     setStartError(null);
     startPhoto.clear();
+    if (proactiveLink) {
+      setProactiveLink(null);
+      setProactiveCustomerId('');
+      onStartForDone?.(null);
+    }
   }
 
   async function handleStartProactive(event) {
     event.preventDefault();
     // Text or a photo starts the conversation (owner decision, 2026-12-10).
-    if (!proactiveCustomerId || !proactiveSubject.trim() || (!proactiveBody.trim() && !startPhoto.file) || startingProactive) return;
+    const link = proactiveLink;
+    if (!proactiveCustomerId || (!link && !proactiveSubject.trim()) || (!proactiveBody.trim() && !startPhoto.file) || startingProactive) return;
     setStartingProactive(true);
     setStartError(null);
     try {
       const data = await startSupportConversation({
         customerUserId: Number(proactiveCustomerId),
-        subject: proactiveSubject,
+        subject: link ? '' : proactiveSubject,
         body: proactiveBody,
         image: startPhoto.file,
+        linkedType: link?.linkedType ?? null,
+        linkedId: link?.linkedId ?? null,
       });
       if (data.conversation) {
         setConversations((prev) => [data.conversation, ...prev.filter((c) => c.id !== data.conversation.id)]);
@@ -279,9 +311,20 @@ export default function SupportInboxPanel({
       setProactiveCustomerId('');
       setProactiveSubject('');
       setProactiveBody('');
+      setProactiveLink(null);
       startPhoto.clear();
+      if (link) onStartForDone?.(data.conversation?.id ?? null);
     } catch (err) {
-      setStartError(err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.'));
+      // The server's message is not shown for a linked conversation: it is English and
+      // written for developers.
+      if (link) {
+        console.error('SupportInboxPanel.handleStartProactive: starting a linked conversation failed', { linkedType: link.linkedType, linkedId: link.linkedId, status: err?.status });
+      }
+      const message = link
+        ? (english ? 'The conversation was not started. Check the connection and try again.' : 'لم تبدأ المحادثة. تحقق من الاتصال ثم أعد المحاولة.')
+        : err?.message || (english ? 'Failed to start support conversation.' : 'تعذّر بدء محادثة الدعم.');
+      if (notify) notify({ message, type: 'error' });
+      else setStartError(message);
     } finally {
       setStartingProactive(false);
     }
@@ -297,7 +340,7 @@ export default function SupportInboxPanel({
         setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
       }
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to claim conversation.' : 'تعذّر استلام المحادثة.'));
+      reportFailure(err?.message || (english ? 'Unable to claim conversation.' : 'تعذّر استلام المحادثة.'));
     } finally {
       setBusyAction(false);
     }
@@ -313,7 +356,7 @@ export default function SupportInboxPanel({
         setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
       }
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to release conversation.' : 'تعذّر إلغاء الاستلام.'));
+      reportFailure(err?.message || (english ? 'Unable to release conversation.' : 'تعذّر إلغاء الاستلام.'));
     } finally {
       setBusyAction(false);
     }
@@ -329,7 +372,7 @@ export default function SupportInboxPanel({
         setConversations((prev) => prev.map((c) => (c.id === data.conversation.id ? data.conversation : c)));
       }
     } catch (err) {
-      setError(err?.message || (english ? 'Unable to update status.' : 'تعذّر تحديث حالة المحادثة.'));
+      reportFailure(err?.message || (english ? 'Unable to update status.' : 'تعذّر تحديث حالة المحادثة.'));
     } finally {
       setBusyAction(false);
     }
@@ -363,7 +406,7 @@ export default function SupportInboxPanel({
       setImageFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
-      setError(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
+      reportFailure(err?.message || (english ? 'Failed to send reply.' : 'تعذّر إرسال الرد.'));
     } finally {
       setSending(false);
     }
@@ -409,7 +452,7 @@ export default function SupportInboxPanel({
     body, setBody, imageFile, imagePreviewUrl, setImageFile, clearReplyImage, openReplyPicker, sending, handleSend,
     proactiveOpen, openProactive, handleCancelProactive, customers,
     proactiveCustomerId, setProactiveCustomerId, proactiveSubject, setProactiveSubject,
-    proactiveBody, setProactiveBody, startPhoto, startingProactive, startError, handleStartProactive,
+    proactiveBody, setProactiveBody, startPhoto, startingProactive, startError, handleStartProactive, proactiveLink,
   });
 
   return (
@@ -469,8 +512,8 @@ function buildInbox(p) {
     banner = {
       kind: 'locked',
       text: english
-        ? `This conversation is claimed by ${claimedName}. Replies are locked to prevent conflicts.`
-        : `المحادثة مستلمة حالياً من ${claimedName}. الردود مقفلة لتجنّب التضارب.`,
+        ? <>This conversation is claimed by <bdi>{claimedName}</bdi>. Replies are locked to prevent conflicts.</>
+        : <>المحادثة مستلمة حالياً من <bdi>{claimedName}</bdi>. الردود مقفلة لتجنّب التضارب.</>,
     };
   } else if (active && p.isClosed) {
     banner = {
@@ -519,6 +562,7 @@ function buildInbox(p) {
       setCustomerId: p.setProactiveCustomerId,
       subject: p.proactiveSubject,
       setSubject: p.setProactiveSubject,
+      link: p.proactiveLink,
       body: p.proactiveBody,
       setBody: p.setProactiveBody,
       photo: p.startPhoto,

@@ -92,7 +92,7 @@ function QuickRating({ order, rated, textMax, english, onDismiss }) {
   return (
     <form className={styles.quick} onSubmit={submit} aria-labelledby={`${baseId}-q`}>
       <div className={styles.quickHead}>
-        <p id={`${baseId}-q`} className={styles.question}>{before}<bdi>{order.order_number}</bdi>{after}</p>
+        <p id={`${baseId}-q`} className={styles.question}>{before}<bdi dir="ltr">{order.order_number}</bdi>{after}</p>
         <p className={styles.hint}>{pick(english, COPY.scope)}</p>
         <p className={styles.hint}>{pick(english, COPY.scopeProducts)}</p>
       </div>
@@ -155,7 +155,7 @@ export function StoreFeedbackPrompt({ hidden = false }) {
   return (
     <aside {...surfaceProps} className={`${surfaceProps.className} ${styles.toast}`} aria-label={pick(english, COPY.rateLabel)}>
       <button type="button" className={styles.toastClose} onClick={dismiss} aria-label={pick(english, COPY.notNow)}>
-        <X size={16} aria-hidden="true" />
+        <X size={16} strokeWidth={1.5} aria-hidden="true" />
       </button>
       <QuickRating
         key={order.id}

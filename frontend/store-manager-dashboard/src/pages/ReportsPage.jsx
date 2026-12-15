@@ -41,7 +41,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 import { getReports, isMockMode } from '../api/reportsApi.js';
 import {
-  toArabicNum,
+  toLatinNum,
   formatCurrency,
   formatDate,
 } from '../utils/formatters.js';
@@ -73,16 +73,16 @@ const REPORT_TABS = [
 
 // ── Module-scope render helpers (no inline components) ───────────────
 function renderCategoryCell(value) {
-  return <Badge text={value} variant="default" />;
+  return <Badge text={<bdi>{value}</bdi>} variant="default" />;
 }
 
 function renderRatingCell(value) {
   if (value === null || value === undefined) return '—';
-  return `${toArabicNum(Number(value).toFixed(1))} / ٥`;
+  return `${toLatinNum(Number(value).toFixed(1))} / 5`;
 }
 
 function renderArabicNumberCell(value) {
-  return value === null || value === undefined ? '—' : toArabicNum(value);
+  return value === null || value === undefined ? '—' : toLatinNum(value);
 }
 
 function renderCurrencyCell(value) {
@@ -115,7 +115,7 @@ function renderStatusCell(value) {
 }
 
 const PRODUCT_HEADERS = [
-  { key: 'name', label: 'المنتج' },
+  { key: 'name', label: 'المنتج', render: (value) => <bdi>{value ?? '—'}</bdi> },
   { key: 'category', label: 'التصنيف', render: renderCategoryCell },
   { key: 'sold', label: 'المبيعات', render: renderArabicNumberCell },
   { key: 'revenue', label: 'الإيرادات', render: renderCurrencyCell },
@@ -123,16 +123,16 @@ const PRODUCT_HEADERS = [
 ];
 
 const CUSTOMER_HEADERS = [
-  { key: 'fullName', label: 'العميل' },
-  { key: 'email', label: 'البريد الإلكتروني' },
+  { key: 'fullName', label: 'العميل', render: (value) => <bdi>{value ?? '—'}</bdi> },
+  { key: 'email', label: 'البريد الإلكتروني', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
   { key: 'ordersCount', label: 'عدد الطلبات', render: renderArabicNumberCell },
   { key: 'totalSpend', label: 'إجمالي الإنفاق', render: renderCurrencyCell },
   { key: 'ltv', label: 'القيمة الدائمة', render: renderCurrencyCell },
 ];
 
 const ORDER_HEADERS = [
-  { key: 'orderNumber', label: 'رقم الطلب' },
-  { key: 'customer', label: 'العميل' },
+  { key: 'orderNumber', label: 'رقم الطلب', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+  { key: 'customer', label: 'العميل', render: (value) => <bdi>{value ?? '—'}</bdi> },
   { key: 'amount', label: 'المبلغ', render: renderCurrencyCell },
   { key: 'paymentMethod', label: 'طريقة الدفع' },
   { key: 'status', label: 'الحالة', render: renderStatusCell },
@@ -207,7 +207,7 @@ function computeTrend(series, key) {
   const pct = Math.round(((last - prev) / prev) * 100);
   const trendUp = pct > 0 ? true : pct < 0 ? false : undefined;
   const sign = pct > 0 ? '+' : '';
-  return { trend: `${sign}${toArabicNum(pct)}%`, trendUp };
+  return { trend: `${sign}${toLatinNum(pct)}%`, trendUp };
 }
 
 // ── KPI band (paints first, no Suspense gate) ────────────────────────
@@ -215,11 +215,11 @@ function KpiBand({ kpis, salesTrend, isLoading }) {
   // Show pleasant placeholders while the first request resolves.
   const placeholder = isLoading || !kpis;
   const revenue = placeholder ? '—' : formatCurrency(kpis.revenue);
-  const orders = placeholder ? '—' : toArabicNum(kpis.ordersCount);
+  const orders = placeholder ? '—' : toLatinNum(kpis.ordersCount);
   const aov = placeholder ? '—' : formatCurrency(kpis.avgOrderValue);
   const rating = placeholder
     ? '—'
-    : `${toArabicNum(Number(kpis.avgRating).toFixed(1))} / ٥`;
+    : `${toLatinNum(Number(kpis.avgRating).toFixed(1))} / 5`;
 
   // B.2 — revenue trend derived from existing salesTrend payload (no API change).
   // Other KPIs have no time-series, so they render trendless (graceful fallback).
@@ -463,7 +463,7 @@ export default function ReportsPage() {
             <h1 className={styles.pageTitle}>التقارير والتحليلات</h1>
             <span className={styles.storePill} aria-label={`متجر ${storeName}`}>
               <span className={styles.storePillDot} aria-hidden="true" />
-              تقرير متجر: {storeName || '—'}
+              تقرير متجر: <bdi>{storeName || '—'}</bdi>
             </span>
             {isMockMode ? (
               <span className={styles.modeBadge} title="بيانات تجريبية">
@@ -547,7 +547,7 @@ export default function ReportsPage() {
             color={COLORS.navy}
             title="التوزيع الجغرافي"
             height={260}
-            formatValue={(v) => `${toArabicNum(v)}%`}
+            formatValue={(v) => `${toLatinNum(v)}%`}
           />
         </ChartCard>
 
@@ -577,7 +577,7 @@ export default function ReportsPage() {
             <p className={styles.tablesSubtitle}>{activeSubtitle}</p>
           </div>
           <span className={styles.tablesCount}>
-            {toArabicNum(activeRows.length)} سجلًا
+            {toLatinNum(activeRows.length)} سجلًا
           </span>
         </div>
         <Tabs

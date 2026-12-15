@@ -4,14 +4,15 @@ import SessionScreen from './pages/SessionScreen.jsx';
 import { AdminProvider } from './context/AdminContext.jsx';
 import { useAdmin } from './context/adminContext.js';
 import StaffLoginForm from '../../shared/StaffLoginForm.jsx';
-import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
+import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
-import StaffRouteStatus from '../../shared/StaffRouteStatus.jsx';
+import StaffRouteStatus, { StaffForbiddenPage } from '../../shared/StaffRouteStatus.jsx';
 import {
   buildNavigationOptions,
   buildRouteUrl,
   formatDocumentTitle,
   normalizeBasePath,
+  notificationLocation,
   parsePositiveIntParam,
   pushRoute,
   replaceRoute,
@@ -38,6 +39,7 @@ const ReviewsManagementPage = lazy(() => import('./pages/admin/ReviewsManagement
 const CouponsManagementPage = lazy(() => import('./pages/admin/CouponsManagement.jsx'));
 const MessagesPage = lazy(() => import('./pages/admin/Messages.jsx'));
 const AdminProfilePage = lazy(() => import('./pages/admin/AdminProfile.jsx'));
+const SpecialRequestsPage = lazy(() => import('./pages/admin/SpecialRequests.jsx'));
 
 const PAGES = {
   dashboard: DashboardPage,
@@ -54,6 +56,7 @@ const PAGES = {
   coupons: CouponsManagementPage,
   messages: MessagesPage,
   profile: AdminProfilePage,
+  'special-requests': SpecialRequestsPage,
 };
 
 function resolveAdminLocation(pathname, search, basePath) {
@@ -194,22 +197,23 @@ function AdminShell() {
     replaceQuery({ tab: tabId });
   }, [replaceQuery]);
 
+  // Opens the page a notification names; `false` when no page matches, so the header says so (#243).
   const handleSelectNotification = useCallback((notification) => {
-    if (!notification?.link) return;
-    try {
-      const parsed = new URL(notification.link, window.location.origin);
-      let pathname = parsed.pathname;
-      if (basePath === '/' && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
-        pathname = pathname.slice('/admin'.length) || '/';
-      }
-      const resolved = resolveAdminLocation(pathname, parsed.search, basePath);
-      if (resolved.status === 'ok') {
-        pushRoute(resolved.canonicalUrl);
-        setLocationTick((tick) => tick + 1);
-      }
-    } catch {
-      // Ignore malformed notification link.
+    if (!notification?.link) return true;
+    const location = notificationLocation(notification.link, {
+      origin: window.location.origin,
+      basePath,
+      portalPrefix: '/admin',
+      role: 'admin',
+    });
+    const resolved = location ? resolveAdminLocation(location.pathname, location.search, basePath) : null;
+    if (resolved?.status !== 'ok') {
+      console.error('AdminShell.handleSelectNotification: the link names no page', { notificationId: notification.id });
+      return false;
     }
+    pushRoute(resolved.canonicalUrl);
+    setLocationTick((tick) => tick + 1);
+    return true;
   }, [basePath]);
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
@@ -259,8 +263,6 @@ function AdminShell() {
 // Role guard: the panel mounts only after the server confirms an admin session.
 function AdminGate() {
   const { status, retry } = useAdmin();
-  const { preferences } = useAuthPreferences();
-  const english = preferences.language === 'en';
 
   if (status === 'ready' || status === 'refreshing') {
     const visible = status === 'ready';
@@ -278,17 +280,7 @@ function AdminGate() {
   }
   if (status === 'forbidden') {
     const storeHome = adminStoreHome(window.location, import.meta.env.BASE_URL, import.meta.env.VITE_STANDALONE_STORE_PORT);
-    return (
-      <main className="auth-state auth-theme-surface" lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-        <div className="auth-state__card auth-theme-card">
-          <AuthPreferenceControls />
-          <h1 className="auth-theme-title">{english ? 'You do not have permission to view this page' : 'لا تملك صلاحية الوصول لهذه الصفحة'}</h1>
-          {storeHome
-            ? <a href={storeHome}>{english ? 'Return to your dashboard' : 'العودة إلى الرئيسية'}</a>
-            : <p>{english ? 'Your dashboard is not available here.' : 'لوحة دورك غير متاحة حالياً.'}</p>}
-        </div>
-      </main>
-    );
+    return <StaffForbiddenPage homeHref={storeHome} />;
   }
   return <StaffLoginRedirect />;
 }
