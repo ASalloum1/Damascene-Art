@@ -1,8 +1,34 @@
 # #266 · Sales and receivables
 
+## Round 3 · owner decision and system theme, 15 December 2026
+
+The owner chose [dialog A](http://127.0.0.1:5367/reports?tab=settlements&settlement=1) («بختار هاد التصميم»), confirmed the lower actions («اي خليه متل ما هو») and approved the rest of the port («باقي الاشياء بالنسبة ل 266 صحيحة»). These decisions supersede the alternatives in the earlier comparisons. The centered dialog keeps the timeline above the actions. For an open shortage the admin can record «استلمتُ بنفسي نقداً», then document «نقص لن يصل» with «سبب الحسم الموثّق». Receipt and release remain separate operations under [ADR 0012](../../../decisions/0012-branch-settlement-events.md) and #76. No submission logic changed.
+
+### Cause and source differences
+
+Both apps set `body[data-auth-theme]` and the layout’s `data-staff-theme` to the stored preference. With «النظام» the value stays `system`. The shells use the OS media query to choose the dark palette. The hub styles only matched explicit dark. On a dark OS the tab bar therefore kept a white background and beige border while inheriting cream text from the shell. The active and inactive buttons also kept the light palette. The in-store bar and legend in admin analytics had the same missing system selector.
+
+Compared all 11 report files and both hub stylesheets against `2db1f744` again at `a7cdaa4e`. Eight report diffs match the round 2 audit exactly. The following entries cover all changes to that audit and the two hub files.
+
+| Files | Remaining difference and authority | Other affected pages |
+| --- | --- | --- |
+| [Admin hub CSS](../../../frontend/Admin-panel/src/pages/admin/HubTabs.module.css) and [manager hub CSS](../../../frontend/store-manager-dashboard/src/pages/HubTabs.module.css) | The owner’s system-theme correction adds the explicit dark bar, border, tab and selection colors under the system preference and a dark OS. | Admin customer orders, including Fulfillment Tasks and All Orders, and online manager Customer Orders, including Orders and Returns. Only the common tab bars change. |
+| [SalesReport.module.css](../../../frontend/shared/reports/SalesReport.module.css) | The same correction applies the explicit dark in-store color to the analytics mix and legend in system dark. | Admin sales analytics only. |
+| [Receivables.jsx](../../../frontend/shared/reports/Receivables.jsx) and [Receivables.module.css](../../../frontend/shared/reports/Receivables.module.css) | The owner’s A decision retains the centered dialog rather than the prototype sidebar. Removed the alternative query selection, variant prop and attribute, split layout, collapsible history and balance-first styles. | All three roles’ payment details only. |
+
+No global token, theme helper, Treasury content or order content changed. The rest of the source differences and their authority are in the round 2 table below.
+
+### Browser evidence
+
+[Admin receivables, Arabic RTL, 1440 × 1000, system preference on a dark OS](266/port/a7cdaa4e/admin-system-dark.png) shows the report tabs, balance table and all four lanes. The capture uses application revision `a7cdaa4e`.
+
+The browser comparison failed before the fix on both staff apps. After the fix, 48 authenticated page loads passed across the three roles. System dark matched explicit dark on a light OS, and system light matched explicit light on a dark OS. Compared computed backgrounds, text, borders and color schemes for the tabs, segments, chart, tables, board, dialog and available controls, plus admin analytics and both order hub tab bars. In system dark the bar changed from RGB (255, 255, 255) to (37, 43, 74) and its border from (221, 208, 190) to (45, 52, 96). Checked the Arabic action labels and the two admin, one branch and zero online receipt/release forms. No payment was submitted.
+
+All three app lints and builds and standalone shared report lint passed. The existing warnings listed below remain. Production diff scan returned 0 matches. This round used Playwright CLI with temporary fixtures, no live model calls or E2E replay. Full functional QA, unsampled viewport/language combinations and keyboard or assistive technology coverage remain open.
+
 ## Round 1 · initial port
 
-Owner review pending, 15 December 2026. This is the first port for [#266](https://github.com/ASalloum1/Damascene-Art/issues/266), [B164-09 and B164-10](README.md) under #157. The application revision in every capture is `4f59bb4feb9a13f56dc1d995e5d7b9c2efe62a10`, based on sandbox `a5e14f87`. The implementer prepared these comparisons. Independent review, the popup decision, the complete state matrix and final functional QA remain open.
+The first port for [#266](https://github.com/ASalloum1/Damascene-Art/issues/266), [B164-09 and B164-10](README.md) under #157 used application revision `4f59bb4feb9a13f56dc1d995e5d7b9c2efe62a10`, based on sandbox `a5e14f87`. The implementer prepared the six initial comparisons at that revision.
 
 ## References and port
 
@@ -39,13 +65,7 @@ Use separate browser profiles for staff sessions on the same host. Sign in first
 | Online | `online.manager@example.com` | [Sales](http://127.0.0.1:5366/store/reports?tab=sales&from=2026-12-09&to=2026-12-15) and [branch dues](http://127.0.0.1:5366/store/reports?tab=settlements) |
 | Approved C | Same roles | [Admin](http://127.0.0.1:5368/admin/reports?tab=sales&variant=C&from=2026-12-09&to=2026-12-15) and [managers](http://127.0.0.1:5368/store/reports?tab=settlements&variant=C) |
 
-Choose a centered payment dialog using the same open admin shortage. The role and payment state control the available actions in all three versions.
-
-- [A, stacked](http://127.0.0.1:5367/reports?tab=settlements&settlement=1&detailsVariant=A) shows history above actions. This is the temporary default.
-- [B, split](http://127.0.0.1:5367/reports?tab=settlements&settlement=1&detailsVariant=B) shows history beside actions on wide screens and stacks them on phones.
-- [C, balance first](http://127.0.0.1:5367/reports?tab=settlements&settlement=1&detailsVariant=C) emphasizes outstanding cash, then actions and expandable history.
-
-Remove the other two layouts and `detailsVariant` after the owner chooses.
+The three alternatives in the initial comparison used the same open admin shortage. Only A remains available after round 3.
 
 ## Comparisons
 
