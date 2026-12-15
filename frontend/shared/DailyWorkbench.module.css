@@ -71,6 +71,11 @@
   text-wrap: balance;
 }
 
+/* Hosts the workbench tokens around one control placed on another page (BranchReceivablesButton). */
+.workbenchInline {
+  display: contents;
+}
+
 .workbench[data-theme="dark"] {
   color-scheme: dark;
   --wb-bg: #121628;
