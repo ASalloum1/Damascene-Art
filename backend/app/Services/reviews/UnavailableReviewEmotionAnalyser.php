@@ -3,9 +3,7 @@
 namespace App\Services\reviews;
 
 /**
- * Production's analyser until a tuned model is wired (#235): it reports itself
- * unavailable, so every text review stays pending analysis and the screens say
- * the analysis is unavailable. It never makes up a result.
+ * Without a configured key, text reviews stay pending and stored results remain visible.
  */
 class UnavailableReviewEmotionAnalyser implements ReviewEmotionAnalyser
 {
@@ -16,6 +14,6 @@ class UnavailableReviewEmotionAnalyser implements ReviewEmotionAnalyser
 
     public function analyse(string $text): EmotionAnalysis
     {
-        throw new ReviewAnalysisUnavailable('No review emotion model is wired yet.');
+        throw new ReviewAnalysisUnavailable('No review emotion model is configured.');
     }
 }

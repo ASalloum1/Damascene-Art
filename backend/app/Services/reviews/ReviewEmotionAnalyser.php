@@ -3,9 +3,7 @@
 namespace App\Services\reviews;
 
 /**
- * The one door to the review emotion model (ADR 0033). Production binds
- * UnavailableReviewEmotionAnalyser until a tuned model is wired (#235); tests
- * bind a fake here.
+ * The review emotion model used by the queue and the staff catalogue (ADRs 0033 and 0041).
  */
 interface ReviewEmotionAnalyser
 {

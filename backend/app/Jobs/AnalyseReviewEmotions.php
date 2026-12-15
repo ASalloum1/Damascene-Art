@@ -44,11 +44,10 @@ class AnalyseReviewEmotions implements ShouldQueue
             $result = $analyser->analyse($text);
         } catch (ReviewAnalysisUnavailable) {
             return;
-        } catch (Throwable $error) {
+        } catch (Throwable) {
             Log::warning('AnalyseReviewEmotions: the analyser failed; the review stays pending analysis.', [
                 'review_type' => $review instanceof RateFeedbackProduct ? 'product' : 'store',
                 'review_id' => $review->getKey(),
-                'error' => $error::class,
             ]);
 
             return;

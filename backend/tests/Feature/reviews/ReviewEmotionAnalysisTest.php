@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\reviews\ReviewEmotionAnalyser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -30,6 +31,65 @@ class ReviewEmotionAnalysisTest extends TestCase
 {
     use CreatesPortalFixtures;
     use RefreshDatabase;
+
+    public function test_only_the_worker_calls_jev_and_both_staff_lists_keep_both_results_when_the_key_is_removed(): void
+    {
+        config(['queue.default' => 'database', 'services.typesafe.api_key' => 'synthetic']);
+        Http::preventStrayRequests();
+        Http::fake(fn ($request) => Http::response([
+            'model' => 'jev-1.14.0',
+            'answers' => array_map(fn ($value) => ['type' => 'noul', 'noul' => $value], [
+                'joy' => 0.19, 'sadness' => 0.14, 'anger' => $request['state']['review'] === 'dented.' ? 0.91 : 0.74,
+                'fear' => 0.49, 'disgust' => 0.14, 'surprise' => 0.74,
+            ]),
+        ]));
+        [$product, $user, $customer] = $this->receivedProduct();
+        $order = $this->receivedOrder($customer);
+        $this->signInPortal($user);
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 1, 'text' => 'dented.'])->assertCreated();
+        $this->postJson('/api/customers/store-feedback', ['order_id' => $order->id, 'rating' => 3, 'text' => 'arrived.'])->assertCreated();
+
+        $staff = ['/api/admin/reviews' => $this->createAdmin(), '/api/online-manager/reviews' => $this->createOnlineManager()];
+        foreach ($staff as $route => $actor) {
+            $this->signInPortal($actor);
+            $this->getJson($route)->assertOk()->assertJsonPath('data.analysis.service', 'available')
+                ->assertJsonPath('data.reviews.0.analysis.status', 'pending');
+        }
+        Http::assertNothingSent();
+        $this->artisan('queue:work', ['--stop-when-empty' => true, '--memory' => 4096])->assertExitCode(0);
+        Http::assertSentCount(2);
+
+        foreach (['available' => 'synthetic', 'unavailable' => ''] as $service => $key) {
+            config(['services.typesafe.api_key' => $key]);
+            foreach ($staff as $route => $actor) {
+                $this->signInPortal($actor);
+                $response = $this->getJson($route)->assertOk()->assertJsonPath('data.analysis.service', $service);
+                $results = collect($response->json('data.reviews'))->pluck('analysis', 'source');
+                $this->assertSame([['key' => 'anger', 'probability' => 0.91]], $results['product']['emotions']);
+                $this->assertSame([], $results['customer']['emotions']);
+                foreach ($results as $result) {
+                    $this->assertSame('analysed', $result['status']);
+                    $this->assertSame(['id' => 'jev', 'version' => '1.14.0'], $result['model']);
+                }
+            }
+        }
+        Http::assertSentCount(2);
+    }
+
+    public function test_a_synchronous_default_queue_cannot_make_a_customer_wait_for_jev(): void
+    {
+        config(['queue.default' => 'sync', 'services.typesafe.api_key' => 'synthetic']);
+        Http::preventStrayRequests();
+        Http::fake();
+        [$product, $user] = $this->receivedProduct();
+
+        $this->signInPortal($user);
+        $this->postJson("/api/customers/products/{$product->id}/reviews", ['rating' => 5, 'text' => 'Lovely.'])->assertCreated();
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('jobs', 1);
+        $this->assertSame('pending', RateFeedbackProduct::query()->sole()->analysis_status);
+    }
 
     public function test_staff_see_the_active_emotions_the_analyser_found_with_its_model_and_time(): void
     {
@@ -69,7 +129,7 @@ class ReviewEmotionAnalysisTest extends TestCase
 
     public function test_with_no_model_wired_a_review_saves_through_the_queue_and_stays_pending_quietly(): void
     {
-        // Production's binding: no tuned model yet (#235). This is the normal case, so nothing may fail or shout.
+        // An unconfigured analyser is normal, so nothing may fail or shout.
         config(['queue.default' => 'database']);
         Log::spy();
         [$product, $user, $customer] = $this->receivedProduct();
@@ -95,6 +155,31 @@ class ReviewEmotionAnalysisTest extends TestCase
         $this->assertSame([['status' => 'pending'], ['status' => 'pending']], $mine->pluck('analysis')->values()->all());
         // The moderation status is untouched by the analysis (owner's rule 3).
         $this->assertSame(['pending', 'pending'], $mine->pluck('status')->values()->all());
+    }
+
+    public function test_a_jev_outage_leaves_the_rating_pending_and_logs_only_its_type_and_id_once(): void
+    {
+        config(['services.typesafe.api_key' => 'synthetic', 'queue.default' => 'database']);
+        Http::preventStrayRequests();
+        Http::fake(['https://api.typesafe.ai/v1/systemone' => Http::response('Private response', 503)]);
+        Log::spy();
+        [, $customer] = $this->createCustomer();
+        $rating = RateFeedback::query()->forceCreate([
+            'customer_id' => $customer->id, 'rate' => 3, 'feedback' => 'Private feedback.', 'status' => 'pending',
+        ]);
+
+        $this->artisan('reviews:analyse-pending')->assertExitCode(0);
+        Http::assertNothingSent();
+        $this->artisan('queue:work', ['--stop-when-empty' => true, '--memory' => 4096])->assertExitCode(0);
+
+        Http::assertSentCount(1);
+        $this->assertSame('pending', $rating->fresh()->analysis_status);
+        $this->assertDatabaseCount('failed_jobs', 0);
+        Log::shouldHaveReceived('warning')->once();
+        Log::shouldHaveReceived('warning')->with(
+            'AnalyseReviewEmotions: the analyser failed; the review stays pending analysis.',
+            ['review_type' => 'store', 'review_id' => $rating->id],
+        );
     }
 
     public function test_a_failing_analyser_never_fails_the_save_and_the_review_stays_pending(): void

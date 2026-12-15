@@ -72,7 +72,11 @@ final class ReviewAnalysis
     public static function queue(RateFeedback|RateFeedbackProduct $review): void
     {
         if ($review->analysis_status === self::PENDING && self::hasText($review)) {
-            AnalyseReviewEmotions::dispatch($review)->afterCommit();
+            $job = AnalyseReviewEmotions::dispatch($review)->afterCommit();
+            // A synchronous default must never put a paid Jev call on the customer's request.
+            if (config('queue.default') === 'sync' && filled(config('services.typesafe.api_key'))) {
+                $job->onConnection('database');
+            }
         }
     }
 }
