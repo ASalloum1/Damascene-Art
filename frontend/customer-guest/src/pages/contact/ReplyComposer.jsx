@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { ImagePlus, Send, X } from 'lucide-react';
 import { IMAGE_TYPES } from './photo.js';
 import { CONTACT_COPY, t } from './contactCopy.js';
@@ -55,6 +55,7 @@ export function PhotoInput({ onPick, label, fileLabel, className, children }) {
 export function ReplyComposer({ support, english, className = '' }) {
   const { replyBody, setReplyBody, replyImage, pickReplyImage, replyError, replyImageError, sendingReply, handleSendReply, activeConversation } = support;
   const closed = activeConversation?.status === 'closed';
+  const errorId = useId();
   const canSend = !sendingReply && !replyImageError && (replyBody.trim() || replyImage);
   return (
     <form className={`${styles.composer} ${className}`} onSubmit={handleSendReply}>
@@ -71,6 +72,8 @@ export function ReplyComposer({ support, english, className = '' }) {
           onChange={(event) => setReplyBody(event.target.value)}
           placeholder={t(CONTACT_COPY.replyPlaceholder, english)}
           aria-label={t(CONTACT_COPY.replyLabel, english)}
+          aria-invalid={Boolean(replyError)}
+          aria-describedby={replyError ? errorId : undefined}
           dir="auto"
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
@@ -91,7 +94,7 @@ export function ReplyComposer({ support, english, className = '' }) {
           </button>
         </p>
       ) : null}
-      {replyError ? <p className={styles.fieldError} role="alert">{replyError}</p> : null}
+      {replyError ? <p id={errorId} className={styles.fieldError} role="alert">{replyError}</p> : null}
       <p className={styles.hint}>{t(CONTACT_COPY.enterHint, english)}</p>
     </form>
   );
