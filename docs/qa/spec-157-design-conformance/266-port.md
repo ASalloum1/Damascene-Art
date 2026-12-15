@@ -1,4 +1,6 @@
-# #266 · Round 1, sales and receivables
+# #266 · Sales and receivables
+
+## Round 1 · initial port
 
 Owner review pending, 15 December 2026. This is the first port for [#266](https://github.com/ASalloum1/Damascene-Art/issues/266), [B164-09 and B164-10](README.md) under #157. The application revision in every capture is `4f59bb4feb9a13f56dc1d995e5d7b9c2efe62a10`, based on sandbox `a5e14f87`. The implementer prepared these comparisons. Independent review, the popup decision, the complete state matrix and final functional QA remain open.
 
@@ -67,3 +69,50 @@ The two built stacks used fresh SQLite files. The default manager seed lacked pa
 - Browser captures used Playwright CLI against isolated Laravel/Vite stacks. No fixture responses were intercepted. No E2E suite, replay, exploration or live model ran in this round. Final QA still needs both admin suites and the isolated manager runner, including changed selectors, payment writes, old links, loading, errors, empty states and the remaining language/theme/viewport combinations.
 - Web Design Guidelines review covered form labels, inline errors, focus visibility, native dialogs, contrast, overflow and reduced motion. Corrected C’s keyboard order to match the visible order. At 390 px the balance table and status strip scroll horizontally within the page. A form draft can be lost when navigating away. Release uses the documented reason and submit action without a separate confirmation step. Keyboard and assistive-technology testing remains open.
 - [#194 decision](https://github.com/ASalloum1/Damascene-Art/issues/194#issuecomment-7714937792) awaits a future status and backend. Exclusion of refused-at-the-door orders from sales and the no-fault refusal counter remain open. Staff-paid shipping appears in the expense total when recorded as an existing expense. No refusal records or counts were synthesized.
+
+## Round 2 · source audit before owner review
+
+Compared each of the 11 files in `frontend/shared/reports/` at `21f4961d`, then at `8df98a09`, with its source in `frontend/shared/prototype265/` at `2db1f744`. The two additional sources are the day groups in `SalesB.jsx` and `SalesB.module.css` at that same pin, and [the approved board](https://github.com/ASalloum1/Damascene-Art/issues/244#issuecomment-7665443514) in `frontend/shared/specialRequests/RequestsBoard.jsx` and `RequestsBoard.module.css` at `98790447`. No prototype files were modified. The images above document round 1 only.
+
+Reproduce the file comparisons from the repository root with this loop.
+
+```bash
+for path in frontend/shared/reports/*; do
+  file=${path##*/}
+  source=${file/SalesReport/SalesC}
+  source=${source/Receivables./ReceivablesC.}
+  git diff -U0 "2db1f744:frontend/shared/prototype265/$source" "8df98a09:$path"
+done
+```
+
+### Corrections to the first port
+
+- Restored C’s exact daily chart, including the grid, label allocation, title, accessible figure and date formatting. Restored its 92-day calendar fill limit. Actual rows outside the filled range still create their own days. C’s original sales CSS rules are intact.
+- Restored C’s tab list, panel associations, table component, English expenses label, refund column order, refund date heading, store scope sentence structure and refund-only stores in analytics. Restored B’s day headings, counts, spacing, mobile padding and shadows. Removed the extra wrapping, rendering hints and hover styling.
+- Copied the pinned #244 board structure, counts, lane headers and dots, card containers, opening buttons, scrolling and phone controls. Removed the custom pseudo-element dots, hand-set card sizes, rendering hints and scrolling phone strip.
+- Restored C’s shared grid, date controls, store selector width, segment spacing, loading shimmer, type sizes, heading wrapping, tap behavior and form layout. Restored the release reason below the amount/action row, original hint wording, default focus behavior and dark status colors. Removed extra field attributes and layout overrides absent from the source.
+
+### Remaining differences by source
+
+The line ranges below refer to the prototype side of the diff. Decisions 39–44 and the four notes refer to [the owner’s #265 approval](https://github.com/ASalloum1/Damascene-Art/issues/265#issuecomment-7666981144). Wiring covers [#266’s requirement](https://github.com/ASalloum1/Damascene-Art/issues/266) to use the real apps, roles, routes and API states and omit prototype-only paths.
+
+| Source and area | Difference and authority |
+| --- | --- |
+| All files, imports, names and identifiers | #266 wiring and 39. Removed prototype headers, variant-specific comments, forced-state imports and unused B-only exports. Renamed C’s components and CSS modules to the app names, replaced prototype IDs with matching report label, panel, input and hint IDs, and changed logging contexts. No switcher, state query or alternate report screens. |
+| SalesC.jsx 45–97, SalesC.module.css after 102 | #265 day-group note and 39. B’s ledger wraps C’s tables. Each tab filters its own rows, newest day first. Empty handling moved to the ledger. Headers show that tab’s count and subtotal, instead of B’s combined daily net. Date appears in the header, time in the report timezone in each row. Keys include the sales channel to distinguish overlapping POS and online IDs. Missing references show a dash. The only day CSS addition is B’s ledger and header rules, including the phone header padding. |
+| SalesC.jsx 63–80, 161–208 | 40, 43 and #266 wiring. Report/analytics and sales/refunds/expenses use route state. A supplied range or date wins over today. Role-aware fetch keys, a stable callback, real store results and a store-load error with retry replace the prototype callbacks. PR #295 removes in-page refresh. |
+| SalesC.jsx 72, 100–105 and added spending CSS | 42. The expense item table and mapping give way to the two period totals and a base-path-aware link to expense details. Reuses C’s totals and adds the summary row and link styles. |
+| SalesC.jsx 116–156, including Analytics | 39, 40 and ADR 0013 require the actual channel mix. Zero sales gives both channels zero share in the bar, legend and accessible name. No synthetic sliver for a zero channel. 44 adds the period/store-filtered product ranking and empty state after the store ranking, reusing its CSS. ADR 0038 selects the English name when available. |
+| SalesC.jsx 82–95, 143–149, 171 and ReportParts.jsx 66–69, 92 | #192 and ADRs 0019–0021 use store terminology for the scope, filter, sale/refund columns, forbidden message and ranking. ADR 0039 isolates names, fixed-direction order references and native option text. |
+| ReceivablesC.jsx 34, 66–70, 77–102, 106–130, 184 and matching detail CSS | ADR 0039 isolates branch, sender, reference and select values. The #265 popup note replaces the sticky aside and split workspace with a centered native dialog, backdrop, scroll containment, close/Escape and payment-card dialog triggers. Query selection keeps existing payment deep links, clears the selection on close or success and shows an unavailable-record notice for a missing ID. A keeps the timeline above actions, B places them side by side where space permits, C highlights outstanding cash and places collapsible history after actions. The selected ID keys the form. |
+| ReceivablesC.jsx 109–117, 130, 142–184 and filter CSS | 41 removes date state, secondary report load, date controls, period messages and filtered counts. All authorized payments load together. The role and reload revision identify the request. PR #295 removes the page refresh control. |
+| ReceivablesC.jsx 152–182 and board CSS 28–74, 102–136 | #265 board note and #244 round 5. Ported the lane, count, card and phone markup and CSS from the board pin. Four payment states replace three request turns. Status colors map to C’s information, warning, positive and muted tokens. Retained C’s two-column intermediate width and payment data, role-specific branch label, amount, shortfall or date. The #244 phone grid at 760 px shows one lane. Its counters use the payment lists. Request-only hints, type tags, unread flags, age and workflow actions have no payment equivalents. The card class is scoped as payCard to avoid the balance card. Report tokens supply surfaces, borders, hover, shadows and focus. |
+| ReportParts.jsx 109–145, 177–240, 259–296 | PR #295 removes RefreshButton. 39 removes the unused compact timeline and external form export. ADR 0039 isolates event actors, receiving store, send label and receipt hint values, with automatic direction for reasons. #76, ADR 0012 and the live endpoints allow zero receipts, require a nonblank release reason up to 1000 characters, clear obsolete errors when editing it and guard concurrent submissions. #266 wiring logs only safe IDs and status. |
+| parts.module.css 5–73, 165–187, 292, 311, 344–356 | #265 light-clarity note strengthens muted text, borders, accents and four status tokens. The staff theme controls native input color scheme. Dark tokens use the source’s exact RGB channels in both dark modes under the no-hex rule. ADR 0039 keeps the currency suffix aligned with the LTR amount. PR #295 and 39 remove refresh, alternate compact timeline and stand-in marker styles. |
+| reportFormat.js and receivablesModel.js | #266 wiring moves unchanged translation and status helpers out of the JSX module for React Fast Refresh. Omitted the undefined timezone constant, leaving the same default. 39 removes forced-empty data, B’s branch-level payment and open subsets, released aggregate and separate shortages list. C uses the API balances, totals and state groups. |
+| salesModel.js | 39 removes forced data, unused channel scope, combined day net and B-only per-store channel, count and refund accumulators. Refund stores still enter the ranking. The day-group note adds a refund count. 42 and 44 consume real expenses and top products directly. |
+| useReportLoad.js and useSalesScope.js | #266 wiring removes forced states, simulated payloads and stale results during a filter change. Loads depend on the actual callback, key and context with cancellation and safe status logging. The same loader handles store results, errors and retries. Manager roles have no store selector or store request. 43 fixes today as the default. |
+
+The two report hubs mount these components with the existing role APIs. Their URL adapters, the duplicate section removal, and the financial endpoint changes are covered under role wiring above. No Treasury layout change.
+
+Round 2 checks passed for all three apps’ lint and builds, standalone shared reports lint, whitespace and the production diff scan (0 matches). The warnings listed for round 1 remain. No backend changes, E2E, live agent calls or replay in this round. Web Design Guidelines review flagged inherited constraints in C, including narrow table scrolling, visibly labeled fields without HTML name or autocomplete attributes, no explicit focus transfer on server error, no draft navigation warning and no second release confirmation. The board now uses #244’s mobile grid. The owner’s source-port rule takes precedence over discretionary styling or interaction changes. Independent visual review and final QA remain pending.
