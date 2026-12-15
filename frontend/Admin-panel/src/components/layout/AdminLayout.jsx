@@ -60,22 +60,16 @@ export default function AdminLayout({
   const loadNotifications = useCallback((signal) => fetchNotifications({ signal }), []);
   const { showToast } = useToast();
   const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
-  const {
-    notifications,
-    unreadCount: notificationCount,
-    loading: notificationsLoading,
-    error: notificationsError,
-    refresh: refreshNotifications,
-    markRead: handleMarkNotificationRead,
-    markAllRead: handleMarkAllNotificationsRead,
-  } = useStaffNotifications({
+  const feed = useStaffNotifications({
     english,
     logContext: 'AdminLayout',
+    select: onSelectNotification,
     loadNotifications,
     markNotificationRead,
     markAllNotificationsRead,
     onReadFailed: reportReadFailure,
   });
+  const { refresh: refreshNotifications } = feed;
 
   const refreshMessagesUnread = useCallback(async (signal) => {
     try {
@@ -187,11 +181,7 @@ export default function AdminLayout({
         logout={onLogout}
         formatNumber={formatNumber}
         showToast={showToast}
-        feed={{
-          notifications, unreadCount: notificationCount, loading: notificationsLoading,
-          error: notificationsError, refresh: refreshNotifications, markRead: handleMarkNotificationRead,
-          markAllRead: handleMarkAllNotificationsRead, select: onSelectNotification,
-        }}
+        feed={feed}
         contentClass={styles.content}
       >
         {children}

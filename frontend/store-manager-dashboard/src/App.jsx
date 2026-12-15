@@ -194,29 +194,6 @@ function Dashboard() {
     replaceQuery({ tab: tabId });
   }, [replaceQuery]);
 
-  const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
-  const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
-  const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
-  const { showToast } = useToast();
-  const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
-
-  const {
-    notifications,
-    unreadCount,
-    loading: notificationsLoading,
-    error: notificationsError,
-    refresh: refreshNotifications,
-    markRead: handleMarkNotificationRead,
-    markAllRead: handleMarkAllNotificationsRead,
-  } = useStaffNotifications({
-    english,
-    logContext: 'Dashboard',
-    loadNotifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-    onReadFailed: reportReadFailure,
-  });
-
   const refreshMessagesUnread = useCallback(async (signal) => {
     try {
       const [internalRes, supportRes] = await Promise.all([
@@ -236,15 +213,6 @@ function Dashboard() {
       }
     }
   }, [isOnlineManager]);
-
-  const handleRealtimeNotification = useCallback(() => {
-    void refreshNotifications();
-    void refreshMessagesUnread();
-    window.dispatchEvent(new Event('internal-messages-refresh'));
-    if (isOnlineManager) {
-      window.dispatchEvent(new Event('support-messages-refresh'));
-    }
-  }, [isOnlineManager, refreshNotifications, refreshMessagesUnread]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -312,6 +280,31 @@ function Dashboard() {
     return true;
   }, [basePath, role, isOnlineManager]);
 
+  const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
+  const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
+  const markAllNotificationsRead = useCallback(() => request('markAllNotificationsRead'), [request]);
+  const { showToast } = useToast();
+  const reportReadFailure = useCallback((message) => showToast({ message, type: 'error' }), [showToast]);
+  const feed = useStaffNotifications({
+    english,
+    logContext: 'Dashboard',
+    select: handleSelectNotification,
+    loadNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    onReadFailed: reportReadFailure,
+  });
+  const { refresh: refreshNotifications } = feed;
+
+  const handleRealtimeNotification = useCallback(() => {
+    void refreshNotifications();
+    void refreshMessagesUnread();
+    window.dispatchEvent(new Event('internal-messages-refresh'));
+    if (isOnlineManager) {
+      window.dispatchEvent(new Event('support-messages-refresh'));
+    }
+  }, [isOnlineManager, refreshNotifications, refreshMessagesUnread]);
+
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const ActivePage = activePageId ? PAGES[activePageId] : null;
 
@@ -369,11 +362,7 @@ function Dashboard() {
         logout={logout}
         formatNumber={formatNumber}
         showToast={showToast}
-        feed={{
-          notifications, unreadCount, loading: notificationsLoading, error: notificationsError,
-          refresh: refreshNotifications, markRead: handleMarkNotificationRead,
-          markAllRead: handleMarkAllNotificationsRead, select: handleSelectNotification,
-        }}
+        feed={feed}
         contentClass={styles.content}
       >
         {page}

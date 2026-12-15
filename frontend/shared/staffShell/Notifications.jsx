@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowUpRight, Bell, BellOff, Check, CheckCheck, CircleAlert, MessageSquare, ShoppingBag, UserRound, Wallet } from 'lucide-react';
 import hub from '../ProductsHubChrome.module.css';
 import s from './StaffShell.module.css';
@@ -25,7 +25,7 @@ function groupBy(rows, key) {
   return [...groups];
 }
 
-function notificationList(ui, query = {}) {
+function useNotificationList(ui, query = {}) {
   const { t, feed, changeQuery } = ui;
   const unread = query.unread === '1';
   const setUnread = value => changeQuery({ unread: value ? '1' : null });
@@ -36,8 +36,10 @@ function notificationList(ui, query = {}) {
   const rows = feed.notifications.filter(item =>
     (!unread || !item.read) && (category === 'all' || typeOf(item) === category));
   const locale = t('ar-SY-u-nu-latn', 'en-GB');
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'long' });
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
+  const { date, time } = useMemo(() => ({
+    date: new Intl.DateTimeFormat(locale, { dateStyle: 'long' }),
+    time: new Intl.DateTimeFormat(locale, { timeStyle: 'short' }),
+  }), [locale]);
   function open(item, close) {
     if (!item.read) void feed.markRead(item.id);
     if (item.link) {
@@ -130,7 +132,7 @@ function Entry({ list, item, close }) {
 }
 
 export function NotificationPreview({ ui, close }) {
-  const list = notificationList(ui);
+  const list = useNotificationList(ui);
   const { t, rows } = list;
   return (
     <>
@@ -150,7 +152,7 @@ export function NotificationPreview({ ui, close }) {
 }
 
 export function NotificationPage({ ui }) {
-  const list = notificationList(ui, ui.query);
+  const list = useNotificationList(ui, ui.query);
   const { rows, date, title } = list;
   const days = groupBy(rows, item => date.format(new Date(item.timestamp)));
   return (
