@@ -138,7 +138,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/admin/dashboard` | Admin intervention queues, channel/site sales, treasury balances, and branch receivables. |
 | `GET` | `/admin/analytics` | Admin analytics page with monthly revenue, order status charts, and activity timeline. |
 | `GET` | `/admin/financials` | Admin finance page with transaction list, revenue totals, refunds, and payment overview. |
-| `GET` | `/admin/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Financial report with sales by channel, actual refund dates, receivables, settlements, and paid expenses. |
+| `GET` | `/admin/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD&store_id=...` | Financial report with sales by channel, actual refund dates, receivables, settlements, and paid expenses. Admin-only `top_products` ranks up to 10 products by units sold across the included online and POS sales for the selected period and store. |
 | `GET` | `/admin/treasury?date=YYYY-MM-DD&store_id=...` | Daily cash statement for one site, or all active sites when `store_id` is omitted. |
 | `GET` | `/admin/treasury/management` | Four active store cash treasuries, management balance, management ledger, and spending totals. |
 | `POST` | `/admin/treasury/spending` | Record a categorized management treasury payment with an expected balance and idempotency key. |
@@ -321,7 +321,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
 | `GET`, `POST`, `PUT`, `DELETE` | `/online-manager/coupons…` | The same coupon routes and rules as the admin's; see [Admin coupon management](#admin-coupon-management). |
 | `GET`, `POST`, `DELETE` | `/online-manager/reviews…` | The same review moderation routes as the admin's; see [Admin reviews](#admin-reviews). |
-| `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales and actual refunds, with branch settlement and receivable detail. |
+| `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales, actual refunds, online store expenses and vendor payments, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
@@ -4197,7 +4197,7 @@ Online sales use each saved post-coupon order total at `COALESCE(placed_at, crea
 
 Settlement sends, counted receipts, in-transit amounts, and under-review amounts are returned as receivable detail, separate from sales and refunds. Receivable totals and each settlement's status are current balances through `settlement_balances_as_of`, derived from confirmed `CustomerReturnVisit.actual_paid` less counted settlement receipts. The selected date range chooses settlement rows by their send or event date; each row's receipt and status figures include all events through that current cutoff. The `expenses` result includes site-paid expenses and vendor payments posted in the selected period.
 
-Money values are decimal strings with two fractional digits. The response includes `period`, `sales_by_channel`, detailed `sales` and `returns`, `settlements`, `receivables`, `settlement_balances_as_of`, and `expenses`.
+Money values are decimal strings with two fractional digits. The response includes `period`, `sales_by_channel`, detailed `sales` and `returns`, `settlements`, `receivables`, `settlement_balances_as_of`, and `expenses`. Expenses and vendor payments belong to the assigned or selected store. An unfiltered admin report includes physical and online stores. Only admin reports include `top_products`, ranked by units sold in that same sales period and store scope.
 
 ### GET daily treasury
 

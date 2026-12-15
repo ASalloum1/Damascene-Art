@@ -1,14 +1,14 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-test('new report record selector follows the English preference', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('new report record tabs follow the English preference', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/reports');
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByLabel('اللغة').selectOption({ value: 'en' });
   await screen.getByRole('button', 'Account menu').tap();
-  const recordType = screen.getByRole('main').getByLabel('Record type');
-  await expect(recordType).toBeVisible();
-  await recordType.selectOption({ label: 'Returns' });
+  const refunds = screen.getByRole('main').getByRole('tab', /^Refunds \(\d+\)$/);
+  await expect(refunds).toBeVisible();
+  await refunds.tap();
   await expect(browser).toHaveURL(/section=returns/);
   await screen.getByRole('button', 'Account menu').tap();
   await screen.getByLabel('Language').selectOption({ value: 'ar' });
@@ -73,8 +73,9 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   });
 
   await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
+  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect(main.getByRole('tab')).toHaveCount(3);
   await app.screenshot('spec127-admin-reports-one-tab-bar');
   await expect(main.getByRole('heading', 'Damascene Art Downtown')).toBeVisible();
@@ -89,9 +90,11 @@ test('admin drills from a daily treasury site into the saved cash-count detail',
   await expect(main.getByRole('status')).toBeHidden();
   expect(treasuryRequests.slice(loadedTreasuryRequests.length).map((url) => new URL(url).searchParams.get('date'))).toEqual(['2026-11-18']);
   expect(countListRequests.slice(loadedCountListRequests.length).map((url) => new URL(url).searchParams.get('from'))).toEqual(['2026-11-18']);
-  // Preserve old financial-summary bookmarks after unifying the visible tabs.
+  // Preserve old financial-summary bookmarks: the duplicate dues view now opens the dues tab.
   await app.open('/reports?tab=settlements&section=settlements');
-  await expect(main.getByText(/الأرصدة وحالة التسويات الحالية حتى/)).toBeVisible();
+  await expect(main.getByRole('heading', 'مستحقّات الفروع', { level: 2, exact: true })).toBeVisible();
+  await expect(browser).toHaveURL(/tab=settlements/);
+  await expect(browser).not.toHaveURL(/section=/);
 });
 
 test('admin opens a cash-count notification without first loading an unrelated treasury date', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -274,7 +277,7 @@ test('admin report nested tabs, filters, and direct countId query persist across
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
-  await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
 
   const outerTablist = main.getByRole('tablist', 'أقسام التقارير والإحصائيات');
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();

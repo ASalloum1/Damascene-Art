@@ -257,11 +257,11 @@ test('#243 a settlement notification selects its settlement for the online manag
   const main = screen.getByRole('main');
   // The store seed has no settlement yet: the online manager sends one, as the settlements test does.
   await app.open('/store/?page=settlements');
-  const downtownBranch = main.getByRole('article').filter({ hasText: 'Damascene Art Downtown' });
-  await downtownBranch.getByLabel('مبلغ الإرسال إلى Damascene Art Downtown').fill('200');
+  const newPayment = main.getByRole('region', 'دفعة جديدة');
+  await newPayment.getByLabel('مبلغ الدفعة إلى Damascene Art Downtown').fill('200');
   const [sent] = await Promise.all([
     browser.waitForResponse(/\/api\/online-manager\/settlements(?:\?|$)/),
-    downtownBranch.getByRole('button', 'إرسال الدفعة').tap(),
+    newPayment.getByRole('button', 'إرسال الدفعة').tap(),
   ]);
   expect(sent.status).toBeLessThan(300);
   const settlementId = await browser.evaluate(async () => {
@@ -274,7 +274,8 @@ test('#243 a settlement notification selects its settlement for the online manag
   await stubNotifications(browser, 'online-manager', [{ id: 990221, type: 'financial', title: 'تسوية فرع مؤكدة', link: `/store/?page=settlements&settlement=${settlementId}` }]);
   await openNotification(screen, 'تسوية فرع مؤكدة');
   await expect(browser).toHaveURL(new RegExp(`/store/reports\\?(?=.*tab=settlements)(?=.*settlement=${settlementId}(?:&|$))`), { timeout: 10_000 });
-  await expect.poll(() => browser.evaluate(() => document.activeElement?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-settlement-${settlementId}`);
+  // The linked record opens in its dialog, and focus moves into it.
+  await expect.poll(() => browser.evaluate(() => document.activeElement?.closest('dialog[open]')?.id ?? ''), { timeout: 10_000 }).toBe(`dashboard-settlement-${settlementId}`);
 });
 
 test('#243 failed reads of one or all branch notifications say so', { session: 'store-manager' }, async ({ app, browser, screen }) => {
