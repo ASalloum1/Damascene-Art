@@ -1,53 +1,49 @@
-import { lazy, Suspense } from 'react';
-import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
-import styles from './HubTabs.module.css';
+import { useEffect, useState } from 'react';
+import Button from '../../components/ui/Button.jsx';
+import { useToast } from '../../components/ui/Toast.jsx';
+import { formatCurrency as money, formatDate as date } from '../../utils/formatters.js';
+import { fetchProducts, fetchOrder } from '../../api/adminApi.js';
+import tabs from './HubTabs.module.css';
+import Desk, { State } from '../../../../shared/staff-orders/Desk.jsx';
+import AdminRecords from './OrdersManagement.jsx';
 
-const WarehouseFulfillmentPage = lazy(() => import('./WarehouseFulfillment.jsx'));
-const OrdersManagementPage = lazy(() => import('./OrdersManagement.jsx'));
-
-const TABS = [
-  { id: 'fulfillment', ar: 'طلبات التجهيز', en: 'Fulfillment Tasks' },
-  { id: 'all-orders', ar: 'كل الطلبات', en: 'All Orders' },
+const sections = [
+  ['fulfillment', 'طلبات التجهيز', 'Fulfilment tasks'],
+  ['all-orders', 'كل الطلبات', 'All orders'],
 ];
 
-export default function AdminOrdersHub({ onNavigate, navigationOptions = {}, onTabChange }) {
-  const { preferences } = useAuthPreferences();
-  const english = preferences.language === 'en';
-  const activeTab = TABS.some((item) => item.id === navigationOptions.tab)
-    ? navigationOptions.tab
-    : 'fulfillment';
-
-  const fallback = (
-    <div role="status">{english ? 'Loading section...' : 'جارٍ تحميل القسم...'}</div>
-  );
-
+export default function AdminOrdersHub({ navigationOptions: query = {}, onFilterChange }) {
+  const { showToast } = useToast();
+  const [products, setProducts] = useState([]);
+  const [catalogError, setCatalogError] = useState(false);
+  const [catalogVersion, setCatalogVersion] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchProducts({ signal: controller.signal })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setProducts(data.products);
+        setCatalogError(false);
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error('AdminOrdersHub.fetchProducts', { status: error.status });
+        setCatalogError(true);
+      });
+    return () => controller.abort();
+  }, [catalogVersion]);
+  const allOrders = query.tab === 'all-orders';
+  const approvedVariant = allOrders ? 'B' : 'D';
   return (
-    <div className={styles.hub}>
-      <div className={styles.tabBar} role="tablist" aria-label={english ? 'Order sections' : 'أقسام طلبات الزبائن'}>
-        {TABS.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => onTabChange?.(tab.id)}
-            >
-              {english ? tab.en : tab.ar}
-            </button>
-          );
-        })}
-      </div>
-
-      <Suspense fallback={fallback}>
-        {activeTab === 'all-orders' ? (
-          <OrdersManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
-        ) : (
-          <WarehouseFulfillmentPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
-        )}
-      </Suspense>
-    </div>
+    <Desk
+      query={query}
+      change={onFilterChange}
+      variant={approvedVariant}
+      tabs={sections}
+      kit={{ products, Button, money, date, showToast, tabs, getOrder: fetchOrder }}
+    >
+      {catalogError && <State error retry={() => setCatalogVersion((value) => value + 1)} />}
+      <AdminRecords key={query.tab} all={allOrders} />
+    </Desk>
   );
 }
