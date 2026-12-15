@@ -13,7 +13,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Minimal prototype Admin category management endpoints (#278).
  * Keeps categories catalog-wide with optional English name and manual position order.
  */
 class CategoryController extends Controller

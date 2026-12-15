@@ -23,15 +23,12 @@ function useDialogEscape(open, busy, onClose) {
   }, [open, busy, onClose]);
 }
 
-export function CategoryFormDialog({
-  mode,
-  category,
+export function AddCategoryDialog({
   english,
   effectiveTheme,
   onClose,
   onSubmit,
 }) {
-  const isEdit = mode === 'edit' && Boolean(category);
   const titleId = useId();
   const arId = useId();
   const enId = useId();
@@ -39,8 +36,8 @@ export function CategoryFormDialog({
   const enHintId = useId();
   const arInputRef = useRef(null);
 
-  const [name, setName] = useState(() => (isEdit ? category.name ?? '' : ''));
-  const [nameEn, setNameEn] = useState(() => (isEdit ? category.name_en ?? '' : ''));
+  const [name, setName] = useState('');
+  const [nameEn, setNameEn] = useState('');
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
 
@@ -101,18 +98,12 @@ export function CategoryFormDialog({
           <div className={styles.modalHead}>
             <div>
               <h2 id={titleId} className={styles.modalTitle}>
-                {isEdit
-                  ? (english ? 'Rename Category' : 'تعديل اسم التصنيف')
-                  : (english ? 'Add New Category' : 'إضافة تصنيف جديد')}
+                {english ? 'Add New Category' : 'إضافة تصنيف جديد'}
               </h2>
               <p className={styles.modalSub}>
-                {isEdit
-                  ? (english
-                      ? 'Changes appear across the Admin catalog and customer storefront.'
-                      : 'يظهر الاسم الجديد فوراً في الكتالوج والمتجر الإلكتروني.')
-                  : (english
-                      ? 'Arabic name is required; English name is optional.'
-                      : 'الاسم بالعربية مطلوب، والاسم بالإنجليزية اختياري.')}
+                {english
+                  ? 'Arabic name is required; English name is optional.'
+                  : 'الاسم بالعربية مطلوب، والاسم بالإنجليزية اختياري.'}
               </p>
             </div>
             <button
@@ -206,9 +197,7 @@ export function CategoryFormDialog({
               >
                 {busy
                   ? (english ? 'Saving…' : 'جارٍ الحفظ…')
-                  : isEdit
-                    ? (english ? 'Save Changes' : 'حفظ التعديلات')
-                    : (english ? 'Add Category' : 'إضافة التصنيف')}
+                  : (english ? 'Add Category' : 'إضافة التصنيف')}
               </button>
             </div>
           </form>

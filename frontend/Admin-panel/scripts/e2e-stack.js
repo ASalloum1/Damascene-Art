@@ -33,7 +33,7 @@ await stack.startBackend({
     'E2EOnlineManagerSeeder',
     'E2EBranchSettlementReviewSeeder',
     'E2EDashboardSettlementSeeder',
-    'PrototypeCategoriesSeeder',
+    'E2ECategoriesSeeder',
   ],
 });
 

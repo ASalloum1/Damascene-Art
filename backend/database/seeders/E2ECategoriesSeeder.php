@@ -8,10 +8,10 @@ use Illuminate\Database\Seeder;
 
 /**
  * Seeds realistic Arabic catalog-wide categories with products (plus one empty
- * category and uncategorized products) for the #278 Admin category prototype.
+ * category and uncategorized products) for the Admin category tests.
  * Leaves CatalogSeeder untouched.
  */
-class PrototypeCategoriesSeeder extends Seeder
+class E2ECategoriesSeeder extends Seeder
 {
     public function run(): void
     {

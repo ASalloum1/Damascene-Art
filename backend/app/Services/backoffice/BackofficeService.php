@@ -489,10 +489,8 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        // Direct intake records stock by location without assigning the shared card a category.
-        // An edit to that card must not invent a store or infer status from the legacy amount.
-        // Prototype #278: an admin update with catalog-wide `category_id` (including explicit null
-        // for «غير مصنف») sets the product's category directly without legacy store scoping.
+        // Admin edits can set a catalog-wide category or clear it with an explicit null.
+        // Editing the shared card must not invent a store or infer status from the legacy amount.
         $categoryId = $product->category_id;
         $clearingCategory = ! $store && array_key_exists('category_id', $data) && $data['category_id'] === null && ! isset($data['store_id']) && ! isset($data['category_name']);
         $directCategory = ! $store && isset($data['category_id']) && ! isset($data['store_id']) && ! isset($data['category_name']);

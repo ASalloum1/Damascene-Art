@@ -53,7 +53,7 @@ export default function AdminProductsHub({ onNavigate, navigationOptions = {}, o
         ) : activeTab === 'requests' ? (
           <ProductRequestsManagementPage onNavigate={onNavigate} navigationOptions={navigationOptions} />
         ) : (
-          <AdminCatalog onProductAction={runProductAction} productAction={actionFor('edit')} navigationOptions={navigationOptions} onFilterChange={onFilterChange} />
+          <AdminCatalog onProductAction={runProductAction} productAction={actionFor('edit')} initialCategory={navigationOptions.category} />
         )}
       </Suspense>
     </ProductsHubChrome>

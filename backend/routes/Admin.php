@@ -69,7 +69,6 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('branch-settlements', [PortalController::class, 'branchSettlements']);
     Route::post('branch-settlements/{settlement}/receipts', [PortalController::class, 'receiveBranchSettlement'])->whereNumber('settlement');
     Route::post('branch-settlements/{settlement}/shortfall-release', [PortalController::class, 'releaseBranchSettlementShortfall'])->whereNumber('settlement');
-    // Prototype #278: minimal Admin category management endpoints.
     Route::get('categories', [CategoryController::class, 'index']);
     Route::post('categories', [CategoryController::class, 'store']);
     Route::put('categories/reorder', [CategoryController::class, 'reorder']);

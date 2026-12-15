@@ -545,7 +545,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
           footerNote={intakeNote} submitLabel={intakeSubmit} location={onlineManager ? onlineStoreName : storeName}
           qrEnabled={qrEnabled} setQrEnabled={setQrEnabled}
-          categoryPicker={!selectedProduct ? { categories } : null}
+          categories={categories}
         >
           {onlineManager ? (
             <ProductGalleryDraftEditor required images={draftImages} onChange={changeDraftImages} busy={submitting} productName={form.name} />
@@ -566,7 +566,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest}
           busy={submitting} disabled={!onlineManager && !gallerySnapshot}
           includesScene={Boolean(gallerySceneDraftId(proposalImages))}
-          categoryPicker={{ categories }}
+          categories={categories}
         >
           {onlineManager ? (
             <LiveCardGallery

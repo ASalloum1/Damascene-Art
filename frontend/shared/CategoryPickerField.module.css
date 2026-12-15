@@ -1,5 +1,4 @@
-/* Category picker field for staff product forms (#278).
-   Sizes are pinned >= ProductForm.module.css inputs (min-height 46px, font-size 14px). */
+/* Keep the category picker at least as tall as the other staff product fields. */
 
 .wrapper {
   display: flex;
@@ -8,82 +7,18 @@
   min-inline-size: 0;
 }
 
-.labelRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .label {
   font-size: 14px;
   font-weight: 600;
   color: var(--color-navy);
 }
 
-.variantSwitch {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px;
-  border-radius: 9999px;
-  background: var(--color-cream);
-  border: 1px dashed var(--color-gold);
-}
-
-.variantBtn {
-  min-height: 26px;
-  padding: 0 10px;
-  border-radius: 9999px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.variantBtn:focus-visible,
 .clearBtn:focus-visible,
 .option:focus-visible {
-  outline: 2px solid var(--color-focus-ring, #85601E);
+  outline: 2px solid var(--color-focus-ring, var(--cp-option-focus));
   outline-offset: 2px;
 }
 
-.variantBtn:hover {
-  color: var(--color-text-primary);
-}
-
-.variantBtnActive {
-  background: var(--color-gold);
-  color: var(--color-text-on-gold, #1A1F3A);
-}
-
-/* ── Picker 1: Standard Select List (selectLists.css compatible) ── */
-.selectControl {
-  width: 100%;
-  min-height: 49px;
-  padding: 12px;
-  border: 1px solid var(--color-cream-deep);
-  border-radius: var(--radius-sm, 6px);
-  background: var(--color-white);
-  color: var(--color-navy);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.selectControl:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: 2px;
-}
-
-/* ── Picker 2: Searchable Combobox Trigger ──────────────────────── */
 .comboTriggerWrap {
   position: relative;
   display: flex;
@@ -207,7 +142,7 @@
   font-size: var(--font-size-sm);
 }
 
-/* ── Picker 2: Portal Popover Listbox (escapes modal overflow) ──── */
+/* ── Portal Popover Listbox (escapes modal overflow) ──── */
 .popoverScope {
   --cp-surface: #FFFFFF;
   --cp-surface-subtle: #F8F2E7;
@@ -216,11 +151,11 @@
   --cp-divider: #E5D9C4;
   --cp-ink: #1A1F3A;
   --cp-muted: #665E57;
-  --cp-gold: #C8A45A;
   --cp-gold-bg: rgba(200, 164, 90, 0.16);
   --cp-gold-text: #8C661D;
   --cp-shadow: 0 12px 32px rgba(17, 21, 40, 0.18);
-  --cp-focus: #85601E;
+  --cp-option-focus: #85601E;
+  --cp-focus: var(--cp-option-focus);
   font-family: var(--font-arabic, 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif);
 }
 
@@ -233,7 +168,6 @@
   --cp-divider: #2E375A;
   --cp-ink: #F3EDE2;
   --cp-muted: #B8B2A6;
-  --cp-gold: #D4B062;
   --cp-gold-bg: rgba(212, 176, 98, 0.18);
   --cp-gold-text: #E8D5A3;
   --cp-shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
@@ -385,23 +319,18 @@
 }
 
 :global(body[data-auth-theme="dark"]) .comboTrigger {
-  background: var(--color-input-bg, #14192D);
-  border-color: var(--color-cream-deep, #30395C);
-  color: var(--color-text-primary, #F3EDE2);
+  background: var(--color-input-bg);
+  border-color: var(--color-cream-deep);
+  color: var(--color-text-primary);
 }
 
 :global(body[data-auth-theme="dark"]) .comboValueText {
-  color: var(--color-text-primary, #F3EDE2);
-}
-
-:global(body[data-auth-theme="dark"]) .variantSwitch {
-  background: var(--color-cream-dark, #1A2038);
+  color: var(--color-text-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .chevron,
   .comboTrigger,
-  .variantBtn,
   .option {
     transition: none;
   }

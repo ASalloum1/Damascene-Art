@@ -260,12 +260,7 @@ function CategoryCardTile({ category, index, english, onSaveInline, onDelete, on
   );
 }
 
-/**
- * Variant C — «ترتيب العرض والبطاقات» (Storefront Order Preview & Card Grid + Explicit Reorder Mode).
- * Separates browsing/inline-renaming cards from a dedicated batch reorder rail so
- * admins see the exact storefront strip sequence and never trigger accidental drags.
- */
-export default function CategoryVariantC({
+export default function CategoryBoard({
   categories,
   uncategorizedCount,
   english,
@@ -325,7 +320,7 @@ export default function CategoryVariantC({
     && draftOrder.some((item, idx) => categories[idx]?.id !== item.id);
 
   return (
-    <div className={styles.splitMain} data-testid="category-variant-c">
+    <div className={styles.board} data-testid="category-board">
       <section
         className={styles.panel}
         aria-label={english ? 'Storefront Category Bar Order' : 'ترتيب ظهور التصنيفات في المتجر الإلكتروني'}

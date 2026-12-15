@@ -70,10 +70,10 @@ function deleteFailureMessage(error, english) {
 }
 
 /**
- * The approved edit window: the #98 photo gallery and «مشهد تسويقي» (saved at once), then name, specifications
- * and price, plus the card's store and category the Admin also owns.
+ * The #98 photo gallery and «مشهد تسويقي» save immediately.
+ * The form saves the name, specifications, price and category together.
  */
-function EditCardDialog({ product, categories, english, theme, pickerVariant, onPickerVariantChange, onClose, onSaved }) {
+function EditCardDialog({ product, categories, english, theme, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: product.name ?? '',
     name_en: product.name_en ?? '',
@@ -124,20 +124,16 @@ function EditCardDialog({ product, categories, english, theme, pickerVariant, on
     <ProductEditDialog
       ui={labelUi} english={english} theme={theme} selected={product} draft={form}
       change={change} errors={errors} onClose={close} onSubmit={save} busy={busy} withEnglishName
-      categoryPicker={{ categories, pickerVariant, onPickerVariantChange }}
+      categories={categories}
     >
       <AdminCardGallery product={product} onGalleryChanged={markGalleryChanged} />
     </ProductEditDialog>
   );
 }
 
-export default function AdminCatalog({ onProductAction, productAction = null, navigationOptions = {}, onFilterChange }) {
+export default function AdminCatalog({ onProductAction, productAction = null, initialCategory = '' }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const pickerVariant = navigationOptions.picker === '2' ? '2' : '1';
-  const handlePickerVariantChange = useCallback((nextPicker) => {
-    onFilterChange?.({ picker: nextPicker });
-  }, [onFilterChange]);
   const { showToast } = useToast();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -239,7 +235,7 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
           actions={actions}
           location={catalogLocation}
           setLocation={setCatalogLocation}
-          initialCategory={navigationOptions.category || ''}
+          initialCategory={initialCategory}
           selectedQrIds={queue.ids}
           onToggleQr={queue.toggle}
           qrClasses={QR_CLASSES}
@@ -258,8 +254,8 @@ export default function AdminCatalog({ onProductAction, productAction = null, na
 
       {singleQrProduct ? <QrSingleDialog location={catalogLocation} ui={labelUi} key={singleQrProduct.id} product={singleQrProduct} english={english} onClose={() => setSingleQrId(null)} /> : null}
       {qrReviewOpen ? <QrBatchDialog ui={labelUi} queue={queue} english={english} onClose={() => setQrReviewOpen(false)} /> : null}
-      {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} pickerVariant={pickerVariant} onPickerVariantChange={handlePickerVariantChange} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
-      {editing ? <EditCardDialog key={editing.id} product={editing} categories={data.categories} english={english} theme={preferences.theme} pickerVariant={pickerVariant} onPickerVariantChange={handlePickerVariantChange} onClose={() => setEditId(null)} onSaved={reload} /> : null}
+      {addFor !== undefined ? <DirectAddStock key={addFor?.id ?? 'new'} product={addFor} onClose={() => setAddFor(undefined)} onAdded={reload} /> : null}
+      {editing ? <EditCardDialog key={editing.id} product={editing} categories={data.categories} english={english} theme={preferences.theme} onClose={() => setEditId(null)} onSaved={reload} /> : null}
       <ConfirmModal
         isOpen={Boolean(deleting)}
         onClose={closeDelete}

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  ExternalLink,
   FolderTree,
   Plus,
   RotateCcw,
@@ -17,17 +16,9 @@ import {
   reorderAdminCategories,
   updateAdminCategory,
 } from '../../api/adminApi.js';
-import { CategoryFormDialog, DeleteCategoryDialog } from './categories/CategoryDialogs.jsx';
-import CategoryVariantA from './categories/CategoryVariantA.jsx';
-import CategoryVariantB from './categories/CategoryVariantB.jsx';
-import CategoryVariantC from './categories/CategoryVariantC.jsx';
-import {
-  MANAGEMENT_VARIANTS,
-  PICKER_VARIANTS,
-  displayCategoryName,
-  normalizePickerVariant,
-  normalizeVariant,
-} from './categories/categoryHelpers.js';
+import { AddCategoryDialog, DeleteCategoryDialog } from './categories/CategoryDialogs.jsx';
+import CategoryBoard from './categories/CategoryBoard.jsx';
+import { displayCategoryName } from './categories/categoryHelpers.js';
 import styles from './CategoriesManagement.module.css';
 
 function usePrefersDark() {
@@ -48,19 +39,12 @@ function usePrefersDark() {
   return prefersDark;
 }
 
-export default function CategoriesManagementPage({
-  onNavigate,
-  navigationOptions = {},
-  onFilterChange,
-}) {
+export default function CategoriesManagementPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const prefersDark = usePrefersDark();
   const effectiveTheme = resolveEffectiveTheme(preferences.theme, prefersDark);
   const { showToast } = useToast();
-
-  const variant = normalizeVariant(navigationOptions.variant);
-  const pickerVariant = normalizePickerVariant(navigationOptions.picker);
 
   const [state, setState] = useState({
     data: null,
@@ -70,9 +54,8 @@ export default function CategoriesManagementPage({
   const [reloadTick, setReloadTick] = useState(0);
   const [busyReorder, setBusyReorder] = useState(false);
 
-  const [formDialog, setFormDialog] = useState(null);
+  const [adding, setAdding] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [createIntentTick, setCreateIntentTick] = useState(0);
 
   const reload = useCallback(() => {
     setReloadTick((value) => value + 1);
@@ -102,38 +85,26 @@ export default function CategoriesManagementPage({
 
   const categories = useMemo(() => state.data?.categories ?? [], [state.data]);
   const uncategorizedCount = Number(state.data?.uncategorized_count ?? 0);
-  const uncategorizedPreview = useMemo(() => state.data?.uncategorized_preview_products ?? [], [state.data]);
-  const totalProductsCount = Number(state.data?.total_products_count ?? 0);
-
-  const selectVariant = useCallback((nextVariant) => {
-    onFilterChange?.({ variant: nextVariant, picker: pickerVariant });
-  }, [onFilterChange, pickerVariant]);
-
-  const selectPicker = useCallback((nextPicker) => {
-    onFilterChange?.({ variant, picker: nextPicker });
-  }, [onFilterChange, variant]);
 
   const openProductsForCategory = useCallback((categoryName) => {
     onNavigate?.('products', {
       tab: 'catalog',
       category: categoryName,
-      picker: pickerVariant,
     });
-  }, [onNavigate, pickerVariant]);
+  }, [onNavigate]);
 
-  const handleCreateOrUpdate = useCallback(async (categoryId, payload) => {
-    if (categoryId) {
-      const result = await updateAdminCategory(categoryId, payload);
-      showToast({
-        type: 'success',
-        message: english
-          ? `Category "${displayCategoryName(result?.category, true)}" was updated.`
-          : `تم تحديث التصنيف «${result?.category?.name ?? payload.name}».`,
-      });
-      reload();
-      return result?.category ?? null;
-    }
+  const handleRename = useCallback(async (categoryId, payload) => {
+    const result = await updateAdminCategory(categoryId, payload);
+    showToast({
+      type: 'success',
+      message: english
+        ? `Category "${displayCategoryName(result?.category, true)}" was updated.`
+        : `تم تحديث التصنيف «${result?.category?.name ?? payload.name}».`,
+    });
+    reload();
+  }, [english, reload, showToast]);
 
+  const handleCreate = useCallback(async (payload) => {
     const result = await createAdminCategory(payload);
     showToast({
       type: 'success',
@@ -142,14 +113,8 @@ export default function CategoriesManagementPage({
         : `أُضيف التصنيف «${result?.category?.name ?? payload.name}».`,
     });
     reload();
-    return result?.category ?? null;
+    setAdding(false);
   }, [english, reload, showToast]);
-
-  const handleDialogSubmit = useCallback(async (payload) => {
-    const id = formDialog?.mode === 'edit' ? formDialog.category?.id : null;
-    await handleCreateOrUpdate(id, payload);
-    setFormDialog(null);
-  }, [formDialog, handleCreateOrUpdate]);
 
   const handleReorder = useCallback(async (orderedIds) => {
     setBusyReorder(true);
@@ -202,14 +167,6 @@ export default function CategoriesManagementPage({
     reload();
   }, [categories, english, reload, showToast]);
 
-  const handleHeaderAdd = () => {
-    if (variant === 'B') {
-      setCreateIntentTick((value) => value + 1);
-      return;
-    }
-    setFormDialog({ mode: 'create', category: null });
-  };
-
   const otherCategoriesForDelete = useMemo(() => (
     deleteTarget ? categories.filter((item) => item.id !== deleteTarget.id) : []
   ), [categories, deleteTarget]);
@@ -221,58 +178,6 @@ export default function CategoriesManagementPage({
       dir={english ? 'ltr' : 'rtl'}
       lang={english ? 'en' : 'ar'}
     >
-      {/* Development-only prototype switcher bar (#278) */}
-      <nav
-        className={styles.switcherBar}
-        aria-label={english ? 'Prototype design variants' : 'تبديل تصاميم النموذج الأولي'}
-        data-prototype-switcher="278"
-      >
-        <div className={styles.switcherGroup}>
-          <span className={styles.switcherTag}>
-            {english ? 'Prototype #278' : 'نموذج أولي #278'}
-          </span>
-          {MANAGEMENT_VARIANTS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`${styles.chip} ${variant === item.id ? styles.chipActive : ''}`}
-              aria-pressed={variant === item.id}
-              title={english ? item.hintEn : item.hintAr}
-              onClick={() => selectVariant(item.id)}
-            >
-              <span>{item.id} · {english ? item.en : item.ar}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.switcherGroup}>
-          <span className={styles.switcherDivider} aria-hidden="true" />
-          <span className={styles.fieldLabel}>
-            {english ? 'Product form picker:' : 'اختيار التصنيف بالنموذج:'}
-          </span>
-          {PICKER_VARIANTS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`${styles.chip} ${pickerVariant === item.id ? styles.chipActive : ''}`}
-              aria-pressed={pickerVariant === item.id}
-              onClick={() => selectPicker(item.id)}
-            >
-              <span>{item.id} · {english ? item.en : item.ar}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            className={`${styles.secondaryBtn} ${styles.smallBtn}`}
-            onClick={() => onNavigate?.('products', { tab: 'catalog', picker: pickerVariant })}
-          >
-            <span>{english ? 'Open Product Form' : 'معاينة في نموذج المنتج'}</span>
-            <ExternalLink size={12} aria-hidden="true" />
-          </button>
-        </div>
-      </nav>
-
-      {/* Approved full-width navy header pinned to DailyWorkbench.module.css */}
       <header className={styles.pageHeader}>
         <div className={styles.pageHeadingGroup}>
           <div className={styles.headerGlyph} aria-hidden="true">
@@ -294,7 +199,7 @@ export default function CategoriesManagementPage({
             type="button"
             className={styles.primaryBtn}
             data-testid="add-category-btn"
-            onClick={handleHeaderAdd}
+            onClick={() => setAdding(true)}
           >
             <Plus size={16} aria-hidden="true" />
             <span>{english ? 'Add Category' : 'إضافة تصنيف'}</span>
@@ -327,53 +232,25 @@ export default function CategoriesManagementPage({
             <div className={styles.skeletonRow} />
           </div>
         </section>
-      ) : variant === 'B' ? (
-        <CategoryVariantB
-          categories={categories}
-          uncategorizedCount={uncategorizedCount}
-          uncategorizedPreview={uncategorizedPreview}
-          english={english}
-          busyReorder={busyReorder}
-          createIntentTick={createIntentTick}
-          onReorder={handleReorder}
-          onSaveInline={handleCreateOrUpdate}
-          onDelete={(cat) => setDeleteTarget(cat)}
-          onOpenProducts={openProductsForCategory}
-        />
-      ) : variant === 'C' ? (
-        <CategoryVariantC
-          categories={categories}
-          uncategorizedCount={uncategorizedCount}
-          english={english}
-          busyReorder={busyReorder}
-          onReorder={handleReorder}
-          onSaveInline={handleCreateOrUpdate}
-          onDelete={(cat) => setDeleteTarget(cat)}
-          onOpenProducts={openProductsForCategory}
-        />
       ) : (
-        <CategoryVariantA
+        <CategoryBoard
           categories={categories}
           uncategorizedCount={uncategorizedCount}
-          totalProductsCount={totalProductsCount}
           english={english}
           busyReorder={busyReorder}
           onReorder={handleReorder}
-          onEdit={(cat) => setFormDialog({ mode: 'edit', category: cat })}
-          onDelete={(cat) => setDeleteTarget(cat)}
+          onSaveInline={handleRename}
+          onDelete={setDeleteTarget}
           onOpenProducts={openProductsForCategory}
         />
       )}
 
-      {formDialog ? (
-        <CategoryFormDialog
-          key={formDialog.mode === 'edit' ? `edit-${formDialog.category?.id}` : 'create'}
-          mode={formDialog.mode}
-          category={formDialog.category}
+      {adding ? (
+        <AddCategoryDialog
           english={english}
           effectiveTheme={effectiveTheme}
-          onClose={() => setFormDialog(null)}
-          onSubmit={handleDialogSubmit}
+          onClose={() => setAdding(false)}
+          onSubmit={handleCreate}
         />
       ) : null}
 

@@ -4,12 +4,12 @@ namespace Tests\Feature\admins;
 
 use App\Models\Category;
 use App\Models\Product;
-use Database\Seeders\PrototypeCategoriesSeeder;
+use Database\Seeders\E2ECategoriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
-class AdminCategoryPrototypeTest extends TestCase
+class AdminCategoryTest extends TestCase
 {
     use CreatesPortalFixtures;
     use RefreshDatabase;
@@ -125,10 +125,10 @@ class AdminCategoryPrototypeTest extends TestCase
         $this->postJson('/api/admin/categories', ['name' => 'محاولة'])->assertForbidden();
     }
 
-    public function test_prototype_categories_seeder_populates_arabic_empty_and_uncategorized_states(): void
+    public function test_e2e_categories_seeder_populates_arabic_empty_and_uncategorized_states(): void
     {
         $admin = $this->createAdmin();
-        $this->seed(PrototypeCategoriesSeeder::class);
+        $this->seed(E2ECategoriesSeeder::class);
 
         $this->signInPortal($admin);
         $response = $this->getJson('/api/admin/categories')->assertOk();

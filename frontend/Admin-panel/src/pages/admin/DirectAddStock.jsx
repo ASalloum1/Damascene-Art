@@ -17,7 +17,7 @@ import { labelUi } from './AdminQrLabels.jsx';
 const INITIAL = { store_id: '', category_id: '', name: '', name_en: '', details: '', price: '', quantity: '' };
 
 /** @param product the existing card for a batch, or null for a new card */
-export default function DirectAddStock({ product = null, pickerVariant, onPickerVariantChange, onClose, onAdded }) {
+export default function DirectAddStock({ product = null, onClose, onAdded }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { showToast } = useToast();
@@ -121,7 +121,7 @@ export default function DirectAddStock({ product = null, pickerVariant, onPicker
       submitLabel={english ? 'Add & Approve Now' : 'إضافة واعتماد مباشرة'}
       locations={locations} loadError={loadError} retry={() => { setLoadError(false); setAttempt((value) => value + 1); }}
       qrEnabled={qrEnabled} setQrEnabled={setQrEnabled} withEnglishName theme={preferences.theme}
-      categoryPicker={!product ? { categories, pickerVariant, onPickerVariantChange } : null}
+      categories={categories}
     >
       <ProductGalleryDraftEditor images={images} onChange={changeImages} required busy={busy} productName={form.name.trim()} />
       <FieldError message={actionError} />

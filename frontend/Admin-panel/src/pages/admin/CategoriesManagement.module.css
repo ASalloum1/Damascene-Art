@@ -1,6 +1,4 @@
-/* Category Management Prototype (#278)
-   Every scale token is pinned verbatim to frontend/shared/DailyWorkbench.module.css
-   so nothing is smaller than the merged staff home page and nothing is inflated. */
+/* Category management uses the staff home scale from DailyWorkbench.module.css. */
 
 .page {
   --wb-bg: #FFF8F0;
@@ -37,10 +35,6 @@
   --wb-success: #1D7A44;
   --wb-success-bg: rgba(39, 174, 96, 0.11);
   --wb-success-border: rgba(39, 174, 96, 0.30);
-
-  --wb-info: #1E6495;
-  --wb-info-bg: rgba(41, 128, 185, 0.11);
-  --wb-info-border: rgba(41, 128, 185, 0.28);
 
   --wb-focus-ring: #85601E;
   --wb-shadow-sm: 0 2px 10px rgba(26, 31, 58, 0.06);
@@ -98,16 +92,14 @@
   --wb-success-bg: rgba(123, 227, 165, 0.14);
   --wb-success-border: rgba(123, 227, 165, 0.34);
 
-  --wb-info: #7CC4F8;
-  --wb-info-bg: rgba(124, 196, 248, 0.14);
-  --wb-info-border: rgba(124, 196, 248, 0.34);
-
   --wb-focus-ring: #E8D5A3;
   --wb-shadow-sm: 0 2px 14px rgba(0, 0, 0, 0.32);
   --wb-shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.56);
 }
 
 .modalScope {
+  --wb-dialog-header: linear-gradient(135deg, #1E2547 0%, #141A33 100%);
+  --wb-dialog-header-text: #F3EDE2;
   --wb-bg: #FFF8F0;
   --wb-surface: #FFFFFF;
   --wb-surface-subtle: #F8F2E7;
@@ -149,50 +141,6 @@
   font-family: inherit;
   cursor: pointer;
   touch-action: manipulation;
-}
-
-.num {
-  display: inline-block;
-  font-variant-numeric: tabular-nums;
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-/* ─── Development-Only Prototype Switcher Bar ─────────────────── */
-.switcherBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--wb-surface);
-  border: 1px dashed var(--wb-gold-border);
-}
-
-.switcherGroup {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.switcherTag {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--wb-gold-text);
-  background: var(--wb-gold-bg);
-  border: 1px solid var(--wb-gold-border);
-  padding: 3px 9px;
-  border-radius: 9999px;
-  white-space: nowrap;
-}
-
-.switcherDivider {
-  width: 1px;
-  height: 22px;
-  background: var(--wb-border);
 }
 
 /* ─── Approved Full-Width Navy Header (DailyWorkbench) ────────── */
@@ -245,7 +193,7 @@
 .pageTitle {
   font-size: 22px;
   font-weight: 800;
-  color: #FFFFFF;
+  color: var(--color-white);
   margin: 0;
   letter-spacing: -0.01em;
   line-height: 1.25;
@@ -281,18 +229,7 @@
   flex-wrap: wrap;
 }
 
-.pageHeader .secondaryBtn {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(232, 213, 163, 0.34);
-  color: #FFFFFF;
-}
-
-.pageHeader .secondaryBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: var(--wb-gold);
-}
-
-/* ─── Buttons, Chips & Pills (Pinned to DailyWorkbench) ───────── */
+/* ─── Buttons & Pills (Pinned to DailyWorkbench) ───────── */
 .primaryBtn {
   min-height: 38px;
   padding: 0 14px;
@@ -338,7 +275,7 @@
   padding: 0 14px;
   border-radius: 10px;
   background: var(--wb-danger);
-  color: #FFFFFF;
+  color: var(--color-white);
   border: 1px solid var(--wb-danger);
   font-size: 13px;
   font-weight: 700;
@@ -438,49 +375,6 @@
   cursor: not-allowed;
 }
 
-.filterChips {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.chip {
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 9999px;
-  border: 1px solid var(--wb-border);
-  background: var(--wb-surface-subtle);
-  color: var(--wb-ink-body);
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-.chip:hover {
-  background: var(--wb-surface-hover);
-}
-
-.chipActive {
-  background: var(--wb-ink);
-  color: var(--wb-bg);
-  border-color: var(--wb-ink);
-}
-
-.page[data-theme="dark"] .chipActive {
-  background: var(--wb-gold);
-  color: var(--wb-on-gold);
-  border-color: var(--wb-gold);
-}
-
-.chipCount {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.85;
-}
-
 .pill {
   display: inline-flex;
   align-items: center;
@@ -505,28 +399,10 @@
   border: 1px solid var(--wb-warning-border);
 }
 
-.pillDanger {
-  background: var(--wb-danger-bg);
-  color: var(--wb-danger);
-  border: 1px solid var(--wb-danger-border);
-}
-
-.pillInfo {
-  background: var(--wb-info-bg);
-  color: var(--wb-info);
-  border: 1px solid var(--wb-info-border);
-}
-
 .pillNeutral {
   background: var(--wb-surface-subtle);
   color: var(--wb-ink-muted);
   border: 1px solid var(--wb-border);
-}
-
-.pillGold {
-  background: var(--wb-gold-bg);
-  color: var(--wb-gold-text);
-  border: 1px solid var(--wb-gold-border);
 }
 
 /* ─── Panels & Forms ──────────────────────────────────────────── */
@@ -549,13 +425,6 @@
 
 .panelHeadText {
   min-width: 0;
-}
-
-.panelTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
 .panelTitle {
@@ -658,78 +527,7 @@
   color: var(--wb-danger);
 }
 
-/* ─── Variant A: Direct-Order Ledger Table ────────────────────── */
-.tableWrap {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.dataTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.dataTable th {
-  padding: 12px 8px;
-  text-align: start;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--wb-ink-muted);
-  background: var(--wb-surface-subtle);
-  border-block-end: 1px solid var(--wb-border);
-  white-space: nowrap;
-}
-
-.dataTable th:first-child,
-.dataTable td:first-child {
-  padding-inline-start: 18px;
-}
-
-.dataTable th:last-child,
-.dataTable td:last-child {
-  padding-inline-end: 18px;
-}
-
-.dataTable td {
-  padding: 13px 8px;
-  text-align: start;
-  border-block-end: 1px solid var(--wb-border);
-  color: var(--wb-ink-body);
-  vertical-align: middle;
-}
-
-.dataTable tbody tr {
-  background: var(--wb-surface);
-  transition: background-color 140ms ease;
-}
-
-.dataTable tbody tr:hover {
-  background: var(--wb-surface-subtle);
-}
-
-.dataTable tbody tr[data-dragging="true"] {
-  background: var(--wb-gold-bg);
-  box-shadow: var(--wb-shadow-sm);
-  user-select: none;
-}
-
-.dataTable tfoot tr {
-  background: var(--wb-surface-subtle);
-  border-block-start: 2px solid var(--wb-border-strong);
-}
-
-.dataTable tfoot td {
-  border-block-end: none;
-}
-
-.orderCell {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
+/* Category names, counts and actions */
 .rankBadge {
   min-width: 28px;
   height: 26px;
@@ -766,13 +564,6 @@
   overflow-wrap: anywhere;
 }
 
-.countCell {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 120px;
-}
-
 .tableMetricBtn {
   border: none;
   background: transparent;
@@ -794,20 +585,6 @@
   color: var(--wb-gold-text);
 }
 
-.shareTrack {
-  width: 112px;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--wb-border);
-  overflow: hidden;
-}
-
-.shareFill {
-  height: 100%;
-  border-radius: 9999px;
-  background: var(--wb-gold);
-}
-
 .rowActions {
   display: inline-flex;
   align-items: center;
@@ -815,181 +592,14 @@
   flex-wrap: wrap;
 }
 
-.lockedNote {
-  font-size: 12px;
-  color: var(--wb-ink-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-/* ─── Variant B: Split Master-Detail Workbench ────────────────── */
-.splitGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
-  gap: 20px;
-  align-items: start;
-}
-
-.splitMain {
+/* Storefront order, category cards and reorder mode */
+.board {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
 }
 
-.splitRail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  position: sticky;
-  inset-block-start: 20px;
-  min-width: 0;
-}
-
-.masterList {
-  display: flex;
-  flex-direction: column;
-}
-
-.masterRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-block-end: 1px solid var(--wb-border);
-  background: var(--wb-surface);
-  transition: background-color 140ms ease;
-}
-
-.masterRow:last-child {
-  border-block-end: none;
-}
-
-.masterRow:hover {
-  background: var(--wb-surface-subtle);
-}
-
-.masterRowSelected {
-  background: var(--wb-gold-bg);
-}
-
-.masterRow[data-dragging="true"] {
-  background: var(--wb-gold-bg);
-  box-shadow: var(--wb-shadow-sm);
-  user-select: none;
-}
-
-.masterRowBtn {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  text-align: start;
-  background: transparent;
-  border: none;
-  padding: 2px 4px;
-  color: inherit;
-}
-
-.masterUncategorized {
-  background: var(--wb-surface-subtle);
-  border-block-start: 2px solid var(--wb-border-strong);
-}
-
-.inspectorBody {
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.inspectorSection {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-block-start: 14px;
-  border-block-start: 1px solid var(--wb-border);
-}
-
-.inspectorSectionTitle {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--wb-ink);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.previewProductList {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--wb-border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.previewProductRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-block-end: 1px solid var(--wb-border);
-  font-size: 13px;
-}
-
-.previewProductRow:last-child {
-  border-block-end: none;
-}
-
-.previewProductName {
-  color: var(--wb-ink);
-  font-weight: 600;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.previewProductPrice {
-  font-weight: 700;
-  color: var(--wb-ink-muted);
-  white-space: nowrap;
-}
-
-.dangerZone {
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--wb-danger-bg);
-  border: 1px solid var(--wb-danger-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.dangerZoneCopy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.dangerZoneCopy strong {
-  font-size: 13px;
-  color: var(--wb-danger);
-}
-
-.dangerZoneCopy span {
-  font-size: 12px;
-  color: var(--wb-ink-body);
-}
-
-/* ─── Variant C: Storefront Preview & Card Grid + Reorder Mode ── */
 .storefrontStripBody {
   padding: 14px 20px;
   display: flex;
@@ -1166,8 +776,8 @@
   flex-shrink: 0;
   padding: 18px 22px;
   border-block-end: 1px solid rgba(212, 176, 98, 0.28);
-  background: linear-gradient(135deg, #1E2547 0%, #141A33 100%);
-  color: #F3EDE2;
+  background: var(--wb-dialog-header);
+  color: var(--wb-dialog-header-text);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1178,7 +788,7 @@
   margin: 0;
   font-size: 17px;
   font-weight: 800;
-  color: #F3EDE2;
+  color: var(--wb-dialog-header-text);
   line-height: 1.3;
 }
 
@@ -1194,7 +804,7 @@
   border-radius: 9px;
   border: 1px solid rgba(212, 176, 98, 0.34);
   background: rgba(255, 255, 255, 0.08);
-  color: #F3EDE2;
+  color: var(--wb-dialog-header-text);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1291,16 +901,6 @@
 @media (max-width: 1120px) {
   .cardGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 960px) {
-  .splitGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .splitRail {
-    position: static;
   }
 }
 

@@ -27,58 +27,6 @@ function resolveTheme(explicitTheme) {
   return 'light';
 }
 
-export function readPickerVariantFromUrl() {
-  if (typeof window === 'undefined') return '1';
-  const raw = new URLSearchParams(window.location.search).get('picker');
-  return raw === '2' ? '2' : '1';
-}
-
-export function writePickerVariantToUrl(nextVariant) {
-  if (typeof window === 'undefined') return;
-  const url = new URL(window.location.href);
-  url.searchParams.set('picker', nextVariant === '2' ? '2' : '1');
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
-}
-
-/**
- * Picker Variant 1 («قائمة منسدلة قياسية»): standard styled native select list
- * using the app's approved selectLists.css styling and ProductForm input dimensions.
- */
-function CategoryPickerStandard({
-  id,
-  categories,
-  value,
-  onChange,
-  english,
-  disabled,
-  hintId,
-}) {
-  return (
-    <select
-      id={id}
-      name="category_id"
-      className={styles.selectControl}
-      value={value}
-      disabled={disabled}
-      aria-describedby={hintId}
-      data-testid="category-picker-standard"
-      onChange={(event) => onChange(event.target.value)}
-    >
-      <option value="">{english ? 'Uncategorized' : 'غير مصنف'}</option>
-      {categories.map((category) => (
-        <option key={category.id} value={String(category.id)}>
-          {displayCategoryName(category, english)}
-          {category.products_count !== undefined ? ` (${formatLatinCount(category.products_count)})` : ''}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-/**
- * Picker Variant 2 («قائمة قابلة للبحث»): searchable combobox with viewport-anchored
- * portal listbox, Arabic/English search, product counts, quick clear, and full keyboard support.
- */
 function CategoryPickerSearchable({
   id,
   categories,
@@ -370,10 +318,6 @@ function CategoryPickerSearchable({
   );
 }
 
-/**
- * Shared Category Picker field for staff product add/edit forms (#278).
- * Supports two structurally different prototype variants switched via ?picker=1|2.
- */
 export default function CategoryPickerField({
   categories = [],
   value = '',
@@ -382,75 +326,26 @@ export default function CategoryPickerField({
   theme,
   disabled = false,
   error = null,
-  pickerVariant: controlledVariant,
-  onPickerVariantChange,
 }) {
   const fieldId = useId();
   const hintId = useId();
-  const [localVariant, setLocalVariant] = useState(readPickerVariantFromUrl);
-  const variant = controlledVariant === '2' || controlledVariant === '1' ? controlledVariant : localVariant;
-
-  const switchVariant = (next) => {
-    setLocalVariant(next);
-    writePickerVariantToUrl(next);
-    onPickerVariantChange?.(next);
-  };
 
   return (
-    <div className={styles.wrapper} data-testid="category-picker-field" data-picker-variant={variant}>
-      <div className={styles.labelRow}>
-        <label htmlFor={fieldId} className={styles.label}>
-          {english ? 'Category (optional)' : 'التصنيف (اختياري)'}
-        </label>
+    <div className={styles.wrapper} data-testid="category-picker-field">
+      <label htmlFor={fieldId} className={styles.label}>
+        {english ? 'Category (optional)' : 'التصنيف (اختياري)'}
+      </label>
 
-        {/* Development-only prototype picker switcher (#278) */}
-        <div
-          className={styles.variantSwitch}
-          role="group"
-          aria-label={english ? 'Switch category picker prototype variant' : 'تبديل تصميم اختيار التصنيف'}
-          data-prototype-switcher="278-picker"
-        >
-          <button
-            type="button"
-            className={`${styles.variantBtn} ${variant === '1' ? styles.variantBtnActive : ''}`}
-            aria-pressed={variant === '1'}
-            onClick={() => switchVariant('1')}
-          >
-            {english ? '1 · Select' : '1 · قائمة منسدلة'}
-          </button>
-          <button
-            type="button"
-            className={`${styles.variantBtn} ${variant === '2' ? styles.variantBtnActive : ''}`}
-            aria-pressed={variant === '2'}
-            onClick={() => switchVariant('2')}
-          >
-            {english ? '2 · Searchable' : '2 · قائمة بالبحث'}
-          </button>
-        </div>
-      </div>
-
-      {variant === '2' ? (
-        <CategoryPickerSearchable
-          id={fieldId}
-          categories={categories}
-          value={value}
-          onChange={onChange}
-          english={english}
-          disabled={disabled}
-          theme={theme}
-          hintId={hintId}
-        />
-      ) : (
-        <CategoryPickerStandard
-          id={fieldId}
-          categories={categories}
-          value={value}
-          onChange={onChange}
-          english={english}
-          disabled={disabled}
-          hintId={hintId}
-        />
-      )}
+      <CategoryPickerSearchable
+        id={fieldId}
+        categories={categories}
+        value={value}
+        onChange={onChange}
+        english={english}
+        disabled={disabled}
+        theme={theme}
+        hintId={hintId}
+      />
 
       <p id={hintId} className={styles.hint}>
         {english

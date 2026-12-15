@@ -706,8 +706,6 @@ export function fetchCategories(options) {
   return request(ENDPOINTS.categories, { ...options, auth: false });
 }
 
-// ── Admin Categories (Prototype #278) ─────────────────────────────────
-
 /** GET /api/admin/categories → { categories, uncategorized_count, uncategorized_preview_products, total_products_count } */
 export function fetchAdminCategories(options) {
   return request(ENDPOINTS.adminCategories, options);
