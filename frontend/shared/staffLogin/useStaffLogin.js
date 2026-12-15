@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { staffSession } from '../browserStaffSession.mjs';
 import { staffIdentityKey } from '../staffAuth.mjs';
 import { staffHome } from '../staffNavigation.mjs';
+import { notificationLocation } from '../staffRouter.mjs';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -63,17 +64,26 @@ export function useStaffLogin({ standaloneRole } = {}) {
       setDestinationUnavailable('unconfigured');
       return;
     }
-    const target = staffHome(type, window.location, ports);
-    const url = new URL(target, window.location.origin);
-    // The gateway mounts dashboards under /admin/ and /store/. Separate Vite ports serve them at /.
-    if (ports[role] || standaloneRole) {
-      url.pathname = url.pathname.slice(role.length + 1);
-      const next = new URLSearchParams(window.location.search).get('next');
-      // Only the same standalone app can request an unprefixed local page.
-      if (role === standaloneRole && /^\/[a-z0-9-]*(?:[?#]|$)/.test(next)) {
-        url.href = new URL(next, url.origin).href;
-      }
+    const portalPrefix = `/${role}`;
+    const { origin, search } = window.location;
+    const params = new URLSearchParams(search);
+    const next = params.get('next');
+    // Scope local dashboard paths to this role before staffHome checks the origin and prefix.
+    if ((!standaloneRole || standaloneRole === role)
+      && /^\/(?:[a-z0-9-]+\/)*[a-z0-9-]*(?:[?#]|$)/.test(next)
+      && !/^\/(admin|store|staff|api|sanctum)(?:[/?#]|$)/.test(next)) {
+      params.set('next', portalPrefix + next);
     }
+    const url = new URL(staffHome(type, { origin, search: params }, ports), origin);
+    // Use the dashboard's record-link mapping and its actual mount point, including local /.
+    const route = notificationLocation(url.href, {
+      origin: url.origin,
+      basePath: standaloneRole || ports[role] ? '/' : portalPrefix,
+      portalPrefix,
+      role: type,
+    });
+    url.pathname = route.pathname;
+    url.search = route.search;
     if (url.origin !== window.location.origin) {
       try {
         await fetch(url.origin, {

@@ -76,6 +76,18 @@ test('admin standalone staff session survives reload and ends on logout', async 
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 });
 
+test('standalone staff login returns an authenticated admin to a nested order link', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/');
+  const order = await browser.evaluate(async () => {
+    const response = await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } });
+    const { id, order_number } = (await response.json()).data.orders[0];
+    return { id, order_number };
+  });
+  await app.open(`/staff/login?${new URLSearchParams({ next: `/orders/${order.id}` })}`);
+  await expect(browser).toHaveURL(`/orders?tab=all-orders&order=${order.id}`);
+  await expect(screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`)).toBeVisible({ timeout: 15_000 });
+});
+
 test('a staff member without admin access keeps their session on 403', async ({ app, browser, screen }) => {
   const manager = credentials.user('manager');
   await browser.emulateMedia({ colorScheme: 'dark' });
