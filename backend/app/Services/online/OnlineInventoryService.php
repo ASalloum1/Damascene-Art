@@ -143,7 +143,7 @@ class OnlineInventoryService
         $snapshots = $this->snapshots($products, $this->onlineStore(), $this->sources());
 
         return $products->mapWithKeys(fn (Product $product): array => [
-            $product->id => $product->online_hidden ? 0 : ($snapshots[$product->id]['has_location_stock']
+            $product->id => $product->isHiddenOnline() ? 0 : ($snapshots[$product->id]['has_location_stock']
                 ? $snapshots[$product->id]['available_quantity']
                 : (int) $product->amount),
         ])->all();

@@ -253,7 +253,6 @@ class CustomerReviewService
     {
         $product = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->find($productId);
 
         if (! $product) {

@@ -33,7 +33,7 @@ export function CategoryStatusField({ english, checked, onChange, disabled }) {
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
       />
-      <span>{english ? 'Active (shown in the store)' : 'مفعّل (يظهر في المتجر)'}</span>
+      <span>{english ? 'Active (it and its products show in the store)' : 'مفعّل (يظهر هو ومنتجاته في المتجر)'}</span>
     </label>
   );
 }

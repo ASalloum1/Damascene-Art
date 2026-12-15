@@ -104,7 +104,6 @@ class StoreSpecialOrderRequest extends FormRequest
         return function (string $attribute, mixed $value, Closure $fail): void {
             $visible = Product::query()
                 ->customerVisible()
-                ->where('online_hidden', false)
                 ->whereKey($value)
                 ->exists();
             if (! $visible) {

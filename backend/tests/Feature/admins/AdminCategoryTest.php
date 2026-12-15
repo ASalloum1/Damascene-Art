@@ -6,9 +6,14 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreManager;
+use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Services\backoffice\PointOfSaleService;
+use App\Services\customers\ProductService;
 use Database\Seeders\E2ECategoriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -156,11 +161,14 @@ class AdminCategoryTest extends TestCase
             ->assertJsonCount(2, 'data.categories')->assertJsonPath('data.categories.0.id', $id);
     }
 
-    public function test_disabling_a_category_keeps_its_products_visible_and_available(): void
+    public function test_category_visibility_controls_the_storefront_but_not_branch_pos(): void
     {
-        [, , $store] = $this->createStoreManagerWithStore();
+        $admin = $this->createAdmin();
+        [$manager, , $store] = $this->createStoreManagerWithStore();
         $product = $this->createProduct($store, 'Copper Tray', amount: 5, categoryName: 'نحاسيات');
-        $this->signInPortal($this->createAdmin());
+        $uncategorized = $product->replicate();
+        $uncategorized->fill(['category_id' => null, 'name' => 'Silver Tray'])->save();
+        $this->signInPortal($admin);
         $this->putJson("/api/admin/categories/{$product->category_id}", [
             'name' => 'نحاسيات', 'is_active' => false,
         ])->assertOk()->assertJsonPath('data.category.is_active', false)
@@ -168,12 +176,98 @@ class AdminCategoryTest extends TestCase
         $this->getJson('/api/customers/categories')->assertOk()->assertJsonCount(0, 'data.categories');
         foreach (['products', 'search', 'search?q=Tray'] as $path) {
             $this->getJson('/api/customers/'.$path)->assertOk()
-                ->assertJsonPath('data.products.0.id', $product->id)
-                ->assertJsonPath('data.products.0.amount', 5);
+                ->assertJsonCount(1, 'data.products')
+                ->assertJsonPath('data.products.0.id', $uncategorized->id);
         }
+        $this->getJson("/api/customers/search?category_id={$product->category_id}")
+            ->assertOk()->assertJsonCount(0, 'data.products');
+        $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertNotFound();
+        $this->getJson("/api/customers/products/{$product->id}/similar")->assertNotFound();
+        $this->getJson("/api/customers/products/{$uncategorized->id}/similar")
+            ->assertOk()->assertJsonCount(0, 'data.products');
+        // Visual search resolves image hits through this same catalog lookup.
+        $hits = app(ProductService::class)->findProductsByIds([$product->id, $uncategorized->id]);
+        $this->assertSame([$uncategorized->id], $hits->modelKeys());
+
+        $balance = StoreStockBalance::create([
+            'product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 2,
+        ]);
+        $this->signInPortal($manager);
+        $this->getJson('/api/store-manager/pos/products?search=Copper')
+            ->assertOk()->assertJsonPath('data.products.0.id', $product->id)
+            ->assertJsonPath('data.products.0.available_quantity', 2);
+        app(PointOfSaleService::class)->confirmSale($store, $manager, [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ]);
+        $this->assertSame(1, (int) $balance->fresh()->quantity);
+
+        $this->signInPortal($admin);
+        $this->putJson("/api/admin/categories/{$product->category_id}", [
+            'name' => 'نحاسيات', 'is_active' => true,
+        ])->assertOk();
+        $this->getJson('/api/customers/products')->assertOk()->assertJsonPath('data.products.0.id', $product->id);
         $this->postJson('/api/customers/products/details', ['product_id' => $product->id])
-            ->assertOk()->assertJsonPath('data.product.id', $product->id)
-            ->assertJsonPath('data.product.amount', 5);
+            ->assertOk()->assertJsonPath('data.product.id', $product->id);
+    }
+
+    public function test_inactive_category_links_and_filters_behave_like_missing_categories(): void
+    {
+        $category = Category::create(['name' => 'نحاسيات', 'is_active' => false]);
+        foreach ([$category->id, $category->id + 1] as $id) {
+            $this->getJson("/api/customers/categories/{$id}/products")->assertNotFound();
+            $this->postJson('/api/customers/products/by-category', ['category_id' => $id])
+                ->assertUnprocessable()->assertJsonValidationErrors('category_id');
+        }
+        $category->update(['is_active' => true]);
+        $this->getJson("/api/customers/categories/{$category->id}/products")->assertOk();
+        $this->postJson('/api/customers/products/by-category', ['category_id' => $category->id])->assertOk();
+    }
+
+    public static function onlineVisibilityChanges(): array
+    {
+        return [
+            'inactive category' => [true],
+            'individually hidden product' => [false],
+        ];
+    }
+
+    #[DataProvider('onlineVisibilityChanges')]
+    public function test_hiding_a_product_hides_saved_items_and_blocks_checkout_until_reactivated(bool $byCategory): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        [$user] = $this->createCustomer();
+        $product = $this->createProduct($store, amount: 5);
+        $item = ['product_id' => $product->id];
+        $this->signInPortal($user);
+        $this->postJson('/api/customers/wish-lists', $item)->assertCreated();
+        $line = $this->postJson('/api/customers/product-carts', $item + ['count' => 1])
+            ->assertCreated()->json('data.product_cart.id');
+
+        $visibility = $byCategory ? $product->category : $product;
+        $visibility->update($byCategory ? ['is_active' => false] : ['online_hidden' => true]);
+        $this->getJson('/api/customers/wish-lists')->assertOk()->assertJsonCount(0, 'data.wish_lists');
+        $this->getJson('/api/customers/account')->assertOk()->assertJsonPath('data.stats.wish_list_count', 0);
+        $this->postJson('/api/customers/wish-lists', $item)->assertNotFound();
+        $this->postJson('/api/customers/product-carts', $item + ['count' => 1])->assertNotFound();
+        $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $line])->assertNotFound();
+        $summary = $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.product_carts.0.available_quantity', 0);
+        $this->postJson('/api/customers/checkout', [
+            'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555',
+            'country' => 'Syria', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011',
+            'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
+            'price_review_token' => $summary->json('data.price_review_token'),
+        ])->assertConflict()->assertJsonPath('data.unavailable_items.0.product_id', $product->id)
+            ->assertJsonPath('data.unavailable_items.0.available_quantity', 0);
+        $this->assertDatabaseMissing('order_item_allocations', $item);
+        $this->assertSame(5, (int) $product->fresh()->amount);
+
+        $visibility->update($byCategory ? ['is_active' => true] : ['online_hidden' => false]);
+        $this->getJson('/api/customers/wish-lists')->assertOk()->assertJsonCount(1, 'data.wish_lists');
+        $this->getJson('/api/customers/account')->assertOk()->assertJsonPath('data.stats.wish_list_count', 1);
+        $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.product_carts.0.available_quantity', 5);
     }
 
     public function test_both_manager_pickers_include_inactive_categories_in_saved_order(): void
