@@ -448,6 +448,7 @@
 /* F Online Returns Segmented Dossier Bar */
 .parcel-sections-F {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .od .parcel-sections-F .od-return-nav {
@@ -518,12 +519,15 @@
 /* ── Shared Precision Tables (F Admin & G Ledger) ────────────────────────── */
 .vf-table-wrap,
 .vg-table-shell {
+  display: block;
+  width: 100%;
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: 12px;
   overflow-x: auto;
   max-width: 100%;
   min-width: 0;
+  contain: inline-size;
 }
 .vf-table,
 .vg-table {
@@ -747,6 +751,7 @@
 /* G Online Returns Precision Tab Strip */
 .parcel-sections-G {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .od .parcel-sections-G .od-return-nav {
