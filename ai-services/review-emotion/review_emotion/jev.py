@@ -64,6 +64,21 @@ def _dev(client: Client, record: dict) -> dict:
     }
 
 
+def _dev_thresholds(record: dict) -> dict:
+    root = files.data_dir()
+    report_path = root / "jev/dev.json"
+    threshold_path = root / "models/jev-ekman6.thresholds.json"
+    if not report_path.is_file() or not threshold_path.is_file():
+        raise files.BenchmarkError("run Jev on dev first")
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    thresholds = scoring.load_thresholds(threshold_path)
+    if (report["model"] != MODEL or report["dev_sha256"] != record["gold_sha256"]
+            or report["questions_sha256"] != record["questions"]["sha256"]
+            or report["thresholds"] != thresholds):
+        raise files.BenchmarkError("Jev thresholds do not match the dev freeze and report")
+    return thresholds
+
+
 def main(argv: list[str] | None = None, *, transport=send) -> int:
     parser = argparse.ArgumentParser(prog="python -m review_emotion.jev")
     parser.add_argument("command", choices=["dev", "semeval"])
@@ -77,6 +92,8 @@ def main(argv: list[str] | None = None, *, transport=send) -> int:
             output = json.dumps(report, indent=2)
             (files.data_dir() / "jev/dev.json").write_text(output + "\n", encoding="utf-8")
             print(output)
+        else:
+            thresholds = _dev_thresholds(record)
     except InvalidOperation:
         print("refused: invalid Jev ceiling", file=sys.stderr)
         return 2

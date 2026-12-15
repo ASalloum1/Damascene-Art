@@ -249,3 +249,18 @@ def test_repeat_shares_ceiling_resumes_and_replays_both_answers(capsys):
     assert replay["consistency"] == report["consistency"]
     assert replay["ledger"] == report["ledger"]
     assert len(transport.calls) == 4
+
+
+def test_semeval_needs_a_matching_completed_dev_run_before_any_call(capsys):
+    freeze_dev()
+    transport = Stub()
+    assert jev.main(["semeval"], transport=transport) == 2
+    assert "dev" in capsys.readouterr().err
+    assert jev.main(["dev"], transport=Stub(*dev_responses())) == 0
+    capsys.readouterr()
+    manifest = files.load_manifest()
+    manifest["splits"]["dev"]["gold_sha256"] = "0" * 64
+    files.save_manifest(manifest)
+    assert jev.main(["semeval"], transport=transport) == 2
+    assert "dev" in capsys.readouterr().err
+    assert transport.calls == []
