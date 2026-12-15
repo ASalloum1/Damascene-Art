@@ -22,8 +22,7 @@
 
 /* ── Pills ─────────────────────────────────────────── */
 .status,
-.linked,
-.connection {
+.linked {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -54,13 +53,22 @@
 }
 
 .connection {
-  border: 1px solid var(--color-cream-deep);
-  color: var(--color-stone-dark);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  background: var(--support-connection-surface);
+  color: var(--support-connection-muted);
+  border: 1px solid var(--support-connection-border);
+  white-space: nowrap;
 }
 
 .connection[data-connected='true'] {
-  color: var(--color-success);
-  border-color: color-mix(in srgb, var(--color-success), transparent 60%);
+  color: var(--support-live);
+  border-color: var(--support-live-border);
 }
 
 /* ── Conversation rows ─────────────────────────────── */
