@@ -1,8 +1,17 @@
 """Jev System One client for the offline review-emotion experiment."""
 
+import json
+import os
+import time
+from dataclasses import dataclass
+from http.client import HTTPSConnection
+from urllib.request import Request
+
+from review_emotion import EMOTIONS
 from review_emotion.benchmark import questions
 
 MODEL = "jev-1.14.0"
+ENDPOINT = "https://api.typesafe.ai/v1/systemone"
 
 
 def request_body(text: str) -> dict:
@@ -18,3 +27,37 @@ def request_body(text: str) -> dict:
             for q in questions.load()["questions"]
         },
     }
+
+
+@dataclass(frozen=True)
+class Result:
+    probs: dict[str, float]
+    input_tokens: int
+    latency_ms: float
+
+
+def send(request: Request, timeout: float) -> tuple[int, bytes, str | None]:
+    connection = HTTPSConnection(request.host, timeout=timeout)
+    try:
+        connection.request(request.method, request.selector, request.data, request.headers)
+        response = connection.getresponse()
+        return response.status, response.read(), response.getheader("Retry-After")
+    finally:
+        connection.close()
+
+
+class Client:
+    def __init__(self, transport=send):
+        self.transport = transport
+
+    def predict(self, text: str) -> Result:
+        key = os.environ.get("TYPESAFE_API_KEY", "").strip()
+        body = json.dumps(request_body(text), ensure_ascii=False).encode()
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        request = Request(ENDPOINT, body, headers, method="POST")
+        start = time.monotonic()
+        status, raw, _ = self.transport(request, 10.0)
+        latency_ms = (time.monotonic() - start) * 1000
+        response = json.loads(raw)
+        probs = {e: response["nouls"][e]["noul"] for e in EMOTIONS}
+        return Result(probs, response["usage"]["input_tokens"], latency_ms)

@@ -25,3 +25,39 @@ def test_one_request_for_the_text_and_six_guideline_nouls():
             for q in questions.load()["questions"]
         },
     }
+
+
+def reply(values=(0.1, 0.2, 0.3, 0.4, 0.5, 0.6), tokens=500):
+    return {
+        "model": "jev-1.14.0",
+        "usage": {"input_tokens": tokens, "output_tokens": 700},
+        "nouls": {e: {"type": "noul", "noul": p} for e, p in zip(EMOTIONS, values)},
+    }
+
+
+class Stub:
+    def __init__(self, *responses):
+        self.responses = iter(responses)
+        self.calls = []
+
+    def __call__(self, request, timeout):
+        self.calls.append(request)
+        return next(self.responses)
+
+
+def ok(**kwargs):
+    return 200, json.dumps(reply(**kwargs)).encode(), None
+
+
+def test_http_request_and_measured_probabilities():
+    transport = Stub(ok())
+    result = jev_client.Client(transport).predict("review")
+    request, = transport.calls
+    assert request.full_url == "https://api.typesafe.ai/v1/systemone"
+    assert request.method == "POST"
+    assert request.get_header("Authorization") == "Bearer synthetic"
+    assert request.get_header("Content-type") == "application/json"
+    assert json.loads(request.data) == jev_client.request_body("review")
+    assert result.probs == {"joy": 0.1, "sadness": 0.2, "anger": 0.3, "fear": 0.4, "disgust": 0.5, "surprise": 0.6}
+    assert result.input_tokens == 500
+    assert result.latency_ms >= 0
