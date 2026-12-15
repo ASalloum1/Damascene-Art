@@ -13,6 +13,7 @@ class CategoryService
     public function all()
     {
         return Category::query()
+            ->orderBy('position')
             ->orderBy('id')
             ->get();
     }

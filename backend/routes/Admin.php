@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\admins\CategoryController;
 use App\Http\Controllers\admins\DatabaseTableController;
 use App\Http\Controllers\admins\ExpensesVendorsController;
 use App\Http\Controllers\admins\PortalController;
@@ -68,6 +69,12 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('branch-settlements', [PortalController::class, 'branchSettlements']);
     Route::post('branch-settlements/{settlement}/receipts', [PortalController::class, 'receiveBranchSettlement'])->whereNumber('settlement');
     Route::post('branch-settlements/{settlement}/shortfall-release', [PortalController::class, 'releaseBranchSettlementShortfall'])->whereNumber('settlement');
+    // Prototype #278: minimal Admin category management endpoints.
+    Route::get('categories', [CategoryController::class, 'index']);
+    Route::post('categories', [CategoryController::class, 'store']);
+    Route::put('categories/reorder', [CategoryController::class, 'reorder']);
+    Route::put('categories/{category}', [CategoryController::class, 'update'])->whereNumber('category');
+    Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->whereNumber('category');
     Route::get('products', [PortalController::class, 'products']);
     Route::post('products', [PortalController::class, 'storeProduct']);
     Route::get('products/{product}', [PortalController::class, 'showProduct']);

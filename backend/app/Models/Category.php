@@ -14,7 +14,19 @@ class Category extends Model
     protected $fillable = [
         'store_id',
         'name',
+        'name_en',
+        'position',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'position' => 'integer',
+        ];
+    }
 
     public function store(): BelongsTo
     {
