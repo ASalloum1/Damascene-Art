@@ -1,6 +1,32 @@
-# #165 · Home port, round 1
+# #165 · Home port
 
-## Acceptance checks
+## Round 2 · Admin withdrawal · acceptance checks
+
+The owner approved Q61 for this dialog on 2026-12-15 (owner log line 732), superseding the round 1 deferral below. Compare R-TRS `a4e996fd` from the Admin home with the same Arabic light 1440 × 900 state in the app.
+
+- Open from the header and check the navy heading and subtitle, first positive store, cash and count status, selected full card, partial card, note, collapsed count disclosure, confirmation and two previews. A selected row or audit must retain its own store. With no available cash show the zero state.
+- Check partial limits, matched counts, shortages, surplus, reasoned closure, zero count and the two post-withdrawal balances. Preserve ADR 0019–0021, role checks and retry handling. The same dialog opens from Treasury Management. All other treasury and expense UI stays out of scope.
+
+### Round 2 implementation and evidence
+
+[Arabic light, Admin home, 1440 × 900](165/port/003526af/admin-AL-D-withdraw.jpg) shows [the reference](http://127.0.0.1:5297/?prototype=treasury-withdrawal&role=admin&page=home&lang=ar&theme=light) on the left and code `003526af` on the right. Click «سحب نقد من متجر» in the navy heading. Both dialogs measure 560 × 580 px. The row positions match. Centering differs by 3 px because the app locks page scrolling. The available store, amounts and last-count status reflect each dataset.
+
+- [R-TRS #99](https://github.com/ASalloum1/Damascene-Art/issues/99#issuecomment-7231996242) at `a4e996fd`, `ManagerHomePrototype.jsx` 1342, 3204–3526, 4109–4126 and 4227–4258 supplies the opening request, form, compact shell, title and subtitle. The matching CSS module at 1329–1419, 1666–1703, 2150–2169, 2197–2288 and 2351–2357 supplies the modal, variance controls, cash strip, previews, disclosure, preset cards and stacking breakpoint.
+- [WithdrawalDialog and WithdrawSiteForm](../../../frontend/Admin-panel/src/pages/admin/TreasuryDialogs.jsx#L40) reuse the workbench modal and field classes and [scoped withdrawal CSS](../../../frontend/Admin-panel/src/pages/admin/WithdrawalDialog.module.css). A native modal dialog provides the focus boundary. Both [home](../../../frontend/Admin-panel/src/pages/admin/Dashboard.jsx#L152) and [Treasury Management](../../../frontend/Admin-panel/src/pages/admin/TreasuryManagement.jsx#L277) use this component. Other operations, correction dialogs and expense screens are unchanged.
+- The general action picks the first positive management API site. When none has cash, it shows the first store with withdrawal unavailable. An empty list shows the no-store message. Row and audit targets take precedence. No reference records or fixed store IDs enter the form.
+- [Controller](../../../backend/app/Http/Controllers/FinancialReportsController.php#L55) and [ledger](../../../backend/app/Services/treasury/FinancialReportService.php#L982) support the required fields. The optional count, optional reasoned adjustment and withdrawal remain separate idempotent requests with expected balances, conflict refresh and retry feedback. Management receives only the amount transferred. The preview shows remaining physical cash. A deferred variance stays on the books.
+- **Contract differences.** ADR 0019 requires a receipt acknowledgement on the uncounted shortcut, so the amount button also displays the existing acknowledgement. Full withdrawal above book balance cannot silently cap the transfer. Choose partial or close the difference with a reason (ADR 0021). A zero physical count can be saved on its own. The API accepts cents down to 0.01, unlike the prototype's whole-unit step. No missing field requires invented data. ADR 0037, ADR 0039, shared select lists and the Admin-only scope remain in effect.
+
+### Round 2 checks and limits
+
+- Before the port the general action opened with an empty select. The restarted Admin preview opened on the online store, 780 available, full selected and a 780 management preview. A 128.50 partial entry left 651.50. An 800 entry was blocked. Counts of 780, 770, 0 and 790 exercised match, shortage, count only and surplus. Closing the surplus required a reason. Closing the dialog returned focus to the header action. At 390 px the cards stacked and the expanded body fit its 354 px inner width with vertical scrolling. These were non-posting DOM checks. Only the initial Arabic desktop state has paired evidence.
+- Admin lint and build passed. Existing Toast Fast Refresh, marketing effect cleanup and bundle-size warnings remain. No shared source changed. The required scan below returned zero matches. The Graphify refresh completed and its watcher reported Stopped.
+- **Web Design Guidelines.** `TreasuryDialogs.jsx:227–505` uses labelled controls, pressed and expanded states, inline feedback, a live summary, isolated option names and automatic free-text direction. The modal inherits visible focus, scroll containment and reduced motion. Remaining differences from the checklist include validation-disabled submission (99, 483), a text saving state without a spinner, reference-specific note and count hints (363, 399) and no navigation warning for unsaved drafts.
+- The Admin home, treasury management and corrections E2E expectations were updated only for the withdrawal interaction. No E2E suite, posting, conflict/retry simulation, assistive-technology audit or independent design acceptance ran this round. Other viewport, language and theme combinations remain unverified. Zero agent steps, live-model calls or cache replays.
+
+## Round 1 record
+
+### Acceptance checks
 
 - Compare the three Arabic light homes at 1440 × 900, one expanded task, Arabic dark branch at 390 × 844 and English dark Admin at 1440 × 900. Use R-HOME (`fd5a5ef1`) for branch and online, R-TRS (`a4e996fd`, home) for Admin.
 - Check the navy header and both actions, task count, filters, inline pane, role table and sticky daily summary. On phones the actions share a row and the summary follows the main column. At 1440 in English the online payment action fits.
