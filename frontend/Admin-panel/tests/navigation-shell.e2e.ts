@@ -19,6 +19,16 @@ const EXPECTED_ADMIN_SIDEBAR = [
   'الرسائل',
 ];
 
+test('Admin can skip the navigation with the keyboard', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/');
+  const skip = screen.getByRole('link', 'تخطّ إلى المحتوى');
+  await expect(skip).toHaveCount(1);
+  await browser.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await browser.keyboard.press('Enter');
+  await expect(screen.getByRole('main')).toBeFocused();
+});
+
 test('admin sidebar (14 items), header controls, history sync, 403/404, and matrix', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');

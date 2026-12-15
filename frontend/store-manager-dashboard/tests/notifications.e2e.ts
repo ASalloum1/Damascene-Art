@@ -3,6 +3,34 @@ import { credentials, expect } from 'e2e';
 import { browserApi, signInStaff, switchStaff } from './support/staffSignIn';
 
 for (const recipient of ['manager', 'online']) {
+  const session = recipient === 'manager' ? 'store-manager' : 'online-manager';
+  const endpoint = `**/api/${session}/notifications`;
+
+  test(`the ${recipient} can retry a failed notification load`, { session }, async ({ app, browser, screen }) => {
+    await browser.route(endpoint, route => route.abort());
+    await app.open('/store/notifications');
+    const main = screen.getByRole('main');
+    const error = main.getByRole('alert');
+    await expect(error).toContainText('تعذّر تحميل الإشعارات.');
+    await browser.unroute(endpoint);
+    const [response] = await Promise.all([
+      browser.waitForResponse(endpoint),
+      error.getByRole('button', 'إعادة المحاولة').tap(),
+    ]);
+    expect(response.status).toBe(200);
+    await expect(error).toHaveCount(0);
+    await expect(main.getByRole('list').first().or(main.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.'))).toBeVisible();
+  });
+
+  test(`the ${recipient} sees an empty inbox before any notifications arrive`, { session }, async ({ app, browser, screen }) => {
+    await browser.route(endpoint, route => route.fulfill({ json: { data: { notifications: [] } } }));
+    await app.open('/store/notifications');
+    const main = screen.getByRole('main');
+    await expect(main.getByRole('status')).toHaveText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.');
+    await expect(main.getByRole('list')).toHaveCount(0);
+    await expect(main.getByRole('button', 'تحديد الكل كمقروء')).toBeDisabled();
+  });
+
   test(`the ${recipient} bell opens a daily timeline with persistent filters and read actions`, async ({ app, browser, screen }) => {
     // Deliver two real notifications to the same manager, including the initially empty online inbox.
     await signInStaff({ app, browser, screen }, credentials.user('manager2'));
@@ -60,6 +88,19 @@ for (const recipient of ['manager', 'online']) {
     await expect(day).toContainText(first);
     await type.selectOption({ label: 'كل الأنواع' });
     await expect(browser).toHaveURL('/store/notifications');
+    // Keep the delivered messages, but move their timestamps across local midnight.
+    await browser.route(endpoint, async route => {
+      const { data } = await (await route.fetch()).json();
+      const message = (body: string) => data.notifications.find(item => item.description === body);
+      const notifications = [
+        { ...message(second), timestamp: '2026-03-20T00:01:00' },
+        { ...message(first), timestamp: '2026-03-19T23:59:00' },
+      ];
+      await route.fulfill({ json: { data: { notifications } } });
+    });
+    await browser.reload();
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 آذار 2026', '19 آذار 2026']);
+    await expect(main.getByRole('list')).toContainText([second, first]);
     await main.getByText(second).tap();
     await expect(browser).toHaveURL(new RegExp('/store/messages\\?.*conversation=' + id + '(?:&|$)'));
     await expect(main.getByText(first).first()).toBeVisible();

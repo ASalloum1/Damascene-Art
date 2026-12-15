@@ -1,6 +1,45 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
+const endpoint = '**/api/admin/notifications';
+
+test('Admin can retry a failed notification load', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.route(endpoint, route => route.abort());
+  await app.open('/notifications');
+  const main = screen.getByRole('main');
+  const error = main.getByRole('alert');
+  await expect(error).toContainText('تعذّر تحميل الإشعارات.');
+  await browser.unroute(endpoint);
+  await error.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByText(/BS-0002/)).toBeVisible();
+  await expect(error).toHaveCount(0);
+});
+
+test('Admin sees an empty inbox before any notifications arrive', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.route(endpoint, route => route.fulfill({ json: { data: { notifications: [] } } }));
+  await app.open('/notifications');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('status')).toHaveText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.');
+  await expect(main.getByRole('list')).toHaveCount(0);
+  await expect(main.getByRole('button', 'تحديد الكل كمقروء')).toBeDisabled();
+});
+
+test('Admin sees separate days for settlement notifications across midnight', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.route(endpoint, async route => {
+    const { data } = await (await route.fetch()).json();
+    const settlement = (code: string) => data.notifications.find(item => item.title.includes(code));
+    const notifications = [
+      { ...settlement('BS-0002'), timestamp: '2026-03-20T00:01:00' },
+      { ...settlement('BS-0001'), timestamp: '2026-03-19T23:59:00' },
+    ];
+    await route.fulfill({ json: { data: { notifications } } });
+  });
+  await app.open('/notifications');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', { level: 2 })).toHaveText(['20 آذار 2026', '19 آذار 2026']);
+  await expect(main.getByRole('list')).toContainText(['BS-0002', 'BS-0001']);
+});
+
 test('the Admin bell opens a daily timeline with persistent filters and read actions', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/');
   const banner = screen.getByRole('banner');
