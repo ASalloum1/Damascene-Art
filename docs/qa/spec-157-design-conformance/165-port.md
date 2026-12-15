@@ -4,6 +4,16 @@
 
 On 2026-12-15 the owner clarified the online store row in the Admin comparison table (owner log line 743), «هدول الزرين قلتلك خلي احجامن نفسها وخليهن فوق بعض». Keep the pair centered per line 738. Place «سحب نقد» above «تدقيق» in every row, including those with disabled withdrawal. At 1440 px in Arabic and English, compare each button's rendered width, height and position using `getBoundingClientRect()`.
 
+The [Arabic light capture](165/port/70d999d1/admin-AL-D-sites-stacked.png) shows the Admin home at `70d999d1`. I compared the table again with R-TRS `a4e996fd` (`ManagerHomePrototype.jsx:2412–2515` and its CSS module). The JSX differences remain exactly those listed in round 3. The owner’s latest instruction replaces the reference’s horizontal flex row and round 3’s two columns with a centered, single-column grid. Equal tracks give both buttons the same height. Both stretch to the wider label. The original 6 px gap and 12 px inline button padding now fit, so the round 3 padding override is gone. No other styles changed.
+
+| Store | Arabic withdrawal / audit (CSS px) | English withdrawal / audit (CSS px) |
+| --- | --- | --- |
+| Online Store | 95.90625 × 32 / 95.90625 × 32 | 93.96875 × 32 / 93.96875 × 32 |
+| Damascene Art Coast (withdrawal disabled) | 95.90625 × 32 / 95.90625 × 32 | 93.96875 × 32 / 93.96875 × 32 |
+| Damascene Art Downtown (withdrawal disabled) | 95.90625 × 32 / 95.90625 × 32 | 93.96875 × 32 / 93.96875 × 32 |
+
+At 1440 × 900 in both languages the browser measured exactly 6 px between withdrawal and audit, identical horizontal positions and a maximum center offset of 0.25 px from the cell midpoint. The panel measured 686 px for both client and scroll width. Admin and store-manager lint and builds passed with existing warnings. The added-line scan returned zero matches. Web Design Guidelines review of `DailyWorkbench.module.css:1513` found no new issue. The dashboard regression check now covers vertical order and centering. The E2E suite and other viewport and theme combinations remain unverified this round.
+
 ## Round 3 · Admin store comparison table
 
 On 2026-12-15 the owner approved the rest of the home («باقي الاشياء كلها تمام») and requested two changes to «مقارنة المتاجر والأفرع وتدقيق حركتها» (owner log line 738).
