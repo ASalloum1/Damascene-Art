@@ -1,5 +1,9 @@
 # #165 · Home port
 
+## Round 4 · Stacked Admin store actions
+
+On 2026-12-15 the owner clarified the online store row in the Admin comparison table (owner log line 743), «هدول الزرين قلتلك خلي احجامن نفسها وخليهن فوق بعض». Keep the pair centered per line 738. Place «سحب نقد» above «تدقيق» in every row, including those with disabled withdrawal. At 1440 px in Arabic and English, compare each button's rendered width, height and position using `getBoundingClientRect()`.
+
 ## Round 3 · Admin store comparison table
 
 On 2026-12-15 the owner approved the rest of the home («باقي الاشياء كلها تمام») and requested two changes to «مقارنة المتاجر والأفرع وتدقيق حركتها» (owner log line 738).

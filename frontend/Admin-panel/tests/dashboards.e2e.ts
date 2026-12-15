@@ -18,13 +18,18 @@ async function assertAuditTableAlignment(browser) {
       return style.textAlign === 'center' && style.verticalAlign === 'middle';
     });
     return centered && [...table.tBodies[0].rows].every((row) => {
-      const actions = row.cells[row.cells.length - 1].querySelectorAll('button');
-      if (actions.length !== 2) return false;
-      const [withdraw, audit] = [...actions].map((button) => button.getBoundingClientRect());
+      const cell = row.cells[row.cells.length - 1];
+      const withdraw = cell.querySelector('[data-testid^="withdraw-site-"]')?.getBoundingClientRect();
+      const audit = cell.querySelector('[data-testid^="audit-site-"]')?.getBoundingClientRect();
+      if (!withdraw || !audit) return false;
+      const box = cell.getBoundingClientRect();
       return withdraw.width > 0 && withdraw.height > 0
-        && withdraw.width === audit.width && withdraw.height === audit.height;
+        && withdraw.width === audit.width && withdraw.height === audit.height
+        && withdraw.left === audit.left && withdraw.bottom < audit.top
+        && Math.abs(withdraw.left + withdraw.width / 2 - (box.left + box.width / 2)) < 1
+        && Math.abs((withdraw.top + audit.bottom) / 2 - (box.top + box.height / 2)) < 1;
     });
-  }), { message: 'center all comparison cells and give both store actions the same dimensions' }).toBe(true);
+  }), { message: 'center comparison cells and stack equal store actions with withdrawal above audit' }).toBe(true);
 }
 
 // B165-04 (R-HOME §3): a centred popup traps focus, and Escape, × and a click outside it
