@@ -81,7 +81,7 @@
 .od-section-card {
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -91,37 +91,38 @@
   align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px 14px;
-  padding: 14px 16px;
+  gap: 12px 16px;
+  padding: 18px 22px;
   background: var(--wash);
   border-block-end: 1px solid var(--rule);
 }
 .od-card-head-title {
   display: grid;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
-  flex: 1 1 260px;
+  flex: 1 1 280px;
 }
 .od-card-head h2 {
-  font-size: 15px;
+  font-size: 17.5px;
   font-weight: 700;
 }
 .od-card-head h2 small {
   font-weight: 500;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--quiet);
 }
 .od-card-desc {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--quiet);
-  line-height: 1.5;
+  line-height: 1.55;
   max-width: 72ch;
 }
 .parcel-incoming-badge {
-  font-size: 12px;
-  padding: 4px 10px;
+  font-size: 13px;
+  padding: 6px 12px;
   border-radius: 999px;
   background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
   color: var(--ink);
 }
 .parcel-back-btn {
@@ -140,9 +141,9 @@
 }
 .parcel-list article {
   display: grid;
-  grid-template-columns: minmax(150px, 0.9fr) minmax(160px, 1.1fr) auto;
-  gap: 12px 16px;
-  padding: 12px 16px;
+  grid-template-columns: minmax(160px, 0.9fr) minmax(175px, 1.1fr) auto;
+  gap: 14px 20px;
+  padding: 16px 22px;
   align-items: center;
 }
 .parcel-list article + article {
@@ -151,31 +152,31 @@
 .parcel-list header {
   display: grid;
   justify-items: start;
-  gap: 5px;
+  gap: 6px;
 }
 .parcel-list header strong {
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .parcel-reason {
-  font-size: 13px;
+  font-size: 14.5px;
 }
 .parcel-reason p {
   color: var(--quiet);
-  font-size: 12px;
-  margin-block-start: 2px;
+  font-size: 13px;
+  margin-block-start: 3px;
 }
 .parcel-row-end {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 14px;
 }
 
 /* ── D Returns Sidebar Navigation (Online & Branch) ──────────────────────── */
 .parcel-sections-D {
   display: grid;
-  grid-template-columns: minmax(210px, 248px) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(235px, 276px) minmax(0, 1fr);
+  gap: 22px;
   align-items: start;
 }
 .od .parcel-sections-D .od-return-nav {
@@ -186,17 +187,17 @@
   padding: 0;
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
   position: sticky;
   inset-block-start: 76px;
 }
 .parcel-sections-D .od-return-nav button {
   display: grid;
-  gap: 3px;
+  gap: 5px;
   text-align: start;
   min-height: 0;
-  padding: 11px 13px;
+  padding: 15px 17px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -220,7 +221,7 @@
   gap: 8px;
 }
 .parcel-sections-D .od-return-nav .return-nav-top strong {
-  font-size: 13.5px;
+  font-size: 15.5px;
   font-weight: 600;
   background: transparent;
   color: inherit;
@@ -229,7 +230,7 @@
   border-radius: 0;
 }
 .parcel-sections-D .od-return-nav .return-nav-meta {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--quiet);
 }
 .parcel-sections-D .od-return-nav button[aria-pressed='true'] .return-nav-meta {
@@ -276,22 +277,22 @@
 /* ── Polished Parcel Inspection Screen ───────────────────────────────────── */
 .parcel-exam {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(230px, 272px);
-  gap: 16px;
-  padding: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 304px);
+  gap: 20px;
+  padding: 20px 22px;
   align-items: start;
   container-type: inline-size;
 }
 .parcel-lines {
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--paper);
   overflow: hidden;
 }
 .parcel-unit {
-  padding: 12px 14px;
+  padding: 16px 18px;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 .parcel-unit + .parcel-unit {
   border-block-start: 1px solid var(--rule);
@@ -299,16 +300,16 @@
 .parcel-unit-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px 16px;
+  gap: 14px 18px;
   align-items: center;
 }
 .parcel-unit-row .slip-product {
-  --thumb: 48px;
+  --thumb: 60px;
 }
 .parcel-condition-group {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   border: 0;
   padding: 0;
   margin: 0;
@@ -316,14 +317,14 @@
 .parcel-condition-group label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 4px 10px;
-  border-radius: 8px;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 13px;
+  border-radius: 9px;
   border: 1px solid var(--rule);
   background: var(--wash);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
@@ -344,51 +345,51 @@
   border-color: var(--danger);
 }
 .parcel-missing-note {
-  padding-inline-start: 60px;
+  padding-inline-start: 74px;
 }
 
 .parcel-summary {
   display: grid;
-  gap: 12px;
+  gap: 14px;
   background: var(--wash);
   border: 1px solid var(--rule);
-  padding: 14px 16px;
-  border-radius: 10px;
+  padding: 18px 20px;
+  border-radius: 12px;
   position: sticky;
   inset-block-start: 76px;
 }
 .parcel-summary h3 {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 .parcel-progress-tally {
-  font-size: 14px;
+  font-size: 15.5px;
   color: var(--accent);
 }
 .parcel-summary progress {
   accent-color: var(--color-gold);
   inline-size: 100%;
-  height: 7px;
+  height: 8px;
   border-radius: 999px;
 }
 .parcel-tally-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 .parcel-tally-chip {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  padding: 6px 4px;
-  border-radius: 8px;
+  gap: 3px;
+  padding: 9px 6px;
+  border-radius: 9px;
   border: 1px solid var(--rule);
   background: var(--paper);
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--quiet);
 }
 .parcel-tally-chip strong {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ink);
 }
 .parcel-tally-chip[data-tone='sound'] {
@@ -401,20 +402,20 @@
   border-color: color-mix(in srgb, var(--danger) 38%, var(--rule));
 }
 .parcel-summary-note {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--quiet);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 .parcel-confirmed-badge {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 11px;
-  border-radius: 8px;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 9px;
   background: color-mix(in srgb, var(--color-green) 14%, var(--paper));
   border: 1px solid color-mix(in srgb, var(--color-green) 42%, var(--rule));
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 .parcel-confirmed-badge svg {
   color: var(--color-green);
@@ -422,27 +423,27 @@
 
 /* ── Redesigned Online Returns Sections (Requests, Promises, Payouts) ────── */
 .ret-panel-body {
-  padding: 14px 16px;
+  padding: 18px 22px;
   display: grid;
-  gap: 12px;
+  gap: 16px;
 }
 .ret-request-card,
 .ret-promise-card {
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--paper);
-  padding: 12px 14px;
+  padding: 16px 18px;
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 .ret-request-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 .ret-request-head h3 {
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 700;
 }
 .ret-customer-strip,
@@ -450,11 +451,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  border-radius: 9px;
   background: var(--wash);
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--quiet);
 }
 .ret-meta-chip {
@@ -483,66 +484,66 @@
 }
 .od .requested-product .slip-product {
   width: 100%;
-  --thumb: 48px;
+  --thumb: 58px;
 }
 .ret-item-decision {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 8px 12px;
 }
 .ret-item-note {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--quiet);
-  padding-inline-start: 8px;
+  padding-inline-start: 10px;
   border-inline-start: 2px solid var(--color-gold);
 }
 .ret-paid-footer {
   display: grid;
-  gap: 4px;
-  padding-block-start: 10px;
+  gap: 6px;
+  padding-block-start: 12px;
   border-block-start: 1px dashed var(--rule);
-  font-size: 13px;
+  font-size: 14px;
 }
 .ret-paid-footer strong {
-  font-size: 14px;
+  font-size: 15.5px;
   color: var(--ink);
 }
 .ret-visits-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 6px 16px;
 }
 .ret-visits-list small {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .ret-promise-card {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 16px;
+  gap: 14px 18px;
 }
 .ret-promise-main {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 .ret-promise-main .slip-product {
-  --thumb: 48px;
+  --thumb: 58px;
 }
 .ret-promise-action {
   justify-self: end;
 }
 .ret-confirm-inline {
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
   background: var(--wash);
   border: 1px solid var(--rule);
-  max-width: 280px;
+  max-width: 310px;
 }
 .ret-confirm-inline small {
   color: var(--ink);
@@ -550,28 +551,151 @@
 }
 
 .ret-payouts-body {
-  gap: 16px;
+  gap: 20px;
 }
 .ret-payout-stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
 }
 .ret-stat-box {
   display: grid;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 10px;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 12px;
   background: var(--wash);
   border: 1px solid var(--rule);
 }
+.ret-stat-box[data-accent='true'] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--color-gold) 36%, var(--rule));
+}
 .ret-stat-box span {
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--quiet);
 }
 .ret-stat-box strong {
-  font-size: 18px;
+  font-size: 22px;
   color: var(--ink);
+}
+.ret-settlement-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-block-end: 8px;
+}
+.ret-settlement-head h3 {
+  font-size: 16px;
+}
+.ret-branch-cell {
+  display: grid;
+  gap: 2px;
+}
+.ret-branch-cell small {
+  font-size: 12.5px;
+  color: var(--danger);
+}
+.ret-owed-strong {
+  color: var(--accent);
+}
+
+/* ── Branch Damage Register Cards & Modal Form ───────────────────────────── */
+.od-damage-list {
+  padding: 18px 22px;
+  display: grid;
+  gap: 14px;
+}
+.od-damage-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.od-damage-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.od-damage-top .slip-product {
+  flex: 1 1 260px;
+  --thumb: 60px;
+}
+.od-damage-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 16px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--wash);
+}
+.od-damage-meta > div {
+  display: grid;
+  gap: 2px;
+}
+.od-damage-meta dt {
+  font-size: 12.5px;
+  color: var(--quiet);
+}
+.od-damage-meta dd {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.od-damage-repair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  padding-block-start: 10px;
+  border-block-start: 1px dashed var(--rule);
+}
+.od-damage-repair .od-field {
+  flex: 1 1 240px;
+}
+.od-damage-modal-form {
+  display: grid;
+  gap: 16px;
+}
+.od-damage-modal-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.od-damage-modal-form .od-field :is(input, select, textarea) {
+  min-height: 44px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--color-cream-deep);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font-size: 14.5px;
+}
+.od-damage-modal-form textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+.od-damage-modal-note {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+.od-damage-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .od-damage-modal-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @container (max-width: 820px) {
