@@ -65,7 +65,7 @@ def _tokens(response: dict) -> int:
 
 
 def _probabilities(response: dict) -> dict[str, float]:
-    answers = response.get("nouls")
+    answers = response.get("answers")
     if response.get("model") != MODEL or not isinstance(answers, dict) or set(answers) != set(EMOTIONS):
         raise BenchmarkError("expected the pinned Jev model and six Noul answers")
     probs = {}

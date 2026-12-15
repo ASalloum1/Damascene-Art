@@ -335,7 +335,7 @@ Run on this laptop with the same software, the metrics, epochs and thresholds sh
 
 ## Part B: Jev
 
-After the [dev freeze](labelling-protocol.md#2-isolation-rules), run [the two Jev commands](../../../ai-services/review-emotion/README.md#part-b-jev) in order. Each request sends the preprocessed text alone in `state.review` and the six frozen English questions with their true and false criteria to `jev-1.14.0`. Each Noul gives one probability. The offline tests assume the HTTP response uses the SDK's named `nouls` mapping. This assumption and live performance remain unverified.
+After the [dev freeze](labelling-protocol.md#2-isolation-rules), run [the two Jev commands](../../../ai-services/review-emotion/README.md#part-b-jev) in order. Each request sends the preprocessed text alone in `state.review` and the six frozen English questions with their true and false criteria to `jev-1.14.0`. Each Noul gives one probability. The HTTP response holds them under `answers` (the SDK calls the same mapping `nouls`), as the first live call showed.
 
 The dev command tunes each threshold with the shared F1 grid search. Its dev scores describe calibration on those same items. The SemEval command uses those saved thresholds unchanged on the same Ekman test rows as the local models. The 300-review benchmark test remains separate under the scoring protocol.
 

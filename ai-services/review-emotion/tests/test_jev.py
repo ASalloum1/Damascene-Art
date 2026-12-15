@@ -33,7 +33,7 @@ def reply(values=(0.1, 0.2, 0.3, 0.4, 0.5, 0.6), tokens=500):
     return {
         "model": "jev-1.14.0",
         "usage": {"input_tokens": tokens, "output_tokens": 700},
-        "nouls": {e: {"type": "noul", "noul": p} for e, p in zip(EMOTIONS, values)},
+        "answers": {e: {"type": "noul", "noul": p} for e, p in zip(EMOTIONS, values)},
     }
 
 
@@ -79,9 +79,9 @@ def test_invalid_key_stops_before_transport(monkeypatch, key):
 
 
 @pytest.mark.parametrize("payload", [
-    b"private", b"[]", {"model": "wrong"}, {"nouls": {}}, {"usage": {}},
+    b"private", b"[]", {"model": "wrong"}, {"answers": {}}, {"usage": {}},
     *[{"usage": {"input_tokens": n}} for n in (None, -1, True, 1.2)],
-    {"nouls": {**reply()["nouls"], "anger": {"type": "choice", "noul": 1}}},
+    {"answers": {**reply()["answers"], "anger": {"type": "choice", "noul": 1}}},
     *[reply(values=[p] * 6) for p in (True, "0.5", None, -0.01, 1.01, float("nan"))],
 ])
 def test_malformed_response_is_rejected_without_echoing_content(payload):
