@@ -11,6 +11,7 @@ import {
   fetchTreasuryCounts,
 } from '../../api/adminApi.js';
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../../shared/treasuryMovementLabels.mjs';
+import { formatTreasuryTimestamp } from '../../../../shared/reports/siteTimestamp.js';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters.js';
 import styles from './FinancialReports.module.css';
 
@@ -52,7 +53,7 @@ function ReportFilters({ from, to, setFrom, setTo, stores, storeId, setStoreId }
 function TreasurySite({ site }) {
   return (
     <section className={styles.site} aria-label={`خزينة ${site.store?.name}`}>
-      <div className={styles.siteHeading}><div><h3><bdi>{site.store?.name}</bdi></h3><p>{site.date} · حتى {formatTime(site.as_of)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
+      <div className={styles.siteHeading}><div><h3><bdi>{site.store?.name}</bdi></h3><p>{site.date} · حتى {formatTreasuryTimestamp(site.as_of, site.timezone, true)}</p></div><strong>{formatCurrency(site.calculated_balance)}</strong></div>
       <dl className={styles.balanceLine}>
         <div><dt>رصيد بداية اليوم</dt><dd>{formatCurrency(site.opening_balance)}</dd></div>
         <div><dt>داخل</dt><dd>{formatCurrency(site.incoming_amount)}</dd></div>
@@ -64,7 +65,7 @@ function TreasurySite({ site }) {
         { key: 'direction', label: 'الاتجاه', render: (value) => treasuryDirectionLabel(value, 'ar') },
         { key: 'amount', label: 'المبلغ', render: formatCurrency },
         { key: 'source_type', label: 'المصدر', render: (value) => treasurySourceLabel(value, 'ar') },
-        { key: 'posted_at', label: 'الوقت', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
+        { key: 'posted_at', label: 'الوقت', render: (value) => formatTreasuryTimestamp(value, site.timezone) },
         { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
       ]} />
     </section>
@@ -204,6 +205,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
 
   const rows = report?.sales || [];
   const treasurySites = treasury?.sites || (treasury?.store ? [treasury] : []);
+  const treasuryTimezone = treasury?.timezone ?? treasurySites[0]?.timezone;
 
   return (
     <div className={styles.page}>
@@ -270,13 +272,13 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
         {treasurySites.length ? treasurySites.map((site) => <TreasurySite key={site.store?.id} site={site} />) : <p className={styles.emptyText}>لا توجد مواقع نشطة لعرضها.</p>}
         <h2>سجل العدّ الفعلي</h2>
         {activeCountDetail ? <article className={styles.countDetail} aria-live="polite">
-          <div><h3>تفاصيل العدّ رقم {activeCountDetail.id}</h3><p><bdi>{activeCountDetail.store.name}</bdi> · {formatDate(activeCountDetail.counted_at)} · {formatTime(activeCountDetail.counted_at)} · <bdi>{activeCountDetail.counted_by}</bdi></p></div>
+          <div><h3>تفاصيل العدّ رقم {activeCountDetail.id}</h3><p><bdi>{activeCountDetail.store.name}</bdi> · {formatTreasuryTimestamp(activeCountDetail.counted_at, treasuryTimezone)} · <bdi>{activeCountDetail.counted_by}</bdi></p></div>
           <dl><div><dt>النقد الفعلي</dt><dd>{formatCurrency(activeCountDetail.actual_amount)}</dd></div><div><dt>الرصيد المحسوب</dt><dd>{formatCurrency(activeCountDetail.calculated_amount)}</dd></div><div><dt>الفرق</dt><dd>{formatCurrency(activeCountDetail.variance_amount)}</dd></div></dl>
         </article> : null}
         <MoneyTable label="سجل العدّ الفعلي" rows={counts} columns={[
           { key: 'id', label: 'رقم العدّ', render: (value, row) => <button className={styles.detailLink} type="button" onClick={() => handleSelectCount(row.id)}>عرض #{value}</button> },
           { key: 'store', label: 'الموقع', render: (value) => <bdi>{value?.name}</bdi> },
-          { key: 'counted_at', label: 'وقت العدّ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },
+          { key: 'counted_at', label: 'وقت العدّ', render: (value) => formatTreasuryTimestamp(value, treasuryTimezone) },
           { key: 'actual_amount', label: 'النقد الفعلي', render: formatCurrency },
           { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatCurrency },
           { key: 'variance_amount', label: 'الفرق', render: formatCurrency },

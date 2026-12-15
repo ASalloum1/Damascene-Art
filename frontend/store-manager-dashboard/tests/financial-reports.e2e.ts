@@ -17,7 +17,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
     movements: [{
       id: 1, type: 'pos_sale', source_type: 'in_store_sale', source_id: 1,
       signed_amount: '50.00', direction: 'incoming', amount: '50.00',
-      posted_at: '2026-11-18T11:00:00+03:00', recorded_by: 'Store Manager One',
+      posted_at: '2026-11-17T21:30:00Z', recorded_by: 'Store Manager One',
     }, {
       id: 2, type: 'treasury_withdrawal', source_type: 'treasury_withdrawal', source_id: 7,
       signed_amount: '-10.00', direction: 'outgoing', amount: '10.00',
@@ -78,6 +78,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   // Movement type and source read as labels, not raw keys (review item on #132).
   const saleRow = movementRegion.getByRole('row').filter({ hasText: 'فاتورة بيع حضوري مؤكدة' });
   await expect(saleRow).toContainText('بيع حضوري');
+  await expect(saleRow).toContainText('18/11/2026 · 12:30 ص');
   await expect(movementRegion.getByText('pos_sale')).toHaveCount(0);
   await expect(movementRegion.getByText('سحب إلى خزينة الإدارة')).toHaveCount(0);
   await expect(movementRegion.getByText('تغذية من خزينة الإدارة')).toHaveCount(0);

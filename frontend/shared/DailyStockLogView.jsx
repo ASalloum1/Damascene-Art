@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Calendar, RefreshCw, Store } from 'lucide-react';
 import { useAuthPreferences } from './authPreferencesContext.js';
+import { siteTimestampParts } from './reports/siteTimestamp.js';
 import './DailyStockLogView.css';
 
 const TYPE_LABELS = {
@@ -12,16 +13,12 @@ const TYPE_LABELS = {
   online_order: { ar: 'تخصيص طلب أونلاين', en: 'Online Allocation' },
 };
 
-function formatTimeWestern(isoString, english) {
-  if (!isoString) return '-';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '-';
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  const yyyy = String(date.getFullYear());
-  const mo = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  return english ? `${yyyy}-${mo}-${dd} ${hh}:${mm}` : `${dd}/${mo}/${yyyy} ${hh}:${mm}`;
+function formatTimeWestern(value, english, timeZone) {
+  const parts = siteTimestampParts(value, timeZone);
+  if (!parts) return '-';
+  const { day, month, year, hour, minute } = parts;
+  const date = english ? `${year}-${month}-${day}` : `${day}/${month}/${year}`;
+  return `${date} ${hour}:${minute}`;
 }
 
 export default function DailyStockLogView({
@@ -200,7 +197,7 @@ export default function DailyStockLogView({
                 const delta = Number(row.quantity_delta || 0);
                 return (
                   <tr key={row.id}>
-                    <td><bdi dir="ltr">{formatTimeWestern(row.occurred_at, english)}</bdi></td>
+                    <td><bdi dir="ltr">{formatTimeWestern(row.occurred_at, english, data.timezone)}</bdi></td>
                     <td><bdi>{row.product_name || '-'}</bdi></td>
                     <td>{label}</td>
                     <td className="daily-log-page__qtyIn"><bdi dir="ltr">{Math.max(0, delta)}</bdi></td>

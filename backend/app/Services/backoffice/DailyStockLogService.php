@@ -16,7 +16,7 @@ class DailyStockLogService
     /**
      * Return actual stock-changing movements for a single store (branch or online store).
      *
-     * @return array{date: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>}
      */
     public function forStore(Store $store, ?string $date = null): array
     {
@@ -24,6 +24,7 @@ class DailyStockLogService
 
         return [
             'date' => $day->date(),
+            'timezone' => BusinessDay::timezone(),
             'store' => [
                 'id' => $store->id,
                 'name' => $store->name,
@@ -36,7 +37,7 @@ class DailyStockLogService
     /**
      * Return actual stock-changing movements across all locations or filtered to one store/warehouse.
      *
-     * @return array{date: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>}
      */
     public function forAdmin(?int $storeId = null, ?string $date = null): array
     {
@@ -49,6 +50,7 @@ class DailyStockLogService
 
         return [
             'date' => $day->date(),
+            'timezone' => BusinessDay::timezone(),
             'selected_store_id' => $storeId,
             'stores' => $stores->map(fn (Store $store): array => [
                 'id' => $store->id,

@@ -54,6 +54,7 @@ class DailyStockLogSystemTest extends TestCase
         // Day 1 daily stock log must show NO transfer movements for sender, receiver, or admin.
         $this->getJson('/api/store-manager/daily-log?date=2026-11-18')
             ->assertOk()
+            ->assertJsonPath('data.timezone', 'Asia/Damascus')
             ->assertJsonCount(0, 'data.movements');
 
         $this->signInPortal($receiver);
@@ -344,6 +345,7 @@ class DailyStockLogSystemTest extends TestCase
 
         $this->getJson('/api/admin/daily-log')->assertOk()
             ->assertJsonPath('data.date', '2026-11-19')
+            ->assertJsonPath('data.timezone', 'Asia/Damascus')
             ->assertJsonCount(1, 'data.movements');
         $this->getJson('/api/admin/daily-log?date=2026-11-18')->assertOk()->assertJsonCount(0, 'data.movements');
         $intakes = $this->intakeMovements('/api/admin/daily-log?date=2026-11-19&store_id='.$warehouse->id);

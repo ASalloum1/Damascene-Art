@@ -5,6 +5,7 @@ import Tabs from '../components/ui/Tabs.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
+import { formatTreasuryTimestamp } from '../../../shared/reports/siteTimestamp.js';
 import { formatCurrency, formatDate, formatTime } from '../utils/formatters.js';
 import { treasuryDirectionLabel, treasuryMovementLabel, treasurySourceLabel } from '../../../shared/treasuryMovementLabels.mjs';
 import styles from './FinancialReportsPage.module.css';
@@ -39,10 +40,6 @@ function formatWithdrawalCurrency(value) {
   return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)} $`;
 }
 
-function formatTreasuryDateTime(value) {
-  return `${formatDate(value)} · ${formatTime(value)}`;
-}
-
 function movementTypeLabel(type, english) {
   return treasuryMovementLabel(type, english ? 'en' : 'ar');
 }
@@ -50,9 +47,10 @@ function movementTypeLabel(type, english) {
 // Site legs of management operations; they appear only in the management movements section.
 const MANAGEMENT_LEG_TYPES = new Set(['treasury_withdrawal', 'site_cash_funding', 'treasury_variance_adjustment', 'treasury_movement_reversal']);
 
-function formatManagementTimestamp(value, english) {
+function formatManagementTimestamp(value, english, timeZone) {
   if (!value) return '—';
   return new Intl.DateTimeFormat(english ? 'en-US-u-nu-latn' : 'ar-u-nu-latn', {
+    timeZone,
     dateStyle: 'medium',
     timeStyle: 'short',
     numberingSystem: 'latn',
@@ -260,7 +258,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
               { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
               { key: 'amount', label: english ? 'Amount' : 'المبلغ', render: (value, row) => row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
               { key: 'source_type', label: english ? 'Source' : 'المصدر', render: (value) => treasurySourceLabel(value, english ? 'en' : 'ar') },
-              { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: formatTreasuryDateTime },
+              { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatTreasuryTimestamp(value, treasury.timezone) },
               { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
             ]} emptyText={english ? 'No movements in the selected period.' : undefined} />
             {managementMovements.length ? <section className={styles.managementMovements} aria-label={english ? 'Administration treasury movements' : 'حركات إدارية على الخزينة'} lang={english ? 'en' : 'ar'} dir={english ? 'ltr' : 'rtl'}>
@@ -279,14 +277,14 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
                 { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
                 { key: 'reference', label: english ? 'Reference' : 'المرجع', render: (value) => <bdi dir="ltr">{value || '—'}</bdi> },
                 { key: 'signed_amount', label: english ? 'Amount' : 'المبلغ', render: formatWithdrawalCurrency },
-                { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatManagementTimestamp(value, english) },
+                { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatManagementTimestamp(value, english, treasury.timezone) },
                 { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
                 { key: 'note', label: english ? 'Note' : 'الملاحظة', render: (value) => <bdi>{value ?? '—'}</bdi> },
               ]} />
             </section> : null}
             <div className={styles.sectionHeader}><div><h3>سجل العدّ الفعلي</h3><p>تُحفظ كل إعادة عدّ مع وقتها والرصيد الذي تمت مقارنته به.</p></div></div>
             <MoneyTable label="سجل العدّ الفعلي" rows={treasury.counts} columns={[
-              { key: 'counted_at', label: 'وقت العدّ', render: formatTreasuryDateTime },
+              { key: 'counted_at', label: 'وقت العدّ', render: (value) => formatTreasuryTimestamp(value, treasury.timezone) },
               { key: 'actual_amount', label: 'النقد الفعلي', render: formatTreasuryCurrency },
               { key: 'calculated_amount', label: 'الرصيد المحسوب', render: formatTreasuryCurrency },
               { key: 'variance_amount', label: 'الفرق', render: formatTreasuryCurrency },

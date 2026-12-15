@@ -324,7 +324,7 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   const store = { id: 1, name: 'Damascene Art Downtown' };
   const movement = (id: number, type: string, direction: string, sourceType: string) => ({
     id, type, direction, amount: '25.00', source_type: sourceType,
-    posted_at: '2026-11-18T11:00:00+03:00', recorded_by: 'Admin User',
+    posted_at: '2026-11-17T21:30:00Z', recorded_by: 'Admin User',
   });
   const dayTreasury = {
     store, date: '2026-11-18', timezone: 'Asia/Damascus', as_of: '2026-11-18T12:00:00+03:00',
@@ -363,6 +363,8 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   const movements = site.getByRole('region', `حركات خزينة ${store.name}`);
   await expect(movements).toContainText('سحب إلى خزينة الإدارة');
   await expect(movements).toContainText('تغذية من خزينة الإدارة');
+  await expect(movements).toContainText('18/11/2026 · 12:30 ص');
+  await expect(site).toContainText('حتى 12:00 م');
   await expect(movements).toContainText('خزينة الإدارة');
   await expect(site).not.toContainText(/treasury_withdrawal|site_cash_funding/);
   await expect(site).not.toContainText('Asia/Damascus');
