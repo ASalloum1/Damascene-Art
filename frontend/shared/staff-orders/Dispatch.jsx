@@ -66,31 +66,35 @@ export function Queue({ rows, role, selected, select, close, details }) {
           <div key={row.id} className="queue-entry" data-current={row === active}>
             {task && <ProductPhoto item={row} />}
             <button className="queue-select" aria-current={row === active} onClick={() => select(row)}>
-              <span>
+              <span className="queue-top">
                 <bdi dir="ltr">{row.order_number}</bdi>
-                <ChevronLeft size={17} aria-hidden="true" />
+                <span className="queue-top-end">
+                  {!task && (
+                    <time>
+                      <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
+                    </time>
+                  )}
+                  <ChevronLeft size={14} aria-hidden="true" />
+                </span>
               </span>
               <strong>
                 <bdi>{task ? row.product_name : contact(row).name}</bdi>
-                {task && catalog.get(row.product_name)?.price != null && (
+                {task && catalog.get(row.product_name)?.price != null ? (
                   <bdi dir="ltr">{money(row.quantity * catalog.get(row.product_name).price)}</bdi>
-                )}
+                ) : !task ? (
+                  <bdi dir="ltr">{money(row.amount)}</bdi>
+                ) : null}
               </strong>
-              <span>
+              <span className="queue-foot">
                 <Status row={row} />
                 {task ? (
-                  <bdi>
-                    {row.quantity} {t('قطعة', 'pcs')}
-                  </bdi>
-                ) : (
-                  <bdi dir="ltr">{money(row.amount)}</bdi>
-                )}
+                  <small>
+                    <bdi>
+                      {row.quantity} {t('قطعة', 'pcs')}
+                    </bdi>
+                  </small>
+                ) : null}
               </span>
-              {!task && (
-                <time>
-                  <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
-                </time>
-              )}
             </button>
           </div>
         ))}

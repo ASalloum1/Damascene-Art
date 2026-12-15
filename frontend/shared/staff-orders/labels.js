@@ -51,3 +51,30 @@ export function merchandiseOrder(order) {
     total: amount,
   };
 }
+
+export function toIsoDay(raw) {
+  if (!raw) return '';
+  const text = String(raw).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return text.slice(0, 10);
+  const year = parsed.getFullYear();
+  const month = String(parsed.getMonth() + 1).padStart(2, '0');
+  const day = String(parsed.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function matchesDateFilter(rawDate, query) {
+  const mode = query.dateMode || '';
+  if (!mode) return true;
+  const day = toIsoDay(rawDate);
+  if (!day) return false;
+  if (mode === 'day') return !query.dateDay || day === query.dateDay;
+  if (mode === 'month') return !query.dateMonth || day.slice(0, 7) === query.dateMonth;
+  if (mode === 'range') {
+    if (query.dateFrom && day < query.dateFrom) return false;
+    if (query.dateTo && day > query.dateTo) return false;
+    return true;
+  }
+  return true;
+}

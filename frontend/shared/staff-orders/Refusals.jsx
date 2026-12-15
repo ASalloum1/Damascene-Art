@@ -8,11 +8,12 @@ import './refusals.css';
 
 export function RefusalCount({ email }) {
   const { counts } = useRefusals();
-  const { t, variant } = useDesk();
+  const { t } = useDesk();
+  const count = counts[email] ?? 0;
   return (
-    <span className={variant === 'E' ? 'refusal-stat' : 'refusal-count'}>
+    <span className="refusal-count" data-flagged={count > 0}>
       <span>{t('مرات الرفض بلا عيب', 'Refusals without defect')}</span>
-      <strong>{counts[email] ?? 0}</strong>
+      <strong>{count}</strong>
     </span>
   );
 }
@@ -36,7 +37,7 @@ function Reason({ parcel }) {
 }
 
 export function Delivery({ order }) {
-  const { t, variant, query, Button, date } = useDesk();
+  const { t, query, Button, date } = useDesk();
   const [mode, setMode] = useState(query.open === 'refuse' ? 'refuse' : '');
   const [reason, setReason] = useState('');
   const [destination, setDestination] = useState('');
@@ -44,7 +45,6 @@ export function Delivery({ order }) {
   const [submitted, setSubmitted] = useState(false);
   const { outcomes } = useRefusals();
   const result = outcomes[order.id];
-  const review = variant === 'E';
   const refused = t('رفض عند الاستلام', 'Refused at delivery');
   const delivered = t('تم التسليم', 'Delivered');
   if (result)
@@ -183,24 +183,7 @@ export function Delivery({ order }) {
           </Button>
         </div>
       </div>
-      {mode &&
-        (review ? (
-          <Dialog title={mode === 'deliver' ? delivered : refused} close={() => setMode('')}>
-            <div className="refusal-review">
-              <section>
-                <h3>
-                  <bdi dir="ltr">{order.order_number}</bdi>
-                </h3>
-                {order.items.map((item) => (
-                  <ProductLine item={item} key={item.id} />
-                ))}
-              </section>
-              {form}
-            </div>
-          </Dialog>
-        ) : (
-          form
-        ))}
+      {mode && form}
     </section>
   );
 }
@@ -387,16 +370,6 @@ export function Parcels({ location, search = '' }) {
                   {parcel.inspection ? complete : waiting}
                 </span>
               </header>
-              {variant === 'E' && (
-                <div>
-                  {[...new Set(parcel.units)].map((name) => (
-                    <ProductLine
-                      key={name}
-                      item={{ name, quantity: parcel.units.filter((unit) => unit === name).length }}
-                    />
-                  ))}
-                </div>
-              )}
               <Reason parcel={parcel} />
               <div className="od-line">
                 <span>

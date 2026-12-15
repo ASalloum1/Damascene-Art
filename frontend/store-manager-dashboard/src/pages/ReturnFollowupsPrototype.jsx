@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { ChevronLeft, Search } from 'lucide-react';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { locationLabel } from '../../../shared/staff-orders/labels.js';
+import { useRefusals } from '../../../shared/staff-orders/prototypeOnlyRefusals.js';
 import { Parcels, RefusalCount } from '../../../shared/staff-orders/Refusals.jsx';
 import styles from './ReturnFollowupsPage.module.css';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
@@ -120,6 +121,8 @@ export default function ReturnFollowupsPrototype() {
       setSaving(null);
     }
   }
+  const { parcels } = useRefusals();
+  const pendingParcels = parcels.filter((p) => !p.inspection).length;
   const requests = data?.requests ?? [];
   const promises = data?.open_promises ?? [];
   const section = query.section || 'parcels';
@@ -128,6 +131,14 @@ export default function ReturnFollowupsPrototype() {
     requests: t('طلبات الإرجاع', 'Return requests'),
     promises: t('قطع موعودة', 'Promised pieces'),
     totals: t('المبالغ المدفوعة', 'Payouts'),
+  };
+  const sectionMeta = {
+    parcels: pendingParcels
+      ? t(`${pendingParcels} بانتظار الاستلام`, `${pendingParcels} awaiting`)
+      : t(`${parcels.length} طرود`, `${parcels.length} parcels`),
+    requests: t(`${requests.length} طلب`, `${requests.length} requests`),
+    promises: t(`${promises.length} مفتوحة`, `${promises.length} open`),
+    totals: money(data?.total_actual_paid ?? 0),
   };
   const panels = {
     parcels: <Parcels location="online" search={query.find} />,
@@ -227,8 +238,19 @@ export default function ReturnFollowupsPrototype() {
         <div className={'parcel-sections parcel-sections-' + variant}>
           <nav className="od-return-nav" aria-label={t('أقسام المرتجعات', 'Return sections')}>
             {Object.entries(pages).map(([id, name]) => (
-              <button key={id} aria-pressed={section === id} onClick={() => change({ section: id, open: null })}>
-                {name}
+              <button
+                key={id}
+                type="button"
+                aria-pressed={section === id}
+                onClick={() => change({ section: id, open: null })}
+              >
+                <span className="return-nav-top">
+                  <strong>{name}</strong>
+                  <ChevronLeft size={14} aria-hidden="true" />
+                </span>
+                <small className="return-nav-meta">
+                  <bdi dir={id === 'totals' ? 'ltr' : 'auto'}>{sectionMeta[id]}</bdi>
+                </small>
               </button>
             ))}
           </nav>

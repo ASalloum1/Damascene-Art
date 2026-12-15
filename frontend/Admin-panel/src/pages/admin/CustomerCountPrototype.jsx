@@ -3,7 +3,7 @@ import { RefusalCount } from '../../../../shared/staff-orders/Refusals.jsx';
 
 export default function CustomerCountPrototype({ email, query, change }) {
   return (
-    <Desk kit={{}} query={query} change={change} choices={['B', 'D', 'E']}>
+    <Desk kit={{}} query={query} change={change} choices={['B', 'D']}>
       <RefusalCount email={email} />
     </Desk>
   );

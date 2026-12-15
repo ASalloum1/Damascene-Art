@@ -27,11 +27,11 @@ export function ProductPhoto({ item }) {
           setLarge(true);
         }}
       >
-        <img src={src} width="88" height="88" loading="lazy" alt={name} onError={() => setFailed(src)} />
-        <ZoomIn aria-hidden="true" size={18} />
+        <img src={src} width="52" height="52" loading="lazy" alt={name} onError={() => setFailed(src)} />
+        <ZoomIn aria-hidden="true" size={14} />
       </button>
       {large && (
-        <Dialog title={name} close={() => setLarge(false)}>
+        <Dialog title={name} className="od-dialog-photo" close={() => setLarge(false)}>
           <img className="slip-full" width="720" height="720" src={src} alt={name} />
         </Dialog>
       )}
@@ -44,28 +44,31 @@ export default function ProductLine({ item, children }) {
   const name = item.product_name ?? item.name;
   const product = catalog.get(item.product_id ?? name);
   const qty = item.quantity ?? 1;
-  const unit = item.unit_price ?? product?.price;
-  const price = item.line_total ?? item.price ?? (unit != null ? qty * unit : null);
+  const rawPrice = item.line_total ?? item.price;
+  const unit = item.unit_price ?? (rawPrice != null && qty > 0 ? Number(rawPrice) / qty : product?.price);
+  const price = rawPrice ?? (unit != null ? qty * unit : null);
   return (
     <div className="slip-product">
       <ProductPhoto item={item} />
-      <div>
+      <div className="slip-product-meta">
         <strong>
           <bdi>{name}</bdi>
         </strong>
         {children ?? (
           <small>
-            {t('الكمية', 'Quantity')} {qty}
-            {qty > 1 && price != null && (
+            {unit != null ? (
               <>
-                {' '}
-                × <bdi dir="ltr">{money(price / qty)}</bdi>
+                {qty} × <bdi dir="ltr">{money(unit)}</bdi>
+              </>
+            ) : (
+              <>
+                {t('الكمية', 'Quantity')} {qty}
               </>
             )}
           </small>
         )}
       </div>
-      <strong>
+      <strong className="slip-product-total">
         <bdi dir="ltr">{price != null ? money(price) : '—'}</bdi>
       </strong>
     </div>

@@ -6,13 +6,18 @@
   --muted: var(--color-text-secondary);
   --accent: var(--color-gold-dark);
   --danger: var(--color-red);
+  --rule: var(--line);
+  --quiet: var(--muted);
+  --tint: var(--color-gold-bg);
+  --deep: var(--color-navy);
+  --on-deep: var(--color-cream);
   color: var(--ink);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.5;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  padding-block-end: 92px;
+  gap: 14px;
+  padding-block-end: 80px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   container-type: inline-size;
@@ -20,44 +25,55 @@
 .od[data-dark='true'] {
   --paper: var(--color-navy-light);
   --wash: var(--color-navy);
-  --line: color-mix(in srgb, var(--color-cream) 23%, var(--paper));
+  --line: color-mix(in srgb, var(--color-cream) 22%, var(--paper));
   --ink: var(--color-cream);
   --muted: var(--color-stone-light);
   --accent: var(--color-gold-light);
   --danger: color-mix(in srgb, var(--color-red) 48%, var(--color-white));
+  --deep: var(--color-navy-deepest, var(--wash));
+  --on-deep: var(--color-cream);
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   .od[data-appearance='system'] {
     --paper: var(--color-navy-light);
     --wash: var(--color-navy);
-    --line: color-mix(in srgb, var(--color-cream) 23%, var(--paper));
+    --line: color-mix(in srgb, var(--color-cream) 22%, var(--paper));
     --ink: var(--color-cream);
     --muted: var(--color-stone-light);
     --accent: var(--color-gold-light);
+    --danger: color-mix(in srgb, var(--color-red) 48%, var(--color-white));
+    --deep: var(--color-navy-deepest, var(--wash));
+    --on-deep: var(--color-cream);
     color-scheme: dark;
   }
 }
-.od :where(h1, h2, h3, h4, p, dl, dd) {
+.od :where(h1, h2, h3, h4, p, dl, dd, ul) {
   margin: 0;
   color: inherit;
 }
 .od :where(h1, h2, h3, h4) {
-  line-height: 1.4;
+  line-height: 1.35;
   text-wrap: balance;
 }
 .od h1 {
-  font-size: clamp(22px, 3cqi, 28px);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.od h1 small {
+  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--muted);
 }
 .od h2 {
-  font-size: 20px;
+  font-size: 1rem;
 }
 .od h3 {
-  font-size: 17px;
+  font-size: 0.875rem;
 }
 .od :where(small, .od-muted) {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 12px;
 }
 .od :where(button, summary) {
   cursor: pointer;
@@ -65,18 +81,19 @@
 }
 .od :where(button:disabled) {
   cursor: default;
-  opacity: 0.6;
+  opacity: 0.55;
 }
 .od :where(input:not([type='radio'], [type='checkbox']), textarea, select) {
   font: inherit;
+  font-size: 13px;
   color: var(--ink);
   background: var(--paper);
   min-width: 0;
   max-width: 100%;
-  padding: 8px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  min-height: 44px;
+  min-height: 36px;
   caret-color: var(--accent);
 }
 .od :where(input, textarea)::placeholder {
@@ -84,11 +101,11 @@
 }
 .od :where(input[type='checkbox'], input[type='radio']) {
   accent-color: var(--accent);
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 .od :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .od :where(section, article, aside, form, div, label, fieldset) {
@@ -108,10 +125,11 @@
 .od-state {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
 }
 .od-field {
-  gap: 6px;
+  gap: 5px;
+  font-size: 13px;
   font-weight: 600;
 }
 .od-field :is(input, textarea, select) {
@@ -123,20 +141,20 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 14px;
+  gap: 8px 10px;
 }
 .od-line {
   justify-content: space-between;
 }
 .od-surface,
 .od-state {
-  padding: clamp(14px, 2.2cqi, 24px);
-  border-radius: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
   background: var(--paper);
   border: 1px solid var(--line);
 }
 .od-state {
-  padding-block: 42px;
+  padding-block: 34px;
   justify-items: center;
   text-align: center;
 }
@@ -145,21 +163,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 42px;
-  padding: 7px 12px;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 13px;
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 8px;
   font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 .od-link {
   padding-inline: 0;
   color: inherit;
   background: transparent;
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 3px;
   border: none;
 }
 .od-control:is(:hover, [aria-pressed='true']),
@@ -172,13 +192,13 @@
 }
 .od-error {
   color: var(--danger);
-  font-size: 14px;
+  font-size: 12.5px;
 }
 .od-switch {
-  font: 14px var(--font-arabic);
+  font: 13px var(--font-arabic);
   line-height: 1.4;
   position: fixed;
-  inset-block-end: max(14px, env(safe-area-inset-bottom));
+  inset-block-end: max(12px, env(safe-area-inset-bottom));
   inset-inline: 0;
   margin-inline: auto;
   width: max-content;
@@ -188,7 +208,7 @@
   background: var(--color-navy);
   color: var(--color-cream);
   border-radius: 40px;
-  padding: 4px;
+  padding: 3px;
   box-shadow: var(--shadow-lg);
   border: 1px solid var(--color-gold);
 }
@@ -199,33 +219,43 @@
   border: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
+  transition: background-color 150ms ease;
 }
 .od-switch button:focus-visible {
   outline: 2px solid var(--color-gold-light);
+  outline-offset: -2px;
 }
 .od-switch button:hover {
   background: var(--color-navy-mid);
 }
 .od-switch strong {
-  min-width: 106px;
+  min-width: 108px;
+  padding-inline: 4px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
 }
 .od-dialog {
   color: var(--ink);
   background: var(--wash);
-  border: none;
-  border-radius: 16px;
-  width: min(850px, 96vw);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  width: min(580px, 94vw);
   max-width: none;
   margin: auto;
-  max-height: 90dvh;
-  padding: 0 20px 90px;
+  max-height: 88dvh;
+  padding: 0 14px 16px;
+  box-shadow: var(--shadow-modal);
   overscroll-behavior: contain;
   scrollbar-color: var(--accent) var(--wash);
+}
+.od-dialog.od-dialog-photo {
+  width: min(720px, 94vw);
+}
+.od-dialog.od-dialog-wide {
+  width: min(780px, 95vw);
 }
 .od-dialog::backdrop {
   background: var(--color-navy-alpha-60, color-mix(in srgb, var(--color-navy) 65%, transparent));
@@ -234,18 +264,27 @@
   position: sticky;
   inset-block-start: 0;
   background: var(--wash);
-  padding-block: 12px;
+  padding-block: 10px;
   z-index: 3;
+}
+.od-dialog > header strong {
+  font-size: 14px;
+}
+.od-dialog-close {
+  min-height: 32px;
+  inline-size: 32px;
+  padding: 0;
 }
 .od-dialog .od-switch {
   inset-block-end: 6dvh;
 }
 @container (max-width: 600px) {
   .od-dialog {
-    padding-inline: 12px;
+    padding-inline: 10px;
   }
   .od :where(input, textarea, select) {
-    font-size: 16px;
+    font-size: 15px;
+    min-height: 40px;
   }
   .od-actions > :where(button) {
     max-width: 100%;
@@ -254,7 +293,7 @@
 
 .od-record {
   content-visibility: auto;
-  contain-intrinsic-block-size: auto 90px;
+  contain-intrinsic-block-size: auto 64px;
 }
 .od :is(input, textarea, select, button, summary, a) {
   scroll-margin-block: 72px;
@@ -278,7 +317,7 @@ body:has(.od-dialog[open]) > .od-switch,
 }
 .od button:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 .od .od-dialog .od-switch {
   background: var(--color-navy-deepest, var(--wash));
@@ -289,17 +328,11 @@ body:has(.od-dialog[open]) > .od-switch,
 .od .od-link {
   -webkit-tap-highlight-color: var(--color-gold-bg);
 }
-.od .od-switch button {
-  outline-color: var(--color-gold-light);
-}
-.od .od-switch button:focus-visible {
-  outline-offset: -2px;
-}
 
 @media (min-width: 1050px) {
   body:has(.od) > .od-switch {
     inset-inline: 16px auto;
-    inset-block-end: 72px;
+    inset-block-end: 68px;
     margin-inline: 0;
     direction: ltr;
   }
@@ -310,7 +343,7 @@ body:has(.od-dialog[open]) > .od-switch,
 /* Keep the preview controls outside both staff shells' scrolling content. */
 @media (max-width: 1049px) {
   body:has(> .od-switch) main:has(.od[data-layout]) {
-    margin-block-end: calc(68px + max(14px, env(safe-area-inset-bottom)));
+    margin-block-end: calc(64px + max(12px, env(safe-area-inset-bottom)));
   }
   body:has(> .od-switch) :has(> main .od[data-layout]) {
     background-color: var(--color-cream);
@@ -320,5 +353,13 @@ body:has(.od-dialog[open]) > .od-switch,
   }
   body:has(> .od-switch) .od[data-layout] {
     padding-block-end: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .od *,
+  .od *::before,
+  .od *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

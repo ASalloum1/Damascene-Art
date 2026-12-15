@@ -2,106 +2,88 @@
 import { useState } from 'react';
 import {
   CheckCircle2,
+  ChevronLeft,
+  Mail,
   MapPin,
   MessageSquare,
   Package,
+  Phone,
   Truck,
-  Route,
   UserRound,
   Wallet,
-  ChevronLeft,
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { contact, label, locationLabel } from './labels.js';
 import { Delivery, RefusalCount } from './Refusals.jsx';
 import './journey.css';
-
 import ProductLine from './ProductLine.jsx';
-import { Dialog } from './Desk.jsx';
 
-function Journey({ pieces, close }) {
+export function PieceRoute({ piece }) {
   const { t } = useDesk();
+  if (!['reserved', 'in_transit', 'received', 'shortage'].includes(piece.status)) return null;
+  const stops = ['reserved', 'in_transit', 'received'];
+  const current = piece.status === 'shortage' ? 'reserved' : piece.status;
+  const currentIndex = stops.indexOf(current);
+  const progress = piece.status === 'received' ? 1 : piece.status === 'in_transit' ? 0.5 : 0;
+
   return (
-    <Dialog title={t('من المصدر إلى التجميع', 'From source to assembly')} close={close}>
-      <div className="op-polished">
-        <section className="op-journey">
-          {pieces.map((i) => (
-            <article key={i.id} aria-label={t('مسار ', 'Journey for ') + i.product_name} data-custody={i.status}>
-              <header className="op-piece-heading">
-                <ProductLine item={i} />
-                <span className="op-custody-tag">
-                  {i.status === 'received' ? (
-                    <CheckCircle2 size={16} />
-                  ) : i.status === 'in_transit' ? (
-                    <Truck size={16} />
-                  ) : (
-                    <MapPin size={16} />
-                  )}{' '}
-                  {label(t, i.status)}
-                </span>
-              </header>
-              {['reserved', 'in_transit', 'received', 'shortage'].includes(i.status) && (
-                <div
-                  className="op-track"
-                  style={{ '--route-progress': i.status === 'received' ? 1 : i.status === 'in_transit' ? 0.5 : 0 }}
-                >
-                  {['reserved', 'in_transit', 'received'].map((s, n) => {
-                    const current = i.status === 'shortage' ? 'reserved' : i.status;
-                    const complete = ['reserved', 'in_transit', 'received'].indexOf(current) > n;
-                    return (
-                      <div
-                        key={s}
-                        aria-current={current === s ? 'step' : undefined}
-                        className={
-                          ['reserved', 'in_transit', 'received'].indexOf(current) >= n ? 'op-complete' : ''
-                        }
-                      >
-                        <div className="op-marker-slot">
-                          {current === s ? (
-                            <span
-                              className="op-location-marker"
-                              data-flip-id={`journey-${i.id}`}
-                              aria-label={`${t('الموقع الحالي', 'Current location')} ${label(t, i.status)}`}
-                            >
-                              <Package size={18} />
-                              <span>{t('هنا الآن', 'Here now')}</span>
-                            </span>
-                          ) : (
-                            <span className={`op-stop-icon${complete ? ' op-stop-done' : ''}`}>
-                              {complete ? (
-                                <CheckCircle2 size={21} />
-                              ) : n === 1 ? (
-                                <Truck size={21} />
-                              ) : (
-                                <Package size={21} />
-                              )}
-                            </span>
-                          )}
-                        </div>
-                        <div className="op-stop-label">
-                          <strong>
-                            {n === 0
-                              ? locationLabel(t, i.source?.name ?? i.source_name)
-                              : n === 1
-                                ? t('النقل', 'Transport')
-                                : t('الأونلاين', 'Online store')}
-                          </strong>
-                          <span>{label(t, s)}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </article>
-          ))}
-        </section>
+    <article
+      className="op-polished op-route-inline"
+      aria-label={t('مسار ', 'Journey for ') + (piece.product_name ?? '')}
+      data-custody={piece.status}
+    >
+      <div className="op-track" style={{ '--route-progress': progress }}>
+        {stops.map((step, n) => {
+          const complete = currentIndex > n;
+          return (
+            <div
+              key={step}
+              aria-current={current === step ? 'step' : undefined}
+              className={currentIndex >= n ? 'op-complete' : ''}
+            >
+              <div className="op-marker-slot">
+                {current === step ? (
+                  <span
+                    className="op-location-marker"
+                    data-flip-id={`journey-${piece.id}`}
+                    aria-label={`${t('الموقع الحالي', 'Current location')} ${label(t, piece.status)}`}
+                  >
+                    <Package size={14} aria-hidden="true" />
+                    <span>{t('هنا الآن', 'Here now')}</span>
+                  </span>
+                ) : (
+                  <span className={`op-stop-icon${complete ? ' op-stop-done' : ''}`}>
+                    {complete ? (
+                      <CheckCircle2 size={15} aria-hidden="true" />
+                    ) : n === 1 ? (
+                      <Truck size={15} aria-hidden="true" />
+                    ) : (
+                      <Package size={15} aria-hidden="true" />
+                    )}
+                  </span>
+                )}
+              </div>
+              <div className="op-stop-label">
+                <strong>
+                  <bdi>
+                    {n === 0
+                      ? locationLabel(t, piece.source?.name ?? piece.source_name)
+                      : n === 1
+                        ? t('النقل', 'Transport')
+                        : t('الأونلاين', 'Online store')}
+                  </bdi>
+                </strong>
+                <span>{label(t, step)}</span>
+              </div>
+            </div>
+          );
+        })}
       </div>
-    </Dialog>
+    </article>
   );
 }
 
-function PieceActions({ piece, order, run, pending }) {
+export function PieceActions({ piece, order, run, pending }) {
   const { t, Button } = useDesk();
   const [shortage, setShortage] = useState(false);
   const [source, setSource] = useState('');
@@ -110,6 +92,7 @@ function PieceActions({ piece, order, run, pending }) {
 
   const { id, status, messages = [] } = piece;
   const online = Boolean(order);
+
   async function send(event) {
     event.preventDefault();
     if (draft.trim() && (await run('sendFulfillmentMessage', ...(online ? [order.id] : []), id, draft.trim())))
@@ -119,7 +102,7 @@ function PieceActions({ piece, order, run, pending }) {
   return (
     <div className="piece-operations">
       {online && (
-        <div className="od-line">
+        <div className="od-line piece-source-row">
           <span>
             <bdi>{locationLabel(t, piece.source?.name)}</bdi> · {piece.quantity}
           </span>
@@ -128,176 +111,207 @@ function PieceActions({ piece, order, run, pending }) {
           </span>
         </div>
       )}
-      {piece.shortage_note && <p dir="auto">{piece.shortage_note}</p>}
+      <PieceRoute piece={piece} />
+      {piece.shortage_note && (
+        <p className="piece-note-text" dir="auto">
+          {piece.shortage_note}
+        </p>
+      )}
       {piece.replacement && (
-        <p>
+        <p className="piece-note-text">
           {t('المصدر البديل', 'Replacement')} · <bdi>{piece.replacement.source_name}</bdi>
         </p>
       )}
       {piece.replacement_for && (
-        <p>
+        <p className="piece-note-text">
           {t('بدلاً من', 'Replaces')} <bdi>{piece.replacement_for.source_name}</bdi>
         </p>
       )}
-      <footer className="piece-actions od-line">
-        {status === 'in_transit' && (
-          <>
-            <p>
-              {piece.order_cancelled
-                ? t(
-                    'أُلغي الطلب. تعود القطع لرصيد الأونلاين عند استلامها.',
-                    'Cancelled. Stock returns online upon receipt.',
-                  )
-                : online
-                  ? t('عند وصول القطع، عدّها ثم أكّد الاستلام.', 'Count the pieces before confirming receipt.')
-                  : t('بانتظار تأكيد استلام الأونلاين', 'Awaiting receipt at the online store')}
-            </p>
-            {online && (
-              <Button disabled={pending} onClick={() => run('receiveOrderAllocation', order.id, id)}>
-                {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
-              </Button>
-            )}
-          </>
-        )}
-        {!online && status === 'reserved' && !piece.order_cancelled && (
-          <div className="od-stack">
-            <div className="od-actions">
-              <Button disabled={pending} onClick={() => run('handoffFulfillmentTask', id)}>
-                {t('تأكيد التسليم للنقل', 'Confirm handoff')}
-              </Button>
-              <Button variant="outline" disabled={pending} onClick={() => setShortage(!shortage)}>
-                {t('تبليغ نقص', 'Report shortage')}
-              </Button>
-            </div>
-            {shortage && (
-              <form
-                className="od-stack"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  run('reportFulfillmentShortage', id, note.trim());
-                }}
-              >
-                <label className="od-field">
-                  {t('ملاحظة النقص (اختيارية)', 'Shortage note (optional)')}
-                  <textarea
-                    autoComplete="off"
-                    name="shortage"
-                    dir="auto"
-                    maxLength={1000}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                  />
-                </label>
-                <Button type="submit" disabled={pending}>
-                  {t('إرسال البلاغ', 'Send report')}
-                </Button>
-              </form>
-            )}
-          </div>
-        )}
-        {online &&
-          status === 'shortage' &&
-          order.can_cancel &&
-          (piece.alternatives.length ? (
-            <div className="od-actions">
-              <select
-                name="source"
-                autoComplete="off"
-                aria-label={t('مصدر بديل', 'Replacement source')}
-                value={source}
-                onChange={(event) => setSource(event.target.value)}
-              >
-                <option value="">{t('اختر مصدراً بديلاً', 'Select replacement source')}</option>
-                {piece.alternatives.map((option) => (
-                  <option key={option.store_id} value={option.store_id}>
-                    {option.name} · {option.available_quantity}
-                  </option>
-                ))}
-              </select>
-              <Button
-                disabled={pending || !source}
-                onClick={() => run('replaceOrderAllocation', order.id, id, Number(source))}
-              >
-                {t('اعتماد البديل', 'Confirm replacement')}
-              </Button>
-            </div>
-          ) : (
-            <p>{t('لا يوجد مصدر يملك الكمية المطلوبة.', 'No source has enough stock.')}</p>
-          ))}
+      {status === 'in_transit' && (
+        <p className="piece-hint">
+          {piece.order_cancelled
+            ? t(
+                'أُلغي الطلب. تعود القطع لرصيد الأونلاين عند استلامها.',
+                'Cancelled. Stock returns online upon receipt.',
+              )
+            : online
+              ? t('عند وصول القطع، عدّها ثم أكّد الاستلام.', 'Count the pieces before confirming receipt.')
+              : t('بانتظار تأكيد استلام الأونلاين', 'Awaiting receipt at the online store')}
+        </p>
+      )}
+      {online && status === 'shortage' && order.can_cancel && !piece.alternatives.length && (
+        <p className="piece-hint">{t('لا يوجد مصدر يملك الكمية المطلوبة.', 'No source has enough stock.')}</p>
+      )}
+      <footer className="piece-actions">
         <details className="op-messages">
           <summary>
-            <MessageSquare size={16} aria-hidden="true" /> {t('رسائل التجهيز', 'Messages')} ({messages.length})
+            <MessageSquare size={14} aria-hidden="true" />
+            <span>
+              {t('رسائل التجهيز', 'Messages')} ({messages.length})
+            </span>
           </summary>
-          {messages.map((message) => (
-            <div key={message.id}>
-              <strong>
-                <bdi>{message.sender}</bdi>
-              </strong>
-              <p dir="auto">{message.body}</p>
-            </div>
-          ))}
-          <form className="od-actions" onSubmit={send}>
-            <input
-              autoComplete="off"
-              name="message"
-              aria-label={t('نص الرسالة', 'Message')}
-              placeholder={t('اكتب رسالة…', 'Write a message…')}
-              dir="auto"
-              maxLength={2000}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <Button type="submit" disabled={!draft.trim() || pending}>
-              {t('إرسال', 'Send')}
-            </Button>
-          </form>
+          <div className="op-messages-body">
+            {messages.length > 0 ? (
+              messages.map((message) => (
+                <div key={message.id} className="op-message-item">
+                  <strong>
+                    <bdi>{message.sender}</bdi>
+                  </strong>
+                  <p dir="auto">{message.body}</p>
+                </div>
+              ))
+            ) : (
+              <p className="od-muted">{t('لا توجد رسائل بعد.', 'No messages yet.')}</p>
+            )}
+            <form className="od-actions" onSubmit={send}>
+              <input
+                autoComplete="off"
+                name="message"
+                aria-label={t('نص الرسالة', 'Message')}
+                placeholder={t('اكتب رسالة…', 'Write a message…')}
+                dir="auto"
+                maxLength={2000}
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+              />
+              <Button size="sm" type="submit" disabled={!draft.trim() || pending}>
+                {t('إرسال', 'Send')}
+              </Button>
+            </form>
+          </div>
         </details>
+
+        {status === 'in_transit' && online && (
+          <div className="od-actions piece-cta">
+            <Button size="sm" disabled={pending} onClick={() => run('receiveOrderAllocation', order.id, id)}>
+              {t('تأكيد الاستلام بعد العدّ', 'Confirm counted receipt')}
+            </Button>
+          </div>
+        )}
+
+        {!online && status === 'reserved' && !piece.order_cancelled && (
+          <div className="od-actions piece-cta">
+            <Button size="sm" disabled={pending} onClick={() => run('handoffFulfillmentTask', id)}>
+              {t('تأكيد التسليم للنقل', 'Confirm handoff')}
+            </Button>
+            <Button size="sm" variant="outline" disabled={pending} onClick={() => setShortage(!shortage)}>
+              {t('تبليغ نقص', 'Report shortage')}
+            </Button>
+          </div>
+        )}
+
+        {online && status === 'shortage' && order.can_cancel && piece.alternatives.length > 0 && (
+          <div className="od-actions piece-cta">
+            <select
+              name="source"
+              autoComplete="off"
+              aria-label={t('مصدر بديل', 'Replacement source')}
+              value={source}
+              onChange={(event) => setSource(event.target.value)}
+            >
+              <option value="">{t('اختر مصدراً بديلاً', 'Select replacement source')}</option>
+              {piece.alternatives.map((option) => (
+                <option key={option.store_id} value={option.store_id}>
+                  {option.name} · {option.available_quantity}
+                </option>
+              ))}
+            </select>
+            <Button
+              size="sm"
+              disabled={pending || !source}
+              onClick={() => run('replaceOrderAllocation', order.id, id, Number(source))}
+            >
+              {t('اعتماد البديل', 'Confirm replacement')}
+            </Button>
+          </div>
+        )}
       </footer>
+
+      {!online && status === 'reserved' && !piece.order_cancelled && shortage && (
+        <form
+          className="od-stack piece-shortage-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            run('reportFulfillmentShortage', id, note.trim());
+          }}
+        >
+          <label className="od-field">
+            {t('ملاحظة النقص (اختيارية)', 'Shortage note (optional)')}
+            <textarea
+              autoComplete="off"
+              name="shortage"
+              dir="auto"
+              rows={2}
+              maxLength={1000}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </label>
+          <div className="od-actions piece-cta">
+            <Button size="sm" variant="outline" type="button" onClick={() => setShortage(false)}>
+              {t('تراجع', 'Cancel')}
+            </Button>
+            <Button size="sm" type="submit" disabled={pending}>
+              {t('إرسال البلاغ', 'Send report')}
+            </Button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }
 
-function Customer({ order, open }) {
+export function Customer({ order, open }) {
   const { t } = useDesk();
   const { name, email, phone } = contact(order);
   const delivery = order.shipping;
+  const phoneValue = delivery?.recipient_phone || phone;
+  const address = [delivery?.street, delivery?.city, delivery?.country].filter(Boolean).join(t('، ', ', '));
+  const distinctRecipient = delivery?.recipient_name && delivery.recipient_name !== name;
+
   return (
-    <section className="slip-contact">
-      <div>
-        <h3>
-          <UserRound aria-hidden="true" size={18} />
-          {t('الزبون', 'Customer')}
-        </h3>
-        <button className="od-link" onClick={open}>
+    <section className="slip-contact" aria-label={t('بيانات الزبون والتوصيل', 'Customer and delivery')}>
+      <div className="slip-contact-col">
+        <div className="slip-contact-head">
+          <h3>
+            <UserRound aria-hidden="true" size={14} />
+            {t('الزبون', 'Customer')}
+          </h3>
+          <RefusalCount email={email} />
+        </div>
+        <button type="button" className="slip-customer-btn" onClick={open}>
           <bdi>{name}</bdi>
-          <ChevronLeft aria-hidden="true" size={16} />
+          <ChevronLeft aria-hidden="true" size={14} />
         </button>
-        {email && (
-          <p>
-            <bdi dir="ltr">{email}</bdi>
-          </p>
-        )}
-        {(delivery?.recipient_phone || phone) && (
-          <p>
-            <bdi dir="ltr">{delivery?.recipient_phone || phone}</bdi>
-          </p>
-        )}
-        <RefusalCount email={email} />
+        <ul className="slip-contact-meta">
+          {email ? (
+            <li>
+              <Mail aria-hidden="true" size={13} />
+              <bdi dir="ltr">{email}</bdi>
+            </li>
+          ) : null}
+          {phoneValue ? (
+            <li>
+              <Phone aria-hidden="true" size={13} />
+              <bdi dir="ltr">{phoneValue}</bdi>
+            </li>
+          ) : null}
+        </ul>
       </div>
-      <div>
-        <h3>
-          <MapPin aria-hidden="true" size={18} />
-          {t('التوصيل', 'Delivery')}
-        </h3>
-        {delivery?.recipient_name && (
-          <strong>
+      <div className="slip-contact-col">
+        <div className="slip-contact-head">
+          <h3>
+            <MapPin aria-hidden="true" size={14} />
+            {t('التوصيل', 'Delivery')}
+          </h3>
+        </div>
+        {distinctRecipient ? (
+          <strong className="slip-recipient">
             <bdi>{delivery.recipient_name}</bdi>
           </strong>
-        )}
-        <p>
-          <bdi>
-            {[delivery?.street, delivery?.city, delivery?.country].filter(Boolean).join(t('، ', ', ')) || '—'}
-          </bdi>
+        ) : null}
+        <p className="slip-address">
+          <bdi>{address || '—'}</bdi>
         </p>
       </div>
     </section>
@@ -305,8 +319,7 @@ function Customer({ order, open }) {
 }
 
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, Button, money, date, variant } = useDesk();
-  const [routeOpen, setRouteOpen] = useState(false);
+  const { t, Button, money, date } = useDesk();
   const task = role === 'task',
     online = role === 'online';
   const items = task ? [row] : row.items;
@@ -323,7 +336,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
       );
   const active = pieces.filter((piece) => piece.status !== 'replaced');
   const received = active.filter((piece) => piece.status === 'received').length;
-  const visitable = ['D', 'E'].includes(variant) && pieces.length > 0;
+
   return (
     <article className="op-main">
       <header className="slip-heading od-line">
@@ -343,40 +356,30 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
       </header>
       <div className="slip-body">
         <div className="slip-lines">
-          <div className="od-line">
+          <div className="od-line slip-section-head">
             <h3>{task ? t('القطع المطلوبة', 'Items to prepare') : t('ملخّص الطلب', 'Order summary')}</h3>
-            {visitable && (
-              <button className="od-control" onClick={() => setRouteOpen(true)}>
-                <Route size={17} aria-hidden="true" />
-                {t('مسار القطع', 'Track pieces')}
-              </button>
+            {online && row.can_cancel && active.length > 0 && (
+              <small role="status" className="slip-assembly-tally">
+                {t('المستلم بعد العدّ', 'Counted')}{' '}
+                <bdi dir="ltr">
+                  {received} / {active.length}
+                </bdi>
+              </small>
             )}
           </div>
           {items.map((item, index) => (
             <section className="slip-item" key={item.id ?? index}>
               <ProductLine item={item}>
-                {item.store && (
+                {item.store ? (
                   <small>
-                    {t('الكمية', 'Quantity')} {item.quantity} · <bdi>{locationLabel(t, item.store)}</bdi>
+                    {item.quantity} ×{' '}
+                    <bdi dir="ltr">
+                      {money((item.line_total ?? item.price ?? 0) / Math.max(1, item.quantity ?? 1))}
+                    </bdi>{' '}
+                    · <bdi>{locationLabel(t, item.store)}</bdi>
                   </small>
-                )}
+                ) : undefined}
               </ProductLine>
-              {task && (
-                <dl className="slip-route">
-                  <div>
-                    <dt>{t('المصدر', 'From')}</dt>
-                    <dd>
-                      <bdi>{locationLabel(t, row.source_name)}</bdi>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t('وجهة التسليم', 'Deliver to')}</dt>
-                    <dd>
-                      <bdi>{locationLabel(t, row.destination.name)}</bdi>
-                    </dd>
-                  </div>
-                </dl>
-              )}
               {pieces
                 .filter((piece) => task || piece.lineId === item.id)
                 .map((piece) => (
@@ -406,7 +409,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
               )}
               <div className="od-line">
                 <span className="od-actions">
-                  <Wallet size={19} aria-hidden="true" />
+                  <Wallet size={15} aria-hidden="true" />
                   {label(t, row.payment_method)}
                 </span>
                 <strong>
@@ -418,14 +421,6 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
         </div>
         {!task && <Customer order={row} open={openCustomer} />}
       </div>
-      {online && row.can_cancel && active.length > 0 && (
-        <p role="status">
-          {t('الحصص المستلمة بعد العدّ', 'Counted allocations')}{' '}
-          <bdi dir="ltr">
-            {received} / {active.length}
-          </bdi>
-        </p>
-      )}
       {online && row.shipped_at && <Delivery order={row} />}
       {online && row.can_cancel && (
         <section className="od-stack op-shipping">
@@ -435,7 +430,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
                 ? t('الطلب جاهز للشحن', 'Ready for shipment')
                 : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
             </strong>
-            <Button icon={Truck} disabled={!row.can_ship || pending} onClick={() => run('shipOrder', row.id)}>
+            <Button size="sm" icon={Truck} disabled={!row.can_ship || pending} onClick={() => run('shipOrder', row.id)}>
               {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
             </Button>
           </div>
@@ -454,14 +449,12 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
                 </small>
               </ProductLine>
             ))}
-            <Button variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
+            <Button size="sm" variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
               {t('تأكيد الإلغاء', 'Confirm cancellation')}
             </Button>
           </details>
         </section>
       )}
-
-      {routeOpen && visitable && <Journey pieces={pieces} close={() => setRouteOpen(false)} />}
     </article>
   );
 }

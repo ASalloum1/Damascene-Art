@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Eye, Search } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
-import { contact, label, locationLabel, merchandiseOrder } from './labels.js';
+import { contact, label, locationLabel, matchesDateFilter, merchandiseOrder } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
 import { RefusalCount } from './Refusals.jsx';
 import { refusedOrder, useRefusals } from './prototypeOnlyRefusals.js';
 import './orders.css';
 
-import { Queue, Manifest } from './Dispatch.jsx';
+import DateFilter from './DateFilter.jsx';
+import { Queue } from './Dispatch.jsx';
 
 function RecordButton({ row, select, task, expanded }) {
   const { t, money, date } = useDesk();
@@ -214,7 +215,7 @@ function AdminDetails({ row, children }) {
 }
 
 function CustomerRecord({ row, rows, close }) {
-  const { t, money, date, variant } = useDesk();
+  const { t, money, date } = useDesk();
   const customer = contact(row);
   const history = rows.filter((item) =>
     customer.email ? contact(item).email === customer.email : item.id === row.id,
@@ -226,7 +227,7 @@ function CustomerRecord({ row, rows, close }) {
           <h2>
             <bdi>{customer.name}</bdi>
           </h2>
-          {variant !== 'E' && <RefusalCount email={customer.email} />}
+          <RefusalCount email={customer.email} />
         </div>
         <div>
           <p>
@@ -236,7 +237,6 @@ function CustomerRecord({ row, rows, close }) {
             <bdi dir="ltr">{customer.phone ?? row.shipping?.recipient_phone}</bdi>
           </p>
         </div>
-        {variant === 'E' && <RefusalCount email={customer.email} />}
         <h3>{t('طلبات الزبون', 'Customer orders')}</h3>
         {history.map((item) => (
           <div key={item.id} className="od-line">
@@ -286,6 +286,7 @@ export default function Orders({ records, role, request, refresh }) {
       (!query.status || row.status === query.status) &&
       (!query.store || row.stores?.some((store) => store.name === query.store)) &&
       (!query.payment || row.payment_method === query.payment) &&
+      (!admin || matchesDateFilter(row.date ?? row.placed_at, query)) &&
       [
         row.order_number,
         row.product_name,
@@ -466,6 +467,7 @@ export default function Orders({ records, role, request, refresh }) {
                   </option>
                 ))}
               </select>
+              <DateFilter query={query} onFilter={filter} />
             </>
           )}
         </div>
@@ -518,10 +520,8 @@ export default function Orders({ records, role, request, refresh }) {
             </div>
           ))}
         </section>
-      ) : variant === 'D' ? (
-        <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       ) : (
-        <Manifest rows={results} role={role} select={select} selected={selected} close={close} details={details} />
+        <Queue rows={results} role={role} selected={selected} select={select} close={close} details={details} />
       )}
       {admin && selected && (
         <Dialog title={title} close={close}>

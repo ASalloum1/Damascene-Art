@@ -153,7 +153,7 @@ function userFields(form) {
 const CustomerCount = import.meta.env.DEV ? lazy(() => import('./CustomerCountPrototype.jsx')) : null;
 
 export default function UserManagementPage({ navigationOptions = {}, onFilterChange }) {
-  const preview = import.meta.env.DEV && ['B', 'D', 'E'].includes(navigationOptions.variant);
+  const preview = import.meta.env.DEV && ['B', 'D'].includes(navigationOptions.variant);
   const { preferences } = useAuthPreferences();
   const { showToast } = useToast();
 
