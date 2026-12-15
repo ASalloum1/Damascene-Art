@@ -28,6 +28,48 @@ class FinancialReportsSystemTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_business_day_defaults_include_early_sales_and_settlements_in_damascus(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 22:30:00 UTC'));
+        [$manager, , $branch] = $this->createStoreManagerWithStore('midnight@example.com', 'Night Branch');
+        $online = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $sender = $this->createOnlineManager($online);
+        InStoreSale::query()->create([
+            'store_id' => $branch->id,
+            'confirmed_by_user_id' => $manager->id,
+            'confirmation_key' => (string) Str::uuid(),
+            'request_fingerprint' => str_repeat('a', 64),
+            'subtotal' => '42.00',
+            'total' => '42.00',
+            'confirmed_at' => '2026-12-15 21:30:00',
+        ]);
+        BranchSettlement::query()->create([
+            'online_store_id' => $online->id,
+            'branch_store_id' => $branch->id,
+            'sent_amount' => '12.00',
+            'sent_by_user_id' => $sender->id,
+            'idempotency_key' => (string) Str::uuid(),
+            'request_fingerprint' => str_repeat('b', 64),
+            'sent_at' => '2026-12-15 21:00:00',
+        ]);
+
+        $path = '/api/store-manager/reports/financial';
+        $this->signInPortal($manager)->getJson($path.'?from=2026-12-16&to=2026-12-16')
+            ->assertOk()->assertJsonPath('data.sales_by_channel.in_store.sales_amount', '42.00')
+            ->assertJsonPath('data.sales.0.business_date', '2026-12-16')
+            ->assertJsonCount(1, 'data.settlements');
+        $this->getJson($path)->assertOk()
+            ->assertJsonPath('data.period.from', '2026-12-16')
+            ->assertJsonPath('data.period.to', '2026-12-16')
+            ->assertJsonPath('data.period.today', '2026-12-16')
+            ->assertJsonPath('data.period.timezone', 'Asia/Damascus')
+            ->assertJsonCount(1, 'data.sales')->assertJsonCount(1, 'data.settlements');
+        $this->getJson($path.'?from=2026-12-15&to=2026-12-15')->assertOk()
+            ->assertJsonCount(0, 'data.sales')->assertJsonCount(0, 'data.settlements')
+            ->assertJsonPath('data.receivables.0.in_transit_amount', '12.00');
+        $this->getJson($path.'?from=2026-12-15')->assertUnprocessable();
+    }
+
     public function test_financial_reports_use_sale_totals_and_actual_refund_dates_without_mixing_channels_or_sites(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-11-18 12:00:00', 'UTC'));
@@ -38,9 +80,9 @@ class FinancialReportsSystemTest extends TestCase
         $onlineManager = $this->createOnlineManager($onlineStore);
 
         $customer = $this->createCustomer('financial-reports-customer@example.com')[1];
-        $oldOnlineOrder = $this->createOnlineOrder($customer->id, 'ORD-REPORT-OLD', '400.00', '2026-11-17 23:59:59', 'completed');
-        $today = $this->createOnlineOrder($customer->id, 'ORD-REPORT-TODAY', '500.25', '2026-11-18 00:00:00', 'completed');
-        $next = $this->createOnlineOrder($customer->id, 'ORD-REPORT-NEXT-DAY', '77.75', '2026-11-19 00:00:00', 'completed');
+        $oldOnlineOrder = $this->createOnlineOrder($customer->id, 'ORD-REPORT-OLD', '400.00', '2026-11-17 20:59:59', 'completed');
+        $today = $this->createOnlineOrder($customer->id, 'ORD-REPORT-TODAY', '500.25', '2026-11-17 21:00:00', 'completed');
+        $next = $this->createOnlineOrder($customer->id, 'ORD-REPORT-NEXT-DAY', '77.75', '2026-11-18 21:00:00', 'completed');
         $cancelled = $this->createOnlineOrder($customer->id, 'ORD-REPORT-CANCELLED', '30.00', '2026-11-18 10:00:00', 'cancelled');
         $mirror = $this->createProduct($branch);
         $box = $this->createProduct($branch, 'Box');
@@ -57,13 +99,13 @@ class FinancialReportsSystemTest extends TestCase
             'request_fingerprint' => str_repeat('a', 64),
             'subtotal' => '100.00',
             'total' => '85.30',
-            'confirmed_at' => '2026-11-18 23:59:59',
+            'confirmed_at' => '2026-11-18 20:59:59',
         ]);
         $sale->items()->create([
             'product_id' => $mirror->id, 'product_name' => $mirror->name, 'quantity' => 2,
             'catalog_unit_price' => '50.00', 'unit_price' => '42.65', 'line_total' => '85.30',
         ]);
-        $this->recordMovement($branch, $branchManager, 'pos_sale', 'in_store_sale', $sale->id, '85.30', '2026-11-18 23:59:59');
+        $this->recordMovement($branch, $branchManager, 'pos_sale', 'in_store_sale', $sale->id, '85.30', '2026-11-18 20:59:59');
 
         $return = CustomerReturnVisit::query()->create([
             'cart_id' => $oldOnlineOrder->id,
@@ -82,7 +124,9 @@ class FinancialReportsSystemTest extends TestCase
         $report = $this->signInPortal($admin)->getJson('/api/admin/reports/financial?from=2026-11-18&to=2026-11-18')
             ->assertOk();
 
-        $this->assertSame('UTC', $report->json('data.period.timezone'));
+        $this->assertSame('Asia/Damascus', $report->json('data.period.timezone'));
+        $report->assertJsonPath('data.sales.0.business_date', '2026-11-18')
+            ->assertJsonPath('data.returns.0.business_date', '2026-11-18');
         $this->assertSame('500.25', $report->json('data.sales_by_channel.online.sales_amount'));
         $this->assertSame('100.10', $report->json('data.sales_by_channel.online.refunds_amount'));
         $this->assertSame('400.15', $report->json('data.sales_by_channel.online.net_amount'));
@@ -123,15 +167,14 @@ class FinancialReportsSystemTest extends TestCase
 
     public function test_daily_treasury_uses_local_half_open_days_and_exact_signed_cents(): void
     {
-        config(['app.timezone' => 'Asia/Damascus']);
         $this->travelTo(CarbonImmutable::parse('2026-11-18 12:00:00', 'UTC'));
         [$manager, , $branch] = $this->createStoreManagerWithStore('treasury-day@example.com', 'Treasury Day Branch');
-        $this->recordMovement($branch, $manager, 'opening', 'fixture', 1, '1000.01', '2026-11-17 23:59:59');
-        $this->recordMovement($branch, $manager, 'cash_sale', 'fixture', 2, '20.02', '2026-11-18 00:00:00');
+        $this->recordMovement($branch, $manager, 'opening', 'fixture', 1, '1000.01', '2026-11-17 20:59:59');
+        $this->recordMovement($branch, $manager, 'cash_sale', 'fixture', 2, '20.02', '2026-11-17 21:00:00');
         $this->recordMovement($branch, $manager, 'expense', 'fixture', 3, '-3.03', '2026-11-18 11:59:59');
-        $this->recordMovement($branch, $manager, 'cash_sale', 'fixture', 6, '1.01', '2026-11-18 14:00:00');
-        $this->recordMovement($branch, $manager, 'late_sale', 'fixture', 4, '5.05', '2026-11-18 23:59:59');
-        $this->recordMovement($branch, $manager, 'next_day_sale', 'fixture', 5, '99.99', '2026-11-19 00:00:00');
+        $this->recordMovement($branch, $manager, 'cash_sale', 'fixture', 6, '1.01', '2026-11-18 11:00:00');
+        $this->recordMovement($branch, $manager, 'late_sale', 'fixture', 4, '5.05', '2026-11-18 20:59:59');
+        $this->recordMovement($branch, $manager, 'next_day_sale', 'fixture', 5, '99.99', '2026-11-18 21:00:00');
 
         $today = $this->signInPortal($manager)->getJson('/api/store-manager/treasury?date=2026-11-18')->assertOk();
         $this->assertSame('1000.01', $today->json('data.opening_balance'));

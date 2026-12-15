@@ -14,16 +14,14 @@ test('admin sales opens on today with the report, the analytics view and the sto
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  const today = await browser.evaluate(() => {
-    const date = new Date();
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  });
 
-  const firstReport = browser.waitForResponse(/\/api\/admin\/reports\/financial\?/);
+  const firstReport = browser.waitForResponse(/\/api\/admin\/reports\/financial(?:\?|$)/);
   await screen.getByRole('navigation').getByRole('button', 'التقارير والإحصائيات').tap();
-  const requested = new URL((await firstReport).url).searchParams;
-  expect(requested.get('from')).toBe(today);
-  expect(requested.get('to')).toBe(today);
+  const response = await firstReport;
+  const requested = new URL(response.url).searchParams;
+  expect(requested.has('from')).toBe(false);
+  expect(requested.has('to')).toBe(false);
+  const initial = (await response.json()).data;
 
   const period = main.getByRole('group', 'الفترة');
   await expect(period.getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
@@ -31,6 +29,10 @@ test('admin sales opens on today with the report, the analytics view and the sto
   await expect(main.getByText('كل المتاجر، أو متجر واحد من الفلتر')).toBeVisible();
 
   const day = await serverDay(browser);
+  expect(initial.period.from).toBe(day);
+  expect(initial.period.to).toBe(day);
+  expect(initial.period.today).toBe(day);
+  await expect(main.getByRole('row').filter({ hasText: 'DA-E2E-76-SETTLEMENT' })).toBeVisible();
   const dayReport = browser.waitForResponse(new RegExp(`/api/admin/reports/financial[?].*from=${day}`));
   await app.open(`/reports?tab=sales&date=${day}`);
   const report = (await (await dayReport).json()).data;

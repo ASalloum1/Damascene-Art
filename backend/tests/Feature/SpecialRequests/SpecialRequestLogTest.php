@@ -105,6 +105,8 @@ class SpecialRequestLogTest extends TestCase
         $response = $this->log()->assertOk()
             ->assertJsonPath('data.period.unit', 'month')
             ->assertJsonPath('data.period.key', '2026-12')
+            ->assertJsonPath('data.period.switch_key', 'w2026-11-28')
+            ->assertJsonPath('data.rows.0.business_date', '2026-12-01')
             ->assertJsonPath('data.period.start', '2026-12-01T00:00:00+03:00')
             ->assertJsonPath('data.period.end', '2027-01-01T00:00:00+03:00')
             ->assertJsonPath('data.period.current', true)
@@ -140,6 +142,7 @@ class SpecialRequestLogTest extends TestCase
 
         $response = $this->log('w2026-11-28')->assertOk()
             ->assertJsonPath('data.period.end', '2026-12-05T00:00:00+03:00')
+            ->assertJsonPath('data.period.switch_key', '2026-12')
             ->assertJsonPath('data.period.next', 'w2026-12-05')
             ->assertJsonPath('data.totals.accepted', 1);
         $this->assertSame(["decided:{$friday->id}"], $this->rows($response));

@@ -42,7 +42,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await browser.route(/\/api\/store-manager\/treasury/, async (route) => {
     const { pathname } = new URL(route.request.url);
     if (pathname === '/api/store-manager/treasury' && route.request.method === 'GET') {
-      const requestedDate = new URL(route.request.url).searchParams.get('date');
+      const requestedDate = new URL(route.request.url).searchParams.get('date') || '2026-11-19';
       const data = requestedDate === '2026-11-18'
         ? treasuryFixture
         : { ...treasuryFixture, date: requestedDate, management_movements: [] };
@@ -68,6 +68,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await expect(main.getByRole('heading', 'لوحة المبيعات', { level: 2 })).toBeVisible();
   await main.getByRole('tab', 'الخزينة', { exact: true }).tap();
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
+  await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-19');
   await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
   await expect(main.getByText('130 $', { exact: true })).toBeVisible();
   // The site heading names the store and the day, not the raw timezone id (#243, as on the Admin report).
@@ -131,7 +132,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
   await browser.route(/\/api\/store-manager\/(treasury|reports\/financial)/, async (route) => {
     const url = new URL(route.request.url);
     if (url.pathname === '/api/store-manager/treasury' && route.request.method === 'GET') {
-      const date = url.searchParams.get('date') || '2026-11-18';
+      const date = url.searchParams.get('date') || '2026-11-19';
       await route.fulfill({
         status: 200,
         json: {
@@ -160,7 +161,7 @@ test('store manager report nested tabs and filters persist across reload, back, 
         json: {
           message: 'Report',
           data: {
-            period: { from, to, timezone: 'Asia/Damascus' },
+            period: { today: '2026-11-18', from, to, timezone: 'Asia/Damascus' },
             settlement_balances_as_of: `${to}T12:00:00+03:00`,
             sales_by_channel: {
               online: { sales_amount: null, refunds_amount: '0.00', net_amount: null },

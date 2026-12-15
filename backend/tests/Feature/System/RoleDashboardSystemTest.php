@@ -28,6 +28,7 @@ class RoleDashboardSystemTest extends TestCase
 
     public function test_branch_dashboard_shows_only_its_tasks_and_today_cash_activity(): void
     {
+        $this->travelTo(Carbon::parse('2026-12-15 22:30:00 UTC'));
         [$manager, , $branch] = $this->createStoreManagerWithStore('branch-one@example.com', 'Branch One');
         [$otherManager, , $otherBranch] = $this->createStoreManagerWithStore('branch-two@example.com', 'Branch Two');
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
@@ -54,7 +55,7 @@ class RoleDashboardSystemTest extends TestCase
         ]);
 
         $this->createSale($branch, $manager->id, '150.00', now());
-        $this->createSale($branch, $manager->id, '42.00', now()->subDay());
+        $this->createSale($branch, $manager->id, '42.00', Carbon::parse('2026-12-15 20:59:59 UTC'));
         $this->createSale($otherBranch, $otherManager->id, '900.00', now());
 
         [, $customer] = $this->createCustomer();
@@ -123,7 +124,7 @@ class RoleDashboardSystemTest extends TestCase
         $this->getJson('/api/store-manager/dashboard')
             ->assertOk()
             ->assertJsonPath('data.scope', 'branch')
-            ->assertJsonPath('data.business_date', now()->toDateString())
+            ->assertJsonPath('data.business_date', '2026-12-16')
             ->assertJsonPath('data.tasks.0.key', 'outgoing_transfers_awaiting_dispatch')
             ->assertJsonPath('data.tasks.0.count', 1)
             ->assertJsonPath('data.tasks.0.destination', 'stock-transfers')
@@ -137,7 +138,7 @@ class RoleDashboardSystemTest extends TestCase
             ->assertJsonPath('data.metrics.0.amount', 150)
             ->assertJsonPath('data.metrics.0.destination', 'financial-reports')
             ->assertJsonPath('data.metrics.0.options.tab', 'sales')
-            ->assertJsonPath('data.metrics.0.options.filters.date', now()->toDateString())
+            ->assertJsonPath('data.metrics.0.options.filters.date', '2026-12-16')
             ->assertJsonMissingPath('data.metrics.0.options.filters.storeId')
             ->assertJsonPath('data.metrics.1.key', 'today_return_refunds')
             ->assertJsonPath('data.metrics.1.amount', 80)
@@ -148,6 +149,29 @@ class RoleDashboardSystemTest extends TestCase
             ->assertJsonMissing(['reference' => $otherTransfer->reference()])
             ->assertJsonMissing(['amount' => 900])
             ->assertJsonMissing(['amount' => 3000]);
+    }
+
+    public function test_business_day_at_month_end_agrees_across_staff_and_analytics(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-30 22:30:00 UTC'));
+        $admin = $this->createAdmin();
+        $online = $this->createOnlineManager();
+        $customer = $this->createCustomer('month-end@example.com')[1];
+        $this->createOrder($customer->id, 'completed', 'NOVEMBER', '15.00', Carbon::parse('2026-11-30 20:59:59 UTC'));
+        $this->createOrder($customer->id, 'completed', 'DECEMBER', '40.00', Carbon::parse('2026-11-30 21:00:00 UTC'));
+
+        $this->signInPortal($admin)->getJson('/api/admin/analytics')->assertOk()
+            ->assertJsonPath('data.monthly_revenue.11.month', '2026-12')
+            ->assertJsonPath('data.monthly_revenue.11.total', 40)
+            ->assertJsonPath('data.monthly_revenue.10.total', 15);
+        foreach (['admin' => $admin, 'online-manager' => $online] as $role => $actor) {
+            $this->signInPortal($actor)->getJson("/api/{$role}/dashboard")->assertOk()
+                ->assertJsonPath('data.business_date', '2026-12-01')
+                ->assertJsonPath('data.metrics.0.amount', 40)
+                ->assertJsonPath('data.metrics.0.options.filters.date', '2026-12-01');
+            $this->getJson("/api/{$role}/reports/financial")->assertOk()
+                ->assertJsonPath('data.sales_by_channel.online.sales_amount', '40.00');
+        }
     }
 
     public function test_online_manager_dashboard_shows_online_fulfillment_and_role_scoped_metrics(): void
@@ -695,7 +719,7 @@ class RoleDashboardSystemTest extends TestCase
         $this->assertSame('سحب إلى خزينة الإدارة', $branchMovement['description_ar']);
         $this->assertSame($withdrawal->json('data.withdrawal.reference'), $branchMovement['reference']);
         $this->assertSame($branchMovement['time'], $branchTreasury['treasury']['management_movements'][0]['time']);
-        $this->assertSame(now()->setTimezone(config('app.timezone'))->format('H:i'), $branchMovement['time']);
+        $this->assertSame('17:00', $branchMovement['time']);
 
         $onlineTreasury = $this->signInPortal($onlineManager)->getJson('/api/online-manager/dashboard')->assertOk()->json('data.workbench.site');
         $this->assertSame('0.00', $onlineTreasury['treasury']['recorded_cash_inflows']);
@@ -717,7 +741,7 @@ class RoleDashboardSystemTest extends TestCase
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('rollover-branch@example.com', 'Rollover Branch');
 
         // Day 1 at 23:55: opening cash 500.00 and matching cash count saved.
-        $this->travelTo(Carbon::parse('2026-11-26 23:55:00', $tz));
+        $this->travelTo(Carbon::parse('2026-11-26 20:55:00', $tz));
         TreasuryMovement::query()->create([
             'store_id' => $branch->id,
             'movement_type' => 'opening_cash',
@@ -744,11 +768,12 @@ class RoleDashboardSystemTest extends TestCase
         ]);
 
         // Day 2 at 00:05 (after midnight rollover, no counts yet today):
-        $this->travelTo(Carbon::parse('2026-11-27 00:05:00', $tz));
+        $this->travelTo(Carbon::parse('2026-11-26 21:05:00', $tz));
 
         // Branch workbench retains Day 1 latest_count (excludes future count) and matched status.
         $this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')
             ->assertOk()
+            ->assertJsonPath('data.workbench.business_date', '2026-11-27')
             ->assertJsonPath('data.workbench.site.latest_count.id', $day1Count['id'])
             ->assertJsonPath('data.workbench.site.latest_count.actual_amount', '500.00')
             ->assertJsonPath('data.workbench.site.cash_count_status.state', 'matched')
@@ -768,7 +793,7 @@ class RoleDashboardSystemTest extends TestCase
             ->assertJsonPath('data.latest_count.id', $day1Count['id']);
 
         // Day 2 at 00:10: new expense arrives -> status becomes stale while saved Day 1 variance remains immutable.
-        $this->travelTo(Carbon::parse('2026-11-27 00:10:00', $tz));
+        $this->travelTo(Carbon::parse('2026-11-26 21:10:00', $tz));
         TreasuryMovement::query()->create([
             'store_id' => $branch->id,
             'movement_type' => 'store_expense',
