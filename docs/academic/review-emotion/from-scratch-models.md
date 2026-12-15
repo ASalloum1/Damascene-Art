@@ -339,9 +339,28 @@ After the [dev freeze](labelling-protocol.md#2-isolation-rules), run [the two Je
 
 The dev command tunes each threshold with the shared F1 grid search. Its dev scores describe calibration on those same items. The SemEval command uses those saved thresholds unchanged on the same Ekman test rows as the local models. The 300-review benchmark test remains separate under the scoring protocol.
 
-For self-consistency, the dev command asks twice about up to 30 confirmed edge reviews in ascending ID order. It reports the fraction of reviews with any decision change and the fraction of label decisions that change at the fitted thresholds. Dev has only 11 intended edge slots before human checks. Report the actual count as a partial check, leaving the 30-review target open.
+For self-consistency, the dev command asks twice about up to 30 confirmed edge reviews in ascending ID order. It reports the fraction of reviews with any decision change and the fraction of label decisions that change at the fitted thresholds. The frozen dev set has 10 edge reviews, so the check ran on those 10, a partial check against the 30-review target.
 
 Latency p50 and p95 use the successful HTTP round trip for each first answer, excluding backoff and failed attempts. Cache hits reuse the original measurements. Cost per 1,000 reviews scales mean first-answer `usage.input_tokens` at $0.042 per million input tokens, with free output. The cumulative ledger includes repeats and retries. Each attempt reserves 65,536 tokens before sending. When usage is unknown the full reservation stays against the ceiling, separately from measured spend.
+
+### Part B results (2026-12-15)
+
+`jev-1.14.0`, dev frozen at gold sha256 `fae2f765…495e` with questions v1 (`69da0888…9f52`). Thresholds were tuned on dev: joy 0.20, sadness 0.15, anger 0.75, fear 0.50, disgust 0.15, surprise 0.75. Dev scores are therefore in-sample. SemEval uses the same thresholds unchanged.
+
+| Set | n | Macro-F1 | Arabic | English | Micro-F1 | Brier | ECE |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Dev (in-sample) | 47 | 0.839 | 0.867 (MSA), 0.862 (Syrian) | 0.793 | 0.857 | 0.113 | 0.135 |
+| SemEval-2018 test | 4,742 | 0.627 | 0.633 | 0.616 | 0.709 | 0.120 | 0.079 |
+
+| F1 per emotion | joy | sadness | anger | fear | disgust | surprise |
+| --- | --- | --- | --- | --- | --- | --- |
+| SemEval-2018 test | 0.833 | 0.721 | 0.679 | 0.544 | 0.658 | 0.325 |
+
+On the same SemEval test rows, the local models scored 0.622 (TF-IDF, tuned), 0.563 (BiGRU) and 0.536 (Transformer).
+
+- **Self-consistency:** across the 10 dev edge reviews asked twice, no decision changed.
+- **Latency** from this laptop: p50 486 ms and p95 1,492 ms on dev; p50 507 ms and p95 2,012 ms on SemEval.
+- **Cost:** about 1,260 input tokens per review, or $0.053–0.056 per 1,000 reviews. The ledger for both runs holds $0.254 measured, plus $0.025 reserved for 10 attempts whose transport failed before usage was known. One further diagnostic call, made outside the ledger, used about 1,300 tokens.
 
 ## References
 
