@@ -68,18 +68,16 @@ function NewPayment({ model, english, api, onDone, notify }) {
   );
 }
 
-function Detail({ variant, settlement, role, english, api, onDone, notify, userName, onClose }) {
+function Detail({ settlement, role, english, api, onDone, notify, userName, onClose }) {
   const t = tr(english);
   const dialog = useRef(null);
-  const compact = variant === 'C';
-  const timeline = <SettlementTimeline settlement={settlement} english={english} />;
   useEffect(() => {
     const element = dialog.current;
     element.showModal();
     return () => element.close();
   }, []);
   return (
-    <dialog ref={dialog} className={styles.detail} aria-labelledby="report-recv-detail" data-variant={variant}
+    <dialog ref={dialog} className={styles.detail} aria-labelledby="report-recv-detail"
       id={`dashboard-settlement-${settlement.id}`} onCancel={onClose}>
       <header>
         <div>
@@ -95,18 +93,12 @@ function Detail({ variant, settlement, role, english, api, onDone, notify, userN
         <div><dt>{t('حُرّر', 'Released')}</dt><dd>{formatMoney(settlement.released_amount, english)}</dd></div>
         <div><dt>{t('متبقٍ', 'Outstanding')}</dt><dd>{formatMoney(settlement.outstanding_amount, english)}</dd></div>
       </dl>
-      {compact ? null : timeline}
+      <SettlementTimeline settlement={settlement} english={english} />
       <SettlementActions settlement={settlement} role={role} english={english} api={api} onDone={onDone} notify={notify} userName={userName} />
       {role === 'online' && ['in_transit', 'shortage'].includes(settlement.status) ? (
         <p className={styles.note}>{settlement.status === 'in_transit'
           ? t('ينتظر الفرع عدّ الدفعة. يبقى المبلغ محجوزاً حتى يُسجل الاستلام.', 'The branch has not counted it yet. The amount stays held until the receipt is recorded.')
           : t('وصل أقل مما أُرسل. يتابع الأدمن النقص: يستلمه أو يحرّره.', 'Less arrived than was sent. The admin follows the shortfall: receives it or releases it.')}</p>
-      ) : null}
-      {compact ? (
-        <details className={styles.history}>
-          <summary>{t('حركة الدفعة', 'Payment history')} ({1 + settlement.events.length})</summary>
-          {timeline}
-        </details>
       ) : null}
     </dialog>
   );
@@ -121,7 +113,6 @@ export default function Receivables({ role, english, api, notify, userName, navi
   const model = useMemo(() => (load.data ? deriveReceivables(load.data, role) : null), [load.data, role]);
   const selected = model?.settlements.find((item) => item.id === navigationOptions.settlementId);
   const close = () => onFilterChange({ settlement: undefined, settlementId: undefined, event: undefined });
-  const variant = ['B', 'C'].includes(navigationOptions.detailsVariant) ? navigationOptions.detailsVariant : 'A';
 
   const title = role === 'branch' ? t('مستحقّاتي على الأونلاين', 'What online owes this branch') : t('مستحقّات الفروع', 'Branch dues');
 
@@ -192,7 +183,7 @@ export default function Receivables({ role, english, api, notify, userName, navi
                   </section>
                 ))}
               </div>
-              {selected ? <Detail key={selected.id} variant={variant} settlement={selected} role={role} english={english} api={api} onDone={() => { close(); refresh(); }} notify={notify} userName={userName} onClose={close} /> : null}
+              {selected ? <Detail key={selected.id} settlement={selected} role={role} english={english} api={api} onDone={() => { close(); refresh(); }} notify={notify} userName={userName} onClose={close} /> : null}
             </div>
           ) : (
             <EmptyBlock icon={WalletCards} title={t('لا دفعات تسديد بعد', 'No settlement payments yet')}>
