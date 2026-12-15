@@ -1,21 +1,6 @@
-/* Keep the #230 footer and map #251 B's colours to the inbox's resolved theme. */
+/* Keep the #230 support footer's spacing. */
 .composer {
-  --color-white: var(--im-surface);
-  --color-cream-dark: var(--im-surface-muted);
-  --color-cream-mid: var(--im-surface-muted);
-  --color-cream-deep: var(--im-border);
-  --color-stone: var(--im-text-muted);
-  --color-stone-dark: var(--im-text);
-  --color-navy: var(--im-heading);
-  --color-gold: var(--im-primary-bg);
-  --color-gold-light: var(--im-primary-bg-hover);
-  --color-gold-alpha-15: var(--im-accent-soft);
-  --color-text-on-gold: var(--im-primary-text);
-  --color-error: var(--im-danger);
-  --color-warning: var(--color-orange);
-  padding: 10px 12px;
-  border-block-start: 1px solid var(--im-border);
-  background: var(--im-surface-subtle);
+  --im-composer-padding: 10px 12px;
 }
 
 /* Thread */

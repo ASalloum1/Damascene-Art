@@ -550,70 +550,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* #251 B inside all three staff threads. Keep the larger staff photo controls. */
 .im-composer {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px 14px;
-  border-top: 1px solid var(--im-border);
+  --color-white: var(--im-surface);
+  --color-cream-dark: var(--im-surface-muted);
+  --color-cream-mid: var(--im-surface-muted);
+  --color-cream-deep: var(--im-border);
+  --color-stone: var(--im-text-muted);
+  --color-stone-dark: var(--im-text);
+  --color-navy: var(--im-heading);
+  --color-gold: var(--im-primary-bg);
+  --color-gold-light: var(--im-primary-bg-hover);
+  --color-gold-alpha-15: var(--im-accent-soft);
+  --color-text-on-gold: var(--im-primary-text);
+  --color-error: var(--im-danger);
+  --color-warning: var(--color-orange);
+  --reply-thumbnail-size: 44px;
+  --reply-chip-padding: 6px;
+  --reply-chip-font-size: 14px;
+  --reply-remove-size: 44px;
+  --reply-remove-icon-size: 16px;
+  font-size: max(1em, 14px);
+  padding: var(--im-composer-padding, 12px 14px);
+  border-block-start: 1px solid var(--im-border);
   background: var(--im-surface-subtle);
-}
-
-.im-attachment-preview {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: var(--im-surface-muted);
-  border: 1px solid var(--im-border);
-  width: fit-content;
-}
-
-.im-attachment-thumb {
-  width: 44px;
-  height: 44px;
-  border-radius: 6px;
-  object-fit: cover;
-}
-
-.im-composer-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-/* Reply row (owner, 2026-12-10): the attach button, the text box and the send button
-   sit on one 40 px level, and send shows only its icon. */
-.im-composer-row > .im-textarea {
-  min-height: 40px;
-  field-sizing: content;
-  padding-block: 9px;
-  line-height: 20px;
-  resize: none;
-}
-
-.im-composer-row > button {
-  flex: none;
-  min-width: 40px;
-  height: 40px;
-  padding-inline: 10px;
-  border-radius: 10px;
-}
-
-/* The word stays as the send button's accessible name. */
-.im-composer-row > .im-primary-btn > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* lucide's Send points to the inline end in LTR; mirror it for Arabic. */
-.im-shell[dir='rtl'] .im-composer-row > .im-primary-btn > svg {
-  transform: scaleX(-1);
 }
 
 .im-textarea {

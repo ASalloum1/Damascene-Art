@@ -1,11 +1,9 @@
 import {
   ArrowLeft,
   ArrowRight,
-  ImagePlus,
   Lock,
   MessageSquare,
   Plus,
-  Send,
   Wifi,
   WifiOff,
   X,
@@ -16,7 +14,7 @@ import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ensureStaffEcho } from '../utils/staffEcho.js';
 
-const ICONS = { ArrowLeft, ArrowRight, ImagePlus, Lock, MessageSquare, Plus, Send, Wifi, WifiOff, X };
+const ICONS = { ArrowLeft, ArrowRight, Lock, MessageSquare, Plus, Wifi, WifiOff, X };
 
 export default function MessagesPage({ navigationOptions, onNavigate, onTabChange, onFilterChange }) {
   const { showToast } = useToast();

@@ -67,7 +67,7 @@ export function PhotoInput({ onPick, accept, label, title, fileLabel, className,
   );
 }
 
-/** The reply box under a thread. Enter sends, Shift+Enter breaks the line. */
+/** Omit onPick for text-only threads. Enter sends, Shift+Enter breaks the line. */
 export function ReplyComposer({
   body, onBodyChange, image, onPick, sending, onSend, accept, labels, english,
   imageSize, imageError, error, reopenNote, titles, className = '',
@@ -83,17 +83,19 @@ export function ReplyComposer({
         <PhotoChip file={image} size={imageSize} title={titles?.image} removeLabel={labels.removePhoto} onRemove={() => onPick(null)} />
       ) : null}
       <div className={styles.composerRow}>
-        <PhotoInput
-          onPick={onPick}
-          accept={accept}
-          label={labels.addPhoto}
-          title={titles?.addPhoto}
-          fileLabel={labels.photoFile}
-          errorId={imageError ? imageErrorId : undefined}
-          className={styles.iconButtonLarge}
-        >
-          <ImagePlus size={20} aria-hidden="true" />
-        </PhotoInput>
+        {onPick ? (
+          <PhotoInput
+            onPick={onPick}
+            accept={accept}
+            label={labels.addPhoto}
+            title={titles?.addPhoto}
+            fileLabel={labels.photoFile}
+            errorId={imageError ? imageErrorId : undefined}
+            className={styles.iconButtonLarge}
+          >
+            <ImagePlus size={20} aria-hidden="true" />
+          </PhotoInput>
+        ) : null}
         <textarea
           className={styles.composerInput}
           rows={1}

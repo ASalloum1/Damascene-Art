@@ -13,7 +13,7 @@ export function SupportReplyComposer({ inbox }) {
   return (
     <ReplyComposer
       english={english}
-      className={s.composer}
+      className={`im-composer ${s.composer}`}
       body={reply.body}
       onBodyChange={reply.setBody}
       image={reply.imageFile}

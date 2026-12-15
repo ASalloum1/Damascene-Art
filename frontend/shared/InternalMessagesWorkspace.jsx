@@ -11,6 +11,7 @@ import {
   startInternalConversation,
 } from './internalMessagingApi.mjs';
 import FulfillmentMessagesPanel from './FulfillmentMessagesPanel.jsx';
+import { ReplyComposer } from './replyComposer/ReplyComposer.jsx';
 import SupportInboxPanel from './SupportInboxPanel.jsx';
 import './InternalMessagesWorkspace.css';
 
@@ -190,11 +191,9 @@ export default function InternalMessagesWorkspace({
   const {
     ArrowLeft,
     ArrowRight,
-    ImagePlus,
     Lock,
     MessageSquare,
     Plus,
-    Send,
     Wifi,
     WifiOff,
     X,
@@ -226,14 +225,12 @@ export default function InternalMessagesWorkspace({
   const [contactSearch, setContactSearch] = useState('');
   const [body, setBody] = useState('');
   const [imageFile, setImageFile] = useState(null);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState(null);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingThread, setLoadingThread] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
   const [lightboxUrl, setLightboxUrl] = useState(null);
 
-  const fileInputRef = useRef(null);
   const messagesEndRef = useRef(null);
   const lightboxTriggerRef = useRef(null);
   const lightboxCloseBtnRef = useRef(null);
@@ -499,16 +496,6 @@ export default function InternalMessagesWorkspace({
   }, [refreshSupportUnreadCount]);
 
   useEffect(() => {
-    if (!imageFile) {
-      setImagePreviewUrl(null);
-      return undefined;
-    }
-    const url = URL.createObjectURL(imageFile);
-    setImagePreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [imageFile]);
-
-  useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, selectedId]);
 
@@ -612,7 +599,6 @@ export default function InternalMessagesWorkspace({
       }
       setBody('');
       setImageFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     } catch (err) {
       reportFailure(err?.message || (english ? 'Failed to send message.' : 'تعذّر إرسال الرسالة.'));
     } finally {
@@ -1006,70 +992,24 @@ export default function InternalMessagesWorkspace({
                   <div ref={messagesEndRef} />
                 </div>
 
-                <form className="im-composer" onSubmit={handleSend}>
-                  {imagePreviewUrl ? (
-                    <div className="im-attachment-preview">
-                      <img src={imagePreviewUrl} alt={imageFile?.name || 'Preview'} className="im-attachment-thumb" />
-                      <span><bdi>{imageFile?.name}</bdi></span>
-                      <button
-                        type="button"
-                        className="im-secondary-btn"
-                        aria-label={english ? 'Remove image' : 'إزالة الصورة'}
-                        onClick={() => {
-                          setImageFile(null);
-                          if (fileInputRef.current) fileInputRef.current.value = '';
-                        }}
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                  ) : null}
-
-                  <div className="im-composer-row">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="im-file-input"
-                      aria-label={english ? 'Image attachment file' : 'ملف الصورة المرفقة'}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0] ?? null;
-                        setImageFile(file);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="im-secondary-btn"
-                      onClick={() => fileInputRef.current?.click()}
-                      aria-label={english ? 'Attach image' : 'إرفاق صورة'}
-                    >
-                      <ImagePlus size={18} />
-                    </button>
-                    <textarea
-                      dir="auto"
-                      className="im-textarea"
-                      rows={2}
-                      value={body}
-                      onChange={(e) => setBody(e.target.value)}
-                      placeholder={english ? 'Write a private message...' : 'اكتب رسالة خاصة...'}
-                      aria-label={english ? 'Message text' : 'نص الرسالة'}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          void handleSend(e);
-                        }
-                      }}
-                    />
-                    <button
-                      type="submit"
-                      className="im-primary-btn"
-                      disabled={sending || (!body.trim() && !imageFile)}
-                    >
-                      <Send size={16} />
-                      <span>{english ? 'Send' : 'إرسال'}</span>
-                    </button>
-                  </div>
-                </form>
+                <ReplyComposer
+                  className="im-composer"
+                  english={english}
+                  body={body}
+                  onBodyChange={setBody}
+                  image={imageFile}
+                  onPick={setImageFile}
+                  accept="image/jpeg,image/png,image/webp"
+                  sending={sending}
+                  onSend={handleSend}
+                  labels={{
+                    addPhoto: english ? 'Attach image' : 'إرفاق صورة',
+                    photoFile: english ? 'Image attachment file' : 'ملف الصورة المرفقة',
+                    removePhoto: english ? 'Remove image' : 'إزالة الصورة',
+                    replyPlaceholder: english ? 'Write a private message...' : 'اكتب رسالة خاصة...',
+                    replyLabel: english ? 'Message text' : 'نص الرسالة',
+                  }}
+                />
               </>
             )}
           </div>
