@@ -330,8 +330,8 @@ function Dashboard() {
   const preview = import.meta.env.DEV
     && (
       (activePageId === 'returns'
-        && (!routeState.query?.variant || ['A', 'D', 'G'].includes(routeState.query?.variant)))
-      || (['A', 'D', 'G'].includes(routeState.query?.variant)
+        && (!routeState.query?.variant || ['D', 'G'].includes(routeState.query?.variant)))
+      || (['D', 'G'].includes(routeState.query?.variant)
         && ['online-orders', 'order-fulfillment-tasks'].includes(activePageId))
     );
   const ActivePage = preview ? StaffOrdersPrototype : activePageId ? PAGES[activePageId] : null;

@@ -1,6 +1,6 @@
-import { ChevronLeft, ClipboardList, ArrowLeft, PackageCheck, UserRound, Truck } from 'lucide-react';
+import { ClipboardList, ArrowLeft, UserRound } from 'lucide-react';
 import { useDesk } from './deskContext.js';
-import { contact, label, locationLabel } from './labels.js';
+import { contact, label } from './labels.js';
 import ProductLine, { ProductPhoto } from './ProductLine.jsx';
 
 function Status({ row }) {
@@ -94,69 +94,5 @@ export function Queue({ rows, role, selected, select, close, details }) {
         {admin ? <Summary row={active} select={select} /> : details(active)}
       </div>
     </div>
-  );
-}
-
-// E exposes the pick list before opening an order, including multi-line orders.
-export function Manifest({ rows, role, select, selected, close, details }) {
-  const { t, date, money } = useDesk();
-  const task = role === 'task';
-  if (selected && role !== 'admin')
-    return (
-      <div className="dispatch-single">
-        <Back close={close} />
-        {details(selected)}
-      </div>
-    );
-  return (
-    <section className="manifest" aria-label={t('فواتير الطلبات', 'Order slips')}>
-      {rows.map((row) => (
-        <article key={row.id}>
-          <header>
-            <div className="od-line">
-              <strong>
-                <bdi dir="ltr">{row.order_number}</bdi>
-              </strong>
-              <Status row={row} />
-            </div>
-            <div className="od-line">
-              <span className="od-actions">
-                {task ? <Truck size={16} aria-hidden="true" /> : <UserRound size={16} aria-hidden="true" />}
-                <bdi>{task ? locationLabel(t, row.source_name) : contact(row).name}</bdi>
-              </span>
-              {!task && (
-                <time>
-                  <bdi dir="ltr">{date(row.date ?? row.placed_at)}</bdi>
-                </time>
-              )}
-            </div>
-          </header>
-          <div className="manifest-lines">
-            {(task ? [row] : row.items).map((item, i) => (
-              <ProductLine item={item} key={i} />
-            ))}
-          </div>
-          <footer className="od-line">
-            {task ? (
-              <span>
-                <PackageCheck aria-hidden="true" size={18} />
-                {locationLabel(t, row.destination.name)}
-              </span>
-            ) : (
-              <span>
-                {t('الإجمالي', 'Total')}{' '}
-                <strong>
-                  <bdi dir="ltr">{money(row.amount)}</bdi>
-                </strong>
-              </span>
-            )}
-            <button className="dispatch-open" onClick={() => select(row)}>
-              {task ? t('فتح المهمة', 'Open task') : t('فتح الطلب', 'Open order')}
-              <ChevronLeft size={16} aria-hidden="true" />
-            </button>
-          </footer>
-        </article>
-      ))}
-    </section>
   );
 }

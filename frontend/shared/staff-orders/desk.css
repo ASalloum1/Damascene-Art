@@ -238,25 +238,6 @@
   box-shadow: var(--shadow-lg);
   border: 1px solid var(--color-gold);
 }
-.od-switch button {
-  cursor: pointer;
-  background: transparent;
-  color: var(--color-gold-light);
-  border: none;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  transition: background-color 150ms ease;
-}
-.od-switch button:focus-visible {
-  outline: 2px solid var(--color-gold-light);
-  outline-offset: -2px;
-}
-.od-switch button:hover {
-  background: var(--color-navy-mid);
-}
 .od-switch strong {
   min-width: 108px;
   padding: 6px 12px;

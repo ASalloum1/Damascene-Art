@@ -251,11 +251,6 @@
 .od-record[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
-.od-expanded {
-  padding: 14px;
-  background: var(--wash);
-  scroll-margin-block-start: 96px;
-}
 @container (max-width: 820px) {
   .od-register .od-record {
     grid-template-columns: 1fr auto;
@@ -279,29 +274,8 @@
   }
 }
 
-.od-current-task > button {
-  align-self: start;
-}
-.od-current-task > div:first-child {
-  flex-wrap: wrap;
-}
-.od[data-dark='true'] .od-current-task {
-  background: var(--paper);
-  border-color: var(--line);
-}
-.od[data-dark='true'] .od-current-task :is(h2, p, dt, dd) {
-  color: var(--ink);
-}
-.od[data-dark='true'] .od-current-task > div:first-child > span {
-  color: var(--ink);
-  background: var(--wash);
-}
-
 .op-main {
   scroll-margin-block-start: 64px;
-}
-.od-register > div:has(.od-expanded) > .od-record {
-  content-visibility: visible;
 }
 
 .od-profile-orders {

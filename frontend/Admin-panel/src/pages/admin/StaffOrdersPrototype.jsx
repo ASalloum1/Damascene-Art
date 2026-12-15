@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useEcho } from '@laravel/echo-react';
 import Button from '../../components/ui/Button.jsx';
-import DataTable from '../../components/ui/DataTable.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { useAdmin } from '../../context/adminContext.js';
 import { formatCurrency as money, formatDate as date } from '../../utils/formatters.js';
@@ -16,7 +15,6 @@ import {
   sendOrderFulfillmentMessage,
 } from '../../api/adminApi.js';
 import tabs from './HubTabs.module.css';
-import currentList from './WarehouseFulfillment.module.css';
 import FulfillmentStatusSubscriber from '../../../../shared/FulfillmentStatusSubscriber.jsx';
 import Desk, { Resource } from '../../../../shared/staff-orders/Desk.jsx';
 import Orders from '../../../../shared/staff-orders/Orders.jsx';
@@ -91,7 +89,7 @@ export default function StaffOrdersPrototype({ navigationOptions: query, onFilte
       change={onFilterChange}
       choices={[approvedVariant]}
       tabs={sections}
-      kit={{ products, Button, money, date, showToast, tabs, currentList, DataTable, getOrder: fetchOrder }}
+      kit={{ products, Button, money, date, showToast, tabs, getOrder: fetchOrder }}
     >
       <AdminRecords key={query.tab} all={allOrders} />
     </Desk>

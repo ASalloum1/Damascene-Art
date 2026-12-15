@@ -235,8 +235,7 @@
   gap: 14px;
   align-content: start;
 }
-.od-dialog > .op-main,
-.od-expanded > .op-main {
+.od-dialog > .op-main {
   padding: 14px 16px;
   border-radius: 10px;
   background: var(--paper);

@@ -4,9 +4,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
   Mail,
   Phone,
   Search,
@@ -73,123 +70,6 @@ function RecordButton({ row, select, task, expanded }) {
       </strong>
       <ChevronDown size={18} aria-hidden="true" />
     </button>
-  );
-}
-
-function CurrentTasks({ rows, details, selected, select }) {
-  const { currentList: styles, t } = useDesk();
-  return (
-    <section className={styles.taskList}>
-      {rows.map((row) => (
-        <article key={row.id} className={styles.task + ' od-current-task'}>
-          <div className={styles.taskHeader || styles.taskHeading}>
-            <div>
-              <p className={styles.orderNumber}>
-                {t('الطلب', 'Order')} <bdi dir="ltr">{row.order_number}</bdi>
-              </p>
-              <h2>
-                <bdi>{row.product_name}</bdi>
-              </h2>
-            </div>
-            <span className={styles.status} data-status={row.status}>
-              {label(t, row.status)}
-            </span>
-          </div>
-          <dl className={styles.facts}>
-            <div>
-              <dt>{t('الكمية المطلوبة', 'Quantity')}</dt>
-              <dd>{row.quantity}</dd>
-            </div>
-            <div>
-              <dt>{t('المصدر', 'Source')}</dt>
-              <dd>
-                <bdi>{locationLabel(t, row.source_name)}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{t('وجهة التسليم', 'Destination')}</dt>
-              <dd>
-                <bdi>{locationLabel(t, row.destination.name)}</bdi>
-              </dd>
-            </div>
-          </dl>
-          <button className="od-control" onClick={() => select(row)} aria-expanded={selected === row}>
-            {t('مهمة التجهيز', 'Fulfilment task')}
-            <ChevronDown size={16} aria-hidden="true" />
-          </button>
-          {selected === row && details(row)}
-        </article>
-      ))}
-    </section>
-  );
-}
-
-function CurrentTable({ rows, select, sort, onSort }) {
-  const { t, english, DataTable, date, money } = useDesk();
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const current = Math.min(page, Math.ceil(rows.length / pageSize));
-  return (
-    <DataTable
-      lang={english ? 'en' : 'ar'}
-      headers={[
-        { key: 'order_number', label: t('رقم الطلب', 'Order'), render: (value) => <bdi dir="ltr">{value}</bdi> },
-        { key: 'store', label: t('المتجر', 'Store'), render: (value) => <bdi>{value || '—'}</bdi> },
-        {
-          key: 'customer',
-          label: t('الزبون', 'Customer'),
-          render: (value, row) => (
-            <>
-              <bdi>{value}</bdi>
-              <br />
-              <small>
-                <bdi dir="ltr">{row.email}</bdi>
-              </small>
-            </>
-          ),
-        },
-        { key: 'products_count', label: t('المنتجات', 'Products') },
-        { key: 'amount', label: t('المبلغ', 'Amount'), sortable: true, render: money },
-        { key: 'payment_method', label: t('طريقة الدفع', 'Payment'), render: (value) => label(t, value) },
-        {
-          key: 'status',
-          label: t('الحالة', 'Status'),
-          render: (value) => (
-            <span className="od-status" data-status={value}>
-              {label(t, value)}
-            </span>
-          ),
-        },
-        { key: 'date', label: t('تاريخ الطلب', 'Date'), sortable: true, render: date },
-        {
-          key: 'actions',
-          label: t('إجراءات', 'Actions'),
-          render: (_, row) => (
-            <button
-              className="od-control"
-              aria-label={t('عرض التفاصيل', 'View details')}
-              onClick={() => select(row)}
-            >
-              <Eye size={16} />
-            </button>
-          ),
-        },
-      ]}
-      rows={rows.slice((current - 1) * pageSize, current * pageSize)}
-      onSort={onSort}
-      sortKey={sort.key}
-      sortDirection={sort.direction}
-      pagination={{
-        page: current,
-        pageSize,
-        total: rows.length,
-        onPageChange: setPage,
-        onPageSizeChange: (size) => {
-          setPage(1);
-          setPageSize(size);
-        },
-      }}
-    />
   );
 }
 
@@ -479,7 +359,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
 
 // titleInHeader: the app header already names this list (store app), so the list drops its h1.
 export default function Orders({ records, role, request, refresh, titleInHeader = false }) {
-  const { query, change, t, variant, date, showToast, currentList, lightbox, activeTab, setTabCount } = useDesk();
+  const { query, change, t, variant, showToast, lightbox, activeTab, setTabCount } = useDesk();
   const { outcomes } = useRefusals();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
@@ -541,20 +421,18 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
     (requested && requested !== 'first'
       ? rows.find((row) => String(row.id) === String(requested))
       : null) ??
-    (requested === 'first' || (variant === 'A' && online) ? results[0] : null);
+    (requested === 'first' ? results[0] : null);
   const selectedId = selected?.id;
   useEffect(() => {
-    if (!selectedId || admin || variant === 'A') return;
-    const target = document.querySelector(
-      '.od-expanded, .dispatch-single, .dispatch-desk[data-open=true] .dispatch-sheet',
-    );
+    if (!selectedId || admin) return;
+    const target = document.querySelector('.dispatch-single, .dispatch-desk[data-open=true] .dispatch-sheet');
     if (variant === 'D' && document.querySelector('.dispatch-queue')?.getClientRects().length) return;
     target?.scrollIntoView({ block: 'start' });
   }, [selectedId, admin, variant]);
   const close = () =>
     change({ open: null, order: null, orderId: null, allocation: null, allocationId: null, customer: null });
   const select = (row) =>
-    row === selected && !(online && variant === 'A')
+    row === selected
       ? close()
       : change({ open: String(row.id), order: null, allocation: null });
   const title = task
@@ -616,7 +494,7 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
     );
   };
   const hideHeaderSort = variant === 'G';
-  const showSort = !task && !(admin && variant === 'A') && !hideHeaderSort;
+  const showSort = !task && !hideHeaderSort;
   // Owner, round 9: the branch tasks and online orders lists drop the h1 that repeated the header
   // title; the count moves to the online tab, or to the branch filter row (it has no tabs).
   const sortControls = (
@@ -625,38 +503,6 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
       {sortControl('date', t('التاريخ', 'Date'))}
     </>
   );
-  const selectedIndex = selected ? results.findIndex((r) => r.id === selected.id) : -1;
-  const prevRow = selectedIndex > 0 ? results[selectedIndex - 1] : null;
-  const nextRow = selectedIndex >= 0 && selectedIndex < results.length - 1 ? results[selectedIndex + 1] : null;
-  const adminStepper =
-    admin && variant === 'G' && selected ? (
-      <div className="vg-dialog-stepper">
-        <span className="vg-stepper-pos">
-          <bdi dir="ltr">
-            {selectedIndex + 1} / {results.length}
-          </bdi>
-        </span>
-        <button
-          type="button"
-          className="od-control od-dialog-close"
-          disabled={!prevRow}
-          aria-label={t('الطلب السابق', 'Previous order')}
-          onClick={() => prevRow && select(prevRow)}
-        >
-          <ChevronRight size={15} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="od-control od-dialog-close"
-          disabled={!nextRow}
-          aria-label={t('الطلب التالي', 'Next order')}
-          onClick={() => nextRow && select(nextRow)}
-        >
-          <ChevronLeft size={15} aria-hidden="true" />
-        </button>
-      </div>
-    ) : null;
-
   return (
     <div className="od-stack od-orders">
       {!repeatsHeader || (showSort && !admin) ? (
@@ -671,23 +517,7 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
           )}
         </header>
       ) : null}
-      {variant === 'A' && admin && (
-        <nav className="od-actions" aria-label={t('حالات الطلبات', 'Order statuses')}>
-          {['', ...statuses].map((status) => (
-            <button
-              key={status}
-              className="od-control"
-              aria-pressed={(query.status || '') === status}
-              onClick={() => filter({ status })}
-            >
-              {status ? label(t, status) : t('الكل', 'All')} (
-              {status ? rows.filter((row) => row.status === status).length : rows.length})
-            </button>
-          ))}
-        </nav>
-      )}
-      {(variant !== 'A' || admin) &&
-        (admin ? (
+      {admin ? (
           <AdminFilterBar
             query={query}
             filter={filter}
@@ -716,8 +546,7 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
                 }
               />
             </label>
-            {variant !== 'A' && (
-              <select
+            <select
                 autoComplete="off"
                 name="status"
                 aria-label={t('الحالة', 'Status')}
@@ -730,8 +559,7 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
                     {label(t, key)}
                   </option>
                 ))}
-              </select>
-            )}
+            </select>
             {task && repeatsHeader ? (
               <span className="od-list-count">
                 {title}
@@ -739,7 +567,7 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
               </span>
             ) : null}
           </div>
-        ))}
+        )}
       {!results.length && !(variant === 'G' && online && selected) ? (
         <State
           empty={t(
@@ -747,51 +575,17 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
             'No matches. Try another number or change your filters.',
           )}
         />
-      ) : variant === 'A' && online ? (
-        <div className={currentList.workspace}>
-          <aside className={'od-legacy ' + currentList.orderList}>
-            <div className={currentList.listHeading}>
-              <h2>{t('الطلبات', 'Orders')}</h2>
-              <span>{results.length}</span>
-            </div>
-            {results.map((row) => (
-              <button
-                key={row.id}
-                className={[currentList.orderOption, selected === row ? currentList.selected : ''].join(' ')}
-                aria-current={selected === row}
-                onClick={() => select(row)}
-              >
-                <strong>
-                  <bdi dir="ltr">{row.order_number}</bdi>
-                </strong>
-                <span>
-                  <bdi>{row.customer.name}</bdi>
-                </span>
-                <small>
-                  {label(t, row.status)} · <bdi dir="ltr">{date(row.placed_at)}</bdi>
-                </small>
-              </button>
-            ))}
-          </aside>
-          {details(selected)}
-        </div>
-      ) : variant === 'A' && admin ? (
-        <CurrentTable rows={results} select={select} sort={sort} onSort={sortBy} />
-      ) : variant === 'A' ? (
-        <CurrentTasks rows={results} details={details} selected={selected} select={select} />
       ) : variant === 'B' ? (
         <section className="od-register">
           {results.map((row) => (
             <div key={row.id}>
               {record(row)}
-              {!admin && row === selected && <div className="od-expanded">{details(row)}</div>}
             </div>
           ))}
         </section>
       ) : variant === 'G' && online ? (
         <VariantG
           rows={results}
-          role={role}
           selected={selected}
           select={select}
           close={close}
@@ -806,7 +600,6 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
         <Dialog
           title={title}
           label={`${t('الطلب', 'Order')} ${selected.order_number}`}
-          headerEnd={adminStepper}
           close={close}
         >
           <AdminDetails key={selected.id} row={selected}>

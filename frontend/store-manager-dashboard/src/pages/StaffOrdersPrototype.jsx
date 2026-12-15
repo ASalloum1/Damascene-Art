@@ -8,8 +8,6 @@ import { ensureStaffEcho } from '../utils/staffEcho.js';
 import Button from '../components/ui/Button.jsx';
 import './receipt.css';
 import tabs from './HubTabs.module.css';
-import ordersList from './OnlineOrdersPage.module.css';
-import taskList from './OrderFulfillmentTasksPage.module.css';
 import FulfillmentStatusSubscriber from '../../../shared/FulfillmentStatusSubscriber.jsx';
 import Desk, { Resource, State } from '../../../shared/staff-orders/Desk.jsx';
 import Orders from '../../../shared/staff-orders/Orders.jsx';
@@ -70,7 +68,6 @@ export default function StaffOrdersPrototype({ page, navigationOptions: query, o
         money,
         date,
         onNavigate,
-        currentList: online ? ordersList : taskList,
       }}
     >
       <Suspense fallback={<State loading />}>

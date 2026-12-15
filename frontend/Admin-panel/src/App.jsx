@@ -228,7 +228,7 @@ function AdminShell() {
   }, [basePath]);
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
-  const preview = import.meta.env.DEV && ['A', 'B', 'D'].includes(routeState.query?.variant)
+  const preview = import.meta.env.DEV && ['B', 'D'].includes(routeState.query?.variant)
     && activePageId === 'orders';
   const Page = preview ? StaffOrdersPrototype : activePageId ? PAGES[activePageId] : null;
   const navigationOptions = useMemo(

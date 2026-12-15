@@ -103,7 +103,6 @@
 .od[data-dark='true']
   :is(
     .od-receipt > section:not(.parcel-queue, .od-stack),
-    .od-legacy,
     .parcel-sections > section:not(.parcel-queue, .od-stack)
   ) {
   --color-navy: var(--ink);
@@ -122,12 +121,6 @@
 .od[data-dark='true'] .od-receipt > section:not(.parcel-queue, .od-stack) button {
   --color-navy: var(--color-navy-deepest);
   --color-white: var(--ink);
-}
-.od[data-dark='true'] .od-legacy > button {
-  color: var(--ink);
-}
-.od[data-dark='true'] .od-legacy > button[aria-current='true'] {
-  background: var(--color-gold-bg);
 }
 .od .receipt63 .piece button.slip-photo {
   padding: 0;

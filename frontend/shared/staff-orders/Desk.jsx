@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Inbox, X } from 'lucide-react';
+import { ArrowRight, Inbox, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import './desk.css';
 import './dispatch.css';
@@ -21,62 +21,19 @@ function catalogIndex(products = []) {
   }
   return index;
 }
+// Dev-only label of the approved #272 variant on this screen (one per screen since the unchosen ones left).
 function Switcher() {
-  const { query, change, t, variants } = useDesk();
-  const single = variants.length <= 1;
-  const move = (offset) => {
-    if (single) return;
-    if (
-      document.querySelector('.od [data-edited=true]') &&
-      !window.confirm(
-        t('لديك تغييرات غير محفوظة. هل تريد تبديل النسخة؟', 'Switch versions and leave unsaved changes?'),
-      )
-    )
-      return;
-    change({ variant: variants[(variants.indexOf(query.variant) + offset + variants.length) % variants.length] });
-  };
-  useEffect(() => {
-    if (single) return undefined;
-    function key(event) {
-      if (
-        event.defaultPrevented ||
-        document.querySelector('dialog[open]') ||
-        event.altKey ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.target.closest('input, textarea, select, [contenteditable], [role="tablist"]')
-      )
-        return;
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        move(event.key === 'ArrowLeft' ? -1 : 1);
-      }
-    }
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  });
+  const { query, t } = useDesk();
   const title = {
-    A: t('الحالي', 'Current'),
     B: t('السجل', 'Register'),
     D: t('المكتب', 'Desk'),
     G: t('الجدول', 'Ledger'),
   };
   return (
     <nav className="od-switch" dir="ltr" aria-label={t('تبديل النموذج', 'Switch prototype')}>
-      {!single ? (
-        <button aria-label={t('السابق', 'Previous')} onClick={() => move(-1)}>
-          <ArrowLeft aria-hidden="true" size={17} />
-        </button>
-      ) : null}
       <strong aria-live="polite">
         {query.variant} · <bdi>{title[query.variant]}</bdi>
       </strong>
-      {!single ? (
-        <button aria-label={t('التالي', 'Next')} onClick={() => move(1)}>
-          <ArrowRight aria-hidden="true" size={17} />
-        </button>
-      ) : null}
     </nav>
   );
 }
@@ -113,7 +70,6 @@ export default function Desk({ query, change, kit, tabs, choices, children }) {
         catalog,
         dark,
         theme: preferences.theme,
-        variants: choices ?? ['D'],
         t,
         english,
         query,
