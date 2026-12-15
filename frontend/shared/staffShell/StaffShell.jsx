@@ -70,7 +70,7 @@ function Account({ ui }) {
   const { t, identity, role, logout, navigate, fail } = ui;
   const [pending, setPending] = useState(false);
   const [submenu, setSubmenu] = useState(null);
-  const name = identity.name || role;
+  const name = identity.name || role || '';
   const panel = useRef(null);
   async function signOut() {
     setPending(true);
@@ -208,15 +208,15 @@ function TimelineHeader({ ui }) {
   );
 }
 
-export default function StaffShell({ children, contentClass, navigationKey, showToast, ...props }) {
+export default function StaffShell({ children, contentClass = '', identity = {}, navigationKey, showToast, ...props }) {
   const { preferences } = useAuthPreferences();
   const t = (ar, en) => preferences.language === 'en' ? en : ar;
   const role = {
     admin: t('مدير المتاجر', 'Stores Manager'),
     'store-manager': t('مدير الفرع', 'Branch Manager'),
     'online-manager': t('مدير الأونلاين', 'Online Manager'),
-  }[props.identity.role];
-  const ui = { ...props, t, role, fail: message => showToast({ message, type: 'error' }) };
+  }[identity.role];
+  const ui = { ...props, identity, t, role, fail: message => showToast({ message, type: 'error' }) };
   return (
     <div className={s.shell} data-role={ui.identity.role}>
       <a className={s.skip} href="#main-content">{t('تخطّ إلى المحتوى', 'Skip to content')}</a>
