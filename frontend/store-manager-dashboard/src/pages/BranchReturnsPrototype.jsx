@@ -133,6 +133,27 @@ export default function BranchReturnsPrototype() {
     setDrafts(draftData?.drafts ?? []);
     setDamagedItems(damageData?.items ?? []);
   }, [request]);
+  // A save that succeeded must never read as failed because the follow-up list refresh failed:
+  // the manager would repeat it (double damage deduction, second draft).
+  const refreshAfterSave = useCallback(
+    async (where) => {
+      try {
+        await refreshOperations();
+      } catch (refreshError) {
+        console.error(`BranchReturnsPrototype.${where}: saved, but the list refresh failed`, {
+          status: refreshError?.status,
+        });
+        showToast({
+          type: 'error',
+          message: t(
+            'حُفظ التغيير، لكن تعذّر تحديث القائمة. أعد تحميل الصفحة قبل أي إجراء جديد.',
+            'Saved, but the list did not refresh. Reload the page before the next action.',
+          ),
+        });
+      }
+    },
+    [refreshOperations, showToast, t],
+  );
 
   useEffect(() => {
     let active = true;
@@ -161,7 +182,7 @@ export default function BranchReturnsPrototype() {
       })
       .catch((loadError) => {
         if (!active) return;
-        console.error('ReturnsPage.load: failed to retrieve branch returns and damaged stock', {
+        console.error('BranchReturnsPrototype.load: failed to retrieve branch returns and damaged stock', {
           status: loadError?.status,
         });
         setLoadError(true);
@@ -241,7 +262,7 @@ export default function BranchReturnsPrototype() {
       setSelectedUnits({});
     } catch (lookupError) {
       setOrder(null);
-      console.error('ReturnsPage.lookup: failed to open the order', { status: lookupError?.status });
+      console.error('BranchReturnsPrototype.lookup: failed to open the order', { status: lookupError?.status });
       setOrderNumberError(
         apiErrorMessage(lookupError, {
           lang: english ? 'en' : 'ar',
@@ -347,13 +368,13 @@ export default function BranchReturnsPrototype() {
           'Inspection draft saved. Stock and cash are unchanged.',
         ),
       );
-      await refreshOperations();
+      await refreshAfterSave('saveDraft');
     } catch (saveError) {
-      console.error('ReturnsPage.saveDraft: failed to save the draft', {
+      console.error('BranchReturnsPrototype.saveDraft: failed to save the draft', {
         visitId: currentVisit?.id,
         status: saveError?.status,
       });
-      if (saveError?.status === 409) await refreshOperations();
+      if (saveError?.status === 409) await refreshOperations().catch(() => {});
       // A refused save is an operation error: the app's toast (#243, owner decisions 17.3 and Q52).
       showToast({
         type: 'error',
@@ -424,12 +445,12 @@ export default function BranchReturnsPrototype() {
         `${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(confirmed?.actual_paid ?? 0)}.`,
       );
       if (order) {
-        const refreshed = await request('lookupReturnOrder', order.order_number);
-        setOrder(refreshed?.order ?? order);
+        const refreshed = await request('lookupReturnOrder', order.order_number).catch(() => null);
+        if (refreshed?.order) setOrder(refreshed.order);
       }
-      await refreshOperations();
+      await refreshAfterSave('confirmVisit');
     } catch (confirmError) {
-      if (confirmError?.status === 409) await refreshOperations();
+      if (confirmError?.status === 409) await refreshOperations().catch(() => {});
       setError(
         confirmError?.status === 409
           ? t(
@@ -459,7 +480,7 @@ export default function BranchReturnsPrototype() {
       setSelectedUnits(restoreSelection(visit));
       setActualPaid('');
     } catch (editError) {
-      console.error('ReturnsPage.editDraft: failed to retrieve order', {
+      console.error('BranchReturnsPrototype.editDraft: failed to retrieve order', {
         visitId: visit.id,
         status: editError?.status,
       });
@@ -492,9 +513,9 @@ export default function BranchReturnsPrototype() {
       setNotice(
         t('حُذفت مسودة الإرجاع. لم يتغير المخزون أو رصيد الخزينة.', 'Draft deleted. Stock and cash are unchanged.'),
       );
-      await refreshOperations();
+      await refreshAfterSave('deleteDraft');
     } catch (deleteError) {
-      console.error('ReturnsPage.deleteDraft: failed to delete the draft', {
+      console.error('BranchReturnsPrototype.deleteDraft: failed to delete the draft', {
         visitId: visit.id,
         status: deleteError?.status,
       });
@@ -540,7 +561,7 @@ export default function BranchReturnsPrototype() {
       setDamageModalOpen(false);
       closePicker();
       setNotice(t('نُقلت القطع المتاحة إلى سجل التالف.', 'Pieces moved to damaged inventory.'));
-      await refreshOperations();
+      await refreshAfterSave('classifyDamage');
     } catch (damageError) {
       if (damageError?.status === 409)
         setQuantityError(
@@ -570,7 +591,7 @@ export default function BranchReturnsPrototype() {
           'Inspected and received. One piece added to branch stock.',
         ),
       );
-      await refreshOperations();
+      await refreshAfterSave('receiveRepair');
     } catch (repairError) {
       setError(
         repairError?.status === 409

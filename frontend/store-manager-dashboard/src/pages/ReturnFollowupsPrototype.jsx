@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, CheckCircle2, Mail, Phone, Search, Send, Store, UserRound, X } from 'lucide-react';
 import { BranchReceivablesButton } from '../../../shared/DailyWorkbench.jsx';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
@@ -194,6 +194,7 @@ export default function ReturnFollowupsPrototype() {
   const [search, setSearch] = useState(query.find ?? '');
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const settlementKey = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -240,12 +241,18 @@ export default function ReturnFollowupsPrototype() {
   }
 
   async function sendSettlement(branchStoreId, amount) {
+    // One key per operation (ADR 0012): a retry after a timeout must reuse it, or a send the server
+    // already committed would go out twice. A new branch or amount is a new operation.
+    const operation = `${branchStoreId}:${amount}`;
+    if (settlementKey.current?.operation !== operation)
+      settlementKey.current = { operation, key: generateIdempotencyKey('ret-send') };
     try {
       await request('sendSettlement', {
         branch_store_id: branchStoreId,
         amount: String(amount),
-        idempotency_key: generateIdempotencyKey('ret-send'),
+        idempotency_key: settlementKey.current.key,
       });
+      settlementKey.current = null;
       showToast({
         type: 'success',
         message: t(`أُرسلت دفعة تسديد بقيمة ${money(amount)}.`, `Settlement of ${money(amount)} sent.`),
@@ -489,7 +496,8 @@ export default function ReturnFollowupsPrototype() {
                   <strong>{name}</strong>
                 </span>
                 <small className="return-nav-meta">
-                  <bdi dir={id === 'totals' ? 'ltr' : 'auto'}>{sectionMeta[id]}</bdi>
+                  {/* totals mixes a word with an amount that has its own LTR <bdi> (ADR 0039). */}
+                  {id === 'totals' ? sectionMeta[id] : <bdi dir="auto">{sectionMeta[id]}</bdi>}
                 </small>
               </button>
             ))}
