@@ -254,7 +254,11 @@ test('a --serve round records every hand run and gives no readiness verdict', ()
     run: null,
     handRuns: [
       run('101500', [{ ...result('path C', ['case:scene-c'], 'failed'), attempts: [{ status: 'failed', steps: [judgment(1)], error: { message: 'no download' } }] }]),
-      run('102000', [result('path C', ['case:scene-c'], 'passed', { steps: [judgment(1)] }), result('not selected', [], 'skipped')]),
+      run('102000', [
+        result('path C', ['case:scene-c'], 'passed', { steps: [judgment(1)] }),
+        { ...result('not selected', [], 'skipped'), selected: false },
+        { ...result('skipped on purpose', [], 'skipped'), selected: true },
+      ]),
     ],
   }));
   assert.match(report, /^# Live AI round \S+ \(--serve\)$/m);
@@ -262,6 +266,7 @@ test('a --serve round records every hand run and gives no readiness verdict', ()
   assert.match(report, /\| 102000 \| path C \| passed \| 1 \|  \|/);
   assert.match(report, /Test-agent model calls: 2 live in 2 steps/);
   assert.doesNotMatch(report, /not selected/);
+  assert.match(report, /\| 102000 \| skipped on purpose \| skipped \|/);
   assert.doesNotMatch(report, /Ready on this round|\*\*Not ready\*\*|The tests did not run/);
 
   const none = renderReport(facts({ run: null, handRuns: [] }));

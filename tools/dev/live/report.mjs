@@ -240,9 +240,10 @@ function spendSection(facts) {
 // The runs a --serve round made by hand. It gives no readiness verdict: a hand run may be a
 // deliberate break.
 function handRunsSection(facts) {
-  // A run's report also lists, as skipped, every test its command did not select.
+  // e2e also lists every test a run's command did not select, skipped with `selected: false`
+  // (nonRunResult in its dist/run/units.js).
   const rows = facts.handRuns.flatMap(({ name, run }) => runRows(run.results)
-    .filter((entry) => entry.status !== 'skipped')
+    .filter((entry) => entry.selected !== false)
     .map((entry) => `| ${name} | ${cell(title(entry))} | ${entry.status} | ${liveCalls(entry)} | ${cell(failure(entry))} |`));
   return [
     '## Tests run by hand',
