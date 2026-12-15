@@ -42,9 +42,10 @@ test('online manager keeps return follow-up results loading while an older searc
 
   await app.open('/store/');
   await openFromRail(screen, 'طلبات الزبائن');
-  await screen.getByRole('tab', 'المرتجعات').tap();
-  await expect(main.getByRole('heading', 'متابعة الإرجاع والمستحقات', { level: 1 })).toBeVisible();
-  await expect(main.getByText('جارٍ تحميل المتابعات...')).toHaveCount(0);
+  await main.getByRole('button', 'المرتجعات').tap();
+  await main.getByRole('button', /طلبات الإرجاع/).tap();
+  await expect(main.getByRole('heading', 'المرتجعات', { level: 1 })).toBeVisible();
+  await expect(main.getByText('جارٍ تحميل السجل…')).toHaveCount(0);
 
   await browser.route(endpoint, async (route) => {
     const url = new URL(route.request.url);
@@ -72,7 +73,7 @@ test('online manager keeps return follow-up results loading while an older searc
   });
 
   try {
-    const search = main.getByLabel('بحث عن طلب إرجاع');
+    const search = main.getByRole('searchbox', 'بحث');
     await search.fill('older');
     await main.getByRole('button', 'بحث').tap();
     await olderStarted.promise;
@@ -80,14 +81,51 @@ test('online manager keeps return follow-up results loading while an older searc
     await search.fill('current');
     await main.getByRole('button', 'بحث').tap();
     await currentStarted.promise;
-    await expect(main.getByText('جارٍ تحميل المتابعات...')).toBeVisible();
+    await expect(main.getByText('جارٍ تحميل السجل…')).toBeVisible();
 
     releaseCurrent.resolve();
     await expect(main.getByText('RET-CURRENT')).toBeVisible();
-    await expect(main.getByText('جارٍ تحميل المتابعات...')).toHaveCount(0);
+    await expect(main.getByText('جارٍ تحميل السجل…')).toHaveCount(0);
   } finally {
     releaseOlder.resolve();
     releaseCurrent.resolve();
     await browser.unroute(endpoint);
   }
+});
+
+test('online returns show branch receivables and retry a payment once using the same operation key', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/orders?tab=returns&section=totals');
+  await expect(main.getByRole('heading', 'مستحقات الإرجاع حسب الفرع')).toBeVisible();
+  const endpoint = /\/api\/online-manager\/settlements$/;
+  const keys: string[] = [];
+  await browser.route(endpoint, async (route) => {
+    if (route.request.method === 'POST') {
+      keys.push(JSON.parse(route.request.postData ?? '{}').idempotency_key);
+      if (keys.length === 1) {
+        await route.fulfill({ status: 503, json: {} });
+        return;
+      }
+    }
+    await route.continue();
+  });
+  const row = main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' });
+  await expect(row.getByRole('cell')).toHaveCount(5);
+  await main.getByRole('button', 'تسديد مستحقات الفروع').tap();
+  const popup = screen.getByRole('dialog');
+  await expect(popup).toHaveCount(1);
+  const amount = popup.getByLabel('قيمة الدفعة المدفوعة');
+  await amount.fill('25');
+  const pay = popup.getByRole('button', 'تأكيد الدفع والإرسال');
+  await pay.tap();
+  await expect(screen.getByRole('alert')).toBeVisible();
+  await expect(amount).toHaveValue('25');
+  await pay.tap();
+  await expect(popup).toHaveCount(0);
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
+  await expect(row.getByRole('cell').last()).toHaveText('25 $');
+  await app.open('/store/orders?tab=returns&section=totals');
+  await expect(row.getByRole('cell').last()).toHaveText('25 $');
 });
