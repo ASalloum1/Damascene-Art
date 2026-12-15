@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import AdminLayout from './components/layout/AdminLayout.jsx';
+import { useToast } from './components/ui/Toast.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
 import { AdminProvider } from './context/AdminContext.jsx';
 import { useAdmin } from './context/adminContext.js';
@@ -295,9 +296,14 @@ function StaffLoginRedirect() {
   return <SessionScreen state="checking" />;
 }
 
+function StandaloneStaffLogin() {
+  const { showToast } = useToast();
+  return <main><StaffLoginForm standaloneRole="admin" notify={showToast} /></main>;
+}
+
 function AppContent() {
   if (import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login') {
-    return <main><StaffLoginForm standaloneRole="admin" /></main>;
+    return <StandaloneStaffLogin />;
   }
 
   return (

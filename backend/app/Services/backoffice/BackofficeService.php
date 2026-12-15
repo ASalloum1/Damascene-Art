@@ -27,6 +27,7 @@ use App\Services\messaging\SupportConversationService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
+use App\Support\BusinessDay;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -54,11 +55,12 @@ class BackofficeService
             ->with('category.store');
         $products = $productsQuery->get();
         $customersCount = Customer::query()->count();
+        $today = BusinessDay::today();
 
         return [
             'summary' => [
                 'total_sales' => round($orders->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]), 2),
-                'new_orders_today' => $orders->filter(fn (Cart $cart) => ($cart->placed_at ?? $cart->created_at)?->isToday())->count(),
+                'new_orders_today' => $orders->filter(fn (Cart $cart) => $this->orderDay($cart)?->date() === $today->date())->count(),
                 'active_products' => $products->filter(fn (Product $product) => ApiPresenter::normalizeProductStatus($product->status) === 'active')->count(),
                 'new_customers' => Customer::query()
                     ->where('created_at', '>=', now()->subWeek())
@@ -70,8 +72,15 @@ class BackofficeService
                 ->values()
                 ->all(),
             'top_products' => $this->topProducts($store)->take(5)->all(),
-            'sales_last_7_days' => $this->salesLastDays(7, $store),
+            'sales_last_7_days' => $this->salesLastDays(7, $today, $store),
         ];
+    }
+
+    private function orderDay(Cart $cart): ?BusinessDay
+    {
+        $at = $cart->placed_at ?? $cart->created_at;
+
+        return $at ? BusinessDay::containing($at) : null;
     }
 
     /**
@@ -1448,7 +1457,9 @@ class BackofficeService
     {
         $store->loadMissing(['manager.user', 'products']);
         $ordersCount = $this->orderQuery($store)->count();
-        $monthlyRevenue = $this->placedSince($this->orderQuery($store), now()->startOfMonth())
+        $month = BusinessDay::today()->start->startOfMonth();
+        $monthlyRevenue = $this->placedSince($this->orderQuery($store), $month->utc())
+            ->whereRaw('COALESCE(placed_at, created_at) < ?', [$month->addMonth()->utc()])
             ->get()
             ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
 
@@ -1892,16 +1903,16 @@ class BackofficeService
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function salesLastDays(int $days, ?Store $store = null): array
+    private function salesLastDays(int $days, BusinessDay $today, ?Store $store = null): array
     {
-        $orders = $this->placedSince($this->orderQuery($store), now()->subDays($days - 1)->startOfDay())
-            ->get();
+        $orders = $this->placedSince($this->orderQuery($store), $today->start->subDays($days - 1)->utc())
+            ->get()
+            ->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->date());
 
         return collect(range($days - 1, 0))
-            ->map(function (int $offset) use ($orders, $store): array {
-                $day = now()->subDays($offset)->startOfDay();
-                $total = $orders
-                    ->filter(fn (Cart $cart) => ($cart->placed_at ?? $cart->created_at)?->isSameDay($day))
+            ->map(function (int $offset) use ($orders, $store, $today): array {
+                $day = $today->start->subDays($offset);
+                $total = $orders->get($day->toDateString(), collect())
                     ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
 
                 return [
@@ -1919,11 +1930,13 @@ class BackofficeService
      */
     private function monthlyRevenue(Collection $orders, ?Store $store = null): array
     {
+        $currentMonth = BusinessDay::today()->start->startOfMonth();
+        $byMonth = $orders->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->start->format('Y-m'));
+
         return collect(range(11, 0))
-            ->map(function (int $offset) use ($orders, $store): array {
-                $month = now()->subMonths($offset)->startOfMonth();
-                $total = $orders
-                    ->filter(fn (Cart $cart) => ($cart->placed_at ?? $cart->created_at)?->isSameMonth($month))
+            ->map(function (int $offset) use ($byMonth, $store, $currentMonth): array {
+                $month = $currentMonth->subMonths($offset);
+                $total = $byMonth->get($month->format('Y-m'), collect())
                     ->sum(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1]);
 
                 return [

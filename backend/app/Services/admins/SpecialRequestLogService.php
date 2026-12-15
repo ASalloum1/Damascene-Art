@@ -5,6 +5,7 @@ namespace App\Services\admins;
 use App\Models\SpecialOrder;
 use App\Models\User;
 use App\Services\messaging\SupportConversationService;
+use App\Support\BusinessDay;
 use App\Support\SpecialOrderPresenter;
 use App\Support\SpecialOrderStatus;
 use App\Support\SpecialRequestLogPeriod;
@@ -50,9 +51,10 @@ class SpecialRequestLogService
         $linked = $this->conversations->conversationsLinkedTo($admin, 'special_order', $orders->keys()->all());
 
         return [
-            'timezone' => SpecialRequestLogPeriod::timezone(),
+            'timezone' => BusinessDay::timezone(),
             'period' => [
                 ...$period->toArray(),
+                'switch_key' => $period->switchKey(),
                 'previous' => $period->shift(-1)->key(),
                 'next' => $period->isCurrent() ? null : $period->shift(1)->key(),
             ],
@@ -60,6 +62,7 @@ class SpecialRequestLogService
             'pending' => $this->pending(),
             'rows' => $inPeriod->map(fn (array $event): array => [
                 'event' => $event['event'],
+                'business_date' => BusinessDay::containing($event['at'])->date(),
                 'at' => CarbonImmutable::instance($event['at'])->toISOString(),
                 'amount' => $event['amount'],
                 'request' => SpecialOrderPresenter::forAdmin($orders[$event['id']], $linked[$event['id']] ?? null),

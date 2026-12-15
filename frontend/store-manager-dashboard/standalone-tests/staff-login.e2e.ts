@@ -4,7 +4,17 @@ import { credentials, expect } from 'e2e';
 test('standalone signed-out root reaches the shared staff login route', async ({ app, browser, screen }) => {
   await app.open('/');
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
+  await expect(screen.getByRole('complementary').getByLabel('اللغة')).toBeVisible();
+  await expect(screen.getByRole('button', 'إظهار الأحرف')).toBeVisible();
   expect(new URL(await browser.url()).pathname).toBe('/staff/login');
+  await screen.getByRole('button', 'تسجيل الدخول').tap();
+  const toast = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  await expect(toast).toHaveText('راجع الحقول المظلّلة ثم أعد المحاولة.');
+  await expect(toast.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(screen.getByLabel('البريد الإلكتروني')).toBeFocused();
+  await screen.getByRole('link', 'العودة إلى المتجر').tap();
+  await expect(screen.getByRole('banner')).toBeVisible();
+  await expect(screen.getByRole('contentinfo')).toBeVisible();
 });
 
 test('wrong-role login remains retryable when its standalone dashboard is offline', async ({ app, browser, screen }) => {
@@ -19,13 +29,15 @@ test('wrong-role login remains retryable when its standalone dashboard is offlin
   await screen.getByLabel('Password').fill(admin.password);
   await screen.getByRole('button', 'Sign in').tap();
 
-  await expect(screen.getByRole('alert')).toContainText('Your dashboard is unavailable.', { timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'Your dashboard is unavailable')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('alert')).toContainText('Your sign-in succeeded, but your role dashboard could not be reached right now.');
   await expect(screen.getByRole('link', 'Try again')).toBeVisible();
   await expect(screen.getByText(/Signed in as/)).toBeVisible();
   expect(new URL(await browser.url()).pathname).toBe('/staff/login');
 
   await browser.reload();
-  await expect(screen.getByRole('alert')).toContainText('Your dashboard is unavailable.', { timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'Your dashboard is unavailable')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('alert')).toContainText('Your sign-in succeeded, but your role dashboard could not be reached right now.');
   await expect(screen.getByRole('link', 'Try again')).toBeVisible();
   await expect(screen.getByText(/Signed in as/)).toBeVisible();
   expect(new URL(await browser.url()).pathname).toBe('/staff/login');
@@ -63,7 +75,8 @@ test('same-origin logout clears the standalone fallback and cancels its pending 
   await screen.getByLabel('Email address').fill(admin.username);
   await screen.getByLabel('Password').fill(admin.password);
   await screen.getByRole('button', 'Sign in').tap();
-  await expect(screen.getByRole('alert')).toContainText('Your dashboard is unavailable.', { timeout: 10_000 });
+  await expect(screen.getByRole('heading', 'Your dashboard is unavailable')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('alert')).toContainText('Your sign-in succeeded, but your role dashboard could not be reached right now.');
   await expect(screen.getByText(/Signed in as/)).toBeVisible();
 
   const [refreshedSession] = await Promise.all([

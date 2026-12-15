@@ -7,6 +7,7 @@ import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../test
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
 import { directAdd, openEditWindow } from './support/productWindows';
 import { signInStaff, staffXsrfToken } from './support/staffSignIn';
+import { chooseStartCustomer, startCustomerCombobox } from './support/startCustomer';
 
 // Real-size photos are up to 10 MB each; remove them when each test ends.
 afterEach(removeRealSizePhotos);
@@ -137,15 +138,8 @@ test('an admin starts a support conversation with a photo alone, then replies wi
   await openMessages({ app, browser, screen }, /دعم الزبائن/);
   await screen.getByRole('button', 'محادثة دعم جديدة').tap();
   const startDialog = screen.getByRole('dialog', 'محادثة دعم جديدة');
-  await expect(startDialog.getByLabel('اختر الزبون')).toBeVisible({ timeout: 10_000 });
-  // The dialog opens before its customer list arrives, so wait for the first customer.
-  const firstCustomer = () => browser.evaluate(() => {
-    const select = document.querySelector<HTMLSelectElement>('select[aria-label="اختر الزبون"]');
-    return Array.from(select?.options ?? []).find((option) => option.value !== '')?.value ?? '';
-  });
-  await expect.poll(firstCustomer, { timeout: 10_000 }).not.toBe('');
-  const customer = await firstCustomer();
-  await startDialog.getByLabel('اختر الزبون').selectOption({ value: customer });
+  await expect(startCustomerCombobox(startDialog)).toBeVisible({ timeout: 10_000 });
+  await chooseStartCustomer(startDialog, browser, credentials.user('customer').username);
   await startDialog.getByLabel('موضوع الدعم').fill(`E2E Real Size Support ${Date.now()}`);
 
   const photoInput = startDialog.getByLabel('صورة الرسالة الأولى');

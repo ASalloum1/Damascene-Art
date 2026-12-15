@@ -371,6 +371,11 @@ function Dashboard() {
   );
 }
 
+function StandaloneStaffLogin() {
+  const { showToast } = useToast();
+  return <StaffLoginForm standaloneRole="store" notify={showToast} />;
+}
+
 export default function App() {
   const phonePath = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/phone-scanner`;
   return (
@@ -378,7 +383,11 @@ export default function App() {
       {window.location.pathname === phonePath ? (
         <StandaloneMain><Suspense fallback={null}><EmployeePhoneScannerPage /></Suspense></StandaloneMain>
       ) : import.meta.env.BASE_URL === '/' && window.location.pathname === '/staff/login' ? (
-        <StandaloneMain><StaffLoginForm standaloneRole="store" /></StandaloneMain>
+        <StandaloneMain>
+          <ToastProvider>
+            <StandaloneStaffLogin />
+          </ToastProvider>
+        </StandaloneMain>
       ) : (
         <AuthProvider>
           <StoreManagerProvider>

@@ -35,7 +35,18 @@ test('two managers exchange text and image in real time via Reverb, persist afte
 
   // Start a private conversation with Online Manager.
   await screen.getByRole('button', 'محادثة جديدة').tap();
-  await expect(screen.getByText('اختر مديراً نشطاً')).toBeVisible({ timeout: 10_000 });
+  // The manager picker is a modal dialog (#166): it filters the managers, Escape closes it,
+  // and focus returns to the + that opened it.
+  const managerPicker = screen.getByRole('dialog', 'اختر مديراً نشطاً');
+  await expect(managerPicker).toBeVisible({ timeout: 10_000 });
+  await managerPicker.getByLabel('تصفية المدراء').fill('no-such-manager-zzz');
+  await expect(managerPicker.getByText('لا يوجد مدراء نشطون متاحون.')).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(managerPicker).toBeHidden();
+  expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label'))).toBe('محادثة جديدة');
+  await screen.getByRole('button', 'محادثة جديدة').tap();
+  await expect(managerPicker).toBeVisible({ timeout: 10_000 });
+  await expect(managerPicker.getByLabel('تصفية المدراء')).toHaveValue('');
   const startResponsePromise = browser.waitForResponse(/\/api\/staff\/internal-conversations(?:\?|$)/);
   await screen.getByRole('button', /مدير الأونلاين/).tap();
   const startResponse = await startResponsePromise;

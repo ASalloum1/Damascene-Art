@@ -14,16 +14,14 @@ test('admin sales opens on today with the report, the analytics view and the sto
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  const today = await browser.evaluate(() => {
-    const date = new Date();
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  });
 
-  const firstReport = browser.waitForResponse(/\/api\/admin\/reports\/financial\?/);
+  const firstReport = browser.waitForResponse(/\/api\/admin\/reports\/financial(?:\?|$)/);
   await screen.getByRole('navigation').getByRole('link', 'التقارير والإحصائيات').tap();
-  const requested = new URL((await firstReport).url).searchParams;
-  expect(requested.get('from')).toBe(today);
-  expect(requested.get('to')).toBe(today);
+  const response = await firstReport;
+  const requested = new URL(response.url).searchParams;
+  expect(requested.has('from')).toBe(false);
+  expect(requested.has('to')).toBe(false);
+  const initial = (await response.json()).data;
 
   const period = main.getByRole('group', 'الفترة');
   await expect(period.getByRole('button', 'اليوم')).toHaveAttribute('aria-pressed', 'true');
@@ -31,6 +29,10 @@ test('admin sales opens on today with the report, the analytics view and the sto
   await expect(main.getByText('كل المتاجر، أو متجر واحد من الفلتر')).toBeVisible();
 
   const day = await serverDay(browser);
+  expect(initial.period.from).toBe(day);
+  expect(initial.period.to).toBe(day);
+  expect(initial.period.today).toBe(day);
+  await expect(main.getByRole('row').filter({ hasText: 'DA-E2E-76-SETTLEMENT' })).toBeVisible();
   const dayReport = browser.waitForResponse(new RegExp(`/api/admin/reports/financial[?].*from=${day}`));
   await app.open(`/reports?tab=sales&date=${day}`);
   const report = (await (await dayReport).json()).data;
@@ -74,6 +76,35 @@ test('admin sales opens on today with the report, the analytics view and the sto
   await expect(browser).toHaveURL(new RegExp(`storeId=${downtown.id}(&|$)`));
   await expect(summary).toContainText('دفعه الفرع عن مرتجعات أونلاين');
   await expect(summary).toContainText('مستحق على الأونلاين، لا يُخصم');
+});
+
+test('sales keeps the selected preset during reload and usable presets after an error', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const period = main.getByRole('group', 'الفترة');
+  const week = period.getByRole('button', 'آخر 7 أيام');
+  const month = period.getByRole('button', 'هذا الشهر');
+  await app.open('/reports?tab=sales');
+  await expect(main.getByRole('region', 'ملخص الفترة')).toBeVisible();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await browser.route('**/api/admin/reports/financial?**', async (route) => {
+    await held;
+    await route.fulfill({ status: 503, json: { message: 'Unavailable' } });
+  });
+  try {
+    await week.tap();
+    await expect(main.getByText('جارٍ تحميل التقرير…')).toBeVisible();
+    await expect(week).toHaveAttribute('aria-pressed', 'true');
+    await expect(period.getByRole('button', 'فترة أخرى')).toHaveAttribute('aria-pressed', 'false');
+    await expect(main.getByLabel('من', { exact: true })).toHaveCount(0);
+    await expect(main.getByLabel('إلى', { exact: true })).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل البيانات.');
+  await expect(week).toBeEnabled();
+  await expect(month).toBeEnabled();
+  await expect(week).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('old settlement links open the dues tab, whose board sorts every payment by its state', { session: 'admin' }, async ({ app, browser, screen }) => {

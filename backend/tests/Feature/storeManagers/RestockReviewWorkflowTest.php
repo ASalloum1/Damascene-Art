@@ -20,6 +20,7 @@ class RestockReviewWorkflowTest extends TestCase
 
     public function test_admin_comparison_subtracts_pending_transfers_once_and_reports_sales_for_selected_period(): void
     {
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(22, 30));
         [$requester] = $this->createStoreManagerWithStore('requester@example.com', 'Requester Branch');
         [$sourceManager] = $this->createStoreManagerWithStore('source@example.com', 'Source Branch');
         [$receiver] = $this->createStoreManagerWithStore('receiver@example.com', 'Receiver Branch');
@@ -71,13 +72,19 @@ class RestockReviewWorkflowTest extends TestCase
             'idempotency_key' => 'comparison-shortage-receipt',
         ])->assertOk()->assertJsonPath('data.transfer.status', 'shortage');
 
-        foreach ([6 => 1, 10 => 2, 40 => 4] as $age => $quantity) {
-            $confirmedAt = now()->subDays($age);
+        // UTC instants bracketing the 7-day window, December 10 through 16 in Damascus.
+        foreach ([
+            '2026-12-09 21:00:00' => 1,
+            '2026-12-09 20:59:59' => 8,
+            '2026-12-05 12:00:00' => 2,
+            '2026-11-05 12:00:00' => 4,
+            '2026-12-16 21:00:00' => 16,
+        ] as $confirmedAt => $quantity) {
             $sale = InStoreSale::query()->create([
                 'store_id' => $source->id,
                 'confirmed_by_user_id' => $sourceManager->id,
                 'confirmation_key' => (string) Str::uuid(),
-                'request_fingerprint' => str_repeat((string) $age, 64),
+                'request_fingerprint' => hash('sha256', $confirmedAt),
                 'subtotal' => 0,
                 'total' => 0,
                 'confirmed_at' => $confirmedAt,
@@ -93,7 +100,7 @@ class RestockReviewWorkflowTest extends TestCase
         }
 
         $this->signInPortal($admin);
-        foreach ([7 => 1, 30 => 3, 90 => 7] as $days => $sold) {
+        foreach ([7 => 1, 30 => 11, 90 => 15] as $days => $sold) {
             $comparison = $this->getJson('/api/admin/product-requests/restock/'.$lineId.'/comparison?days='.$days)
                 ->assertOk()
                 ->assertJsonPath('data.comparison.days', $days)

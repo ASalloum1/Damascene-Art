@@ -1,74 +1,41 @@
-// Parts of the «دعم الزبائن» tab (#230, approved layout B). The reply row keeps the
-// owner's fixes: the attach button, the text box and an icon-only send on one level.
-// Refs travel as their own props, never inside `inbox`.
-
-import TruncatedValue from '../TruncatedValue.jsx';
-import { ImagePlus, Lock, MessageSquare, Send, X } from 'lucide-react';
+// Parts of the «دعم الزبائن» tab (#230 layout B), with the #251 B composer (#166).
+import { Lock, MessageSquare } from 'lucide-react';
+import { ReplyComposer } from '../replyComposer/ReplyComposer.jsx';
+import { toLatinDigits } from '../toLatinDigits.mjs';
 import StartPhotoField from './StartPhotoField.jsx';
-import { formatPhotoSize } from './useStartPhoto.js';
+import StartCustomerPicker from './StartCustomerPicker.jsx';
+import { formatPhotoSize, START_PHOTO_ACCEPT } from './useStartPhoto.js';
 import { formatSupportTime, linkedRecordLabel } from './supportInboxText.js';
 import s from './SupportInboxParts.module.css';
 
-export function ReplyComposer({ inbox, fileInputRef }) {
+export function SupportReplyComposer({ inbox }) {
   const { english, reply } = inbox;
+  const addPhoto = english ? 'Attach image' : 'إرفاق صورة';
   return (
-    <form className={s.composer} onSubmit={reply.send}>
-      {reply.imageFile && reply.imagePreviewUrl ? (
-        <div className={s.chip}>
-          <img src={reply.imagePreviewUrl} alt="" className={s.chipThumb} />
-          <span className={s.chipText}>
-            <span className={s.chipName} title={reply.imageFile.name}><TruncatedValue>{reply.imageFile.name}</TruncatedValue></span>
-            <span className={s.chipSize}>{formatPhotoSize(reply.imageFile.size, english)}</span>
-          </span>
-          <button type="button" className={s.iconBtn} aria-label={english ? 'Remove image' : 'إزالة الصورة'} onClick={reply.clearImage}>
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-      ) : null}
-      <div className={s.row}>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="im-file-input"
-          aria-label={english ? 'Support attachment file' : 'ملف صورة الدعم'}
-          onChange={(e) => reply.setImageFile(e.target.files?.[0] ?? null)}
-        />
-        <button
-          type="button"
-          className={s.iconBtn}
-          onClick={reply.openPicker}
-          aria-label={english ? 'Attach image' : 'إرفاق صورة'}
-          title={english ? 'Attach image' : 'إرفاق صورة'}
-        >
-          <ImagePlus size={18} aria-hidden="true" />
-        </button>
-        <textarea
-          dir="auto"
-          className={s.input}
-          rows={1}
-          value={reply.body}
-          onChange={(e) => reply.setBody(e.target.value)}
-          placeholder={english ? 'Reply as Support Team...' : 'اكتب ردّاً باسم فريق الدعم...'}
-          aria-label={english ? 'Support reply text' : 'نص رد الدعم'}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              void reply.send(e);
-            }
-          }}
-        />
-        <button
-          type="submit"
-          className={s.sendBtn}
-          disabled={reply.sending || (!reply.body.trim() && !reply.imageFile)}
-          aria-label={english ? 'Send' : 'إرسال'}
-          title={english ? 'Send' : 'إرسال'}
-        >
-          <Send size={18} aria-hidden="true" className={s.sendIcon} />
-        </button>
-      </div>
-    </form>
+    <ReplyComposer
+      english={english}
+      className={`im-composer ${s.composer}`}
+      body={reply.body}
+      onBodyChange={reply.setBody}
+      image={reply.imageFile}
+      imageSize={reply.imageFile ? formatPhotoSize(reply.imageFile.size, english) : null}
+      onPick={reply.setImageFile}
+      sending={reply.sending}
+      onSend={reply.send}
+      accept={START_PHOTO_ACCEPT}
+      titles={{
+        addPhoto,
+        send: english ? 'Send' : 'إرسال',
+        image: reply.imageFile ? toLatinDigits(reply.imageFile.name) : undefined,
+      }}
+      labels={{
+        addPhoto,
+        photoFile: english ? 'Support attachment file' : 'ملف صورة الدعم',
+        removePhoto: english ? 'Remove image' : 'إزالة الصورة',
+        replyPlaceholder: english ? 'Reply as Support Team...' : 'اكتب ردّاً باسم فريق الدعم...',
+        replyLabel: english ? 'Support reply text' : 'نص رد الدعم',
+      }}
+    />
   );
 }
 
@@ -182,22 +149,13 @@ export function StartFields({ inbox }) {
   const { english, start } = inbox;
   return (
     <>
-      <label className={s.field}>
-        <span className={s.fieldLabel}>{english ? 'Customer' : 'الزبون'}</span>
-        <select
-          className="im-select"
-          value={start.customerId}
-          onChange={(e) => start.setCustomerId(e.target.value)}
-          aria-label={english ? 'Select customer' : 'اختر الزبون'}
-          disabled={start.submitting || Boolean(start.link)}
-          required
-        >
-          <option value="">{english ? 'Choose registered customer...' : 'اختر زبوناً مسجّلاً...'}</option>
-          {start.customers.map((c) => (
-            <option key={c.id} value={c.id}>{c.full_name} ({c.email})</option>
-          ))}
-        </select>
-      </label>
+      <StartCustomerPicker
+        english={english}
+        customers={start.customers}
+        value={start.customerId}
+        onChange={start.setCustomerId}
+        disabled={start.submitting || Boolean(start.link)}
+      />
       {start.link ? (
         // The server names a conversation about a record after it («طلب مخصص #12»).
         <div className={s.field}>

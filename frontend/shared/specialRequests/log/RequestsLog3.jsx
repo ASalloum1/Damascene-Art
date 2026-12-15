@@ -29,8 +29,8 @@ const EVENT_META = {
 };
 
 /** The time of day only: «05:00 م», "17:00". */
-const timeOf = (iso, english) => new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
-  hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Damascus',
+const timeOf = (iso, english, timeZone) => new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
+  hour: '2-digit', minute: '2-digit', timeZone,
 }).format(new Date(iso));
 
 /** `log`: the period's rows and figures, from fromLogApi(); `onPeriod(key)` shows another period. */
@@ -195,7 +195,7 @@ function CardRow({ event, english, onOpen }) {
           <strong className={s.cardWho}><bdi>{who(event.request)}</bdi></strong>
           <span className={s.ref}>#{event.request.id}</span>
           <TypeTag type={event.request.type_key} english={english} compact />
-          <span className={s.cardTime}>{timeOf(event.at, english)}</span>
+          <span className={s.cardTime}>{timeOf(event.at, english, event.timeZone)}</span>
         </span>
         <span className={s.cardWhat}>{whatLine(event.request, english, TruncatedValue)}</span>
         <span className={s.cardNote}>
