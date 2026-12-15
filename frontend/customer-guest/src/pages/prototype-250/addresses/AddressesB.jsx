@@ -160,7 +160,7 @@ export default function AddressesB() {
             <AddressFields values={form} errors={errors} onChange={setField} disabled={saving || deleting} t={t} idPrefix="addresses-b" />
           </div>
           {message?.where === 'card' ? <p className={styles.error} role="alert">{message.text}</p> : null}
-          <div className={isNew ? styles.openActions : styles.editActions}>
+          <div className={styles.editActions}>
             {isNew ? null : (
               <button
                 type="button"
@@ -180,7 +180,6 @@ export default function AddressesB() {
             <Button type="submit" variant="primary" loading={saving} disabled={deleting}>
               {isNew ? t.save : t.saveEdit}
             </Button>
-            {isNew ? <Button variant="ghost" onClick={() => closeCard()} disabled={saving}>{t.cancel}</Button> : null}
           </div>
         </form>
       </section>
