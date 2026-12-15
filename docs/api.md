@@ -321,7 +321,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/online-manager/profile` | Online manager profile and Online-store assignment. |
 | `GET`, `POST`, `PUT`, `DELETE` | `/online-manager/coupons…` | The same coupon routes and rules as the admin's; see [Admin coupon management](#admin-coupon-management). |
 | `GET`, `POST`, `DELETE` | `/online-manager/reviews…` | The same review moderation routes as the admin's; see [Admin reviews](#admin-reviews). |
-| `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales and actual refunds, with branch settlement and receivable detail. |
+| `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales, actual refunds, online store expenses and vendor payments, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
@@ -4196,7 +4196,7 @@ Online sales use each saved post-coupon order total at `COALESCE(placed_at, crea
 
 Settlement sends, counted receipts, in-transit amounts, and under-review amounts are returned as receivable detail, separate from sales and refunds. Receivable totals and each settlement's status are current balances through `settlement_balances_as_of`, derived from confirmed `CustomerReturnVisit.actual_paid` less counted settlement receipts. The selected date range chooses settlement rows by their send or event date; each row's receipt and status figures include all events through that current cutoff. The `expenses` result includes site-paid expenses and vendor payments posted in the selected period.
 
-Money values are decimal strings with two fractional digits. The response includes `period`, `sales_by_channel`, detailed `sales` and `returns`, `settlements`, `receivables`, `settlement_balances_as_of`, and `expenses`.
+Money values are decimal strings with two fractional digits. The response includes `period`, `sales_by_channel`, detailed `sales` and `returns`, `settlements`, `receivables`, `settlement_balances_as_of`, and `expenses`. Expenses and vendor payments belong to the assigned or selected store. An unfiltered admin report includes physical and online stores. Only admin reports include `top_products`, ranked by units sold in that same sales period and store scope.
 
 ### GET daily treasury
 

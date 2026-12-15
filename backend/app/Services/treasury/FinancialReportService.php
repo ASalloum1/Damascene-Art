@@ -175,7 +175,7 @@ class FinancialReportService
             'settlements' => $settlements,
             'receivables' => $receivables,
             'settlement_balances_as_of' => $settlementBalancesAsOf->toIso8601String(),
-            'expenses' => $this->expenses($selectedStore, $actor, $start, $endExclusive),
+            'expenses' => $this->expenses($selectedStore, $start, $endExclusive),
         ];
     }
 
@@ -2157,34 +2157,19 @@ class FinancialReportService
     }
 
     /** @return array<string, mixed> */
-    private function expenses(?Store $selectedStore, User $actor, CarbonImmutable $start, CarbonImmutable $endExclusive): array
+    private function expenses(?Store $selectedStore, CarbonImmutable $start, CarbonImmutable $endExclusive): array
     {
-        $storeId = $actor->type === 'store-manager' ? $selectedStore?->id : ($selectedStore?->kind === 'physical' ? $selectedStore->id : null);
-        $expenseQuery = StoreExpense::query()->with('store:id,name')
+        $expenses = StoreExpense::query()->with('store:id,name')
+            ->when($selectedStore, fn (Builder $query) => $query->where('store_id', $selectedStore->id))
             ->where('paid_at', '>=', $start->format('Y-m-d H:i:s'))
-            ->where('paid_at', '<', $endExclusive->format('Y-m-d H:i:s'));
-        $paymentQuery = VendorInvoicePayment::query()->with('invoice.store:id,name')
-            ->whereHas('invoice', function (Builder $query) use ($storeId): void {
-                if ($storeId !== null) {
-                    $query->where('store_id', $storeId);
-                } else {
-                    $query->whereHas('store', fn (Builder $storeQuery) => $storeQuery->where('kind', 'physical'));
-                }
-            })
+            ->where('paid_at', '<', $endExclusive->format('Y-m-d H:i:s'))
+            ->orderBy('paid_at')->get();
+        $payments = VendorInvoicePayment::query()->with(['invoice.store:id,name', 'invoice.vendor:id,name'])
+            ->when($selectedStore, fn (Builder $query) => $query->whereHas('invoice',
+                fn (Builder $invoice) => $invoice->where('store_id', $selectedStore->id)))
             ->where('paid_at', '>=', $start->format('Y-m-d H:i:s'))
-            ->where('paid_at', '<', $endExclusive->format('Y-m-d H:i:s'));
-        if ($storeId !== null) {
-            $expenseQuery->where('store_id', $storeId);
-        } elseif ($selectedStore?->system_key === 'online-store') {
-            $expenseQuery->whereRaw('1 = 0');
-        } elseif ($actor->type !== 'admin' || $selectedStore === null) {
-            $expenseQuery->whereHas('store', fn (Builder $query) => $query->where('kind', 'physical'));
-        }
-        if ($selectedStore?->system_key === 'online-store') {
-            $paymentQuery->whereRaw('1 = 0');
-        }
-        $expenses = $expenseQuery->orderBy('paid_at')->get();
-        $payments = $paymentQuery->orderBy('paid_at')->get();
+            ->where('paid_at', '<', $endExclusive->format('Y-m-d H:i:s'))
+            ->orderBy('paid_at')->get();
 
         return [
             'expense_total' => $this->money($expenses->sum(fn (StoreExpense $expense): int => $this->cents($expense->amount))),
