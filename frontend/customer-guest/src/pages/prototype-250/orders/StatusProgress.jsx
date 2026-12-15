@@ -1,32 +1,39 @@
-// The four steps an order goes through (new, being prepared, shipped, delivered),
-// for the «طلباتي» variant C (#250): the tracking stages inside a current order's card
-// and, with `size="large"`, the order page's stepper. `dates` ({ step: ISO date }) adds
-// the date under each step the order has reached.
-import { Check } from 'lucide-react';
+// OnlineOrderPrototype.jsx, design B. Use the four customer stages and their recorded dates.
+import { CheckCircle2, Package, Truck } from 'lucide-react';
 import { ORDER_STATUS, formatDate } from '../format.js';
 import styles from './StatusProgress.module.css';
 
 const STEPS = ['new', 'processing', 'shipped', 'completed'];
 const SHORT_DATE = { day: 'numeric', month: 'short' };
 
-export function StatusProgress({ step, lang, size = 'small', label, dates = {} }) {
+export function StatusProgress({ step, lang, size, label, dates, firstLabel }) {
+  const here = lang === 'en' ? 'Here now' : 'هنا الآن';
   return (
-    <ol className={`${styles.progress} ${styles[size]}`} aria-label={label}>
+    <div className={styles.track} role="list" aria-label={label} style={{ '--route-progress': step / (STEPS.length - 1) }}>
       {STEPS.map((key, index) => {
-        // Delivered is the last step: once reached it reads as done, not as in progress.
-        const state = index < step || (index === step && index === STEPS.length - 1) ? 'done' : index === step ? 'current' : 'todo';
+        const current = index === step;
+        const complete = index < step;
+        const title = index === 0 && firstLabel ? firstLabel : ORDER_STATUS[key][lang];
         return (
-          <li key={key} className={styles.step} data-state={state} aria-current={index === step ? 'step' : undefined}>
-            <span className={styles.dot} aria-hidden="true">
-              {state === 'done' ? <Check size={size === 'large' ? 14 : 10} strokeWidth={2.6} /> : null}
-            </span>
-            <span className={styles.label}>{ORDER_STATUS[key][lang]}</span>
-            {state !== 'todo' && dates[key] ? <span className={`${styles.date} tabular`}>{formatDate(dates[key], lang, size === 'large' ? undefined : SHORT_DATE)}</span> : null}
-          </li>
+          <div key={key} role="listitem" aria-current={current ? 'step' : undefined}>
+            <div className={styles['marker-slot']} aria-hidden="true">
+              {current ? (
+                <span className={styles['location-marker']}><Package size={18} /><span>{here}</span></span>
+              ) : (
+                <span className={[styles['stop-icon'], complete && styles['stop-done']].filter(Boolean).join(' ')}>
+                  {complete ? <CheckCircle2 size={21} /> : key === 'shipped' ? <Truck size={21} /> : <Package size={21} />}
+                </span>
+              )}
+            </div>
+            <div className={styles['stop-label']}>
+              <strong>{title}{current ? <span className={styles.mobileHere}> · {here}</span> : null}</strong>
+              {index <= step && dates[key] ? (
+                <span className="tabular"><time dateTime={dates[key]}>{formatDate(dates[key], lang, size === 'large' ? undefined : SHORT_DATE)}</time></span>
+              ) : null}
+            </div>
+          </div>
         );
       })}
-    </ol>
+    </div>
   );
 }
-
-export default StatusProgress;

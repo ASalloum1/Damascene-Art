@@ -10,8 +10,6 @@ import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './RegisterPage.module.css';
 import authStyles from './LoginPage.module.css';
-import { lazy } from 'react';
-import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // #243 round 2: the server names each refused field with a rule code (`error_codes`, see
@@ -48,7 +46,7 @@ const REGISTER_COPY = {
   fallback: { ar: 'فشل إنشاء الحساب.', en: 'Unable to create the account. Try again.' },
 };
 
-function RegisterPageA({ onNavigate }) {
+export function RegisterPage({ onNavigate }) {
   const { preferences } = useAuthPreferences();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -228,16 +226,6 @@ function RegisterPageA({ onNavigate }) {
       </div>
     </div>
   );
-}
-
-// PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
-const RegisterPageVariants = createVariantPage('register', [
-  { key: 'A', name: { ar: 'البطاقة الحالية', en: 'Current card' }, Component: RegisterPageA },
-  { key: 'B', name: { ar: 'لوحة مقسومة بمجموعات', en: 'Split panel, grouped' }, Component: lazy(() => import('./prototype-250/register/RegisterB.jsx')) },
-]);
-
-export function RegisterPage(props) {
-  return <RegisterPageVariants {...props} />;
 }
 
 export default RegisterPage;

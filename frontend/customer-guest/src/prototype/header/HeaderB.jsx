@@ -50,13 +50,13 @@ function AccountMenu({ isLoggedIn, user, onNavigate, onLogout, isLoggingOut }) {
         <span className={styles.avatar} aria-hidden="true">
           {isLoggedIn && name ? name.slice(0, 1) : <User size={16} />}
         </span>
-        <span className={styles.triggerText}>{isLoggedIn ? (name || t.account) : t.signIn}</span>
+        <span className={styles.triggerText}>{isLoggedIn ? (<bdi>{name || t.account}</bdi>) : t.signIn}</span>
         <ChevronDown size={15} aria-hidden="true" className={styles.chevron} />
         <span className={styles.visuallyHidden}>{t.accountMenu}</span>
       </button>
       {open ? (
         <div id="header-b-account-menu" className={styles.menuPanel}>
-          <p className={styles.menuHello}>{isLoggedIn ? t.hello(name) : t.guestHello}</p>
+          <p className={styles.menuHello}>{isLoggedIn ? (name ? <>{t.salutation} <bdi>{name}</bdi></> : t.hello()) : t.guestHello}</p>
           <ul className={styles.menuList}>
             {items.map((item) => {
               const ItemIcon = item.Icon;
@@ -64,7 +64,7 @@ function AccountMenu({ isLoggedIn, user, onNavigate, onLogout, isLoggingOut }) {
                 <li key={item.page}>
                   <button type="button" className={styles.menuItem} onClick={() => go(item.page)}>
                     <ItemIcon size={17} aria-hidden="true" />
-                    {item.label}
+                    <span>{item.label}</span>
                   </button>
                 </li>
               );
@@ -84,7 +84,7 @@ function AccountMenu({ isLoggedIn, user, onNavigate, onLogout, isLoggingOut }) {
               disabled={isLoggingOut}
             >
               <LogOut size={17} aria-hidden="true" />
-              {isLoggingOut ? t.signingOut : t.signOut}
+              <span>{isLoggingOut ? t.signingOut : t.signOut}</span>
             </button>
           ) : null}
         </div>

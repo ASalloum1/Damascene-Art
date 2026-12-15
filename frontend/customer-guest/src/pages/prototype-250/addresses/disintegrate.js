@@ -1,65 +1,35 @@
-// The «عناويني» B delete effect (#250 prototype): the card breaks into fragments that
-// drift away in reading order, then the caller removes it. Each fragment is an inert
-// copy of the card clipped to one cell, drawn in `layer` (an empty, aria-hidden element
-// React never renders into), so the real card can hide at once. With reduced motion the
-// card only fades.
-const COLUMNS = 10;
-const ROWS = 6;
-const DURATION = 680;
-const SWEEP = 520;
+import { useGSAP } from '@gsap/react';
+import gsap from 'gsap';
 
-/** Resolves once the card is gone from view. */
-export function disintegrate(card, layer, { rtl }) {
-  if (!card || typeof card.animate !== 'function') return Promise.resolve();
-  if (!layer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).finished.catch(() => {});
-  }
+gsap.registerPlugin(useGSAP);
 
-  const box = card.getBoundingClientRect();
-  const origin = layer.getBoundingClientRect();
-  const cellWidth = box.width / COLUMNS;
-  const cellHeight = box.height / ROWS;
-  const pieces = [];
-  const animations = [];
-
-  for (let row = 0; row < ROWS; row += 1) {
-    for (let column = 0; column < COLUMNS; column += 1) {
-      const piece = card.cloneNode(true);
-      piece.removeAttribute('id');
-      piece.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
-      piece.setAttribute('inert', '');
-      Object.assign(piece.style, {
-        position: 'absolute',
-        margin: '0',
-        left: `${box.left - origin.left}px`,
-        top: `${box.top - origin.top}px`,
-        width: `${box.width}px`,
-        height: `${box.height}px`,
-        boxSizing: 'border-box',
-        pointerEvents: 'none',
-        clipPath: `inset(${row * cellHeight}px ${box.width - (column + 1) * cellWidth}px ${box.height - (row + 1) * cellHeight}px ${column * cellWidth}px)`,
-        transformOrigin: `${(column + 0.5) * cellWidth}px ${(row + 0.5) * cellHeight}px`,
-      });
-      pieces.push(piece);
-
-      // The sweep starts at the reading start (the right edge in Arabic) and the dust
-      // drifts toward the reading end and up.
-      const fromStart = rtl ? COLUMNS - 1 - column : column;
-      const delay = (fromStart / (COLUMNS - 1)) * SWEEP + Math.random() * 140;
-      const dx = (rtl ? -1 : 1) * (24 + Math.random() * 72);
-      const dy = -(16 + Math.random() * 56);
-      const turn = (Math.random() - 0.5) * 50;
-      animations.push([piece, [
-        { transform: 'none', opacity: 1, filter: 'blur(0)' },
-        { transform: `translate(${dx}px, ${dy}px) rotate(${turn}deg) scale(0.55)`, opacity: 0, filter: 'blur(3px)' },
-      ], { duration: DURATION, delay, easing: 'cubic-bezier(0.55, 0, 1, 0.45)', fill: 'both' }]);
+// Peel the printed rows away from the bottom edge of the label. Keep the
+// actual controls in place until the exit finishes, without duplicating them.
+export function useLabelExit(listRef) {
+  const { contextSafe } = useGSAP({ scope: listRef });
+  return contextSafe((card, remove) => {
+    const list = card?.closest('ul');
+    if (!card || !list) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      remove();
+      return;
     }
-  }
 
-  layer.append(...pieces);
-  card.style.visibility = 'hidden';
-  const finished = animations.map(([piece, frames, timing]) => piece.animate(frames, timing).finished);
-  return Promise.allSettled(finished).then(() => {
-    pieces.forEach((piece) => piece.remove());
+    const rows = [card.firstElementChild, ...card.querySelectorAll('form > div:first-child > div'), card.querySelector('form > div:last-child')];
+    const settle = contextSafe(() => {
+      const tiles = Array.from(list.children).filter((tile) => !tile.contains(card));
+      const before = tiles.map((tile) => tile.getBoundingClientRect());
+      remove();
+      const after = tiles.map((tile) => tile.getBoundingClientRect());
+      tiles.forEach((tile, index) => {
+        const x = before[index].x - after[index].x;
+        const y = before[index].y - after[index].y;
+        if (x || y) gsap.from(tile, { x, y, duration: 0.26, ease: 'power3.out', clearProps: 'transform' });
+      });
+    });
+
+    gsap.timeline({ onComplete: settle })
+      .to(rows.reverse(), { y: -10, opacity: 0, duration: 0.13, stagger: 0.032, ease: 'power2.in' })
+      .to(card, { scaleY: 0, transformOrigin: 'center top', opacity: 0, duration: 0.32, ease: 'power3.inOut' }, 0.06);
   });
 }

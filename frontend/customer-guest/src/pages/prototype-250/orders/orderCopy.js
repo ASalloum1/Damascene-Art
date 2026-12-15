@@ -40,17 +40,9 @@ export const ORDERS_COPY = {
     address: 'العنوان',
     quantity: (n) => `الكمية: ${n}`,
     unitPrice: (price) => `${price} للمنتج`,
-    unavailable: 'منتج لم يعد متوفراً',
     stoppedTitle: (label) => `هذا الطلب ${label}`,
     stoppedText: 'لن تتقدم حالته بعد الآن.',
     stages: 'مراحل الطلب',
-    requests: 'الطلبات المخصصة وطلبات الجملة',
-    requestsTag: 'مكان محجوز لـ #261: أمثلة للعرض',
-    requestsHint: 'هنا تظهر الطلبات المخصصة وطلبات الجملة مع نوعها وحالتها حين يضيفها #261. البطاقتان أدناه مثالان فقط.',
-    requestTypes: { special_order: 'طلب مخصص', wholesale: 'طلب جملة' },
-    requestStatuses: { pending: 'بانتظار الموافقة', processing: 'قيد التجهيز' },
-    sentOn: 'أُرسل في',
-    viewRequest: 'عرض الطلب',
   },
   en: {
     title: 'My orders',
@@ -89,17 +81,9 @@ export const ORDERS_COPY = {
     address: 'Address',
     quantity: (n) => `Quantity: ${n}`,
     unitPrice: (price) => `${price} each`,
-    unavailable: 'Product no longer available',
     stoppedTitle: (label) => `This order is ${label.toLowerCase()}`,
     stoppedText: 'Its status will not change any further.',
     stages: 'Order stages',
-    requests: 'Custom orders and wholesale requests',
-    requestsTag: 'Reserved for #261: examples',
-    requestsHint: 'Custom orders and wholesale requests appear here with their type and status once #261 adds them. The two cards below are examples only.',
-    requestTypes: { special_order: 'Custom order', wholesale: 'Wholesale request' },
-    requestStatuses: { pending: 'Awaiting approval', processing: 'Being prepared' },
-    sentOn: 'Sent on',
-    viewRequest: 'View request',
   },
 };
 
@@ -144,6 +128,10 @@ export function addressLine(shipping, lang) {
   return parts.join(lang === 'ar' && parts.some((part) => ARABIC.test(part)) ? '، ' : ', ');
 }
 
+export function productName(line, lang) {
+  return (lang === 'en' && line.product?.english_name) || line.product?.name || line.product_name;
+}
+
 /** The order's lines as { id, name, image, category, count, sum, unit }. */
 export function orderLines(order, lang) {
   return (order?.product_carts ?? []).map((line) => {
@@ -153,7 +141,7 @@ export function orderLines(order, lang) {
       id: line.id,
       productCartId: line.id,
       productId: line.product?.product_id ?? line.product?.id ?? line.product_id,
-      name: line.product?.name || ORDERS_COPY[lang].unavailable,
+      name: productName(line, lang),
       image: line.product?.image ? resolveImageUrl(line.product.image) : null,
       category: typeof line.product?.category === 'string' ? line.product.category : line.product?.category?.name ?? '',
       count,

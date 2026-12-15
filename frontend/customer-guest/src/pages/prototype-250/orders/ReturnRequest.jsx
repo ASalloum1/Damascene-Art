@@ -27,11 +27,10 @@ const COPY = {
     open: 'طلبك قيد المتابعة',
     last: 'آخر طلب إرجاع',
     reference: 'المرجع:',
-    item: (name, n) => `${name}، الوحدة ${n}`,
+    item: (n) => "، الوحدة " + n,
     itemStatus: {
       promised: 'متاح للإحضار لاحقاً', received: 'تم استلامه', retained: 'أُغلقت المتابعة', rejected: 'لم يُقبل', pending: 'بانتظار مراجعة الفرع',
     },
-    fallbackName: 'منتج من الطلب',
   },
   en: {
     title: 'Optional return request',
@@ -51,11 +50,10 @@ const COPY = {
     open: 'Your request is being handled',
     last: 'Latest return request',
     reference: 'Reference:',
-    item: (name, n) => `${name}, unit ${n}`,
+    item: (n) => ", unit " + n,
     itemStatus: {
       promised: 'To bring later', received: 'Received', retained: 'Follow-up closed', rejected: 'Not accepted', pending: 'Awaiting branch review',
     },
-    fallbackName: 'A product from this order',
   },
 };
 
@@ -114,11 +112,11 @@ export function ReturnRequest({ order, lang, submitReturn, headingId = 'return-r
       {request ? (
         <div className={styles.status} role="status">
           <strong>{hasOpenRequest ? copy.open : copy.last}</strong>
-          <span>{copy.reference} <bdi className="tabular">{request.reference_code}</bdi></span>
+          <span>{copy.reference} <bdi dir="ltr" className="tabular">{request.reference_code}</bdi></span>
           <ul>
             {(request.items ?? []).map((item) => (
               <li key={item.id}>
-                {copy.item(item.product?.name || copy.fallbackName, formatNumber(item.unit_ordinal, lang))}
+                <bdi>{item.product?.name}</bdi>{copy.item(formatNumber(item.unit_ordinal, lang))}
                 <span className={styles.itemState}>{copy.itemStatus[item.status] ?? copy.itemStatus.pending}</span>
               </li>
             ))}
@@ -144,7 +142,7 @@ export function ReturnRequest({ order, lang, submitReturn, headingId = 'return-r
                       onChange={(event) => updateUnit(key, { selected: event.target.checked })}
                     />
                     <span>
-                      <strong>{line.name}</strong>
+                      <strong><bdi>{line.name}</bdi></strong>
                       <small className="tabular">
                         {copy.unit(formatNumber(ordinal, lang), formatNumber(line.count, lang))} · <bdi>{formatMoney(line.unit, lang)}</bdi>
                       </small>
@@ -167,6 +165,7 @@ export function ReturnRequest({ order, lang, submitReturn, headingId = 'return-r
                       <label>
                         {copy.note}
                         <textarea
+                          dir="auto"
                           aria-label={copy.noteLabel(formatNumber(ordinal, lang))}
                           rows={2}
                           maxLength={1000}

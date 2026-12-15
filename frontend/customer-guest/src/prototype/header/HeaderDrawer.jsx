@@ -71,7 +71,7 @@ export function HeaderDrawer({ open, onClose, activePage, onNavigate, isLoggedIn
       <div className={styles.backdrop} data-header-backdrop="true" onClick={onClose} aria-hidden="true" />
       <div ref={drawerRef} className={styles.drawer} role="dialog" aria-modal="true" aria-label={t.menu} dir={dir} lang={lang}>
         <div className={styles.drawerHead}>
-          <p className={styles.drawerHello}>{isLoggedIn ? t.hello(firstName(user)) : t.guestHello}</p>
+          <p className={styles.drawerHello}>{isLoggedIn ? (firstName(user) ? <>{t.salutation} <bdi>{firstName(user)}</bdi></> : t.hello()) : t.guestHello}</p>
           <button type="button" className={styles.iconButton} onClick={onClose} aria-label={t.closeMenu}>
             <X size={20} aria-hidden="true" />
           </button>

@@ -13,8 +13,6 @@ import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
 import styles from './AddressesPage.module.css';
-import { lazy } from 'react';
-import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
 const ADDRESS_LOAD_COPY = { lang: 'ar', fallback: 'تعذّر تحميل العناوين.' };
 const ADDRESS_GONE = 'لم نجد هذا العنوان في حسابك، ربما حُذف من قبل. حدّث الصفحة.';
@@ -27,8 +25,7 @@ const ADDRESS_DELETE_COPY = {
 
 const emptyForm = { country: '', street: '', city: '', zip_code: '' };
 
-// Variant A: the current page, unchanged (#250 prototype).
-function AddressesPageA() {
+export function AddressesPage() {
   const { baseUrl, buildRequestInit } = useApi();
   const [addresses, setAddresses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -309,16 +306,6 @@ function AddressesPageA() {
       />
     </div>
   );
-}
-
-// PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
-const AddressesPageVariants = createVariantPage('addresses', [
-  { key: 'A', name: { ar: 'القائمة الحالية', en: 'Current list' }, Component: AddressesPageA },
-  { key: 'B', name: { ar: 'بطاقات تنفتح للتعديل', en: 'Cards that open to edit' }, Component: lazy(() => import('./prototype-250/addresses/AddressesB.jsx')) },
-], { states: true });
-
-export function AddressesPage(props) {
-  return <AddressesPageVariants {...props} />;
 }
 
 export default AddressesPage;

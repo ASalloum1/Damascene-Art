@@ -362,7 +362,6 @@
 
 .menuItem,
 .drawerItem {
-  display: flex;
   align-items: center;
   gap: var(--space-3);
   width: 100%;
@@ -377,6 +376,22 @@
   font-weight: var(--font-weight-semibold);
   text-align: start;
   cursor: pointer;
+}
+
+.menuItem,
+.drawerItem,
+.menuSignOut,
+.drawerSignOut {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  justify-items: start;
+}
+
+.menuItem svg,
+.drawerItem svg,
+.menuSignOut svg,
+.drawerSignOut svg {
+  justify-self: center;
 }
 
 .menuItem svg,
@@ -396,7 +411,6 @@
 
 .menuSignOut,
 .drawerSignOut {
-  display: flex;
   align-items: center;
   gap: var(--space-3);
   min-height: 44px;

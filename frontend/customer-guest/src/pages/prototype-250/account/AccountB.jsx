@@ -95,8 +95,8 @@ export default function AccountB({ onNavigate, onLogout }) {
                   <Skeleton width="90%" />
                 </div>
               ) : (
-                <div className={styles.personText}>
-                  <p className={styles.name}>{fullName || t.greeting('')}</p>
+                <>
+                  <p className={styles.name}><bdi>{fullName || t.greeting('')}</bdi></p>
                   {person?.email ? (
                     <p className={styles.contact}>
                       <Mail size={15} aria-hidden="true" />
@@ -109,7 +109,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                       <bdi dir="ltr" className="tabular">{person.phone}</bdi>
                     </p>
                   ) : null}
-                </div>
+                </>
               )}
             </div>
 
@@ -174,7 +174,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                     const status = orderStatus(order.status);
                     return (
                       <li key={order.id} className={styles.orderRow}>
-                        <bdi className={`${styles.orderNumber} tabular`}>{order.order_number ?? `#${order.id}`}</bdi>
+                        <bdi dir="ltr" className={`${styles.orderNumber} tabular`}>{order.order_number ?? `#${order.id}`}</bdi>
                         <span className={styles.orderMeta}>
                           {formatDate(order.created_at, lang)}
                           {order.items_count ? <span className={styles.dot}>{t.items(order.items_count)}</span> : null}
@@ -222,7 +222,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                           name={field}
                           type={field === 'email' ? 'email' : field === 'phone' ? 'tel' : 'text'}
                           autoComplete={PROFILE_AUTOCOMPLETE[field]}
-                          dir={LTR_FIELDS.has(field) ? 'ltr' : undefined}
+                          dir={LTR_FIELDS.has(field) ? 'ltr' : 'auto'}
                           value={profile.form[field]}
                           onChange={(event) => profile.setField(field, event.target.value)}
                           error={profile.errors[field] ? t.fieldErrors[profile.errors[field]] : undefined}
@@ -246,7 +246,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                         <dt>{t.fields[field]}</dt>
                         <dd>
                           {person?.[field] ? (
-                            LTR_FIELDS.has(field) ? <bdi dir="ltr">{person[field]}</bdi> : person[field]
+                            LTR_FIELDS.has(field) ? <bdi dir="ltr">{person[field]}</bdi> : <bdi>{person[field]}</bdi>
                           ) : <span className={styles.muted}>{t.notSet}</span>}
                         </dd>
                       </div>

@@ -13,7 +13,7 @@ export function AddressFields({ values, errors, onChange, disabled, t, idPrefix 
       name={field}
       autoComplete={AUTOCOMPLETE[field]}
       placeholder={t.placeholders[field]}
-      dir={field === 'zip_code' ? 'ltr' : undefined}
+      dir={field === 'zip_code' ? 'ltr' : 'auto'}
       inputMode={field === 'zip_code' ? 'numeric' : undefined}
       value={values[field]}
       onChange={(event) => onChange(field, event.target.value)}

@@ -12,17 +12,10 @@ export function validateAddress(form) {
   return Object.fromEntries(ADDRESS_FIELDS.filter((field) => !String(form[field] ?? '').trim()).map((field) => [field, 'required']));
 }
 
-/**
- * The customer's addresses. `load`: 'loading' | 'ready' | 'error'. `add` and `remove`
- * resolve { ok: true } or { ok: false, code: 'addFailed' | 'deleteFailed', message }.
- * `remove` leaves the row in place so the page can animate it out, then calls `forget`.
- * `editLocally` changes a row in this tab only: there is no update route yet (#253).
- */
 export function useAddresses() {
   const { baseUrl, buildRequestInit } = useApi();
   const [items, setItems] = useState([]);
   const [load, setLoad] = useState('loading');
-  const [editedIds, setEditedIds] = useState(() => new Set());
   const requestRef = useRef(null);
   const loadedRef = useRef(false);
 
@@ -53,26 +46,27 @@ export function useAddresses() {
     return () => requestRef.current?.abort();
   }, [reload]);
 
-  const add = async (form) => {
+  const save = async (form, id) => {
+    const path = id == null ? '/api/customers/addresses' : '/api/customers/addresses/' + id;
     try {
-      const response = await customerFetch(`${baseUrl}/api/customers/addresses`, buildRequestInit({
-        method: 'POST',
+      const response = await customerFetch(baseUrl + path, buildRequestInit({
+        method: id == null ? 'POST' : 'PUT',
         body: JSON.stringify(Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, form[field].trim()]))),
       }));
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || `HTTP ${response.status}`);
-      const created = data?.data?.address;
-      if (created && loadedRef.current) {
+      const saved = data?.data?.address;
+      if (saved && loadedRef.current) {
         requestRef.current?.abort();
         requestRef.current = null;
-        setItems((prev) => [...prev, created]);
+        setItems((prev) => id == null ? [...prev, saved] : prev.map((item) => item.id === id ? saved : item));
       } else {
         await reload();
       }
       return { ok: true };
     } catch (err) {
-      console.error('useAddresses.add: address creation failed', err?.message);
-      return { ok: false, code: 'addFailed' };
+      console.error('useAddresses.save: address save failed', { id, message: err?.message });
+      return { ok: false, code: id == null ? 'addFailed' : 'editFailed' };
     }
   };
 
@@ -95,11 +89,5 @@ export function useAddresses() {
     setItems((prev) => prev.filter((address) => address.id !== addressId));
   };
 
-  /** PROTOTYPE ONLY: no update route exists, so the change lives in this tab until reload. */
-  const editLocally = (addressId, values) => {
-    setItems((prev) => prev.map((address) => (address.id === addressId ? { ...address, ...values } : address)));
-    setEditedIds((prev) => new Set(prev).add(addressId));
-  };
-
-  return { items, load, reload, add, remove, forget, editLocally, editedIds };
+  return { items, load, reload, save, remove, forget };
 }

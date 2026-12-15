@@ -74,6 +74,9 @@ export function SearchField({ onNavigate, t, className = '', autoFocus = false }
       <input
         id={id}
         type="search"
+        name="query"
+        autoComplete="off"
+        dir="auto"
         className={styles.searchInput}
         placeholder={t.searchPlaceholder}
         value={query}

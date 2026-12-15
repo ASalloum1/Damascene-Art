@@ -1,8 +1,4 @@
-// «عناويني», variant B (#250 prototype, round 2): postal-label cards that open in place.
-// A closed card has no buttons: clicking it turns that same card into its edit form with
-// save, cancel and delete. Delete asks first inside the card; a confirmed delete breaks
-// the card apart (disintegrate.js) before it leaves the list. The add card opens the same
-// way. Saving an edit is a marked stand-in until #253 adds the update route.
+// #250 B: edit the selected postal label in place. Only a successful delete starts the exit.
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MapPin, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
@@ -13,7 +9,7 @@ import { usePrototypeState } from '../../../prototype/prototypeParams.js';
 import { useAccountLanguage } from '../format.js';
 import { ADDRESSES_COPY } from './addressesCopy.js';
 import { AddressFields } from './AddressFields.jsx';
-import { disintegrate } from './disintegrate.js';
+import { useLabelExit } from './disintegrate.js';
 import { EMPTY_ADDRESS, useAddresses, validateAddress } from './useAddresses.js';
 import '../accountSurface.css';
 import styles from './AddressesB.module.css';
@@ -49,7 +45,8 @@ export default function AddressesB() {
   const [leaving, setLeaving] = useState(null);
 
   const openCardRef = useRef(null);
-  const dustRef = useRef(null);
+  const listRef = useRef(null);
+  const removeLabel = useLabelExit(listRef);
   const togglesRef = useRef(new Map());
   const addTileRef = useRef(null);
   const keepRef = useRef(null);
@@ -70,7 +67,7 @@ export default function AddressesB() {
   }, [confirming]);
 
   const openCard = (key, address) => {
-    if (leaving !== null) return;
+    if (saving || deleting || leaving !== null) return;
     setOpen(key);
     setForm(key === NEW ? EMPTY_ADDRESS : toForm(address));
     setErrors({});
@@ -93,21 +90,16 @@ export default function AddressesB() {
     const found = validateAddress(form);
     setErrors(found);
     if (Object.keys(found).length > 0) {
+      openCardRef.current?.querySelector('[name="' + Object.keys(found)[0] + '"]')?.focus();
       setMessage({ type: 'error', text: t.checkFields, where: 'card' });
       return;
     }
-    if (open !== NEW) {
-      // PROTOTYPE ONLY: no update route yet (#253), so the change stays in this tab.
-      data.editLocally(open, Object.fromEntries(Object.entries(form).map(([key, value]) => [key, value.trim()])));
-      closeCard();
-      return;
-    }
     setSaving(true);
-    const result = await data.add(form);
+    const result = await data.save(form, open === NEW ? null : open);
     setSaving(false);
     if (result.ok) {
       closeCard();
-      showToast({ message: t.added, type: 'success' });
+      showToast({ message: open === NEW ? t.added : t.edited, type: 'success' });
     } else {
       setMessage({ type: 'error', text: t[result.code], where: 'card' });
     }
@@ -122,19 +114,22 @@ export default function AddressesB() {
     const id = open;
     setDeleting(true);
     const result = await data.remove(id);
-    // Render the settled card before it is copied into fragments.
-    flushSync(() => setDeleting(false));
     if (!result.ok) {
+      setDeleting(false);
       setConfirming(false);
       setMessage({ type: 'error', text: t[result.code], where: 'card' });
       return;
     }
     setLeaving(id);
-    await disintegrate(openCardRef.current, dustRef.current, { rtl: dir === 'rtl' });
-    data.forget(id);
-    setLeaving(null);
-    closeCard(NEW);
-    showToast({ message: t.deleted, type: 'success' });
+    removeLabel(openCardRef.current, () => {
+      flushSync(() => {
+        data.forget(id);
+        setLeaving(null);
+        setDeleting(false);
+        closeCard(NEW);
+      });
+      showToast({ message: t.deleted, type: 'success' });
+    });
   };
 
   const onCardKeyDown = (event) => {
@@ -158,13 +153,12 @@ export default function AddressesB() {
         <div className={styles.openHead}>
           <span className={styles.pin} aria-hidden="true">{isNew ? <Plus size={16} /> : <MapPin size={16} />}</span>
           <h2 id={headingId} className={styles.openTitle}>
-            {isNew ? t.newAddress : t.editAddressOf(address.city)}
+            {isNew ? t.newAddress : <>{t.editAddressOf} <bdi>{address.city}</bdi></>}
           </h2>
           <button type="button" className={styles.iconButton} onClick={() => closeCard()} aria-label={t.close} disabled={saving || deleting}>
             <X size={18} aria-hidden="true" />
           </button>
         </div>
-        {isNew ? null : <p className={styles.prototypeNote}>{t.prototypeEdit}</p>}
         <form onSubmit={submit} noValidate className={styles.openForm}>
           <div className={styles.fields}>
             <AddressFields values={form} errors={errors} onChange={setField} disabled={saving || confirming} t={t} idPrefix="addresses-b" />
@@ -172,7 +166,7 @@ export default function AddressesB() {
           {message?.where === 'card' ? <p className={styles.error} role="alert">{message.text}</p> : null}
           {confirming ? (
             <div className={styles.confirm} role="group" aria-labelledby="addresses-b-confirm">
-              <p id="addresses-b-confirm" className={styles.confirmText}>{t.confirmMessage(address.city)}</p>
+              <p id="addresses-b-confirm" className={styles.confirmText}>{t.confirmMessage[0]}<bdi>{address.city}</bdi>{t.confirmMessage[1]}</p>
               <div className={styles.confirmActions}>
                 <Button variant="danger" className={styles.confirmDelete} icon={<Trash2 size={15} />} loading={deleting} onClick={confirmDelete}>
                   {t.confirmDelete}
@@ -229,9 +223,9 @@ export default function AddressesB() {
                 <p className={styles.muted}>{t.emptyText}</p>
               </div>
             ) : null}
-            <ul className={styles.tiles}>
+            <ul ref={listRef} className={styles.tiles}>
               {open === NEW ? (
-                <li className={styles.wide}>{renderOpenCard(null)}</li>
+                <li className={styles.editing}>{renderOpenCard(null)}</li>
               ) : (
                 <li>
                   <button ref={addTileRef} type="button" className={styles.addTile} onClick={() => openCard(NEW)}>
@@ -243,15 +237,13 @@ export default function AddressesB() {
               )}
               {items.map((address) => {
                 if (open === address.id) {
-                  return <li key={address.id} className={styles.wide}>{renderOpenCard(address)}</li>;
+                  return <li key={address.id} className={styles.editing}>{renderOpenCard(address)}</li>;
                 }
-                const edited = data.editedIds.has(address.id);
                 return (
                   <li key={address.id}>
                     <article className={styles.tile} aria-labelledby={`addresses-b-${address.id}`}>
                       <div className={styles.tileTop}>
                         <span className={styles.pin} aria-hidden="true"><MapPin size={16} /></span>
-                        {edited ? <span className={styles.editedTag}>{t.editedLocally}</span> : null}
                         <Pencil size={15} className={styles.editHint} aria-hidden="true" />
                       </div>
                       <h2 id={`addresses-b-${address.id}`} className={styles.city}>
@@ -265,12 +257,12 @@ export default function AddressesB() {
                           onClick={() => openCard(address.id, address)}
                           aria-label={t.editLabel(address.city)}
                         >
-                          {address.city}
+                          <bdi>{address.city}</bdi>
                         </button>
                       </h2>
-                      <p className={styles.street}>{address.street}</p>
+                      <p className={styles.street}><bdi>{address.street}</bdi></p>
                       <p className={styles.line}>
-                        <span>{address.country}</span>
+                        <bdi>{address.country}</bdi>
                         <span className={styles.zip}>
                           <span className={styles.zipLabel}>{t.zip}</span>
                           <bdi dir="ltr" className="tabular">{address.zip_code}</bdi>
@@ -284,7 +276,6 @@ export default function AddressesB() {
           </>
         )}
       </div>
-      <div ref={dustRef} className={styles.dust} aria-hidden="true" />
     </div>
   );
 }

@@ -35,7 +35,7 @@
 }
 
 .person {
-  /* The name sits beside the avatar; email and phone follow under the name. */
+  row-gap: var(--space-1);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
@@ -55,7 +55,6 @@
   letter-spacing: 0.04em;
 }
 
-.personText,
 .personSkeleton {
   display: grid;
   gap: var(--space-1);
@@ -71,6 +70,7 @@
 }
 
 .contact {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: var(--space-2);

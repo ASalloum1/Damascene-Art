@@ -35,7 +35,7 @@ function Tile({ product, lang, feature, removing, disabled, onView, onRemove }) 
         {!product.inStock ? <span className={styles.unavailable}>{copy.outOfStock}</span> : null}
       </div>
       <div className={styles.caption}>
-        <button type="button" className={styles.name} onClick={onView}>{product.name}</button>
+        <button type="button" className={styles.name} onClick={onView}><bdi>{product.name}</bdi></button>
         <p className={styles.price}>
           <bdi className="tabular">{formatMoney(product.price, lang)}</bdi>
           {product.oldPrice ? (
@@ -45,7 +45,7 @@ function Tile({ product, lang, feature, removing, disabled, onView, onRemove }) 
             </s>
           ) : null}
         </p>
-        {feature && product.cat ? <p className={styles.category}>{product.cat}</p> : null}
+        {feature && product.cat ? <p className={styles.category}><bdi>{product.cat}</bdi></p> : null}
       </div>
     </li>
   );

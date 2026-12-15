@@ -56,27 +56,9 @@ async function waitForApp() {
 }
 
 if (await waitForApp()) {
-  // Round 2: the owner's choices (A is always the current page).
-  const pages = [
-    ['Sign in', '/login', ['A', 'B']],
-    ['Register', '/register', ['A', 'B']],
-    ['Account', '/account', ['A', 'B']],
-    ['Addresses', '/addresses', ['A', 'B']],
-    ['Wishlist', '/wishlist', ['A', 'C']],
-    ['Orders', '/orders', ['A', 'C']],
-  ];
-  const lines = pages.flatMap(([name, route, variants]) => variants.map((variant) => `  ${name.padEnd(10)} ${variant}  ${base}${route}?variant=${variant}`));
-  const headers = ['A', 'B', 'C', 'D'].map((header) => `  Header     ${header}  ${base}/?header=${header}   (any page: add &header=${header})`);
   console.log([
-    '',
-    '[prototype-250] ready. Sign in as customer1@example.com (password in backend/database/seeders/UserRoleSeeder.php).',
-    '[prototype-250] An order detail is /orders/<id>?variant=C; open one from the orders list.',
-    '[prototype-250] The black bar at the bottom switches the page variant, the store header, language, appearance and state.',
-    '[prototype-250] Sign-in and register B have no language or appearance fields: pair them with header B, C or D.',
-    ...lines,
-    ...headers,
-    `[prototype-250] database: ${databasePath}`,
-    '[prototype-250] Ctrl+C stops the stack.',
-    '',
+    '[prototype-250] Header B. Sign in as customer1@example.com (password in backend/database/seeders/UserRoleSeeder.php).',
+    ...['login', 'register', 'account', 'addresses', 'wishlist', 'orders'].map((route) => base + '/' + route),
+    '[prototype-250] Open an order from the list. Ctrl+C stops the stack.',
   ].join('\n'));
 }

@@ -5,10 +5,10 @@ import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
 import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, customerSessionSnapshot, notifyCustomerChange } from './api/customerAuth.js';
 import { disconnectCustomerEcho } from './utils/customerEcho.js';
-import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
+import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { useToast } from './components/toastContext.js';
-import { PrototypeHeader } from './prototype/header/PrototypeHeader.jsx';
+import { HeaderB } from './prototype/header/HeaderB.jsx';
 import { Footer } from './components/Footer.jsx';
 import {
   AUTH_REQUIRED_PAGES,
@@ -27,21 +27,21 @@ const ProductPage = lazy(() => import('./pages/ProductPage.jsx'));
 const CartPage = lazy(() => import('./pages/CartPage.jsx'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage.jsx'));
 const ConfirmationPage = lazy(() => import('./pages/ConfirmationPage.jsx'));
-const LoginPage = lazy(() => import('./pages/LoginPage.jsx'));
+const LoginPage = lazy(() => import('./pages/prototype-250/login/LoginB.jsx'));
 const StaffLoginForm = lazy(() => import('../../shared/StaffLoginForm.jsx'));
 const StoreFeedbackPrompt = lazy(() => import('./components/reviews/StoreRating.jsx')
   .then((module) => ({ default: module.StoreFeedbackPrompt })));
 // The store rating prompt never interrupts an order in progress, and stays off
 // product pages, where it would cover the review form (owner, #96).
 const STORE_PROMPT_HIDDEN_PAGES = new Set(['cart', 'checkout', 'confirmation', 'product']);
-const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'));
-const AccountPage = lazy(() => import('./pages/AccountPage.jsx'));
-const AddressesPage = lazy(() => import('./pages/AddressesPage.jsx'));
-const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage.jsx'));
+const RegisterPage = lazy(() => import('./pages/prototype-250/register/RegisterB.jsx'));
+const AccountPage = lazy(() => import('./pages/prototype-250/account/AccountB.jsx'));
+const AddressesPage = lazy(() => import('./pages/prototype-250/addresses/AddressesB.jsx'));
+const MyOrdersPage = lazy(() => import('./pages/prototype-250/orders/OrdersC.jsx'));
 const MyReviewsPage = lazy(() => import('./pages/MyReviewsPage.jsx'));
 const CategoryPage = lazy(() => import('./pages/CategoryPage.jsx'));
 const SearchPage = lazy(() => import('./pages/SearchPage.jsx'));
-const WishlistPage = lazy(() => import('./pages/WishlistPage.jsx'));
+const WishlistPage = lazy(() => import('./pages/prototype-250/wishlist/WishlistC.jsx'));
 const TrackingPage = lazy(() => import('./pages/TrackingPage.jsx'));
 const CustomOrderPage = lazy(() => import('./pages/CustomOrderPage.jsx'));
 const FAQPage = lazy(() => import('./pages/FAQPage.jsx'));
@@ -427,7 +427,7 @@ function AppContent() {
           <div className="top-progress" aria-hidden="true" />
         ) : null}
         {!hideCustomerChrome ? (
-          <PrototypeHeader
+          <HeaderB
             user={session.user}
             activePage={activeNavId}
             onNavigate={handleNavigate}
@@ -499,7 +499,6 @@ function AppContent() {
               data-auth-theme={preferences.theme}
               role="status"
             >
-              <AuthPreferenceControls />
               <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
             </section>
           ) : unavailable ? (
@@ -510,7 +509,6 @@ function AppContent() {
               data-auth-theme={preferences.theme}
               role="alert"
             >
-              <AuthPreferenceControls />
               <p>{english ? 'Could not verify your session. Please try again.' : 'تعذّر التحقق من الجلسة، حاول مرة أخرى.'}</p>
               <button type="button" onClick={checkCustomerSession}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
             </section>

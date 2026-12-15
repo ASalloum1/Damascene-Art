@@ -33,7 +33,7 @@ class Prototype250Seeder extends Seeder
             Address::query()->firstOrCreate(['customer_id' => $customer->id, 'street' => $address['street']], $address);
         }
 
-        $products = Product::query()->orderBy('id')->take(12)->get();
+        $products = Product::query()->orderBy('id')->take(8)->get();
         foreach ($products->slice(1, 4) as $product) {
             WishList::query()->firstOrCreate(['customer_id' => $customer->id, 'products_id' => $product->id]);
         }
@@ -41,8 +41,8 @@ class Prototype250Seeder extends Seeder
         $orders = [
             ['status' => 'shipped', 'days_ago' => 3, 'lines' => [[5, 1], [6, 2]], 'shipping_type' => 'express'],
             ['status' => 'processing', 'days_ago' => 9, 'lines' => [[7, 1]], 'shipping_type' => 'standard'],
-            ['status' => 'pending', 'days_ago' => 1, 'lines' => [[8, 1], [9, 1], [10, 1]], 'shipping_type' => 'standard'],
-            ['status' => 'cancelled', 'days_ago' => 40, 'lines' => [[11, 1]], 'shipping_type' => 'economy'],
+            ['status' => 'pending', 'days_ago' => 1, 'lines' => [[1, 1], [2, 1], [4, 1]], 'shipping_type' => 'standard'],
+            ['status' => 'cancelled', 'days_ago' => 40, 'lines' => [[0, 1]], 'shipping_type' => 'economy'],
             // Delivered with no store rating, so «طلباتي» shows the approved rating action (#96, D-C).
             ['status' => 'completed', 'days_ago' => 20, 'lines' => [[3, 1]], 'shipping_type' => 'standard'],
         ];
@@ -50,7 +50,7 @@ class Prototype250Seeder extends Seeder
         foreach ($orders as $index => $order) {
             $placedAt = now()->subDays($order['days_ago']);
             $lines = collect($order['lines'])
-                ->map(fn ($line) => ['product' => $products[$line[0]] ?? $products->first(), 'count' => $line[1]]);
+                ->map(fn ($line) => ['product' => $products[$line[0]], 'count' => $line[1]]);
             $total = $lines->sum(fn ($line) => (float) ($line['product']->new_price ?? $line['product']->old_price ?? 50) * $line['count']);
 
             $cart = Cart::query()->create([
@@ -61,9 +61,13 @@ class Prototype250Seeder extends Seeder
                 'placed_at' => $placedAt,
                 'total_price_before_coupon' => $total,
                 'total_price_after_coupon' => $total,
-                'shipped_at' => in_array($order['status'], ['shipped', 'completed'], true) ? $placedAt->copy()->addDay() : null,
+                'processing_at' => in_array($order['status'], ['processing', 'shipped', 'completed'], true) ? $placedAt->copy()->addDay() : null,
+                'completed_at' => $order['status'] === 'completed' ? $placedAt->copy()->addDays(3) : null,
+                'shipped_at' => in_array($order['status'], ['shipped', 'completed'], true) ? $placedAt->copy()->addDays(2) : null,
                 'cancelled_at' => $order['status'] === 'cancelled' ? $placedAt->copy()->addDay() : null,
             ]);
+
+            $cart->forceFill(['created_at' => $placedAt])->save();
 
             foreach ($lines as $line) {
                 $product = $line['product'];

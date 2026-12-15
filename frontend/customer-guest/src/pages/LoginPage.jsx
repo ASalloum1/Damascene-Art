@@ -8,8 +8,6 @@ import { API_CONFIG } from '../config/api.config.js';
 import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './LoginPage.module.css';
-import { lazy } from 'react';
-import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
 const PAGE_LABEL = {
   cart: 'لعرض سلة التسوق',
@@ -23,8 +21,7 @@ const PAGE_LABEL = {
   custom: 'لإرسال طلب مخصص',
 };
 
-// Variant A: the current page, unchanged (#250 prototype).
-function LoginPageA({ onNavigate, onLoginSuccess, requiredFor }) {
+export function LoginPage({ onNavigate, onLoginSuccess, requiredFor }) {
   const { baseUrl, buildRequestInit } = useApi();
   const { preferences } = useAuthPreferences();
   const [email, setEmail] = useState('');
@@ -149,16 +146,6 @@ function LoginPageA({ onNavigate, onLoginSuccess, requiredFor }) {
       </div>
     </div>
   );
-}
-
-// PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
-const LoginPageVariants = createVariantPage('login', [
-  { key: 'A', name: { ar: 'البطاقة الحالية', en: 'Current card' }, Component: LoginPageA },
-  { key: 'B', name: { ar: 'لوحة مقسومة', en: 'Split panel' }, Component: lazy(() => import('./prototype-250/login/LoginB.jsx')) },
-]);
-
-export function LoginPage(props) {
-  return <LoginPageVariants {...props} />;
 }
 
 export default LoginPage;

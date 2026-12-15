@@ -16,8 +16,6 @@ import { sentRequestsCopyFor } from './myOrders/sentRequestsModel.js';
 import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse } from '../utils/customerApi.js';
 import styles from './MyOrdersPage.module.css';
-import { lazy } from 'react';
-import { createVariantPage } from '../prototype/createVariantPage.jsx';
 
 
 function toArabicDigits(value) {
@@ -356,8 +354,7 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
   );
 }
 
-// Variant A: the current page, unchanged (#250 prototype).
-function MyOrdersPageA({ onNavigate, params }) {
+export function MyOrdersPage({ onNavigate, params }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [orders, setOrders] = useState([]);
   const selectedOrderId = params?.orderId ? Number(params.orderId) : null;
@@ -476,16 +473,6 @@ function MyOrdersPageA({ onNavigate, params }) {
       </div>
     </div>
   );
-}
-
-// PROTOTYPE ONLY (#250): ?variant=A|B|C picks the design; the switcher shows in development.
-const MyOrdersPageVariants = createVariantPage('orders', [
-  { key: 'A', name: { ar: 'القائمة الحالية', en: 'Current list' }, Component: MyOrdersPageA },
-  { key: 'C', name: { ar: 'مجموعات وخط زمني', en: 'Groups and timeline' }, Component: lazy(() => import('./prototype-250/orders/OrdersC.jsx')) },
-], { states: true });
-
-export function MyOrdersPage(props) {
-  return <MyOrdersPageVariants {...props} />;
 }
 
 export default MyOrdersPage;
