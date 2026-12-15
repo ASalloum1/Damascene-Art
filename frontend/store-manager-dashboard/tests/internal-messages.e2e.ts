@@ -58,7 +58,7 @@ test('two managers exchange text and image in real time via Reverb, persist afte
 
     // Navigate Online Manager to Messages and confirm both tabs exist + Reverb connects.
     await onlinePage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
-    await onlinePage.getByRole('banner').getByRole('heading', { level: 1 }).hover();
+    await onlinePage.getByRole('banner').hover();
     await onlinePage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
     await onlinePage.getByRole('tab', { name: /دعم الزبائن/ }).waitFor({ state: 'visible', timeout: 10_000 });
     await onlinePage.getByText('متصل لحظياً').waitFor({ state: 'visible', timeout: 15_000 });
@@ -286,7 +286,7 @@ test('revoked and logged-out authenticated WebSockets receive zero future privat
     await sessionBPage.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await sessionBPage.waitForURL('**/store/**', { timeout: 15_000 });
     await sessionBPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
-    await sessionBPage.getByRole('banner').getByRole('heading', { level: 1 }).hover();
+    await sessionBPage.getByRole('banner').hover();
     await sessionBPage.getByText('متصل لحظياً').waitFor({ state: 'visible', timeout: 15_000 });
     await sessionBPage.locator('.im-conv-item').first().click();
     await sessionBPage.getByText('سجل خاص ثابت').waitFor({ state: 'visible', timeout: 10_000 });

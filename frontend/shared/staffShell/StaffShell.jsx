@@ -199,7 +199,7 @@ function TimelineHeader({ ui }) {
     <header className={s.header}>
       <Navigation ui={ui} />
       <div className={s.title}>
-        <h1>{ui.title}</h1>
+        <strong>{ui.title}</strong>
       </div>
       <div className={s.controls}>
         <Alerts ui={ui} /><Account ui={ui} />

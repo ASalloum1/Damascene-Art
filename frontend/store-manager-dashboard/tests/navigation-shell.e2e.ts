@@ -39,13 +39,13 @@ async function checkShell(screen, expected: string[], store: string, role: strin
   }
   await expect(nav.getByRole('link', 'الرئيسية')).toHaveAttribute('aria-current', 'page');
   expect((await banner.boundingBox())?.height).toBe(64);
-  const title = banner.getByRole('heading', 'الرئيسية');
+  const title = banner.getByText('الرئيسية', { visible: true });
   await expect(title).toBeVisible();
   const brand = banner.getByRole('complementary').getByText('الفن الدمشقي');
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
-  await title.hover();
+  await banner.hover();
   await expect(brand).toBeHidden();
   await banner.getByRole('button', 'قائمة الحساب').tap();
   const account = banner.getByRole('group', 'قائمة الحساب');

@@ -11,7 +11,8 @@ test('the Admin bell opens a daily timeline with persistent filters and read act
   await expect(panel.getByRole('button', 'تحديد كمقروء')).toHaveCount(0);
   await panel.getByRole('link', 'جميع الإشعارات').tap();
   await expect(browser).toHaveURL(/\/notifications$/);
-  await expect(banner.getByRole('heading', 'الإشعارات')).toBeVisible();
+  await expect(banner.getByText('الإشعارات')).toBeVisible();
+  await expect(screen.getByRole('heading', { level: 1 })).toHaveCount(1);
   const main = screen.getByRole('main');
   const status = main.getByRole('group', 'حالة القراءة');
   const unread = status.getByRole('button', /^غير مقروءة \d+$/);

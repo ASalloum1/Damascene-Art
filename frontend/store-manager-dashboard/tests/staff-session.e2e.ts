@@ -80,7 +80,7 @@ test('online manager opens the online dashboard with a staff session', async ({ 
   await screen.getByLabel('البريد الإلكتروني').fill(online.username);
   await screen.getByLabel('كلمة المرور').fill(online.password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await screen.getByRole('button', 'تسجيل الخروج').tap();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
@@ -260,7 +260,7 @@ test('online manager product image API reuses one staff upload bootstrap across 
 // #243: a refused sign-out says so; the session and the live connection stay until one succeeds.
 test('#243 a failed sign-out says so and keeps the branch session and its live updates', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/');
-  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 15_000 });
   // The header's live notifications ride one Reverb socket (pusher-js keeps every client in Pusher.instances).
   const socketState = () => browser.evaluate(() => {
     const live = (window as typeof window & { __liveSocket?: { connection: { state: string } } }).__liveSocket;
@@ -292,6 +292,6 @@ test('#243 a failed sign-out says so and keeps the branch session and its live u
   await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تسجيل الخروج، أعد المحاولة.' })).toBeVisible();
   expect(signOutRequests).toBe(1);
   expect(await socketState()).toBe('connected');
-  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible();
+  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible();
   expect(await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status)).toBe(200);
 });

@@ -136,7 +136,7 @@ test('online manager claims shared support thread reflected to admin, while bran
     await branchPage.waitForURL('**/store/**', { timeout: 15_000 });
 
     await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'الرسائل' }).click();
-    await branchPage.getByRole('banner').getByRole('heading', { level: 1 }).hover();
+    await branchPage.getByRole('banner').hover();
     await branchPage.getByRole('tab', { name: /المحادثات الداخلية/ }).waitFor({ state: 'visible', timeout: 15_000 });
     // Verify Branch Manager ?tab=support URL is clamped to allowed internal tab without exposing Support.
     await branchPage.goto(`${baseOrigin}/store/messages?tab=support`);

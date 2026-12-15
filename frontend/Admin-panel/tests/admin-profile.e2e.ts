@@ -13,7 +13,7 @@ async function signIn(app, screen, email: string, password: string) {
   await screen.getByLabel('البريد الإلكتروني').fill(email);
   await screen.getByLabel('كلمة المرور').fill(password);
   await screen.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(screen.getByRole('banner').getByRole('heading', 'الرئيسية')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('banner').getByText('الرئيسية', { visible: true })).toBeVisible({ timeout: 10_000 });
 }
 
 async function signOut(screen) {

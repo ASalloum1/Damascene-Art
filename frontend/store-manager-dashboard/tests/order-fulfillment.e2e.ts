@@ -49,7 +49,7 @@ test('branch and online managers move split stock through one customer order', a
     await branchPage.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await branchPage.waitForURL(/\/store\/$/, { timeout: 15_000 });
     await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'طلبات التجهيز' }).click();
-    await branchPage.getByRole('banner').getByRole('heading', { level: 1 }).hover();
+    await branchPage.getByRole('banner').hover();
     const branchMain = branchPage.getByRole('main');
     await branchMain.getByRole('heading', { name: 'تجهيز طلبات الأونلاين', level: 1 }).waitFor({ timeout: 15_000 });
     const sourceTask = branchMain.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });

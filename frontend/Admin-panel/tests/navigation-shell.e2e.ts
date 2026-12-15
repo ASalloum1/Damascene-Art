@@ -37,7 +37,7 @@ test('admin sidebar (14 items), header controls, history sync, 403/404, and matr
   await expect(brand).toBeHidden();
   await nav.hover();
   await expect(brand).toBeVisible();
-  await screen.getByRole('banner').getByRole('heading', 'الرئيسية').hover();
+  await screen.getByRole('banner').hover();
   await expect(brand).toBeHidden();
 
   // Header notifications popover opens locally without mutating URL.
