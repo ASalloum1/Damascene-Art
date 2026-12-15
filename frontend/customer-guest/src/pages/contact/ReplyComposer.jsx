@@ -27,8 +27,11 @@ export function PhotoChip({ file, english, onRemove }) {
   );
 }
 
-/** A hidden file input with a visible trigger. `children` renders the trigger's content. */
-export function PhotoInput({ onPick, label, fileLabel, className, children }) {
+/**
+ * A hidden file input with a visible trigger. `children` renders the trigger's content.
+ * `errorId` names the element that shows the photo's error, when there is one.
+ */
+export function PhotoInput({ onPick, label, fileLabel, className, errorId, children }) {
   const inputRef = useRef(null);
   return (
     <>
@@ -44,7 +47,14 @@ export function PhotoInput({ onPick, label, fileLabel, className, children }) {
           event.target.value = '';
         }}
       />
-      <button type="button" className={className} onClick={() => inputRef.current?.click()} aria-label={label}>
+      <button
+        type="button"
+        className={className}
+        onClick={() => inputRef.current?.click()}
+        aria-label={label}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+      >
         {children}
       </button>
     </>

@@ -109,6 +109,14 @@ test('a customer sends a support request and a reply, each with a photo at the s
   const subject = `E2E Real Size Support ${Date.now()}`;
   await main.getByLabel('الموضوع').fill(subject);
   await main.getByLabel('الرسالة').fill('صورة القطعة المتضررة مرفقة.');
+  // One byte over the limit: the form names the error and ties it to the photo control.
+  await main.getByLabel('ملف الصورة').setInputFiles(realSizePhoto(SOURCE, 'contact-us-over.png', SUPPORT_PHOTO_BYTES + 1));
+  const photoError = main.getByText('الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.');
+  await expect(photoError).toBeVisible();
+  const photoButton = main.getByRole('button', 'إرفاق صورة');
+  await expect(photoButton).toHaveAttribute('aria-invalid', 'true');
+  await expect(photoButton).toHaveAttribute('aria-describedby', 'contact-new-photo-error');
+  await expect(photoError).toHaveAttribute('id', 'contact-new-photo-error');
   await main.getByLabel('ملف الصورة').setInputFiles(realSizePhoto(SOURCE, 'contact-us-max.png', SUPPORT_PHOTO_BYTES));
   const [request] = await Promise.all([
     browser.waitForResponse(/\/api\/customers\/contact-us$/, { timeout: 60_000 }),

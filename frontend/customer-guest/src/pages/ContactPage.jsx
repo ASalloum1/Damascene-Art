@@ -81,7 +81,13 @@ function NewMessageB({ support, english, onBack }) {
         {newImageFile ? (
           <PhotoChip file={newImageFile} english={english} onRemove={() => pickNewImage(null)} />
         ) : (
-          <PhotoInput onPick={pickNewImage} fileLabel={t(CONTACT_COPY.photoFile, english)} label={t(CONTACT_COPY.addPhoto, english)} className={styles.photoDrop}>
+          <PhotoInput
+            onPick={pickNewImage}
+            fileLabel={t(CONTACT_COPY.photoFile, english)}
+            label={t(CONTACT_COPY.addPhoto, english)}
+            className={styles.photoDrop}
+            errorId={fieldErrors.image ? 'contact-new-photo-error' : undefined}
+          >
             <ImagePlus size={20} aria-hidden="true" />
             <span>
               <strong>{t(CONTACT_COPY.addPhoto, english)}</strong>
@@ -89,7 +95,7 @@ function NewMessageB({ support, english, onBack }) {
             </span>
           </PhotoInput>
         )}
-        {fieldErrors.image ? <p className={styles.fieldError} role="alert">{fieldErrors.image}</p> : null}
+        {fieldErrors.image ? <p id="contact-new-photo-error" className={styles.fieldError} role="alert">{fieldErrors.image}</p> : null}
       </div>
       {error ? <p className={styles.formError} role="alert">{error}</p> : null}
       <div className={styles.formFooter}>
