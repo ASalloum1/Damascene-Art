@@ -789,13 +789,3 @@
   gap: 8px;
   flex-shrink: 0;
 }
-
-.im-select {
-  width: 100%;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--im-border);
-  background: var(--im-surface);
-  color: var(--im-text);
-  font-size: 13px;
-}

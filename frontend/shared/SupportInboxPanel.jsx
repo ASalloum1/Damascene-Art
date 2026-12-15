@@ -108,7 +108,7 @@ export default function SupportInboxPanel({
 
   // «محادثة دعم جديدة»: a staff member starts a conversation with a registered customer.
   const [proactiveOpen, setProactiveOpen] = useState(false);
-  const [customers, setCustomers] = useState([]);
+  const [customers, setCustomers] = useState(null);
   const [proactiveCustomerId, setProactiveCustomerId] = useState('');
   const [proactiveSubject, setProactiveSubject] = useState('');
   const [proactiveBody, setProactiveBody] = useState('');
@@ -254,11 +254,13 @@ export default function SupportInboxPanel({
   async function openProactive() {
     setStartError(null);
     setProactiveOpen(true);
-    if (customers.length === 0) {
+    if (!customers?.length) {
+      setCustomers(null);
       try {
         const data = await fetchSupportCustomers();
         setCustomers(data.customers ?? []);
       } catch (err) {
+        setCustomers([]);
         setStartError(err?.message || (english ? 'Failed to load customers.' : 'تعذّر تحميل قائمة الزبائن.'));
       }
     }

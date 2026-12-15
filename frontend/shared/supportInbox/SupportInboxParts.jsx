@@ -3,6 +3,7 @@ import { Lock, MessageSquare } from 'lucide-react';
 import { ReplyComposer } from '../replyComposer/ReplyComposer.jsx';
 import { toLatinDigits } from '../toLatinDigits.mjs';
 import StartPhotoField from './StartPhotoField.jsx';
+import StartCustomerPicker from './StartCustomerPicker.jsx';
 import { formatPhotoSize, START_PHOTO_ACCEPT } from './useStartPhoto.js';
 import { formatSupportTime, linkedRecordLabel } from './supportInboxText.js';
 import s from './SupportInboxParts.module.css';
@@ -148,22 +149,13 @@ export function StartFields({ inbox }) {
   const { english, start } = inbox;
   return (
     <>
-      <label className={s.field}>
-        <span className={s.fieldLabel}>{english ? 'Customer' : 'الزبون'}</span>
-        <select
-          className="im-select"
-          value={start.customerId}
-          onChange={(e) => start.setCustomerId(e.target.value)}
-          aria-label={english ? 'Select customer' : 'اختر الزبون'}
-          disabled={start.submitting || Boolean(start.link)}
-          required
-        >
-          <option value="">{english ? 'Choose registered customer...' : 'اختر زبوناً مسجّلاً...'}</option>
-          {start.customers.map((c) => (
-            <option key={c.id} value={c.id}>{c.full_name} ({c.email})</option>
-          ))}
-        </select>
-      </label>
+      <StartCustomerPicker
+        english={english}
+        customers={start.customers}
+        value={start.customerId}
+        onChange={start.setCustomerId}
+        disabled={start.submitting || Boolean(start.link)}
+      />
       {start.link ? (
         // The server names a conversation about a record after it («طلب مخصص #12»).
         <div className={s.field}>
