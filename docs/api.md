@@ -2635,8 +2635,14 @@ Success `200`:
   "message": "Dashboard retrieved successfully.",
   "data": {
     "scope": "admin",
-    "as_of": "2026-11-18T10:30:00+00:00",
+    "as_of": "2026-11-18T13:30:00+03:00",
     "business_date": "2026-11-18",
+    "workbench": {
+      "role": "admin",
+      "business_date": "2026-11-18",
+      "as_of": "2026-11-18T13:30:00+03:00",
+      "timezone": "Asia/Damascus"
+    },
     "tasks": [
       {
         "key": "transfer_differences_awaiting_review",
@@ -3556,8 +3562,14 @@ Success `200`:
   "message": "Dashboard retrieved successfully.",
   "data": {
     "scope": "branch",
-    "as_of": "2026-11-18T10:30:00+00:00",
+    "as_of": "2026-11-18T13:30:00+03:00",
     "business_date": "2026-11-18",
+    "workbench": {
+      "role": "branch",
+      "business_date": "2026-11-18",
+      "as_of": "2026-11-18T13:30:00+03:00",
+      "timezone": "Asia/Damascus"
+    },
     "tasks": [
       {
         "key": "outgoing_transfers_awaiting_dispatch",
@@ -3893,8 +3905,14 @@ Success `200`:
   "message": "Dashboard retrieved successfully.",
   "data": {
     "scope": "online",
-    "as_of": "2026-11-18T10:30:00+00:00",
+    "as_of": "2026-11-18T13:30:00+03:00",
     "business_date": "2026-11-18",
+    "workbench": {
+      "role": "online",
+      "business_date": "2026-11-18",
+      "as_of": "2026-11-18T13:30:00+03:00",
+      "timezone": "Asia/Damascus"
+    },
     "tasks": [
       {
         "key": "incoming_order_allocations",
