@@ -5,7 +5,7 @@ const DETAILS = '**/api/customers/products/details';
 
 async function openProduct(screen, name: string) {
   const main = screen.getByRole('main');
-  await screen.getByRole('banner').getByRole('button', 'البحث').tap();
+  await screen.getByRole('banner').getByRole('searchbox', 'البحث').press('Enter');
   await main.getByLabel('ابحث عن منتج').fill(name);
   await main.getByRole('button', 'بحث').tap();
   await main.getByRole('button', name).tap();

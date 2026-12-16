@@ -49,7 +49,7 @@ async function reloadEditor(app: App, screen: Screen) {
 async function openEditorFromHeader(screen: Screen) {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
   return main;
@@ -110,7 +110,7 @@ test('a scene that finishes after the customer left the editor shows in my previ
   }, { timeout: 20_000, interval: 500 }).toBe(prompt);
 
   // Coming back, the ready image is the first of my previous generations.
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible();
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
   main = await openEditorFromHeader(screen);
   await expect.poll(async () => (await stripImagePaths(browser))[0], { timeout: 10_000 })
     .toBe(new URL(saved!.image_url).pathname);
