@@ -6,10 +6,8 @@
 // (owner, 13 Dec 2026): the agreed price in the meta line after the date and the product count,
 // then the rejection reason, the closed line, or how to cancel, each «تواصل معنا» opening the messages.
 
-import { useEffect, useState } from 'react';
+import { useSentRequests } from './useSentRequests.js';
 import { Building2, Gem } from 'lucide-react';
-import { customerFetch } from '../../api/customerAuth.js';
-import { useApi } from '../../context/apiContext.js';
 import { Badge } from '../../components/Badge.jsx';
 import { Button } from '../../components/Button.jsx';
 import { Skeleton } from '../../components/Skeleton.jsx';
@@ -23,35 +21,6 @@ import {
 } from './sentRequestsModel.js';
 import styles from './SentRequests.module.css';
 
-function useSentRequests() {
-  const { baseUrl, buildRequestInit } = useApi();
-  const [state, setState] = useState({ requests: [], loading: true, failed: false });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    (async () => {
-      try {
-        const response = await customerFetch(
-          `${baseUrl}/api/customers/special-orders`,
-          buildRequestInit({ method: 'GET', signal: controller.signal }),
-        );
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json().catch(() => ({}));
-        // { data: { special_orders: [...] } }, newest first.
-        const requests = Array.isArray(data?.data?.special_orders) ? data.data.special_orders : [];
-        setState({ requests, loading: false, failed: false });
-      } catch (error) {
-        if (error.name === 'AbortError') return;
-        console.error('useSentRequests: special orders request failed', error);
-        setState({ requests: [], loading: false, failed: true });
-      }
-    })();
-    return () => controller.abort();
-  }, [baseUrl, buildRequestInit]);
-
-  return state;
-}
-
 const CONTACT_HREF = buildStorefrontUrl('contact');
 
 function RequestRow({ request, t, english, onNavigate }) {
@@ -60,20 +29,6 @@ function RequestRow({ request, t, english, onNavigate }) {
   const label = requestLabel(request, t);
   const status = requestStatus(request, t);
   const price = request.agreed_price != null ? formatAmount(request.agreed_price) : '';
-  const contactLink = (text) => (
-    <a
-      href={CONTACT_HREF}
-      className={styles.contactLink}
-      onClick={(event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-        event.preventDefault();
-        onNavigate?.('contact');
-      }}
-    >
-      {text}
-    </a>
-  );
-
   return (
     <li className={styles.item}>
       <span className={styles.icon} aria-hidden="true"><Icon size={20} /></span>
@@ -100,30 +55,52 @@ function RequestRow({ request, t, english, onNavigate }) {
             </>
           ) : null}
         </p>
-        {request.customer_status === 'rejected' && request.rejection_reason ? (
-          <p className={styles.note} data-tone="error">
-            <strong>{t.rejectedReason}</strong>
-            {' '}
-            <bdi>{request.rejection_reason}</bdi>
-          </p>
-        ) : null}
-        {request.customer_status === 'closed' ? (
-          <p className={styles.note}>
-            {t.closedLine}
-            {' '}
-            {contactLink(t.closedContact)}
-          </p>
-        ) : null}
-        {cancelsByMessage(request) ? (
-          <p className={styles.note}>
-            {t.cancelLine}
-            {' '}
-            {contactLink(t.contactUs)}
-            {t.cancelEnd}
-          </p>
-        ) : null}
+        <RequestNotes request={request} t={t} onNavigate={onNavigate} />
       </div>
     </li>
+  );
+}
+
+export function RequestNotes({ request, t, onNavigate }) {
+  const contactLink = (text) => (
+    <a
+      href={CONTACT_HREF}
+      className={styles.contactLink}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        event.preventDefault();
+        onNavigate?.('contact');
+      }}
+    >
+      {text}
+    </a>
+  );
+
+  return (
+    <>
+      {request.customer_status === 'rejected' && request.rejection_reason ? (
+        <p className={styles.note} data-tone="error">
+          <strong>{t.rejectedReason}</strong>
+          {' '}
+          <span dir="auto">{request.rejection_reason}</span>
+        </p>
+      ) : null}
+      {request.customer_status === 'closed' ? (
+        <p className={styles.note}>
+          {t.closedLine}
+          {' '}
+          {contactLink(t.closedContact)}
+        </p>
+      ) : null}
+      {cancelsByMessage(request) ? (
+        <p className={styles.note}>
+          {t.cancelLine}
+          {' '}
+          {contactLink(t.contactUs)}
+          {t.cancelEnd}
+        </p>
+      ) : null}
+    </>
   );
 }
 
