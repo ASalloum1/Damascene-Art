@@ -299,7 +299,7 @@ test('wishlist mount aborts its StrictMode replay request', async ({ app, browse
 
   await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await header.getByRole('button', 'المفضلة').tap();
-  await expect(main.getByRole('heading', 'قائمة المفضلة')).toBeVisible();
+  await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible();
   await expect(main.getByText('Copper Tray')).toBeVisible({ timeout: 10_000 });
   const lifecycle = await browser.evaluate(() => (
     (window as typeof window & { wishlistLifecycle?: { requests: number; aborted: number } }).wishlistLifecycle

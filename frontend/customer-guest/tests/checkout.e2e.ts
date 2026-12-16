@@ -101,17 +101,17 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // The new order is in My orders.
   await main.getByRole('button', 'طلباتي').tap();
   await expect(main.getByRole('heading', 'طلباتي')).toBeVisible({ timeout: 10_000 });
-  const viewOrder = main.getByRole('button', `عرض تفاصيل الطلب ${orderNumber}`);
+  const viewOrder = main.getByRole('button', `عرض الطلب ${orderNumber}`);
   await expect(viewOrder).toBeVisible({ timeout: 10_000 });
   await viewOrder.tap();
-  await expect(main.getByRole('heading', `تفاصيل الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('list', 'منتجات الطلب').getByText(PRODUCT.name)).toBeVisible();
-  await expect(main.getByText('جديد').first()).toBeVisible();
+  await expect(main.getByRole('heading', `الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('region', 'المنتجات').getByText(PRODUCT.name)).toBeVisible();
+  await expect(main.getByRole('list', 'مراحل الطلب: جديد').getByRole('listitem').first()).toHaveAttribute('aria-current', 'step');
 
   // «طلباتي» shows the total in dollars, like the cart, the checkout and the confirmation,
   // with 0-9 (ADR 0037): the same locale as src/utils/locale.js.
   const total = `${Number(amount).toLocaleString('ar-EG-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
-  await expect(main.getByText(total, { exact: true })).toBeVisible();
+  await expect(main.getByRole('region', 'الملخص').getByText(total, { exact: true })).toBeVisible();
   await expect(main.getByText('ل.س', { exact: false })).toHaveCount(0);
 
   // The account page's latest orders name the order and total it as «طلباتي» does,

@@ -10,52 +10,68 @@ import { toast } from './support/toast.ts';
 const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
 const DELIVERED = 'تم التسليم';
 
-test('a signed-in customer opens an order, its details and its tracking', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const header = screen.getByRole('banner');
+const PAST = /^طلبات سابقة/;
+const VIEW = /^عرض الطلب ORD-/;
+
+test('a customer opens a regular order with its products, return form and inline stages', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-
-  await app.open('/');
-  await header.getByRole('button', 'حسابي').tap();
-  // The account count includes orders created by earlier tests in this suite.
-  // The seeded delivered order below is the stable contract for this journey.
-  const ordersStat = main.getByRole('button', /^طلباتي\s*[0-9]+$/);
-  await expect(ordersStat).toBeVisible({ timeout: 10_000 });
-  await ordersStat.tap();
-
-  // My orders lists the seeded order from GET /api/customers/orders.
+  await app.open('/account');
+  await main.getByRole('button', /^طلباتي\s*[0-9]+$/).tap();
+  await expect(browser).toHaveURL('/orders');
   await expect(main.getByRole('heading', 'طلباتي')).toBeVisible({ timeout: 10_000 });
-  const seededOrder = main.getByRole('listitem').filter({ hasText: DELIVERED });
+  const seededOrder = main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED });
   await expect(seededOrder).toHaveCount(1, { timeout: 10_000 });
   await expect(seededOrder.getByText(ORDER_NUMBER)).toHaveCount(1);
-  await expect(main.getByText('لم تقم بأي طلب بعد')).toHaveCount(0);
+  await expect(seededOrder.getByText('Mosaic Mirror')).toBeVisible();
+  await expect(main.getByRole('heading', 'لا طلبات بعد')).toHaveCount(0);
+  await expect(main.getByRole('button', /تتبّع الطلب/)).toHaveCount(0);
 
-  // Details come from GET /api/customers/orders/{cart}.
-  await seededOrder.getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
-  await expect(main.getByRole('heading', /^تفاصيل الطلب ORD-\d{8}-\d{4}$/)).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('list', 'منتجات الطلب').getByText('Mosaic Mirror')).toBeVisible();
-  await expect(main.getByText(DELIVERED).first()).toBeVisible();
+  await seededOrder.getByRole('button', VIEW).tap();
+  await expect(main.getByRole('heading', /^الطلب ORD-\d{8}-\d{4}$/)).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('region', 'المنتجات').getByText('Mosaic Mirror')).toBeVisible();
+  const steps = main.getByRole('list', 'مراحل الطلب: تم التسليم').getByRole('listitem');
+  await expect(steps).toHaveCount(4);
+  await expect(steps.nth(3)).toHaveAttribute('aria-current', 'step');
   await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toBeVisible();
-
   await main.getByRole('button', 'العودة إلى الطلبات').tap();
-  await browser.route(/\/api\/customers\/orders\/\d+$/, async (route) => {
-    const id = Number(new URL(route.request.url).pathname.split('/').pop());
-    await route.fulfill({ status: 200, json: { data: { order: {
-      id, order_number: 'ORD-SHIPPED', status: 'shipped', status_label: 'تم الشحن',
-      shipped_at: '2026-11-21T00:00:00Z', product_carts: [], total_price: 0,
-    } } } });
-  });
-  await seededOrder.getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
-  await expect(main.getByRole('heading', 'تفاصيل الطلب ORD-SHIPPED')).toBeVisible();
-  await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toHaveCount(0);
+  await expect(seededOrder).toBeVisible();
+});
 
-  // Tracking comes from GET /api/customers/orders/{cart}/tracking.
-  await main.getByRole('button', 'تتبّع الطلب').tap();
-  await expect(main.getByRole('heading', 'تتبع الطلب')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(/^رقم الطلب: ORD-\d{8}-\d{4}$/)).toBeVisible({ timeout: 10_000 });
-  const steps = main.getByRole('list', 'مراحل الطلب');
-  await expect(steps.getByRole('listitem')).toHaveCount(4);
-  await expect(steps.getByText('تم استلام الطلب')).toBeVisible();
-  await expect(steps.getByText('تم التسليم')).toBeVisible();
+test('recorded dates stay on their own stage in both the current card and legacy tracking destination', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const order = {
+    id: 71, order_number: 'ORD-SHIPPED', status: 'shipped', items_count: 1, total_price: 40,
+    placed_at: '2026-11-18T12:00:00Z',
+    product_carts: [{ id: 12, product: { name: 'Copper Tray' }, count: 1, sum_price: 40 }],
+    tracking_steps: [
+      { key: 'new', date: '2026-11-18T12:00:00Z' },
+      { key: 'processing', date: null },
+      { key: 'shipped', date: '2026-11-21T12:00:00Z' },
+      { key: 'completed', date: null },
+    ],
+  };
+  await browser.route('**/api/customers/orders', (route) => route.fulfill({ json: { data: { orders: [order] } } }));
+  await browser.route('**/api/customers/orders/71', (route) => route.fulfill({ json: { data: { order } } }));
+  await app.open('/tracking');
+  await expect(browser).toHaveURL('/orders');
+  const card = main.getByRole('region', /^طلبات جارية/);
+  await expect(card.getByText('Copper Tray')).toBeVisible({ timeout: 10_000 });
+  await expect(card.getByRole('button', 'عرض الطلب ORD-SHIPPED')).toBeVisible();
+  const stages = main.getByRole('list', 'مراحل الطلب: تم الشحن');
+  await expect(stages.getByRole('listitem')).toHaveCount(4);
+  await expect(stages.getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step');
+  await expect(stages.getByRole('listitem').nth(0)).toContainText('18');
+  await expect(stages.getByRole('listitem').nth(1)).not.toContainText(/[0-9]/);
+  await expect(stages.getByRole('listitem').nth(2)).toContainText('21');
+  await expect(card.getByRole('button', /تتبّع/)).toHaveCount(0);
+
+  await app.open('/tracking/71');
+  await expect(browser).toHaveURL('/orders/71');
+  await expect(main.getByRole('heading', 'الطلب ORD-SHIPPED')).toBeVisible({ timeout: 10_000 });
+  await expect(stages.getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step');
+  await expect(stages.getByText('21 نوفمبر 2026')).toBeVisible();
+  await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toHaveCount(0);
+  await expect(main.getByRole('button', /تتبّع/)).toHaveCount(0);
 });
 
 // #243: the seeded delivered order's return section, opened from My orders.
@@ -69,7 +85,7 @@ test('a refused return request shows Arabic copy, never the server English', { s
   }));
 
   await app.open('/orders');
-  await main.getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
+  await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
   const returns = main.getByRole('region', RETURNS);
   await expect(returns).toBeVisible({ timeout: 10_000 });
   await returns.getByRole('checkbox').first().check();
@@ -85,14 +101,14 @@ test('a refused return request shows Arabic copy, never the server English', { s
 test('the return section speaks of products, not pieces', { session: 'customer' }, async ({ app, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/orders');
-  await main.getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', /^عرض تفاصيل الطلب ORD-/).tap();
+  await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
   const returns = main.getByRole('region', RETURNS);
   await expect(returns).toBeVisible({ timeout: 10_000 });
 
   // Seeded: 3 × Mosaic Mirror, so three units to choose from.
   await expect(returns.getByRole('checkbox')).toHaveCount(3);
   await expect(returns).not.toContainText('قطع');
-  await expect(returns.getByRole('checkbox', 'طلب إرجاع المنتج 1 من Mosaic Mirror')).toBeVisible();
+  await expect(returns.getByRole('checkbox', 'طلب إرجاع الوحدة 1 من Mosaic Mirror')).toBeVisible();
   await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
-  await expect(returns.getByRole('alert')).toHaveText('اختر منتجاً واحداً على الأقل لطلب الإرجاع.');
+  await expect(returns.getByRole('alert')).toHaveText('اختر منتجًا واحدًا على الأقل لطلب الإرجاع.');
 });
