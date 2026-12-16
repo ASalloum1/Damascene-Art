@@ -75,7 +75,7 @@ function orderDate(order) {
   return order?.placed_at ?? order?.created_at;
 }
 
-function OrderDetails({ orderId, onBack, onNavigate }) {
+function OrderDetails({ orderId, onBack }) {
   const { baseUrl, buildRequestInit } = useApi();
   const [order, setOrder] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -251,13 +251,6 @@ function OrderDetails({ orderId, onBack, onNavigate }) {
       </dl>
 
       <div className={styles.actions}>
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => onNavigate?.('tracking', { orderId: order.id })}
-        >
-          تتبّع الطلب
-        </Button>
         {backButton}
       </div>
 
@@ -420,7 +413,6 @@ export function MyOrdersPage({ onNavigate, params }) {
           <OrderDetails
             orderId={selectedOrderId}
             onBack={() => onNavigate?.('my-orders')}
-            onNavigate={onNavigate}
           />
         ) : isLoading ? (
           <Skeleton variant="row" count={4} />

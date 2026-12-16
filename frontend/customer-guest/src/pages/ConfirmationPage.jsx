@@ -86,8 +86,9 @@ export function ConfirmationPage({ onNavigate, params }) {
       </section>
 
       <div className={styles.ctaRow}>
-        <Button variant="primary" onClick={() => onNavigate?.('tracking', { orderId: order.id })}>
-          تتبع الطلب
+        {/* The order page holds the tracking stages; the separate tracking page is gone (#253). */}
+        <Button variant="primary" onClick={() => onNavigate?.('my-orders', { orderId: order.id })}>
+          عرض الطلب
         </Button>
         <Button variant="outline" onClick={() => onNavigate?.('my-orders')}>
           طلباتي

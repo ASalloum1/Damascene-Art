@@ -7,7 +7,6 @@ export const AUTH_REQUIRED_PAGES = new Set([
   'addresses',
   'my-orders',
   'my-reviews',
-  'tracking',
   'custom',
   'scene-editor',
 ]);
@@ -44,7 +43,8 @@ const STATIC_PATH_TO_PAGE = {
   '/addresses': 'addresses',
   '/orders': 'my-orders',
   '/reviews': 'my-reviews',
-  '/tracking': 'tracking',
+  // Old links to the removed tracking page open «طلباتي» (#253).
+  '/tracking': 'my-orders',
   '/wishlist': 'wishlist',
   '/custom-order': 'custom',
   '/about': 'about',
@@ -71,7 +71,6 @@ const PAGE_TO_STATIC_PATH = {
   addresses: '/addresses',
   'my-orders': '/orders',
   'my-reviews': '/reviews',
-  tracking: '/tracking',
   wishlist: '/wishlist',
   custom: '/custom-order',
   about: '/about',
@@ -99,7 +98,6 @@ const PAGE_TITLES = {
   addresses: { ar: 'عناويني', en: 'My Addresses' },
   'my-orders': { ar: 'طلباتي', en: 'My Orders' },
   'my-reviews': { ar: 'تقييماتي', en: 'My Reviews' },
-  tracking: { ar: 'تتبع الطلب', en: 'Order Tracking' },
   wishlist: { ar: 'المفضلة', en: 'Wishlist' },
   custom: { ar: 'طلب مخصص', en: 'Custom Order' },
   about: { ar: 'من نحن', en: 'About Us' },
@@ -241,16 +239,31 @@ export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', histo
     return { pageId: 'not-found', params: null, query };
   }
 
+  // Old links to the removed tracking page open the order: its card and its page
+  // hold the tracking stages (#253). The app replaces the URL on load.
   const trackingMatch = /^\/tracking\/([^/]+)$/.exec(pathname);
   if (trackingMatch) {
     const orderId = normalizePositiveId(trackingMatch[1]);
     if (orderId) {
-      return { pageId: 'tracking', params: { orderId }, query };
+      return { pageId: 'my-orders', params: { orderId }, query };
     }
     return { pageId: 'not-found', params: null, query };
   }
 
   return { pageId: 'not-found', params: null, query };
+}
+
+/**
+ * The current address of a removed page's path, for a replace on load: `/tracking/:id`
+ * becomes `/orders/:id` and `/tracking` becomes `/orders` (#253). Null for any other path.
+ */
+export function legacyStorefrontRedirect(rawPathname) {
+  const pathname = normalizePathname(rawPathname);
+  if (pathname === '/tracking') return '/orders';
+  const trackingMatch = /^\/tracking\/([^/]+)$/.exec(pathname);
+  if (!trackingMatch) return null;
+  const orderId = normalizePositiveId(trackingMatch[1]);
+  return orderId ? `/orders/${orderId}` : null;
 }
 
 export function buildStorefrontUrl(pageId, params = null) {
@@ -265,10 +278,6 @@ export function buildStorefrontUrl(pageId, params = null) {
   if (pageId === 'my-orders') {
     const orderId = normalizePositiveId(params?.orderId);
     return orderId ? `/orders/${orderId}` : '/orders';
-  }
-  if (pageId === 'tracking') {
-    const orderId = normalizePositiveId(params?.orderId);
-    return orderId ? `/tracking/${orderId}` : '/tracking';
   }
   if (pageId === 'search') {
     const q = (params?.query ?? '').trim();

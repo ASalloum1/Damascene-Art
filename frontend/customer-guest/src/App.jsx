@@ -16,6 +16,7 @@ import {
   buildStorefrontUrl,
   formatStorefrontTitle,
   getActiveNavId,
+  legacyStorefrontRedirect,
   parseStorefrontLocation,
   resolveHistoryAction,
 } from './router/storefrontRoutes.js';
@@ -42,7 +43,6 @@ const MyReviewsPage = lazy(() => import('./pages/MyReviewsPage.jsx'));
 const CategoryPage = lazy(() => import('./pages/CategoryPage.jsx'));
 const SearchPage = lazy(() => import('./pages/SearchPage.jsx'));
 const WishlistPage = lazy(() => import('./pages/WishlistPage.jsx'));
-const TrackingPage = lazy(() => import('./pages/TrackingPage.jsx'));
 const CustomOrderPage = lazy(() => import('./pages/CustomOrderPage.jsx'));
 const FAQPage = lazy(() => import('./pages/FAQPage.jsx'));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage.jsx'));
@@ -75,12 +75,23 @@ const pages = {
   wishlist: WishlistPage,
   'my-orders': MyOrdersPage,
   'my-reviews': MyReviewsPage,
-  tracking: TrackingPage,
   custom: CustomOrderPage,
   faq: FAQPage,
   privacy: PrivacyPage,
   return: ReturnPolicyPage,
 };
+
+/**
+ * The route of the browser's address. A removed page's old address (`/tracking/:id`,
+ * #253) is replaced first by its current one, so the address bar and Back show it.
+ */
+function readBrowserRoute() {
+  const redirect = legacyStorefrontRedirect(window.location.pathname);
+  if (redirect) {
+    window.history.replaceState(window.history.state, '', `${redirect}${window.location.search}${window.location.hash}`);
+  }
+  return parseStorefrontLocation(window.location.pathname, window.location.search, window.history.state);
+}
 
 function currentBrowserUrl() {
   return `${window.location.pathname}${window.location.search}`;
@@ -127,9 +138,7 @@ function AppContent() {
   const { session, selectedProductId, setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const [route, setRoute] = useState(() =>
-    parseStorefrontLocation(window.location.pathname, window.location.search, window.history.state),
-  );
+  const [route, setRoute] = useState(readBrowserRoute);
   const [entityTitle, setEntityTitle] = useState('');
   const [isPending, startTransition] = useTransition();
   const [cartCount, setCartCount] = useState(0);
@@ -220,11 +229,7 @@ function AppContent() {
 
   useEffect(() => {
     const onPopState = () => {
-      const next = parseStorefrontLocation(
-        window.location.pathname,
-        window.location.search,
-        window.history.state,
-      );
+      const next = readBrowserRoute();
       setEntityTitle('');
       setMobileNavOpen(false);
       setChatbotOpen(false);

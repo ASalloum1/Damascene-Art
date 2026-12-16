@@ -403,9 +403,9 @@ export function AccountPage({ onNavigate, onLogout }) {
                   <button
                     type="button"
                     className={styles.trackBtn}
-                    onClick={() => onNavigate?.('tracking', { orderId: order.id })}
+                    onClick={() => onNavigate?.('my-orders', { orderId: order.id })}
                   >
-                    تتبع ←
+                    عرض الطلب
                   </button>
                 </li>
               );

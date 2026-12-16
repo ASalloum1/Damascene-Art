@@ -5,6 +5,7 @@ import {
   buildStorefrontUrl,
   formatStorefrontTitle,
   getActiveNavId,
+  legacyStorefrontRedirect,
   parseShopQuery,
   parseStorefrontLocation,
   resolveHistoryAction,
@@ -42,13 +43,14 @@ test('parses clean static storefront paths and dynamic detail paths', () => {
   });
   // #245 (owner): a custom order or wholesale request has no details page; its row on «طلباتي» says it all.
   assert.equal(parseStorefrontLocation('/orders/requests/7', '').pageId, 'not-found');
+  // Old tracking links open the corresponding order or the list.
   assert.deepEqual(parseStorefrontLocation('/tracking', ''), {
-    pageId: 'tracking',
+    pageId: 'my-orders',
     params: null,
     query: {},
   });
   assert.deepEqual(parseStorefrontLocation('/tracking/19', ''), {
-    pageId: 'tracking',
+    pageId: 'my-orders',
     params: { orderId: '19' },
     query: {},
   });
@@ -144,7 +146,7 @@ test('builds clean URLs with Western digits and omits default query params', () 
   assert.equal(buildStorefrontUrl('my-orders'), '/orders');
   assert.equal(buildStorefrontUrl('my-orders', { orderId: 19 }), '/orders/19');
   assert.equal(buildStorefrontUrl('my-orders', { requestId: 7 }), '/orders');
-  assert.equal(buildStorefrontUrl('tracking', { orderId: 19 }), '/tracking/19');
+  assert.equal(buildStorefrontUrl('tracking', { orderId: 19 }), '/');
   assert.equal(buildStorefrontUrl('search', { query: 'Copper Tray' }), '/search?q=Copper+Tray');
   assert.equal(buildStorefrontUrl('scene-editor', { tab: 'catalog' }), '/scene-editor');
   assert.equal(buildStorefrontUrl('scene-editor'), '/scene-editor');
@@ -212,4 +214,13 @@ test('maps pages to active navbar link ids', () => {
   assert.equal(getActiveNavId('product'), 'shop');
   assert.equal(getActiveNavId('category'), 'shop');
   assert.equal(getActiveNavId('not-found'), null);
+});
+
+test('old tracking links are replaced by the order they track', () => {
+  assert.equal(legacyStorefrontRedirect('/tracking/19'), '/orders/19');
+  assert.equal(legacyStorefrontRedirect('/tracking'), '/orders');
+  assert.equal(legacyStorefrontRedirect('/tracking/19/'), '/orders/19');
+  assert.equal(legacyStorefrontRedirect('/tracking/bad'), null);
+  assert.equal(legacyStorefrontRedirect('/orders/19'), null);
+  assert.equal(AUTH_REQUIRED_PAGES.has('tracking'), false);
 });
