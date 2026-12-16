@@ -72,6 +72,7 @@ test('same-customer focus revalidation keeps the profile draft mounted', async (
 
   const { header, main } = await signInCustomer(app, screen);
 
+  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   const profileReadsBeforeCheck = profileReads;
@@ -325,6 +326,7 @@ test('private confirmation portals stay hidden and release the focus trap while 
   await main.getByRole('button', /^عناويني\s*1$/).tap();
   await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'تعديل عنوان Damascus').tap();
   await main.getByRole('button', 'حذف العنوان').tap();
   const dialog = screen.getByRole('dialog', 'حذف العنوان');
   await expect(dialog).toBeVisible();
@@ -370,7 +372,7 @@ test('private confirmation portals stay hidden and release the focus trap while 
   });
   heldCheck.release();
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', 'إلغاء')).toBeVisible();
+  await expect(dialog.getByRole('button', 'إبقاء العنوان')).toBeVisible();
   const restoredModal = await browser.evaluate(() => {
     const audit = window as typeof window & { privateModalNode?: HTMLElement; privateDialogNode?: HTMLElement };
     return {
@@ -390,7 +392,7 @@ test('private confirmation portals stay hidden and release the focus trap while 
     display: 'flex',
     bodyOverflow: 'hidden',
   });
-  await dialog.getByRole('button', 'إلغاء').tap();
+  await dialog.getByRole('button', 'إبقاء العنوان').tap();
 });
 
 test('a confirmed identity change replaces private content and logout clears the new identity', async ({ app, browser, screen }) => {
@@ -412,6 +414,7 @@ test('a confirmed identity change replaces private content and logout clears the
     await route.continue();
   });
   const { header, main } = await signInCustomer(app, screen);
+  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.fill('Identity one private draft');
@@ -434,6 +437,7 @@ test('a confirmed identity change replaces private content and logout clears the
   identityChange.release();
   await expect(main.getByText('جارٍ التحقق من الجلسة...')).toHaveCount(0);
 
+  await main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
   const replacementField = main.getByLabel('الاسم الأول');
   await expect(replacementField).toHaveValue('Rama', { timeout: 10_000 });
   const replacedIdentity = await browser.evaluate(() => ({

@@ -9,75 +9,131 @@ const SEEDED_FIRST_NAME = 'Rama';
 const NEW_FIRST_NAME = 'Layla';
 
 test('a signed-in customer changes their first name and it survives a reload', { session: 'customer' }, async ({ app, browser, screen }) => {
-  const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
-
-  await app.open('/');
-  await header.getByRole('button', 'حسابي').tap();
-
-  // Login lands on the account page. The reviews count is what «تقييماتي»
-  // lists (GET reviews/mine): one product review and one store rating. The
-  // recent orders come from GET orders/latest.
+  const profile = main.getByRole('region', 'المعلومات الشخصية');
+  const edit = profile.getByRole('button', 'تعديل');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/account');
+  await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
   await expect(main.getByRole('button', /^تقييماتي\s*2$/)).toBeVisible({ timeout: 10_000 });
-  // tests/checkout.e2e.ts may have added a "new" order; the seeded one is delivered.
   await expect(
-    main.getByRole('list', 'آخر الطلبات').getByRole('listitem').filter({ hasText: 'تم التسليم' }),
+    main.getByRole('region', 'آخر الطلبات').getByRole('listitem').filter({ hasText: 'تم التسليم' }),
   ).toHaveCount(1, { timeout: 10_000 });
 
-  // The profile form loads from GET /api/customers/profile.
-  const firstName = main.getByLabel('الاسم الأول');
-  await expect(firstName).toHaveValue(SEEDED_FIRST_NAME, { timeout: 10_000 });
-
-  // Save with PUT /api/customers/profile.
-  await firstName.fill(NEW_FIRST_NAME);
-  await main.getByRole('button', 'حفظ التغييرات').tap();
-  await expect(main.getByText('تم حفظ معلوماتك الشخصية')).toBeVisible({ timeout: 10_000 });
-
-  // After a reload the app opens on the home page; the session is kept.
-  await browser.reload();
-  await header.getByRole('button', 'حسابي').tap();
-  await expect(firstName).toHaveValue(NEW_FIRST_NAME, { timeout: 10_000 });
-  await expect(main.getByText(`مرحباً، ${NEW_FIRST_NAME}`)).toBeVisible();
-
-  // Put the seeded name back, so the rest of the suite sees the same customer.
-  await firstName.fill(SEEDED_FIRST_NAME);
-  await main.getByRole('button', 'حفظ التغييرات').tap();
-  await expect(main.getByText('تم حفظ معلوماتك الشخصية')).toBeVisible({ timeout: 10_000 });
+  const firstName = profile.getByLabel('الاسم الأول');
+  await expect(firstName).toHaveCount(0);
+  await edit.tap();
   await expect(firstName).toHaveValue(SEEDED_FIRST_NAME);
+  await firstName.fill(NEW_FIRST_NAME);
+  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(profile.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible({ timeout: 10_000 });
+  await expect(firstName).toHaveCount(0);
+  await expect(screen.getByRole('banner').getByRole('button', /Layla.*قائمة الحساب/)).toBeVisible();
+
+  await browser.reload();
+  await expect(main.getByRole('complementary', 'المعلومات الشخصية').getByText('Layla Ali')).toBeVisible({ timeout: 10_000 });
+  await edit.tap();
+  await expect(firstName).toHaveValue(NEW_FIRST_NAME);
+  await firstName.fill(SEEDED_FIRST_NAME);
+  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(profile.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible({ timeout: 10_000 });
+  await expect(profile.getByText(SEEDED_FIRST_NAME)).toBeVisible();
+  await expect(screen.getByRole('banner').getByRole('button', /Rama.*قائمة الحساب/)).toBeVisible();
 });
 
-test('a signed-in customer confirms a saved-address deletion', { session: 'customer' }, async ({ app, screen }) => {
-  const header = screen.getByRole('banner');
+test('failed account sections retry independently and a failed save keeps the draft', { session: 'customer' }, async ({ app, browser, screen }) => {
+  let unavailable = true;
+  for (const path of ['profile', 'orders/latest']) {
+    await browser.route(`**/api/customers/${path}`, (route) => unavailable || route.request.method === 'PUT'
+      ? route.fulfill({ status: 500, json: { message: 'Unexpected server detail' } })
+      : route.fallback());
+  }
+  await app.open('/account');
+  const profile = screen.getByRole('region', 'المعلومات الشخصية');
+  const orders = screen.getByRole('region', 'آخر الطلبات');
+  await expect(profile.getByRole('alert')).toBeVisible();
+  await expect(orders.getByRole('alert')).toBeVisible();
+  unavailable = false;
+  await profile.getByRole('button', 'إعادة المحاولة').tap();
+  await profile.getByRole('button', 'تعديل').tap();
+  await profile.getByLabel('الاسم الأول').fill('Draft');
+  await orders.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(orders.getByRole('list')).toBeVisible();
+  await profile.getByRole('button', 'حفظ التغييرات').tap();
+  await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible();
+  await expect(profile.getByLabel('الاسم الأول')).toHaveValue('Draft');
+  await expect(screen.getByText('Unexpected server detail')).toHaveCount(0);
+});
+
+test('the password form checks confirmation and clears the draft on close', { session: 'customer' }, async ({ app, screen }) => {
+  await app.open('/account');
+  const security = screen.getByRole('region', 'كلمة المرور');
+  await security.getByRole('button', 'تغيير').tap();
+  const password = security.getByLabel('كلمة المرور الجديدة');
+  await password.fill(crypto.randomUUID());
+  await security.getByRole('button', 'تغيير كلمة المرور').tap();
+  await expect(security.getByText('التأكيد لا يطابق كلمة المرور الجديدة')).toBeVisible();
+  await expect(security.getByLabel('كلمة المرور الحالية')).toHaveAttribute('aria-invalid', 'true');
+  await security.getByRole('button', 'إلغاء').tap();
+  await security.getByRole('button', 'تغيير').tap();
+  await expect(password).toHaveValue('');
+  await expect(security.getByRole('alert')).toHaveCount(0);
+});
+
+test('a customer edits in place, keeps or confirms deletion, and adds a saved address', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-
-  await app.open('/');
-  await header.getByRole('button', 'حسابي').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
-
+  await app.open('/account');
   await main.getByRole('button', /^عناويني\s*1$/).tap();
   await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
 
-  await main.getByRole('button', 'حذف العنوان').tap();
+  const edit = main.getByRole('button', 'تعديل عنوان Damascus');
+  const street = main.getByLabel('الشارع والبناء');
+  await edit.tap();
+  await expect(main.getByLabel('البلد')).toBeFocused();
+  await expect(edit).toHaveCount(0);
+  await expect(main.getByRole('button', 'إلغاء')).toHaveCount(0);
+  await street.fill('Unsaved street');
+  await street.press('Escape');
+  await expect(edit).toBeFocused();
+  await edit.tap();
+  await expect(street).toHaveValue('Bab Touma Street');
+  await street.fill('Straight Street');
+  await main.getByRole('button', 'حفظ التعديل').tap();
+  await expect(edit).toBeFocused();
+  await expect(main.getByText('Straight Street')).toBeVisible();
+  await browser.reload();
+  await expect(main.getByText('Straight Street')).toBeVisible({ timeout: 10_000 });
+  await edit.tap();
+  const trash = main.getByRole('button', 'حذف العنوان');
+  await trash.tap();
   const deleteDialog = screen.getByRole('dialog', 'حذف العنوان');
-  await expect(deleteDialog).toBeVisible();
-  await expect(deleteDialog.getByText('حذف هذا العنوان؟')).toBeVisible();
-  await expect(deleteDialog.getByRole('button', 'إلغاء')).toBeVisible();
-  await expect(deleteDialog.getByRole('button', 'حذف')).toBeVisible();
-  await deleteDialog.getByRole('button', 'إلغاء').tap();
-  await expect(main.getByText('Bab Touma Street')).toBeVisible();
+  const keep = deleteDialog.getByRole('button', 'إبقاء العنوان');
+  const confirm = deleteDialog.getByRole('button', 'نعم، احذفه');
+  await expect(keep).toBeFocused();
+  await expect(deleteDialog).toContainText('حذف عنوان Damascus؟ لن يظهر بعدها عند إتمام الطلب.');
+  await expect(confirm).toBeVisible();
+  await keep.tap();
+  await expect(trash).toBeFocused();
+  await expect(street).toHaveValue('Straight Street');
+  await trash.tap();
+  await confirm.tap();
+  await expect(main.getByText('لا توجد عناوين محفوظة بعد')).toBeVisible({ timeout: 10_000 });
 
-  await main.getByRole('button', 'حذف العنوان').tap();
-  await expect(screen.getByRole('dialog', 'حذف العنوان')).toBeVisible();
-  await screen.getByRole('dialog', 'حذف العنوان').getByRole('button', 'حذف').tap();
-  await expect(main.getByText('لا توجد عناوين محفوظة')).toBeVisible({ timeout: 10_000 });
-
-  // Restore the seeded address so the later checkout E2E sees its expected fixture.
+  const add = main.getByRole('button', /^إضافة عنوان/);
+  await expect(add).toBeFocused();
+  await add.tap();
+  await expect(main.getByRole('button', 'إلغاء')).toHaveCount(0);
+  await street.fill('Discarded');
+  await main.getByRole('button', 'إغلاق').tap();
+  await expect(add).toBeFocused();
+  await add.tap();
+  await expect(street).toHaveValue('');
   await main.getByLabel('البلد').fill('Syria');
   await main.getByLabel('المدينة').fill('Damascus');
-  await main.getByLabel('الشارع').fill('Bab Touma Street');
+  await street.fill('Bab Touma Street');
   await main.getByLabel('الرمز البريدي').fill('10011');
-  await main.getByRole('button', 'إضافة العنوان').tap();
+  await main.getByRole('button', 'حفظ العنوان').tap();
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
 });
 
@@ -119,20 +175,20 @@ test('a newly created address survives an older in-flight list response', { sess
     try {
       await route.fulfill({ status: response.status, json: stalePayload });
     } catch {
-      // The page may abort this response after it starts a post-create refresh.
+      // Leaving the account page can abort its pending shortcut request.
     } finally {
       markInitialReadHandled();
     }
   });
 
-  const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
-  await app.open('/');
-  await header.getByRole('button', 'حسابي').tap();
+  // Hold the account shortcut's older GET. Addresses B shows only skeletons until its own GET completes.
+  await app.open('/account');
+  await initialReadSeen;
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', /^عناويني/).tap();
   await expect(main.getByRole('heading', 'عناويني')).toBeVisible({ timeout: 10_000 });
-  await initialReadSeen;
+  await main.getByRole('button', /^إضافة عنوان/).tap();
 
   const street = `E2E Address ${Date.now()}`;
   let primaryError: unknown;
@@ -141,9 +197,9 @@ test('a newly created address survives an older in-flight list response', { sess
   try {
     await main.getByLabel('البلد').fill('Syria');
     await main.getByLabel('المدينة').fill('Damascus');
-    await main.getByLabel('الشارع').fill(street);
+    await main.getByLabel('الشارع والبناء').fill(street);
     await main.getByLabel('الرمز البريدي').fill('10012');
-    await main.getByRole('button', 'إضافة العنوان').tap();
+    await main.getByRole('button', 'حفظ العنوان').tap();
     const created = await addressCreated;
     expect(created.status).toBe(201);
     expect(created.id).not.toBeNull();
@@ -207,13 +263,16 @@ test('a failed address deletion keeps the list and explains the failure in a Toa
 
   await app.open('/addresses');
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'تعديل عنوان Damascus').tap();
   await main.getByRole('button', 'حذف العنوان').tap();
   const deleteDialog = screen.getByRole('dialog', 'حذف العنوان');
-  await deleteDialog.getByRole('button', 'حذف').tap();
+  await deleteDialog.getByRole('button', 'نعم، احذفه').tap();
 
   await expect(toast(screen, gone)).toBeVisible({ timeout: 10_000 });
   await expect(deleteDialog).toBeHidden();
   await expect(main.getByText(gone)).toHaveCount(0);
+  await expect(main.getByLabel('الشارع والبناء')).toHaveValue('Bab Touma Street');
+  await main.getByRole('button', 'إغلاق').tap();
   await expect(main.getByText('Bab Touma Street')).toBeVisible();
   await expect(screen.getByText('Address not found')).toHaveCount(0);
 });
@@ -224,16 +283,17 @@ test('an address the server refuses shows Arabic copy, never «Validation failed
   await app.open('/addresses');
   await expect(main.getByText('Bab Touma Street')).toBeVisible({ timeout: 10_000 });
 
+  await main.getByRole('button', /^إضافة عنوان/).tap();
   // The server allows 255 characters: it answers 422 «Validation failed.» with errors.zip_code.
   await main.getByLabel('البلد').fill('Syria');
   await main.getByLabel('المدينة').fill('Damascus');
-  await main.getByLabel('الشارع').fill('Straight Street');
+  await main.getByLabel('الشارع والبناء').fill('Straight Street');
   await main.getByLabel('الرمز البريدي').fill('1'.repeat(256));
-  await main.getByRole('button', 'إضافة العنوان').tap();
+  await main.getByRole('button', 'حفظ العنوان').tap();
 
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByLabel('الرمز البريدي')).toHaveAttribute('aria-invalid', 'true');
-  await expect(main.getByLabel('الشارع')).toHaveAttribute('aria-invalid', 'false');
+  await expect(main.getByLabel('الشارع والبناء')).toHaveAttribute('aria-invalid', 'false');
   await expect(main).not.toContainText('Validation failed');
   await expect(main.getByText('Straight Street')).toHaveCount(0);
 
@@ -241,7 +301,7 @@ test('an address the server refuses shows Arabic copy, never «Validation failed
     ? route.fulfill({ status: 500, json: { message: 'Unable to store address right now.' } })
     : route.fallback()));
   await main.getByLabel('الرمز البريدي').fill('12345');
-  await main.getByRole('button', 'إضافة العنوان').tap();
+  await main.getByRole('button', 'حفظ العنوان').tap();
   await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toHaveCount(0);
@@ -257,7 +317,7 @@ test('an address list that fails to load offers a retry that loads it', { sessio
     : route.fallback()));
 
   await app.open('/addresses');
-  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل العناوين' });
+  const card = main.getByRole('alert').filter({ hasText: 'تعذّر تحميل عناوينك' });
   await expect(card).toBeVisible({ timeout: 10_000 });
   await expect(card).toContainText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.');
   await expect(main).not.toContainText('Unable to retrieve');
