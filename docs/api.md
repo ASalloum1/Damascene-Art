@@ -2604,7 +2604,7 @@ Body: `{ "rating": 1-5, "text": "optional, at most 2000 characters" }`. Limited 
 
 #### GET `/customers/store-feedback/pending`
 
-Returns `{ "order": { "id", "order_number", "delivered_at" } | null, "rules": … }`: the newest received order without a store rating, delivered in the last 30 days. Orders keep no delivery time, so `delivered_at` is the order's last update.
+Returns `{ "order": { "id", "order_number", "delivered_at" } | null, "rules": … }` for the most recently updated received order without a store rating in the last 30 days. The feedback prompt uses the order's last update for both the eligibility window and `delivered_at`. The delivery stage in `tracking_steps` uses `completed_at` when recorded.
 
 #### POST `/customers/store-feedback`
 
