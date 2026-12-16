@@ -36,6 +36,8 @@ export default function Modal({
   footer,
   closeOnBackdrop = true,
   variant,
+  backdropClassName,
+  backdropTheme,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -101,7 +103,8 @@ export default function Modal({
 
   const content = (
     <div
-      className={styles.backdrop}
+      data-theme={backdropTheme}
+      className={[styles.backdrop, backdropClassName].filter(Boolean).join(' ')}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}
     >
       <div

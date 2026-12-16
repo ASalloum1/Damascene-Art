@@ -48,18 +48,13 @@
   margin: 0;
 }
 
-/* Stores Grid — staggered entrance */
+/* Stores Grid */
 .storesGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: var(--space-5);
 }
 
-.storesGrid > * {
-  animation: fadeInUp 0.5s var(--transition-base) backwards;
-}
-
-/* Store Card — hover elevation + gold top border transition */
 .storeCard {
   background: var(--color-white);
   border-radius: var(--radius-lg);
@@ -69,13 +64,12 @@
   flex-direction: column;
   gap: var(--space-4);
   border: 1px solid var(--color-cream-mid);
-  border-block-start: 3px solid transparent;
+  border-block-start: 3px solid var(--wb-gold-border);
   transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
   position: relative;
 }
 
 .storeCard:hover {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-card-hover);
   border-block-start-color: var(--color-gold);
 }
@@ -183,7 +177,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3);
-  background: var(--color-navy);
+  background: var(--wb-header-bg);
   border-radius: var(--radius-md);
   color: var(--color-white);
 }
@@ -245,13 +239,34 @@
   }
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.storeManager, .revenueValue {
+  overflow-wrap: anywhere;
+}
+
+.revenueRow {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.storeCardHeader {
+  flex-wrap: wrap;
+}
+
+.storeInfo {
+  min-inline-size: min(100%, 90px);
+}
+
+.headerActions {
+  margin-inline-start: auto;
+}
+
+.statIcon, .storeIcon {
+  color: var(--wb-gold-text);
+  opacity: 1;
+}
+
+.statItem {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

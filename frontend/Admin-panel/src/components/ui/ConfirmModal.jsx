@@ -26,6 +26,7 @@ export default function ConfirmModal({
   cancelLabel = 'إلغاء',
   danger = true,
   loading = false,
+  dialogProps,
 }) {
   return (
     <Modal
@@ -33,6 +34,7 @@ export default function ConfirmModal({
       onClose={onClose}
       title={title}
       size="sm"
+      {...dialogProps}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={loading}>
