@@ -16,6 +16,13 @@ const TAKEN_TOAST = {
   en: 'This email is already registered. Sign in or use another email.',
 };
 
+async function switchToEnglish(screen: Screen) {
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await header.getByRole('button', /Account menu/).tap();
+}
+
 async function fillForm(screen: Screen, email: string, english = false) {
   const main = screen.getByRole('main');
   await main.getByLabel(english ? 'First name' : 'الاسم الأول').fill('Huda');
@@ -45,8 +52,14 @@ test('a taken email shows a Toast with no action for about 8 seconds and a field
   const email = main.getByLabel('البريد الإلكتروني');
 
   await app.open('/register');
+  await expect(main.getByRole('heading', 'إنشاء حساب جديد')).toBeVisible();
+  await expect(main.getByRole('group', 'بياناتك')).toBeVisible();
+  await expect(main.getByRole('group', 'عنوان التوصيل')).toBeVisible();
+  await expect(main.getByRole('group', 'كلمة المرور')).toBeVisible();
+  await expect(main.getByLabel('اللغة')).toHaveCount(0);
+  await expect(main.getByLabel('المظهر')).toHaveCount(0);
   await fillForm(screen, taken);
-  await main.getByRole('button', 'إنشاء حساب').tap();
+  await main.getByRole('button', 'إنشاء الحساب').tap();
 
   const arToast = toast(screen, TAKEN_TOAST.ar);
   await expect(arToast).toBeVisible({ timeout: 10_000 });
@@ -73,7 +86,7 @@ test('a taken email shows a Toast with no action for about 8 seconds and a field
 
   // English: the same Toast and mark; the X closes the Toast at once, the mark stays, and the
   // page's own «Sign in» leads to sign-in.
-  await main.getByLabel('اللغة').selectOption({ value: 'en' });
+  await switchToEnglish(screen);
   await main.getByLabel('Email address').fill(taken);
   await main.getByRole('button', 'Create account').tap();
   const enToast = toast(screen, TAKEN_TOAST.en);
@@ -94,7 +107,7 @@ test('a too long or invalid email is named under the field, not as already regis
 
   await app.open('/register');
   await fillForm(screen, tooLong);
-  await main.getByRole('button', 'إنشاء حساب').tap();
+  await main.getByRole('button', 'إنشاء الحساب').tap();
   await expect(main.getByText('البريد الإلكتروني أطول من المسموح.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveAttribute('aria-invalid', 'true');
   await expect(screen.getByText(TAKEN_TOAST.ar)).toHaveCount(0);
@@ -102,14 +115,14 @@ test('a too long or invalid email is named under the field, not as already regis
 
   // The page's own check passes it; the server's email rule refuses the double dot.
   await main.getByLabel('البريد الإلكتروني').fill('huda..haddad@example.com');
-  await main.getByRole('button', 'إنشاء حساب').tap();
+  await main.getByRole('button', 'إنشاء الحساب').tap();
   await expect(main.getByText('أدخل بريداً إلكترونياً صحيحاً.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('البريد الإلكتروني أطول من المسموح.')).toHaveCount(0);
   await expect(screen.getByText(TAKEN_TOAST.ar)).toHaveCount(0);
 
   // Caught before sending: also under the field.
   await main.getByLabel('البريد الإلكتروني').fill('not-an-email');
-  await main.getByRole('button', 'إنشاء حساب').tap();
+  await main.getByRole('button', 'إنشاء الحساب').tap();
   await expect(main.getByText('أدخل بريداً إلكترونياً صحيحاً.')).toBeVisible();
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveAttribute('aria-invalid', 'true');
 
@@ -119,7 +132,7 @@ test('a too long or invalid email is named under the field, not as already regis
     errors: { email: ['The email field must not be greater than 255 characters.'] },
     error_codes: { email: 'too_long' },
   } }));
-  await main.getByLabel('اللغة').selectOption({ value: 'en' });
+  await switchToEnglish(screen);
   await main.getByLabel('Email address').fill(tooLong);
   await main.getByRole('button', 'Create account').tap();
   await expect(main.getByText('This email is too long.')).toBeVisible({ timeout: 10_000 });
@@ -137,17 +150,17 @@ test('too many attempts and server failures are Toasts', async ({ app, browser, 
 
   await app.open('/register');
   await fillForm(screen, 'new.customer.243@example.com');
-  await main.getByRole('button', 'إنشاء حساب').tap();
+  await main.getByRole('button', 'إنشاء الحساب').tap();
   await expect(toast(screen, 'محاولات كثيرة لإنشاء حساب، انتظر بضع دقائق ثم أعد المحاولة.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('محاولات كثيرة لإنشاء حساب', { exact: false })).toHaveCount(0);
   await expect(main.getByLabel('البريد الإلكتروني')).toHaveAttribute('aria-invalid', 'false');
 
-  await main.getByRole('button', 'إنشاء حساب').tap();
+  await main.getByRole('button', 'إنشاء الحساب').tap();
   await expect(toast(screen, 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
   await expect(main).not.toContainText('Unable to register');
 
-  await main.getByLabel('اللغة').selectOption({ value: 'en' });
+  await switchToEnglish(screen);
   await main.getByRole('button', 'Create account').tap();
   const enLimit = toast(screen, 'Too many attempts to create an account. Wait a few minutes and try again.');
   await expect(enLimit).toBeVisible({ timeout: 10_000 });
