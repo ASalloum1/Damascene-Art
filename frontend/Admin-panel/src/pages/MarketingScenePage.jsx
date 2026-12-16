@@ -1,4 +1,4 @@
-// Admin «توليد المشهد التسويقي» (#280 prototype: 3 structurally distinct variants via ?variant=).
+// Admin «توليد المشهد التسويقي» (#280 redesign: shared balanced studio workspace).
 import { useCallback, useEffect, useState } from 'react';
 import {
   fetchSceneThemes,
@@ -17,7 +17,7 @@ const SCENE_API = {
   saveMarketingScene,
 };
 
-export default function MarketingScenePage({ navigationOptions, onFilterChange }) {
+export default function MarketingScenePage() {
   const { showToast } = useToast();
   const [products, setProducts] = useState([]);
   const [productsLoading, setProductsLoading] = useState(true);
@@ -52,8 +52,6 @@ export default function MarketingScenePage({ navigationOptions, onFilterChange }
 
   return (
     <MarketingSceneWorkspace
-      navigationOptions={navigationOptions}
-      onFilterChange={onFilterChange}
       products={products}
       productsLoading={productsLoading}
       productsError={productsError}

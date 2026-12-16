@@ -35,9 +35,10 @@ export function useMarketingSceneWorkspace({
   const [sourceImageId, setSourceImageId] = useState(null);
   const [galleryReloadKey, setGalleryReloadKey] = useState(0);
 
-  // Uploaded local file
+  // Uploaded local file (used as generation source; never added directly to product gallery)
   const [uploadedFile, setUploadedFile] = useState(null);
   const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState(null);
+  const [useUploadedSource, setUseUploadedSource] = useState(false);
   const [fileError, setFileError] = useState('');
 
   // Themes from GET /api/staff/scene/themes
@@ -71,7 +72,7 @@ export function useMarketingSceneWorkspace({
   const gallery = useProductGalleryImages(numericProductId(selectedProductId), listProductImages, galleryReloadKey);
 
   const gallerySource = useMemo(() => {
-    if (uploadedFile) return null;
+    if (useUploadedSource && uploadedFile) return null;
     if (sourceImageId != null) {
       return activeSceneSource(gallery.images, sourceImageId);
     }
@@ -86,10 +87,10 @@ export function useMarketingSceneWorkspace({
       };
     }
     return activeSceneSource(gallery.images, null);
-  }, [uploadedFile, sourceImageId, gallery.images, catalogPhoto, selectedProductId]);
+  }, [useUploadedSource, uploadedFile, sourceImageId, gallery.images, catalogPhoto, selectedProductId]);
 
-  const activeSourceUrl = uploadedFile ? uploadedPreviewUrl : gallerySource?.url ?? null;
-  const hasSource = Boolean(uploadedFile || gallerySource?.url);
+  const activeSourceUrl = useUploadedSource && uploadedFile ? uploadedPreviewUrl : gallerySource?.url ?? null;
+  const hasSource = Boolean((useUploadedSource && uploadedFile) || gallerySource?.url);
   const canGenerate = hasSource && Boolean(selectedThemeId) && !generating && throttleRemaining === 0;
 
   const revokeBlob = useCallback((url) => {
@@ -109,6 +110,7 @@ export function useMarketingSceneWorkspace({
       return null;
     });
     setUploadedFile(null);
+    setUseUploadedSource(false);
   }, [revokeBlob]);
 
   // Countdown tick for client 5-second throttle
@@ -187,6 +189,7 @@ export function useMarketingSceneWorkspace({
       return blob;
     });
     setUploadedFile(file);
+    setUseUploadedSource(true);
     setSourceImageId(null);
     setFileError('');
   }, [revokeBlob, t]);
@@ -207,34 +210,43 @@ export function useMarketingSceneWorkspace({
     setPublicationPending(false);
   }, [clearUpload]);
 
-  // Select a specific photo from the linked product's loaded gallery
+  // Select a specific photo from the linked product's loaded gallery (keeps uploaded source switchable)
   const selectGalleryImage = useCallback((imageId) => {
-    clearUpload();
+    setUseUploadedSource(false);
     setFileError('');
     setSourceImageId(imageId);
     setCatalogPhoto(null);
-  }, [clearUpload]);
+  }, []);
 
-  // Clear the source photo box
+  // Re-activate the uploaded source photo for the linked product
+  const selectUploadedSource = useCallback(() => {
+    if (!uploadedFile) return;
+    setUseUploadedSource(true);
+    setFileError('');
+  }, [uploadedFile]);
+
+  // Clear the active source photo box
   const clearSourcePhoto = useCallback(() => {
     setFileError('');
-    if (uploadedFile) {
+    if (useUploadedSource && uploadedFile) {
       clearUpload();
       return;
     }
+    clearUpload();
     setSelectedProductId(null);
     setSourceImageId(null);
     setCatalogPhoto(null);
-  }, [uploadedFile, clearUpload]);
+  }, [useUploadedSource, uploadedFile, clearUpload]);
 
   // Detach linked product while keeping uploaded photo (or clearing catalog link)
   const unlinkProduct = useCallback(() => {
     setSelectedProductId(null);
     setSourceImageId(null);
     setCatalogPhoto(null);
+    setUseUploadedSource((prev) => prev || Boolean(uploadedFile));
     setCurrentResult((prev) => (prev && prev.productId != null ? null : prev));
     setPublicationPending(false);
-  }, []);
+  }, [uploadedFile]);
 
   // Generate marketing scene (with OR without product!)
   const handleGenerate = useCallback(async () => {
@@ -278,12 +290,14 @@ export function useMarketingSceneWorkspace({
     setPublicationPending(false);
 
     try {
-      const sourceFile = uploadedFile ?? await sceneSourceFile(gallerySource, {
-        origin: window.location.origin,
-        fetcher: (url, init) => fetch(url, { ...init, signal: controller.signal }),
-      }).catch((cause) => {
-        throw Object.assign(cause, { sceneSource: true });
-      });
+      const sourceFile = (useUploadedSource && uploadedFile)
+        ? uploadedFile
+        : await sceneSourceFile(gallerySource, {
+            origin: window.location.origin,
+            fetcher: (url, init) => fetch(url, { ...init, signal: controller.signal }),
+          }).catch((cause) => {
+            throw Object.assign(cause, { sceneSource: true });
+          });
 
       if (!ownsOp()) return;
 
@@ -341,6 +355,7 @@ export function useMarketingSceneWorkspace({
     generating,
     selectedProductId,
     activeSourceUrl,
+    useUploadedSource,
     uploadedFile,
     gallerySource,
     api,
@@ -437,6 +452,7 @@ export function useMarketingSceneWorkspace({
     gallerySource,
     uploadedFile,
     uploadedPreviewUrl,
+    useUploadedSource,
     activeSourceUrl,
     hasSource,
     fileError,
@@ -459,6 +475,7 @@ export function useMarketingSceneWorkspace({
     pickFile,
     pickCatalogPhoto,
     selectGalleryImage,
+    selectUploadedSource,
     clearSourcePhoto,
     unlinkProduct,
     handleGenerate,

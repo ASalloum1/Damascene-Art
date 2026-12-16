@@ -93,9 +93,5 @@ await store.listen();
 
 const origin = `http://127.0.0.1:${appPort}`;
 console.log(`[prototype-280] ready (${useRealScene ? 'real scene service' : 'scene stand-in'})`);
-console.log(`[prototype-280] Admin A:  ${origin}/admin/marketing-scene?variant=A`);
-console.log(`[prototype-280] Admin B:  ${origin}/admin/marketing-scene?variant=B`);
-console.log(`[prototype-280] Admin C:  ${origin}/admin/marketing-scene?variant=C`);
-console.log(`[prototype-280] Online A: ${origin}/store/marketing-scene?variant=A`);
-console.log(`[prototype-280] Online B: ${origin}/store/marketing-scene?variant=B`);
-console.log(`[prototype-280] Online C: ${origin}/store/marketing-scene?variant=C`);
+console.log(`[prototype-280] Admin:  ${origin}/admin/marketing-scene`);
+console.log(`[prototype-280] Online: ${origin}/store/marketing-scene`);

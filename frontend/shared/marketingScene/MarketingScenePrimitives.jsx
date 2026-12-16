@@ -1,9 +1,8 @@
 // Shared UI building blocks for the #280 «توليد المشهد التسويقي» redesign:
-//   - SourcePhotoBox: customer-design image source box (upload/drop + clear X + optional product info)
-//   - SingleSceneStage: 1 image with top-start Original/Result switch and bottom-end actions
-//   - StylesDeck: the 7 styles band (grid | editorial | ribbon)
-//   - CatalogPhotosDialog: modal catalog popup with search and all product photos
-//   - PrototypeSwitcher: floating bottom-center dev-only variant switcher
+//   - SourcePhotoBox: customer-design image source box + linked product strip with a 56x56 `+` upload tile
+//   - SingleSceneStage: single image viewport with pinned top-start switch and bottom-end actions
+//   - StylesDeck: full-width 7-style grid below the workspace
+//   - CatalogPhotosDialog: product-search catalog popup with drill-down to all product photos
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -11,8 +10,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Crown,
   Download,
   ImageIcon,
@@ -20,10 +17,10 @@ import {
   Images,
   Loader2,
   Maximize2,
+  Plus,
   RefreshCw,
   RotateCcw,
   Search,
-  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
@@ -31,7 +28,6 @@ import { productCode } from '../productCode.mjs';
 import TruncatedValue from '../TruncatedValue.jsx';
 import {
   ACCEPTED_MIMES,
-  SCENE_VARIANTS,
   categoryNameOf,
   displayProductName,
   formatBytes,
@@ -46,21 +42,22 @@ function normaliseSearch(text) {
   return String(text ?? '').toLocaleLowerCase().replace(/[\u064B-\u0652]/g, '').trim();
 }
 
-// ── 1. Customer-Style Image Source Box ─────────────────────────────────────
+// ── 1. Image Source Box + Product Photos Strip with `+` Upload Square ──────
 export function SourcePhotoBox({
   sourceUrl,
   uploadedFile,
+  uploadedPreviewUrl,
+  useUploadedSource,
   selectedProduct,
   galleryImages,
   activeGalleryId,
   fileError,
   disabled,
-  compact = false,
-  showMiniGallery = false,
   onPickFile,
   onClearPhoto,
   onUnlinkProduct,
   onSelectGalleryImage,
+  onSelectUploadedSource,
   english,
   t,
 }) {
@@ -69,6 +66,7 @@ export function SourcePhotoBox({
 
   const productLabel = selectedProduct ? displayProductName(selectedProduct, english) : '';
   const productCodeText = selectedProduct ? productCode(selectedProduct.id) : '';
+  const showingCustomUpload = Boolean(useUploadedSource && uploadedFile);
 
   const dropHandlers = {
     onDragOver: (event) => {
@@ -106,7 +104,7 @@ export function SourcePhotoBox({
               alt={productLabel || t.originalAlt}
               width={224}
               height={224}
-              className={`${styles.thumbImg} ${compact ? styles.thumbImgCompact : ''}`}
+              className={styles.thumbImg}
             />
           </button>
 
@@ -134,7 +132,7 @@ export function SourcePhotoBox({
                 {selectedProduct ? (
                   <>
                     <bdi dir="ltr">{productCodeText}</bdi>
-                    {uploadedFile ? ` · ${t.uploadedFilePill}` : ''}
+                    {showingCustomUpload ? ` · ${t.uploadedFilePill}` : ''}
                   </>
                 ) : (
                   <bdi dir="ltr">{uploadedFile ? formatBytes(uploadedFile.size) : ''}</bdi>
@@ -160,7 +158,7 @@ export function SourcePhotoBox({
       ) : (
         <button
           type="button"
-          className={`${styles.dropZone} ${compact ? styles.dropZoneCompact : ''} ${dragging ? styles.dropZoneDragging : ''}`}
+          className={`${styles.dropZone} ${dragging ? styles.dropZoneDragging : ''}`}
           onClick={() => fileInputRef.current?.click()}
           disabled={disabled}
           {...dropHandlers}
@@ -185,12 +183,18 @@ export function SourcePhotoBox({
         }}
       />
 
-      {showMiniGallery && selectedProduct && galleryImages.length > 1 ? (
+      {selectedProduct ? (
         <div className={styles.miniGallery}>
-          <span className={styles.miniGalleryLabel}>{t.productGalleryThumbsLabel}</span>
+          <div className={styles.miniGalleryHead}>
+            <span className={styles.miniGalleryLabel}>{t.productGalleryThumbsLabel}</span>
+            <span className={`${styles.miniGalleryCount} ${styles.num}`}>
+              {t.galleryCount(galleryImages.length)}
+            </span>
+          </div>
+
           <div className={styles.miniGalleryRow} role="group" aria-label={t.productGalleryThumbsLabel}>
             {galleryImages.map((img, idx) => {
-              const isSelected = !uploadedFile && activeGalleryId === img.id;
+              const isSelected = !showingCustomUpload && activeGalleryId === img.id;
               return (
                 <button
                   key={img.id}
@@ -211,7 +215,42 @@ export function SourcePhotoBox({
                 </button>
               );
             })}
+
+            {uploadedFile && uploadedPreviewUrl ? (
+              <button
+                type="button"
+                className={`${styles.miniThumbBtn} ${showingCustomUpload ? styles.miniThumbBtnActive : ''}`}
+                aria-pressed={showingCustomUpload}
+                onClick={onSelectUploadedSource}
+                disabled={disabled}
+                aria-label={t.uploadedSourceThumbTitle}
+                title={t.uploadedSourceThumbTitle}
+                data-testid="uploaded-source-thumb"
+              >
+                <img src={uploadedPreviewUrl} alt="" width={56} height={56} />
+                <span className={styles.miniUploadBadge} aria-hidden="true">
+                  <Upload size={10} />
+                </span>
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              className={`${styles.miniAddBtn} ${dragging ? styles.dropZoneDragging : ''}`}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={disabled}
+              aria-label={t.addPhotoForScene}
+              title={t.addPhotoForScene}
+              data-testid="add-source-photo-btn"
+              {...dropHandlers}
+            >
+              <Plus size={20} strokeWidth={2.2} aria-hidden="true" />
+            </button>
           </div>
+
+          {showingCustomUpload ? (
+            <p className={styles.miniGalleryNote}>{t.uploadedForSceneNote}</p>
+          ) : null}
         </div>
       ) : null}
 
@@ -225,7 +264,7 @@ export function SourcePhotoBox({
   );
 }
 
-// ── 2. Single Preview Image Stage (Note #3 + Settled No-Product Rule) ──────
+// ── 2. Single Preview Image Stage (Pinned Corners, Settled No-Product Rule) ─
 export function SingleSceneStage({
   sourceUrl,
   result,
@@ -234,40 +273,21 @@ export function SingleSceneStage({
   generating,
   saving,
   publicationPending,
-  showSourceBeforeResult = false,
-  hero = false,
-  flush = false,
   onSave,
   onDownload,
   onDiscard,
   onZoom,
   t,
 }) {
-  const [loadedRatio, setLoadedRatio] = useState(null);
-
   const showingOriginal = Boolean(result) && previewMode === 'original' && Boolean(result.sourceUrl);
   const shownImageUrl = result
     ? (showingOriginal ? result.sourceUrl : result.imageUrl)
-    : showSourceBeforeResult && sourceUrl
-      ? sourceUrl
-      : null;
-
-  const sceneRatio = loadedRatio?.url === shownImageUrl ? loadedRatio.value : 4 / 3;
+    : null;
   const hasLinkedProduct = result?.productId != null;
 
-  const handleImageLoad = (event) => {
-    const { naturalWidth, naturalHeight } = event.currentTarget;
-    if (naturalWidth && naturalHeight && shownImageUrl) {
-      setLoadedRatio({ url: shownImageUrl, value: naturalWidth / naturalHeight });
-    }
-  };
-
   return (
-    <div className={`${styles.stageSurface} ${flush ? styles.stageSurfaceFlush : ''}`}>
-      <div
-        className={`${styles.stageViewport} ${hero ? styles.stageViewportHero : ''}`}
-        aria-label={t.previewRegion}
-      >
+    <div className={styles.stageSurface}>
+      <div className={styles.stageViewport} aria-label={t.previewRegion}>
         {generating ? (
           <div className={styles.stagePlaceholder} role="status" aria-live="polite">
             <span className={styles.stagePlaceholderIcon} aria-hidden="true">
@@ -277,134 +297,124 @@ export function SingleSceneStage({
             <p className={styles.stagePlaceholderSub}>{t.previewLoadingSub}</p>
           </div>
         ) : shownImageUrl ? (
-          <div className={styles.resultFit} style={{ '--scene-ratio': sceneRatio }}>
+          <>
             <img
               src={shownImageUrl}
-              alt={result ? (showingOriginal ? t.originalAlt : t.resultAlt) : t.originalAlt}
+              alt={showingOriginal ? t.originalAlt : t.resultAlt}
               width={800}
               height={600}
               className={styles.stageImage}
-              onLoad={handleImageLoad}
             />
 
-            {/* Top-start corner (top-right in AR): Original / Result toggle */}
-            {result ? (
-              <div
-                className={styles.cornerSwitch}
-                role="group"
-                aria-label={t.viewToggleLabel}
-                data-testid="scene-view-toggle"
+            {/* Pinned to stageViewport top-start (top-right in AR) so it never jumps on toggle */}
+            <div
+              className={styles.cornerSwitch}
+              role="group"
+              aria-label={t.viewToggleLabel}
+              data-testid="scene-view-toggle"
+            >
+              <button
+                type="button"
+                className={`${styles.cornerSwitchBtn} ${!showingOriginal ? styles.cornerSwitchBtnActive : ''}`}
+                aria-pressed={!showingOriginal}
+                onClick={() => onPreviewModeChange('result')}
               >
-                <button
-                  type="button"
-                  className={`${styles.cornerSwitchBtn} ${!showingOriginal ? styles.cornerSwitchBtnActive : ''}`}
-                  aria-pressed={!showingOriginal}
-                  onClick={() => onPreviewModeChange('result')}
-                >
-                  {t.viewResult}
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.cornerSwitchBtn} ${showingOriginal ? styles.cornerSwitchBtnActive : ''}`}
-                  aria-pressed={showingOriginal}
-                  onClick={() => onPreviewModeChange('original')}
-                  disabled={!result.sourceUrl}
-                >
-                  {t.viewOriginal}
-                </button>
-              </div>
-            ) : (
-              <span className={styles.readyStageBadge}>
-                <Sparkles size={13} aria-hidden="true" />
-                <span>{t.viewOriginal}</span>
-              </span>
-            )}
+                {t.viewResult}
+              </button>
+              <button
+                type="button"
+                className={`${styles.cornerSwitchBtn} ${showingOriginal ? styles.cornerSwitchBtnActive : ''}`}
+                aria-pressed={showingOriginal}
+                onClick={() => onPreviewModeChange('original')}
+                disabled={!result.sourceUrl}
+              >
+                {t.viewOriginal}
+              </button>
+            </div>
 
-            {/* Bottom-end corner (bottom-left in AR): Result actions
-                - No product chosen -> Download ONLY (owner decision: not saved anywhere)
-                - Product chosen -> Save to Gallery (or ADR 0011 retry) + Download + Discard */}
-            {result ? (
-              <div className={styles.cornerActions} data-testid="scene-stage-actions">
-                {hasLinkedProduct ? (
-                  publicationPending ? (
-                    <button
-                      type="button"
-                      className={styles.overlayPrimaryBtn}
-                      onClick={onSave}
-                      disabled={saving}
-                      aria-busy={saving || undefined}
-                    >
-                      {saving ? (
-                        <Loader2 size={15} className={styles.spinIcon} aria-hidden="true" />
-                      ) : (
-                        <RefreshCw size={15} aria-hidden="true" />
-                      )}
-                      <span>{t.retryPublication}</span>
-                    </button>
-                  ) : result.saved ? (
-                    <button
-                      type="button"
-                      className={`${styles.overlayPrimaryBtn} ${styles.overlaySavedBtn}`}
-                      disabled
-                    >
-                      <Check size={15} aria-hidden="true" />
-                      <span>{t.savedBadge}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className={styles.overlayPrimaryBtn}
-                      onClick={onSave}
-                      disabled={saving}
-                      aria-busy={saving || undefined}
-                    >
-                      {saving ? (
-                        <Loader2 size={15} className={styles.spinIcon} aria-hidden="true" />
-                      ) : (
-                        <ImagePlus size={15} aria-hidden="true" />
-                      )}
-                      <span>{saving ? t.saving : t.saveToGallery}</span>
-                    </button>
-                  )
-                ) : null}
+            {/* Pinned to stageViewport bottom-end (bottom-left in AR) so it never jumps on toggle.
+                - No product chosen -> Download + Zoom ONLY (owner decision: not saved anywhere)
+                - Product chosen -> Save to Gallery (or ADR 0011 retry) + Download + Zoom + Discard */}
+            <div className={styles.cornerActions} data-testid="scene-stage-actions">
+              {hasLinkedProduct ? (
+                publicationPending ? (
+                  <button
+                    type="button"
+                    className={styles.overlayPrimaryBtn}
+                    onClick={onSave}
+                    disabled={saving}
+                    aria-busy={saving || undefined}
+                  >
+                    {saving ? (
+                      <Loader2 size={15} className={styles.spinIcon} aria-hidden="true" />
+                    ) : (
+                      <RefreshCw size={15} aria-hidden="true" />
+                    )}
+                    <span>{t.retryPublication}</span>
+                  </button>
+                ) : result.saved ? (
+                  <button
+                    type="button"
+                    className={`${styles.overlayPrimaryBtn} ${styles.overlaySavedBtn}`}
+                    disabled
+                  >
+                    <Check size={15} aria-hidden="true" />
+                    <span>{t.savedBadge}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.overlayPrimaryBtn}
+                    onClick={onSave}
+                    disabled={saving}
+                    aria-busy={saving || undefined}
+                  >
+                    {saving ? (
+                      <Loader2 size={15} className={styles.spinIcon} aria-hidden="true" />
+                    ) : (
+                      <ImagePlus size={15} aria-hidden="true" />
+                    )}
+                    <span>{saving ? t.saving : t.saveToGallery}</span>
+                  </button>
+                )
+              ) : null}
 
-                <button
-                  type="button"
-                  className={hasLinkedProduct ? styles.overlayIvoryBtn : styles.overlayPrimaryBtn}
-                  onClick={onDownload}
-                >
-                  <Download size={15} aria-hidden="true" />
-                  <span>{hasLinkedProduct ? t.download : t.downloadScene}</span>
-                </button>
+              <button
+                type="button"
+                className={hasLinkedProduct ? styles.overlayIvoryBtn : styles.overlayPrimaryBtn}
+                onClick={onDownload}
+              >
+                <Download size={15} aria-hidden="true" />
+                <span>{hasLinkedProduct ? t.download : t.downloadScene}</span>
+              </button>
 
+              <button
+                type="button"
+                className={styles.overlayIconBtn}
+                onClick={() => onZoom?.({
+                  src: shownImageUrl,
+                  title: showingOriginal ? t.zoomOriginalTitle : t.zoomResultTitle,
+                })}
+                aria-label={t.zoomImage}
+                title={t.zoomImage}
+              >
+                <Maximize2 size={15} aria-hidden="true" />
+              </button>
+
+              {hasLinkedProduct && !publicationPending ? (
                 <button
                   type="button"
                   className={styles.overlayIconBtn}
-                  onClick={() => onZoom?.({
-                    src: shownImageUrl,
-                    title: showingOriginal ? t.zoomOriginalTitle : t.zoomResultTitle,
-                  })}
-                  aria-label={t.zoomImage}
-                  title={t.zoomImage}
+                  onClick={onDiscard}
+                  disabled={saving}
+                  aria-label={t.discard}
+                  title={t.discard}
                 >
-                  <Maximize2 size={15} aria-hidden="true" />
+                  <X size={15} aria-hidden="true" />
                 </button>
-
-                {hasLinkedProduct && !publicationPending ? (
-                  <button
-                    type="button"
-                    className={styles.overlayIconBtn}
-                    onClick={onDiscard}
-                    disabled={saving}
-                    aria-label={t.discard}
-                    title={t.discard}
-                  >
-                    <X size={15} aria-hidden="true" />
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+              ) : null}
+            </div>
+          </>
         ) : (
           <div className={styles.stagePlaceholder}>
             <span className={styles.stagePlaceholderIcon} aria-hidden="true">
@@ -431,7 +441,7 @@ export function SingleSceneStage({
   );
 }
 
-// ── 3. Styles Deck (Note #4: placed full-width below workspace) ────────────
+// ── 3. Styles Deck (Full-width below workspace) ────────────────────────────
 export function StylesDeck({
   themes,
   loading,
@@ -439,7 +449,6 @@ export function StylesDeck({
   selectedThemeId,
   onSelect,
   onRetry,
-  layout = 'grid', // 'grid' | 'editorial' | 'ribbon'
   english,
   t,
 }) {
@@ -477,20 +486,13 @@ export function StylesDeck({
     );
   }
 
-  const gridClass = layout === 'editorial'
-    ? styles.stylesGridB
-    : layout === 'ribbon'
-      ? styles.stylesRibbonC
-      : styles.stylesGridA;
-
   return (
-    <div className={gridClass} role="radiogroup" aria-label={t.stylesTitle}>
+    <div className={styles.stylesGridA} role="radiogroup" aria-label={t.stylesTitle}>
       {themes.map((theme) => {
         const selected = theme.id === selectedThemeId;
         const visual = themeVisualFor(theme.id);
         const mainName = english ? theme.name_en : theme.name_ar;
         const altName = english ? theme.name_ar : theme.name_en;
-        const cue = english ? visual.cueEn : visual.cueAr;
 
         return (
           <button
@@ -498,28 +500,22 @@ export function StylesDeck({
             type="button"
             role="radio"
             aria-checked={selected}
-            className={`${styles.styleCard} ${layout === 'editorial' ? styles.styleCardEditorial : ''} ${selected ? styles.styleCardSelected : ''}`}
+            className={`${styles.styleCard} ${selected ? styles.styleCardSelected : ''}`}
             onClick={() => onSelect(theme.id)}
           >
             <span
-              className={`${styles.styleSwatch} ${layout === 'editorial' ? styles.styleSwatchEditorial : ''} ${layout === 'ribbon' ? styles.styleSwatchCompact : ''}`}
+              className={styles.styleSwatch}
               style={{ background: visual.background }}
               aria-hidden="true"
             >
               <span className={styles.styleSwatchGlow} style={{ background: visual.accent }} />
             </span>
 
-            <span className={`${styles.styleMeta} ${layout === 'editorial' ? styles.styleMetaEditorial : ''}`}>
-              <span className={layout === 'ribbon' ? styles.styleNameCompact : styles.styleNameMain}>
-                {mainName}
+            <span className={styles.styleMeta}>
+              <span className={styles.styleNameMain}>{mainName}</span>
+              <span className={styles.styleNameAlt} lang={english ? 'ar' : 'en'} dir={english ? 'rtl' : 'ltr'}>
+                {altName}
               </span>
-              {layout === 'editorial' ? (
-                <span className={styles.styleCue}>{cue}</span>
-              ) : (
-                <span className={styles.styleNameAlt} lang={english ? 'ar' : 'en'} dir={english ? 'rtl' : 'ltr'}>
-                  {altName}
-                </span>
-              )}
             </span>
 
             {selected ? (
@@ -534,7 +530,7 @@ export function StylesDeck({
   );
 }
 
-// ── 4. Catalog Popup Dialog: Search + All Photos (Note #1) ─────────────────
+// ── 4. Catalog Popup Dialog: Search by Product + All Photos of Selected ────
 function CatalogPhoto({ src }) {
   const [failedSrc, setFailedSrc] = useState(null);
   if (src && failedSrc !== src) {
@@ -574,7 +570,6 @@ export function CatalogPhotosDialog({
   const previousFocusRef = useRef(null);
 
   const [query, setQuery] = useState('');
-  const [viewMode, setViewMode] = useState('products'); // 'products' | 'all-photos'
   const [drillProductId, setDrillProductId] = useState(null);
 
   useEffect(() => {
@@ -644,16 +639,6 @@ export function CatalogPhotosDialog({
     ));
   }, [productsWithPhotos, needle]);
 
-  const flattenedPhotos = useMemo(() => {
-    const out = [];
-    for (const entry of matchingProducts) {
-      for (const photo of entry.photos) {
-        out.push({ entry, photo });
-      }
-    }
-    return out;
-  }, [matchingProducts]);
-
   const drillEntry = drillProductId != null
     ? productsWithPhotos.find((entry) => String(entry.product.id) === String(drillProductId)) ?? null
     : null;
@@ -709,55 +694,26 @@ export function CatalogPhotosDialog({
         </div>
 
         <div className={styles.modalBody}>
-          <div className={styles.dialogSearchRow}>
-            <div className={styles.field}>
-              <label htmlFor={searchId} className={styles.fieldLabel}>
-                {t.catalogSearchLabel}
-              </label>
-              <div className={styles.inputWrap}>
-                <Search size={16} className={styles.inputIcon} aria-hidden="true" />
-                <input
-                  id={searchId}
-                  name="catalog-search"
-                  type="search"
-                  dir="auto"
-                  autoComplete="off"
-                  className={styles.input}
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setDrillProductId(null);
-                  }}
-                  placeholder={t.catalogSearchPlaceholder}
-                />
-              </div>
-            </div>
-
-            <div className={styles.dialogModeChips} role="group" aria-label={t.catalogTitle}>
-              <button
-                type="button"
-                className={`${styles.chip} ${viewMode === 'products' ? styles.chipActive : ''}`}
-                aria-pressed={viewMode === 'products'}
-                onClick={() => {
-                  setViewMode('products');
+          <div className={styles.field}>
+            <label htmlFor={searchId} className={styles.fieldLabel}>
+              {t.catalogSearchLabel}
+            </label>
+            <div className={styles.inputWrap}>
+              <Search size={16} className={styles.inputIcon} aria-hidden="true" />
+              <input
+                id={searchId}
+                name="catalog-search"
+                type="search"
+                dir="auto"
+                autoComplete="off"
+                className={styles.input}
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
                   setDrillProductId(null);
                 }}
-              >
-                <span>{t.catalogModeProducts}</span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.chip} ${viewMode === 'all-photos' ? styles.chipActive : ''}`}
-                aria-pressed={viewMode === 'all-photos'}
-                onClick={() => {
-                  setViewMode('all-photos');
-                  setDrillProductId(null);
-                }}
-              >
-                <Images size={13} aria-hidden="true" />
-                <span>{t.catalogModeAllPhotos}</span>
-                <span className={styles.num}>({flattenedPhotos.length})</span>
-              </button>
+                placeholder={t.catalogSearchPlaceholder}
+              />
             </div>
           </div>
 
@@ -828,47 +784,6 @@ export function CatalogPhotosDialog({
                 })}
               </div>
             </>
-          ) : viewMode === 'all-photos' ? (
-            flattenedPhotos.length === 0 ? (
-              <div className={styles.stateCard} role="status">
-                <span>{t.catalogNoPhotos}</span>
-              </div>
-            ) : (
-              <div className={styles.catalogGrid} role="listbox" aria-label={t.catalogModeAllPhotos}>
-                {flattenedPhotos.map(({ entry, photo }) => {
-                  const isActive = activeSourceUrl === photo.url && String(selectedProductId) === String(entry.product.id);
-                  return (
-                    <button
-                      key={photo.key}
-                      type="button"
-                      role="option"
-                      aria-selected={isActive}
-                      className={`${styles.catalogCard} ${isActive ? styles.catalogCardSelected : ''}`}
-                      onClick={() => handleSelectSinglePhoto(entry.product, photo)}
-                    >
-                      <span className={styles.catalogPhotoWrap}>
-                        <CatalogPhoto src={photo.url} />
-                        {photo.isPrimary ? (
-                          <span className={styles.catalogPrimaryTag}>
-                            <Crown size={11} aria-hidden="true" />
-                            <span>{t.catalogPrimaryBadge}</span>
-                          </span>
-                        ) : null}
-                        <span className={styles.catalogPhotoBadge}>
-                          <bdi dir="ltr">#{photo.index + 1}</bdi>
-                        </span>
-                      </span>
-                      <span className={styles.catalogName}>
-                        <bdi>{entry.label}</bdi>
-                      </span>
-                      <span className={styles.catalogMeta}>
-                        <bdi dir="ltr">{entry.code}</bdi>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )
           ) : matchingProducts.length === 0 ? (
             <div className={styles.stateCard} role="status">
               <span>{t.catalogEmpty}</span>
@@ -913,80 +828,4 @@ export function CatalogPhotosDialog({
   );
 
   return createPortal(dialog, document.body);
-}
-
-// ── 5. Floating Dev-Only Prototype Variant Switcher (prototype/UI.md) ──────
-export function PrototypeSwitcher({ current, onChange, dialogOpen, english, t }) {
-  useEffect(() => {
-    if (!import.meta.env.DEV) return undefined;
-    const handleKey = (event) => {
-      if (dialogOpen) return;
-      const target = event.target;
-      if (
-        target instanceof HTMLElement
-        && (target.tagName === 'INPUT'
-          || target.tagName === 'TEXTAREA'
-          || target.tagName === 'SELECT'
-          || target.isContentEditable)
-      ) {
-        return;
-      }
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      const idx = SCENE_VARIANTS.findIndex((item) => item.id === current);
-      if (idx === -1) return;
-      const forward = english ? event.key === 'ArrowRight' : event.key === 'ArrowLeft';
-      const nextIdx = (idx + (forward ? 1 : -1) + SCENE_VARIANTS.length) % SCENE_VARIANTS.length;
-      event.preventDefault();
-      onChange(SCENE_VARIANTS[nextIdx].id);
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [current, onChange, dialogOpen, english]);
-
-  if (!import.meta.env.DEV) return null;
-
-  const currentIdx = Math.max(0, SCENE_VARIANTS.findIndex((item) => item.id === current));
-  const step = (delta) => {
-    const nextIdx = (currentIdx + delta + SCENE_VARIANTS.length) % SCENE_VARIANTS.length;
-    onChange(SCENE_VARIANTS[nextIdx].id);
-  };
-
-  return (
-    <nav className={styles.switcherBar} aria-label={t.switcherLabel} data-testid="prototype-switcher">
-      <button
-        type="button"
-        className={styles.switcherArrow}
-        onClick={() => step(-1)}
-        aria-label={t.prevVariant}
-      >
-        {english ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-      </button>
-
-      {SCENE_VARIANTS.map((item) => {
-        const active = item.id === current;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className={`${styles.switcherPill} ${active ? styles.switcherPillActive : ''}`}
-            aria-pressed={active}
-            aria-label={`${item.id}: ${english ? item.en : item.ar}`}
-            onClick={() => onChange(item.id)}
-          >
-            <span>{item.id}</span>
-            <span className={styles.switcherPillText}> · {english ? item.en : item.ar}</span>
-          </button>
-        );
-      })}
-
-      <button
-        type="button"
-        className={styles.switcherArrow}
-        onClick={() => step(1)}
-        aria-label={t.nextVariant}
-      >
-        {english ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronLeft size={16} aria-hidden="true" />}
-      </button>
-    </nav>
-  );
 }

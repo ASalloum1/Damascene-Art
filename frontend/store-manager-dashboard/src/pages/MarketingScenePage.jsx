@@ -1,5 +1,5 @@
 // Online Manager & Store Manager «توليد المشهد التسويقي»:
-// - Online Manager renders the shared #280 MarketingSceneWorkspace (same page as Admin, ?variant=A|B|C).
+// - Online Manager renders the shared #280 MarketingSceneWorkspace (same page as Admin).
 // - Store Manager keeps its branch RequestMarketingScenePage unchanged.
 import {
   useCallback,
@@ -36,14 +36,12 @@ const SCENE_API = {
   saveMarketingScene,
 };
 
-function DirectMarketingScenePage({ navigationOptions, onFilterChange }) {
+function DirectMarketingScenePage() {
   const { showToast } = useToast();
   const productsResource = useStoreResource('products');
 
   return (
     <MarketingSceneWorkspace
-      navigationOptions={navigationOptions}
-      onFilterChange={onFilterChange}
       products={productsResource.data?.products ?? []}
       productsLoading={productsResource.isLoading}
       productsError={Boolean(productsResource.error)}
@@ -214,10 +212,10 @@ function RequestMarketingScenePage() {
   );
 }
 
-export default function MarketingScenePage(props) {
+export default function MarketingScenePage() {
   const { user } = useAuth();
 
   return user?.role === 'store-manager'
     ? <RequestMarketingScenePage />
-    : <DirectMarketingScenePage {...props} />;
+    : <DirectMarketingScenePage />;
 }

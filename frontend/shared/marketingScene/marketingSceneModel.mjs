@@ -1,4 +1,4 @@
-// Shared data helpers, theme visuals, variant metadata, and bilingual copy for the
+// Shared data helpers, theme visuals, and bilingual copy for the
 // issue #280 «توليد المشهد التسويقي» redesign (Admin and Online Manager).
 // Western digits 0-9 only (ADR 0037); no em dashes in user-facing copy.
 import { sameOriginImagePath } from '../sceneSource.mjs';
@@ -8,29 +8,6 @@ export const ACCEPTED_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 export const ACCEPTED_EXT_RX = /\.(jpe?g|png|webp)$/i;
 export const SUBMIT_THROTTLE_MS = 5000;
 export const MAX_GALLERY_PHOTOS = 5;
-
-export const SCENE_VARIANTS = [
-  {
-    id: 'A',
-    ar: 'استوديو متوازن',
-    en: 'Balanced Studio',
-  },
-  {
-    id: 'B',
-    ar: 'مسرح واسع + شريط الأنماط',
-    en: 'Wide Stage + Style Deck',
-  },
-  {
-    id: 'C',
-    ar: 'إطار موحّد + جدول المعرض',
-    en: 'Unified Frame + Gallery Table',
-  },
-];
-
-export function normalizeVariant(raw) {
-  const value = String(raw || '').trim().toUpperCase();
-  return SCENE_VARIANTS.some((item) => item.id === value) ? value : 'A';
-}
 
 export function numericProductId(rawId) {
   if (rawId == null) return null;
@@ -83,49 +60,35 @@ export function productPhotoEntries(product, resolveImageUrl) {
   return entries;
 }
 
-// Visual swatches & short lighting/surface cues matching ai-services/scene-generation/app/themes.py.
+// Visual swatches matching ai-services/scene-generation/app/themes.py.
 export const THEME_VISUALS = {
   old_damascus_wall: {
     background: 'linear-gradient(135deg, #C9A57A 0%, #8E6A45 55%, #4F3722 100%)',
     accent: '#E2C28F',
-    cueAr: 'سطح جوزي أمام حجر دمشقي دافئ',
-    cueEn: 'Walnut surface against aged limestone',
   },
   linen_and_daylight: {
     background: 'linear-gradient(135deg, #FBF6EC 0%, #EFE3CE 55%, #C9BCA5 100%)',
     accent: '#8B7E68',
-    cueAr: 'كتّان كريمي مع ضوء نهار ناعم',
-    cueEn: 'Cream linen in soft window daylight',
   },
   polished_marble: {
     background: 'linear-gradient(135deg, #FFFFFF 0%, #ECECEC 55%, #B7B7B7 100%)',
     accent: '#5C5C5C',
-    cueAr: 'رخام أبيض مصقول بإضاءة موزّعة',
-    cueEn: 'White Carrara marble, diffuse light',
   },
   ottoman_brass_tray: {
     background: 'linear-gradient(135deg, #E8C075 0%, #B07F2A 55%, #5A3A12 100%)',
     accent: '#F1D38A',
-    cueAr: 'صينية نحاس مطروق وإضاءة دافئة',
-    cueEn: 'Hammered brass tray, warm side light',
   },
   walnut_library_shelf: {
     background: 'linear-gradient(135deg, #6B4530 0%, #4A2D1E 55%, #2A170E 100%)',
     accent: '#D7A86E',
-    cueAr: 'رفّ جوزي بجانب كتب جلدية ومصباح',
-    cueEn: 'Walnut shelf with warm desk lamp',
   },
   andalusian_tile_floor: {
     background: 'linear-gradient(135deg, #2A6BA8 0%, #1B4778 50%, #C97247 100%)',
     accent: '#F2E6D6',
-    cueAr: 'بلاط زليج أزرق وأبيض تحت شمس الفناء',
-    cueEn: 'Cobalt zellige tile, courtyard sun',
   },
   gallery_spotlight: {
     background: 'radial-gradient(circle at 50% 35%, #D9B978 0%, #4A4339 35%, #15130F 75%)',
     accent: '#E5C57F',
-    cueAr: 'قاعدة فحمية بإضاءة معرض مركّزة',
-    cueEn: 'Charcoal pedestal, single spotlight',
   },
 };
 
@@ -133,8 +96,6 @@ export function themeVisualFor(themeId) {
   return THEME_VISUALS[themeId] || {
     background: 'linear-gradient(135deg, #DCD2BD 0%, #B5A982 55%, #807454 100%)',
     accent: '#FFFFFF',
-    cueAr: 'خلفية تسويقية للقطعة',
-    cueEn: 'Editorial marketing backdrop',
   };
 }
 
@@ -169,8 +130,7 @@ const AR = {
   pageSubtitle: 'ارفع صورة القطعة مباشرة أو اخترها من الكتالوج، ثم اختر النمط لتوليد مشهد جاهز للنشر أو التنزيل.',
   sourceTitle: 'مصدر الصورة',
   sourceHint: 'ارفع صورة من جهازك للتوليد السريع، أو اختر من الكتالوج لربط النتيجة بمنتج.',
-  workspaceTitle: 'مساحة العمل',
-  workspaceHint: 'المشهد أولاً والمنتج اختياري: يمكنك التوليد والتنزيل دون اختيار منتج.',
+  workspaceHint: 'ارفع صورة أو اختر منتجاً، ثم حدد النمط واضغط «توليد المشهد».',
   dropTitle: 'اسحب صورة القطعة هنا أو انقر للاختيار',
   dropHere: 'أفلت الصورة هنا',
   dropFormats: 'JPEG، PNG، WebP، حتى 10 ميغابايت',
@@ -178,12 +138,13 @@ const AR = {
   removePhoto: 'إزالة الصورة',
   catalogButton: 'اختيار من الكتالوج',
   changeFromCatalog: 'تغيير من الكتالوج',
-  linkedProductLabel: 'المنتج المرتبط',
   unlinkProduct: 'فصل المنتج (توليد بلا منتج)',
-  noProductPill: 'بلا منتج (تنزيل فقط)',
   linkedProductPill: 'مرتبط بمنتج',
   galleryCount: (n) => `${n}/${MAX_GALLERY_PHOTOS} صور`,
   productGalleryThumbsLabel: 'صور المنتج المختار',
+  addPhotoForScene: 'رفع صورة جديدة للتوليد فقط',
+  uploadedSourceThumbTitle: 'صورة مرفوعة للتوليد فقط',
+  uploadedForSceneNote: 'الصورة المرفوعة للتوليد فقط ولا تُضاف لمعرض المنتج؛ النتيجة المولّدة فقط تُحفظ عند الضغط على حفظ.',
   stylesTitle: 'أنماط المشهد',
   stylesHint: 'اختر أحد الأنماط السبعة لتوليد المشهد التسويقي.',
   stylesLoading: 'جارٍ تحميل الأنماط…',
@@ -194,7 +155,6 @@ const AR = {
   generate: 'توليد المشهد',
   generating: 'جارٍ التوليد…',
   waitButton: (s) => `انتظر ${s} ث`,
-  reset: 'إعادة تعيين',
   durationHint: 'قد تستغرق العملية بين 5 و30 ثانية.',
   needImage: 'اختر صورة القطعة أو ارفعها أولاً.',
   needTheme: 'اختر نمطاً للمشهد أولاً.',
@@ -227,41 +187,23 @@ const AR = {
   catalogSub: 'ابحث باسم المنتج أو رمزه، واختر أي صورة من معرضه.',
   catalogSearchLabel: 'البحث في الكتالوج',
   catalogSearchPlaceholder: 'ابحث باسم المنتج أو الرمز…',
-  catalogModeProducts: 'حسب المنتج',
-  catalogModeAllPhotos: 'كل الصور',
   catalogLoading: 'جارٍ تحميل الكتالوج…',
   catalogError: 'تعذّر تحميل قائمة المنتجات.',
   catalogEmpty: 'لا توجد منتجات مطابقة لبحثك.',
-  catalogNoPhotos: 'لا توجد صور متاحة في الكتالوج.',
   catalogBackToProducts: 'العودة لكل المنتجات',
   catalogPhotosCount: (n) => (n === 1 ? 'صورة واحدة' : `${n} صور`),
   catalogPrimaryBadge: 'الأساسية',
   catalogPickPhotoHint: 'اضغط على أي صورة لاختيارها كمصدر للمشهد:',
-  catalogSelectedBadge: 'مختارة',
   close: 'إغلاق',
-  galleryTableTitle: 'معرض المنتج المختار',
-  galleryTableHint: 'اختر أي صورة كمصدر، وتابع السعة المتاحة قبل حفظ مشهد جديد (الحد الأقصى 5 صور).',
-  galleryTableEmpty: 'لا توجد صور محفوظة في معرض هذا المنتج بعد.',
   galleryTableFullNote: 'اكتمل المعرض بـ 5 صور. احذف صورة من صفحة المنتج قبل حفظ مشهد جديد.',
-  colPhoto: 'الصورة',
-  colRole: 'الترتيب',
-  colSource: 'المصدر',
-  colAction: 'الإجراء',
-  sourceUploadedLabel: 'مرفوعة',
-  sourceSceneLabel: 'مشهد تسويقي',
   additionalPhoto: (n) => `صورة #${n}`,
-  useAsSource: 'استخدام كمصدر',
-  activeSourcePill: 'المصدر الحالي',
-  uploadedFilePill: 'ملف مرفوع',
+  uploadedFilePill: 'صورة مرفوعة للتوليد',
   wrongType: 'نوع الملف غير مدعوم. اختر صورة JPEG أو PNG أو WEBP.',
   tooLarge: (size) => `حجم الصورة (${size}) يتجاوز الحد الأقصى 10 ميغابايت.`,
   sourceFetchFailed: 'تعذّر قراءة صورة المصدر. اختر صورة أخرى أو ارفعها من جهازك.',
   waitError: (s) => `انتظر ${s} ثانية قبل المحاولة من جديد.`,
   forbiddenTitle: 'ليست لديك الصلاحية',
   forbiddenSub: 'هذه الصفحة متاحة لمدير المتاجر ومدير الأونلاين فقط.',
-  switcherLabel: 'مبدّل نماذج البروتوتايب',
-  prevVariant: 'التصميم السابق',
-  nextVariant: 'التصميم التالي',
 };
 
 const EN = {
@@ -269,8 +211,7 @@ const EN = {
   pageSubtitle: 'Upload a piece photo directly or pick one from the catalog, then choose a style to generate a scene ready to publish or download.',
   sourceTitle: 'Source Photo',
   sourceHint: 'Upload a photo from your device for quick generation, or choose from the catalog to link a product.',
-  workspaceTitle: 'Workspace',
-  workspaceHint: 'Scene first, product optional: generate and download without picking a product.',
+  workspaceHint: 'Upload a photo or pick a product, choose a style, then press Generate Scene.',
   dropTitle: 'Drag a photo here or click to choose',
   dropHere: 'Drop the photo here',
   dropFormats: 'JPEG, PNG, WebP, up to 10 MB',
@@ -278,12 +219,13 @@ const EN = {
   removePhoto: 'Remove photo',
   catalogButton: 'Choose from Catalog',
   changeFromCatalog: 'Change from Catalog',
-  linkedProductLabel: 'Linked Product',
   unlinkProduct: 'Unlink product (generate without product)',
-  noProductPill: 'No product (download only)',
   linkedProductPill: 'Linked to product',
   galleryCount: (n) => `${n}/${MAX_GALLERY_PHOTOS} photos`,
   productGalleryThumbsLabel: 'Selected product photos',
+  addPhotoForScene: 'Upload a new photo for generation only',
+  uploadedSourceThumbTitle: 'Uploaded photo (generation only)',
+  uploadedForSceneNote: 'This uploaded photo is only used to generate the scene and is not added to the product gallery; only the generated scene is saved if you click Save.',
   stylesTitle: 'Scene Styles',
   stylesHint: 'Choose one of the 7 styles to generate the marketing scene.',
   stylesLoading: 'Loading styles…',
@@ -294,7 +236,6 @@ const EN = {
   generate: 'Generate Scene',
   generating: 'Generating…',
   waitButton: (s) => `Wait ${s}s`,
-  reset: 'Reset',
   durationHint: 'This can take 5 to 30 seconds.',
   needImage: 'Choose or upload a source photo first.',
   needTheme: 'Choose a scene style first.',
@@ -327,41 +268,23 @@ const EN = {
   catalogSub: 'Search by product name or code, and pick any photo from its gallery.',
   catalogSearchLabel: 'Search catalog',
   catalogSearchPlaceholder: 'Search by product name or code…',
-  catalogModeProducts: 'By Product',
-  catalogModeAllPhotos: 'All Photos',
   catalogLoading: 'Loading catalog…',
   catalogError: 'Products could not be loaded.',
   catalogEmpty: 'No products match your search.',
-  catalogNoPhotos: 'No catalog photos are available.',
   catalogBackToProducts: 'Back to all products',
   catalogPhotosCount: (n) => (n === 1 ? '1 photo' : `${n} photos`),
   catalogPrimaryBadge: 'Primary',
   catalogPickPhotoHint: 'Click any photo to use it as the scene source:',
-  catalogSelectedBadge: 'Selected',
   close: 'Close',
-  galleryTableTitle: 'Selected Product Gallery',
-  galleryTableHint: 'Click any photo to use as source and check available slots before saving (max 5 photos).',
-  galleryTableEmpty: 'This product has no saved gallery photos yet.',
   galleryTableFullNote: 'Gallery reached 5 photos. Remove one from the product page before saving a new scene.',
-  colPhoto: 'Photo',
-  colRole: 'Order',
-  colSource: 'Source',
-  colAction: 'Action',
-  sourceUploadedLabel: 'Uploaded',
-  sourceSceneLabel: 'Marketing scene',
   additionalPhoto: (n) => `Photo #${n}`,
-  useAsSource: 'Use as source',
-  activeSourcePill: 'Active source',
-  uploadedFilePill: 'Uploaded file',
+  uploadedFilePill: 'Uploaded for generation',
   wrongType: 'Unsupported file type. Choose a JPEG, PNG, or WEBP image.',
   tooLarge: (size) => `The photo (${size}) exceeds the 10 MB limit.`,
   sourceFetchFailed: 'Could not read the source photo. Pick another photo or upload from your device.',
   waitError: (s) => `Wait ${s} seconds before trying again.`,
   forbiddenTitle: 'You do not have permission',
   forbiddenSub: 'This page is available to the Stores Manager and Online Manager only.',
-  switcherLabel: 'Prototype variant switcher',
-  prevVariant: 'Previous variant',
-  nextVariant: 'Next variant',
 };
 
 export function marketingSceneRedesignCopy(english) {

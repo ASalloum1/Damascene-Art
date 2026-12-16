@@ -1,14 +1,14 @@
-// Variant A: Classic Balanced Studio (faithful adaptation of customer SceneEditorPage #255)
-// - Top row: equal-height 2-card split (Controls card with source box + catalog button + generate dock
-//   beside the single preview image stage).
-// - Bottom band: full-width 7-style wrapping grid in the exact «توليداتي السابقة» slot.
+// Balanced Studio layout (chosen design for #280 «توليد المشهد التسويقي»):
+// - Top row: equal-height 2-card split (Source card with upload/catalog + generate dock
+//   beside the single preview image stage with pinned corner controls).
+// - Bottom band: full-width 7-style grid in the «توليداتي السابقة» slot.
 import { ImageIcon, Loader2, Sparkles } from 'lucide-react';
 import {
   SingleSceneStage,
   SourcePhotoBox,
   StylesDeck,
 } from './MarketingScenePrimitives.jsx';
-import { MAX_GALLERY_PHOTOS, themeVisualFor } from './marketingSceneModel.mjs';
+import { MAX_GALLERY_PHOTOS, displayProductName, themeVisualFor } from './marketingSceneModel.mjs';
 import styles from './MarketingScene.module.css';
 
 export default function MarketingSceneVariantA({
@@ -27,14 +27,7 @@ export default function MarketingSceneVariantA({
         <section className={styles.panel} aria-label={t.sourceTitle}>
           <div className={styles.panelHead}>
             <div className={styles.panelHeadText}>
-              <div className={styles.panelTitleRow}>
-                <h2 className={styles.panelTitle}>{t.sourceTitle}</h2>
-                <span className={`${styles.pill} ${selectedProduct ? styles.pillGold : styles.pillNeutral}`}>
-                  {selectedProduct
-                    ? `${t.linkedProductPill}${ws.gallery.images.length ? ` · ${t.galleryCount(ws.gallery.images.length)}` : ''}`
-                    : t.noProductPill}
-                </span>
-              </div>
+              <h2 className={styles.panelTitle}>{t.sourceTitle}</h2>
               <p className={styles.panelHint}>{t.sourceHint}</p>
             </div>
           </div>
@@ -43,16 +36,18 @@ export default function MarketingSceneVariantA({
             <SourcePhotoBox
               sourceUrl={ws.activeSourceUrl}
               uploadedFile={ws.uploadedFile}
+              uploadedPreviewUrl={ws.uploadedPreviewUrl}
+              useUploadedSource={ws.useUploadedSource}
               selectedProduct={selectedProduct}
               galleryImages={ws.gallery.images}
               activeGalleryId={ws.gallerySource?.id ?? null}
               fileError={ws.fileError}
               disabled={ws.generating}
-              showMiniGallery
               onPickFile={ws.pickFile}
               onClearPhoto={ws.clearSourcePhoto}
               onUnlinkProduct={ws.unlinkProduct}
               onSelectGalleryImage={ws.selectGalleryImage}
+              onSelectUploadedSource={ws.selectUploadedSource}
               english={english}
               t={t}
             />
@@ -125,8 +120,8 @@ export default function MarketingSceneVariantA({
             <div className={styles.panelHeadText}>
               <h2 className={styles.panelTitle}>{t.previewTitle}</h2>
               <p className={styles.panelHint}>
-                {ws.currentResult
-                  ? (ws.currentResult.productId != null ? t.linkedProductPill : t.noProductPill)
+                {selectedProduct
+                  ? <bdi>{displayProductName(selectedProduct, english)}</bdi>
                   : t.workspaceHint}
               </p>
             </div>
@@ -169,7 +164,6 @@ export default function MarketingSceneVariantA({
             selectedThemeId={ws.selectedThemeId}
             onSelect={ws.setSelectedThemeId}
             onRetry={ws.reloadThemes}
-            layout="grid"
             english={english}
             t={t}
           />
