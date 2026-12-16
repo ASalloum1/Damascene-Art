@@ -8,6 +8,7 @@
     "patch:dependencies": "node scripts/apply-zxing-patch.mjs",
     "verify:zxing-patch": "node scripts/apply-zxing-patch.mjs --verify",
     "dev": "vite",
+    "prototype:daily-log": "node daily-log-preview.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
