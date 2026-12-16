@@ -1,12 +1,53 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { toast } from './support/toast.ts';
+
+test('sign-in focuses the first missing credential on each submit', async ({ app, screen }) => {
+  await app.open('/login');
+  const main = screen.getByRole('main');
+  const email = main.getByLabel('البريد الإلكتروني');
+  const submit = main.getByRole('button', 'تسجيل الدخول');
+  await submit.tap();
+  await expect.soft(email).toBeFocused();
+  await email.fill('visitor@example.com');
+  await submit.tap();
+  await expect(main.getByLabel('كلمة المرور')).toBeFocused();
+  await expect(email).toHaveAttribute('aria-invalid', 'false');
+  await expect(toast(screen, 'أدخل بريدك الإلكتروني وكلمة المرور.').getByRole('button')).toHaveCount(1);
+});
+
+test('registration focuses the first missing field even when an earlier value is invalid', async ({ app, browser, screen }) => {
+  await browser.addInitScript(() => {
+    if (location.pathname === '/register') localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+  });
+  await app.open('/register');
+  const main = screen.getByRole('main');
+  const firstName = main.getByLabel('First name');
+  const lastName = main.getByLabel('Last name');
+  const submit = main.getByRole('button', 'Create account');
+  await submit.tap();
+  await expect.soft(firstName).toBeFocused();
+  await firstName.fill('Huda');
+  await submit.tap();
+  await expect.soft(lastName).toBeFocused();
+  await lastName.fill('Haddad');
+  await main.getByLabel('Email address').fill('invalid');
+  await submit.tap();
+  await expect(main.getByLabel('Phone number')).toBeFocused();
+  await expect(toast(screen, 'Check the highlighted fields and try again.')).toBeVisible();
+});
 
 test('the sign-in page offers only what works: no forgotten-password or social sign-in buttons', async ({ app, screen }) => {
   const main = screen.getByRole('main');
 
-  await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  await app.open('/login');
   await expect(main.getByRole('button', 'تسجيل الدخول')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
+  await expect(main.getByRole('link', 'دخول المدراء')).toHaveAttribute('href', '/staff/login');
+  await expect(main.getByRole('checkbox', /تذكرني/)).toBeVisible();
+  await expect(main.getByText('يبقى دخولك 30 يوماً على هذا الجهاز.')).toBeVisible();
+  await expect(main.getByLabel('اللغة')).toHaveCount(0);
+  await expect(main.getByLabel('المظهر')).toHaveCount(0);
   // The server has no route behind any of them.
   await expect(main.getByRole('button', 'نسيت كلمة المرور؟')).toHaveCount(0);
   await expect(main.getByRole('button', 'Google')).toHaveCount(0);

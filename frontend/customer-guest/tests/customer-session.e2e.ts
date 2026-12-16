@@ -239,7 +239,7 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   await app.screenshot('customer-login-ar-light');
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
-  await main.getByLabel('تذكرني').check();
+  await main.getByRole('checkbox', /تذكرني/).check();
   await main.getByRole('button', 'تسجيل الدخول').tap();
   await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
   const cookies = await browser.cookies();
@@ -284,7 +284,7 @@ test('customer login supports English on a narrow dark screen', async ({ app, br
   await expect(main.getByLabel('Email address')).toHaveValue('customer0123456789@example.com');
   await main.getByLabel('Password').fill('wrong0123456789');
   await main.getByRole('button', 'Sign in').tap();
-  await expect(main.getByRole('alert')).toContainText('Email or password is incorrect.');
+  await expect(toast(screen, 'Email or password is incorrect.')).toBeVisible();
   expect(await browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await app.screenshot('customer-login-en-dark-mobile');
 });
@@ -297,8 +297,10 @@ test('staff credentials explain the correct portal and leave customer login usab
   await main.getByLabel('البريد الإلكتروني').fill(staff.username);
   await main.getByLabel('كلمة المرور').fill(staff.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('alert')).toContainText('هذا الحساب مخصّص للمدراء.');
-  await expect(main.getByRole('alert').getByRole('link', 'دخول المدراء')).toHaveAttribute('href', '/staff/login');
+  const notice = toast(screen, 'هذا الحساب مخصّص لمدخل المدراء.');
+  await expect(notice).toBeVisible();
+  await expect(notice.getByRole('link')).toHaveCount(0);
+  await expect(main.getByRole('link', 'دخول المدراء')).toHaveAttribute('href', '/staff/login');
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -409,6 +411,7 @@ test('staff session preferences survive an outage and do not change customer lan
   await app.open('/login');
   main = screen.getByRole('main');
   await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
+  await expect(main.getByLabel('اللغة')).toHaveCount(0);
   const header = screen.getByRole('banner');
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
   await expect(header.getByRole('radio', 'العربية')).toHaveAttribute('aria-checked', 'true');

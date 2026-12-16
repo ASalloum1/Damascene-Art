@@ -1,0 +1,180 @@
+.surface {
+  padding: var(--space-12) var(--space-6) var(--space-16);
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  max-width: 1080px;
+  min-height: 600px;
+  margin-inline: auto;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--color-white);
+  box-shadow: var(--shadow-md);
+}
+
+/* The panel keeps the brand navy in both appearances: --color-ink and --color-ivory
+   hold the light values (see accountSurface.css). */
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-10) var(--space-12);
+  background: var(--color-ink);
+  color: var(--color-ivory);
+  overflow: hidden;
+}
+
+@media (min-width: 901px) {
+  .panel {
+    justify-content: center;
+  }
+}
+
+.pattern {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: -2;
+  color: var(--color-gold);
+  opacity: 0.32;
+}
+
+.panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--color-ink) 38%, color-mix(in srgb, var(--color-ink), transparent 35%) 70%, color-mix(in srgb, var(--color-ink), transparent 70%));
+}
+
+.panelBody {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 38ch;
+  text-align: start;
+}
+
+.mark {
+  flex: none;
+  color: var(--color-gold);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-black);
+  line-height: 1.2;
+  color: var(--color-ivory);
+}
+
+.line {
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: 1.8;
+  color: color-mix(in srgb, var(--color-ivory), var(--color-ink) 18%);
+}
+
+.keeps {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-4) 0 0;
+  list-style: none;
+  border-block-start: 1px solid color-mix(in srgb, var(--color-gold), transparent 60%);
+  font-size: var(--font-size-sm);
+  color: color-mix(in srgb, var(--color-ivory), var(--color-ink) 12%);
+}
+
+.keeps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.keeps svg {
+  color: var(--color-gold);
+  flex: none;
+}
+
+.formSide {
+  display: flex;
+  align-items: center;
+  padding: var(--space-10) var(--space-12);
+}
+
+.formColumn {
+  display: grid;
+  gap: var(--space-6);
+  inline-size: 100%;
+  max-width: 440px;
+}
+
+/* Dark: a gold hairline keeps the navy panel apart from the dark page. */
+.surface[data-auth-theme="dark"] .frame {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-gold), transparent 75%), var(--shadow-md);
+}
+
+@media (prefers-color-scheme: dark) {
+  .surface[data-auth-theme="system"] .frame {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-gold), transparent 75%), var(--shadow-md);
+  }
+}
+
+@media (max-width: 900px) {
+  .frame {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .panel {
+    padding: var(--space-6);
+    gap: var(--space-4);
+  }
+
+  .panelBody {
+    gap: var(--space-2);
+    max-width: none;
+  }
+
+  .mark,
+  .keeps {
+    display: none;
+  }
+
+  .brand {
+    font-size: var(--font-size-xl);
+  }
+
+  .line {
+    font-size: var(--font-size-sm);
+    line-height: 1.7;
+  }
+
+  .formSide {
+    padding: var(--space-6);
+  }
+
+  .formColumn {
+    max-width: 560px;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .surface {
+    padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+
+  .formSide {
+    padding: var(--space-6) var(--space-5) var(--space-8);
+  }
+}
