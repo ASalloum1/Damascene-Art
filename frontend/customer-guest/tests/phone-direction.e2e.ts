@@ -59,6 +59,7 @@ test('the registration phone field reads left to right in Arabic', async ({ app,
 
 test('the account phone field reads left to right in Arabic', { session: 'customer' }, async ({ app, browser, screen }) => {
   await app.open('/account');
+  await screen.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل').tap();
   await expect(screen.getByRole('main').getByLabel('الهاتف')).toBeVisible({ timeout: 10_000 });
 
   expect(await telDirections(browser)).toEqual(['ltr']);

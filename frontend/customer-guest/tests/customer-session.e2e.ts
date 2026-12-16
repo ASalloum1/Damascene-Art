@@ -246,18 +246,22 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   expect(cookies.some((cookie) => cookie.name === 'XSRF-CUSTOMER' && !cookie.httpOnly)).toBe(true);
   expect(await browser.evaluate(() => localStorage.getItem('token'))).toBe(null);
   expect(await browser.evaluate(() => localStorage.getItem('user'))).toBe(null);
+  const editProfile = main.getByRole('region', 'المعلومات الشخصية').getByRole('button', 'تعديل');
+  await editProfile.tap();
   const firstName = main.getByLabel('الاسم الأول');
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await firstName.fill('Layla');
   await main.getByRole('button', 'حفظ التغييرات').tap();
-  await expect(main.getByText('تم حفظ معلوماتك الشخصية')).toBeVisible();
+  await expect(main.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible();
+  await editProfile.tap();
   await firstName.fill('Rama');
   await main.getByRole('button', 'حفظ التغييرات').tap();
-  await expect(firstName).toHaveValue('Rama');
+  await expect(main.getByRole('region', 'المعلومات الشخصية').getByText('Rama')).toBeVisible();
   expect(await browser.evaluate(() => (window as typeof window & { customerAuthHeaders: string[] }).customerAuthHeaders.every((value) => value === ''))).toBe(true);
   await browser.reload();
   await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('button', 'حسابي').tap();
+  await editProfile.tap();
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await browser.evaluate(() => {
     localStorage.removeItem('damascene-staff-session-event');

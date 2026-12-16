@@ -117,7 +117,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // The account page's latest orders name the order and total it as «طلباتي» does,
   // shipping included.
   await header.getByRole('button', 'حسابي').tap();
-  const latest = main.getByRole('list', 'آخر الطلبات').getByRole('listitem').filter({ hasText: orderNumber });
+  const latest = main.getByRole('region', 'آخر الطلبات').getByRole('listitem').filter({ hasText: orderNumber });
   await expect(latest).toHaveCount(1, { timeout: 10_000 });
   await expect(latest.getByText(total, { exact: true })).toBeVisible();
 });
