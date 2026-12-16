@@ -4,7 +4,7 @@ import { expect } from 'e2e';
 // #266: the «المبيعات» and «مستحقّات الفروع» tabs as approved on #265 (variant C), for Admin.
 
 // The same Arabic money run the reports print: sign, amount and currency kept left to right.
-const money = (value: number) => `\u2066${value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} $\u2069`;
+const money = (value: number) => `\u2066${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })}\u2069`;
 
 // The seed posts its rows on the server's day, which is not the viewer's day around midnight.
 const serverDay = (browser) => browser.evaluate(async () => (await (await fetch('/api/admin/dashboard', { headers: { accept: 'application/json' } })).json()).data.workbench.business_date as string);

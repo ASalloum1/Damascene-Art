@@ -6,7 +6,7 @@ import { browserApi } from './support/staffSignIn';
 // #266: the «المبيعات» and payments tabs as approved on #265 (variant C), for both manager roles.
 
 // The same Arabic money run the reports print: sign, amount and currency kept left to right.
-const money = (value: number) => `\u2066${value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })} $\u2069`;
+const money = (value: number) => `\u2066${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })}\u2069`;
 
 // The server records sales on its own day, which is not the viewer's day around midnight.
 const serverDay = (browser, path: string) => browser.evaluate(async (url: string) => (await (await fetch(url, { headers: { accept: 'application/json' } })).json()).data.workbench.business_date as string, path);

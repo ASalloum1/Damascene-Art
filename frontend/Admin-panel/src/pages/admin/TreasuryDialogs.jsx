@@ -340,7 +340,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
 
               {maxWithdrawable <= 0 ? (
                 <div className={warning} role="alert">
-                  {isEn ? 'Available cash is $0. Nothing to withdraw.' : 'الرصيد المتاح 0 $ ولا يوجد مبلغ للسحب.'}
+                  {isEn ? 'Available cash is $0. Nothing to withdraw.' : 'الرصيد المتاح $0 ولا يوجد مبلغ للسحب.'}
                 </div>
               ) : mode === 'partial' && partialAmount && !isAmountValid ? (
                 <div className={warning} role="alert">

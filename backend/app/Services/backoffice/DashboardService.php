@@ -128,7 +128,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'دفعة بانتظار الاستلام',
                     'title' => 'عدّ واستلام دفعة تسديد من الأونلاين',
-                    'subtitle' => "مرسلة بقيمة {$sentText} $ (المتبقي {$remainingText} $) لتسديد مستحق {$branch->name}",
+                    'subtitle' => "مرسلة بقيمة {$sentText} (المتبقي {$remainingText}) لتسديد مستحق {$branch->name}",
                     'counterparty' => 'المتجر الإلكتروني',
                     'cta' => 'عدّ وتأكيد الاستلام',
                     'destination' => 'التقارير والإحصائيات · مستحقات الأونلاين',
@@ -136,7 +136,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Settlement Awaiting Receipt',
                     'title' => 'Count & confirm settlement from Online',
-                    'subtitle' => "Dispatched \${$sentText} (\${$remainingText} remaining) toward {$branch->name} receivable",
+                    'subtitle' => "Dispatched {$sentText} ({$remainingText} remaining) toward {$branch->name} receivable",
                     'counterparty' => 'Online Store',
                     'cta' => 'Count & Confirm',
                     'destination' => 'Reports & Analytics · Online Receivables',
@@ -477,7 +477,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'جاهز للشحن',
                     'title' => "طلب زبون مكتمل التجميع · {$orderRef}",
-                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotalText} $ · جاهز لتأكيد الشحن",
+                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotalText} · جاهز لتأكيد الشحن",
                     'counterparty' => $customerName,
                     'cta' => 'تأكيد الشحن',
                     'destination' => 'طلبات الزبائن · الطلبات',
@@ -485,7 +485,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Ready to Ship',
                     'title' => "Assembled Customer Order · {$orderRef}",
-                    'subtitle' => "{$itemCount} item(s) fully received · Order total \${$orderTotalText} · Ready to dispatch",
+                    'subtitle' => "{$itemCount} item(s) fully received · Order total {$orderTotalText} · Ready to dispatch",
                     'counterparty' => $customerName,
                     'cta' => 'Confirm Shipment',
                     'destination' => 'Customer Orders · Orders',
@@ -557,7 +557,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'تسديد مستحق فرع',
                     'title' => "مستحق متاح للتسديد لـ {$rec['store_name']}",
-                    'subtitle' => "المتاح للتسديد {$availableText} $ · يُخصم من خزينة الأونلاين عند الدفع الفعلي فقط",
+                    'subtitle' => "المتاح للتسديد {$availableText} · يُخصم من خزينة الأونلاين عند الدفع الفعلي فقط",
                     'counterparty' => $rec['store_name'],
                     'cta' => 'إرسال دفعة تسديد',
                     'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
@@ -565,7 +565,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Branch Settlement Due',
                     'title' => "Available receivable for {$rec['store_name']}",
-                    'subtitle' => "\${$availableText} available to settle · Deducts from Online treasury on actual payment only",
+                    'subtitle' => "{$availableText} available to settle · Deducts from Online treasury on actual payment only",
                     'counterparty' => $rec['store_name'],
                     'cta' => 'Send Settlement',
                     'destination' => 'Reports & Analytics · Branch Receivables',
@@ -882,16 +882,16 @@ class DashboardService
                 ],
                 'ar' => [
                     'type_label' => 'نقص دفعة تسديد',
-                    'title' => "فرق {$remainingText} $ قيد التحقق في دفعة {$branchName}",
-                    'subtitle' => "أرسل الأونلاين {$sentText} $ واستلم الفرع {$receivedText} $ · المتبقي قيد التحقق {$remainingText} $",
+                    'title' => "فرق {$remainingText} قيد التحقق في دفعة {$branchName}",
+                    'subtitle' => "أرسل الأونلاين {$sentText} واستلم الفرع {$receivedText} · المتبقي قيد التحقق {$remainingText}",
                     'counterparty' => "الأونلاين · {$branchName}",
                     'cta' => 'تثبيت نتيجة التحقق',
                     'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
                 ],
                 'en' => [
                     'type_label' => 'Settlement Shortfall',
-                    'title' => "\${$remainingText} under verification on {$branchName} settlement",
-                    'subtitle' => "Online sent \${$sentText}, branch counted \${$receivedText} · \${$remainingText} locked until verification",
+                    'title' => "{$remainingText} under verification on {$branchName} settlement",
+                    'subtitle' => "Online sent {$sentText}, branch counted {$receivedText} · {$remainingText} locked until verification",
                     'counterparty' => "Online · {$branchName}",
                     'cta' => 'Record Verification',
                     'destination' => 'Reports & Analytics · Branch Receivables',
@@ -1055,9 +1055,9 @@ class DashboardService
         $isStale = $status['state'] === 'stale';
         $amount = $this->taskAmount(ltrim($diff, '-'));
         $short = $this->cents($diff) < 0;
-        $varianceAr = $short ? "نقص {$amount} $" : "زيادة {$amount} $";
-        $varianceEn = $short ? "\${$amount} shortage" : "\${$amount} surplus";
-        $currentDiffEn = ($short ? '-' : '').'$'.$amount;
+        $varianceAr = $short ? "نقص {$amount}" : "زيادة {$amount}";
+        $varianceEn = $short ? "{$amount} shortage" : "{$amount} surplus";
+        $currentDiff = $this->taskAmount($diff);
         $calculated = $this->taskAmount($calculated);
         $counted = $this->taskAmount($counted);
 
@@ -1082,9 +1082,9 @@ class DashboardService
             'ar' => [
                 'type_label' => $isStale ? 'تغيّر رصيد بعد العدّ' : 'فرق عدّ خزينة',
                 'title' => $isStale
-                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$this->taskAmount($diff)} $)"
+                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$currentDiff})"
                     : "{$varianceAr} في العدّ الفعلي لخزينة {$store->name}",
-                'subtitle' => "الرصيد المحسوب {$calculated} $ · المعدود فعلياً {$counted} $ · سجّله {$countedBy} الساعة {$time}",
+                'subtitle' => "الرصيد المحسوب {$calculated} · المعدود فعلياً {$counted} · سجّله {$countedBy} الساعة {$time}",
                 'counterparty' => $store->name,
                 'cta' => 'تدقيق كشف الخزينة',
                 'destination' => 'التقارير والإحصائيات · الخزينة',
@@ -1092,9 +1092,9 @@ class DashboardService
             'en' => [
                 'type_label' => $isStale ? 'Balance Changed After Count' : 'Cash Count Discrepancy',
                 'title' => $isStale
-                    ? "Balance changed after count at {$store->name} (current diff {$currentDiffEn})"
+                    ? "Balance changed after count at {$store->name} (current diff {$currentDiff})"
                     : "{$varianceEn} in {$store->name} physical cash count",
-                'subtitle' => "Calculated \${$calculated} · Counted \${$counted} · Recorded by {$countedBy} at {$time}",
+                'subtitle' => "Calculated {$calculated} · Counted {$counted} · Recorded by {$countedBy} at {$time}",
                 'counterparty' => $store->name,
                 'cta' => 'Audit Treasury Ledger',
                 'destination' => 'Reports & Analytics · Treasury',
@@ -1176,7 +1176,7 @@ class DashboardService
         [$whole, $fraction] = array_pad(explode('.', $decimal, 2), 2, '');
         $fraction = substr(str_pad($fraction, 2, '0'), 0, 2);
 
-        return (str_starts_with($whole, '-') ? '-' : '').number_format(abs((int) $whole))
+        return (str_starts_with($whole, '-') ? '−$' : '$').number_format(abs((int) $whole))
             .($fraction === '00' ? '' : '.'.$fraction);
     }
 

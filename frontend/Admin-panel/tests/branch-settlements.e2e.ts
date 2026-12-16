@@ -57,7 +57,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(detail).toHaveCount(0);
   await expect(browser).not.toHaveURL(/settlement=/);
   await card.tap();
-  await expect(detail).toContainText(/استُلم \u2066?0 \$\u2069? بعد العدّ/);
+  await expect(detail).toContainText(/استُلم \u2066?\$0\u2069? بعد العدّ/);
 
   await detail.getByLabel('نقص لن يصل').fill('20');
   await detail.getByLabel('سبب الحسم الموثّق').fill('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
@@ -85,7 +85,7 @@ test('admin documents a missing settlement amount and sees the branch available 
   await expect(detail).toHaveCount(0);
   // The released amount is owed again and available to send: 120 in both columns.
   const downtown = balances.getByRole('row').filter({ hasText: 'Damascene Art Downtown' });
-  await expect(downtown.getByText(/^\u2066?120 \$\u2069?$/)).toHaveCount(2);
+  await expect(downtown.getByText(/^\u2066?\$120\u2069?$/)).toHaveCount(2);
   await expectRtlViewport(browser, 1440);
   await dismissToasts(screen);
   await screenshotFullPage(app, browser, 'admin-branch-settlements-desktop');

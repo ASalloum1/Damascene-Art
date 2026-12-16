@@ -17,6 +17,10 @@ The apps mixed two digit sets. The Admin and store-manager formatters turned eve
 - **Copy and data use 0-9.** Hard-coded digits in copy, constants, PDFs and test fixtures were changed to 0-9, with the Arabic wording kept.
 - **A guard keeps it that way.** `frontend/tests/western-digits.test.mjs` runs in every app's `npm run test:unit`. It fails on an Eastern Arabic or Persian digit in the apps' `src` and `index.html`, in `frontend/shared` (tests and fixtures excluded), and in the backend's `app`, `lang`, `resources`, `routes` and `database/seeders`. It also rejects `nu-arab`, a region-tagged Arabic locale without `-u-nu-latn`, and an `Intl` or `toLocale*` call with a bare `'ar'`. Digits that a locale-aware call produces at runtime are covered by each app's formatter unit tests, not by this scan.
 
+### Staff dollar amounts (owner decision, 2026-12-16)
+
+Admin, branch managers and online managers read the same amounts in Arabic and English. Put the dollar sign immediately before the first digit in both languages, for example `$65`, `−$65` or `+$65` for an explicitly positive movement. A suffix in Arabic made the same price look different across screens. Preserve each view’s precision, grouping and [text isolation](0039-user-text-direction.md). This display rule leaves stored values, numeric inputs and the customer storefront unchanged.
+
 ## Consequences
 
 - **The assistant's chat replies show 0-9.** The model may answer with Eastern Arabic or Persian digits, so the storefront's chat formatter (`parseMarkdown` in `frontend/customer-guest/src/components/chatbot/chatbotMarkdown.js`) maps them to 0-9 with `toLatinDigits` (`src/utils/locale.js`) before it parses the Markdown; `tests/chatbot-digits.test.mjs` covers it. The chatbot's prompt is unchanged, and its knowledge base already uses 0-9.

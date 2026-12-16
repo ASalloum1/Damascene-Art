@@ -15,8 +15,8 @@ const EASTERN_DIGITS = /[٠-٩۰-۹]/;
 test('numbers and currency keep 0-9 and the en-US grouping', () => {
   assert.equal(formatNumber(1245), '1,245');
   assert.equal(formatNumber(1234567.5), '1,234,567.5');
-  assert.equal(formatCurrency(125430), '125,430 $');
-  assert.equal(formatCurrency(-38.5), '-38.5 $');
+  assert.equal(formatCurrency(125430), '$125,430');
+  assert.equal(formatCurrency(-38.5), '−$38.5');
   assert.equal(formatNumber(null), '—');
 });
 

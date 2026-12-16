@@ -3,7 +3,7 @@ import { credentials, expect } from 'e2e';
 
 // Seeded by backend/database/seeders plus the Admin E2E settlement fixtures.
 const SEED = {
-  todayOnlineSales: '907.49 $',
+  todayOnlineSales: '$907.49',
   bestSeller: 'Mosaic Mirror',
   store: 'Damascene Art Downtown',
   category: 'Handmade Decor',
@@ -75,7 +75,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(productRow()).toBeVisible({ timeout: 10_000 });
-  await expect(productRow()).toContainText('150 $');
+  await expect(productRow()).toContainText('$150');
   await expect(productRow()).toContainText('4 قطعة');
 
   // Edit: the card's price, store and category.
@@ -87,7 +87,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await edit.getByLabel('المتجر').selectOption({ label: SEED.store });
   await edit.getByLabel('التصنيف').selectOption({ label: SEED.category });
   await edit.getByRole('button', 'حفظ التعديلات').tap();
-  await expect(productRow()).toContainText('175 $', { timeout: 10_000 });
+  await expect(productRow()).toContainText('$175', { timeout: 10_000 });
   await expect(productRow()).toContainText(SEED.category);
 
   // More stock arrives as a batch for the existing card.

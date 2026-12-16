@@ -215,7 +215,7 @@ test('open admin workbench automatically reflects external financial movement wi
 
   // External movement arrives while workbench stays open; do NOT click Refresh.
   externalMovementPosted = true;
-  await expect(sitesTable).toContainText('تغيّر الرصيد (+25 $)', { timeout: 12_000 });
+  await expect(sitesTable).toContainText('تغيّر الرصيد (+$25)', { timeout: 12_000 });
 });
 
 // #243: a failed workbench action shows Arabic copy chosen by its status, never the server's English text.
@@ -262,15 +262,15 @@ test('admin home words a cash count difference as a shortage or a surplus', { se
 
   expect(await recordCount(Number(site.balance) - 10)).toBe(201);
   await app.open('/');
-  await expect(main.getByTestId('daily-workbench')).toContainText('نقص 10 $ في العدّ الفعلي', { timeout: 15_000 });
+  await expect(main.getByTestId('daily-workbench')).toContainText('نقص $10 في العدّ الفعلي', { timeout: 15_000 });
 
   expect(await recordCount(Number(site.balance) + 10)).toBe(201);
   await app.open('/');
-  await expect(main.getByTestId('daily-workbench')).toContainText('زيادة 10 $ في العدّ الفعلي', { timeout: 15_000 });
+  await expect(main.getByTestId('daily-workbench')).toContainText('زيادة $10 في العدّ الفعلي', { timeout: 15_000 });
 
   // A matching count closes the task, so later tests meet the seeded balances with no open difference.
   expect(await recordCount(Number(site.balance))).toBe(201);
   await app.open('/');
   await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByTestId('daily-workbench')).not.toContainText('10 $ في العدّ الفعلي');
+  await expect(main.getByTestId('daily-workbench')).not.toContainText('$10 في العدّ الفعلي');
 });

@@ -1,3 +1,4 @@
+import { withDollarSign } from './staffCurrency.mjs';
 /**
  * Pure formatting and accounting helpers for the Design B Daily Workbench.
  * Enforces Western digits (0-9) and integer-cent comparisons across AR/EN.
@@ -21,12 +22,10 @@ export function toCents(value) {
 const wholeMoney = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const centsMoney = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function formatMoney(value, lang = 'ar') {
+export function formatMoney(value) {
   const num = Number(value) || 0;
-  const sign = num < 0 ? '-' : '';
-  const abs = Math.abs(num);
-  const formatted = Math.round(abs * 100) % 100 === 0 ? wholeMoney.format(abs) : centsMoney.format(abs);
-  return lang === 'en' ? `${sign}$${formatted}` : `${sign}${formatted} $`;
+  const formatted = Math.round(Math.abs(num) * 100) % 100 === 0 ? wholeMoney.format(num) : centsMoney.format(num);
+  return withDollarSign(formatted);
 }
 
 export function formatSignedMoney(value, lang = 'ar') {

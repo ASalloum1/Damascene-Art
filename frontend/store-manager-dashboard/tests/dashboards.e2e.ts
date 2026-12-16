@@ -289,8 +289,8 @@ test('open online workbench automatically updates balance and stale count status
   });
   expect(expenseRes.status).toBe(201);
 
-  // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+15 $)").
-  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+15 $)', { timeout: 12_000 });
+  // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+$15)").
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+$15)', { timeout: 12_000 });
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });
@@ -347,7 +347,7 @@ test('online home settlement opens on a payable branch and sends a payment', { s
   ]);
   expect(sent.status).toBe(201);
   await expect(popup).toHaveCount(0);
-  await expect(main).toContainText('تم دفع وإرسال دفعة تسديد بقيمة 25 $ وتحديث كشف الخزينة.');
+  await expect(main).toContainText('تم دفع وإرسال دفعة تسديد بقيمة $25 وتحديث كشف الخزينة.');
 
   const after = (await receivables()).find((branch) => branch.store_id === payable.store_id);
   expect(Number(after.available_amount)).toBe(Number(payable.available_amount) - 25);

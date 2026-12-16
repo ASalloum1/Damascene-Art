@@ -129,7 +129,7 @@ test('online returns show branch receivables and retry a payment once using the 
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBeTruthy();
   expect(keys[1]).toBe(keys[0]);
-  await expect(row.getByRole('cell').last()).toHaveText('25 $');
+  await expect(row.getByRole('cell').last()).toHaveText('$25');
   await app.open('/store/orders?tab=returns&section=totals');
-  await expect(row.getByRole('cell').last()).toHaveText('25 $');
+  await expect(row.getByRole('cell').last()).toHaveText('$25');
 });

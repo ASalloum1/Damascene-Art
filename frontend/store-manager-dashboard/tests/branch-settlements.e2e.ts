@@ -134,11 +134,11 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await counted.fill('180');
   await confirm.tap();
   await expect(detail).toHaveCount(0);
-  await expect(card('نقص قيد المتابعة')).toContainText(/ناقص من \u2066?200 \$/, { timeout: 10_000 });
+  await expect(card('نقص قيد المتابعة')).toContainText(/ناقص من \u2066?\$200/, { timeout: 10_000 });
   await card('نقص قيد المتابعة').tap();
   // Each receipt names who counted it and where.
   const movement = detail.getByRole('list', 'حركة الدفعة BS-0001');
-  await expect(movement).toContainText(/استُلم \u2066?180 \$\u2069? بعد العدّ/);
+  await expect(movement).toContainText(/استُلم \u2066?\$180\u2069? بعد العدّ/);
   await expect(movement).toContainText('Store Manager One');
   await expect(movement).toContainText('Damascene Art Downtown');
   // Only Admin may release a shortfall.

@@ -21,7 +21,7 @@ test('an admin hands off only the warehouse allocation for an online order', { s
   await expect(task).toContainText('Fulfillment Test Bowl');
   await expect(task).toContainText('المستودع المركزي');
   await expect(task).toContainText('الأونلاين');
-  await expect(task).toContainText('95 $');
+  await expect(task).toContainText('$95');
   await expect(main.getByText('customer1@example.com')).toHaveCount(0);
   await expect(main.getByText('Damascene Art Downtown')).toHaveCount(0);
 

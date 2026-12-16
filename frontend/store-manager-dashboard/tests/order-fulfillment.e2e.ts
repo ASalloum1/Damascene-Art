@@ -40,7 +40,7 @@ test('branch and online managers move split stock through one customer order', a
   const row = ledger.getByRole('row').filter({ hasText: 'DA-E2E-70-001' });
   await expect(row.getByRole('button', 'فتح DA-E2E-70-001')).toBeVisible();
   await expect(row.getByRole('button', 'معالجة')).toHaveCount(0);
-  await expect(row.getByText('190 $')).toBeVisible();
+  await expect(row.getByText('$190')).toBeVisible();
   const [detail] = await Promise.all([
     browser.waitForResponse(/\/api\/online-manager\/orders\/\d+$/),
     row.getByText('Fulfillment Test Bowl').tap(),
@@ -91,8 +91,8 @@ test('branch and online managers move split stock through one customer order', a
   }
 
   await expect(orderDetail.getByRole('region', 'بيانات الزبون والتوصيل').getByText('Rama Ali')).toBeVisible();
-  await expect(orderDetail.getByText('38.5 $')).toHaveCount(0);
-  await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('190 $');
+  await expect(orderDetail.getByText('$38.5')).toHaveCount(0);
+  await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   const tally = orderDetail.getByRole('status').filter({ hasText: 'المستلم بعد العدّ' });
   await expect(tally).toContainText('1 / 2');
   await expect(orderDetail.getByText('بانتظار اكتمال التجميع')).toBeVisible();
@@ -118,7 +118,7 @@ test('branch and online managers move split stock through one customer order', a
   await main.getByRole('button', 'العودة إلى الجدول').tap();
   await row.getByRole('button', 'فتح DA-E2E-70-001').tap();
   await expect(orderDetail.getByText('تم الشحن')).toBeVisible();
-  await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('190 $');
+  await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   await expectRtlViewport(browser, 390);
 });
 
