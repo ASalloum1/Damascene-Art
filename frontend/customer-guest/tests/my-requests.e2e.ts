@@ -28,13 +28,27 @@ async function signIn(screen, credential: 'specialRequests') {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   const customer = credentials.user(credential);
-  await header.getByRole('button', /قائمة الحساب/).tap();
-  await header.getByRole('button', 'تسجيل الدخول').tap();
+  await header.getByRole('button', 'الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(main.getByRole('heading', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
 }
+
+test('retrying failed requests restores their cards without losing regular orders', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const route = '**/api/customers/special-orders';
+  await browser.route(route, (request) => request.fulfill({ status: 500, json: { message: 'Internal error' } }));
+  await app.open('/orders');
+  const error = requestsBlock(main).getByRole('alert');
+  await expect(error).toBeVisible({ timeout: 10_000 });
+  await expect(error).not.toContainText('Internal error');
+  await expect(main.getByRole('region', /^طلبات سابقة/).getByText('Mosaic Mirror')).toBeVisible();
+  await browser.unroute(route);
+  await error.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(requestsBlock(main).getByText('Custom handcrafted mirror frame')).toBeVisible({ timeout: 10_000 });
+  await expect(error).toHaveCount(0);
+});
 
 test('a sent custom order shows in «طلباتي» as «بانتظار الموافقة», with no details view', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
