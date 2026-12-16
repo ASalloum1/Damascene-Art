@@ -569,10 +569,6 @@
   color: var(--color-red);
   font-size: var(--od-fs-meta);
 }
-.refund-popup-cause > #refund-reason::picker(select),
-#settle-branch-select::picker(select) {
-  position-try-order: normal;
-}
 .refund-popup-cause {
   display: grid;
   gap: 6px;
