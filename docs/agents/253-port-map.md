@@ -1,6 +1,8 @@
 # Customer account port, #253
 
-Copy components, markup and CSS from [#250](https://github.com/ASalloum1/Damascene-Art/issues/250) at local `prototype/250-customer-account` commit `b8ba9f0315fd00c42149e05e90ba92bf5fd1aaff` for every row. Use `git show <commit>:<path>`. Diff each port against that commit and document each change required by live data, an owner decision or an ADR. Omit variant switching, forced states, fixtures and preview scripts.
+Read the [binding #250 approval and implementation instructions](https://github.com/ASalloum1/Damascene-Art/issues/250#issuecomment-7754207845) and [#253 confirmation](https://github.com/ASalloum1/Damascene-Art/issues/253#issuecomment-7754210818) first. Copy the components, markup and CSS as approved for all seven surfaces from [`prototype/250-customer-account` at `b8ba9f0315fd00c42149e05e90ba92bf5fd1aaff`](https://github.com/ASalloum1/Damascene-Art/tree/b8ba9f0315fd00c42149e05e90ba92bf5fd1aaff). Before reporting, diff every ported file against that commit. Cite the owner decision for each difference and remove any unjustified change.
+
+T0 includes the backend changes from `2d93f520` (address PUT), `846a10b0` (order stage dates) and `49b9e861` (custom and wholesale stage dates). Complete missing API behavior and connect each page to real data. Keep `Prototype250Seeder`, the `?variant=` and `?header=` switcher, forced states and preview scripts out of production.
 
 Paths below start in `frontend/customer-guest/src/`. Copy each listed page directory in full from `pages/prototype-250/` to `pages/customerAccount/`, preserving the relative imports. The six old entry files under `pages/` can re-export the approved components as default and under their existing named exports. Each entry replaces its old page and CSS module. API paths below follow `/api/customers/` through the existing customer session client.
 
