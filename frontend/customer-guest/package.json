@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prototype:gallery": "node scripts/gallery-preview.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "test:unit": "node --test tests/digit-formatting.test.mjs ../tests/western-digits.test.mjs tests/chatbot-digits.test.mjs",

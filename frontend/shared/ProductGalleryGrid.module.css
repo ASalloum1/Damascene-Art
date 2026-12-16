@@ -524,6 +524,50 @@
   cursor: not-allowed;
 }
 
+/* #282: both previews keep the action row in flow, even for wrapped labels. */
+.aCard:has(.confirmOverlay) {
+  position: relative;
+}
+
+.confirmOverlay,
+.confirmDialog {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: var(--color-white);
+  color: var(--gallery-ink);
+  border: 0;
+  text-align: center;
+}
+
+.confirmOverlay {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 3;
+  border-block-start: 1px solid var(--color-cream-deep);
+}
+
+.confirmDialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  inline-size: min(360px, calc(100vw - 24px));
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+}
+
+.confirmDialog::backdrop {
+  background: var(--overlay-bg);
+}
+
+.confirmImage {
+  inline-size: 100%;
+  max-block-size: 30svh;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+}
+
 /* #243: the inline confirmation that replaces a saved photo's actions before it is deleted. */
 .deleteConfirm {
   display: grid;

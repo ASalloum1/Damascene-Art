@@ -20,6 +20,107 @@
 }
 
 /* ── Gallery ─────────────────────────────────────────── */
+.gallerySurface[data-gallery] {
+  min-inline-size: 0;
+}
+
+.gallerySurface[data-gallery] .mainImage,
+.fullPhoto {
+  position: relative;
+}
+
+.openPhoto {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  font: inherit;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  padding: 0;
+  cursor: zoom-in;
+}
+
+.openPhoto,
+.fullPhoto {
+  touch-action: pan-y pinch-zoom;
+}
+
+.openPhoto:focus-visible {
+  outline-offset: -4px;
+}
+
+.viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  overscroll-behavior: contain;
+}
+
+.viewer .thumbnails {
+  inline-size: calc((min(100vw, var(--content-max)) - 2 * var(--space-6) - var(--space-10)) / 2);
+  justify-self: center;
+}
+
+@media (max-width: 768px) {
+  .viewer:has(.thumbnails) {
+    margin-inline: calc(-1 * var(--space-4));
+  }
+
+  .viewer .thumbnails {
+    inline-size: calc(100vw - 2 * var(--space-6));
+  }
+}
+
+main:has(> .page[data-auth-theme="dark"]) {
+  background: var(--color-navy-deep);
+}
+
+@media (prefers-color-scheme: dark) {
+  main:has(> .page[data-auth-theme="system"]) {
+    background: var(--color-navy-deep);
+  }
+}
+
+.photoControls {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: var(--space-3);
+  margin-inline: auto;
+  inline-size: fit-content;
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  background: var(--color-white);
+  color: var(--color-navy);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.photoControls button {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: inherit;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.photoControls button:hover {
+  background: var(--color-gold-alpha-15);
+}
+
+.fullPhoto .photoControls {
+  position: static;
+  margin-block-start: var(--space-2);
+}
+
 .gallerySurface[data-auth-theme="dark"] .mainImage,
 .gallerySurface[data-auth-theme="dark"] .thumb,
 .gallerySurface[data-auth-theme="dark"] .thumbActive {

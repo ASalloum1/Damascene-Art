@@ -16,11 +16,14 @@ import { fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '..
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import ProductGalleryPrototype from './ProductGalleryPrototype.jsx';
 import styles from './ProductPage.module.css';
 
-export function ProductPage({ onNavigate, onCartChange, onTitleChange, params }) {
+export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, routeQuery, onReplaceUrl }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
+  const preview = import.meta.env.DEV && ['A', 'B'].includes(routeQuery?.variant);
+  const previewEnglish = preview && english;
   const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
   const activeProductId = params?.productId ? Number(params.productId) : selectedProductId;
   const [quantity, setQuantity] = useState(1);
@@ -88,6 +91,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
       setProductData({
         id: product.id,
         name: product.name,
+        englishName: card.englishName,
         price: card.price,
         oldPrice: card.oldPrice,
         images: (Array.isArray(product.images) && product.images.length
@@ -260,24 +264,30 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     );
   }
 
+  const name = previewEnglish && productData.englishName || productData.name;
   const breadcrumbItems = [
-    { label: 'الرئيسية', pageId: 'home' },
-    { label: 'المتجر', pageId: 'shop' },
+    { label: previewEnglish ? 'Home' : 'الرئيسية', pageId: 'home' },
+    { label: previewEnglish ? 'Shop' : 'المتجر', pageId: 'shop' },
     {
       label: productData.category,
       isolate: true,
       pageId: 'category',
       params: productData.categoryId ? { categoryId: productData.categoryId, categoryName: productData.category } : undefined,
     },
-    { label: productData.name, pageId: null, isolate: true },
+    { label: name, pageId: null, isolate: true },
   ];
 
   return (
-    <div className={styles.page}>
+    <div className={preview ? `${styles.page} smart-surface` : styles.page}
+      dir={preview ? (english ? 'ltr' : 'rtl') : undefined} data-auth-theme={preview ? preferences.theme : undefined}>
       <Breadcrumb items={breadcrumbItems} onNavigate={onNavigate} />
 
       <div className={styles.productGrid}>
         {/* ── Gallery ── */}
+        {preview && productData.images.length ? (
+          <ProductGalleryPrototype key={productData.id} images={productData.images} name={name}
+            english={english} theme={preferences.theme} variant={routeQuery.variant} onReplaceUrl={onReplaceUrl} />
+        ) : (
         <div
           className={styles.gallerySurface}
           role="region"
@@ -330,19 +340,19 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
               ))}
             </div>
           )}
-        </div>
+        </div>)}
 
         {/* ── Details ── */}
         <div>
           <div className={styles.badgeWrap}>
             {productData.inStock ? (
-              <Badge text="متوفر" variant="primary" />
+              <Badge text={previewEnglish ? 'In stock' : 'متوفر'} variant="primary" />
             ) : (
-              <Badge text="غير متوفر" variant="sale" />
+              <Badge text={previewEnglish ? 'Out of stock' : 'غير متوفر'} variant="sale" />
             )}
           </div>
 
-          <h1 className={styles.productTitle}><bdi>{productData.name}</bdi></h1>
+          <h1 className={styles.productTitle}><bdi>{name}</bdi></h1>
 
           <div className={styles.ratingWrap}>
             <ProductRatingSlot reviews={reviews} />
@@ -363,16 +373,17 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
               onClick={handleAddToCart}
               disabled={isAddingToCart}
             >
-              {isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة'}
+              {previewEnglish ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
             </Button>
             <Button
               variant="outline"
+              className={preview ? 'smart-outline' : undefined}
               icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
               onClick={() => void wishlist.toggle()}
               disabled={wishlist.busy}
               aria-pressed={wishlist.saved}
             >
-              {wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة'}
+              {previewEnglish ? (wishlist.saved ? 'In wishlist' : 'Add to wishlist') : (wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة')}
             </Button>
           </div>
 
@@ -392,7 +403,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
 
           <p className={styles.availability}>
             <Check size={16} />
-            {productData.inStock ? 'متوفر، يُشحن خلال 3-5 أيام عمل' : 'غير متوفر حالياً'}
+            {previewEnglish ? (productData.inStock ? 'In stock, ships in 3-5 business days' : 'Currently unavailable')
+              : (productData.inStock ? 'متوفر، يُشحن خلال 3-5 أيام عمل' : 'غير متوفر حالياً')}
           </p>
         </div>
       </div>
@@ -411,8 +423,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
 
       {/* ── Related Products ── */}
       {similarProducts.length > 0 ? (
-        <section className={styles.related} aria-label="منتجات مشابهة">
-          <SectionHeader title="منتجات مشابهة" />
+        <section className={styles.related} aria-label={previewEnglish ? 'Similar products' : 'منتجات مشابهة'}>
+          <SectionHeader title={previewEnglish ? 'Similar products' : 'منتجات مشابهة'} />
           <div className={styles.relatedGrid}>
             {similarProducts.map((product) => (
               <ProductCard

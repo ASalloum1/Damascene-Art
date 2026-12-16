@@ -148,6 +148,19 @@
   gap: var(--space-4);
 }
 
+.galleryPreferences {
+  inset-block-start: var(--navbar-height);
+  inset-inline: auto var(--space-6);
+  margin: 0;
+  padding: var(--space-4) var(--space-4) 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-navy);
+  box-shadow: var(--shadow-md);
+  inline-size: min(320px, 90vw);
+}
+
 .iconBtn {
   background: transparent;
   border: none;
@@ -271,9 +284,14 @@
     display: none;
   }
 
-  .desktopLogout {
+  .desktopLogout,
+  .desktopPreferences {
     display: none;
   }
+}
+
+.drawerPreferences {
+  --select-text: var(--color-cream);
 }
 
 /* ── Hamburger ── */
