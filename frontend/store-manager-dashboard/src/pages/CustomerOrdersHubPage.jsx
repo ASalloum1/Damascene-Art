@@ -1,5 +1,4 @@
-import { lazy, Suspense, useImperativeHandle } from 'react';
-import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { lazy, Suspense } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreResource } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
@@ -15,29 +14,17 @@ const sections = [
   ['returns', 'المرتجعات', 'Returns'],
 ];
 
-export default function CustomerOrdersHubPage({ navigationOptions: query, onFilterChange, onNavigate, canLeave }) {
+export default function CustomerOrdersHubPage({ navigationOptions: query, onFilterChange, onNavigate, draftGuard }) {
   const { user } = useAuth();
-  const { preferences } = useAuthPreferences();
   const { showToast } = useToast();
   const catalog = useStoreResource('products');
   const onlineReturns = query.tab === 'returns';
-  function confirmLeave() {
-    return !document.querySelector('.od [data-edited=true]') || window.confirm(
-      preferences.language === 'en'
-        ? 'Discard unsent fulfilment messages?'
-        : 'هل تريد تجاهل رسائل التجهيز التي لم تُرسل؟',
-    );
-  }
-  useImperativeHandle(canLeave, () => confirmLeave);
-  function change(values) {
-    if ('open' in values && !values.customer && !confirmLeave()) return;
-    onFilterChange(values);
-  }
   return (
     <Desk
+      draftGuard={draftGuard}
       query={query}
       variant={onlineReturns ? 'D' : 'G'}
-      change={change}
+      change={onFilterChange}
       tabs={sections}
       kit={{
         products: catalog.data?.products,

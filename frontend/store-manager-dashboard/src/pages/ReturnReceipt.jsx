@@ -303,7 +303,7 @@ function InvoicePhoto({ item }) {
 }
 
 export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid, onActualPaid, changed, setChanged }) {
-  const { t, money, english, theme } = useDesk();
+  const { t, money, english, theme, confirming, confirmDiscard } = useDesk();
   const [reason, setReason] = useState(() =>
     new Set(visit.items.map((i) => i.reason)).size === 1 ? visit.items[0].reason : '',
   );
@@ -330,8 +330,11 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
           : value > order.treasury_balance
             ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
             : '';
-  const close = () => {
-    if (!busy) onClose(changed);
+  const close = async () => {
+    if (busy) return;
+    // Reason edits follow the pieces. Only the payout would be lost on return.
+    if (!paid && actualPaid && !await confirmDiscard()) return;
+    onClose(changed);
   };
   const footer = (
     <div className="od-portal refund-popup-actions">
@@ -358,6 +361,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
   return (
     <Modal
       isOpen
+      suspended={confirming}
       onClose={close}
       title={t('ردّ المبلغ', 'Refund')}
       size="md"

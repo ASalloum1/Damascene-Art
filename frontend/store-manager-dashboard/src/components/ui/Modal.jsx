@@ -14,6 +14,7 @@ const SIZE_MAP = {
  * Modal — generic modal dialog with portal, backdrop, focus trap
  *
  * @param {boolean} isOpen
+ * @param {boolean} [suspended] — hide the form and pause its focus trap during a draft decision
  * @param {function} onClose
  * @param {React.ReactNode} title — Dialog heading
  * @param {'sm'|'md'|'lg'|'xl'} [size='md']
@@ -24,6 +25,7 @@ const SIZE_MAP = {
  */
 export default function Modal({
   isOpen,
+  suspended,
   onClose,
   title,
   size = 'md',
@@ -39,6 +41,7 @@ export default function Modal({
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const lastControl = useRef(null);
 
   function trapFocus(e) {
     if (!dialogRef.current) return;
@@ -72,22 +75,33 @@ export default function Modal({
       return () => clearTimeout(timer);
     } else {
       document.body.style.overflow = '';
+      lastControl.current = null;
       previousFocusRef.current?.focus();
     }
   }, [isOpen]);
 
+  // Keep the form mounted behind a draft decision, with just one active focus trap.
+  useEffect(() => {
+    if (!isOpen || suspended) return;
+    lastControl.current?.focus();
+  }, [isOpen, suspended]);
+
   // Escape key
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || suspended) return;
     const handleKeyDown = (e) => {
       // Escape belongs to the open select before it belongs to the dialog.
       if (e.target instanceof HTMLOptionElement) return;
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') {
+        // The same key must not also dismiss a draft decision opened by onClose.
+        if (suspended === false) e.preventDefault();
+        onClose?.();
+      }
       if (e.key === 'Tab') trapFocus(e);
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, suspended, onClose]);
 
   // Cleanup overflow on unmount
   useEffect(() => {
@@ -101,6 +115,8 @@ export default function Modal({
   const content = (
     <div
       className={styles.backdrop}
+      hidden={suspended}
+      onFocusCapture={suspended === false ? (event) => { lastControl.current = event.target; } : undefined}
       data-auth-theme={theme}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}
     >

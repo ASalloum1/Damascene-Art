@@ -12,29 +12,37 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
   const draft = 'جاهز للنقل بعد الظهر';
   await message.fill(draft);
   const taskUrl = await browser.url();
-  const warnings: string[] = [];
-  let discard = false;
-  const unsubscribe = await browser.onDialog(async (dialog) => {
-    warnings.push(dialog.message);
-    if (discard) await dialog.accept();
-    else await dialog.dismiss();
-  });
+  const popup = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  const keep = popup.getByRole('button', 'متابعة التعديل');
+  const discard = popup.getByRole('button', 'تجاهل التغييرات');
 
-  async function keepDraft(attempt: () => Promise<unknown>) {
-    const count = warnings.length;
+  async function expectWarning() {
+    await expect(popup).toBeVisible();
+    await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
+    await expect(keep).toBeFocused();
+    await expect(discard).toBeVisible();
+    await expect(browser).toHaveURL(taskUrl);
+  }
+
+  async function keepDraft(attempt: () => Promise<unknown>, dismiss = () => keep.tap()) {
     await attempt();
-    await expect.poll(() => warnings.length, { message: 'expected a warning before leaving the warehouse draft' }).toBe(count + 1);
-    expect(warnings[count]).toContain('تغييرات غير محفوظة');
+    await expectWarning();
+    await dismiss();
+    await expect(popup).toHaveCount(0);
     await expect(browser).toHaveURL(taskUrl);
     await expect(message).toHaveValue(draft);
   }
 
-  await keepDraft(() => openFromRail(screen, 'الرئيسية'));
-  await keepDraft(() => screen.getByRole('button', 'كل الطلبات').tap());
-  await keepDraft(() => browser.evaluate(() => window.history.back()));
+  const home = screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الرئيسية');
+  await keepDraft(() => home.tap());
+  await expect(home).toBeFocused();
+  await screen.getByRole('banner').hover();
+  const tab = screen.getByRole('button', 'كل الطلبات');
+  await keepDraft(() => tab.tap(), () => browser.keyboard.press('Escape'));
+  await expect(tab).toBeFocused();
+  await keepDraft(() => browser.evaluate(() => window.history.back()), () => popup.getByRole('button', 'إغلاق').tap());
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await keepDraft(() => screen.getByRole('button', 'تسجيل الخروج').tap());
-  await screen.getByRole('button', 'قائمة الحساب').tap();
 
   // An already-read notification isolates its link from the mark-read request.
   const notification = { id: 990001, title: 'مراجعة الطلبات', type: 'order', read: true,
@@ -45,11 +53,11 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
   await keepDraft(() => screen.getByRole('dialog', 'لوحة الإشعارات')
     .getByRole('button').filter({ hasText: notification.title }).tap());
 
-  discard = true;
   await browser.evaluate(() => window.history.back());
+  await expectWarning();
+  await discard.tap();
+  await expect(popup).toHaveCount(0);
   await expect(screen.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
-  expect(warnings).toHaveLength(6);
-  await unsubscribe();
   await browser.evaluate(() => window.history.forward());
   await expect(browser).toHaveURL(taskUrl);
   await task.getByRole('button', /^رسائل التجهيز/).tap();

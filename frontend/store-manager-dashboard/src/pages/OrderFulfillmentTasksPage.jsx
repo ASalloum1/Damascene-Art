@@ -1,6 +1,5 @@
-import { useEffect, useImperativeHandle } from 'react';
+import { useEffect } from 'react';
 import { useEcho } from '@laravel/echo-react';
-import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
@@ -53,27 +52,16 @@ function ManagerOrders({ user }) {
   );
 }
 
-export default function OrderFulfillmentTasksPage({ navigationOptions: query, onFilterChange, canLeave }) {
+export default function OrderFulfillmentTasksPage({ navigationOptions: query, onFilterChange, draftGuard }) {
   const { user } = useAuth();
-  const { preferences } = useAuthPreferences();
   const { showToast } = useToast();
   const catalog = useStoreResource('products');
-  const warning = preferences.language === 'en'
-    ? 'Discard your unsaved changes?'
-    : 'لديك تغييرات غير محفوظة. هل تريد تجاهلها؟';
-  function confirmLeave() {
-    return !document.querySelector('.od [data-edited=true]') || window.confirm(warning);
-  }
-  useImperativeHandle(canLeave, () => confirmLeave);
-  function change(values) {
-    if ('open' in values && !confirmLeave()) return;
-    onFilterChange(values);
-  }
   return (
     <Desk
+      draftGuard={draftGuard}
       query={query}
       variant="D"
-      change={change}
+      change={onFilterChange}
       kit={{ products: catalog.data?.products, showToast, Button, money, date }}
     >
       <ManagerOrders user={user} />

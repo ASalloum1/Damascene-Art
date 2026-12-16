@@ -1,5 +1,4 @@
-import { useEffect, useImperativeHandle, useState } from 'react';
-import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import { useEffect, useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { formatCurrency as money, formatDate as date } from '../../utils/formatters.js';
@@ -13,14 +12,8 @@ const sections = [
   ['all-orders', 'كل الطلبات', 'All orders'],
 ];
 
-export default function AdminOrdersHub({ navigationOptions: query = {}, onFilterChange, canLeave }) {
+export default function AdminOrdersHub({ navigationOptions: query = {}, onFilterChange, draftGuard }) {
   const { showToast } = useToast();
-  const { preferences } = useAuthPreferences();
-  const warning = preferences.language === 'en'
-    ? 'Discard your unsaved changes?'
-    : 'لديك تغييرات غير محفوظة. هل تريد تجاهلها؟';
-  useImperativeHandle(canLeave, () => () =>
-    !document.querySelector('.od [data-edited=true]') || window.confirm(warning), [warning]);
   const [products, setProducts] = useState([]);
   const [catalogError, setCatalogError] = useState(false);
   const [catalogVersion, setCatalogVersion] = useState(0);
@@ -43,6 +36,7 @@ export default function AdminOrdersHub({ navigationOptions: query = {}, onFilter
   const approvedVariant = allOrders ? 'B' : 'D';
   return (
     <Desk
+      draftGuard={draftGuard}
       query={query}
       change={onFilterChange}
       variant={approvedVariant}

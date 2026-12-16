@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import AdminLayout from './components/layout/AdminLayout.jsx';
 import { useToast } from './components/ui/Toast.jsx';
 import SessionScreen from './pages/SessionScreen.jsx';
@@ -15,10 +15,10 @@ import {
   normalizeBasePath,
   notificationLocation,
   parsePositiveIntParam,
-  pushRoute,
   replaceRoute,
   resolveStaffRoute,
 } from '../../shared/staffRouter.mjs';
+import useDraftNavigation from '../../shared/staff-orders/useDraftNavigation.js';
 import {
   ADMIN_FORBIDDEN_SLUGS,
   ADMIN_LEGACY_ALIASES,
@@ -109,7 +109,6 @@ function AdminShell() {
   const english = preferences.language === 'en';
   const basePath = useMemo(() => normalizeBasePath(import.meta.env.BASE_URL || '/'), []);
   const [locationTick, setLocationTick] = useState(0);
-  const canLeave = useRef(null);
 
   useEffect(() => {
     document.documentElement.lang = preferences.language;
@@ -129,23 +128,7 @@ function AdminShell() {
     }
   }, [routeState]);
 
-  useEffect(() => {
-    const url = window.location.pathname + window.location.search;
-    const index = window.navigation?.currentEntry?.index;
-    function handlePopState() {
-      // Restoring a cancelled Back/Forward emits another popstate.
-      if (url === window.location.pathname + window.location.search) return;
-      if (canLeave.current?.() === false) {
-        const delta = index - window.navigation?.currentEntry?.index;
-        if (delta) window.history.go(delta);
-        else pushRoute(url);
-        return;
-      }
-      setLocationTick((tick) => tick + 1);
-    }
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [routeState]);
+  const { draftGuard, revision, navigate, leave } = useDraftNavigation(routeState, setLocationTick);
 
   const portalTitle = english ? 'Stores Manager' : 'لوحة مدير المتاجر';
   const pageTitle = routeState.status === 'ok'
@@ -188,10 +171,8 @@ function AdminShell() {
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
       : buildRouteUrl(basePath, String(targetId || ''), query);
-    if (canLeave.current?.() === false) return;
-    pushRoute(nextUrl);
-    setLocationTick((tick) => tick + 1);
-  }, [basePath]);
+    navigate(nextUrl);
+  }, [navigate, basePath]);
 
   const replaceQuery = useCallback((nextQuery = {}) => {
     if (routeState.status !== 'ok') return;
@@ -202,10 +183,8 @@ function AdminShell() {
       }
     }
     const nextUrl = buildRouteUrl(basePath, routeState.route.slug, merged);
-    if (nextUrl !== routeState.canonicalUrl && canLeave.current?.() === false) return;
-    replaceRoute(nextUrl);
-    setLocationTick((tick) => tick + 1);
-  }, [basePath, routeState]);
+    navigate(nextUrl, { replace: true });
+  }, [navigate, basePath, routeState]);
 
   const handleTabChange = useCallback((tabId) => {
     replaceQuery({ tab: tabId });
@@ -225,11 +204,9 @@ function AdminShell() {
       console.error('AdminShell.handleSelectNotification: the link names no page', { notificationId: notification.id });
       return false;
     }
-    if (canLeave.current?.() === false) return true;
-    pushRoute(resolved.canonicalUrl);
-    setLocationTick((tick) => tick + 1);
+    navigate(resolved.canonicalUrl);
     return true;
-  }, [basePath]);
+  }, [navigate, basePath]);
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const Page = activePageId ? PAGES[activePageId] : null;
@@ -250,7 +227,7 @@ function AdminShell() {
       adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
       adminId={profile?.id ?? null}
       broadcastChannelKey={broadcastChannelKey}
-      onLogout={() => canLeave.current?.() === false ? undefined : logout()}
+      onLogout={() => leave(logout)}
       navigationKey={navigationKey}
     >
       {routeState.status === 'ok' && Page ? (
@@ -260,7 +237,8 @@ function AdminShell() {
           </div>
         )}>
           <Page
-            canLeave={canLeave}
+            key={revision}
+            draftGuard={draftGuard}
             onNavigate={navigateToPage}
             navigationOptions={navigationOptions}
             onTabChange={handleTabChange}

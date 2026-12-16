@@ -5,6 +5,7 @@ import './desk.css';
 import './dispatch.css';
 
 import { DeskContext, useDesk } from './deskContext.js';
+import { hasDraft } from './useDraftNavigation.js';
 
 const scheme = matchMedia('(prefers-color-scheme: dark)');
 function watchScheme(callback) {
@@ -21,7 +22,7 @@ function catalogIndex(products = []) {
   return index;
 }
 
-export default function Desk({ query, change, kit, tabs, variant, children }) {
+export default function Desk({ draftGuard, query, change, kit, tabs, variant, children }) {
   const { preferences } = useAuthPreferences();
   const systemDark = useSyncExternalStore(watchScheme, () => scheme.matches);
   const catalog = useMemo(() => catalogIndex(kit.products), [kit.products]);
@@ -37,7 +38,7 @@ export default function Desk({ query, change, kit, tabs, variant, children }) {
   const t = (ar, en) => (english ? en : ar);
   useEffect(() => {
     function warn(event) {
-      if (document.querySelector('.od [data-edited=true]')) {
+      if (hasDraft()) {
         event.preventDefault();
         event.returnValue = true;
       }
@@ -50,6 +51,8 @@ export default function Desk({ query, change, kit, tabs, variant, children }) {
     <DeskContext.Provider
       value={{
         ...kit,
+        confirming: draftGuard.confirming,
+        confirmDiscard: draftGuard.confirmDiscard,
         catalog,
         dark,
         theme: preferences.theme,
@@ -118,7 +121,9 @@ export default function Desk({ query, change, kit, tabs, variant, children }) {
           </nav>
         )}
         {children}
-        {lightbox && (
+        {draftGuard.confirming ? (
+          <DiscardDialog answer={draftGuard.answer} />
+        ) : lightbox && (
           <Dialog
             title={<bdi>{lightbox.name}</bdi>}
             label={lightbox.name}
@@ -134,7 +139,31 @@ export default function Desk({ query, change, kit, tabs, variant, children }) {
   );
 }
 
-export function Dialog({ title, label = title, close, className = '', headerEnd = null, backLabel = null, children }) {
+function DiscardDialog({ answer }) {
+  const { t, Button } = useDesk();
+  const keep = useRef(null);
+  const close = () => answer(false);
+  return (
+    <Dialog
+      title={t('تغييرات غير محفوظة', 'Unsaved changes')}
+      describedBy="draft-warning"
+      close={close}
+      initialFocus={keep}
+    >
+      <div className="od-surface od-stack">
+        <p id="draft-warning">{t('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟', 'Discard your unsaved changes?')}</p>
+        <div className="od-actions">
+          <Button ref={keep} onClick={close}>{t('متابعة التعديل', 'Keep editing')}</Button>
+          <Button variant="danger" onClick={() => answer(true)}>{t('تجاهل التغييرات', 'Discard changes')}</Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+export function Dialog({
+  title, label = title, describedBy, initialFocus, close, className = '', headerEnd = null, backLabel = null, children,
+}) {
   const ref = useRef(null);
   const { t } = useDesk();
   useEffect(() => {
@@ -142,16 +171,18 @@ export function Dialog({ title, label = title, close, className = '', headerEnd 
     // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
     const opener = document.activeElement;
     node.showModal();
+    initialFocus?.current?.focus();
     return () => {
       node.close();
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [initialFocus]);
   return (
     <dialog
       ref={ref}
       className={['od-dialog', className].filter(Boolean).join(' ')}
       aria-label={label}
+      aria-describedby={describedBy}
       onCancel={(event) => {
         event.preventDefault();
         close();

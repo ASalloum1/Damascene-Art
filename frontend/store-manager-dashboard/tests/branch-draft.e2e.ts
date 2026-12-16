@@ -12,37 +12,46 @@ test('a branch manager can keep an unsent task message or discard it on departur
   const draft = 'جاهز للنقل بعد الظهر';
   await message.fill(draft);
   const taskUrl = await browser.url();
-  const warnings: string[] = [];
-  let discard = false;
-  const unsubscribe = await browser.onDialog(async (dialog) => {
-    warnings.push(dialog.message);
-    if (discard) await dialog.accept();
-    else await dialog.dismiss();
-  });
+  const popup = screen.getByRole('dialog', 'تغييرات غير محفوظة');
+  const keep = popup.getByRole('button', 'متابعة التعديل');
+  const discard = popup.getByRole('button', 'تجاهل التغييرات');
 
-  async function keepDraft(attempt: () => Promise<unknown>) {
-    const count = warnings.length;
+  async function expectWarning() {
+    await expect(popup).toBeVisible();
+    await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
+    await expect(keep).toBeFocused();
+    await expect(discard).toBeVisible();
+    await expect(browser).toHaveURL(taskUrl);
+  }
+
+  async function keepDraft(attempt: () => Promise<unknown>, dismiss = () => keep.tap()) {
     await attempt();
-    await expect.poll(() => warnings.length, { message: 'expected a warning before leaving the branch draft' }).toBe(count + 1);
-    expect(warnings[count]).toBe('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟');
+    await expectWarning();
+    await dismiss();
+    await expect(popup).toHaveCount(0);
     await expect(browser).toHaveURL(taskUrl);
     await expect(message).toHaveValue(draft);
   }
 
-  await keepDraft(() => openFromRail(screen, 'الرئيسية'));
-  await keepDraft(() => browser.evaluate(() => window.history.back()));
+  const home = screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الرئيسية');
+  await keepDraft(() => home.tap());
+  await expect(home).toBeFocused();
+  await screen.getByRole('banner').hover();
+  const queueItem = screen.getByRole('navigation', 'قائمة الطلبات').getByRole('button').filter({ hasText: 'DA-E2E-70-001' });
+  await keepDraft(() => queueItem.tap(), () => browser.keyboard.press('Escape'));
+  await expect(queueItem).toBeFocused();
+  await keepDraft(() => browser.evaluate(() => window.history.back()), () => popup.getByRole('button', 'إغلاق').tap());
   await screen.getByRole('button', 'قائمة الحساب').tap();
   await keepDraft(() => screen.getByRole('button', 'تسجيل الخروج').tap());
-  discard = true;
   await browser.evaluate(() => window.history.back());
+  await expectWarning();
+  await discard.tap();
+  await expect(popup).toHaveCount(0);
   await expect(browser).toHaveURL(/\/store\/$/);
-  expect(warnings).toHaveLength(4);
   await browser.evaluate(() => window.history.forward());
   await expect(browser).toHaveURL(taskUrl);
   await task.getByRole('button', /^رسائل التجهيز/).tap();
   await expect(message).toHaveValue('');
   await openFromRail(screen, 'الرئيسية');
   await expect(browser).toHaveURL(/\/store\/$/);
-  expect(warnings).toHaveLength(4);
-  await unsubscribe();
 });

@@ -90,23 +90,24 @@ function restoreSelection(visit, previous = {}) {
   );
 }
 
-export default function ReturnsPage({ navigationOptions: query, onFilterChange, canLeave }) {
+export default function ReturnsPage({ navigationOptions: query, onFilterChange, draftGuard }) {
   const { showToast } = useToast();
   const catalog = useStoreResource('products');
   return (
     <Desk
+      draftGuard={draftGuard}
       query={query}
       variant="D"
       change={onFilterChange}
       kit={{ products: catalog.data?.products, showToast, Button, money: formatCurrency, date: formatDate }}
     >
-      <BranchReturns key={JSON.stringify([query.receipt, query.invoice])} canLeave={canLeave} catalog={catalog} />
+      <BranchReturns key={JSON.stringify([query.receipt, query.invoice])} catalog={catalog} />
     </Desk>
   );
 }
 
-function BranchReturns({ canLeave, catalog }) {
-  const { t, english, theme, query, change, products = [] } = useDesk();
+function BranchReturns({ catalog }) {
+  const { t, english, theme, query, change, confirming, confirmDiscard, products = [] } = useDesk();
   const { user } = useAuth();
   const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED } = returnLabels(t);
   const sections = [
@@ -159,15 +160,6 @@ function BranchReturns({ canLeave, catalog }) {
   const damageEdited = Boolean(productId || damageNote || damageQuantity !== '1' || damageReason !== 'in_store_damage');
   const edited = inspectionEdited || damageEdited || Object.values(repairNotes).some(Boolean)
     || Boolean(actualPaid) || Object.keys(refundChanges).length > 0;
-  const warning = t('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟', 'Discard your unsaved changes?');
-
-  // Desk handles reloads via data-edited. The dashboard owns in-app navigation.
-  useEffect(() => {
-    canLeave.current = () => !edited || window.confirm(warning);
-    return () => {
-      canLeave.current = null;
-    };
-  }, [canLeave, edited, warning]);
 
   const refreshOperations = useCallback(async () => {
     const [draftData, damageData] = await Promise.all([request('returnVisits'), request('damagedInventory')]);
@@ -282,7 +274,7 @@ function BranchReturns({ canLeave, catalog }) {
     const number = toLatinNum(orderNumber.trim());
     if (!number)
       return setOrderNumberError(t('أدخل رقم الطلب من الإيصال.', 'Enter the order number from the receipt.'));
-    if (inspectionEdited && !window.confirm(warning)) return;
+    if (inspectionEdited && !await confirmDiscard()) return;
     setIsSearching(true);
 
     setOrderNumberError('');
@@ -511,38 +503,6 @@ function BranchReturns({ canLeave, catalog }) {
     }
   }
 
-  async function editDraft(visit) {
-    if (inspectionEdited && !window.confirm(warning)) return;
-    setSavingKey('edit-draft');
-
-    try {
-      const result = await request('lookupReturnOrder', visit.order_number);
-      setOrder(result.order);
-      change({ section: 'receipt' });
-      setOrderNumberError('');
-      setNotice('');
-      setOrderNumber(visit.order_number);
-      setCurrentVisit(visit);
-      setRefundChanges({});
-      setDraftDirty(false);
-      setSelectedUnits(restoreSelection(visit));
-      setActualPaid('');
-    } catch (editError) {
-      console.error('ReturnsPage.editDraft: failed to retrieve order', {
-        visitId: visit.id,
-        status: editError?.status,
-      });
-      setError(
-        t(
-          'تعذّر فتح الفحص للتعديل. حدّث الطلب وحاول مرة أخرى.',
-          'Could not edit this inspection. Reopen the order and try again.',
-        ),
-      );
-    } finally {
-      setSavingKey('');
-    }
-  }
-
   async function deleteDraft() {
     const visit = draftToDelete;
     if (!visit) return;
@@ -690,7 +650,7 @@ function BranchReturns({ canLeave, catalog }) {
                 type="button"
                 aria-pressed={section === key}
                 disabled={Boolean(savingKey) || isSearching}
-                onClick={() => change({ section: key, open: null })}
+                onClick={() => change({ section: key, open: null, invoice: key === 'receipt' ? query.invoice : null })}
               >
                 <span className="return-nav-top">
                   <strong>{title}</strong>
@@ -793,7 +753,7 @@ function BranchReturns({ canLeave, catalog }) {
                     <Button
                       variant="outline"
                       disabled={savingKey !== ''}
-                      onClick={() => editDraft(draft)}
+                      onClick={() => change({ section: 'receipt', invoice: String(draft.id), receipt: null })}
                     >
                       {t('فتح الفاتورة', 'Open invoice')}
                     </Button>
@@ -963,6 +923,7 @@ function BranchReturns({ canLeave, catalog }) {
 
         <Modal
           isOpen={damageModalOpen}
+          suspended={confirming}
           onClose={closeDamageModal}
           title={
             picking
@@ -1111,7 +1072,7 @@ function BranchReturns({ canLeave, catalog }) {
         </Modal>
 
         <ConfirmModal
-          isOpen={Boolean(draftToDelete)}
+          isOpen={Boolean(draftToDelete) && !confirming}
           onClose={() => {
             if (!savingKey) setDraftToDelete(null);
           }}
