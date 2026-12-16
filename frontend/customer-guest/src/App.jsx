@@ -5,10 +5,10 @@ import { API_CONFIG } from './config/api.config.js';
 import { useApi } from './context/apiContext.js';
 import { checkCustomerSession, clearCustomer, confirmCustomer, customerFetch, customerSessionSnapshot, notifyCustomerChange } from './api/customerAuth.js';
 import { disconnectCustomerEcho } from './utils/customerEcho.js';
-import { AuthPreferenceControls, AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
+import { AuthPreferencesProvider } from '../../shared/AuthPreferences.jsx';
 import { useAuthPreferences } from '../../shared/authPreferencesContext.js';
 import { useToast } from './components/toastContext.js';
-import { Navbar } from './components/Navbar.jsx';
+import { HeaderB } from './components/header/HeaderB.jsx';
 import { Footer } from './components/Footer.jsx';
 import {
   AUTH_REQUIRED_PAGES,
@@ -137,12 +137,14 @@ function PageFallback({ english }) {
 function AppContent() {
   const { session, selectedProductId, setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
+  const { showToast } = useToast();
   const english = preferences.language === 'en';
   const [route, setRoute] = useState(readBrowserRoute);
   const [entityTitle, setEntityTitle] = useState('');
   const [isPending, startTransition] = useTransition();
   const [cartCount, setCartCount] = useState(0);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
   const [chatbotOpen, setChatbotOpen] = useState(false);
   const [chatbotInitialized, setChatbotInitialized] = useState(false);
   const handleToggleChatbot = useCallback(() => {
@@ -155,7 +157,6 @@ function AppContent() {
     setChatbotOpen(true);
   }, []);
   const isLoggedIn = Boolean(session.user);
-  const [logoutError, setLogoutError] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const logoutInFlight = useRef(false);
   const cartCountRequestRef = useRef(null);
@@ -175,7 +176,7 @@ function AppContent() {
     }
   }, [activePage, pageParams?.productId, setSelectedProductId]);
 
-  // Number of items in the customer's in-progress cart, for the navbar badge.
+  // Number of items in the customer's in-progress cart, for the header badge.
   const refreshCartCount = useCallback(async () => {
     cartCountRequestRef.current?.abort();
     cartCountRequestRef.current = null;
@@ -376,7 +377,6 @@ function AppContent() {
     if (logoutInFlight.current) return;
     logoutInFlight.current = true;
     setIsLoggingOut(true);
-    setLogoutError('');
     try {
       const response = await customerFetch('/api/customers/logout', { method: 'POST' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -390,12 +390,17 @@ function AppContent() {
       window.history.replaceState(null, '', '/');
       setRoute({ pageId: 'home', params: null, query: {} });
     } catch {
-      setLogoutError('failed');
+      showToast({
+        type: 'error',
+        message: english ? 'Could not sign out. Please try again.' : 'تعذّر تسجيل الخروج، حاول مرة أخرى.',
+        lang: preferences.language,
+        dismissLabel: english ? 'Close' : undefined,
+      });
     } finally {
       logoutInFlight.current = false;
       setIsLoggingOut(false);
     }
-  }, []);
+  }, [english, preferences.language, showToast]);
 
   const guarded = AUTH_REQUIRED_PAGES.has(activePage) || GUEST_ONLY_PAGES.has(activePage);
   const waiting = guarded && session.status === 'checking';
@@ -432,17 +437,17 @@ function AppContent() {
           <div className="top-progress" aria-hidden="true" />
         ) : null}
         {!hideCustomerChrome ? (
-          <Navbar
+          <HeaderB
+            user={session.user}
             activePage={activeNavId}
             onNavigate={handleNavigate}
             cartCount={isLoggedIn ? cartCount : 0}
             isLoggedIn={isLoggedIn}
-            authLanguage={preferences.language}
             onLogout={handleLogout}
             isLoggingOut={isLoggingOut}
             mobileMenuOpen={mobileNavOpen}
             onMobileMenuOpen={() => setMobileNavOpen(true)}
-            onMobileMenuClose={() => setMobileNavOpen(false)}
+            onMobileMenuClose={closeMobileNav}
           />
         ) : null}
         <main
@@ -503,7 +508,6 @@ function AppContent() {
               data-auth-theme={preferences.theme}
               role="status"
             >
-              <AuthPreferenceControls />
               <p>{english ? 'Checking your session...' : 'جارٍ التحقق من الجلسة...'}</p>
             </section>
           ) : unavailable ? (
@@ -514,12 +518,10 @@ function AppContent() {
               data-auth-theme={preferences.theme}
               role="alert"
             >
-              <AuthPreferenceControls />
               <p>{english ? 'Could not verify your session. Please try again.' : 'تعذّر التحقق من الجلسة، حاول مرة أخرى.'}</p>
               <button type="button" onClick={checkCustomerSession}>{english ? 'Try again' : 'إعادة المحاولة'}</button>
             </section>
           ) : null}
-          {logoutError ? <p role="alert">{english ? 'Could not sign out. Please try again.' : 'تعذّر تسجيل الخروج، حاول مرة أخرى.'}</p> : null}
         </main>
         {!hideCustomerChrome ? <Footer onNavigate={handleNavigate} /> : null}
       </div>

@@ -7,15 +7,6 @@ export const categories = [
   { id: 'pottery', name: "فخار وخزف", count: 15 },
 ];
 
-export const navLinks = [
-  { id: 'home', label: 'الرئيسية' },
-  { id: 'shop', label: 'المتجر' },
-  { id: 'scene-editor', label: 'محرّر المشهد' },
-  { id: 'custom', label: 'طلب مخصص' },
-  { id: 'about', label: 'من نحن' },
-  { id: 'contact', label: 'تواصل' },
-];
-
 export const trackingSteps = [
   { label: "تم استلام الطلب", date: "03/04 — 10:30 ص", status: 'done' },
   { label: "قيد التجهيز والتغليف", date: "03/04 — 02:00 م", status: 'done' },
