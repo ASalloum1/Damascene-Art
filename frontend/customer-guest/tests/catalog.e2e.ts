@@ -55,10 +55,10 @@ test('a guest searches for a product, then for nonsense', async ({ app, screen }
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'البحث').tap();
-
-  await main.getByLabel('ابحث عن منتج').fill('Copper Tray');
-  await main.getByRole('button', 'بحث').tap();
+  const search = header.getByRole('searchbox', 'البحث');
+  await search.fill('Copper Tray');
+  await search.press('Enter');
+  await expect(main.getByLabel('ابحث عن منتج')).toHaveValue('Copper Tray');
   await expect(main.getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
 
   await main.getByLabel('ابحث عن منتج').fill('zzqx-no-such-piece');

@@ -17,7 +17,7 @@ test('a signed-in customer sends a custom order with a catalog line, an «أخر
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'طلب مخصص').tap();
   await expect(main.getByRole('heading', 'طلب مخصص')).toBeVisible({ timeout: 10_000 });
 

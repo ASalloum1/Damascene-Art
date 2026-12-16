@@ -25,11 +25,12 @@ async function signIn(screen, credential: 'specialRequests') {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   const customer = credentials.user(credential);
-  await header.getByRole('button', 'الدخول').tap();
+  await header.getByRole('button', 'الدخول قائمة الحساب').tap();
+  await header.getByRole('button', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/)).toBeVisible({ timeout: 10_000 });
 }
 
 test('a sent custom order shows in «طلباتي» as «بانتظار الموافقة», with no details view', { session: 'customer' }, async ({ app, browser, screen }) => {

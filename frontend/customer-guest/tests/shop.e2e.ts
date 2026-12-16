@@ -9,8 +9,8 @@ test('a signed-in customer opens a product from the shop', { session: 'customer'
   const main = screen.getByRole('main');
 
   await app.open('/');
-  // The navbar swaps its sign-in button for the account button once the login succeeds.
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  // The account trigger shows the customer's name once the session is verified.
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
   await expect(main.getByRole('button', 'الصفحة 2')).toBeVisible();

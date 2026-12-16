@@ -74,7 +74,7 @@ test('an in-stock product page states its shipping time with digits 0–9', asyn
   });
   await app.open('/?shipping-copy=arabic-light');
   // Find the seeded in-stock product regardless of its position in the newest-first shop.
-  await screen.getByRole('banner').getByRole('button', 'البحث').tap();
+  await screen.getByRole('banner').getByRole('searchbox', 'البحث').press('Enter');
   await main.getByLabel('ابحث عن منتج').fill('Mosaic Mirror');
   await main.getByRole('button', 'بحث').tap();
   await main.getByRole('button', 'Mosaic Mirror').tap();

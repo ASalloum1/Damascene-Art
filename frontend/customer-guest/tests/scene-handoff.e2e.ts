@@ -27,7 +27,7 @@ test('the catalog popup aborts its read when the customer closes it', { session:
   const catalogRequestReleased = new Promise<void>((resolve) => { releaseCatalogRequest = resolve; });
 
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
   await browser.evaluate(() => {
@@ -86,7 +86,7 @@ test('the catalog popup shows an error with retry instead of placeholder product
   });
 
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
   await main.getByRole('button', 'اختيار من الكتالوج').tap();
 
@@ -145,7 +145,7 @@ test('scene handoff sends keepalive before navigation and survives a missing CSR
   });
 
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 
   const initialCsrfPrime = browser.waitForResponse(/\/sanctum\/customers\/csrf-cookie/);
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
@@ -241,7 +241,7 @@ test('catalog preparation locks duplicate generation and aborts before POST when
 
   try {
     await app.open('/');
-    await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
 
     const csrfPrime = browser.waitForResponse(/\/sanctum\/customers\/csrf-cookie/);
     await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
@@ -311,7 +311,7 @@ test('leaving during scene generation aborts the client request and keeps the ne
 
   try {
     await app.open('/');
-    await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+    await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
     const csrfPrime = browser.waitForResponse(/\/sanctum\/customers\/csrf-cookie/);
     await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
     await csrfPrime;
@@ -338,7 +338,7 @@ test('a catalog product photo from the backend origin is read through the storef
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
 
@@ -369,7 +369,7 @@ test('a customer generates a scene through the service, downloads it as JPEG and
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1280, height: 900 });
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
 

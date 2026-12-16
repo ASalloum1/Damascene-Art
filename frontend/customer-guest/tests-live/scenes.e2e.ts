@@ -40,7 +40,7 @@ test('path C: a customer photo becomes exactly one generated scene, ready to dow
   const callsBefore = serviceCalls('scene-generation', '/customer-edit');
 
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 15_000 });
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 15_000 });
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'محرّر المشهد').tap();
   await expect(main.getByRole('heading', 'محرّر المشهد')).toBeVisible();
   await main.getByRole('button', /اسحب صورة هنا أو انقر للاختيار/).setInputFiles(photo.file);

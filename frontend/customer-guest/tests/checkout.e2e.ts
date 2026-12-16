@@ -16,7 +16,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/)).toBeVisible({ timeout: 10_000 });
 
   await changeProductPrice(PRODUCT.name, 60);
 
@@ -30,7 +30,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await changeProductPrice(PRODUCT.name, 55);
 
   // The current cart quote must show the product's live price.
-  await header.getByRole('button', /^السلة — [1-9]\d* منتج$/).tap();
+  await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('السعر: 55 $')).toBeVisible();
   const desktopCartLayout = await browser.evaluate(() => ({
@@ -95,8 +95,8 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByText(`${amount} $`, { exact: true })).toBeVisible();
   await expect(main.getByText('دفع عند التسليم', { exact: true })).toBeVisible();
 
-  // The cart is now empty, and the navbar badge says so.
-  await expect(header.getByRole('button', 'السلة — 0 منتج')).toBeVisible({ timeout: 10_000 });
+  // The cart is now empty, and the header badge says so.
+  await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
   // The new order is in My orders.
   await main.getByRole('button', 'طلباتي').tap();
@@ -116,6 +116,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
 
   // The account page's latest orders name the order and total it as «طلباتي» does,
   // shipping included.
+  await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await header.getByRole('button', 'حسابي').tap();
   const latest = main.getByRole('list', 'آخر الطلبات').getByRole('listitem').filter({ hasText: orderNumber });
   await expect(latest).toHaveCount(1, { timeout: 10_000 });
@@ -128,11 +129,12 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   const main = screen.getByRole('main');
 
   await app.open('/');
-  await header.getByRole('button', 'الدخول').tap();
+  await header.getByRole('button', 'الدخول قائمة الحساب').tap();
+  await header.getByRole('button', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/)).toBeVisible({ timeout: 10_000 });
 
   await header.getByRole('button', /^السلة/).tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible();
