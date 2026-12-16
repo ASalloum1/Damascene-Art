@@ -155,6 +155,7 @@ test('the requests block reads in English too', async ({ app, browser, screen })
   const block = main.getByRole('region', /^Custom orders and wholesale requests/);
   await expect(block).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('heading', 'My orders')).toBeVisible();
+  await expect(browser.locator('main [lang="en"][dir="ltr"]').getByRole('region', /^Custom orders and wholesale requests/)).toBeVisible();
   const rows = requestCards(block);
   await expect(rows).toHaveCount(5, { timeout: 10_000 });
   await expect(rows.nth(0).getByRole('list', 'Preparing').getByText(/^Being prepared/)).toBeVisible();

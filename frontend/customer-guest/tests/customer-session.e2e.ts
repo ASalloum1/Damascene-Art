@@ -236,6 +236,7 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   });
   await header.getByRole('button', 'الدخول قائمة الحساب').tap();
   await header.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(main.getByRole('heading', 'تسجيل الدخول')).toBeVisible();
   await app.screenshot('customer-login-ar-light');
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
@@ -254,15 +255,21 @@ test.setup('customer remembers a session across reload', { sessions: ['customer'
   await firstName.fill('Layla');
   await main.getByRole('button', 'حفظ التغييرات').tap();
   await expect(main.getByText('تم حفظ معلوماتك الشخصية.')).toBeVisible();
+  await expect(header.getByRole('button', 'Layla قائمة الحساب')).toBeVisible();
   await editProfile.tap();
   await firstName.fill('Rama');
   await main.getByRole('button', 'حفظ التغييرات').tap();
   await expect(main.getByRole('region', 'المعلومات الشخصية').getByText('Rama')).toBeVisible();
+  await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
   expect(await browser.evaluate(() => (window as typeof window & { customerAuthHeaders: string[] }).customerAuthHeaders.every((value) => value === ''))).toBe(true);
   await browser.reload();
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('navigation', 'أقسام الحساب').getByRole('button', /^المفضلة\s*1$/).tap();
+  await expect(browser).toHaveURL('/wishlist');
+  await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toBeVisible();
   await header.getByRole('button', 'Rama قائمة الحساب').tap();
   await header.getByRole('button', 'حسابي').tap();
+  await expect(browser).toHaveURL('/account');
   await editProfile.tap();
   await expect(firstName).toHaveValue('Rama', { timeout: 10_000 });
   await browser.evaluate(() => {

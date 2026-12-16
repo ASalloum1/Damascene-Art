@@ -25,7 +25,8 @@ test('Contact keeps guest preferences in the store header and its controls insid
       await browser.setViewport({ width, height: 900 });
       if (width >= 1024) {
         await expect(header.getByRole('searchbox', arabic ? 'البحث' : 'Search')).toBeVisible();
-        await expect(header.getByRole('search').getByRole('button', arabic ? 'البحث بالصورة' : 'Search by photo')).toBeVisible();
+        const search = browser.locator('header[role="banner"] form[role="search"]');
+        await expect(search.getByRole('button', arabic ? 'البحث بالصورة' : 'Search by photo')).toBeVisible();
         await expect(menu).toBeVisible();
       } else {
         await expect(header.getByRole('button', arabic ? 'فتح القائمة' : 'Open menu')).toBeVisible();
