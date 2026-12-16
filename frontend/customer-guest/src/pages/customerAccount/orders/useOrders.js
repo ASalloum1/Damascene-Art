@@ -1,0 +1,134 @@
+// The customer's orders for the #250 variants B and C: the same requests as
+// MyOrdersPage (variant A), returning state so each variant writes its own copy.
+// Unlike A, which shows any failed list request as an empty list, a failed
+// request here is an error the customer can retry.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { customerFetch } from '../../../api/customerAuth.js';
+import { customerErrorMessage, readCustomerResponse } from '../../../utils/customerApi.js';
+import { useApi } from '../../../context/apiContext.js';
+
+export const orderDate = (order) => order?.placed_at ?? order?.created_at;
+
+export async function loadOrders({ baseUrl, buildRequestInit }, signal) {
+  const response = await customerFetch(
+    `${baseUrl}/api/customers/orders`,
+    buildRequestInit({ method: 'GET', signal }),
+  );
+  const data = await readCustomerResponse(response);
+  const list = data?.data?.orders;
+  if (!Array.isArray(list)) throw new Error('Missing order list');
+  return list.toSorted(
+    (a, b) => new Date(orderDate(b) ?? 0).getTime() - new Date(orderDate(a) ?? 0).getTime(),
+  );
+}
+
+/** @returns {{ status: 'loading' | 'error' | 'ready', orders: object[], reload: () => void }} */
+export function useOrders() {
+  const { baseUrl, buildRequestInit } = useApi();
+  const [state, setState] = useState({ status: 'loading', orders: [] });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadOrders({ baseUrl, buildRequestInit }, controller.signal)
+      .then((orders) => {
+        if (!controller.signal.aborted) setState({ status: 'ready', orders });
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        console.error('useOrders: orders request failed', { status: err?.status });
+        setState({ status: 'error', error: customerErrorMessage(err), orders: [] });
+      });
+    return () => controller.abort();
+  }, [baseUrl, buildRequestInit, attempt]);
+
+  const reload = () => {
+    setState({ status: 'loading', orders: [] });
+    setAttempt((current) => current + 1);
+  };
+
+  return { ...state, reload };
+}
+
+/**
+ * One order and its optional return request (POST /orders/:id/return-requests).
+ * @returns {{ status: 'loading' | 'error' | 'missing' | 'ready', order: object | null, reload: () => void,
+ *   submitReturn: (items: object[]) => Promise<{ ok: boolean, request?: object, message?: string }> }}
+ */
+export function useOrder(orderId) {
+  const { baseUrl, buildRequestInit } = useApi();
+  const [state, setState] = useState({ status: 'loading', order: null });
+  const requestRef = useRef(null);
+
+  const reload = useCallback(async () => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setState({ status: 'loading', order: null });
+    try {
+      const response = await customerFetch(
+        `${baseUrl}/api/customers/orders/${orderId}`,
+        buildRequestInit({ method: 'GET', signal: controller.signal }),
+      );
+      if (response.status === 404) {
+        if (!controller.signal.aborted) setState({ status: 'missing', order: null });
+        return;
+      }
+      const data = await readCustomerResponse(response);
+      const order = data?.data?.order ?? null;
+      if (!order) throw new Error('Missing order details');
+      if (!controller.signal.aborted) setState({ status: 'ready', order });
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      console.error('useOrder.reload: order request failed', { orderId, status: err?.status });
+      setState({ status: 'error', error: customerErrorMessage(err), order: null });
+    }
+  }, [baseUrl, buildRequestInit, orderId]);
+
+  useEffect(() => {
+    void reload();
+    return () => requestRef.current?.abort();
+  }, [reload]);
+
+  const submitReturn = async (items) => {
+    const result = await submitReturnRequest({ baseUrl, buildRequestInit }, orderId, items);
+    if (result.ok) {
+      setState((current) => ({ ...current, order: { ...current.order, return_request: result.request } }));
+    }
+    return result;
+  };
+
+  return { ...state, reload, submitReturn };
+}
+
+export function stepDates(order) {
+  return Object.fromEntries((order?.tracking_steps ?? []).filter((step) => step.date).map((step) => [step.key, step.date]));
+}
+
+const RETURN_REQUEST_COPY = {
+  byField: {
+    order: { ar: 'يتاح طلب الإرجاع بعد تسليم الطلب.', en: 'Returns are available after delivery.' },
+  },
+  byStatus: {
+    404: { ar: 'لم نجد هذا الطلب في حسابك.', en: 'We could not find this order in your account.' },
+    409: { ar: 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.', en: 'This order already has an open return request. Refresh the page to follow it.' },
+    422: { ar: 'تعذّر قبول أحد المنتجات المختارة، حدّث الصفحة وأعد الاختيار.', en: 'A selected product could not be accepted. Refresh the page and choose again.' },
+  },
+  fallback: { ar: 'تعذّر إرسال الطلب. حدّث الصفحة وحاول مرة أخرى.', en: 'The request could not be sent. Refresh the page and try again.' },
+};
+
+export async function submitReturnRequest({ baseUrl, buildRequestInit }, orderId, items) {
+  try {
+    const response = await customerFetch(
+      `${baseUrl}/api/customers/orders/${orderId}/return-requests`,
+      buildRequestInit({ method: 'POST', body: JSON.stringify({ items }) }),
+    );
+    const data = await readCustomerResponse(response, RETURN_REQUEST_COPY);
+    const request = data?.data?.request;
+    if (!request?.reference_code) throw new Error('Missing return reference');
+    return { ok: true, request };
+  } catch (error) {
+    console.error('submitReturnRequest: return request failed', { orderId, status: error?.status });
+    return { ok: false, message: customerErrorMessage(error, RETURN_REQUEST_COPY) };
+  }
+}

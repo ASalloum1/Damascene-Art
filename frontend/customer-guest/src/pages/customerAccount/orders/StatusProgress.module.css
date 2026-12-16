@@ -1,0 +1,26 @@
+/* Online manager B (approved/online-order-B, 56f677bd), four stops, both directions. */
+.marker-slot { block-size:44px; display:flex; align-items:center; justify-content:center; }
+.location-marker { display:inline-flex; align-items:center; gap:7px; padding:8px 12px; min-block-size:40px; box-shadow:var(--shadow-sm); background:var(--color-navy); color:var(--color-cream); border-radius:8px; white-space:nowrap; font-size:max(13px, var(--font-size-xs)); }
+.track { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); position:relative; padding:26px 0 20px; margin-block:8px; gap:0; }
+.track::before { content:''; position:absolute; inset-inline:12.5%; inset-block-start:47px; block-size:1px; background:var(--color-cream-deep); }
+.track::after { content:''; position:absolute; inset-inline-start:12.5%; inset-block-start:47px; inline-size:75%; block-size:2px; background:var(--color-gold); transform:scaleX(var(--route-progress)); transform-origin:var(--origin, right) center; }
+.track>div { display:flex; flex-direction:column; z-index:1; position:relative; padding:0 8px; border:0; background:transparent; text-align:center; align-items:center; gap:12px; color:var(--color-stone-dark); min-inline-size:0; }
+.track>div[aria-current="step"] { outline:0; color:var(--color-navy); }
+.stop-icon { background:var(--color-white); border:1px solid var(--color-cream-deep); inline-size:40px; block-size:40px; display:grid; place-items:center; border-radius:50%; color:var(--color-stone-dark); }
+.stop-done { color:var(--color-gold-dark); border-color:var(--color-gold-light); background:var(--color-cream); }
+.stop-label { display:flex; flex-direction:column; gap:4px; }
+.stop-label strong { font-size:16px; } .stop-label>span { font-size:max(13px, var(--font-size-xs)); }
+.track:dir(ltr) { --origin: left; }
+.mobileHere { display: none; }
+
+@media (max-width: 560px) {
+  .track { grid-template-columns:1fr; gap:22px; padding:22px 0; }
+  .track::before { inset-inline-start:21px; inset-inline-end:auto; inset-block:48px; block-size:auto; inline-size:1px; }
+  .track::after { inset-inline-start:21px; inset-block:48px; inline-size:2px; block-size:auto; transform:scaleY(var(--route-progress)); transform-origin:center top; }
+  .track>div { flex-direction:row; min-block-size:52px; align-items:center; text-align:start; gap:14px; padding:0; }
+  .marker-slot { inline-size:44px; flex-shrink:0; }
+  .location-marker { inline-size:44px; min-block-size:44px; padding:0; justify-content:center; }
+  .location-marker>span { display:none; }
+  .stop-label { gap:2px; }
+  .mobileHere { display:inline; font-size:var(--font-size-xs); font-weight:400; }
+}
