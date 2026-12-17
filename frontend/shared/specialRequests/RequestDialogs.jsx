@@ -199,7 +199,7 @@ function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
 
   return (
     <form className={s.body} onSubmit={submit} noValidate aria-labelledby={`${id}-title`}>
-      <header className={s.head}>
+      <header className={s.head} data-staff-dialog-header="accent">
         <span className={s.headIcon} data-tone={copy.tone}><Icon size={18} aria-hidden="true" /></span>
         <div>
           <h2 id={`${id}-title`} className={s.title}>{t(copy.title)}</h2>
