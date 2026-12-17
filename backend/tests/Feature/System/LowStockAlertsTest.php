@@ -93,15 +93,23 @@ class LowStockAlertsTest extends TestCase
     {
         [, , $branch] = $this->createStoreManagerWithStore();
         $this->createProduct($branch, 'Low Older Vase', amount: 2);
+        $this->createLegacyProduct($branch, 'Legacy Low Vase', amount: 3);
+        $reserved = $this->createProduct($branch, 'Reserved Vase', amount: 10);
+        StoreStockBalance::query()->where('product_id', $reserved->id)->update(['reserved_quantity' => 6]);
+        $this->createLegacyProduct($branch, 'Legacy Full Vase', amount: 9);
         foreach (range(1, 6) as $index) {
             $this->createProduct($branch, 'Stocked Vase '.$index, amount: 20);
         }
 
         $this->signInPortal($this->createAdmin());
         $alerts = collect($this->getJson('/api/admin/notifications')->assertOk()->json('data.notifications'))
-            ->where('type', 'alert')->pluck('description')->values()->all();
+            ->where('type', 'alert')->pluck('description')->sort()->values()->all();
 
-        $this->assertSame(['المنتج "Low Older Vase" انخفض مخزونه إلى 2 قطعة.'], $alerts);
+        $this->assertSame([
+            'المنتج "Legacy Low Vase" انخفض مخزونه إلى 3 قطعة.',
+            'المنتج "Low Older Vase" انخفض مخزونه إلى 2 قطعة.',
+            'المنتج "Reserved Vase" انخفض مخزونه إلى 4 قطعة.',
+        ], $alerts);
     }
 
     public function test_branch_first_visit_lists_only_its_own_low_rows(): void
@@ -109,6 +117,8 @@ class LowStockAlertsTest extends TestCase
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
         $this->createProduct($branch, 'Low Here Plate', amount: 3);
+        $reserved = $this->createProduct($branch, 'Reserved Plate', amount: 10);
+        StoreStockBalance::query()->where('product_id', $reserved->id)->update(['reserved_quantity' => 6]);
         foreach (range(1, 6) as $index) {
             $this->createProduct($branch, 'Stocked Plate '.$index, amount: 20);
         }
@@ -117,9 +127,12 @@ class LowStockAlertsTest extends TestCase
 
         $this->signInPortal($manager);
         $alerts = collect($this->getJson('/api/store-manager/notifications')->assertOk()->json('data.notifications'))
-            ->where('type', 'alert')->pluck('description')->values()->all();
+            ->where('type', 'alert')->pluck('description')->sort()->values()->all();
 
-        $this->assertSame(['المنتج "Low Here Plate" انخفض مخزونه إلى 3 قطعة.'], $alerts);
+        $this->assertSame([
+            'المنتج "Low Here Plate" انخفض مخزونه إلى 3 قطعة.',
+            'المنتج "Reserved Plate" انخفض مخزونه إلى 4 قطعة.',
+        ], $alerts);
     }
 
     public function test_checkout_from_branch_stock_alerts_the_branch_it_drops_to_five(): void

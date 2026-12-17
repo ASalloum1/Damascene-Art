@@ -126,7 +126,7 @@ class NotificationService
 
         foreach ($balances as $balance) {
             if ($balance->store?->kind !== 'physical' || $balance->availableQuantity() > self::LOW_STOCK
-                || ($onlyBranch && $balance->store_id !== $onlyBranch->id)) {
+                || ($onlyBranch && (int) $balance->store_id !== (int) $onlyBranch->id)) {
                 continue;
             }
             $this->createNotification(
