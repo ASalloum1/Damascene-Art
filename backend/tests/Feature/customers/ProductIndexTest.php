@@ -88,6 +88,8 @@ class ProductIndexTest extends TestCase
                 'name' => 'Accessories',
             ])
             ->assertJsonCount(2, 'data.products')
+            // Customers never see the supplying branch (ADR 0041).
+            ->assertJsonMissingPath('data.products.0.category.store_id')
             ->assertJsonStructure([
                 'message',
                 'data' => [
@@ -104,7 +106,7 @@ class ProductIndexTest extends TestCase
                             'average_rate',
                             'created_at',
                             'updated_at',
-                            'category' => ['id', 'store_id', 'name', 'created_at', 'updated_at'],
+                            'category' => ['id', 'name', 'created_at', 'updated_at'],
                         ],
                     ],
                 ],

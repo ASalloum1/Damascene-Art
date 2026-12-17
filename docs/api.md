@@ -227,6 +227,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/products/{product}/reviews` | Product page reviews and the summary the header shows. |
 | `GET` | `/customers/store-feedback/highlights` | Home page testimonials from published store ratings. |
 
+Customers browse one online assortment and never see or choose the branch that supplies a product ([ADR 0041](../decisions/0041-shop-branch-visibility.md)). The catalog responses above carry no branch name, branch id or per-source balance, nested fields included (a category has no `store_id`, a product no `store`). Search matches product and category names only, and a `store` or `store_id` query parameter is ignored: the response is the same with a valid id, an unknown id or none.
+
 ### Customer Protected
 
 | Method | Path | Integration note |
@@ -1014,13 +1016,14 @@ Success `200`:
     "categories": [
       {
         "id": 1,
-        "store_id": 1,
         "name": "Woodwork"
       }
     ]
   }
 }
 ```
+
+The supplying branch is not sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
 
 ### GET `/customers/products`
 
@@ -1054,7 +1057,6 @@ Success `200`:
         "average_rate": "4.50",
         "category": {
           "id": 1,
-          "store_id": 1,
           "name": "Woodwork"
         }
       }
@@ -1126,7 +1128,6 @@ Success `200`:
   "data": {
     "category": {
       "id": 1,
-      "store_id": 1,
       "name": "Woodwork"
     },
     "products": [
@@ -1993,7 +1994,7 @@ Common normalized values used in the portal APIs:
 
 ### GET `/customers/search`
 
-Search products across product name, category name, and store name.
+Search products by product name and category name. The supplying branch is never matched, filtered or sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
 
 Integration note: use on the customer search page, header search modal, or shop filters.
 
@@ -2003,7 +2004,7 @@ Query params:
 
 - `q` optional free-text search
 - `category_id` optional category filter
-- `store_id` optional store filter
+- `store_id` and `store` are ignored
 
 Body: none
 
@@ -2029,10 +2030,6 @@ Success `200`:
         "category": {
           "id": 3,
           "name": "Handmade Decor"
-        },
-        "store": {
-          "id": 1,
-          "name": "Damascene Art"
         }
       }
     ]
@@ -2128,11 +2125,7 @@ Success `200`:
   "data": {
     "category": {
       "id": 3,
-      "name": "Handmade Decor",
-      "store": {
-        "id": 1,
-        "name": "Damascene Art"
-      }
+      "name": "Handmade Decor"
     },
     "products": [
       {

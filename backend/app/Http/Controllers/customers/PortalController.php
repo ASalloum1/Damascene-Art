@@ -29,7 +29,6 @@ class PortalController extends Controller
                 'data' => $this->customerPortalService->searchProducts(
                     $request->query('q'),
                     $request->integer('category_id') ?: null,
-                    $request->integer('store_id') ?: null,
                 ),
             ]);
         }, 'Unable to search products right now.', 'Customer search failed.');
@@ -50,18 +49,13 @@ class PortalController extends Controller
         abort_unless($category->is_active, 404);
 
         return $this->handleRequestFailure(function () use ($category): JsonResponse {
-            $category->loadMissing('store');
-
             return response()->json([
                 'message' => 'Category products retrieved successfully.',
                 'data' => [
+                    // No supplying branch for customers (ADR 0041).
                     'category' => [
                         'id' => $category->id,
                         'name' => $category->name,
-                        'store' => $category->store ? [
-                            'id' => $category->store->id,
-                            'name' => $category->store->name,
-                        ] : null,
                     ],
                     'products' => $this->customerPortalService->categoryProducts($category),
                 ],

@@ -55,11 +55,13 @@ class CategoryIndexTest extends TestCase
                 'message' => 'Categories retrieved successfully.',
             ])
             ->assertJsonCount(2, 'data.categories')
+            // Customers never see the supplying branch (ADR 0041).
+            ->assertJsonMissingPath('data.categories.0.store_id')
             ->assertJsonStructure([
                 'message',
                 'data' => [
                     'categories' => [
-                        ['id', 'store_id', 'name', 'created_at', 'updated_at'],
+                        ['id', 'name', 'created_at', 'updated_at'],
                     ],
                 ],
             ]);

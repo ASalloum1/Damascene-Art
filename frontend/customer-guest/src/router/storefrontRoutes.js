@@ -14,8 +14,8 @@ export const AUTH_REQUIRED_PAGES = new Set([
 
 export const GUEST_ONLY_PAGES = new Set(['login', 'register']);
 
+// Customers never choose or see the supplying branch (ADR 0041), so the shop has no branch filter.
 export const DEFAULT_SHOP_FILTERS = Object.freeze({
-  storeId: '',
   categoryId: '',
   minPrice: '',
   maxPrice: '',
@@ -144,7 +144,6 @@ function normalizeNonNegativePrice(value) {
 
 export function parseShopQuery(query = {}) {
   const source = typeof query === 'string' ? searchToObject(query) : (query || {});
-  const storeId = normalizePositiveId(source.store) ?? '';
   const categoryId = normalizePositiveId(source.category) ?? '';
   const minPrice = normalizeNonNegativePrice(source.min_price);
   const maxPrice = normalizeNonNegativePrice(source.max_price);
@@ -157,7 +156,6 @@ export function parseShopQuery(query = {}) {
 
   return {
     filters: {
-      storeId,
       categoryId,
       minPrice,
       maxPrice,
@@ -171,7 +169,6 @@ export function parseShopQuery(query = {}) {
 
 export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
   const params = new URLSearchParams();
-  const storeId = normalizePositiveId(filters?.storeId);
   const categoryId = normalizePositiveId(filters?.categoryId);
   const minPrice = normalizeNonNegativePrice(filters?.minPrice);
   const maxPrice = normalizeNonNegativePrice(filters?.maxPrice);
@@ -179,7 +176,6 @@ export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
   const sort = VALID_SHOP_SORTS.has(filters?.sort) ? filters.sort : 'newest';
   const safePage = Number.isInteger(page) && page > 1 ? page : 1;
 
-  if (storeId) params.set('store', storeId);
   if (categoryId) params.set('category', categoryId);
   if (minPrice !== '') params.set('min_price', minPrice);
   if (maxPrice !== '') params.set('max_price', maxPrice);
@@ -190,6 +186,11 @@ export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
 
   const encoded = params.toString();
   return encoded ? `?${encoded}` : '';
+}
+
+/** True when an old shop link still names a branch, which the shop drops from its URL. */
+export function hasRetiredShopParams(query) {
+  return query?.store != null || query?.store_id != null;
 }
 
 export function parseStorefrontLocation(rawPathname = '/', rawSearch = '', historyState = null) {

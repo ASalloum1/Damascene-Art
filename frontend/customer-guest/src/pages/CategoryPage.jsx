@@ -75,11 +75,8 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
   const title = categoryId
     ? category?.name ?? params?.categoryName ?? 'التصنيف'
     : 'التصنيفات';
-  const subtitle = categoryId
-    ? category?.store?.name
-      ? <>منتجات من <bdi>{category.store.name}</bdi></>
-      : null
-    : 'اختر تصنيفًا لتتصفّح منتجاته';
+  // No supplying branch for customers (ADR 0041).
+  const subtitle = categoryId ? null : 'اختر تصنيفًا لتتصفّح منتجاته';
 
   let body;
   if (status === 'loading') {
