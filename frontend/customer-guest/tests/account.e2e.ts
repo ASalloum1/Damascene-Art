@@ -72,7 +72,9 @@ test('the password form checks confirmation and clears the draft on close', { se
   const password = security.getByLabel('كلمة المرور الجديدة');
   await password.fill(crypto.randomUUID());
   await security.getByRole('button', 'تغيير كلمة المرور').tap();
-  // e2e never reads a password field, so each check reads the alert the field announces.
+  // e2e withholds a password field's value: reading it threw POLICY_DENIED "reading values from a
+  // secure field is denied" (e2e 0.22.0 docs, reference/screen.mdx and reference/expect.mdx
+  // "Secure fields"). So each check reads the alert the field announces.
   const alerts = security.getByRole('alert');
   await expect(alerts.filter({ hasText: 'التأكيد لا يطابق كلمة المرور الجديدة' })).toBeVisible();
   await expect(alerts.filter({ hasText: 'أدخل كلمة المرور الحالية' })).toBeVisible();
