@@ -78,7 +78,7 @@ export default function ConfirmModal({
         <div className={[styles.iconWrapper, danger ? styles.iconDanger : styles.iconWarning].join(' ')}>
           <Icon size={28} strokeWidth={1.8} aria-hidden="true" />
         </div>
-        <p id={messageId} className={styles.message}>{message}</p>
+        <p id={messageId} className={size === 'discard' ? `${styles.message} ${styles.messageFullWidth}` : styles.message}>{message}</p>
         {children}
       </div>
     </Modal>
