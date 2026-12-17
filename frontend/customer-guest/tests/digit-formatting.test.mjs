@@ -10,6 +10,34 @@ import {
   starsLabel,
 } from '../src/components/reviews/reviewCopy.js';
 import { AR_LOCALE } from '../src/utils/locale.js';
+import { getVisualSearchPageCopy } from '../src/components/visualSearch/visualSearchPageCopy.js';
+import { formatMoney, formatPrice } from '../src/utils/currency.js';
+
+test('checkout keeps ungrouped cents and signed amounts carry their sign through rounding', () => {
+  assert.equal(formatPrice(1234.5), '$1234.50');
+  assert.equal(formatPrice(-10), '−$10.00');
+  assert.equal(formatPrice('+65'), '+$65.00');
+  assert.equal(formatMoney('+65', 'ar'), '+$65.00');
+});
+
+test('account prices keep grouped cents and the discount sign outside the dollar amount', () => {
+  for (const lang of ['ar', 'en']) {
+    assert.equal(formatMoney(1234.5, lang), '$1,234.50');
+    assert.equal(formatMoney(-10, lang), '−$10.00');
+    assert.equal(formatMoney(0, lang), '$0.00');
+    assert.equal(formatMoney(null, lang), '');
+  }
+});
+
+test('storefront prices keep their digits and attach the dollar sign after any sign in both languages', () => {
+  for (const english of [false, true]) {
+    const { price } = getVisualSearchPageCopy(english);
+    assert.equal(price('185.50'), '$185.50');
+    assert.equal(price('-10.00'), '−$10.00');
+    assert.equal(price('+65'), '+$65');
+    assert.equal(price(0), '$0');
+  }
+});
 
 const EASTERN_DIGITS = /[٠-٩۰-۹]/;
 // Noon UTC keeps the calendar day the same in every time zone from UTC-11 to UTC+11.

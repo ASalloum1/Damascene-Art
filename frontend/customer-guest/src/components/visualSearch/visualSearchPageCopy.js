@@ -1,6 +1,8 @@
 // The visual-search page's own customer copy (#252, design C). The shared strings stay in
 // visualSearchCopy.js. Digits 0-9, no em dashes.
 
+import { formatCurrency } from '../../utils/currency.js';
+
 /** Arabic count agreement: 1, 2, 3-10, 11+. */
 function arCount(n, one, two, few, many) {
   if (n === 1) return one;
@@ -33,7 +35,7 @@ const ar = {
   ],
   limitTitle: 'وصلت إلى حد البحث لهذه الدقيقة',
   errorTitle: 'تعذّر إكمال البحث',
-  price: (value) => `${value} $`,
+  price: formatCurrency,
   enlargePhoto: (name) => `تكبير صورة ${name}`,
   close: 'إغلاق',
 };
@@ -62,7 +64,7 @@ const en = {
   ],
   limitTitle: 'You reached the search limit for this minute',
   errorTitle: 'The search could not finish',
-  price: (value) => `$${value}`,
+  price: formatCurrency,
   enlargePhoto: (name) => `Enlarge the photo of ${name}`,
   close: 'Close',
 };

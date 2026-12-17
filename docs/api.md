@@ -3259,7 +3259,7 @@ Stage moves (#260):
 
 Sending the price (#245, prototype round 4): `POST …/quote` with `{ "price", "message"? }`:
 
-- `price` is required, in USD, above 0, at most two decimals (`422` on `price`). `message` is optional, at most 5000 characters (`422` on `message`); without it the server writes `السعر المقترح لطلبك المخصص #{id}: {price} $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.` (`لطلب الجملة` for a wholesale request), with digits 0-9
+- `price` is required, in USD, above 0, at most two decimals (`422` on `price`). `message` is optional, at most 5000 characters (`422` on `message`); without it the server writes `السعر المقترح لطلبك المخصص #{id}: ${price}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.` (`لطلب الجملة` for a wholesale request), with digits 0-9
 - In one transaction: the message goes into the request's support conversation as the admin (the one `support_conversation` names; a new one starts when there is none or it is closed), the quote is stored with its time and admin, and the request moves to `awaiting_customer` and is read. A new price on a request already at `awaiting_customer` replaces the quote
 - `409` `request_decided` when the request is past the follow-up stages; nothing is sent. `422` when the request's customer has no account to message
 - The answer is the request, with `support_conversation` and `quote: { "price", "at", "by" }`. `quote` is admin only (the customer reads the price in the conversation) and stays apart from `agreed_price`, which only `accept` sets

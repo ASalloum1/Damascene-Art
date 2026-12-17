@@ -175,7 +175,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                           {formatDate(order.created_at, lang)}
                           {order.items_count ? <span className={styles.dot}>{t.items(order.items_count)}</span> : null}
                         </span>
-                        <span className={`${styles.orderTotal} tabular`}>{formatMoney(order.total_price, lang)}</span>
+                        <span className={`${styles.orderTotal} tabular`}><bdi dir="ltr">{formatMoney(order.total_price, lang)}</bdi></span>
                         <span className={styles.orderStatus}><Badge text={status[lang]} variant={status.tone} /></span>
                         <button
                           type="button"

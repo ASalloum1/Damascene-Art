@@ -46,8 +46,8 @@ test('the product price follows the catalog rule: an old price only when higher,
   await browser.route(DETAILS, async (route) => {
     const upstream = await route.fetch();
     const body = await upstream.json();
-    newPrice = `${Number.parseFloat(body.data.product.new_price)} $`;
-    oldPrice = `${Number.parseFloat(body.data.product.old_price)} $`;
+    newPrice = `$${Number.parseFloat(body.data.product.new_price)}`;
+    oldPrice = `$${Number.parseFloat(body.data.product.old_price)}`;
     change(body.data.product);
     return route.fulfill({ status: upstream.status, json: body });
   });
@@ -64,7 +64,7 @@ test('the product price follows the catalog rule: an old price only when higher,
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(oldPrice, { exact: true })).toHaveCount(1);
   expect(await strikesOf(browser, oldPrice)).toEqual(['none']);
-  await expect(main.getByText('0 $', { exact: true })).toHaveCount(0);
+  await expect(main.getByText('$0', { exact: true })).toHaveCount(0);
   await expect(main.getByText('NaN', { exact: false })).toHaveCount(0);
 });
 

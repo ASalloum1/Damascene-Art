@@ -34,11 +34,11 @@ function Tile({ product, lang, feature, removing, disabled, onView, onRemove }) 
       <div className={styles.caption}>
         <button type="button" className={styles.name} onClick={onView}><bdi>{product.name}</bdi></button>
         <p className={styles.price}>
-          <bdi className="tabular">{formatMoney(product.price, lang)}</bdi>
+          <bdi dir="ltr" className="tabular">{formatMoney(product.price, lang)}</bdi>
           {product.oldPrice ? (
             <s className={styles.oldPrice}>
               <span className={styles.visuallyHidden}>{copy.oldPrice}: </span>
-              <bdi className="tabular">{formatMoney(product.oldPrice, lang)}</bdi>
+              <bdi dir="ltr" className="tabular">{formatMoney(product.oldPrice, lang)}</bdi>
             </s>
           ) : null}
         </p>

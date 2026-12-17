@@ -55,7 +55,7 @@ test('an Arabic customer finds a real product from another photo of it', { tags:
   expect(await resultNames(browser, 'عرض المنتج: ')).toEqual(names);
   const card = main.getByRole('button', `عرض المنتج: ${query.product}`);
   await expect(card.getByText(query.product, { exact: true })).toBeVisible();
-  await expect(card).toContainText(`${hit.product.price} $`);
+  await expect(card).toContainText(`$${hit.product.price}`);
   // The meter shows the percentage, and names it «التطابق» for screen readers only.
   await expect(card).toContainText(`${Math.round(hit.similarity_score * 100)}%`);
   await expect(card).toContainText('التطابق');

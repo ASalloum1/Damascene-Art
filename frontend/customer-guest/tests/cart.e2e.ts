@@ -23,7 +23,7 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
   await main.getByRole('button', PRODUCT.name).tap();
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('80 $', { exact: true })).toBeVisible();
+  await expect(main.getByText('$80', { exact: true })).toBeVisible();
 
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
@@ -35,8 +35,8 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
 
   await cartButton.tap();
   await expect(main.getByRole('heading', 'سلة المشتريات')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('السعر: 60 $')).toBeVisible();
-  await expect(main.getByText('60.00 $', { exact: true }).first()).toBeVisible();
+  await expect(main.getByText('السعر: $60')).toBeVisible();
+  await expect(main.getByText('$60.00', { exact: true }).first()).toBeVisible();
   const desktopLayout = await browser.evaluate(() => ({
     direction: getComputedStyle(document.documentElement).direction,
     viewportWidth: window.innerWidth,
@@ -66,7 +66,7 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
   })).toBe('rgba(0, 0, 0, 0) 0px');
   await removeDialog.getByRole('button', 'إزالة').tap();
   await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('إجمالي السلة: 0.00 $')).toBeVisible();
+  await expect(main.getByText('إجمالي السلة: $0.00')).toBeVisible();
   await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'متابعة الشراء')).toHaveCount(0);
 });
@@ -90,13 +90,13 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   await changeProductPrice(PRODUCT.name, 80);
   await navigateOnPhone('المتجر');
   await main.getByRole('button', PRODUCT.name).tap();
-  await expect(main.getByText('80 $', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('$80', { exact: true })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
   await changeProductPrice(PRODUCT.name, 60);
 
   await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
-  await expect(main.getByText('السعر: 60 $')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('السعر: $60')).toBeVisible({ timeout: 10_000 });
   const phoneCartLayout = await browser.evaluate(() => ({
     direction: getComputedStyle(document.documentElement).direction,
     viewportWidth: window.innerWidth,
@@ -111,7 +111,7 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   await expect(removeDialog).toBeVisible();
   await removeDialog.getByRole('button', 'إزالة').tap();
   await expect(main.getByText('سلة المشتريات فارغة')).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('إجمالي السلة: 0.00 $')).toBeVisible();
+  await expect(main.getByText('إجمالي السلة: $0.00')).toBeVisible();
   await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
 
   await navigateOnPhone('المتجر');
@@ -121,7 +121,7 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   await changeProductPrice(PRODUCT.name, 55);
 
   await header.getByRole('button', /^السلة: (منتج واحد|منتجان|[1-9]\d* منتجات)$/).tap();
-  await expect(main.getByText('السعر: 55 $')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('السعر: $55')).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'متابعة الشراء').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible({ timeout: 10_000 });
   const priceReviewCheckbox = main.getByRole('checkbox', 'أوافق على الأسعار المحدثة قبل تأكيد الطلب');
@@ -188,9 +188,9 @@ test('a cart line shows the current unit price, as the order summary does', { se
   await app.open('/cart');
   await expect(main.getByRole('button', 'حذف المنتج')).toHaveCount(1, { timeout: 10_000 });
   // The summary already quotes current_unit_price.
-  await expect(main.getByText('60.00 $ ×1 = 60.00 $')).toBeVisible();
-  await expect(main.getByText('السعر: 60 $')).toBeVisible();
-  await expect(main.getByText('السعر: 80 $')).toHaveCount(0);
+  await expect(main.getByText('$60.00 ×1 = $60.00')).toBeVisible();
+  await expect(main.getByText('السعر: $60')).toBeVisible();
+  await expect(main.getByText('السعر: $80')).toHaveCount(0);
 });
 
 test('a cart line whose product is gone still renders', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -202,7 +202,7 @@ test('a cart line whose product is gone still renders', { session: 'customer' },
   await app.open('/cart');
   await expect(main.getByRole('button', 'حذف المنتج')).toHaveCount(2, { timeout: 10_000 });
   await expect(main.getByText('منتج غير متوفر')).toBeVisible();
-  await expect(main.getByText('السعر: 50 $')).toBeVisible();
+  await expect(main.getByText('السعر: $50')).toBeVisible();
 });
 
 test('cart images resolve their path as the catalogue does', { session: 'customer' }, async ({ app, browser, screen }) => {

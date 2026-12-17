@@ -80,9 +80,9 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
 
   await main.getByLabel('ترتيب حسب').selectOption('السعر: من الأقل إلى الأعلى');
   await expect(products.nth(0).getByRole('button', 'Ramadan Candle Set')).toBeVisible();
-  await expect(products.nth(0)).toContainText('29 $');
+  await expect(products.nth(0)).toContainText('$29');
   await expect(products.nth(1).getByRole('button', 'Ceramic Vase')).toBeVisible();
-  await expect(products.nth(1)).toContainText('39 $');
+  await expect(products.nth(1)).toContainText('$39');
 
   await main.getByRole('complementary', 'فلاتر المتجر').getByLabel(CATEGORY).check();
   await expect(products).toHaveCount(2, { timeout: 10_000 });

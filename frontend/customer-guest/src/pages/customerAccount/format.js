@@ -17,13 +17,7 @@ export function formatNumber(value, lang) {
   return Number.isFinite(n) ? n.toLocaleString(localeFor(lang)) : '';
 }
 
-/** "$1,234.50" in English, "1,234.50 $" in Arabic. Empty for a missing amount. */
-export function formatMoney(value, lang) {
-  const n = Number(value);
-  if (value === null || value === undefined || value === '' || !Number.isFinite(n)) return '';
-  const amount = n.toLocaleString(localeFor(lang), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return lang === 'en' ? `$${amount}` : `${amount} $`;
-}
+export { formatMoney } from '../../utils/currency.js';
 
 export function formatDate(iso, lang, options = { year: 'numeric', month: 'long', day: 'numeric' }) {
   if (!iso) return '';

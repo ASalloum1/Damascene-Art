@@ -20,9 +20,7 @@ import '../accountSurface.css';
 import styles from './OrdersC.module.css';
 
 function Money({ value, lang }) {
-  const n = Number(value);
-  const text = n < 0 ? `- ${formatMoney(-n, lang)}` : formatMoney(n, lang);
-  return <bdi className="tabular">{text}</bdi>;
+  return <bdi dir="ltr" className="tabular">{formatMoney(value, lang)}</bdi>;
 }
 
 function ProductNames({ lines, lang }) {
@@ -51,7 +49,7 @@ function RequestCard({ request, lang, t, onNavigate }) {
           </p>
         </div>
         {request.agreed_price != null ? (
-          <p className={styles.amount}>{t.agreedPriceInline(formatMoney(request.agreed_price, lang))}</p>
+          <p className={styles.amount}>{t.agreedPriceInline} <bdi dir="ltr">{formatMoney(request.agreed_price, lang)}</bdi></p>
         ) : null}
         {step < 0 ? <Badge text={status.label} variant={status.variant} /> : null}
       </div>
@@ -289,7 +287,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
                 <p className={styles.lineName}><bdi>{line.name}</bdi></p>
                 <p className={styles.meta}>
                   {copy.quantity(formatNumber(line.count, lang))}
-                  {line.count > 1 ? <> · <bdi className="tabular">{copy.unitPrice(formatMoney(line.unit, lang))}</bdi></> : null}
+                  {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi> {copy.unitPrice}</span></> : null}
                 </p>
               </div>
               <span className={styles.amount}><Money value={line.sum} lang={lang} /></span>

@@ -47,7 +47,7 @@ function StripePaymentForm({ totalLabel }) {
         disabled={!stripe || !elements || isPaying}
         ariaLabel="تأكيد الدفع"
       >
-        {isPaying ? 'جارٍ تنفيذ الدفع…' : `تأكيد الدفع: ${totalLabel}`}
+        {isPaying ? 'جارٍ تنفيذ الدفع…' : <>تأكيد الدفع: <bdi dir="ltr">{totalLabel}</bdi></>}
       </Button>
     </>
   );

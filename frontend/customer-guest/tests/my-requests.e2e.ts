@@ -95,13 +95,13 @@ test('the customer sees an accepted request «قيد التجهيز» with its p
   const rows = requestCards(requestsBlock(main));
   await expect(rows).toHaveCount(5, { timeout: 10_000 });
 
-  // The newest, accepted at 380 $ and being prepared.
+  // The newest, accepted at $380 and being prepared.
   const accepted = rows.nth(0);
   const progress = accepted.getByRole('list', 'قيد التجهيز');
   await expect(progress.getByRole('listitem')).toHaveCount(4);
   await expect(progress.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
   await expect(progress.getByRole('listitem').nth(1)).toContainText(/[0-9]/);
-  await expect(accepted.getByText('السعر المتفق عليه: 380.00 $')).toBeVisible();
+  await expect(accepted.getByText('السعر المتفق عليه: $380.00')).toBeVisible();
   await expect(accepted.getByText('Mosaic Mirror')).toBeVisible();
   await expect(accepted.getByText('علبة مجوهرات خشبية مطعّمة بالصدف')).toBeVisible();
   await expect(accepted).toContainText('منتجان');

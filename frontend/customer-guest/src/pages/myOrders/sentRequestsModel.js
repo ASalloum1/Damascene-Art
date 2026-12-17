@@ -14,7 +14,7 @@ const COPY = {
       if (count === 2) return 'منتجان';
       return count >= 3 && count <= 10 ? `${count} منتجات` : `${count} منتجاً`;
     },
-    agreedPriceInline: (amount) => `السعر المتفق عليه: ${amount}`,
+    agreedPriceInline: 'السعر المتفق عليه:',
 
     // After the decision (owner, 12 Dec 2026; prototype round 3 at 98790447): the rejection
     // reason (69), the closed line (28) and, while an accepted request is prepared or shipped,
@@ -46,7 +46,7 @@ const COPY = {
     sendRequest: 'Send a request',
     loadError: 'Your custom orders and wholesale requests could not be loaded. Refresh the page and try again.',
     products: (count) => (count === 1 ? '1 product' : `${count} products`),
-    agreedPriceInline: (amount) => `Agreed price: ${amount}`,
+    agreedPriceInline: 'Agreed price:',
 
     rejectedReason: 'Reason:',
     closedLine: "This request was closed. We're happy to help with any questions.",

@@ -1,9 +1,8 @@
+import { formatPrice } from '../utils/currency.js';
 import { isolatedList } from '../../../shared/inlineValue.jsx';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '../components/Button.jsx';
 import styles from './ConfirmationPage.module.css';
-
-const formatPrice = (value) => `${(Number(value) || 0).toFixed(2)} $`;
 
 // Shows the order returned by POST /api/customers/checkout, which CheckoutPage
 // passes in as params.order.
@@ -52,7 +51,7 @@ export function ConfirmationPage({ onNavigate, params }) {
               <span className={styles.detailLabel}>
                 <bdi>{item.product?.name ?? `#${item.product_id}`}</bdi> × {item.count}
               </span>
-              <span className={styles.detailValue}>{formatPrice(item.sum_price)}</span>
+              <span className={styles.detailValue}><bdi dir="ltr">{formatPrice(item.sum_price)}</bdi></span>
             </li>
           ))}
         </ul>
@@ -60,17 +59,17 @@ export function ConfirmationPage({ onNavigate, params }) {
         <dl className={styles.detailList}>
           <div className={styles.detailRow}>
             <dt className={styles.detailLabel}>الشحن</dt>
-            <dd className={styles.detailValue}>{formatPrice(order.shipping_cost)}</dd>
+            <dd className={styles.detailValue}><bdi dir="ltr">{formatPrice(order.shipping_cost)}</bdi></dd>
           </div>
           {Number(order.discount) > 0 ? (
             <div className={styles.detailRow}>
               <dt className={styles.detailLabel}>الخصم</dt>
-              <dd className={styles.detailValue}>−{formatPrice(order.discount)}</dd>
+              <dd className={styles.detailValue}><bdi dir="ltr">{formatPrice(-order.discount)}</bdi></dd>
             </div>
           ) : null}
           <div className={styles.detailRow}>
             <dt className={styles.detailLabel}>الإجمالي</dt>
-            <dd className={styles.detailValue}>{formatPrice(order.total_price)}</dd>
+            <dd className={styles.detailValue}><bdi dir="ltr">{formatPrice(order.total_price)}</bdi></dd>
           </div>
           <div className={styles.detailRow}>
             <dt className={styles.detailLabel}>طريقة الدفع</dt>

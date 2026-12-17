@@ -6,7 +6,7 @@ import { parseMarkdown } from '../src/components/chatbot/chatbotMarkdown.js';
 import { toLatinDigits } from '../src/utils/locale.js';
 
 const textOf = (nodes) =>
-  nodes.map((node) => (node.type === 'text' || node.type === 'code' ? node.value : textOf(node.children))).join('');
+  nodes.map((node) => (node.type === 'text' || node.type === 'code' || node.type === 'money' ? node.value : textOf(node.children))).join('');
 
 test('toLatinDigits maps Eastern Arabic and Persian digits to 0-9 and keeps everything else', () => {
   assert.equal(toLatinDigits('٠١٢٣٤٥٦٧٨٩'), '0123456789');
@@ -19,12 +19,12 @@ test('toLatinDigits maps Eastern Arabic and Persian digits to 0-9 and keeps ever
 test('assistant replies show 0-9 before the Markdown is parsed', () => {
   const [paragraph] = parseMarkdown('٣ قطع بسعر ١٢٠$');
   assert.equal(paragraph.type, 'paragraph');
-  assert.equal(paragraph.lines.map(textOf).join('\n'), '3 قطع بسعر 120$');
+  assert.equal(paragraph.lines.map(textOf).join('\n'), '3 قطع بسعر $120');
 });
 
 test('Arabic thousands and decimal separators inside a number become "," and "."', () => {
   const [paragraph] = parseMarkdown('السعر ١٢٬٥٠٠٫٧٥ $ أو 2٬400 $');
-  assert.equal(paragraph.lines.map(textOf).join('\n'), 'السعر 12,500.75 $ أو 2,400 $');
+  assert.equal(paragraph.lines.map(textOf).join('\n'), 'السعر $12,500.75 أو $2,400');
 });
 
 test('the Arabic separators stay as typed when they are not between two digits', () => {
@@ -36,5 +36,15 @@ test('digits inside bold text and list markers become 0-9 as well', () => {
   const [list] = parseMarkdown('١. **السعر ٤٥$**\n٢. التوصيل خلال ٣-٥ أيام');
   assert.equal(list.type, 'list');
   assert.equal(list.ordered, true);
-  assert.deepEqual(list.items.map(textOf), ['السعر 45$', 'التوصيل خلال 3-5 أيام']);
+  assert.deepEqual(list.items.map(textOf), ['السعر $45', 'التوصيل خلال 3-5 أيام']);
+});
+
+test('an assistant discount with a spaced minus keeps the sign with the amount', () => {
+  const [paragraph] = parseMarkdown('خصم - 10.00 $، الإجمالي $ 185.50.');
+  assert.equal(textOf(paragraph.lines[0]), 'خصم −$10.00، الإجمالي $185.50.');
+});
+
+test('only money in assistant prose changes, leaving code and links intact', () => {
+  const [paragraph] = parseMarkdown('−10 $ أو +$ 8.00 أو $ 17، `5 $` https://example.test/6$');
+  assert.equal(textOf(paragraph.lines[0]), '−$10 أو +$8.00 أو $17، 5 $ https://example.test/6$');
 });

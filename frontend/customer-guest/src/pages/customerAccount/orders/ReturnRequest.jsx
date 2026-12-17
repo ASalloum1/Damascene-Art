@@ -192,7 +192,7 @@ export function ReturnRequest({ order, lang, submitReturn }) {
                     <span>
                       <strong><bdi>{line.name}</bdi></strong>
                       <small className="tabular">
-                        {copy.unit(formatNumber(ordinal, lang), formatNumber(line.count, lang))} · <bdi>{formatMoney(line.unit, lang)}</bdi>
+                        {copy.unit(formatNumber(ordinal, lang), formatNumber(line.count, lang))} · <bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi>
                       </small>
                     </span>
                   </label>

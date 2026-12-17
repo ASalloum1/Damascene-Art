@@ -68,7 +68,7 @@ test('a signed-in customer sends a wholesale request for two products with the o
   await expect(main.getByText('+963 944 123 456')).toBeVisible();
   await expect(main.getByText('دمشق')).toBeVisible();
   await expect(main.getByText(delivery)).toBeVisible();
-  await expect(main.getByText('35 $ للمنتج الواحد')).toBeVisible();
+  await expect(main.getByText('$35 للمنتج الواحد')).toBeVisible();
   await expect(main.getByText('شعار الجهة على المنتجات، تغليف هدايا')).toBeVisible();
   await expect(main.getByText('wholesale-max.png')).toBeVisible();
   await expect(main.getByRole('button', 'تعديل: الجهة والتسليم')).toBeVisible();

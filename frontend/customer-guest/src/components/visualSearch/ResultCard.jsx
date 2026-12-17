@@ -1,3 +1,4 @@
+import { formatCurrency } from '../../utils/currency.js';
 import React, { useCallback } from 'react';
 import { Star, ImageIcon } from 'lucide-react';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
@@ -58,7 +59,7 @@ function ResultCardImpl({ result, onProductClick, copy = DEFAULT_VISUAL_SEARCH_C
           <p className={styles.category}><bdi>{product.category.name}</bdi></p>
         ) : null}
         <h3 className={styles.name}><bdi>{product?.name}</bdi></h3>
-        <p className={styles.price}>{product?.price} $</p>
+        <p className={styles.price}><bdi dir="ltr">{formatCurrency(product?.price)}</bdi></p>
       </div>
     </button>
   );
