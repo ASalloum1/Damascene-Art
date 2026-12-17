@@ -4,7 +4,7 @@
 }
 
 .trigger {
-  justify-self: start;
+  justify-self: end;
   max-inline-size: 100%;
   white-space: normal;
 }
