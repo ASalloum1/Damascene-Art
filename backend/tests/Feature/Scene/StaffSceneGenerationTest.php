@@ -11,6 +11,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use App\Services\shared\ProductImageCleanupService;
+use App\Services\shared\ProductImageGalleryService;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -296,7 +297,8 @@ class StaffSceneGenerationTest extends TestCase
         $this->signInPortal($this->createAdmin());
         Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
         $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
-        $this->post('/api/admin/products/'.$product->id.'/images', ['images' => [$png('1.png'), $png('2.png'), $png('3.png'), $png('4.png'), $png('5.png')]], ['Accept' => 'application/json'])
+        $fullGallery = array_map(fn (int $index) => $png($index.'.png'), range(1, ProductImageGalleryService::MAX_IMAGES));
+        $this->post('/api/admin/products/'.$product->id.'/images', ['images' => $fullGallery], ['Accept' => 'application/json'])
             ->assertCreated();
         $draftId = $this->generateDirect(['product_id' => $product->id])->assertOk()->json('id');
 
@@ -304,7 +306,7 @@ class StaffSceneGenerationTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('images');
 
-        $this->assertSame(5, ProductImage::query()->where('product_id', $product->id)->count());
+        $this->assertSame(ProductImageGalleryService::MAX_IMAGES, ProductImage::query()->where('product_id', $product->id)->count());
         $this->assertSame(0, ProductImage::query()->where('source', 'marketing_scene')->count());
     }
 

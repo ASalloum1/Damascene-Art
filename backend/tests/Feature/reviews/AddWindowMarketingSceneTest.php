@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\reviews;
 
+use App\Console\Commands\PruneMarketingSceneDrafts;
 use App\Models\MarketingSceneDraft;
 use App\Models\Product;
 use App\Models\ProductImage;
@@ -286,7 +287,7 @@ class AddWindowMarketingSceneTest extends TestCase
         $draft = $this->generateDraft();
         $path = MarketingSceneDraft::query()->findOrFail($draft['id'])->image_path;
         Storage::disk('local')->assertExists($path);
-        $this->ageDraft($draft['id'], hours: 25);
+        $this->ageDraftPastRetention($draft['id']);
 
         $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
 
@@ -299,7 +300,7 @@ class AddWindowMarketingSceneTest extends TestCase
     {
         $this->signInPortal($this->createAdmin());
         $draft = $this->generateDraft();
-        $this->ageDraft($draft['id'], hours: 23);
+        $this->ageDraftJustWithinRetention($draft['id']);
 
         $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
 
@@ -346,7 +347,7 @@ class AddWindowMarketingSceneTest extends TestCase
         $this->app->forgetInstance(SceneGenerationService::class);
 
         foreach ([$attached, $linked, $approved] as $draft) {
-            $this->ageDraft($draft['id'], hours: 25);
+            $this->ageDraftPastRetention($draft['id']);
         }
         $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
 
@@ -372,8 +373,8 @@ class AddWindowMarketingSceneTest extends TestCase
         $requestDraft = $this->generateDraft();
         $this->signInPortal($this->createOnlineManager());
         $directDraft = $this->generateDraft();
-        $this->ageDraft($requestDraft['id'], hours: 25);
-        $this->ageDraft($directDraft['id'], hours: 25);
+        $this->ageDraftPastRetention($requestDraft['id']);
+        $this->ageDraftPastRetention($directDraft['id']);
 
         $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
 
@@ -415,8 +416,8 @@ class AddWindowMarketingSceneTest extends TestCase
         $withoutImage = $this->generateDraft();
         $kept = $this->generateDraft();
         Storage::disk('local')->delete(MarketingSceneDraft::query()->findOrFail($withoutImage['id'])->image_path);
-        $this->ageDraft($withImage['id'], hours: 25);
-        $this->ageDraft($withoutImage['id'], hours: 25);
+        $this->ageDraftPastRetention($withImage['id']);
+        $this->ageDraftPastRetention($withoutImage['id']);
 
         $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
         $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
@@ -431,7 +432,7 @@ class AddWindowMarketingSceneTest extends TestCase
         $this->signInPortal($this->createAdmin());
         $draft = $this->generateDraft();
         $path = MarketingSceneDraft::query()->findOrFail($draft['id'])->image_path;
-        $this->ageDraft($draft['id'], hours: 25);
+        $this->ageDraftPastRetention($draft['id']);
         Log::spy();
 
         $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
@@ -450,9 +451,14 @@ class AddWindowMarketingSceneTest extends TestCase
         $this->assertSame('0 * * * *', $event->expression);
     }
 
-    private function ageDraft(string $id, int $hours): void
+    private function ageDraftPastRetention(string $id): void
     {
-        MarketingSceneDraft::query()->whereKey($id)->update(['created_at' => now()->subHours($hours)]);
+        MarketingSceneDraft::query()->whereKey($id)->update(['created_at' => now()->subHours(PruneMarketingSceneDrafts::RETENTION_HOURS + 1)]);
+    }
+
+    private function ageDraftJustWithinRetention(string $id): void
+    {
+        MarketingSceneDraft::query()->whereKey($id)->update(['created_at' => now()->subHours(PruneMarketingSceneDrafts::RETENTION_HOURS - 1)]);
     }
 
     /** @return array{id:string,image_url:string} */
