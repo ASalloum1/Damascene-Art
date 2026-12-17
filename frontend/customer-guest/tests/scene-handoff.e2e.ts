@@ -382,7 +382,8 @@ test('a customer generates a scene through the service, downloads it as JPEG and
   expect(generated.status).toBe(200);
   const scene = await generated.json();
   await expect(main.getByRole('img', 'المشهد المُولَّد')).toBeVisible({ timeout: 10_000 });
-  expect(await browser.evaluate(() => {
+  // The image is in the tree before it finishes loading, so wait for the decoded 48-px stand-in.
+  await expect.poll(() => browser.evaluate(() => {
     const image = document.querySelector('img[alt="المشهد المُولَّد"]') as HTMLImageElement | null;
     return Boolean(image?.complete && image.naturalWidth === 48);
   })).toBe(true);
