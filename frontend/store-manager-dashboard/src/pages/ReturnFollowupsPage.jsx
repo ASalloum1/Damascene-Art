@@ -286,7 +286,8 @@ export default function ReturnFollowupsPage() {
     promises: t('قطع موعودة', 'Promised pieces'),
     totals: t('المبالغ المدفوعة', 'Branch receivables'),
   };
-  const section = Object.hasOwn(pages, query.section) ? query.section : 'parcels';
+  // Owner 2026-12-18: the online returns tab opens on its return requests; the parcels section stays one tap away.
+  const section = Object.hasOwn(pages, query.section) ? query.section : 'requests';
   const sectionMeta = {
     parcels: t('لا طرود هنا.', 'No parcels here.'),
     requests: t(`${requests.length} طلب`, `${requests.length} requests`),
