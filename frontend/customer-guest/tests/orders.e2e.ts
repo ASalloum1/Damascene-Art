@@ -2,7 +2,8 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: the demo
-// customer has one completed order (3 × Mosaic Mirror, express shipping).
+// customer has one completed order (3 × Mosaic Mirror, cash on delivery, standard
+// shipping), with a date on each recorded stage, delivery included.
 // Its number is ORD-<placed date>-<id>, so match the pattern, not the date.
 // tests/checkout.e2e.ts places a second order (status "new") for the same
 // customer, so this test picks the seeded order by its "delivered" status.
@@ -33,6 +34,8 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(steps.nth(3)).toContainText(DELIVERED);
   await expect(steps.nth(3)).not.toHaveAttribute('aria-current', 'step');
   await expect(steps.nth(3)).not.toContainText('هنا الآن');
+  // The seeded order records its delivery, so the last step shows that date.
+  await expect(steps.nth(3)).toContainText(/[0-9]/);
   const trigger = main.getByRole('button', RETURNS);
   await trigger.tap();
   const dialog = screen.getByRole('dialog', RETURNS);
