@@ -66,8 +66,8 @@ test('an admin adds a card with an English name at the length limit and changes 
   const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${name}`);
   await expect(edit.getByLabel('الاسم بالإنجليزية (اختياري)')).toHaveValue(englishName);
   await edit.getByLabel('الاسم بالإنجليزية (اختياري)').fill(`Engraved Copper Tray, Round, 30 cm ${stamp}`);
-  // A card added to the warehouse has no store yet, and the window saves only with one.
-  await edit.getByLabel('المتجر').selectOption({ index: 1 });
+  // Categories are catalog-wide (ADR 0043): the window has no store field, and saves without one.
+  await expect(edit.getByLabel('المتجر')).toHaveCount(0);
   const [saved] = await Promise.all([
     browser.waitForResponse(`**/api/admin/products/${productId}`, { timeout: 30_000 }),
     edit.getByRole('button', 'حفظ التعديلات').tap(),

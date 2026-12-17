@@ -151,6 +151,11 @@ test('branch manager sidebar (9 items), header controls, history sync, 403/404, 
   await expect(main.getByRole('heading', 'لا تملك صلاحية الوصول لهذه الصفحة')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('403')).toBeVisible();
   expect(unauthorizedApiCalls).toBe(0);
+  // Category management belongs to the Admin panel (#323): a manager's direct link is 403, not 404.
+  await app.open('/store/categories');
+  await expect(main.getByRole('heading', 'لا تملك صلاحية الوصول لهذه الصفحة')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('403')).toBeVisible();
+  expect(unauthorizedApiCalls).toBe(0);
 
   // Session remains valid after 403.
   const meStatus = await browser.evaluate(async () => (await fetch('/api/staff/me', { credentials: 'include' })).status);

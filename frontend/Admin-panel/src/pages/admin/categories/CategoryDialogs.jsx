@@ -318,7 +318,7 @@ export function DeleteCategoryDialog({
                       </>
                     ) : (
                       <>
-                        يحتوي هذا التصنيف حالياً على <strong>{productCountLabel(count, false)}</strong>.
+                        يحتوي هذا التصنيف حالياً على <strong>{productCountLabel(count, false, { afterPreposition: true })}</strong>.
                         لا يُحذف أي منتج عند حذف التصنيف؛ اختر الوجهة التي ستُنقل إليها المنتجات قبل التأكيد.
                       </>
                     )}

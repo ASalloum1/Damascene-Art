@@ -96,6 +96,8 @@ await stack.startBackend({
     'E2EProductGallerySeeder',
     // #261: custom orders at each stage the customer sees in «طلباتي».
     'E2ESpecialOrderStatesSeeder',
+    // #323: a saved category order, an empty category and a hidden-only one.
+    'E2ECustomerCategoryOrderSeeder',
   ],
   afterSeed: indexGalleryImages,
 });

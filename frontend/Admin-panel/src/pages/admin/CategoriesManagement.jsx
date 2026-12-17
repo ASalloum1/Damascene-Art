@@ -18,7 +18,7 @@ import {
 } from '../../api/adminApi.js';
 import { AddCategoryDialog, DeleteCategoryDialog } from './categories/CategoryDialogs.jsx';
 import CategoryBoard from './categories/CategoryBoard.jsx';
-import { displayCategoryName } from './categories/categoryHelpers.js';
+import { displayCategoryName, extractCategoryFieldErrors } from './categories/categoryHelpers.js';
 import styles from './CategoriesManagement.module.css';
 
 function usePrefersDark() {
@@ -158,19 +158,25 @@ export default function CategoriesManagementPage({ onNavigate }) {
           ? 'Category storefront order was saved.'
           : 'تم حفظ ترتيب ظهور التصنيفات في المتجر.',
       });
+      return true;
     } catch (error) {
       console.error('CategoriesManagementPage.handleReorder: reorder failed', {
         status: error?.status,
         message: error?.message,
       });
+      // A stale list changes nothing on the server: reload the categories and leave reorder mode.
+      const staleOrder = extractCategoryFieldErrors(error, english).category_ids;
       showToast({
         type: 'error',
-        message: describeApiError(error, english ? 'Could not save category order.' : 'تعذّر حفظ ترتيب التصنيفات.'),
+        message: staleOrder
+          ?? describeApiError(error, english ? 'Could not save category order.' : 'تعذّر حفظ ترتيب التصنيفات.'),
       });
+      if (staleOrder) reload();
+      return Boolean(staleOrder);
     } finally {
       setBusyReorder(false);
     }
-  }, [english, showToast]);
+  }, [english, reload, showToast]);
 
   const handleConfirmDelete = useCallback(async (category, targetCategoryId) => {
     const result = await deleteAdminCategory(category.id, {

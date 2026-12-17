@@ -4,8 +4,13 @@
 
 **Category**
 
-A named group of related **Products**, such as copperware. The Arabic interface calls it التصنيف.
-_Avoid_: الصنف (the interface uses it for a **Product**)
+A named group of related **Products** for the whole catalog, such as copperware: every branch and the online store share it, and a **Product** belongs to at most one. A category is active or inactive; an inactive one hides itself and its **Products** from customers, not from branch sales. The Arabic interface calls it التصنيف.
+_Avoid_: الصنف (the interface uses it for a **Product**), branch category
+
+**Uncategorized**
+
+The **Products** that belong to no **Category**. It is not a **Category**: staff cannot rename, delete or reorder it, and customers never see it as one, only its **Products** among all products. The Arabic interface calls it غير مصنف.
+_Avoid_: Default category, Other
 
 **Product**
 

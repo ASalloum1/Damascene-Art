@@ -147,6 +147,7 @@ export const STORE_FORBIDDEN_SLUGS = [
   'warehouse-fulfillment',
   'finance',
   'analytics',
+  'categories',
 ];
 
 export function getStoreLegacyAliases(isOnlineManager) {

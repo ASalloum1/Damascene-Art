@@ -18,7 +18,8 @@ import {
 
 // Approved 12-item sidebar for Admin (Stores Manager) per #59 / #62 / #104,
 // plus the standalone Treasury Management item approved in #99 (owner decision, 2026-12-06),
-// and the custom and wholesale requests board after «طلبات الزبائن» (#244, spec #245).
+// the custom and wholesale requests board after «طلبات الزبائن» (#244, spec #245),
+// and the standalone «التصنيفات» item under «إدارة المنتجات» (#278, owner decision 2026-12-15).
 // The bell opens Notifications. Profile and Sign out live in the account menu.
 export const NAV_ITEMS = [
   { id: 'dashboard', slug: '', label: 'الرئيسية', labelEn: 'Home', icon: LayoutDashboard },

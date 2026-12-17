@@ -1001,7 +1001,7 @@ Success `201`:
 
 ### GET `/customers/categories`
 
-List all categories.
+List the active categories that hold at least one product a customer can see, in the order the Admin saved. `products_count` counts only those visible products. «غير مصنف» (Uncategorized) is not a category and is never listed; its products appear in `/customers/search` without a category filter.
 
 Auth: none
 
@@ -1016,7 +1016,8 @@ Success `200`:
     "categories": [
       {
         "id": 1,
-        "name": "Woodwork"
+        "name": "Woodwork",
+        "products_count": 4
       }
     ]
   }
@@ -2973,6 +2974,17 @@ Success shape:
   }
 }
 ```
+
+### Admin category management
+
+Categories belong to the whole catalog ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md)). Integration note: use on the Admin «التصنيفات» page.
+
+Routes:
+
+- `GET /admin/categories`: every category in the saved order with `products_count` (all its products, hidden ones included), up to four `preview_products`, plus `uncategorized_count`, `uncategorized_preview_products` and `total_products_count`. «غير مصنف» is not a stored category.
+- `POST /admin/categories` and `PUT /admin/categories/{category}`: `name` (Arabic, required, 2 to 100 characters, unique), `name_en` (optional, at most 100, unique, empty saves `null`) and `is_active` (optional boolean, default `true` on create). A new category goes last. Neither name may be «غير مصنف» or `Uncategorized` (`422` with a message containing `reserved`). Duplicates return `422` with Laravel's `has already been taken`.
+- `PUT /admin/categories/reorder`: `category_ids`, every category id exactly once, in the new order. Positions are saved in one transaction. A list that misses, repeats or adds an id returns `422` on `category_ids` and changes nothing.
+- `DELETE /admin/categories/{category}`: optional `target_category_id`, another existing category; omitted or `null` leaves the products uncategorized. One transaction moves the products, then deletes the category. Returns `deleted_id`, `moved_products_count` and `target_category_id`. Deleting a category row by any other path also leaves its products uncategorized: the database never deletes a product with its category.
 
 ### Product image galleries
 

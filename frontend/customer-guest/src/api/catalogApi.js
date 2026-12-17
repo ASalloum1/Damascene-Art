@@ -57,13 +57,17 @@ export function mapCatalogProduct(product) {
   };
 }
 
-/** Categories as { id, name }, in backend order (by position, then id). */
+/**
+ * Categories as { id, name, productCount }, in the saved order. The backend lists only
+ * categories that hold a visible product and counts only visible products.
+ */
 export async function fetchCategories(baseUrl, signal) {
   const data = await getJson(`${baseUrl}/api/customers/categories`, signal, 'fetchCategories');
   const categories = Array.isArray(data.categories) ? data.categories : [];
   return categories.map((category) => ({
     id: category.id,
     name: category.name,
+    productCount: toNumber(category.products_count) ?? 0,
   }));
 }
 

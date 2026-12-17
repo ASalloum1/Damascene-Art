@@ -322,7 +322,8 @@ export default function CategoryBoard({
   }
 
   async function saveReorderMode() {
-    await onReorder(draftOrder.map((item) => item.id));
+    // A failed save keeps the draft so it can be saved again.
+    if (!await onReorder(draftOrder.map((item) => item.id))) return;
     setReorderMode(false);
     setDraftOrder([]);
   }

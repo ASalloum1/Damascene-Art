@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +32,8 @@ class CategoryController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('categories', 'name')],
-                'name_en' => ['nullable', 'string', 'max:100', Rule::unique('categories', 'name_en')],
+                'name' => ['required', 'string', 'min:2', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name')],
+                'name_en' => ['nullable', 'string', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name_en')],
                 'is_active' => ['sometimes', 'boolean'],
             ]);
 
@@ -63,8 +64,8 @@ class CategoryController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request, $category): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'min:2', 'max:100', Rule::unique('categories', 'name')->ignore($category->id)],
-                'name_en' => ['nullable', 'string', 'max:100', Rule::unique('categories', 'name_en')->ignore($category->id)],
+                'name' => ['required', 'string', 'min:2', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name')->ignore($category->id)],
+                'name_en' => ['nullable', 'string', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name_en')->ignore($category->id)],
                 'is_active' => ['sometimes', 'boolean'],
             ]);
 
@@ -95,16 +96,18 @@ class CategoryController extends Controller
 
             DB::transaction(function () use ($orderedIds): void {
                 $existingIds = Category::query()
-                    ->orderBy('position')
-                    ->orderBy('id')
                     ->pluck('id')
                     ->map(fn ($id): int => (int) $id)
                     ->all();
 
-                $remaining = array_values(array_diff($existingIds, $orderedIds));
-                $finalOrder = array_merge($orderedIds, $remaining);
+                // The whole order is saved at once: a list from a stale page changes nothing.
+                if (count($orderedIds) !== count($existingIds) || array_diff($existingIds, $orderedIds) !== []) {
+                    throw ValidationException::withMessages([
+                        'category_ids' => 'The order must list every category exactly once. Reload the categories and try again.',
+                    ]);
+                }
 
-                foreach ($finalOrder as $index => $categoryId) {
+                foreach ($orderedIds as $index => $categoryId) {
                     Category::query()->whereKey($categoryId)->update(['position' => $index + 1]);
                 }
             });
@@ -159,6 +162,19 @@ class CategoryController extends Controller
                 ],
             ]);
         }, 'Unable to delete category right now.', 'Admin category deletion failed.');
+    }
+
+    /**
+     * «غير مصنف» is the fixed bucket for products without a category, never a stored category.
+     */
+    private function notUncategorized(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $name = mb_strtolower(trim((string) $value));
+            if (in_array($name, ['غير مصنف', 'uncategorized'], true)) {
+                $fail('The :attribute is reserved for products without a category.');
+            }
+        };
     }
 
     /**
