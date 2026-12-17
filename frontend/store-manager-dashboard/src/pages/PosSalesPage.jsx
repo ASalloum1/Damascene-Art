@@ -6,7 +6,6 @@ import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import Button from '../components/ui/Button.jsx';
 import Modal from '../components/ui/Modal.jsx';
-import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
@@ -74,113 +73,83 @@ function ReviewDialog({
   english,
   theme,
 }) {
-  const title = english ? 'Review invoice prices' : 'مراجعة أسعار الفاتورة';
-  const back = english ? 'Back to editing' : 'العودة للتعديل';
-  const confirm = english ? 'Confirm sale' : 'تثبيت البيع';
-  const invoice = (
-    <div className={styles.reviewContent} data-coupon={appliedCoupon ? true : undefined}>
-      {!appliedCoupon && <p className={styles.reviewHint}>{english ? 'Review each line price, then enter the agreed total if it differs from the sum.' : 'راجع سعر كل بند، ثم أدخل الإجمالي المتفق عليه إن اختلف عن المجموع.'}</p>}
-      <div className={styles.reviewLines} aria-label={english ? 'Invoice items' : 'بنود الفاتورة'}>
-        {lines.map((line) => (
-          <div className={styles.reviewLine} key={line.product.id}>
-            <div className={styles.reviewProduct}>
-              <h3><bdi>{line.product.name}</bdi></h3>
-              <span>{english ? `Catalog price ${displayCurrency(line.product.price)}` : `سعر الكتالوج ${displayCurrency(line.product.price)}`}</span>
-            </div>
-            {!appliedCoupon ? <label className={styles.moneyField}>
-              <span>{english ? 'Agreed unit price' : 'سعر الوحدة المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
-              <span className={styles.moneyInputWrap}>
-                <input
-                  aria-label={english ? `Agreed unit price for ${line.product.name}` : `سعر البيع المتفق عليه لـ ${line.product.name}`}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  value={line.unitPrice}
-                  onChange={(event) => updateLinePrice(line.product.id, event.target.value)}
-                  placeholder={english ? 'Use catalog price' : 'كما في الكتالوج'}
-                />
-                <small>$</small>
-              </span>
-            </label> : null}
-            <div className={styles.reviewLineTotal}>
-              <span>{english ? `Quantity ${displayNumber(line.quantity)}` : `الكمية ${displayNumber(line.quantity)}`}</span>
-              <strong>{displayCurrency(lineSubtotal(line))}</strong>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <section className={styles.reviewTotals} aria-label={english ? 'Invoice total' : 'إجمالي الفاتورة'}>
-        <div>
-          <span>{english ? 'Items after price review' : 'مجموع البنود بعد مراجعة الأسعار'}</span>
-          <strong>{displayCurrency(subtotal)}</strong>
-        </div>
-        {!appliedCoupon ? <label className={styles.moneyField} htmlFor="agreed-invoice-total">
-          <span>{english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
-          <span className={styles.moneyInputWrap}>
-            <input
-              id="agreed-invoice-total"
-              aria-label={english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'}
-              type="number"
-              min="0"
-              step="0.01"
-              inputMode="decimal"
-              value={manualTotal}
-              onChange={(event) => setManualTotal(event.target.value)}
-              placeholder={english ? 'Leave unchanged' : 'اتركه كما هو'}
-            />
-            <small>$</small>
-          </span>
-        </label> : null}
-        <div className={styles.finalTotal}>
-          <span>{english ? 'Final total' : 'الإجمالي النهائي'}</span>
-          <strong>{displayCurrency(total)}</strong>
-        </div>
-      </section>
-    </div>
-  );
-
-  // A reload between entering review and completing a coupon sale restores a read-only invoice.
-  if (appliedCoupon) {
-    if (!isOpen) return null;
-    return (
-      <ConfirmModal
-        isOpen
-        focusCancel
-        danger={false}
-        theme={theme}
-        title={title}
-        message={<>{english ? 'Coupon' : 'كوبون'} <bdi dir="ltr">{appliedCoupon.code}</bdi></>}
-        cancelLabel={back}
-        confirmLabel={confirm}
-        onClose={onClose}
-        onConfirm={onConfirm}
-        loading={isConfirming}
-        closeOnBackdrop={false}
-      >
-        {invoice}
-      </ConfirmModal>
-    );
-  }
-
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={title}
+      title={english ? 'Review invoice prices' : 'مراجعة أسعار الفاتورة'}
       size="lg"
       theme={theme}
       closeLabel={english ? 'Close' : 'إغلاق'}
       closeOnBackdrop={false}
       footer={(
         <div className={styles.modalActions}>
-          <Button variant="ghost" onClick={onClose} disabled={isConfirming}>{back}</Button>
-          <Button icon={Check} onClick={onConfirm} loading={isConfirming}>{confirm}</Button>
+          <Button variant="ghost" onClick={onClose} disabled={isConfirming}>{english ? 'Back to editing' : 'العودة للتعديل'}</Button>
+          <Button icon={Check} onClick={onConfirm} loading={isConfirming}>{english ? 'Confirm sale' : 'تثبيت البيع'}</Button>
         </div>
       )}
     >
-      {invoice}
+      <div className={styles.reviewContent}>
+        {appliedCoupon ? <p className={styles.reviewHint}>{english ? 'Coupon' : 'كوبون'} <bdi dir="ltr">{appliedCoupon.code}</bdi></p> : <p className={styles.reviewHint}>{english ? 'Review each line price, then enter the agreed total if it differs from the sum.' : 'راجع سعر كل بند، ثم أدخل الإجمالي المتفق عليه إن اختلف عن المجموع.'}</p>}
+        <div className={styles.reviewLines} aria-label={english ? 'Invoice items' : 'بنود الفاتورة'}>
+          {lines.map((line) => (
+            <div className={styles.reviewLine} key={line.product.id}>
+              <div className={styles.reviewProduct}>
+                <h3><bdi>{line.product.name}</bdi></h3>
+                <span>{english ? `Catalog price ${displayCurrency(line.product.price)}` : `سعر الكتالوج ${displayCurrency(line.product.price)}`}</span>
+              </div>
+              {!appliedCoupon ? <label className={styles.moneyField}>
+                <span>{english ? 'Agreed unit price' : 'سعر الوحدة المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
+                <span className={styles.moneyInputWrap}>
+                  <input
+                    aria-label={english ? `Agreed unit price for ${line.product.name}` : `سعر البيع المتفق عليه لـ ${line.product.name}`}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={line.unitPrice}
+                    onChange={(event) => updateLinePrice(line.product.id, event.target.value)}
+                    placeholder={english ? 'Use catalog price' : 'كما في الكتالوج'}
+                  />
+                  <small>$</small>
+                </span>
+              </label> : null}
+              <div className={styles.reviewLineTotal}>
+                <span>{english ? `Quantity ${displayNumber(line.quantity)}` : `الكمية ${displayNumber(line.quantity)}`}</span>
+                <strong>{displayCurrency(lineSubtotal(line))}</strong>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <section className={styles.reviewTotals} aria-label={english ? 'Invoice total' : 'إجمالي الفاتورة'}>
+          <div>
+            <span>{english ? 'Items after price review' : 'مجموع البنود بعد مراجعة الأسعار'}</span>
+            <strong>{displayCurrency(subtotal)}</strong>
+          </div>
+          {!appliedCoupon ? <label className={styles.moneyField} htmlFor="agreed-invoice-total">
+            <span>{english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
+            <span className={styles.moneyInputWrap}>
+              <input
+                id="agreed-invoice-total"
+                aria-label={english ? 'Agreed invoice total' : 'الإجمالي المتفق عليه'}
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                value={manualTotal}
+                onChange={(event) => setManualTotal(event.target.value)}
+                placeholder={english ? 'Leave unchanged' : 'اتركه كما هو'}
+              />
+              <small>$</small>
+            </span>
+          </label> : null}
+          <div className={styles.finalTotal}>
+            <span>{english ? 'Final total' : 'الإجمالي النهائي'}</span>
+            <strong>{displayCurrency(total)}</strong>
+          </div>
+        </section>
+      </div>
     </Modal>
   );
 }
