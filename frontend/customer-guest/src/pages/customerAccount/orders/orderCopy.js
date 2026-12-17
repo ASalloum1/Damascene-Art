@@ -1,4 +1,4 @@
-// Copy and small helpers shared by the «طلباتي» variants B and C (#250).
+// Copy and small helpers for the «طلباتي» list and order pages (#250 C).
 import { PAYMENT_METHOD, formatNumber, orderStatus } from '../format.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 
