@@ -1,4 +1,4 @@
-import { withDollarSign } from './staffCurrency.mjs';
+import { formatCurrency } from './staffCurrency.mjs';
 // R-QR fc183b12, renderLabelPages. Scale the design coordinates to PDF points
 // before drawing text and real QR images. Paper colors stay fixed across UI themes.
 import { pdfTextStyle } from './textDirection.js';
@@ -166,9 +166,7 @@ export function createQrLabelsDocument(props) {
   });
 
   function formatPrice(price) {
-    const amount = Number(price || 0);
-    const formatted = amount.toLocaleString('en-US', { maximumFractionDigits: 2 });
-    return withDollarSign(formatted);
+    return formatCurrency(Number(price || 0));
   }
 
   function A4Header({ labelCount, pageNumber, pageCount, language, scaleX, scaleY }) {

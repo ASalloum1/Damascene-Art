@@ -1,4 +1,4 @@
-import { withDollarSign } from '../staffCurrency.mjs';
+import { formatCurrency } from '../staffCurrency.mjs';
 // The admin's board of custom («طلب مخصص») and wholesale («طلب جملة») requests (spec #245).
 // The stage list mirrors backend/app/Support/SpecialOrderStatus.php; `fromApi` maps the admin
 // API's request (SpecialOrderPresenter::forAdmin) to the shape the board's components read.
@@ -317,8 +317,7 @@ export function formatAge(iso, english, now = Date.now()) {
 
 export function formatMoney(amount) {
   if (amount === null || amount === undefined || amount === '') return null;
-  const number = Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  return withDollarSign(number);
+  return formatCurrency(amount);
 }
 
 export const formatNumber = (value, english) => new Intl.NumberFormat(english ? 'en-US' : 'ar-SY-u-nu-latn').format(value);

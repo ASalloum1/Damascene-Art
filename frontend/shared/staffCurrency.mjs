@@ -8,9 +8,14 @@ export function withDollarSign(formatted) {
 const wholeAmount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const centsAmount = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function formatCurrency(amount) {
-  if (amount === null || amount === undefined || isNaN(amount)) return '—';
+// The digits alone, for callers that place the sign and currency themselves.
+export function formatAmount(amount) {
   const value = Number(amount);
   const whole = Math.round(Math.abs(value) * 100) % 100 === 0;
-  return withDollarSign((whole ? wholeAmount : centsAmount).format(value));
+  return (whole ? wholeAmount : centsAmount).format(value);
+}
+
+export function formatCurrency(amount) {
+  if (amount === null || amount === undefined || isNaN(amount)) return '—';
+  return withDollarSign(formatAmount(amount));
 }
