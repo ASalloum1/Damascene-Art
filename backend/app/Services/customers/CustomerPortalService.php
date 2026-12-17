@@ -387,12 +387,9 @@ class CustomerPortalService
             $allocations = $this->orderStockAllocator->allocate($cart);
             $this->persistProductSnapshots($cart, $quote['discounted_total']);
 
-            foreach ($allocations as $allocation) {
-                if ($allocation->stock_type !== 'legacy') {
-                    continue;
-                }
-
-                $line = $cart->productCarts->firstWhere('id', $allocation->product_cart_id);
+            // Legacy amount or stock rows alike: each product taken is checked once (ADR 0043).
+            foreach (collect($allocations)->pluck('product_cart_id')->unique() as $productCartId) {
+                $line = $cart->productCarts->firstWhere('id', $productCartId);
                 if ($line?->product) {
                     $this->notificationService->notifyLowStock($line->product->fresh());
                 }
