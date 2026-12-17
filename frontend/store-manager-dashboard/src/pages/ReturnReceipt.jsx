@@ -219,11 +219,12 @@ export default function ReturnReceipt({
             </button>
             <p id="lookup-status" role={error ? 'alert' : 'status'}>
               {error ||
-                (missing &&
-                  t(
-                    'اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.',
-                    'Ask the customer to open their order or bring the receipt.',
-                  ))}
+                (missing
+                  ? t(
+                      'اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.',
+                      'Ask the customer to open their order or bring the receipt.',
+                    )
+                  : order && t('طلب مسلّم للزبون.', 'Order delivered to the customer.'))}
             </p>
           </section>
           <section id="order" hidden={!order}>

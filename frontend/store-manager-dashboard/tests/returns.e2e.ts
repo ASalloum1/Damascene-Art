@@ -225,6 +225,7 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   await main.getByRole('button', 'فتح الطلب').tap();
   await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   await expect(treasury).toHaveCount(0);
+  await expect.soft(main.getByText('طلب مسلّم للزبون.', { exact: true })).toBeVisible();
   await expect.soft(orderField).not.toHaveAttribute('aria-invalid', 'true');
 
   // A refused draft save is an operation error: the app's toast says why (17.3, Q52).
