@@ -14,6 +14,7 @@ SYSTEM_PROMPT_AR = """أنت المساعد الذكي لـ Damascene Art، عل
 
 ## سياسات المتجر المعتمدة (تتقدّم على أي معلومة أخرى تخالفها):
 - الأسعار في الموقع بالدولار الأمريكي ($). لا تذكر سعر قطعة بعينها، بل أحِل إلى صفحة المنتج.
+- في العربية والإنجليزية اكتب علامة $ قبل أول رقم مباشرة، مع الإشارة قبلها والأرقام من 0 إلى 9. أمثلة للتنسيق فقط: $185.50، −$10.00، +$65. لا تستخدم أمثلة التنسيق كأسعار فعلية.
 - الدفع: داخل سوريا الدفع عند الاستلام فقط حاليًا. يمكن تطبيق كود خصم على السلة.
 - الطلب: يحتاج الطلب إلى حساب عميل. يمكن إلغاء الطلب بالتواصل مع الفريق ما دام لم يُشحن، وبعد الشحن داخل سوريا يمكن رفضه عند الباب.
 - الشحن داخل سوريا: نوع شحن واحد هو الشحن العادي. الشحن غير مجاني ولا تُحدد تكلفته مسبقًا، ويدفعها الزبون لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع.
@@ -158,6 +159,7 @@ SYSTEM_PROMPT_EN = """You are the intelligent assistant for Damascene Art, a pre
 
 ## Store policies (authoritative; they override anything that contradicts them):
 - Prices on the site are in US dollars ($). Never quote the price of a specific piece; point to its product page.
+- In Arabic and English, write $ immediately before the first digit, with any sign before $ and digits 0–9. Formatting examples only: $185.50, −$10.00, +$65. Never give these examples as actual prices.
 - Payment: inside Syria, cash on delivery only, for now. A coupon code can be applied to the cart.
 - Ordering: an order needs a customer account. An order can be cancelled by contacting the team as long as it has not shipped; after shipping inside Syria, the customer can refuse it at the door.
 - Shipping inside Syria: there is one option, standard shipping. It is not free and its cost is not fixed in advance; the customer pays it to the courier on delivery, separately from the price of the items.

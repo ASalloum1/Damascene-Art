@@ -151,9 +151,9 @@
     "id": "CAT-012",
     "category": "orders_and_payment",
     "question_ar": "بأي عملة تُعرض الأسعار، وكيف يتم تأكيد عملية الشراء؟",
-    "answer_ar": "تُعرض أسعار جميع قطعنا الفنية ومجاميع الطلب بالدولار الأمريكي (USD). تقدّم طلبك عبر موقعنا بعد تسجيل الدخول إلى حسابك، والدفع داخل سوريا عند الاستلام فقط حالياً: تدفع ثمن القطع نقداً عند وصول الطلب، أما تكلفة الشحن فتدفعها لمندوب التوصيل عند الاستلام، منفصلة عن ثمن القطع. بعد تأكيد الطلب يظهر في صفحة طلباتي، ونبدأ بتجهيز قطعتك لرحلتها إليك.",
+    "answer_ar": "تُعرض أسعار جميع منتجاتنا الفنية ومجاميع الطلب بالدولار الأمريكي (USD). تظهر علامة $ قبل أول رقم مباشرة في العربية والإنجليزية. تقدّم طلبك عبر موقعنا بعد تسجيل الدخول إلى حسابك، والدفع داخل سوريا عند الاستلام فقط حالياً: تدفع ثمن المنتجات نقداً عند وصول الطلب، أما تكلفة الشحن فتدفعها لمندوب التوصيل عند الاستلام، منفصلة عن ثمن المنتجات. بعد تأكيد الطلب يظهر في صفحة طلباتي، ونبدأ بتجهيز منتجك لرحلتها إليك.",
     "question_en": "What currency are your prices in, and how is my purchase confirmed?",
-    "answer_en": "All of our heritage pieces and order totals are shown in US Dollars (USD). You place your order on our website after signing in to your account, and inside Syria payment is currently cash on delivery only: you pay for the items in cash when the order arrives, while the shipping cost is paid to the courier separately. Once you confirm the order, it appears in My Orders and we begin preparing your piece for its journey to you.",
+    "answer_en": "All of our heritage pieces and order totals are shown in US Dollars (USD). We place $ immediately before the first digit in both Arabic and English. You place your order on our website after signing in to your account, and inside Syria payment is currently cash on delivery only: you pay for the items in cash when the order arrives, while the shipping cost is paid to the courier separately. Once you confirm the order, it appears in My Orders and we begin preparing your piece for its journey to you.",
     "tags": [
       "currency",
       "USD",
@@ -8557,9 +8557,9 @@
     "id": "ORD-011",
     "category": "orders_and_payment",
     "question_ar": "ما هي العملة المعتمدة لإتمام الشراء؟",
-    "answer_ar": "تُعرض جميع أسعارنا ومجاميع الطلبات بالدولار الأمريكي (USD)، وتدفع ثمن الطلب نقداً عند وصوله إليك، إذ إن الدفع حالياً عند الاستلام فقط.",
+    "answer_ar": "تُعرض جميع أسعارنا ومجاميع الطلبات بالدولار الأمريكي (USD). تظهر علامة $ قبل أول رقم مباشرة في العربية والإنجليزية. وتدفع ثمن الطلب نقداً عند وصوله إليك، إذ إن الدفع حالياً عند الاستلام فقط.",
     "question_en": "What currency is used for purchases?",
-    "answer_en": "All our prices and order totals are shown in US Dollars (USD), and you pay for the order in cash when it arrives, as payment is currently cash on delivery only.",
+    "answer_en": "All our prices and order totals are shown in US Dollars (USD). We place $ immediately before the first digit in both Arabic and English. You pay for the order in cash when it arrives, as payment is currently cash on delivery only.",
     "tags": [
       "payment",
       "checkout"
@@ -15634,9 +15634,9 @@
     "id": "SVC-121",
     "category": "customer_service",
     "question_ar": "هل يمكنني تصفح الموقع ودفع القيمة بعملة غير الدولار الأمريكي؟",
-    "answer_ar": "تُعرض الأسعار على موقعنا بالدولار الأمريكي ($). وداخل سوريا، الدفع حالياً عند الاستلام فقط: تدفعون ثمن الطلب نقداً عند وصوله إليكم. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
+    "answer_ar": "تُعرض الأسعار على موقعنا بالدولار الأمريكي ($). تظهر علامة $ قبل أول رقم مباشرة في العربية والإنجليزية. وداخل سوريا، الدفع حالياً عند الاستلام فقط: تدفعون ثمن الطلب نقداً عند وصوله إليكم. ولأي استفسار عن ذلك يسعد فريقنا مساعدتكم عبر صفحة تواصل معنا.",
     "question_en": "Can I browse the website and pay in a currency other than US Dollars?",
-    "answer_en": "Prices on our website are shown in US dollars ($). Inside Syria, payment is currently cash on delivery only: you pay for the order in cash when it arrives. For any question about this, our team will gladly help through the Contact us page.",
+    "answer_en": "Prices on our website are shown in US dollars ($). We place $ immediately before the first digit in both Arabic and English. Inside Syria, payment is currently cash on delivery only: you pay for the order in cash when it arrives. For any question about this, our team will gladly help through the Contact us page.",
     "tags": [
       "support",
       "account",
