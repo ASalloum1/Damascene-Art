@@ -270,6 +270,7 @@ export default function AddressesB() {
         onClose={cancelDelete}
         onConfirm={confirmDelete}
         title={t.delete}
+        icon={Trash2}
         closeLabel={t.close}
         cancelRef={keepRef}
         cancelLabel={t.keep}
