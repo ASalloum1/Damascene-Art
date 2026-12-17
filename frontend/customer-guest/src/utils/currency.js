@@ -7,7 +7,10 @@ function withCents(amount) {
   const match = FRACTION_RE.exec(amount);
   if (!match || match[2].length === 2) return amount;
   if (match[2].length < 2) return `${match[1]}.${match[2].padEnd(2, '0')}`;
-  const [whole, cents] = Number(`${match[1].replaceAll(',', '')}.${match[2]}`).toFixed(2).split('.');
+  // Round half up on the digits themselves; Number#toFixed turns 1.005 into 1.00.
+  const roundUp = match[2][2] >= '5' ? 1n : 0n;
+  const total = (BigInt(match[1].replaceAll(',', '') + match[2].slice(0, 2)) + roundUp).toString().padStart(3, '0');
+  const [whole, cents] = [total.slice(0, -2), total.slice(-2)];
   const grouped = match[1].includes(',') ? Number(whole).toLocaleString('en-US') : whole;
   return `${grouped}.${cents}`;
 }

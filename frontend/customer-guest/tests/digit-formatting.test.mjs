@@ -51,6 +51,13 @@ test('a fractional storefront price shows two decimals, and a whole one stays as
   assert.equal(formatCurrency('٨٥٫٥'.replace('٫', '.')), '$85.50');
 });
 
+test('a price with more than two decimals rounds half up to the cent', () => {
+  assert.equal(formatCurrency(1.005), '$1.01');
+  assert.equal(formatCurrency('1,999.995'), '$2,000.00');
+  assert.equal(formatCurrency(999.999), '$1000.00');
+  assert.equal(formatCurrency('12.344'), '$12.34');
+});
+
 const EASTERN_DIGITS = /[٠-٩۰-۹]/;
 // Noon UTC keeps the calendar day the same in every time zone from UTC-11 to UTC+11.
 const APRIL_3 = '2026-04-03T12:00:00Z';
