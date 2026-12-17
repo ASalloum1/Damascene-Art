@@ -165,7 +165,7 @@ class AdminCategoryTest extends TestCase
     {
         $admin = $this->createAdmin();
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Copper Tray', amount: 5, categoryName: 'نحاسيات');
+        $product = $this->createLegacyProduct($store, 'Copper Tray', amount: 5, categoryName: 'نحاسيات');
         $uncategorized = $product->replicate();
         $uncategorized->fill(['category_id' => null, 'name' => 'Silver Tray'])->save();
         $this->signInPortal($admin);
@@ -237,7 +237,7 @@ class AdminCategoryTest extends TestCase
     {
         [, , $store] = $this->createStoreManagerWithStore();
         [$user] = $this->createCustomer();
-        $product = $this->createProduct($store, amount: 5);
+        $product = $this->createLegacyProduct($store, amount: 5);
         $item = ['product_id' => $product->id];
         $this->signInPortal($user);
         $this->postJson('/api/customers/wish-lists', $item)->assertCreated();

@@ -45,6 +45,8 @@ class StoreManagerPortalTest extends TestCase
             'count' => 1,
             'sum_price' => 120,
             'product_id' => $scopedProduct->id,
+            // A line's branch is the store its snapshot saved (ADR 0043).
+            'product_snapshot' => ['store_id' => $store->id, 'store' => ['id' => $store->id, 'name' => $store->name]],
         ]);
 
         $hiddenCart = Cart::query()->create([
@@ -62,6 +64,7 @@ class StoreManagerPortalTest extends TestCase
             'count' => 1,
             'sum_price' => 90,
             'product_id' => $otherProduct->id,
+            'product_snapshot' => ['store_id' => $otherStore->id, 'store' => ['id' => $otherStore->id, 'name' => $otherStore->name]],
         ]);
 
         $this->signInPortal($managerUser);

@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
@@ -18,14 +17,11 @@ class E2EStockTransferSeeder extends Seeder
     {
         $branch = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $category = Category::query()->firstOrCreate([
-            'store_id' => $branch->id,
-            'name' => 'Stock Transfer E2E',
-        ]);
+        // No category: the branch sells it from its stock alone (ADR 0043, #321).
         $product = Product::query()->updateOrCreate([
-            'category_id' => $category->id,
             'name' => 'Stock Transfer Test Tray',
         ], [
+            'category_id' => null,
             'old_price' => 85,
             'new_price' => 65,
             'amount' => 0,

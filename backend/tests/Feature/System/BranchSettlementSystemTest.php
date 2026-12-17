@@ -306,7 +306,7 @@ class BranchSettlementSystemTest extends TestCase
     {
         [, $customer] = $this->createCustomer($orderNumber.'@example.com');
         $amountValue = (float) $amount;
-        $product = $this->createProduct($branch, 'Settlement Return Item '.$orderNumber, oldPrice: $amountValue, newPrice: $amountValue, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Settlement Return Item '.$orderNumber, oldPrice: $amountValue, newPrice: $amountValue, amount: 0);
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,

@@ -18,6 +18,7 @@ use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
 use App\Support\ReviewVisibility;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -560,11 +561,6 @@ class CustomerPortalService
     private function mapOrder(Cart $cart): array
     {
         $totals = $this->orderTotals->forCart($cart);
-        $stores = $cart->productCarts
-            ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
-            ->filter()
-            ->unique('id')
-            ->values();
 
         return [
             'id' => $cart->id,
@@ -584,10 +580,6 @@ class CustomerPortalService
             'total_price_before_coupon' => $cart->total_price_before_coupon,
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
-            'stores' => $stores->map(fn ($store) => [
-                'id' => $store->id,
-                'name' => $store->name,
-            ])->values()->all(),
             'shipping' => ApiPresenter::mapShipping($cart->shipping),
             'store_review' => $cart->storeReview ? [
                 'rating' => (int) $cart->storeReview->rate,
@@ -618,7 +610,10 @@ class CustomerPortalService
             'product_id' => $productCart->product_id,
             'count' => (int) $productCart->count,
             'sum_price' => $productCart->sum_price,
-            'product' => $snapshot ?? ($product ? $this->mapCatalogProduct($product) : null),
+            // A saved line may name its supplying branch for staff; customers never see it (#322).
+            'product' => is_array($snapshot)
+                ? Arr::except($snapshot, ['store', 'store_id'])
+                : ($product ? $this->mapCatalogProduct($product) : null),
             'allocations' => $productCart->allocations
                 ->map(fn ($allocation): array => [
                     'store_id' => (int) $allocation->store_id,
@@ -682,11 +677,6 @@ class CustomerPortalService
                         'id' => $product->category->id,
                         'name' => $product->category->name,
                     ] : null,
-                    'store' => $product->category?->store ? [
-                        'id' => $product->category->store->id,
-                        'name' => $product->category->store->name,
-                    ] : null,
-                    'store_id' => $product->category?->store_id,
                     'category_id' => $product->category_id,
                     'specifications' => $product->getAttribute('details') ?? $product->getAttribute('specifications'),
                 ],

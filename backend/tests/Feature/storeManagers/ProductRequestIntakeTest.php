@@ -16,7 +16,7 @@ class ProductRequestIntakeTest extends TestCase
     {
         [$manager, , $requesterStore] = $this->createStoreManagerWithStore();
         [, , $ownerStore] = $this->createStoreManagerWithStore('other-manager@example.com', 'Other Store');
-        $product = $this->createProduct($ownerStore, 'Copper Tray', amount: 20);
+        $product = $this->createLegacyProduct($ownerStore, 'Copper Tray', amount: 20);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $requesterStore->id,
@@ -48,7 +48,7 @@ class ProductRequestIntakeTest extends TestCase
     public function test_branch_manager_cannot_use_legacy_product_writes_to_bypass_review(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Copper Tray', amount: 20);
+        $product = $this->createLegacyProduct($store, 'Copper Tray', amount: 20);
 
         $this->signInPortal($manager);
 

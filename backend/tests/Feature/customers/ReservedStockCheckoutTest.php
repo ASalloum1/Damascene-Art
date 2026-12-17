@@ -18,7 +18,7 @@ class ReservedStockCheckoutTest extends TestCase
     {
         [$customer] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore('held-stock@example.com', 'Held Stock Branch');
-        $product = $this->createProduct($branch, 'Held Stock Bowl', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Held Stock Bowl', amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -55,7 +55,7 @@ class ReservedStockCheckoutTest extends TestCase
     {
         [$customer] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore('held-shortage@example.com', 'Held Shortage Branch');
-        $product = $this->createProduct($branch, 'Held Shortage Bowl', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Held Shortage Bowl', amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,

@@ -40,7 +40,7 @@ class CheckoutConcurrencyTest extends TestCase
             [$customerOne, $firstCustomer] = $this->createCustomer('race-one@example.com');
             [$customerTwo, $secondCustomer] = $this->createCustomer('race-two@example.com');
             [, , $branch] = $this->createStoreManagerWithStore('race-manager@example.com', 'Race Branch');
-            $product = $this->createProduct($branch, 'Last Unit Bowl', oldPrice: 150, newPrice: 120, amount: 0);
+            $product = $this->createLegacyProduct($branch, 'Last Unit Bowl', oldPrice: 150, newPrice: 120, amount: 0);
             $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
             $balance = StoreStockBalance::query()->create([
                 'product_id' => $product->id,

@@ -169,6 +169,8 @@ class RoleDashboardSystemTest extends TestCase
                 'product_id' => $product->id,
                 'count' => 1,
                 'sum_price' => $amount,
+                // A line's branch is the store its snapshot saved (ADR 0043).
+                'product_snapshot' => ['store_id' => $branch->id, 'store' => ['id' => $branch->id, 'name' => $branch->name]],
             ]);
         }
 

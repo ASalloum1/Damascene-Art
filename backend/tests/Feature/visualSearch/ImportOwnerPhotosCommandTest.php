@@ -2,9 +2,10 @@
 
 namespace Tests\Feature\visualSearch;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
-use App\Models\Store;
+use App\Models\StoreStockBalance;
 use App\Services\backoffice\ImageMagickPhotoShrinker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -60,12 +61,14 @@ class ImportOwnerPhotosCommandTest extends TestCase
             ->expectsOutputToContain('photo-6.png')
             ->assertExitCode(0);
 
-        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $box = $this->product('علبة محارم 1');
         $this->assertSame('علب محارم', $box->category->name);
-        $this->assertSame($warehouse->id, $box->category->store_id);
+        // Catalog-wide categories, and the quantity stays legacy stock so the
+        // live round can buy it online (ADR 0043): no location is inferred.
+        $this->assertNull($box->category->store_id);
         $this->assertSame(80.0, (float) $box->new_price);
         $this->assertSame(3, (int) $box->amount);
+        $this->assertSame(0, StoreStockBalance::query()->where('product_id', $box->id)->count());
         $this->assertTrue($box->isCustomerVisible());
         $this->assertSame(
             ['IMG_1.png', 'IMG_2.JPG', 'IMG_10.jpeg'],
@@ -157,6 +160,17 @@ class ImportOwnerPhotosCommandTest extends TestCase
         ])
             ->expectsOutputToContain('Excluded: صناديق/صندوق 1/scene-souq-logo.png')
             ->assertExitCode(0);
+    }
+
+    public function test_a_category_folder_reuses_the_catalog_category_of_that_name(): void
+    {
+        $existing = Category::query()->create(['name' => 'صناديق', 'name_en' => 'Boxes']);
+        $this->putPhoto('صناديق/صندوق 1/a.png', self::PNG);
+
+        $this->artisan('products:import-owner-photos', ['directory' => $this->root])->assertExitCode(0);
+
+        $this->assertSame($existing->id, (int) $this->product('صندوق 1')->category_id);
+        $this->assertSame(1, Category::query()->where('name', 'صناديق')->count());
     }
 
     public function test_a_dry_run_reports_the_plan_without_creating_anything(): void

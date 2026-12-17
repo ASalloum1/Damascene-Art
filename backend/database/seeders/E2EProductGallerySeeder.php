@@ -5,8 +5,10 @@ namespace Database\Seeders;
 use App\Models\MarketingSceneDraft;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Models\Store;
 use App\Models\User;
 use App\Support\ProductImagePath;
+use Database\Seeders\Concerns\PlacesBranchStock;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -15,6 +17,8 @@ use RuntimeException;
 /** Gallery and private scene fixtures used by the admin and customer E2E stacks. */
 class E2EProductGallerySeeder extends Seeder
 {
+    use PlacesBranchStock;
+
     public const PRODUCT_NAME = 'E2E Scene Gallery Product';
 
     public const MARKETING_DRAFT_ID = '8b8b88a2-0da3-4d7d-83cc-33e77aaec1ea';
@@ -47,6 +51,9 @@ class E2EProductGallerySeeder extends Seeder
                 'average_rate' => 4.5,
             ],
         );
+        if ($product->wasRecentlyCreated) {
+            $this->placeInBranch($product, Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail(), 5);
+        }
 
         $primary = ProductImage::query()->firstOrCreate(
             ['product_id' => $product->id, 'image_path' => $publicPath],

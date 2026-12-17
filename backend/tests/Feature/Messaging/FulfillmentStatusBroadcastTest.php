@@ -183,9 +183,9 @@ class FulfillmentStatusBroadcastTest extends TestCase
         [$otherBranch] = $this->createStoreManagerWithStore('status-branch-b@example.com', 'Branch B');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $branchProduct = $this->createProduct($branchStore, 'Status Bowl', amount: 0);
-        $warehouseProduct = $this->createProduct($branchStore, 'Status Plate', amount: 0);
-        $onlineProduct = $this->createProduct($branchStore, 'Status Tray', amount: 0);
+        $branchProduct = $this->createLegacyProduct($branchStore, 'Status Bowl', amount: 0);
+        $warehouseProduct = $this->createLegacyProduct($branchStore, 'Status Plate', amount: 0);
+        $onlineProduct = $this->createLegacyProduct($branchStore, 'Status Tray', amount: 0);
         foreach ([[$branchProduct, $branchStore], [$warehouseProduct, $warehouse], [$onlineProduct, $onlineStore]] as [$product, $store]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 0]);
         }

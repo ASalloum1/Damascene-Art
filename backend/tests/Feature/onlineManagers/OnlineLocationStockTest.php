@@ -125,7 +125,7 @@ class OnlineLocationStockTest extends TestCase
         $branchB->update(['status' => 'active']);
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-        $product = $this->createProduct($branchA, 'Copper Tray', amount: 90);
+        $product = $this->createLegacyProduct($branchA, 'Copper Tray', amount: 90);
 
         foreach ([[$branchA, 3], [$onlineStore, 5], [$warehouse, self::PHYSICAL_WAREHOUSE_QUANTITY]] as [$store, $quantity]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => $quantity]);

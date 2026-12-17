@@ -34,8 +34,8 @@ class PublicCatalogBranchVisibilityTest extends TestCase
 
         [, , $this->qaymariyya] = $this->createStoreManagerWithStore('qaymariyya@example.com', 'Qaymariyya Branch');
         [, , $this->midhatPasha] = $this->createStoreManagerWithStore('midhat@example.com', 'Midhat Pasha Branch');
-        $this->mirror = $this->createProduct($this->qaymariyya, 'Inlaid Mirror', 150, 120, 6, 'Mosaic Decor');
-        $this->tray = $this->createProduct($this->midhatPasha, 'Engraved Tray', 150, 120, 6, 'Copper Gifts');
+        $this->mirror = $this->createLegacyProduct($this->qaymariyya, 'Inlaid Mirror', 150, 120, 6, 'Mosaic Decor');
+        $this->tray = $this->createLegacyProduct($this->midhatPasha, 'Engraved Tray', 150, 120, 6, 'Copper Gifts');
         // A per-branch balance, which must stay internal too.
         StoreStockBalance::query()->create([
             'product_id' => $this->mirror->id,

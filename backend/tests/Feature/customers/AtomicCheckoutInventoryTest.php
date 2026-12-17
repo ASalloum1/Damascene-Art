@@ -20,8 +20,8 @@ class AtomicCheckoutInventoryTest extends TestCase
         [$customerUser] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $readyProduct = $this->createProduct($branch, 'Ready product', amount: 0);
-        $shortProduct = $this->createProduct($branch, 'Limited product', amount: 0);
+        $readyProduct = $this->createLegacyProduct($branch, 'Ready product', amount: 0);
+        $shortProduct = $this->createLegacyProduct($branch, 'Limited product', amount: 0);
 
         $readyBalance = StoreStockBalance::query()->create([
             'product_id' => $readyProduct->id,
@@ -105,9 +105,9 @@ class AtomicCheckoutInventoryTest extends TestCase
         [, , $sourceE] = $this->createStoreManagerWithStore('manager-e@example.com', 'Source E');
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
-        $productA = $this->createProduct($sourceA, 'Product A', amount: 0);
-        $productB = $this->createProduct($sourceA, 'Product B', amount: 0);
-        $productC = $this->createProduct($sourceA, 'Product C', amount: 0);
+        $productA = $this->createLegacyProduct($sourceA, 'Product A', amount: 0);
+        $productB = $this->createLegacyProduct($sourceA, 'Product B', amount: 0);
+        $productC = $this->createLegacyProduct($sourceA, 'Product C', amount: 0);
 
         StoreStockBalance::query()->create([
             'product_id' => $productA->id,
@@ -189,7 +189,7 @@ class AtomicCheckoutInventoryTest extends TestCase
         [$customerUser] = $this->createCustomer();
         [, , $sourceA] = $this->createStoreManagerWithStore('manager-a@example.com', 'Source A');
         [, , $sourceB] = $this->createStoreManagerWithStore('manager-b@example.com', 'Source B');
-        $product = $this->createProduct($sourceA, 'Ranked product', amount: 0);
+        $product = $this->createLegacyProduct($sourceA, 'Ranked product', amount: 0);
 
         foreach ([[$sourceA, 2], [$sourceB, 1]] as [$source, $rank]) {
             StoreStockBalance::query()->create([

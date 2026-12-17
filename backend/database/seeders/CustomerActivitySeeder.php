@@ -112,16 +112,21 @@ class CustomerActivitySeeder extends Seeder
             $productCartValues = $activity['product_cart'] + ['product_id' => $product->id];
             if ($activity['cart']['status'] === 'completed') {
                 $cartValues['shipped_at'] = now();
-                $quantity = max(1, (int) $activity['product_cart']['count']);
-                $productCartValues['product_snapshot'] = [
-                    'product_id' => $product->id,
-                    'code' => $product->code,
-                    'name' => $product->name,
-                    'image' => $product->image,
-                    'price' => number_format((float) $activity['product_cart']['sum_price'] / $quantity, 2, '.', ''),
-                    'category' => $product->category?->name,
-                ];
             }
+            // A placed order saves its line, with the branch that holds the product:
+            // staff read a line's store from this snapshot only (ADR 0043).
+            $branch = $product->stockBalances()->whereHas('store', fn ($query) => $query->where('kind', 'physical'))->orderBy('store_id')->first()?->store;
+            $quantity = max(1, (int) $activity['product_cart']['count']);
+            $productCartValues['product_snapshot'] = [
+                'product_id' => $product->id,
+                'code' => $product->code,
+                'name' => $product->name,
+                'image' => $product->image,
+                'price' => number_format((float) $activity['product_cart']['sum_price'] / $quantity, 2, '.', ''),
+                'category' => $product->category?->name,
+                'store' => $branch ? ['id' => $branch->id, 'name' => $branch->name] : null,
+                'store_id' => $branch?->id,
+            ];
 
             $cart = Cart::updateOrCreate(['customer_id' => $customer->id], $cartValues);
 
