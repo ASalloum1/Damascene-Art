@@ -48,6 +48,7 @@ Before the fields were settled, the owner and the coordinator looked at how larg
 
 - A line whose product was deleted keeps only the Arabic name it was sent with (`product_name`), so the English interface shows that Arabic name.
 - Only the request flow shows `english_name` so far. The rest of the storefront still shows `name` in both languages.
+- The staff page «توليد المشهد التسويقي» (spec #337) shows `english_name` too, in its catalog window and preview. The admin product list (`GET /api/admin/products`) carries it for that page; staff product JSON still carries `name_en` for the edit window.
 - The online manager's add window and the store managers' product requests take no English name. Their products are translated on the queue.
 
 ## Alternatives rejected
