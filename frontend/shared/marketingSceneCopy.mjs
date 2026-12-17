@@ -2,12 +2,6 @@
 // store-manager dashboard (direct scenes for admins and online managers, request scenes for branch
 // managers). Arabic first, English when the staff preference is English, 0-9 digits in both (#57).
 
-/** `Category · #id` for a picker option; the products API sends `category` as `{ id, name }`. */
-export function productOptionMeta(product) {
-  const category = typeof product?.category === 'string' ? product.category : product?.category?.name;
-  return category ? `${category} · #${product.id}` : `#${product?.id}`;
-}
-
 /** The `/save` answer of an approved scene whose copy to the public gallery must be retried (ADR 0011). */
 export function isPublicationPending(error) {
   return Boolean(error && error.status === 503 && (error.body?.publication_pending || error.errorCode === 'scene.publication_pending'));
