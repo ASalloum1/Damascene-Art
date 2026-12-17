@@ -220,6 +220,94 @@ class StaffSceneGenerationTest extends TestCase
         $this->assertSame(1, ProductImage::query()->where('product_id', $product->id)->where('is_primary', true)->count());
     }
 
+    // ── «توليد المشهد التسويقي» with the product optional (#337) ──
+
+    public function test_admins_and_online_managers_generate_a_product_less_scene_that_no_gallery_receives(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Untouched lamp');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+
+        foreach ([$this->createAdmin(), $this->createOnlineManager()] as $staff) {
+            $this->signInPortal($staff);
+            $response = $this->generateDirect()->assertOk();
+
+            $this->assertSame(['id', 'image_url'], array_keys($response->json()));
+            $draft = MarketingSceneDraft::query()->findOrFail($response->json('id'));
+            $this->assertSame('pending', $draft->status);
+            $this->assertNull($draft->product_id);
+            $this->assertSame($staff->id, (int) $draft->user_id);
+            $this->get($response->json('image_url'))->assertOk()->assertHeader('content-type', 'image/png');
+
+            // Without a product there is nothing to save it into: refused, and the draft stays pending.
+            $this->postJson('/api/staff/scene/marketing/'.$draft->id.'/save')
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('product_id');
+            $this->assertSame('pending', $draft->fresh()->status);
+            $this->flushSession();
+        }
+
+        $this->assertSame(0, ProductImage::query()->count());
+        $this->assertSame('mosaic-mirror.jpg', $product->fresh()->image);
+    }
+
+    public function test_saving_a_scene_generated_from_an_uploaded_photo_appends_only_the_scene_and_keeps_the_primary(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Scene from an upload');
+        $product->forceFill(['image' => null])->save();
+        $this->signInPortal($this->createAdmin());
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+        $this->post('/api/admin/products/'.$product->id.'/images', ['images' => [$png('1.png'), $png('2.png')]], ['Accept' => 'application/json'])
+            ->assertCreated();
+        $before = $this->getJson('/api/admin/products/'.$product->id.'/images')->assertOk()->json('data.images');
+        $primaryBefore = $product->fresh()->image;
+        // A new angle uploaded for the scene only: it must reach the scene service and nowhere else.
+        $uploaded = base64_decode(self::PNG_BASE64).'uploaded-for-the-scene-only';
+
+        $draftId = $this->generateDirect([
+            'product_id' => $product->id,
+            'image' => UploadedFile::fake()->createWithContent('new-angle.png', $uploaded),
+        ])->assertOk()->json('id');
+        $this->assertSame($product->id, (int) MarketingSceneDraft::query()->findOrFail($draftId)->product_id);
+        $this->assertCount(2, $this->getJson('/api/admin/products/'.$product->id.'/images')->json('data.images'));
+
+        $this->postJson('/api/staff/scene/marketing/'.$draftId.'/save')->assertOk()->assertJsonPath('ok', true);
+
+        $after = $this->getJson('/api/admin/products/'.$product->id.'/images')->assertOk()->json('data.images');
+        $this->assertCount(3, $after);
+        $this->assertSame(array_column($before, 'id'), array_column(array_slice($after, 0, 2), 'id'));
+        $this->assertSame('marketing_scene', $after[2]['source']);
+        $this->assertFalse($after[2]['is_primary']);
+        $this->assertSame($before[0]['id'], collect($after)->firstWhere('is_primary', true)['id']);
+        $this->assertSame($primaryBefore, $product->fresh()->image);
+        Http::assertSent(fn (Request $request): bool => collect($request->data())->firstWhere('name', 'image')['contents'] === $uploaded);
+        foreach (Storage::disk('public')->allFiles() as $file) {
+            $this->assertNotSame($uploaded, Storage::disk('public')->get($file), 'The uploaded source reached public storage.');
+        }
+    }
+
+    public function test_a_full_product_gallery_refuses_the_scene_without_adding_a_photo(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Full gallery bowl');
+        $product->forceFill(['image' => null])->save();
+        $this->signInPortal($this->createAdmin());
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG_BASE64));
+        $this->post('/api/admin/products/'.$product->id.'/images', ['images' => [$png('1.png'), $png('2.png'), $png('3.png'), $png('4.png'), $png('5.png')]], ['Accept' => 'application/json'])
+            ->assertCreated();
+        $draftId = $this->generateDirect(['product_id' => $product->id])->assertOk()->json('id');
+
+        $this->postJson('/api/staff/scene/marketing/'.$draftId.'/save')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('images');
+
+        $this->assertSame(5, ProductImage::query()->where('product_id', $product->id)->count());
+        $this->assertSame(0, ProductImage::query()->where('source', 'marketing_scene')->count());
+    }
+
     // ── Scene after a photo deletion (#243, owner decision 16.16) ──
 
     /**
