@@ -58,7 +58,9 @@ class CustomerPortalService
                     ->whereNotNull('status')
                     ->where('status', '!=', 'in-progres')
                     ->count(),
-                'wish_list_count' => $customer->wishLists()->count(),
+                'wish_list_count' => $customer->wishLists()
+                    ->whereHas('product', fn ($query) => $query->customerVisible())
+                    ->count(),
                 'reviews_count' => $customer->rateFeedbacks()->count(),
                 'addresses_count' => $customer->addresses()->count(),
             ],
@@ -211,7 +213,6 @@ class CustomerPortalService
     {
         $products = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->with(['category.store', 'productImages'])
             ->when($query, function ($builder, string $query): void {
                 $builder->where(function ($nested) use ($query): void {
@@ -244,7 +245,6 @@ class CustomerPortalService
     {
         $products = $category->products()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->with(['category.store', 'productImages'])
             ->orderBy('id')
             ->get();
@@ -269,7 +269,6 @@ class CustomerPortalService
     {
         $product = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->find($productId);
 
         if (! $product) {
@@ -283,7 +282,6 @@ class CustomerPortalService
 
         $candidates = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->whereKeyNot($product->id)
             ->where(function ($query) use ($product, $low, $high, $shapeRanks): void {
                 $query

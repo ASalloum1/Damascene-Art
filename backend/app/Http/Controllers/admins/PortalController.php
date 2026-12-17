@@ -549,6 +549,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'store_id' => ['required', 'integer', 'exists:stores,id'],
                 'product_id' => ['nullable', 'integer', 'exists:products,id'],
+                'category_id' => ['nullable', 'integer', 'exists:categories,id', 'prohibits:product_id'],
                 'quantity' => ['required', 'integer', 'min:1'],
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 // A new card's optional English name (ADR 0038); without it the queue translates.

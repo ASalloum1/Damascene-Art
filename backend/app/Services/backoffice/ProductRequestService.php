@@ -788,7 +788,7 @@ class ProductRequestService
         }
 
         $product = Product::query()->create([
-            'category_id' => null,
+            'category_id' => isset($proposal['category_id']) ? (int) $proposal['category_id'] : null,
             'name' => (string) $proposal['name'],
             // Only the admin's direct addition proposes one (ADR 0038).
             'name_en' => $proposal['name_en'] ?? null,

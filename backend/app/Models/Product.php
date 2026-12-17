@@ -115,6 +115,11 @@ class Product extends Model
     public function scopeCustomerVisible(Builder $query): Builder
     {
         return $query
+            ->where('online_hidden', false)
+            ->where(function (Builder $products): void {
+                $products->whereNull('category_id')
+                    ->orWhereHas('category', fn (Builder $category) => $category->where('is_active', true));
+            })
             ->whereNull('pending_initial_gallery_request_id')
             ->where(function (Builder $statusQuery): void {
                 $statusQuery
@@ -125,8 +130,15 @@ class Product extends Model
 
     public function isCustomerVisible(): bool
     {
-        return $this->pending_initial_gallery_request_id === null
+        return ! $this->isHiddenOnline()
+            && $this->pending_initial_gallery_request_id === null
             && ApiPresenter::normalizeProductStatus($this->status) !== 'hidden';
+    }
+
+    // Existing cart lines stay removable, but have no online stock while hidden.
+    public function isHiddenOnline(): bool
+    {
+        return $this->online_hidden || ($this->category_id !== null && ! $this->category?->is_active);
     }
 
     public function category(): BelongsTo

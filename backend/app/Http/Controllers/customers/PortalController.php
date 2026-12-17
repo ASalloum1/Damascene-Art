@@ -47,6 +47,8 @@ class PortalController extends Controller
 
     public function categoryProducts(Category $category): JsonResponse
     {
+        abort_unless($category->is_active, 404);
+
         return $this->handleRequestFailure(function () use ($category): JsonResponse {
             $category->loadMissing('store');
 

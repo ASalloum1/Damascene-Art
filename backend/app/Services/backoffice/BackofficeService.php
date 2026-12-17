@@ -5,6 +5,7 @@ namespace App\Services\backoffice;
 use App\Mail\ReviewReplyMail;
 use App\Models\Admin;
 use App\Models\Cart;
+use App\Models\Category;
 use App\Models\ContactUs;
 use App\Models\Conversation;
 use App\Models\Coupon;
@@ -403,6 +404,15 @@ class BackofficeService
         }
     }
 
+    /** @return Collection<int, Category> */
+    public function productCategoryOptions(): Collection
+    {
+        return Category::query()
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get(['id', 'name', 'name_en', 'is_active']);
+    }
+
     /**
      * @param  array<string, mixed>  $filters
      * @return array<int, array<string, mixed>>
@@ -497,11 +507,17 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        // Direct intake records stock by location without assigning the shared card a category.
-        // An edit to that card must not invent a store or infer status from the legacy amount.
-        $categoryId = null;
+        // Admin edits can set a catalog-wide category or clear it with an explicit null.
+        // Editing the shared card must not invent a store or infer status from the legacy amount.
+        $categoryId = $product->category_id;
+        $clearingCategory = ! $store && array_key_exists('category_id', $data) && $data['category_id'] === null && ! isset($data['store_id']) && ! isset($data['category_name']);
+        $directCategory = ! $store && isset($data['category_id']) && ! isset($data['store_id']) && ! isset($data['category_name']);
         $assigningCategory = isset($data['store_id']) || isset($data['category_id']) || isset($data['category_name']);
-        if ($store || $product->category_id !== null || $assigningCategory) {
+        if ($clearingCategory) {
+            $categoryId = null;
+        } elseif ($directCategory) {
+            $categoryId = (int) Category::query()->findOrFail((int) $data['category_id'])->id;
+        } elseif ($store || $product->category_id !== null || $assigningCategory) {
             [, $categoryId] = $this->resolveStoreAndCategory($data, $store, $product);
         }
 
@@ -512,7 +528,7 @@ class BackofficeService
         // products.image mirrors the gallery primary; it is never written directly.
         unset($data['image']);
 
-        DB::transaction(function () use ($productId, $data, $categoryId, $price, $quantity, $requestedStatus, $images, $actor): void {
+        DB::transaction(function () use ($productId, $data, $categoryId, $clearingCategory, $price, $quantity, $requestedStatus, $images, $actor): void {
             if (DB::connection()->getDriverName() === 'sqlite') {
                 DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
             }
@@ -520,7 +536,7 @@ class BackofficeService
             $usesLegacyQuantity = $categoryId !== null || isset($data['quantity']) || isset($data['amount']);
             $defaultStatus = $usesLegacyQuantity && $quantity <= 0 ? 'out_of_stock' : $lockedProduct->status;
             $lockedProduct->forceFill([
-                'category_id' => $categoryId ?? $lockedProduct->category_id,
+                'category_id' => $clearingCategory ? null : ($categoryId ?? $lockedProduct->category_id),
                 'name' => $data['name'] ?? $lockedProduct->name,
                 // Only the admin form sends it; an empty field removes it (ADR 0038).
                 'name_en' => array_key_exists('name_en', $data) ? $data['name_en'] : $lockedProduct->name_en,
@@ -1522,6 +1538,7 @@ class BackofficeService
             'category' => $product->category ? [
                 'id' => $product->category->id,
                 'name' => $product->category->name,
+                'name_en' => $product->category->name_en,
             ] : null,
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,
