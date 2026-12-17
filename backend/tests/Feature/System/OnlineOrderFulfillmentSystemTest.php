@@ -92,7 +92,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         [, $customer] = $this->createCustomer('split-task@example.com');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $product = $this->createProduct($branch, newPrice: 120);
-        [, $allocations] = $this->createOrder($customer->id, [
+        [$order, $allocations] = $this->createOrder($customer->id, [
             [$product, $branch, 3, 'location', 'reserved'],
         ]);
         $allocations[0]->update(['quantity' => 1]);
@@ -112,6 +112,13 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.tasks.0.quantity', 2)
             ->assertJsonPath('data.tasks.0.unit_price', 100);
+        // The Admin order details name every source of a split line with its own count.
+        $this->signInPortal($admin)->getJson('/api/admin/orders/'.$order->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.items.0.sources', [
+                ['name' => $branch->name, 'quantity' => 1],
+                ['name' => $warehouse->name, 'quantity' => 2],
+            ]);
     }
 
     public function test_sources_see_only_their_task_and_online_manager_receives_every_piece_before_shipping_one_parcel(): void
