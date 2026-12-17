@@ -72,12 +72,17 @@ test('the password form checks confirmation and clears the draft on close', { se
   const password = security.getByLabel('كلمة المرور الجديدة');
   await password.fill(crypto.randomUUID());
   await security.getByRole('button', 'تغيير كلمة المرور').tap();
-  await expect(security.getByText('التأكيد لا يطابق كلمة المرور الجديدة')).toBeVisible();
-  await expect(security.getByLabel('كلمة المرور الحالية')).toHaveAttribute('aria-invalid', 'true');
+  // e2e never reads a password field, so each check reads the alert the field announces.
+  const alerts = security.getByRole('alert');
+  await expect(alerts.filter({ hasText: 'التأكيد لا يطابق كلمة المرور الجديدة' })).toBeVisible();
+  await expect(alerts.filter({ hasText: 'أدخل كلمة المرور الحالية' })).toBeVisible();
   await security.getByRole('button', 'إلغاء').tap();
   await security.getByRole('button', 'تغيير').tap();
-  await expect(password).toHaveValue('');
-  await expect(security.getByRole('alert')).toHaveCount(0);
+  await expect(alerts).toHaveCount(0);
+  // The draft is gone: an empty new password is too short and matches its empty confirmation.
+  await security.getByRole('button', 'تغيير كلمة المرور').tap();
+  await expect(alerts.filter({ hasText: /^كلمة المرور الجديدة يجب ألا تقل عن [0-9]+ أحرف$/ })).toBeVisible();
+  await expect(alerts.filter({ hasText: 'التأكيد لا يطابق كلمة المرور الجديدة' })).toHaveCount(0);
 });
 
 test('a customer edits in place, keeps or confirms deletion, and adds a saved address', { session: 'customer' }, async ({ app, browser, screen }) => {
