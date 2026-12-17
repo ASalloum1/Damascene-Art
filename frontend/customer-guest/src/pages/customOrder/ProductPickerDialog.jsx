@@ -66,12 +66,14 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
       }}
     >
       <div className={styles.sheet}>
-        <span className={styles.grabber} aria-hidden="true" />
-        <div className={styles.head}>
-          <h2 id={titleId} className={styles.title}>{t.pickerTitle}</h2>
-          <button type="button" className={styles.close} onClick={close} aria-label={t.pickerClose}>
-            <X size={18} aria-hidden="true" />
-          </button>
+        <div className={styles.header}>
+          <span className={styles.grabber} aria-hidden="true" />
+          <div className={styles.head}>
+            <h2 id={titleId} className={styles.title}>{t.pickerTitle}</h2>
+            <button type="button" className={styles.close} onClick={close} aria-label={t.pickerClose}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <label className={styles.search}>
           <Search size={16} aria-hidden="true" />
