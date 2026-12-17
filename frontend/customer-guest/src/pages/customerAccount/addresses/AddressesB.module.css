@@ -350,15 +350,6 @@
   color: var(--color-gold-dark);
 }
 
-.error {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  background: var(--color-error-bg);
-  color: var(--color-error);
-}
-
 @media (max-width: 640px) {
   .surface {
     padding-block: var(--space-6) var(--space-12);
