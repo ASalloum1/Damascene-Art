@@ -8,12 +8,15 @@ use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Support\ProductImagePath;
+use Database\Seeders\Concerns\PlacesBranchStock;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class CatalogSeeder extends Seeder
 {
+    use PlacesBranchStock;
+
     /**
      * Synthetic placeholder JPEGs, one per catalogue image name. Never put
      * real product or owner photos here.
@@ -84,13 +87,8 @@ class CatalogSeeder extends Seeder
             );
 
             foreach ($storeData['categories'] as $categoryData) {
-                $category = Category::updateOrCreate(
-                    [
-                        'store_id' => $store->id,
-                        'name' => $categoryData['name'],
-                    ],
-                    []
-                );
+                // Categories are catalog-wide; the branch holds the stock (ADR 0043).
+                $category = Category::updateOrCreate(['name' => $categoryData['name']], []);
 
                 foreach ($categoryData['products'] as $productData) {
                     $feedback = $productData['feedback'];
@@ -106,6 +104,7 @@ class CatalogSeeder extends Seeder
                         ],
                         $productData
                     );
+                    $this->placeInBranch($product, $store, (int) $productData['amount']);
 
                     // Staff-queue samples: with no customer behind them they never show on the storefront (ADR 0031).
                     RateFeedbackProduct::updateOrCreate(

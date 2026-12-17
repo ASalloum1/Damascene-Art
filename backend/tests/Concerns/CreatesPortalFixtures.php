@@ -135,10 +135,8 @@ trait CreatesPortalFixtures
         int $amount = 6,
         string $categoryName = 'Handmade Decor',
     ): Product {
-        $category = Category::query()->firstOrCreate([
-            'store_id' => $store->id,
-            'name' => $categoryName,
-        ]);
+        // Categories are catalog-wide; only stock places a product (ADR 0043).
+        $category = Category::query()->firstOrCreate(['name' => $categoryName]);
 
         return Product::query()->create([
             'category_id' => $category->id,

@@ -29,7 +29,7 @@ class LegacyStockAllocationTest extends TestCase
         [, , $branch] = $this->createStoreManagerWithStore();
         $product = $this->createLegacyProduct($branch, 'Legacy Inlaid Box', amount: 5);
         // Even an old category link to a branch does not place the sale there.
-        $this->assertSame($branch->id, (int) Category::query()->whereKey($product->category_id)->value('store_id'));
+        Category::query()->whereKey($product->category_id)->update(['store_id' => $branch->id]);
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
         $this->signInPortal($customerUser);

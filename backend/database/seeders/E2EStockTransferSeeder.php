@@ -18,10 +18,8 @@ class E2EStockTransferSeeder extends Seeder
     {
         $branch = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $category = Category::query()->firstOrCreate([
-            'store_id' => $branch->id,
-            'name' => 'Stock Transfer E2E',
-        ]);
+        // A catalog-wide category; the balance rows below place the product (ADR 0043).
+        $category = Category::query()->firstOrCreate(['name' => 'Stock Transfer E2E']);
         $product = Product::query()->updateOrCreate([
             'category_id' => $category->id,
             'name' => 'Stock Transfer Test Tray',
