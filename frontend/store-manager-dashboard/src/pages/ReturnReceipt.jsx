@@ -3,7 +3,7 @@
 // Owner, #272 round 6: piece choices are toggle buttons, the summary aside is gone,
 // «تأكيد القرار» sits under the pieces, and the refund opens as a popup laid out
 // like the in-store sale invoice (PosSalesPage) with a manually entered amount.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, ImageOff, Undo2 } from 'lucide-react';
 import { ProductPhoto } from '../../../shared/staff-orders/ProductLine.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
@@ -151,6 +151,8 @@ export default function ReturnReceipt({
 }) {
   const { t, dark } = useDesk();
   const [missing, setMissing] = useState(false);
+  const decisionBar = useRef(null);
+  const commitButton = useRef(null);
   const chosen = units.filter((u) => u.value.selected && !u.complete && !locked);
   const incomplete = chosen.filter(({ value }) => !value.condition || !value.decision);
   const ready = chosen.length > 0 && !incomplete.length;
@@ -254,7 +256,7 @@ export default function ReturnReceipt({
                 'Compare the photos with the pieces. Accepted damaged items stay out of saleable stock.',
               )}
             </p>
-            <div className="decision-bar">
+            <div className="decision-bar" ref={decisionBar}>
               <div className="decision-status">
                 <p>
                   <strong id="count">{chosen.length}</strong>{' '}
@@ -270,12 +272,31 @@ export default function ReturnReceipt({
                   {hint}
                 </p>
               </div>
-              <button type="button" id="commit" disabled={busy || locked || !ready} onClick={commit}>
+              <button type="button" id="commit" ref={commitButton} disabled={busy || locked || !ready} onClick={commit}>
                 <Check size={16} aria-hidden="true" />
                 {t('تأكيد القرار', 'Confirm decision')}
               </button>
             </div>
           </section>
+          {/* in-store-return prototype: a fixed bar on narrow screens (CSS in approved-return.css)
+              that counts the chosen pieces and jumps to the decision. */}
+          <nav className="mobile-review" aria-label={t('مراجعة الاختيارات', 'Review selections')} hidden={!chosen.length}>
+            <span>
+              {t(
+                chosen.length + ' قطع مختارة، ' + (chosen.length - incomplete.length) + ' جاهزة',
+                chosen.length + ' selected, ' + (chosen.length - incomplete.length) + ' ready',
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                decisionBar.current?.scrollIntoView({ block: 'start' });
+                commitButton.current?.focus({ preventScroll: true });
+              }}
+            >
+              {t('مراجعة الاختيارات', 'Review selections')}
+            </button>
+          </nav>
           <section id="result" className="notice" role="status" tabIndex="-1">
             {notice}
           </section>

@@ -100,6 +100,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
   await expect(main.getByText(/^2 قطع محددة، 2 جاهزة$/)).toBeVisible();
+  await expect(screen.getByRole('navigation', 'مراجعة الاختيارات')).toContainText('2 قطع مختارة، 2 جاهزة');
   await app.screenshot('return-inspection-mobile');
   await browser.setViewport({ width: 1440, height: 900 });
   await confirmDecision.tap();
