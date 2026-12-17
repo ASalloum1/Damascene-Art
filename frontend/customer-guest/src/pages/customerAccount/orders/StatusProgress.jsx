@@ -1,18 +1,17 @@
 // OnlineOrderPrototype.jsx, design B. Use the four customer stages and their recorded dates.
 import { CheckCircle2, Package, Truck } from 'lucide-react';
 import { ORDER_STATUS, formatDate } from '../format.js';
+import { progressSteps } from './useOrders.js';
 import styles from './StatusProgress.module.css';
 
-const STEPS = ['new', 'processing', 'shipped', 'completed'];
 const SHORT_DATE = { day: 'numeric', month: 'short' };
 
 export function StatusProgress({ step, lang, size, label, dates, firstLabel }) {
   const here = lang === 'en' ? 'Here now' : 'هنا الآن';
+  const steps = progressSteps(step, dates);
   return (
-    <div className={styles.track} role="list" aria-label={label} style={{ '--route-progress': step / (STEPS.length - 1) }}>
-      {STEPS.map((key, index) => {
-        const current = index === step;
-        const complete = index < step;
+    <div className={styles.track} role="list" aria-label={label} style={{ '--route-progress': step / (steps.length - 1) }}>
+      {steps.map(({ key, current, complete, date }, index) => {
         const title = index === 0 && firstLabel ? firstLabel : ORDER_STATUS[key][lang];
         return (
           <div key={key} role="listitem" aria-current={current ? 'step' : undefined}>
@@ -27,8 +26,8 @@ export function StatusProgress({ step, lang, size, label, dates, firstLabel }) {
             </div>
             <div className={styles['stop-label']}>
               <strong>{title}{current ? <span className={styles.mobileHere}> · {here}</span> : null}</strong>
-              {index <= step && dates[key] ? (
-                <span className="tabular"><time dateTime={dates[key]}>{formatDate(dates[key], lang, size === 'large' ? undefined : SHORT_DATE)}</time></span>
+              {date ? (
+                <span className="tabular"><time dateTime={date}>{formatDate(date, lang, size === 'large' ? undefined : SHORT_DATE)}</time></span>
               ) : null}
             </div>
           </div>

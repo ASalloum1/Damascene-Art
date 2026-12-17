@@ -31,7 +31,9 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(main.getByRole('region', 'المنتجات').getByText('Mosaic Mirror')).toBeVisible();
   const steps = main.getByRole('list', 'مراحل الطلب: تم التسليم').getByRole('listitem');
   await expect(steps).toHaveCount(4);
-  await expect(steps.nth(3)).toHaveAttribute('aria-current', 'step');
+  await expect(steps.nth(3)).toContainText(DELIVERED);
+  await expect(steps.nth(3)).not.toHaveAttribute('aria-current', 'step');
+  await expect(steps.nth(3)).not.toContainText('هنا الآن');
   await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toBeVisible();
   await main.getByRole('button', 'العودة إلى الطلبات').tap();
   await expect(seededOrder).toBeVisible();

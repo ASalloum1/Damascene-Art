@@ -3,7 +3,25 @@ import test from 'node:test';
 
 globalThis.window = { location: { origin: 'https://store.test' } };
 globalThis.document = { cookie: 'XSRF-CUSTOMER=test' };
-const { loadOrders, stepDates, submitReturnRequest } = await import('../src/pages/customerAccount/orders/useOrders.js');
+const { loadOrders, progressSteps, stepDates, submitReturnRequest } = await import('../src/pages/customerAccount/orders/useOrders.js');
+
+test('delivery completes every step with its recorded date for orders and special requests', () => {
+  const date = '2026-12-10T18:00:00Z';
+  const order = { tracking_steps: [{ key: 'completed', date }] };
+  const request = { stage_dates: { completed: date } };
+  for (const dates of [stepDates(order), request.stage_dates]) {
+    const steps = progressSteps(3, dates);
+    assert.deepEqual(steps.at(-1), { key: 'completed', current: false, complete: true, date });
+    assert.ok(steps.every((step) => step.complete && !step.current));
+  }
+});
+
+test('a shipped order still has one current step and delivery remains upcoming', () => {
+  const steps = progressSteps(2, {});
+  assert.deepEqual(steps.filter((step) => step.current).map((step) => step.key), ['shipped']);
+  assert.equal(steps[3].complete, false);
+  assert.equal(steps[3].date, undefined);
+});
 
 test('only recorded dates appear under their own order stage, even when a prior date is missing', () => {
   const order = {

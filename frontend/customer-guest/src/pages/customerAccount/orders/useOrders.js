@@ -101,6 +101,15 @@ export function useOrder(orderId) {
   return { ...state, reload, submitReturn };
 }
 
+export function progressSteps(step, dates) {
+  return ['new', 'processing', 'shipped', 'completed'].map((key, index) => ({
+    key,
+    current: index === step && key !== 'completed',
+    complete: index < step || (index === step && key === 'completed'),
+    date: index <= step ? dates[key] : undefined,
+  }));
+}
+
 export function stepDates(order) {
   return Object.fromEntries((order?.tracking_steps ?? []).filter((step) => step.date).map((step) => [step.key, step.date]));
 }
