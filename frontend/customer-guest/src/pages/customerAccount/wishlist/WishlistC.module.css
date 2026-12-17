@@ -73,7 +73,7 @@
 
 .tile {
   display: grid;
-  gap: var(--space-3);
+  grid-template-rows: auto 1fr;
   transition: opacity var(--transition-base);
 }
 
@@ -90,7 +90,8 @@
   inline-size: 100%;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
   background: transparent;
   overflow: hidden;
   cursor: pointer;
@@ -154,7 +155,13 @@
 
 .caption {
   display: grid;
+  align-content: start;
   gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-white);
+  border-end-start-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
 }
 
 .name {
