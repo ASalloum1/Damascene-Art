@@ -423,7 +423,7 @@ class BackofficeService
             ->with('category.store')
             ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('name', 'like', '%'.$search.'%'))
-            ->when(! $store && ($filters['store_id'] ?? null), fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $filters['store_id'])))
+            ->when(! $store && ($filters['store_id'] ?? null), fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $filters['store_id'])))
             ->when($filters['category'] ?? null, fn ($query, string $category) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$category.'%')))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', ApiPresenter::normalizeProductStatus($status)))
             ->latest('id')
@@ -1169,7 +1169,7 @@ class BackofficeService
                 ->all(),
             'movements' => ProductCart::query()
                 ->with('product.category.store')
-                ->whereHas('product.category', fn ($query) => $query->where('store_id', $store->id))
+                ->whereHas('product.stockBalances', fn ($query) => $query->where('store_id', $store->id))
                 ->latest('id')
                 ->limit(20)
                 ->get()
@@ -1193,8 +1193,8 @@ class BackofficeService
     {
         $orders = $this->orderQuery($store)->get();
         $products = Product::query()
-            ->with('category.store')
-            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+            ->with('category')
+            ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
             ->get();
 
         return [
@@ -1216,7 +1216,7 @@ class BackofficeService
                 'average_order_value' => round((float) $orders->map(fn (Cart $cart) => $this->calculateScopedMerchandiseTotal($cart, $store)[1])->avg(), 2),
                 'return_rate' => $orders->isEmpty() ? 0 : round(($orders->filter(fn (Cart $cart) => ApiPresenter::normalizeOrderStatus($cart->status) === 'returned')->count() / max(1, $orders->count())) * 100, 2),
                 'customer_satisfaction' => round((float) RateFeedbackProduct::query()
-                    ->whereHas('product.category', fn ($query) => $query->where('store_id', $store->id))
+                    ->whereHas('product.stockBalances', fn ($query) => $query->where('store_id', $store->id))
                     ->avg('rate'), 2),
             ],
         ];
@@ -1387,7 +1387,9 @@ class BackofficeService
             ->with(['productCarts.product.category.store', 'shipping', 'customer.user'])
             ->when($store, fn ($query) => $query
                 ->whereDoesntHave('productCarts.allocations')
-                ->whereHas('productCarts.product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+                ->whereHas('productCarts', fn ($lineQuery) => $lineQuery
+                    ->where('product_snapshot->store_id', $store->id)
+                    ->orWhere('product_snapshot->store->id', $store->id)))
             ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
     }
@@ -1429,11 +1431,8 @@ class BackofficeService
             ?? $productCart->product_snapshot['store']['id']
             ?? null;
 
-        return $snapshotStoreId !== null
-            ? (int) $snapshotStoreId
-            : ($productCart->product?->category?->store_id === null
-                ? null
-                : (int) $productCart->product->category->store_id);
+        // The line's saved store, otherwise none: a category never places a product (ADR 0043).
+        return $snapshotStoreId !== null ? (int) $snapshotStoreId : null;
     }
 
     /**
@@ -1531,10 +1530,7 @@ class BackofficeService
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'rating' => (float) ($product->average_rate ?? 0),
             'review_count' => $product->rateFeedbackProducts()->count(),
-            'store' => $product->category?->store ? [
-                'id' => $product->category->store->id,
-                'name' => $product->category->store->name,
-            ] : null,
+            'store' => null,
             'category' => $product->category ? [
                 'id' => $product->category->id,
                 'name' => $product->category->name,
@@ -1560,16 +1556,7 @@ class BackofficeService
             ->filter(fn (ProductCart $productCart) => ! $store || $this->productCartStoreId($productCart) === $store->id)
             ->values();
         $stores = $cart->productCarts
-            ->map(function (ProductCart $productCart): ?array {
-                $snapshotStore = $productCart->product_snapshot['store'] ?? null;
-                if ($snapshotStore) {
-                    return $snapshotStore;
-                }
-
-                $store = $productCart->product?->category?->store;
-
-                return $store ? ['id' => $store->id, 'name' => $store->name] : null;
-            })
+            ->map(fn (ProductCart $productCart): ?array => $productCart->product_snapshot['store'] ?? null)
             ->filter()
             ->unique('id')
             ->values();
@@ -1578,7 +1565,11 @@ class BackofficeService
         return [
             'id' => $cart->id,
             'order_number' => ApiPresenter::orderNumber($cart),
-            'store' => $store?->name ?? ($stores->count() === 1 ? $stores->first()['name'] : 'متعدد'),
+            'store' => $store?->name ?? match ($stores->count()) {
+                0 => null,
+                1 => $stores->first()['name'],
+                default => 'متعدد',
+            },
             'stores' => $stores->all(),
             'customer' => $customerName,
             'email' => $cart->customer?->user?->email,
@@ -1598,7 +1589,7 @@ class BackofficeService
                 ->map(fn (ProductCart $productCart) => [
                     'product_id' => $productCart->product_id,
                     'product_name' => $productCart->product_snapshot['name'] ?? $productCart->product?->name,
-                    'store' => $productCart->product_snapshot['store']['name'] ?? $productCart->product?->category?->store?->name,
+                    'store' => $productCart->product_snapshot['store']['name'] ?? null,
                     'quantity' => (int) $productCart->count,
                     'price' => (float) ($productCart->sum_price ?? 0),
                 ])
@@ -1704,7 +1695,7 @@ class BackofficeService
     {
         $productReviews = RateFeedbackProduct::query()
             ->with($this->reviewRelations('product'))
-            ->when($store, fn ($query) => $query->whereHas('product.category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($store, fn ($query) => $query->whereHas('product.stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $store->id)))
             ->latest('id')
             ->get();
         $productLinks = $this->reviewLinks('product', $productReviews->modelKeys());
@@ -1737,7 +1728,7 @@ class BackofficeService
             'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: null,
             'email' => $review->customer?->user?->email,
             'product' => $review->product?->name,
-            'store' => $review->product?->category?->store?->name,
+            'store' => null,
             'rating' => (int) ($review->rate ?? 0),
             'text' => $review->feedback,
             'date' => $review->created_at,
@@ -1864,7 +1855,7 @@ class BackofficeService
             default => null,
         };
 
-        if (! $review || ($store && $review->product?->category?->store_id !== $store->id)) {
+        if (! $review || ($store && ! $review->product?->stockBalances()->where('store_id', $store->id)->exists())) {
             throw new HttpException(404, 'Review not found.');
         }
 
@@ -1904,14 +1895,14 @@ class BackofficeService
         return Product::query()
             ->with(['category.store'])
             ->withSum('productCarts as sold_count', 'count')
-            ->when($store, fn ($query) => $query->whereHas('category', fn ($categoryQuery) => $categoryQuery->where('store_id', $store->id)))
+            ->when($store, fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $store->id)))
             ->orderByDesc('sold_count')
             ->limit(10)
             ->get()
             ->map(fn (Product $product): array => [
                 'id' => $product->id,
                 'name' => $product->name,
-                'store' => $product->category?->store?->name,
+                'store' => null,
                 'sold_count' => (int) ($product->sold_count ?? 0),
                 'rating' => (float) ($product->average_rate ?? 0),
             ]);
@@ -2049,7 +2040,7 @@ class BackofficeService
             'payment_method' => ApiPresenter::paymentMethodLabel($cart->payment_method),
             'order_id' => $cart->id,
             'customer' => ApiPresenter::fullName($cart->customer?->user?->first_name, $cart->customer?->user?->last_name),
-            'store' => $cart->productCarts->first()?->product?->category?->store?->name,
+            'store' => $cart->productCarts->first()?->product_snapshot['store']['name'] ?? null,
             'date' => $cart->placed_at ?? $cart->created_at,
             'status' => $transactionStatus,
         ];

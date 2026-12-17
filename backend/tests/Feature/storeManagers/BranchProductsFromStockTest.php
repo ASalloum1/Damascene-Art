@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\storeManagers;
 
+use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductCart;
+use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Services\backoffice\BackofficeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -85,6 +90,87 @@ class BranchProductsFromStockTest extends TestCase
         ])->assertCreated();
 
         $this->assertSame(0, (int) StoreStockBalance::query()->where('product_id', $sold->id)->value('quantity'));
+    }
+
+    public function test_admin_store_filter_and_product_count_come_from_stock_including_zero_rows(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $store->id]);
+        $empty = $this->stockedProduct($store, 'Empty Shelf Lamp', null, 0);
+        $held = $this->stockedProduct($store, 'Held Copper Jug', $linkedCategory, 2);
+        $elsewhere = $this->stockedProduct($other, 'Elsewhere Vase', $linkedCategory, 5);
+
+        $this->signInPortal($this->createAdmin());
+
+        $ids = collect($this->getJson('/api/admin/products?store_id='.$store->id)->assertOk()->json('data.products'))->pluck('id')->sort()->values()->all();
+        $this->assertSame([$empty->id, $held->id], $ids);
+        $this->assertNotContains($elsewhere->id, $ids);
+
+        $this->getJson('/api/admin/stores/'.$store->id)->assertOk()->assertJsonPath('data.store.products_count', 2);
+        $this->getJson('/api/admin/stores/'.$other->id)->assertOk()->assertJsonPath('data.store.products_count', 1);
+    }
+
+    public function test_branch_product_reviews_are_those_of_products_in_its_stock(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
+        [, $customer] = $this->createCustomer();
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $store->id]);
+        $here = $this->stockedProduct($store, 'Zero Stock Lantern', null, 0);
+        $there = $this->stockedProduct($other, 'Linked Elsewhere Dish', $linkedCategory, 1);
+        $hereReview = RateFeedbackProduct::query()->create(['customer_id' => $customer->id, 'product_id' => $here->id, 'feedback' => 'Lovely.', 'rate' => 5, 'status' => 'pending']);
+        $thereReview = RateFeedbackProduct::query()->create(['customer_id' => $customer->id, 'product_id' => $there->id, 'feedback' => 'Fine.', 'rate' => 4, 'status' => 'pending']);
+        $service = app(BackofficeService::class);
+
+        $this->assertSame([$hereReview->id], collect($service->reviews([], $store))->pluck('id')->all());
+
+        $service->updateReviewStatus('product', $hereReview->id, ['status' => 'approved'], $store);
+        try {
+            $service->updateReviewStatus('product', $thereReview->id, ['status' => 'approved'], $store);
+            $this->fail('A review of a product outside the branch stock was changed.');
+        } catch (HttpException $exception) {
+            $this->assertSame(404, $exception->getStatusCode());
+        }
+    }
+
+    public function test_staff_order_and_transaction_stores_come_from_the_line_snapshot_only(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        [, $customer] = $this->createCustomer();
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $store->id]);
+        $product = $this->stockedProduct($store, 'Snapshot Tray', $linkedCategory, 4);
+        $withoutStore = $this->legacyOrder($customer->id, 'ORD-NO-STORE', $product, []);
+        $withStore = $this->legacyOrder($customer->id, 'ORD-SNAPSHOT-STORE', $product, ['store' => ['id' => $store->id, 'name' => $store->name], 'store_id' => $store->id]);
+
+        $this->signInPortal($manager);
+        $this->assertSame(['ORD-SNAPSHOT-STORE'], collect($this->getJson('/api/store-manager/orders')->assertOk()->json('data.orders'))->pluck('order_number')->all());
+
+        $this->signInPortal($this->createAdmin());
+        $orders = collect($this->getJson('/api/admin/orders')->assertOk()->json('data.orders'))->keyBy('order_number');
+        $this->assertNull($orders['ORD-NO-STORE']['store']);
+        $this->assertSame([], $orders['ORD-NO-STORE']['stores']);
+        $this->assertNull($orders['ORD-NO-STORE']['items'][0]['store']);
+        $this->assertSame('Main Store', $orders['ORD-SNAPSHOT-STORE']['store']);
+
+        $transactions = collect($this->getJson('/api/admin/financials')->assertOk()->json('data.transactions'))->keyBy('order_id');
+        $this->assertNull($transactions[$withoutStore->id]['store']);
+        $this->assertSame('Main Store', $transactions[$withStore->id]['store']);
+    }
+
+    /** @param  array<string, mixed>  $snapshotStore */
+    private function legacyOrder(int $customerId, string $number, Product $product, array $snapshotStore): Cart
+    {
+        $order = Cart::query()->create([
+            'customer_id' => $customerId, 'status' => 'new', 'order_number' => $number, 'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(), 'total_price_before_coupon' => 35, 'total_price_after_coupon' => 35,
+        ]);
+        ProductCart::query()->create([
+            'cart_id' => $order->id, 'product_id' => $product->id, 'count' => 1, 'sum_price' => 35,
+            'product_snapshot' => ['product_id' => $product->id, 'name' => $product->name, 'price' => 35, ...$snapshotStore],
+        ]);
+
+        return $order;
     }
 
     private function stockedProduct(Store $store, string $name, ?Category $category, int $quantity): Product
