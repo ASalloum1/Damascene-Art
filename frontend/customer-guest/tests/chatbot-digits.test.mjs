@@ -48,3 +48,17 @@ test('only money in assistant prose changes, leaving code and links intact', () 
   const [paragraph] = parseMarkdown('−10 $ أو +$ 8.00 أو $ 17، `5 $` https://example.test/6$');
   assert.equal(textOf(paragraph.lines[0]), '−$10 أو +$8.00 أو $17، 5 $ https://example.test/6$');
 });
+
+test('a hyphen between two amounts is a range, not a minus sign', () => {
+  const cases = [
+    ['$50-$100', '$50-$100'],
+    ['50-100 $', '50-$100'],
+    ['$50 - $100', '$50 - $100'],
+    ['من $٥٠-$١٠٠ للقطعة', 'من $50-$100 للقطعة'],
+    ['بين ٥٠-١٠٠ $ تقريباً', 'بين 50-$100 تقريباً'],
+  ];
+  for (const [reply, shown] of cases) {
+    const [paragraph] = parseMarkdown(reply);
+    assert.equal(textOf(paragraph.lines[0]), shown, reply);
+  }
+});

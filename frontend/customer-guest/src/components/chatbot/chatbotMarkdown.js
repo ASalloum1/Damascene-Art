@@ -22,7 +22,9 @@ const INLINE_RE = /(\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|`([^`\n]+)`|\[([^\]\n]+)\]
 const STRAY_MARKERS_RE = /\*\*|__|`|^#{1,6}(?=\s|$)/g;
 
 // Only prose gets dollar formatting. Keep URLs, inline code and user messages intact.
-const PRICE_RE = /([+−-]\s*)?(?:\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)|(\d+(?:,\d{3})*(?:\.\d+)?)\s*\$(?!\d))/g;
+// A sign marks a negative or added amount only when no amount comes right before it:
+// in "$50-$100" or "50-100 $" the hyphen joins a range and stays a hyphen.
+const PRICE_RE = /(?:(?<![0-9][\s$]*)([+−-]\s*))?(?:\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)|(\d+(?:,\d{3})*(?:\.\d+)?)\s*\$(?!\d))/g;
 
 function appendText(nodes, text) {
   const clean = text.replace(STRAY_MARKERS_RE, '');
