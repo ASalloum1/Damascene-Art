@@ -32,6 +32,7 @@ function CategoryList({ categories, categoryId, onSelect, english, mode, compact
         {[{ id: '', name: english ? 'All categories' : 'كل التصنيفات' }, ...matching].map(({ id, name }) => (
           <label key={id} className={styles.choiceRow}>
             <input type="radio" name={mode + '-category'} checked={categoryId === String(id)}
+              onClick={compact && id === '' && categoryId === '' ? () => onSelect('') : undefined}
               onChange={() => { setQuery(''); onSelect(String(id)); }} />
             <bdi>{name}</bdi>
           </label>
@@ -43,16 +44,16 @@ function CategoryList({ categories, categoryId, onSelect, english, mode, compact
 }
 
 function CategoryPicker({ compact, english, categories, categoryId, mode, updateFilters }) {
-  const [expanded, setExpanded] = useState(false);
+  // A manual toggle applies only to the current selection, including on viewport changes.
+  const [toggle, setToggle] = useState(null);
+  const expanded = toggle?.categoryId === categoryId ? toggle.open : categoryId !== '';
   const trigger = useRef(null);
   const active = categories.find(({ id }) => String(id) === categoryId);
   const list = (
     <CategoryList {...{ categories, categoryId, english, mode, compact }} onSelect={(id) => {
-      updateFilters({ categoryId: id });
-      if (compact) {
-        setExpanded(false);
-        trigger.current.focus({ preventScroll: true });
-      }
+      if (id !== categoryId) updateFilters({ categoryId: id });
+      setToggle(null);
+      if (compact && id === '') trigger.current.focus({ preventScroll: true });
     }} />
   );
   if (!compact) return list;
@@ -62,14 +63,14 @@ function CategoryPicker({ compact, english, categories, categoryId, mode, update
       if (event.key === 'Escape' && expanded) {
         event.preventDefault();
         event.stopPropagation();
-        setExpanded(false);
+        setToggle({ categoryId, open: false });
         trigger.current.focus();
       }
     }}>
       <span className={styles.filterLabel} id={mode + '-category-label'}>{english ? 'Category' : 'التصنيف'}</span>
       <button ref={trigger} type="button" className={styles.categoryTrigger} aria-expanded={expanded}
         aria-labelledby={mode + '-category-label ' + mode + '-selected'}
-        onClick={() => setExpanded(!expanded)}>
+        onClick={() => setToggle({ categoryId, open: !expanded })}>
         <bdi id={mode + '-selected'}>{active?.name ?? (english ? 'All categories' : 'كل التصنيفات')}</bdi>
         <ChevronDown size={16} aria-hidden="true" />
       </button>

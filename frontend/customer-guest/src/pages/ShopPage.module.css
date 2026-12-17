@@ -514,26 +514,29 @@ body:has(.bottomSheet[open]) {
   padding-block-start: var(--space-4);
 }
 
-.clearFilters {
+.page .clearFilters {
   min-block-size: 32px;
   padding: var(--space-1) var(--space-3);
   border: none;
-  border-radius: var(--radius-full);
-  background: var(--color-error-bg);
-  color: var(--color-error);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
+  line-height: inherit;
 }
 
-.clearFilters:disabled {
-  opacity: .55;
-  cursor: default;
+.page[data-shop='C'] .clearFilters {
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
 }
 
-.clearFilters:enabled:hover {
-  background: color-mix(in srgb, var(--color-error) 18%, transparent);
+.page[data-shop='C'] .resetRow .clearFilters {
+  inline-size: 100%;
+}
+
+.page[data-shop='C'] .sheetActions .clearFilters {
+  flex: 1;
+}
+
+.page .clearFilters:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
 .pageBtn {

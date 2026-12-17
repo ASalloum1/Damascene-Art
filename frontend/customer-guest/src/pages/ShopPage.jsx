@@ -1,6 +1,6 @@
-// Compare the refined list (A) and the compact picker (B) within the chosen shop layout.
+// The open list (A) and two reset actions in the compact picker (B, C).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SlidersHorizontal, X, ShoppingBag, AlertCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { SlidersHorizontal, X, ShoppingBag, AlertCircle, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
@@ -19,8 +19,8 @@ import '../styles/smartSurface.css';
 import styles from './ShopPage.module.css';
 
 const LAYOUTS = {
-  ar: { A: 'قائمة مفتوحة', B: 'فلاتر مختصرة' },
-  en: { A: 'Open list', B: 'Compact filters' },
+  ar: { A: 'قائمة مفتوحة', B: 'زر مستطيل', C: 'زر بعرض اللوحة' },
+  en: { A: 'Open list', B: 'Compact reset', C: 'Full-width reset' },
 };
 const PAGE_SIZE = 9;
 const EMPTY_PRODUCTS = [];
@@ -44,7 +44,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const { baseUrl, setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const variant = routeQuery?.variant === 'B' ? 'B' : 'A';
+  const variant = Object.hasOwn(LAYOUTS.ar, routeQuery?.variant) ? routeQuery.variant : 'A';
   const sheet = useRef(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const resultsTop = useRef(null);
@@ -142,7 +142,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     onNavigate?.('product', { productId });
   };
 
-  const controls = { categories, filters, updateFilters, english, compact: variant === 'B' };
+  const controls = { categories, filters, updateFilters, english, compact: variant !== 'A' };
   const filterTitle = english ? 'Filters' : 'الفلاتر';
   const clearText = english ? 'Clear filters' : 'مسح الفلاتر';
   const Prev = english ? ChevronLeft : ChevronRight;
@@ -151,9 +151,10 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const pages = Array.from({ length: Math.min(3, pageCount) }, (_, index) => start + index);
   const selectedCategory = categories.find((category) => String(category.id) === categoryId);
   const clearButton = (
-    <button type="button" className={styles.clearFilters} onClick={resetFilters} disabled={!hasActiveFilters}>
+    <Button variant="danger" size="sm" className={styles.clearFilters} onClick={resetFilters}
+      icon={variant === 'C' ? RotateCcw : undefined} disabled={!hasActiveFilters}>
       {clearText}
-    </button>
+    </Button>
   );
 
   let results;
