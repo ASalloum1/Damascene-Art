@@ -79,7 +79,7 @@ function Detail({ settlement, role, english, api, onDone, notify, userName, onCl
   return (
     <dialog ref={dialog} className={styles.detail} aria-labelledby="report-recv-detail"
       id={`dashboard-settlement-${settlement.id}`} onCancel={onClose}>
-      <header>
+      <header data-staff-dialog-header="accent">
         <div>
           <h3 id="report-recv-detail"><bdi dir="ltr">{settlement.reference}</bdi></h3>
           <p><bdi>{settlement.branch?.name}</bdi> · {t('أرسلها', 'sent by')} <bdi>{settlement.sent_by ?? '—'}</bdi></p>
