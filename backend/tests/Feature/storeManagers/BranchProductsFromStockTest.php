@@ -161,7 +161,7 @@ class BranchProductsFromStockTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $snapshotStore */
-    public function test_low_stock_alerts_reach_every_branch_holding_the_product_and_no_category_branch(): void
+    public function test_low_stock_alerts_reach_every_low_branch_holding_the_product_and_no_category_branch(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
         [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
