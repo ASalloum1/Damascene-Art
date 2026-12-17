@@ -496,6 +496,7 @@ export function CartPage({ onNavigate, onCartChange }) {
         onClose={cancelDeleteItem}
         onConfirm={confirmDeleteItem}
         title="إزالة من السلة"
+        icon={Trash2}
         message="إزالة هذا المنتج من السلة؟"
         confirmLabel="إزالة"
         cancelLabel="إلغاء"
