@@ -127,7 +127,8 @@ class OrderStockAllocator
                 }
 
                 $plans[$productId] = [[
-                    'store_id' => (int) ($product->category?->store_id ?? $onlineStore->id),
+                    // Legacy stock sells online only; a category never places it (ADR 0043).
+                    'store_id' => (int) $onlineStore->id,
                     'quantity' => (int) $requested,
                     'stock_type' => 'legacy',
                 ]];

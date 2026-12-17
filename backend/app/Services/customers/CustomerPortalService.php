@@ -560,11 +560,6 @@ class CustomerPortalService
     private function mapOrder(Cart $cart): array
     {
         $totals = $this->orderTotals->forCart($cart);
-        $stores = $cart->productCarts
-            ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
-            ->filter()
-            ->unique('id')
-            ->values();
 
         return [
             'id' => $cart->id,
@@ -584,10 +579,6 @@ class CustomerPortalService
             'total_price_before_coupon' => $cart->total_price_before_coupon,
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
-            'stores' => $stores->map(fn ($store) => [
-                'id' => $store->id,
-                'name' => $store->name,
-            ])->values()->all(),
             'shipping' => ApiPresenter::mapShipping($cart->shipping),
             'store_review' => $cart->storeReview ? [
                 'rating' => (int) $cart->storeReview->rate,
@@ -682,11 +673,6 @@ class CustomerPortalService
                         'id' => $product->category->id,
                         'name' => $product->category->name,
                     ] : null,
-                    'store' => $product->category?->store ? [
-                        'id' => $product->category->store->id,
-                        'name' => $product->category->store->name,
-                    ] : null,
-                    'store_id' => $product->category?->store_id,
                     'category_id' => $product->category_id,
                     'specifications' => $product->getAttribute('details') ?? $product->getAttribute('specifications'),
                 ],

@@ -172,7 +172,8 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $warehouseProduct = $this->createLegacyProduct($branch, 'Reserved warehouse pot', amount: 0);
         $onlineProduct = $this->createLegacyProduct($onlineStore, 'Received online pot', amount: 3);
         $transitProduct = $this->createLegacyProduct($branch, 'Transit branch pot', amount: 0);
-        foreach ([[$reservedProduct, $branch], [$warehouseProduct, $warehouse], [$onlineProduct, $onlineStore], [$transitProduct, $branch]] as [$product, $store]) {
+        // The legacy online product has no balance rows: its stock is products.amount.
+        foreach ([[$reservedProduct, $branch], [$warehouseProduct, $warehouse], [$transitProduct, $branch]] as [$product, $store]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 0]);
         }
         OnlineWarehouseAllowance::query()->create([
