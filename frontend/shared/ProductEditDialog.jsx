@@ -1,7 +1,7 @@
 // R-IMG Hub e13c4f18, edit form. Direct galleries persist independently of the card fields.
 import { useState } from 'react';
 import { GalleryDeleteContext } from './galleryDeleteContext.js';
-import { Send } from 'lucide-react';
+import { Send, Trash2 } from 'lucide-react';
 import { ProductFields, ProductSummary } from './ProductIntakeDialog.jsx';
 import styles from './ProductForm.module.css';
 
@@ -56,6 +56,7 @@ export default function ProductEditDialog({
           isOpen
           focusCancel
           title={deletion.title}
+          icon={Trash2}
           message={english ? 'Delete this photo from the gallery for good?' : 'حذف هذه الصورة من المعرض نهائياً؟'}
           confirmLabel={english ? 'Delete' : 'حذف'}
           cancelLabel={english ? 'Cancel' : 'إلغاء'}

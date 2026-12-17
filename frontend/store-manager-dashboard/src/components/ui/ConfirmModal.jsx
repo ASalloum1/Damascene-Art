@@ -18,6 +18,7 @@ import styles from './ConfirmModal.module.css';
  * @param {string} [cancelLabel='إلغاء']
  * @param {boolean} [danger=true] — confirm button is red
  * @param {boolean} [loading=false]
+ * @param {import('react').ComponentType} [icon=AlertTriangle] — lucide icon in the tinted circle
  */
 export default function ConfirmModal({
   isOpen,
@@ -35,7 +36,9 @@ export default function ConfirmModal({
   variant,
   children,
   closeOnBackdrop = true,
+  icon = AlertTriangle,
 }) {
+  const Icon = icon;
   const { preferences } = useAuthPreferences();
   const cancelRef = useRef(null);
   const messageId = useId();
@@ -71,7 +74,7 @@ export default function ConfirmModal({
     >
       <div className={styles.content}>
         <div className={[styles.iconWrapper, danger ? styles.iconDanger : styles.iconWarning].join(' ')}>
-          <AlertTriangle size={28} strokeWidth={1.8} aria-hidden="true" />
+          <Icon size={28} strokeWidth={1.8} aria-hidden="true" />
         </div>
         <p id={messageId} className={styles.message}>{message}</p>
         {children}
