@@ -74,19 +74,23 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await intake.getByRole('button', 'منطقة رفع صور المنتج: اسحب الصور أو انقر للاختيار').setInputFiles('tests/fixtures/product-request.png');
   await intake.getByLabel('الكمية').fill('4');
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
+  // The approved searchable category picker (#278) opens its list outside the window.
+  await intake.getByLabel('التصنيف (اختياري)').tap();
+  await screen.getByRole('listbox').getByRole('option', new RegExp(`^${SEED.category}`)).tap();
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(productRow()).toBeVisible({ timeout: 10_000 });
   await expect(productRow()).toContainText('150 $');
   await expect(productRow()).toContainText('4 قطعة');
+  await expect(productRow()).toContainText(SEED.category);
 
-  // Edit: the card's price and category. Categories are catalog-wide (ADR 0043), so there is no store field.
+  // Edit: the card's price, keeping its category. Categories are catalog-wide (ADR 0043), so there is
+  // no store field. The edit window's category picker comes with #325.
   await productRow().getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
   await expect(edit.getByLabel('السعر')).toHaveValue('150');
   await edit.getByLabel('السعر').fill('175');
   await expect(edit.getByLabel('المتجر')).toHaveCount(0);
-  await edit.getByLabel('التصنيف').selectOption({ label: SEED.category });
   await edit.getByRole('button', 'حفظ التعديلات').tap();
   await expect(productRow()).toContainText('175 $', { timeout: 10_000 });
   await expect(productRow()).toContainText(SEED.category);

@@ -13,6 +13,13 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   const card = (name: string) => cards.filter({ hasText: name });
   const strip = main.getByTestId('uncategorized-fixed-row');
   const toast = (text: string) => screen.getByRole('alert').filter({ hasText: text });
+  // Other tests may leave products without a category, so the strip is read, not assumed.
+  const stripCount = async () => {
+    const text = (await strip.textContent()) ?? '';
+    if (text.includes('منتجان')) return 2;
+    if (text.includes('منتج واحد')) return 1;
+    return Number(/(\d+) منتج/.exec(text)?.[1] ?? 0);
+  };
 
   // The sidebar item opens the page at its own address.
   await app.open('/');
@@ -31,7 +38,9 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await expect(card('إكسسوارات تراثية')).toContainText('لا توجد منتجات');
   // «غير مصنف» is a fixed strip with its count: it has no edit, delete, switch or reorder control.
   await expect(strip).toContainText('غير مصنف');
-  await expect(strip).toContainText('منتجان');
+  await expect(strip).toContainText(/منتج/);
+  const uncategorized = await stripCount();
+  expect(uncategorized).toBeGreaterThanOrEqual(2);
   await expect(strip.getByRole('button', /تعديل|حذف/)).toHaveCount(0);
   await expect(strip.getByRole('switch')).toHaveCount(0);
 
@@ -99,7 +108,7 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await remove.getByRole('button', 'نقل المنتجات وحذف التصنيف').tap();
   await expect(remove).toHaveCount(0);
   await expect(card('تحف صدفية')).toHaveCount(0);
-  await expect(strip).toContainText('5 منتجات');
+  await expect.poll(stripCount).toBe(uncategorized + 3);
 
   // An empty category deletes with a simple confirmation.
   await card('فخاريات دمشقية').getByRole('button', 'حذف').tap();
@@ -120,7 +129,7 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   await expect(cards.first()).toContainText('Copperware');
   await expect(cards.first()).toContainText('#1');
   await expect(strip).toContainText('Uncategorized');
-  await expect(strip).toContainText('5 products');
+  await expect(strip).toContainText(`${uncategorized + 3} products`);
   expect(await browser.evaluate(() => /[٠-٩]/.test(document.querySelector('main')?.textContent ?? ''))).toBe(false);
   await choosePreference(screen, 'Language', 'العربية');
 });
