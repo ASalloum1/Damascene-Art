@@ -15,17 +15,11 @@ import { fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '..
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import GalleryPrototypeSwitcher from '../../../shared/GalleryPrototypeSwitcher.jsx';
 import ProductDetailsPrototype from './ProductDetailsPrototype.jsx';
 import ProductGalleryPrototype from './ProductGalleryPrototype.jsx';
 import styles from './ProductPage.module.css';
 
-const detailLayouts = {
-  ar: { A: 'الحالي', B: 'الشراء السريع', C: 'ملخّص الطلب', D: 'المفضلة مع الاسم' },
-  en: { A: 'Original', B: 'Quick purchase', C: 'Order summary', D: 'Save by title' },
-};
-
-export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, routeQuery, onReplaceUrl }) {
+export function ProductPage({ onNavigate, onCartChange, onTitleChange, params }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
@@ -239,14 +233,9 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
   }
 
   const name = english && productData.englishName || productData.name;
-  const layouts = detailLayouts[english ? 'en' : 'ar'];
-  const variant = import.meta.env.DEV && Object.hasOwn(layouts, routeQuery?.variant) ? routeQuery.variant : null;
-  function changeLayout(value) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('variant', value);
-    onReplaceUrl(url.pathname + url.search + url.hash);
-  }
-
+  const favoriteLabel = english
+    ? (wishlist.saved ? 'In wishlist' : 'Add to wishlist')
+    : (wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة');
   const breadcrumbItems = [
     { label: english ? 'Home' : 'الرئيسية', pageId: 'home' },
     { label: english ? 'Shop' : 'المتجر', pageId: 'shop' },
@@ -261,12 +250,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
 
   return (
     <div className={`${styles.page} smart-surface`} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      <div className={variant ? styles.previewPath : undefined}>
-        <Breadcrumb items={breadcrumbItems} onNavigate={onNavigate} />
-        {variant && (
-          <GalleryPrototypeSwitcher variant={variant} names={layouts} english={english} onChange={changeLayout} />
-        )}
-      </div>
+      <Breadcrumb items={breadcrumbItems} onNavigate={onNavigate} />
 
       <div className={styles.productGrid}>
         {/* ── Gallery ── */}
@@ -280,7 +264,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
         )}
 
         <ProductDetailsPrototype
-          layout={variant ?? 'A'}
           english={english}
           product={productData}
           name={name}
@@ -300,13 +283,15 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
           favorite={
             <Button
               variant="outline"
-              className="smart-outline"
+              className={`smart-outline ${styles.favorite}`}
+              ariaLabel={favoriteLabel}
               icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
               onClick={() => void wishlist.toggle()}
               disabled={wishlist.busy}
               aria-pressed={wishlist.saved}
             >
-              {english ? (wishlist.saved ? 'In wishlist' : 'Add to wishlist') : (wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة')}
+              <span className={styles.favoriteLabel}>{favoriteLabel}</span>
+              <span className={styles.shortLabel}>{english ? 'Wishlist' : 'المفضلة'}</span>
             </Button>
           }
           feedback={addToCartMessage && (

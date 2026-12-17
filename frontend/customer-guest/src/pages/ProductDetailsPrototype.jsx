@@ -1,9 +1,9 @@
-import { Check, Truck } from 'lucide-react';
+import { Truck } from 'lucide-react';
 import { Badge } from '../components/Badge.jsx';
 import styles from './ProductPage.module.css';
 
 export default function ProductDetailsPrototype({
-  layout, english, product, name, quantity, rating, selector, cart, favorite, feedback,
+  english, product, name, quantity, rating, selector, cart, favorite, feedback,
 }) {
   const available = product.inStock;
   const stock = available ? (english ? 'In stock' : 'متوفر') : (english ? 'Out of stock' : 'غير متوفر');
@@ -28,85 +28,27 @@ export default function ProductDetailsPrototype({
     </div>
   );
 
-  if (layout === 'B') {
-    return (
-      <div className={styles.details} data-layout={layout}>
-        {heading}
-        <div className={styles.offer}>{price}{shipping}</div>
-        <div className={styles.purchase}>
-          <div className={styles.pair}>{selector}{cart}</div>
-          {favorite}
-        </div>
-        {feedback}
-      </div>
-    );
-  }
-
-  if (layout === 'C') {
-    const subtotal = Math.round(product.price * 100) * quantity / 100;
-    return (
-      <div className={styles.details} data-layout={layout}>
-        {heading}
-        <div className={styles.order}>
-          <div className={styles.split}>
-            <span>{english ? 'Unit price' : 'سعر القطعة'}</span>
-            {price}
-          </div>
-          <div className={styles.split}>
-            <span>{english ? 'Quantity' : 'الكمية'}</span>
-            {selector}
-          </div>
-          <div className={styles.split} aria-live="polite" aria-atomic="true">
-            <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
-            <strong><bdi dir="ltr">{subtotal} $</bdi></strong>
-          </div>
-        </div>
-        <div className={styles.purchase}>{cart}{favorite}</div>
-        {feedback}
-        {shipping}
-      </div>
-    );
-  }
-
-  if (layout === 'D') {
-    return (
-      <div className={styles.details} data-layout={layout}>
-        <div className={styles.heading}>
-          <div className={styles.split}>{title}{favorite}</div>
-          {rating}
-        </div>
-        <div className={styles.offer}>
-          {price}
-          <div className={styles.titleRow} data-available={available}>{badge}{shipping}</div>
-        </div>
-        <div className={styles.checkout}>
-          <div className={styles.pair}>
-            <span>{english ? 'Quantity' : 'الكمية'}</span>
-            {selector}
-          </div>
-          {cart}
-        </div>
-        {feedback}
-      </div>
-    );
-  }
-
+  const subtotal = Math.round(product.price * 100) * quantity / 100;
   return (
-    <div data-layout="A">
-      <div className={styles.badgeWrap}>{badge}</div>
-      {title}
-      <div className={styles.ratingWrap}>{rating}</div>
-      <div className={styles.priceBlock}>
-        <span className={styles.price}>{product.price} $</span>
-        {product.oldPrice != null && <span className={styles.oldPrice}>{product.oldPrice} $</span>}
+    <div className={styles.details}>
+      {heading}
+      <div className={styles.order}>
+        <div className={styles.split}>
+          <span>{english ? 'Unit price' : 'سعر القطعة'}</span>
+          {price}
+        </div>
+        <div className={styles.split}>
+          <span>{english ? 'Quantity' : 'الكمية'}</span>
+          {selector}
+        </div>
+        <div className={styles.split} aria-live="polite" aria-atomic="true">
+          <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
+          <strong><bdi dir="ltr">{subtotal} $</bdi></strong>
+        </div>
       </div>
-      <div className={styles.actions}>{selector}{cart}{favorite}</div>
+      <div className={styles.purchase}>{cart}{favorite}</div>
       {feedback}
-      <p className={styles.availability}>
-        <Check size={16} />
-        {english ? (available ? 'In stock, ships in 3-5 business days' : 'Currently unavailable')
-          : (available ? 'متوفر، يُشحن خلال 3-5 أيام عمل' : 'غير متوفر حالياً')}
-      </p>
+      {shipping}
     </div>
   );
 }

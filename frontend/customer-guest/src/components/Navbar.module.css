@@ -148,6 +148,12 @@
   gap: var(--space-4);
 }
 
+@media (max-width: 359px) {
+  .iconTray:has(.desktopPreferences) {
+    gap: var(--space-1);
+  }
+}
+
 .galleryPreferences {
   inset-block-start: var(--navbar-height);
   inset-inline: auto var(--space-6);

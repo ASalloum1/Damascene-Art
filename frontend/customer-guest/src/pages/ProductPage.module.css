@@ -5,25 +5,6 @@
   padding-block: var(--space-8);
 }
 
-.previewPath {
-  display: contents;
-}
-
-@media (max-width: 768px) {
-  .previewPath {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-block: calc(-1 * var(--space-2));
-  }
-
-  .previewPath > nav {
-    margin: 0;
-  }
-}
-
 /* ── Main grid ───────────────────────────────────────── */
 .productGrid {
   display: grid;
@@ -241,19 +222,11 @@ main:has(> .page[data-auth-theme="dark"]) {
 }
 
 /* ── Details ─────────────────────────────────────────── */
-.badgeWrap {
-  margin-block-end: var(--space-3);
-}
-
 .productTitle {
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-black);
   color: var(--color-navy);
   margin-block-end: var(--space-3);
-}
-
-.ratingWrap {
-  margin-block-end: var(--space-4);
 }
 
 .priceBlock {
@@ -316,23 +289,8 @@ main:has(> .page[data-auth-theme="dark"]) {
   display: block;
 }
 
-.actions {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  margin-block-end: var(--space-5);
-  flex-wrap: wrap;
-}
-
-.availability {
-  font-size: var(--font-size-sm);
-  color: var(--color-success);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .details {
+  container-type: inline-size;
   --detail-rule: 1px solid color-mix(in srgb, currentColor 14%, transparent);
   align-self: center;
   min-inline-size: 0;
@@ -354,7 +312,6 @@ main:has(> .page[data-auth-theme="dark"]) {
 }
 
 .titleRow,
-.pair,
 .purchase,
 .delivery {
   display: flex;
@@ -365,13 +322,6 @@ main:has(> .page[data-auth-theme="dark"]) {
 
 .titleRow[data-available="true"] > span {
   color: var(--color-ink);
-}
-
-.offer {
-  border-block-start: var(--detail-rule);
-  padding-block-start: var(--space-5);
-  display: grid;
-  gap: var(--space-1);
 }
 
 .details .priceBlock {
@@ -393,10 +343,6 @@ main:has(> .page[data-auth-theme="dark"]) {
   .details {
     gap: var(--space-4);
     margin-block-end: 0;
-  }
-
-  .offer {
-    padding-block-start: var(--space-3);
   }
 }
 
@@ -431,24 +377,34 @@ main:has(> .page[data-auth-theme="dark"]) {
   }
 }
 
-.checkout {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-block-start: var(--space-6);
-  border-block-start: var(--detail-rule);
+.shortLabel {
+  display: none;
 }
 
-@media (max-width: 768px) {
-  .checkout {
-    justify-content: flex-start;
-    padding-block-start: var(--space-4);
+/* Use the space left after the actual scrollbar and page gutters. */
+@container (width < 340px) {
+  .purchase {
+    gap: var(--space-2);
+  }
+}
+
+@container (width < 336px) {
+  .purchase .favorite {
+    padding-inline: var(--space-3);
+  }
+}
+
+@container (width < 312px) {
+  .favoriteLabel {
+    display: none;
   }
 
-  .checkout .pair > span {
-    display: none;
+  .shortLabel {
+    display: inline;
+  }
+
+  .purchase .favorite {
+    padding-inline: var(--space-2);
   }
 }
 
