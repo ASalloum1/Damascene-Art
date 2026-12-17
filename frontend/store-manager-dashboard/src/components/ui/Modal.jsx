@@ -37,6 +37,8 @@ export default function Modal({
   dir,
   lang,
   variant,
+  initialFocus,
+  describedBy,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -68,6 +70,11 @@ export default function Modal({
     if (isOpen) {
       previousFocusRef.current = document.activeElement;
       document.body.style.overflow = 'hidden';
+      if (initialFocus) {
+        (initialFocus.current ?? dialogRef.current)?.focus();
+        // A conditional confirmation unmounts without an isOpen=false render.
+        return () => previousFocusRef.current?.focus();
+      }
       // Focus the dialog after render
       const timer = setTimeout(() => {
         dialogRef.current?.focus();
@@ -78,11 +85,12 @@ export default function Modal({
       lastControl.current = null;
       previousFocusRef.current?.focus();
     }
-  }, [isOpen]);
+  }, [isOpen, initialFocus]);
 
   // Keep the form mounted behind a draft decision, with just one active focus trap.
   useEffect(() => {
     if (!isOpen || suspended) return;
+    if (suspended === false) document.body.style.overflow = 'hidden';
     lastControl.current?.focus();
   }, [isOpen, suspended]);
 
@@ -131,6 +139,7 @@ export default function Modal({
         lang={lang}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         tabIndex={-1}
       >
         {/* Header */}
@@ -144,7 +153,7 @@ export default function Modal({
             className={styles.closeBtn}
             aria-label={closeLabel}
           >
-            <X size={18} strokeWidth={1.8} />
+            <X size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
         </div>
 

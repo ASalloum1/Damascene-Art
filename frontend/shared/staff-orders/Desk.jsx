@@ -140,31 +140,25 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
 }
 
 function DiscardDialog({ answer }) {
-  const { t, Button } = useDesk();
-  const keep = useRef(null);
-  const close = () => answer(false);
+  const { t, ConfirmModal, dark } = useDesk();
   return (
-    <Dialog
+    <ConfirmModal
+      isOpen
+      focusCancel
+      variant="draft-discard"
+      theme={dark ? 'dark' : 'light'}
       title={t('تغييرات غير محفوظة', 'Unsaved changes')}
-      className="od-dialog-discard"
-      describedBy="draft-warning"
-      close={close}
-      initialFocus={keep}
-    >
-      <div className="od-surface od-stack">
-        <p id="draft-warning">{t('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟', 'Discard your unsaved changes?')}</p>
-        <div className="od-actions">
-          <Button ref={keep} onClick={close}>{t('متابعة التعديل', 'Keep editing')}</Button>
-          <Button variant="danger" onClick={() => answer(true)}>{t('تجاهل التغييرات', 'Discard changes')}</Button>
-        </div>
-      </div>
-    </Dialog>
+      message={t('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟', 'Discard your unsaved changes?')}
+      cancelLabel={t('متابعة التعديل', 'Keep editing')}
+      confirmLabel={t('تجاهل التغييرات', 'Discard changes')}
+      closeLabel={t('إغلاق', 'Close')}
+      onClose={() => answer(false)}
+      onConfirm={() => answer(true)}
+    />
   );
 }
 
-export function Dialog({
-  title, label = title, describedBy, initialFocus, close, className = '', headerEnd = null, backLabel = null, children,
-}) {
+export function Dialog({ title, label = title, close, className = '', headerEnd = null, backLabel = null, children }) {
   const ref = useRef(null);
   const { t } = useDesk();
   useEffect(() => {
@@ -172,18 +166,16 @@ export function Dialog({
     // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
     const opener = document.activeElement;
     node.showModal();
-    initialFocus?.current?.focus();
     return () => {
       node.close();
       if (opener?.isConnected) opener.focus();
     };
-  }, [initialFocus]);
+  }, []);
   return (
     <dialog
       ref={ref}
       className={['od-dialog', className].filter(Boolean).join(' ')}
       aria-label={label}
-      aria-describedby={describedBy}
       onCancel={(event) => {
         event.preventDefault();
         close();

@@ -4,6 +4,7 @@ import { useStoreResource } from '../context/StoreManagerContext.jsx';
 import { useToast } from '../components/ui/toastContext.js';
 import { formatCurrency as money, formatDate as date } from '../utils/formatters.js';
 import Button from '../components/ui/Button.jsx';
+import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import tabs from './HubTabs.module.css';
 import Desk, { State } from '../../../shared/staff-orders/Desk.jsx';
 
@@ -31,6 +32,7 @@ export default function CustomerOrdersHubPage({ navigationOptions: query, onFilt
         tabs,
         showToast,
         Button,
+        ConfirmModal,
         money,
         date,
         onNavigate,

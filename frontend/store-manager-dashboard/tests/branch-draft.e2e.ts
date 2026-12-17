@@ -22,6 +22,8 @@ test('a branch manager can keep an unsent task message or discard it on departur
 
   async function expectWarning() {
     await expect(popup).toBeVisible();
+    await expect(popup.getByRole('heading', 'تغييرات غير محفوظة', { level: 2 })).toBeVisible();
+    await expect(popup.getByText('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟')).toBeVisible();
     await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
     await expect(keep).toBeFocused();
     await expect(discard).toBeVisible();

@@ -24,6 +24,8 @@ export default function useDraftNavigation(routeState, setLocationTick) {
     document.querySelector('header dialog:modal')?.close();
     const menu = document.activeElement?.closest('[popover]');
     if (menu) document.querySelector(`[popovertarget="${menu.id}"]`)?.focus();
+    // Staff confirmations use a portal below the browser's top-layer menus.
+    document.querySelector('header [popover]:popover-open')?.hidePopover();
     pending.current = resolve;
     setConfirming(true);
   }), []);

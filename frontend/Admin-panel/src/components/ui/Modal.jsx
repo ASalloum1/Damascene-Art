@@ -36,6 +36,8 @@ export default function Modal({
   footer,
   closeOnBackdrop = true,
   variant,
+  initialFocus,
+  describedBy,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -66,6 +68,11 @@ export default function Modal({
     if (isOpen) {
       previousFocusRef.current = document.activeElement;
       document.body.style.overflow = 'hidden';
+      if (initialFocus) {
+        (initialFocus.current ?? dialogRef.current)?.focus();
+        // A conditional confirmation unmounts without an isOpen=false render.
+        return () => previousFocusRef.current?.focus();
+      }
       // Focus the dialog after render
       const timer = setTimeout(() => {
         dialogRef.current?.focus();
@@ -75,7 +82,7 @@ export default function Modal({
       document.body.style.overflow = '';
       previousFocusRef.current?.focus();
     }
-  }, [isOpen]);
+  }, [isOpen, initialFocus]);
 
   // Escape key
   useEffect(() => {
@@ -113,6 +120,7 @@ export default function Modal({
         data-variant={variant}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         data-theme={theme}
         lang={lang}
         dir={dir}
@@ -129,7 +137,7 @@ export default function Modal({
             className={styles.closeBtn}
             aria-label={closeLabel}
           >
-            <X size={18} strokeWidth={1.8} />
+            <X size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
         </div>
 

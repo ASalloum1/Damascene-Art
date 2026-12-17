@@ -1,3 +1,4 @@
+import { useId, useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import Modal from './Modal.jsx';
 import Button from './Button.jsx';
@@ -26,16 +27,27 @@ export default function ConfirmModal({
   cancelLabel = 'إلغاء',
   danger = true,
   loading = false,
+  focusCancel = false,
+  closeLabel,
+  theme,
+  variant,
 }) {
+  const cancelRef = useRef(null);
+  const messageId = useId();
   return (
     <Modal
       isOpen={isOpen}
+      initialFocus={focusCancel ? cancelRef : undefined}
+      describedBy={messageId}
+      closeLabel={closeLabel}
+      theme={theme}
+      variant={variant}
       onClose={onClose}
       title={title}
       size="sm"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={loading}>
+          <Button ref={cancelRef} variant="ghost" onClick={onClose} disabled={loading}>
             {cancelLabel}
           </Button>
           <Button
@@ -50,9 +62,9 @@ export default function ConfirmModal({
     >
       <div className={styles.content}>
         <div className={[styles.iconWrapper, danger ? styles.iconDanger : styles.iconWarning].join(' ')}>
-          <AlertTriangle size={28} strokeWidth={1.8} />
+          <AlertTriangle size={28} strokeWidth={1.8} aria-hidden="true" />
         </div>
-        <p className={styles.message}>{message}</p>
+        <p id={messageId} className={styles.message}>{message}</p>
       </div>
     </Modal>
   );

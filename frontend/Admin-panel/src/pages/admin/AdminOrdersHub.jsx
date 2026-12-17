@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { formatCurrency as money, formatDate as date } from '../../utils/formatters.js';
 import { fetchProducts, fetchOrder } from '../../api/adminApi.js';
@@ -41,7 +42,7 @@ export default function AdminOrdersHub({ navigationOptions: query = {}, onFilter
       change={onFilterChange}
       variant={approvedVariant}
       tabs={sections}
-      kit={{ products, Button, money, date, showToast, tabs, getOrder: fetchOrder }}
+      kit={{ products, Button, ConfirmModal, money, date, showToast, tabs, getOrder: fetchOrder }}
     >
       {catalogError && <State error retry={() => setCatalogVersion((value) => value + 1)} />}
       <AdminRecords key={query.tab} all={allOrders} />
