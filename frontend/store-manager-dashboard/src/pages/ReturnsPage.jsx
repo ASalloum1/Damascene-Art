@@ -1078,6 +1078,7 @@ function BranchReturns({ catalog }) {
           }}
           onConfirm={deleteDraft}
           title={t('حذف مسودة الإرجاع', 'Delete return draft')}
+          icon={Trash2}
           message={
             draftToDelete
               ? `${t('ستُحذف مسودة فحص الطلب', 'Delete the inspection draft for order')} \u2066${draftToDelete.order_number}\u2069 ${t('وقراراتها. لا يتغير المخزون أو الخزينة، ويمكن فحص القطع من جديد.', 'and all decisions? Stock and cash stay unchanged. You can inspect the pieces again.')}`
