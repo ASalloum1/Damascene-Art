@@ -445,15 +445,24 @@ export default function StoresManagementPage() {
   return (
     <div {...pageProps}>
       {original ? (
-        <div className={styles.pageHeader}>
-          <div className={styles.headerTitleGroup}>
-            <h1 className={styles.pageTitle}>{en ? 'Store management' : 'إدارة المتاجر'}</h1>
-            <p className={styles.pageSubtitle}>{en ? 'Manage stores and track their performance.' : 'إدارة ومراقبة أداء المتاجر المسجلة في المنصة'}</p>
+        <header className={wb.pageHeader}>
+          <div className={wb.pageHeadingGroup}>
+            <div className={wb.headerGlyph} aria-hidden="true">
+              <Store size={26} strokeWidth={2} />
+            </div>
+            <div>
+              <h1 className={wb.pageTitle}>{en ? 'Store management' : 'إدارة المتاجر'}</h1>
+              <p className={wb.pageSubtitle}>{en ? 'Manage stores and track their performance.' : 'إدارة ومراقبة أداء المتاجر المسجلة في المنصة'}</p>
+            </div>
           </div>
-          <Button icon={PlusCircle} onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>
-            {en ? 'Add store' : 'إضافة متجر جديد'}
-          </Button>
-        </div>
+          <div className={wb.headerActions}>
+            <button type="button" className={`${wb.primaryBtn} ${styles.addStore}`}
+              onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>
+              <PlusCircle size={16} aria-hidden="true" />
+              <span>{en ? 'Add store' : 'إضافة متجر جديد'}</span>
+            </button>
+          </div>
+        </header>
       ) : (
         <ManagementHeader icon={Store} title={en ? 'Store management' : 'إدارة المتاجر'}
           subtitle={en ? 'Track store performance and manage branch assignments.' : 'متابعة أداء المتاجر وإدارة بيانات الفروع ومديريها.'}
