@@ -44,6 +44,7 @@ class OnlineInventoryService
             return [
                 'id' => $product->id,
                 'name' => $product->name,
+                'english_name' => $product->english_name,
                 'details' => $product->details,
                 'image' => $product->image,
                 'images' => $product->images,
