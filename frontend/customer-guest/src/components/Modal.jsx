@@ -24,6 +24,7 @@ const SIZE_MAP = {
  * @param {string} [surfaceClassName] — a themed surface's class, so its dark remap reaches the portal (#252)
  * @param {'light'|'dark'} [theme] — that surface's data-auth-theme
  * @param {string} [closeLabel='إغلاق']
+ * @param {string} [descriptionId] — associated short message for a confirmation
  * @param {React.RefObject} [initialFocusRef] — preferred control for keyboard focus on open
  */
 export default function Modal({
@@ -38,6 +39,7 @@ export default function Modal({
   theme,
   closeLabel = 'إغلاق',
   initialFocusRef,
+  descriptionId,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
@@ -121,6 +123,7 @@ export default function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={descriptionId}
         tabIndex={-1}
       >
         {/* Header */}
