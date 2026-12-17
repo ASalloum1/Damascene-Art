@@ -255,6 +255,23 @@
 .ret-promise-action {
   justify-self: end;
 }
+.ret-confirm-inline {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  max-inline-size: 310px;
+}
+.ret-confirm-inline small {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ret-confirm-inline .od-actions {
+  justify-content: flex-end;
+}
+
 .ret-payouts-body {
   gap: 20px;
 }

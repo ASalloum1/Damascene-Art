@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ChevronDown, Mail, Phone, Search, Send, Store, UserRound, X } from 'lucide-react';
+import { ArrowDownToLine, CheckCircle2, ChevronDown, Mail, Phone, Search, Send, Store, UserRound, X } from 'lucide-react';
 import { BranchReceivablesButton } from '../../../shared/DailyWorkbench.jsx';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
@@ -122,7 +122,7 @@ function Request({ item }) {
 }
 
 function PromiseRow({ item, saving, onClose }) {
-  const { t, Button, ConfirmModal } = useDesk();
+  const { t, Button } = useDesk();
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -158,24 +158,26 @@ function PromiseRow({ item, saving, onClose }) {
         ) : null}
       </div>
       <div className="ret-promise-action">
-        <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(true)}>
-          {t('احتفظ بها الزبون (إغلاق)', 'Customer kept piece')}
-        </Button>
-        {confirming && (
-          <ConfirmModal
-            isOpen
-            focusCancel
-            danger={false}
-            title={t('احتفظ بها الزبون (إغلاق)', 'Customer kept piece')}
-            message={t('تأكيد أن الزبون احتفظ بالقطعة ولن يُرجعها؟', 'Confirm customer kept this piece?')}
-            confirmLabel={t('تأكيد الإغلاق', 'Confirm closure')}
-            cancelLabel={t('تراجع', 'Cancel')}
-            loading={saving !== null}
-            onClose={() => setConfirming(false)}
-            onConfirm={() => onClose(item.id)}
-          >
-            <p><bdi>{item.product.name}</bdi> · {t('القطعة', 'Piece')} {item.unit_ordinal} · <bdi dir="ltr">{item.order?.order_number}</bdi></p>
-          </ConfirmModal>
+        {!confirming ? (
+          <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(true)}>
+            {t('احتفظ بها الزبون (إغلاق)', 'Customer kept piece')}
+          </Button>
+        ) : (
+          <div className="ret-confirm-inline">
+            <small>{t('تأكيد أن الزبون احتفظ بالقطعة ولن يُرجعها؟', 'Confirm customer kept this piece?')}</small>
+            <div className="od-actions">
+              <Button variant="outline" disabled={saving !== null} onClick={() => setConfirming(false)}>
+                {t('تراجع', 'Cancel')}
+              </Button>
+              <Button
+                icon={CheckCircle2}
+                disabled={saving !== null}
+                onClick={() => onClose(item.id)}
+              >
+                {t('تأكيد الإغلاق', 'Confirm closure')}
+              </Button>
+            </div>
+          </div>
         )}
       </div>
     </article>
