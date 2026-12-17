@@ -6,6 +6,9 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   await openFromRail(screen, 'طلبات الزبائن');
+  const queue = screen.getByRole('navigation', 'قائمة الطلبات');
+  await queue.getByRole('button').filter({ hasText: 'DA-E2E-70-001' }).tap();
+  await expect(browser).toHaveURL(/[?&]open=\d+/);
   const task = screen.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await task.getByRole('button', /^رسائل التجهيز/).tap();
   const message = task.getByLabel('نص الرسالة');
@@ -33,7 +36,13 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
     await expect(message).toHaveValue(draft);
   }
 
-  const home = screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الرئيسية');
+  const rail = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await rail.getByRole('link', 'طلبات الزبائن').tap();
+  await expect(popup).toHaveCount(0);
+  await expect(browser).toHaveURL(taskUrl);
+  await expect(message).toHaveValue(draft);
+
+  const home = rail.getByRole('link', 'الرئيسية');
   await keepDraft(() => home.tap());
   await expect(home).toBeFocused();
   await screen.getByRole('banner').hover();

@@ -6,6 +6,10 @@ test('a branch manager can keep an unsent task message or discard it on departur
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/store/');
   await openFromRail(screen, 'طلبات التجهيز');
+  const queue = screen.getByRole('navigation', 'قائمة الطلبات');
+  const queueItem = queue.getByRole('button').filter({ hasText: 'DA-E2E-70-001' });
+  await queueItem.tap();
+  await expect(browser).toHaveURL(/[?&]open=\d+/);
   const task = screen.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await task.getByRole('button', /^رسائل التجهيز/).tap();
   const message = task.getByLabel('نص الرسالة');
@@ -33,11 +37,16 @@ test('a branch manager can keep an unsent task message or discard it on departur
     await expect(message).toHaveValue(draft);
   }
 
-  const home = screen.getByRole('navigation', 'القائمة الرئيسية').getByRole('link', 'الرئيسية');
+  const rail = screen.getByRole('navigation', 'القائمة الرئيسية');
+  await rail.getByRole('link', 'طلبات التجهيز').tap();
+  await expect(popup).toHaveCount(0);
+  await expect(browser).toHaveURL(taskUrl);
+  await expect(message).toHaveValue(draft);
+
+  const home = rail.getByRole('link', 'الرئيسية');
   await keepDraft(() => home.tap());
   await expect(home).toBeFocused();
   await screen.getByRole('banner').hover();
-  const queueItem = screen.getByRole('navigation', 'قائمة الطلبات').getByRole('button').filter({ hasText: 'DA-E2E-70-001' });
   await keepDraft(() => queueItem.tap(), () => browser.keyboard.press('Escape'));
   await expect(queueItem).toBeFocused();
   await keepDraft(() => browser.evaluate(() => window.history.back()), () => popup.getByRole('button', 'إغلاق').tap());
