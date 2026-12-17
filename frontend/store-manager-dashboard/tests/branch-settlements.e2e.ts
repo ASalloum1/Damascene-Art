@@ -192,8 +192,8 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await expect(onlineNotifDialog.getByText('لا توجد إشعارات بعد. ستظهر التحديثات هنا.')).toHaveCount(0);
   failures.onlineNotifications = false;
   await onlineNotifDialog.getByRole('button', 'إعادة المحاولة').tap();
-  await expect(onlineNotifDialog.getByText(/أكد Store Manager One استلام 180/)).toBeVisible();
-  await expect(onlineNotifDialog.getByText(/أكد Store Manager One استلام 20/)).toBeVisible();
+  await expect(onlineNotifDialog.getByText(/أكد Store Manager One استلام \$180/)).toBeVisible();
+  await expect(onlineNotifDialog.getByText(/أكد Store Manager One استلام \$20/)).toBeVisible();
   await onlineNotifButton.tap();
   await expect(onlineNotifDialog).toHaveCount(0);
 
