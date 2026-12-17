@@ -9,6 +9,8 @@ import {
   relativeTime,
   toLatinNum,
 } from '../src/utils/formatters.js';
+import { withDollarSign } from '../../shared/staffCurrency.mjs';
+import { formatMoney, formatSignedMoney } from '../../shared/dailyWorkbenchHelpers.mjs';
 
 const EASTERN_DIGITS = /[٠-٩۰-۹]/;
 
@@ -16,8 +18,41 @@ test('numbers and currency keep 0-9 and the en-US grouping', () => {
   assert.equal(formatNumber(1245), '1,245');
   assert.equal(formatNumber(1234567.5), '1,234,567.5');
   assert.equal(formatCurrency(125430), '$125,430');
-  assert.equal(formatCurrency(-38.5), '−$38.5');
+  assert.equal(formatCurrency(-38.5), '−$38.50');
   assert.equal(formatNumber(null), '—');
+});
+
+// Owner money rule (2026-12-16/17): whole amounts stay whole ($65), any other amount shows exactly two decimals.
+test('currency keeps whole amounts whole and gives every other amount two decimals', () => {
+  assert.equal(formatCurrency(65), '$65');
+  assert.equal(formatCurrency('65.00'), '$65');
+  assert.equal(formatCurrency(0), '$0');
+  assert.equal(formatCurrency(85.5), '$85.50');
+  assert.equal(formatCurrency('85.5'), '$85.50');
+  assert.equal(formatCurrency(185.5), '$185.50');
+  assert.equal(formatCurrency(1420.5), '$1,420.50');
+  assert.equal(formatCurrency(12.345), '$12.35');
+  assert.equal(formatCurrency(-10), '−$10');
+  assert.equal(formatCurrency(-10.5), '−$10.50');
+  assert.equal(formatCurrency(-0.25), '−$0.25');
+});
+
+test('currency shows a dash for a missing or non-numeric amount', () => {
+  for (const value of [null, undefined, NaN, 'abc']) assert.equal(formatCurrency(value), '—');
+});
+
+test('signed staff amounts keep the sign before the dollar', () => {
+  assert.equal(withDollarSign('-1,420.50'), '−$1,420.50');
+  assert.equal(withDollarSign('185.50'), '$185.50');
+  assert.equal(formatSignedMoney(5.5), '+$5.50');
+  assert.equal(formatSignedMoney(5), '+$5');
+  assert.equal(formatSignedMoney(-10.5), '−$10.50');
+});
+
+test('currency matches the daily workbench money format for the same amount', () => {
+  for (const value of [0, 5, 65, 85.5, 185.5, 1420.5, 12.345, -10, -10.5, 125430]) {
+    assert.equal(formatCurrency(value), formatMoney(value));
+  }
 });
 
 test('dates and times keep 0-9 and the Arabic AM/PM words', () => {

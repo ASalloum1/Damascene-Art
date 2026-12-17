@@ -53,13 +53,13 @@ test('the POS rejects VIP codes, removes the discount, and prints one discounted
   await apply.tap();
   await expect(panel.getByRole('status')).toContainText('WELCOME10');
   const totals = main.getByRole('region', 'إجمالي الفاتورة');
-  await expect(totals).toContainText('$9.5');
-  await expect(totals).toContainText('$85.5');
+  await expect(totals).toContainText('$9.50');
+  await expect(totals).toContainText('$85.50');
   await expect(totals).toContainText('حسم إجمالي 10%');
   await panel.getByRole('button', 'إزالة الكوبون').tap();
   await expect(field).toBeEnabled();
   await expect(totals).toContainText('$95');
-  await expect(totals).not.toContainText('$85.5');
+  await expect(totals).not.toContainText('$85.50');
   await main.getByRole('button', 'مراجعة الفاتورة').tap();
   const review = screen.getByRole('dialog');
   await review.getByLabel('سعر البيع المتفق عليه لـ Mosaic Mirror').fill('80');

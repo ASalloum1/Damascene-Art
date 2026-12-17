@@ -91,7 +91,7 @@ test('branch and online managers move split stock through one customer order', a
   }
 
   await expect(orderDetail.getByRole('region', 'بيانات الزبون والتوصيل').getByText('Rama Ali')).toBeVisible();
-  await expect(orderDetail.getByText('$38.5')).toHaveCount(0);
+  await expect(orderDetail.getByText('$38.50')).toHaveCount(0);
   await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   const tally = orderDetail.getByRole('status').filter({ hasText: 'المستلم بعد العدّ' });
   await expect(tally).toContainText('1 / 2');
