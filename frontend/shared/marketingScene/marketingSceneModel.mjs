@@ -105,24 +105,22 @@ const MIME_EXTENSIONS = {
   'image/webp': 'webp',
 };
 
+// Owner decision 2026-12-17 (spec #337): a failed fetch, such as a preview link past its 30
+// minutes, rejects so the page can say so; it never opens the link in a new tab.
 export async function downloadSceneImage(url, id) {
   const safePath = sameOriginImagePath(url, window.location.origin);
-  try {
-    const response = await fetch(safePath, { credentials: 'same-origin' });
-    if (!response.ok) throw new Error(`http_${response.status}`);
-    const blob = await response.blob();
-    const ext = MIME_EXTENSIONS[blob.type] || 'jpg';
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = objectUrl;
-    link.download = `damascene-marketing-scene-${id || 'preview'}.${ext}`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
-  } catch {
-    window.open(safePath, '_blank', 'noopener,noreferrer');
-  }
+  const response = await fetch(safePath, { credentials: 'same-origin' });
+  if (!response.ok) throw new Error(`http_${response.status}`);
+  const blob = await response.blob();
+  const ext = MIME_EXTENSIONS[blob.type] || 'jpg';
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = `damascene-marketing-scene-${id || 'preview'}.${ext}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
 }
 
 const AR = {
@@ -181,6 +179,7 @@ const AR = {
   zoomResultTitle: 'معاينة مكبّرة: النتيجة',
   zoomOriginalTitle: 'معاينة مكبّرة: الأصل',
   noProductFooterNote: 'نتيجة بلا منتج لا تُحفظ على الخادم، يمكنك تنزيلها مباشرة.',
+  previewExpired: 'انتهت صلاحية المعاينة، ولّد المشهد من جديد',
   catalogTitle: 'اختيار صورة من الكتالوج',
   catalogSub: 'ابحث باسم المنتج أو رمزه، واختر أي صورة من معرضه.',
   catalogSearchLabel: 'البحث في الكتالوج',
@@ -260,6 +259,7 @@ const EN = {
   zoomResultTitle: 'Zoomed preview: Result',
   zoomOriginalTitle: 'Zoomed preview: Original',
   noProductFooterNote: 'Results without a product are not saved on the server; download directly.',
+  previewExpired: 'The preview has expired. Generate the scene again.',
   catalogTitle: 'Choose a Photo from the Catalog',
   catalogSub: 'Search by product name or code, and pick any photo from its gallery.',
   catalogSearchLabel: 'Search catalog',

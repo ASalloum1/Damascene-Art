@@ -389,10 +389,18 @@ export function useMarketingSceneWorkspace({
     }
   }, [currentResult, saving, api, notify, english, t]);
 
-  const handleDownload = useCallback(() => {
+  const handleDownload = useCallback(async () => {
     if (!currentResult?.imageUrl) return;
-    void downloadSceneImage(currentResult.imageUrl, currentResult.id);
-  }, [currentResult]);
+    try {
+      await downloadSceneImage(currentResult.imageUrl, currentResult.id);
+    } catch (err) {
+      console.error('useMarketingSceneWorkspace.handleDownload: preview fetch failed', {
+        draftId: currentResult.id,
+        reason: err?.message,
+      });
+      notify?.({ type: 'warning', message: t.previewExpired });
+    }
+  }, [currentResult, notify, t]);
 
   const handleDiscard = useCallback(() => {
     setCurrentResult(null);
