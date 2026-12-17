@@ -3,7 +3,7 @@
 //   - No product chosen -> generates cleanly, NOT saved on server, Download only.
 //   - Product chosen -> generates linked to that product, Save to Gallery + Download + ADR 0011 retry.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { activeSceneSource, sceneSourceFile } from '../sceneSource.mjs';
+import { activeSceneSource, sameOriginImagePath, sceneSourceFile } from '../sceneSource.mjs';
 import useProductGalleryImages from '../useProductGalleryImages.js';
 import { isPublicationPending, sceneErrorMessage } from '../marketingSceneCopy.mjs';
 import {
@@ -77,7 +77,10 @@ export function useMarketingSceneWorkspace({
       return activeSceneSource(gallery.images, sourceImageId);
     }
     if (catalogPhoto && String(catalogPhoto.productId) === String(selectedProductId)) {
-      const matched = gallery.images.find((img) => img.url === catalogPhoto.url);
+      // A product whose gallery was never read lists its legacy photo as a relative `/storage` path,
+      // while the gallery's first read names the backend origin: compare the paths, so the strip marks it.
+      const pickedPath = sameOriginImagePath(catalogPhoto.url, window.location.origin);
+      const matched = gallery.images.find((img) => sameOriginImagePath(img.url, window.location.origin) === pickedPath);
       if (matched) return matched;
       return {
         id: `catalog-${catalogPhoto.productId}-${catalogPhoto.index}`,
