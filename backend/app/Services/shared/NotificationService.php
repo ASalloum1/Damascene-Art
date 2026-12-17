@@ -8,11 +8,14 @@ use App\Models\OrderItemAllocation;
 use App\Models\Product;
 use App\Models\SpecialOrder;
 use App\Models\Store;
+use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Support\ApiPresenter;
 
 class NotificationService
 {
+    private const LOW_STOCK = 5;
+
     public function notifyNewOrder(Cart $cart): void
     {
         $cart->loadMissing('customer.user', 'productCarts.allocations.store');
@@ -105,35 +108,41 @@ class NotificationService
         );
     }
 
-    public function notifyLowStock(Product $product): void
+    /**
+     * Low stock reads where the product's stock lives (ADR 0043). A product with no balance rows
+     * keeps the legacy products.amount and alerts the admin. Otherwise a physical branch hears of
+     * its own available quantity, and the admin of the total across all locations.
+     */
+    public function notifyLowStock(Product $product, ?Store $onlyBranch = null): void
     {
-        if ((int) $product->amount > 5) {
-            return;
+        $balances = $product->stockBalances()->with('store')->orderBy('store_id')->get();
+        $total = $balances->isEmpty()
+            ? (int) $product->amount
+            : $balances->sum(fn (StoreStockBalance $balance): int => $balance->availableQuantity());
+
+        if (! $onlyBranch && $total <= self::LOW_STOCK) {
+            $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $this->lowStockText($product, $total), '/admin/products?tab=warehouse&product='.$product->id);
         }
 
-        $description = sprintf(
-            'المنتج "%s" انخفض مخزونه إلى %d قطعة.',
-            $product->name,
-            (int) $product->amount,
-        );
-
-        $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $description, '/admin/products?tab=warehouse&product='.$product->id);
-
-        // Every branch holding the product hears of it (ADR 0043), not the category's branch.
-        $branchIds = $product->stockBalances()
-            ->whereHas('store', fn ($query) => $query->where('kind', 'physical'))
-            ->orderBy('store_id')
-            ->pluck('store_id');
-        foreach ($branchIds as $storeId) {
+        foreach ($balances as $balance) {
+            if ($balance->store?->kind !== 'physical' || $balance->availableQuantity() > self::LOW_STOCK
+                || ($onlyBranch && (int) $balance->store_id !== (int) $onlyBranch->id)) {
+                continue;
+            }
             $this->createNotification(
                 'store-manager',
-                (int) $storeId,
+                (int) $balance->store_id,
                 'alert',
                 'تنبيه مخزون منخفض',
-                $description,
+                $this->lowStockText($product, $balance->availableQuantity()),
                 '/store/products?tab=inventory&product='.$product->id,
             );
         }
+    }
+
+    private function lowStockText(Product $product, int $quantity): string
+    {
+        return sprintf('المنتج "%s" انخفض مخزونه إلى %d قطعة.', $product->name, $quantity);
     }
 
     public function ensureAdminNotifications(): void
@@ -162,8 +171,12 @@ class NotificationService
             ->get()
             ->each(fn (SpecialOrder $specialOrder) => $this->notifyNewSpecialOrder($specialOrder));
 
+        // The query applies notifyLowStock's admin rule, so well-stocked rows never fill the five slots.
+        $available = 'CASE WHEN quantity > reserved_quantity THEN quantity - reserved_quantity ELSE 0 END';
         Product::query()
-            ->where('amount', '<=', 5)
+            ->where(fn ($query) => $query
+                ->where(fn ($legacy) => $legacy->whereDoesntHave('stockBalances')->where('amount', '<=', self::LOW_STOCK))
+                ->orWhereRaw("(SELECT SUM({$available}) FROM store_stock_balances WHERE store_stock_balances.product_id = products.id) <= ?", [self::LOW_STOCK]))
             ->latest('id')
             ->limit(5)
             ->get()
@@ -188,13 +201,14 @@ class NotificationService
             ->get()
             ->each(fn (Cart $cart) => $this->notifyNewOrder($cart));
 
+        // A branch's first alerts come from its own rows only (ADR 0043).
         Product::query()
-            ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
-            ->where('amount', '<=', 5)
+            ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id)
+                ->whereRaw('quantity <= reserved_quantity + ?', [self::LOW_STOCK]))
             ->latest('id')
             ->limit(5)
             ->get()
-            ->each(fn (Product $product) => $this->notifyLowStock($product));
+            ->each(fn (Product $product) => $this->notifyLowStock($product, $store));
     }
 
     public function markAllRead(string $audience, ?int $storeId = null, ?int $userId = null): void

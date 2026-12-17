@@ -147,6 +147,9 @@ class WholeSystemFlowTest extends TestCase
             ])
             ->assertJsonFragment([
                 'type' => 'message',
+            ])
+            ->assertJsonFragment([
+                'type' => 'alert',
             ]);
 
         $this->signInPortal($storeManagerUser);
@@ -185,6 +188,9 @@ class WholeSystemFlowTest extends TestCase
             ])
             ->assertJsonMissing([
                 'type' => 'message',
+            ])
+            ->assertJsonFragment([
+                'type' => 'alert',
             ]);
 
         $this->assertDatabaseHas('carts', [
