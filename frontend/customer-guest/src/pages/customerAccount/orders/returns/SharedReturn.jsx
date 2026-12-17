@@ -1,6 +1,13 @@
 import { ReasonOptions, UnitChoice } from './ReturnFields.jsx';
 import styles from './SharedReturn.module.css';
 
+function fitNote(box) {
+  if (!box || CSS.supports('field-sizing', 'content')) return;
+  box.style.blockSize = 'auto';
+  const border = box.offsetHeight - box.clientHeight;
+  box.style.blockSize = `${box.scrollHeight + border}px`;
+}
+
 export function SharedReturn({ rows, ...fields }) {
   const { copy, updateUnit, validateReasons, formId } = fields;
   return (
@@ -33,12 +40,14 @@ export function SharedReturn({ rows, ...fields }) {
               <label className={styles.note}>
                 {copy.note}
                 <textarea
+                  ref={fitNote}
                   dir="auto"
                   name={`note-${id}`}
                   aria-label={copy.noteLabel(number)}
-                  rows={2}
+                  rows={1}
                   maxLength={1000}
                   value={unit.note || ''}
+                  onInput={(event) => fitNote(event.currentTarget)}
                   onChange={(event) => updateUnit(id, { note: event.target.value })}
                 />
               </label>

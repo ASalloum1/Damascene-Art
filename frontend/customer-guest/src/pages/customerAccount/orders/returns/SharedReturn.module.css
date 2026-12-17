@@ -7,9 +7,6 @@
   grid-template-columns: var(--columns);
   align-items: center;
   column-gap: var(--space-5);
-}
-
-.row {
   padding-block: var(--space-3);
   row-gap: var(--space-3);
   border-block-end: 1px solid var(--color-cream-deep);
@@ -47,7 +44,10 @@
 }
 
 .note textarea {
-  resize: vertical;
+  field-sizing: content;
+  max-block-size: 12rem;
+  overflow: auto;
+  resize: none;
 }
 
 .reason > span:first-child {
