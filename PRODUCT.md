@@ -75,9 +75,9 @@ Success means:
   - Domain glossary and ADRs: `GLOSSARY.md`, `decisions/0001-*.md` through `decisions/0013-*.md`.
   - Functional/non-functional requirements and API reference: `docs/requirements/`, `docs/api.md`.
   - Approved operational UI reference prototypes: `docs/design-references/approved/`.
-  - Seeded demo catalog and fixtures: `backend/database/seeders/`, `frontend/customer-guest/src/data/index.js`.
+  - Seeded demo catalog and fixtures: `backend/database/seeders/`.
 - **Explicitly absent (future work must NOT fabricate as real proof):**
-  - All current catalog items, prices, ratings, customer reviews, and storefront testimonials (including the placeholder entries in `frontend/customer-guest/src/data/index.js`) are demo data only.
+  - All current catalog items, prices, ratings, customer reviews, and storefront testimonials are demo data only.
   - No verified real customer testimonials, press coverage, named artisan case studies, live commercial metrics, or production studio photography are committed yet.
 
 ## Product Principles
