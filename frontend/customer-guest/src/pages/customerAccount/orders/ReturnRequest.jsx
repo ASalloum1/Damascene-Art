@@ -1,17 +1,12 @@
-// The optional return request on a delivered order, for the «طلباتي» variants B and C
-// (#250): the same request as variant A (one entry per unit, a reason each and an
-// optional note), in Arabic and English. Shown only for delivered orders.
+// Optional return requests for delivered orders, with a reason and note for each selected unit.
 import { useId, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useToast } from '../../../components/toastContext.js';
 import { Button } from '../../../components/Button.jsx';
 import Modal from '../../../components/Modal.jsx';
-import { formatMoney, formatNumber, useAccountLanguage } from '../format.js';
+import { formatNumber, useAccountLanguage } from '../format.js';
 import { orderLines } from './orderCopy.js';
-import { CompactReturn } from './returns/CompactReturn.jsx';
 import { SharedReturn } from './returns/SharedReturn.jsx';
-import { GuidedReturn } from './returns/GuidedReturn.jsx';
-import { UnitFields } from './returns/ReturnFields.jsx';
 import styles from './ReturnRequest.module.css';
 
 const COPY = {
@@ -71,10 +66,7 @@ const COPY = {
   },
 };
 
-export function ReturnRequest({ order, lang, submitReturn, variant }) {
-  const [details, setDetails] = useState(false);
-  const [sharedReason, setSharedReason] = useState('');
-  const choosing = variant === 'c' && !details;
+export function ReturnRequest({ order, lang, submitReturn }) {
   const copy = COPY[lang];
   const { theme } = useAccountLanguage();
   const { showToast } = useToast();
@@ -98,13 +90,6 @@ export function ReturnRequest({ order, lang, submitReturn, variant }) {
     }),
   ) : [];
 
-  const changeStep = (next) => {
-    setError('');
-    setValidateReasons(false);
-    setDetails(next);
-    requestAnimationFrame(() => firstUnit.current?.focus());
-  };
-
   const updateUnit = (key, update) => {
     setError('');
     setSelection((current) => ({
@@ -122,15 +107,11 @@ export function ReturnRequest({ order, lang, submitReturn, variant }) {
       .filter(([, unit]) => unit.selected)
       .map(([key, unit]) => {
         const [productCartId, unitOrdinal] = key.split(':').map(Number);
-        return { product_cart_id: productCartId, unit_ordinal: unitOrdinal, reason: unit.reason || sharedReason, note: unit.note?.trim() || null };
+        return { product_cart_id: productCartId, unit_ordinal: unitOrdinal, reason: unit.reason, note: unit.note?.trim() || null };
       });
     if (!items.length) {
       setError(copy.noneSelected);
       firstUnit.current?.focus();
-      return;
-    }
-    if (choosing) {
-      changeStep(true);
       return;
     }
     if (items.some((item) => !item.reason)) {
@@ -147,8 +128,6 @@ export function ReturnRequest({ order, lang, submitReturn, variant }) {
       return;
     }
     setSelection({});
-    setSharedReason('');
-    setDetails(false);
     setValidateReasons(false);
     setOpen(false);
     showToast({ message: copy.sent(result.request.reference_code), type: 'success' });
@@ -186,7 +165,7 @@ export function ReturnRequest({ order, lang, submitReturn, variant }) {
       <Modal
         isOpen={open}
         title={copy.title}
-        size={variant === 'b' ? 'lg' : 'md'}
+        size="lg"
         closeLabel={copy.close}
         onClose={() => setOpen(false)}
         initialFocusRef={firstUnit}
@@ -195,13 +174,8 @@ export function ReturnRequest({ order, lang, submitReturn, variant }) {
         footer={
           <div className={styles.actions}>
             {error ? <p className={styles.error} role="alert">{error}</p> : null}
-            {details ? (
-              <Button variant="outline" className="account-outline" disabled={submitting} onClick={() => changeStep(false)}>
-                {lang === 'ar' ? 'تعديل الاختيار' : 'Edit selection'}
-              </Button>
-            ) : null}
             <Button type="submit" form={formId} loading={submitting} disabled={submitting}>
-              {choosing ? (lang === 'ar' ? 'متابعة إلى الأسباب' : 'Continue to reasons') : submitting ? copy.sending : copy.submit}
+              {submitting ? copy.sending : copy.submit}
             </Button>
           </div>
         }
@@ -209,39 +183,8 @@ export function ReturnRequest({ order, lang, submitReturn, variant }) {
         <form id={formId} className={styles.form} onSubmit={submit} noValidate autoComplete="off">
           <p className={styles.intro}>{copy.intro}</p>
           <fieldset className={styles.units} disabled={submitting}>
-            {variant !== 'c' ? <legend>{copy.legend}</legend> : null}
-            {variant === 'a' ? (
-              <CompactReturn {...fields} />
-            ) : variant === 'b' ? (
-              <SharedReturn {...fields} sharedReason={sharedReason} onSharedReason={setSharedReason} />
-            ) : variant === 'c' ? (
-              <GuidedReturn {...fields} details={details} />
-            ) : rows.map((row) => {
-              const { id, line, unit, number, total } = row;
-              return (
-                <div className={styles.unit} key={id} data-selected={unit.selected ? 'true' : undefined}>
-                  <label className={styles.choice}>
-                    <input
-                      ref={row.first ? firstUnit : null}
-                      type="checkbox"
-                      name={`unit-${id}`}
-                      aria-label={copy.choose(number, line.name)}
-                      checked={Boolean(unit.selected)}
-                      onChange={(event) => updateUnit(id, { selected: event.target.checked })}
-                    />
-                    <span>
-                      <strong><bdi>{line.name}</bdi></strong>
-                      <small className="tabular">
-                        {copy.unit(number, total)} · <bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi>
-                      </small>
-                    </span>
-                  </label>
-                  {unit.selected ? (
-                    <UnitFields row={row} copy={copy} formId={formId} updateUnit={updateUnit} validateReasons={validateReasons} />
-                  ) : null}
-                </div>
-              );
-            })}
+            <legend>{copy.legend}</legend>
+            <SharedReturn {...fields} />
           </fieldset>
         </form>
       </Modal>

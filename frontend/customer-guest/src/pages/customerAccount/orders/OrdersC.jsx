@@ -257,7 +257,7 @@ function OrderReceipt({ order, lang }) {
   return <SplitReceipt products={products} summary={summary} />;
 }
 
-function OrderPage({ orderId, onNavigate, lang, routeQuery }) {
+function OrderPage({ orderId, onNavigate, lang }) {
   const copy = ORDERS_COPY[lang];
   const live = useOrder(orderId);
   const { status, order } = live;
@@ -336,14 +336,14 @@ function OrderPage({ orderId, onNavigate, lang, routeQuery }) {
 
       {delivered ? (
         <div className={styles.section}>
-          <ReturnRequest key={routeQuery.variant} variant={routeQuery.variant} order={order} lang={lang} submitReturn={live.submitReturn} />
+          <ReturnRequest order={order} lang={lang} submitReturn={live.submitReturn} />
         </div>
       ) : null}
     </div>
   );
 }
 
-export default function OrdersC({ onNavigate, params, routeQuery = {} }) {
+export default function OrdersC({ onNavigate, params }) {
   const { lang, dir, theme } = useAccountLanguage();
   const orderId = params?.orderId ? Number(params.orderId) : null;
 
@@ -351,7 +351,7 @@ export default function OrdersC({ onNavigate, params, routeQuery = {} }) {
     <div className="account-surface" lang={lang} dir={dir} data-auth-theme={theme}>
       <div className={styles.page}>
         {orderId
-          ? <OrderPage routeQuery={routeQuery} key={orderId} orderId={orderId} onNavigate={onNavigate} lang={lang} />
+          ? <OrderPage key={orderId} orderId={orderId} onNavigate={onNavigate} lang={lang} />
           : <OrdersGroups onNavigate={onNavigate} lang={lang} />}
       </div>
     </div>

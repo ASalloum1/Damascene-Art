@@ -1,34 +1,22 @@
 import { ReasonOptions, UnitChoice } from './ReturnFields.jsx';
 import styles from './SharedReturn.module.css';
 
-export function SharedReturn({ rows, sharedReason, onSharedReason, ...fields }) {
-  const { copy, lang, updateUnit, validateReasons, formId } = fields;
-  const arabic = lang === 'ar';
+export function SharedReturn({ rows, ...fields }) {
+  const { copy, updateUnit, validateReasons, formId } = fields;
   return (
     <div className={styles.grid}>
-      <label className={styles.shared}>
-        {arabic ? 'سبب موحّد للمنتجات المحددة' : 'Common reason for selected products'}
-        <select name="shared-reason" value={sharedReason} onChange={(event) => onSharedReason(event.target.value)}>
-          <option value="">{arabic ? 'تحديد سبب لكل منتج' : 'Choose separately'}</option>
-          <ReasonOptions copy={copy} />
-        </select>
-      </label>
-      <div className={styles.head} aria-hidden="true">
-        <strong>{arabic ? 'المنتجات' : 'Products'}</strong>
-        <strong>{copy.reason}</strong>
-      </div>
       {rows.map((row) => {
         const { id, number, unit } = row;
-        const missing = validateReasons && unit.selected && !unit.reason && !sharedReason;
+        const missing = validateReasons && unit.selected && !unit.reason;
         const errorId = `${formId}-reason-${id}`;
         return (
           <div className={styles.row} key={id}>
             <UnitChoice row={row} {...fields} />
-            <label className={styles.override}>
+            <label className={styles.reason}>
               <span>{copy.reason}</span>
               <select
                 disabled={!unit.selected}
-                required={!sharedReason}
+                required
                 name={`reason-${id}`}
                 aria-label={copy.reasonLabel(number)}
                 aria-invalid={Boolean(missing)}
@@ -36,7 +24,7 @@ export function SharedReturn({ rows, sharedReason, onSharedReason, ...fields }) 
                 value={unit.reason || ''}
                 onChange={(event) => updateUnit(id, { reason: event.target.value })}
               >
-                <option value="">{sharedReason ? (arabic ? 'الموحّد' : 'Common') + ' · ' + copy.reasons[sharedReason] : copy.chooseReason}</option>
+                <option value="" disabled>{copy.chooseReason}</option>
                 <ReasonOptions copy={copy} />
               </select>
               {missing ? <span id={errorId} role="alert">{copy.missingReason}</span> : null}

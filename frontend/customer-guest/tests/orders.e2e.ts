@@ -97,7 +97,7 @@ test('a refused return request shows Arabic copy, never the server English', { s
   const returns = screen.getByRole('dialog', RETURNS);
   await expect(returns).toBeVisible({ timeout: 10_000 });
   await returns.getByRole('checkbox').first().check();
-  await returns.getByRole('combobox').selectOption({ value: 'store_error' });
+  await returns.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 1').selectOption({ value: 'store_error' });
   await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
 
   const open = 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.';

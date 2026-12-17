@@ -2,8 +2,6 @@
   --columns: minmax(0, 1.4fr) minmax(0, 1fr);
 }
 
-.shared,
-.head,
 .row {
   display: grid;
   grid-template-columns: var(--columns);
@@ -11,22 +9,9 @@
   column-gap: var(--space-5);
 }
 
-.shared {
-  padding-block-end: var(--space-5);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-}
-
-.head {
-  padding: var(--space-3);
-  background: var(--color-cream);
-  color: var(--color-navy-light);
-  font-size: var(--font-size-sm);
-  border-radius: var(--radius-sm);
-}
-
 .row {
-  padding-inline: var(--space-3);
+  padding-block: var(--space-3);
+  row-gap: var(--space-3);
   border-block-end: 1px solid var(--color-cream-deep);
 }
 
@@ -50,7 +35,7 @@
 }
 
 .note,
-.override {
+.reason {
   display: grid;
   gap: var(--space-2);
   font-size: var(--font-size-sm);
@@ -59,18 +44,17 @@
 
 .note {
   grid-column: 1 / -1;
-  padding-block-end: var(--space-4);
 }
 
 .note textarea {
   resize: vertical;
 }
 
-.override > span:first-child {
+.reason > span:first-child {
   display: none;
 }
 
-.override [role="alert"] {
+.reason [role="alert"] {
   color: var(--color-error);
 }
 
@@ -79,22 +63,11 @@
     --columns: minmax(0, 1fr);
   }
 
-  .shared,
-  .override {
-    gap: var(--space-2);
-    padding-block-end: var(--space-3);
-  }
-
-  .head,
-  .row:not(:has(input:checked)) .override {
+  .row:not(:has(input:checked)) .reason {
     display: none;
   }
 
-  .override > span:first-child {
+  .reason > span:first-child {
     display: block;
-  }
-
-  .row {
-    padding-inline: 0;
   }
 }
