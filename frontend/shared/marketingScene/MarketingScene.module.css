@@ -450,11 +450,12 @@
   align-items: center;
   justify-content: center;
   flex: 1;
-  gap: 10px;
-  padding: 12px;
+  min-block-size: 230px;
+  padding: 8px;
   background: var(--wb-surface-subtle);
   border: 1px solid var(--wb-border);
   border-radius: 12px;
+  overflow: hidden;
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 
@@ -463,6 +464,8 @@
   justify-content: center;
   align-items: center;
   inline-size: 100%;
+  block-size: 100%;
+  flex: 1;
   padding: 0;
   border: 0;
   border-radius: 10px;
@@ -477,17 +480,17 @@
 .thumbImg {
   display: block;
   inline-size: 100%;
-  max-inline-size: 184px;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
+  block-size: 244px;
+  object-fit: contain;
   border-radius: 10px;
-  background: var(--wb-surface);
+  background: transparent;
 }
 
 .thumbClear {
   position: absolute;
-  inset-block-start: 8px;
-  inset-inline-end: 8px;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  z-index: 2;
   inline-size: 28px;
   block-size: 28px;
   display: inline-grid;
@@ -496,45 +499,13 @@
   border: 1px solid var(--wb-border-strong);
   background: var(--wb-surface);
   color: var(--wb-ink-muted);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
   transition: color 150ms ease, border-color 150ms ease;
 }
 
 .thumbClear:hover:not(:disabled) {
   color: var(--wb-danger);
   border-color: var(--wb-danger);
-}
-
-.thumbCaption {
-  inline-size: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  padding-inline: 2px;
-}
-
-.thumbCaptionMain {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  text-align: start;
-}
-
-.thumbCaptionName {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--wb-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.thumbCaptionMeta {
-  font-size: 11px;
-  color: var(--wb-ink-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .unlinkBtn {
@@ -580,12 +551,24 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 
 .miniGalleryLabel {
   font-size: 12px;
   font-weight: 700;
-  color: var(--wb-ink-muted);
+  color: var(--wb-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.miniGalleryHeadActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .miniGalleryCount {

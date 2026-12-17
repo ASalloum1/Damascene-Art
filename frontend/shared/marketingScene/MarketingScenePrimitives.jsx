@@ -25,12 +25,10 @@ import {
   X,
 } from 'lucide-react';
 import { productCode } from '../productCode.mjs';
-import TruncatedValue from '../TruncatedValue.jsx';
 import {
   ACCEPTED_MIMES,
   categoryNameOf,
   displayProductName,
-  formatBytes,
   productPhotoEntries,
   themeVisualFor,
 } from './marketingSceneModel.mjs';
@@ -65,7 +63,6 @@ export function SourcePhotoBox({
   const [dragging, setDragging] = useState(false);
 
   const productLabel = selectedProduct ? displayProductName(selectedProduct, english) : '';
-  const productCodeText = selectedProduct ? productCode(selectedProduct.id) : '';
   const showingCustomUpload = Boolean(useUploadedSource && uploadedFile);
 
   const dropHandlers = {
@@ -102,8 +99,8 @@ export function SourcePhotoBox({
             <img
               src={sourceUrl}
               alt={productLabel || t.originalAlt}
-              width={224}
-              height={224}
+              width={360}
+              height={240}
               className={styles.thumbImg}
             />
           </button>
@@ -118,42 +115,6 @@ export function SourcePhotoBox({
           >
             <X size={14} strokeWidth={1.8} aria-hidden="true" />
           </button>
-
-          <div className={styles.thumbCaption}>
-            <div className={styles.thumbCaptionMain}>
-              <span className={styles.thumbCaptionName}>
-                {selectedProduct ? (
-                  <bdi>{productLabel}</bdi>
-                ) : (
-                  <TruncatedValue>{uploadedFile?.name || t.uploadedFilePill}</TruncatedValue>
-                )}
-              </span>
-              <span className={styles.thumbCaptionMeta}>
-                {selectedProduct ? (
-                  <>
-                    <bdi dir="ltr">{productCodeText}</bdi>
-                    {showingCustomUpload ? ` · ${t.uploadedFilePill}` : ''}
-                  </>
-                ) : (
-                  <bdi dir="ltr">{uploadedFile ? formatBytes(uploadedFile.size) : ''}</bdi>
-                )}
-              </span>
-            </div>
-
-            {selectedProduct ? (
-              <button
-                type="button"
-                className={styles.unlinkBtn}
-                onClick={onUnlinkProduct}
-                disabled={disabled}
-                aria-label={t.unlinkProduct}
-                title={t.unlinkProduct}
-              >
-                <X size={13} aria-hidden="true" />
-                <span>{english ? 'Unlink' : 'فصل'}</span>
-              </button>
-            ) : null}
-          </div>
         </div>
       ) : (
         <button
@@ -186,10 +147,25 @@ export function SourcePhotoBox({
       {selectedProduct ? (
         <div className={styles.miniGallery}>
           <div className={styles.miniGalleryHead}>
-            <span className={styles.miniGalleryLabel}>{t.productGalleryThumbsLabel}</span>
-            <span className={`${styles.miniGalleryCount} ${styles.num}`}>
-              {t.galleryCount(galleryImages.length)}
+            <span className={styles.miniGalleryLabel}>
+              <bdi>{productLabel}</bdi>
             </span>
+            <div className={styles.miniGalleryHeadActions}>
+              <span className={`${styles.miniGalleryCount} ${styles.num}`}>
+                {t.galleryCount(galleryImages.length)}
+              </span>
+              <button
+                type="button"
+                className={styles.unlinkBtn}
+                onClick={onUnlinkProduct}
+                disabled={disabled}
+                aria-label={t.unlinkProduct}
+                title={t.unlinkProduct}
+              >
+                <X size={13} aria-hidden="true" />
+                <span>{english ? 'Unlink' : 'فصل'}</span>
+              </button>
+            </div>
           </div>
 
           <div className={styles.miniGalleryRow} role="group" aria-label={t.productGalleryThumbsLabel}>
