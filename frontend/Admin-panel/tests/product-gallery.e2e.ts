@@ -411,8 +411,6 @@ test('the gallery windows work in English dark at 390×844', { session: 'admin' 
 
 test('an admin explicitly adds a generated scene without promoting it to primary', { session: 'admin' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  const draftId = '8b8b88a2-0da3-4d7d-83cc-33e77aaec1ea';
-  const generatedPreview = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/zX8AAAAASUVORK5CYII=';
 
   await browser.setViewport({ width: 1440, height: 900 });
   await setPreferences(app, browser, 'ar', 'light', 'scene-arabic-light');
@@ -428,21 +426,28 @@ test('an admin explicitly adds a generated scene without promoting it to primary
   expect(product.gallery).toHaveLength(1);
   expect(product.gallery[0].is_primary).toBe(true);
 
-  await browser.route('**/api/staff/scene/marketing', (route) => route.fulfill({
-    status: 200,
-    json: { id: draftId, image_url: generatedPreview },
-  }));
-
+  // #345: the product comes from the catalog window, and a photo uploaded from `+` is the scene's
+  // source only. The scene comes from the scene-generation stand-in.
   await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
-  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByLabel('ابحث عن منتج').fill('E2E Scene Gallery Product');
-  await main.getByRole('option', /E2E Scene Gallery Product/).tap();
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
-  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
+  await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'اختيار من الكتالوج').tap();
+  const catalog = screen.getByRole('dialog', 'اختيار صورة من الكتالوج');
+  await catalog.getByLabel('البحث في الكتالوج').fill('E2E Scene Gallery Product');
+  await catalog.getByRole('option', /E2E Scene Gallery Product/).tap();
+  const strip = main.getByRole('group', 'صور المنتج المختار');
+  await expect(main.getByText('1/5 صور')).toBeVisible({ timeout: 10_000 });
+  await strip.getByRole('button', 'رفع صورة جديدة للتوليد فقط').setInputFiles(SCENE_PAGE_FIXTURE);
+  await expect(strip.getByRole('button', 'صورة مرفوعة للتوليد فقط')).toHaveAttribute('aria-pressed', 'true');
+  const theme = main.getByRole('radio', new RegExp(THEME.name_ar));
   await theme.tap();
-  await expect(theme).toHaveAttribute('aria-pressed', 'true');
-  await main.getByRole('button', 'توليد المشهد').tap();
-  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 10_000 });
+  await expect(theme).toHaveAttribute('aria-checked', 'true');
+  const [generated] = await Promise.all([
+    browser.waitForResponse('**/api/staff/scene/marketing', { timeout: 60_000 }),
+    main.getByRole('button', 'توليد المشهد').tap(),
+  ]);
+  expect(generated.status).toBe(200);
+  const draftId = (await generated.json()).id;
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
 
   const beforeExplicitAdd = await readGallery(browser, product.product.id);
   expect(beforeExplicitAdd.images).toHaveLength(1);
@@ -453,8 +458,11 @@ test('an admin explicitly adds a generated scene without promoting it to primary
     main.getByRole('button', 'حفظ في معرض المنتج').tap(),
   ]);
   expect(saveResponse.status).toBe(200);
-  await expect(main.getByRole('status')).toContainText('تم حفظ المشهد في معرض المنتج');
+  await expect(screen.getByRole('region', 'الإشعارات')).toContainText('تم حفظ المشهد في معرض المنتج');
+  await expect(main.getByRole('button', 'تم الحفظ في المعرض')).toBeDisabled();
+  await expect(main.getByText('2/5 صور')).toBeVisible({ timeout: 10_000 });
 
+  // One photo more, the generated scene: the uploaded source never enters the gallery.
   const persisted = await readGallery(browser, product.product.id);
   expect(persisted.images).toHaveLength(2);
   expect(persisted.images[0].id).toBe(product.gallery[0].id);
@@ -528,15 +536,21 @@ test('the scene page names the category, generates through the service and retri
   const product = await findCatalogProduct(browser, 'Ceramic Vase');
   const before = await readGallery(browser, product.id);
 
+  // #345: the catalog window names each product's code and category, and a photo uploaded from `+`
+  // is the source; the scene comes from the scene-generation stand-in.
   await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
-  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByLabel('ابحث عن منتج').fill('Ceramic Vase');
-  const option = main.getByRole('option', /Ceramic Vase/);
-  await expect(option).toContainText(`Home Accessories · #${product.id}`);
-  await expect(main.getByRole('listbox')).not.toContainText('[object Object]');
+  await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'اختيار من الكتالوج').tap();
+  const catalog = screen.getByRole('dialog', 'اختيار صورة من الكتالوج');
+  await catalog.getByLabel('البحث في الكتالوج').fill('Ceramic Vase');
+  const option = catalog.getByRole('option', /Ceramic Vase/);
+  await expect(option).toContainText(`DA-${String(product.id).padStart(3, '0')} · Home Accessories`);
+  await expect(catalog.getByRole('listbox')).not.toContainText('[object Object]');
   await option.tap();
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
-  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
+  if (before.images.length > 1) await catalog.getByRole('listbox', 'Ceramic Vase').getByRole('option').nth(0).tap();
+  await expect(catalog).toHaveCount(0);
+  await main.getByRole('group', 'صور المنتج المختار').getByRole('button', 'رفع صورة جديدة للتوليد فقط').setInputFiles(SCENE_PAGE_FIXTURE);
+  const theme = main.getByRole('radio', new RegExp(THEME.name_ar));
   await theme.tap();
   // Path A through the backend and the scene-service stand-in (no browser stub).
   const [generated] = await Promise.all([
@@ -558,10 +572,11 @@ test('the scene page names the category, generates through the service and retri
   await browser.unroute('**/api/staff/scene/marketing/*/save');
   const [retried] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/marketing/*/save'),
-    pending.getByRole('button', 'إكمال نشر المشهد').tap(),
+    main.getByRole('button', 'إكمال نشر المشهد').tap(),
   ]);
   expect(retried.status).toBe(200);
-  await expect(main.getByRole('status')).toContainText('تم حفظ المشهد في معرض المنتج');
+  await expect(screen.getByRole('region', 'الإشعارات')).toContainText('تم حفظ المشهد في معرض المنتج');
+  await expect(main.getByRole('button', 'تم الحفظ في المعرض')).toBeDisabled();
 
   const after = await readGallery(browser, product.id);
   const scenes = after.images.filter((image) => image.source === 'marketing_scene');
@@ -579,12 +594,16 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   await screen.getByRole('navigation').getByRole('link', 'Marketing Scene').tap();
   await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
-  await main.getByLabel('Search for a product').fill('Copper Tray');
-  const option = main.getByRole('option', /Copper Tray/);
-  await expect(option).toContainText('Traditional Gifts · #');
+  await main.getByRole('button', 'Choose from Catalog').tap();
+  const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');
+  await catalog.getByLabel('Search catalog').fill('Copper Tray');
+  const option = catalog.getByRole('option', /Copper Tray/);
+  await expect(option).toContainText('· Traditional Gifts');
   await option.tap();
-  await main.getByRole('button', 'Photo upload area').setInputFiles(SCENE_PAGE_FIXTURE);
-  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
+  await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
+  await expect(catalog).toHaveCount(0);
+  await main.getByRole('group', 'Selected product photos').getByRole('button', 'Upload a new photo for generation only').setInputFiles(SCENE_PAGE_FIXTURE);
+  await main.getByRole('radio', new RegExp(THEME.name_en)).tap();
   await main.getByRole('button', 'Generate Scene').tap();
   await expect(main.getByRole('img', 'Generated marketing scene')).toBeVisible({ timeout: 15_000 });
   expect(await noHorizontalScroll(browser)).toBe(true);
@@ -592,7 +611,8 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
 
   await browser.route('**/api/staff/scene/marketing/*/save', (route) => route.fulfill(PENDING_SAVE));
   await main.getByRole('button', 'Save to Product Gallery').tap();
-  await expect(main.getByRole('alert').filter({ hasText: 'waiting to publish' }).getByRole('button', 'Retry scene publishing')).toBeVisible();
+  await expect(main.getByRole('alert').filter({ hasText: 'waiting to publish' })).toBeVisible();
+  await expect(main.getByRole('button', 'Retry Scene Publishing')).toBeVisible();
   const text = await main.textContent() ?? '';
   expect(ARABIC_INDIC_DIGITS.test(text)).toBe(false);
   expect(text).not.toContain('[object Object]');

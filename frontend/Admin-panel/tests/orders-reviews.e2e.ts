@@ -100,75 +100,76 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await reviewPanel.getByRole('button', 'إخفاء التقييم').tap();
   await expect(reviewPanel.getByText('مخفي: تقييم مزيف', { exact: true })).toBeVisible({ timeout: 10_000 });
 
+  // The generation waits until the test lets it through to the scene-generation stand-in.
   const generationStarted = deferred();
   const releaseGeneration = deferred();
   const generationHandled = deferred();
   await browser.route('**/api/staff/scene/marketing', async (route) => {
     generationStarted.resolve();
     await releaseGeneration.promise;
-    await route.fulfill({
-      status: 200,
-      json: { id: 'e2e-stale-scene', image_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/zX8AAAAASUVORK5CYII=' },
-    });
+    await route.continue();
     generationHandled.resolve();
   });
 
   await openFromRail(screen, 'توليد المشهد التسويقي');
-  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible();
-  const chooseProduct = async (name: string) => {
-    await main.getByLabel('ابحث عن منتج').fill(name);
-    await main.getByRole('option', new RegExp(name)).tap();
-  };
-  // A chosen product replaces the search with its card; "Change product" clears it and brings the search back.
-  const changeProduct = () => main.getByRole('button', 'تغيير المنتج').tap();
-  await chooseProduct('Mosaic Mirror');
-  const productSearch = main.getByLabel('ابحث عن منتج');
-  await expect(productSearch).toHaveCount(0);
-  await expect(main.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
-  expect(await browser.evaluate(() => document.activeElement?.textContent?.trim())).toBe('تغيير المنتج');
-  await changeProduct();
-  await expect(productSearch).toBeVisible();
-  expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'ابحث عن منتج')).toBe(true);
-  await productSearch.fill('Wooden Box');
-  const woodenBoxOption = main.getByRole('option', /Wooden Box/);
-  await expect(woodenBoxOption).toBeVisible();
-  await woodenBoxOption.tap();
-  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  await changeProduct();
-  await productSearch.fill('Mosaic Mirror');
-  await expect(main.getByRole('option', /Mosaic Mirror/)).toBeVisible();
-  await main.getByRole('option', /Mosaic Mirror/).tap();
-  await changeProduct();
-  await productSearch.fill('Wooden Box');
-  const keyboardOption = main.getByRole('option', /Wooden Box/);
-  await expect(keyboardOption).toBeVisible();
-  await productSearch.press('Tab');
-  expect(await browser.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('option');
+  await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible();
+  // The catalog window works from the keyboard: focus stays inside it, Esc closes it and returns
+  // focus to its button, and Enter picks a product.
+  const activeElement = () => browser.evaluate(() => ({
+    inDialog: Boolean(document.activeElement?.closest('[role="dialog"]')),
+    role: document.activeElement?.getAttribute('role') ?? null,
+    label: document.activeElement?.getAttribute('aria-label') ?? null,
+    text: document.activeElement?.textContent?.trim() ?? '',
+  }));
+  await main.getByRole('button', 'اختيار من الكتالوج').tap();
+  const catalog = screen.getByRole('dialog', 'اختيار صورة من الكتالوج');
+  await expect(catalog).toBeVisible();
+  await expect.poll(async () => (await activeElement()).inDialog).toBe(true);
+  const catalogSearch = catalog.getByLabel('البحث في الكتالوج');
+  await catalogSearch.fill('Wooden Box');
+  await expect(catalog.getByRole('option')).toHaveCount(1);
+  await catalog.getByRole('button', 'إغلاق').focus();
+  await browser.keyboard.press('Shift+Tab');
+  expect(await activeElement()).toMatchObject({ inDialog: true, role: 'option' });
+  await browser.keyboard.press('Tab');
+  expect(await activeElement()).toMatchObject({ inDialog: true, label: 'إغلاق' });
+  await browser.keyboard.press('Escape');
+  await expect(catalog).toHaveCount(0);
+  expect((await activeElement()).text).toBe('اختيار من الكتالوج');
   await browser.keyboard.press('Enter');
-  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  await changeProduct();
-  await productSearch.fill('Wooden Box');
-  await expect(keyboardOption).toBeVisible();
-  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).focus();
-  await expect(main.getByRole('listbox')).toHaveCount(0);
-  await chooseProduct('Mosaic Mirror');
-  // Choosing a product resets the source to its primary photo, so the upload comes after the last choice.
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
-  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
-  await expect(theme).toBeVisible();
+  await expect(catalog).toBeVisible();
+  await catalogSearch.fill('Wooden Box');
+  await catalogSearch.press('Tab');
+  expect(await activeElement()).toMatchObject({ inDialog: true, role: 'option' });
+  await browser.keyboard.press('Enter');
+  await expect(catalog).toHaveCount(0);
+  const strip = main.getByRole('group', 'صور المنتج المختار');
+  await expect(strip.getByRole('button', /^#1/)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  expect((await activeElement()).text).toBe('تغيير من الكتالوج');
+  const theme = main.getByRole('radio', new RegExp(THEME.name_ar));
   await theme.tap();
-  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await expect(theme).toHaveAttribute('aria-checked', 'true');
 
-  const generate = main.getByRole('button', 'توليد المشهد');
-  await generate.tap();
+  // While the scene is generated, the source, the catalog, `×` and the photos are locked.
+  await main.getByRole('button', 'توليد المشهد').tap();
   await waitForDeferred(generationStarted, 'Admin scene generation request');
-  await changeProduct();
-  await chooseProduct('Wooden Box');
+  await expect(main.getByText('جارٍ إنشاء المشهد التسويقي…')).toBeVisible();
+  await expect(main.getByRole('button', 'تغيير من الكتالوج')).toBeDisabled();
+  await expect(main.getByRole('button', 'إزالة الصورة')).toBeDisabled();
+  await expect(strip.getByRole('button', /^#1/)).toBeDisabled();
+  await expect(strip.getByRole('button', 'رفع صورة جديدة للتوليد فقط')).toBeDisabled();
   releaseGeneration.resolve();
   await waitForDeferred(generationHandled, 'Admin scene response release');
-  await theme.tap();
-  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
+
+  // Choosing another product clears the unsaved scene of the first one.
+  await main.getByRole('button', 'تغيير من الكتالوج').tap();
+  await catalogSearch.fill('Copper Tray');
+  await catalog.getByRole('option', /Copper Tray/).tap();
+  await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
+  await expect(catalog).toHaveCount(0);
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
+  await browser.unroute('**/api/staff/scene/marketing');
 });
 
 // #243: an order opened from a link starts the status list at its real status, not at the first option.
