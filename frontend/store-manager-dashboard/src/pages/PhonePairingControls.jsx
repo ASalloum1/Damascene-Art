@@ -4,6 +4,7 @@ import { AlertTriangle, Check, CheckCircle2, Clock, Pencil, Plus, QrCode, Refres
 import Button from '../components/ui/Button.jsx';
 import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import Modal from '../components/ui/Modal.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { generateQrCodeImage, PAIRING_PIXELS_PER_MODULE } from '../utils/qrCodeImage.js';
 import styles from './PhonePairing.module.css';
 import { usePairingTheme } from './usePairingTheme.js';
@@ -27,6 +28,7 @@ function lastScan(value, now, english) {
 
 export default function PhonePairingControls({ request, english, storeName, theme }) {
   usePairingTheme(theme);
+  const { showToast } = useToast();
   const [devices, setDevices] = useState([]);
   const [posReady, setPosReady] = useState(false);
   const [modal, setModal] = useState(null);
@@ -90,7 +92,7 @@ export default function PhonePairingControls({ request, english, storeName, them
     return () => { active = false; window.clearInterval(timer); };
   }, [pair, refresh]);
 
-  async function mutate(action) {
+  async function mutate(action, report = setError) {
     try {
       await action();
       try {
@@ -101,7 +103,7 @@ export default function PhonePairingControls({ request, english, storeName, them
       }
     } catch (failure) {
       console.error('PhonePairingControls.mutate: failed', { status: failure?.status });
-      setError(english ? 'Could not update paired phones.' : 'تعذّر تحديث الهواتف المقترنة.');
+      report(english ? 'Could not update paired phones.' : 'تعذّر تحديث الهواتف المقترنة.');
     }
   }
 
@@ -177,12 +179,11 @@ export default function PhonePairingControls({ request, english, storeName, them
           onClose={() => setConfirm(false)}
           onConfirm={async () => {
             setDisconnecting(true);
-            await mutate(() => request('posRevokePhones'));
+            // ADR 0034: a failed disconnect-all reports through the app's Toast, not inside the confirm.
+            await mutate(() => request('posRevokePhones'), (message) => showToast({ message, type: 'error' }));
             setDisconnecting(false);
           }}
-        >
-          {error && <p role="alert">{error}</p>}
-        </ConfirmModal>
+        />
       )}
     </>
   );
