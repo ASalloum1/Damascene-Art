@@ -1,6 +1,6 @@
 // Shared staff «توليد المشهد التسويقي» workspace (#280) for Admin (/admin/marketing-scene)
 // and Online Manager (/store/marketing-scene).
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Sparkles } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { resolveEffectiveTheme } from '../dailyWorkbenchHelpers.mjs';
@@ -45,6 +45,9 @@ export default function MarketingSceneWorkspace({
 
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [lightbox, setLightbox] = useState(null);
+  // Stable, so a parent re-render (a toast appearing or leaving) does not rerun the catalog
+  // window's focus effect and move keyboard focus off the control the staff member is on.
+  const closeCatalog = useCallback(() => setCatalogOpen(false), []);
 
   const ws = useMarketingSceneWorkspace({
     english,
@@ -102,7 +105,7 @@ export default function MarketingSceneWorkspace({
 
       <CatalogPhotosDialog
         open={catalogOpen}
-        onClose={() => setCatalogOpen(false)}
+        onClose={closeCatalog}
         products={products}
         productsLoading={productsLoading}
         productsError={productsError}
