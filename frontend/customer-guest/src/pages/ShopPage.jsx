@@ -48,7 +48,10 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const sheet = useRef(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const resultsTop = useRef(null);
-  const { filters, page } = useMemo(() => parseShopQuery({ ...routeQuery, store: undefined }), [routeQuery]);
+  const { filters, page } = useMemo(
+    () => parseShopQuery({ ...routeQuery, store: undefined, in_stock: undefined }),
+    [routeQuery],
+  );
   const [resetKey, setResetKey] = useState(0);
   const [categories, setCategories] = useState([]);
   // The last finished products request: { key, status: 'ready' | 'error', products }.
@@ -93,7 +96,9 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   }, [onReplaceUrl, variant]);
 
   useEffect(() => {
-    if (routeQuery?.store != null || routeQuery?.store_id != null) commitShopState(filters, page);
+    if (routeQuery?.store != null || routeQuery?.store_id != null || routeQuery?.in_stock != null) {
+      commitShopState(filters, page);
+    }
   }, [routeQuery, commitShopState, filters, page]);
 
   const updateFilters = useCallback((patch) => {
@@ -116,10 +121,10 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     const sort = SORTS.find((option) => option.value === filters.sort) ?? SORTS[0];
     return products
       .filter((product) =>
-        (min === null || product.price >= min)
+        product.inStock
+        && (min === null || product.price >= min)
         && (max === null || product.price <= max)
-        && product.rating >= filters.minRating
-        && (!filters.inStockOnly || product.inStock))
+        && product.rating >= filters.minRating)
       .sort(sort.compare);
   }, [products, filters]);
 
@@ -130,8 +135,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     categoryId !== '' ||
     filters.minPrice !== '' ||
     filters.maxPrice !== '' ||
-    filters.minRating !== 0 ||
-    filters.inStockOnly;
+    filters.minRating !== 0;
 
   const openProduct = (productId) => {
     setSelectedProductId(productId);

@@ -84,16 +84,8 @@ export function ShopFilters({ mode, english, filters, categories, updateFilters,
     { value: 4, label: english ? '4 stars & up' : '4 فأكثر' },
     { value: 3, label: english ? '3 stars & up' : '3 فأكثر' },
   ];
-  const availability = (
-    <label className={compact ? styles.stockSwitch : styles.choiceRow}>
-      <input type="checkbox" checked={filters.inStockOnly}
-        onChange={(event) => updateFilters({ inStockOnly: event.target.checked })} />
-      {english ? 'In stock only' : 'المتوفر فقط'}
-    </label>
-  );
   return (
     <div className={styles.filters} data-mode={mode}>
-      {compact && availability}
       <CategoryPicker {...{ compact, categories, english, updateFilters, mode }} categoryId={filters.categoryId} />
       <fieldset className={styles.filterSection}>
         <legend className={styles.filterLabel}>{english ? 'Price range ($)' : 'نطاق السعر ($)'}</legend>
@@ -120,7 +112,6 @@ export function ShopFilters({ mode, english, filters, categories, updateFilters,
           ))}
         </div>
       </fieldset>
-      {!compact && availability}
     </div>
   );
 }

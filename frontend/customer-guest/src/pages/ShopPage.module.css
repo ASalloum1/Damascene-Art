@@ -588,7 +588,6 @@ body:has(.bottomSheet[open]) {
 }
 
 /* Compact filter panel */
-.stockSwitch,
 .categoryTrigger {
   display: flex;
   align-items: center;
@@ -598,42 +597,6 @@ body:has(.bottomSheet[open]) {
   font-size: var(--font-size-sm);
   color: var(--color-navy);
   cursor: pointer;
-}
-
-.stockSwitch {
-  flex-direction: row-reverse;
-  font-weight: var(--font-weight-bold);
-}
-
-.stockSwitch input {
-  appearance: none;
-  cursor: pointer;
-  margin: 0;
-  inline-size: 36px;
-  block-size: 20px;
-  padding: 3px;
-  border-radius: var(--radius-full);
-  background: var(--color-stone-light);
-}
-
-.stockSwitch input::before {
-  content: '';
-  display: block;
-  inline-size: 14px;
-  block-size: 14px;
-  border-radius: 50%;
-  background: var(--color-white);
-}
-
-.stockSwitch input:checked {
-  background: var(--color-gold);
-}
-
-.stockSwitch input:checked::before {
-  margin-inline-start: auto;
-}
-
-.categoryTrigger {
   inline-size: 100%;
   min-block-size: 34px;
   padding: var(--space-2) var(--space-3);
@@ -689,10 +652,6 @@ body:has(.bottomSheet[open]) {
 }
 
 @media (forced-colors: active) {
-  .stockSwitch input {
-    appearance: auto;
-  }
-
   .segments label:has(:checked) {
     border-color: Highlight;
   }

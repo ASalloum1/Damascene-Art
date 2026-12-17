@@ -51,7 +51,7 @@ Requirements are numbered in groups based on their functional domain:
 As a customer, I want to browse all available products so that I can discover items that interest me.
 
 **Description:**  
-The system shall display all active products in a clean, museum-like grid layout that reflects the brand identity. Users can view products without authentication.
+The system shall display active products with available online stock in a clean, museum-like grid layout that reflects the brand identity. Users can view products without authentication.
 
 **Functional Details:**
 - Products displayed in responsive grid (3 columns desktop, 2 tablet, 1 mobile)
@@ -100,7 +100,7 @@ The system shall display all active products in a clean, museum-like grid layout
 
 **Business Rules:**
 - Only published/active products are shown
-- Out-of-stock products shown but marked as unavailable
+- The shop excludes products with no available online stock before pagination. Clearing filters preserves this rule. See [ADR 0041](../../decisions/0041-shop-branch-visibility.md).
 - Products without images show brand-appropriate placeholder
 - Products sorted by newest first by default
 
