@@ -1496,7 +1496,7 @@ function CenteredPopupModal({
         data-testid="centered-popup-dialog"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={styles.modalHead}>
+        <div className={styles.modalHead} data-staff-dialog-header="accent">
           <div>
             <h2 id="popup-modal-title" className={styles.modalTitle}>{title}</h2>
             {subtitle ? <p className={styles.modalSub}>{subtitle}</p> : null}

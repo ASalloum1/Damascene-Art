@@ -237,7 +237,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
       onCancel={(event) => { event.preventDefault(); close(); }}
       onClick={(event) => { if (event.target === event.currentTarget) close(); }}
     >
-      <div className={wb.modalHead}>
+      <div className={wb.modalHead} data-staff-dialog-header="accent">
         <div>
           <h2 id="withdraw-title" className={wb.modalTitle}>{isEn ? 'Withdraw Cash from Store' : copy.withdrawalTitle}</h2>
           <p id="withdraw-subtitle" className={wb.modalSub}>
