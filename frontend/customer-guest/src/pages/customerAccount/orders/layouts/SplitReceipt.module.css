@@ -37,10 +37,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-.summary > section h2 {
-  text-align: start;
-}
-
 .summary dl {
   gap: var(--space-3);
 }

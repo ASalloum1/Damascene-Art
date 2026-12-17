@@ -1,6 +1,5 @@
 import { Check } from 'lucide-react';
 import { formatMoney } from '../../format.js';
-import styles from '../ReturnRequest.module.css';
 import ui from './ReturnFields.module.css';
 
 export function UnitChoice({ row, copy, firstUnit, updateUnit, lang }) {
@@ -35,43 +34,4 @@ export function ReasonOptions({ copy }) {
   return Object.entries(copy.reasons).map(([value, label]) => (
     <option key={value} value={value}>{label}</option>
   ));
-}
-
-export function UnitFields({ row, copy, updateUnit, validateReasons, formId, reasonRef }) {
-  const { id, number, unit } = row;
-  const missing = validateReasons && !unit.reason;
-  const errorId = `${formId}-reason-${id}`;
-  return (
-    <div className={styles.fields}>
-      <label>
-        {copy.reason}
-        <select
-          ref={reasonRef}
-          required
-          name={`reason-${id}`}
-          aria-label={copy.reasonLabel(number)}
-          aria-invalid={missing}
-          aria-describedby={missing ? errorId : undefined}
-          value={unit.reason || ''}
-          onChange={(event) => updateUnit(id, { reason: event.target.value })}
-        >
-          <option value="" disabled>{copy.chooseReason}</option>
-          <ReasonOptions copy={copy} />
-        </select>
-        {missing ? <span id={errorId} className={styles.error} role="alert">{copy.missingReason}</span> : null}
-      </label>
-      <label>
-        {copy.note}
-        <textarea
-          dir="auto"
-          name={`note-${id}`}
-          aria-label={copy.noteLabel(number)}
-          rows={2}
-          maxLength={1000}
-          value={unit.note || ''}
-          onChange={(event) => updateUnit(id, { note: event.target.value })}
-        />
-      </label>
-    </div>
-  );
 }

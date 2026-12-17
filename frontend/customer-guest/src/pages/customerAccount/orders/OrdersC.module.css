@@ -273,11 +273,6 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.summary {
-  justify-self: end;
-  inline-size: min(100%, 420px);
-}
-
 .summary .sectionTitle {
   text-align: end;
 }
@@ -367,17 +362,12 @@
   }
 
   .line {
-    grid-template-columns: 56px minmax(0, 1fr);
     gap: var(--space-3);
   }
 
   .thumb {
     inline-size: 56px;
     block-size: 56px;
-  }
-
-  .line .amount {
-    grid-column: 2;
   }
 
   .facts {
