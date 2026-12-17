@@ -1,0 +1,42 @@
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  color: var(--color-navy);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.choice:hover strong,
+.choice:has(:checked) strong {
+  color: var(--color-gold-dark);
+}
+
+.choice input {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-gold-dark);
+}
+
+.product {
+  flex: 1;
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+.product strong {
+  color: var(--color-navy);
+  font-size: var(--font-size-base);
+}
+
+.choice > bdi {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}

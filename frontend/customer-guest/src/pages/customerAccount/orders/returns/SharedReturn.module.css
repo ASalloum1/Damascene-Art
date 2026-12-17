@@ -1,0 +1,100 @@
+.grid {
+  --columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.shared,
+.head,
+.row {
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: center;
+  column-gap: var(--space-5);
+}
+
+.shared {
+  padding-block-end: var(--space-5);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.head {
+  padding: var(--space-3);
+  background: var(--color-cream);
+  color: var(--color-navy-light);
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius-sm);
+}
+
+.row {
+  padding-inline: var(--space-3);
+  border-block-end: 1px solid var(--color-cream-deep);
+}
+
+.grid select,
+.grid textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-stone);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+}
+
+.grid select:disabled {
+  opacity: 0.55;
+}
+
+.note,
+.override {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.note {
+  grid-column: 1 / -1;
+  padding-block-end: var(--space-4);
+}
+
+.note textarea {
+  resize: vertical;
+}
+
+.override > span:first-child {
+  display: none;
+}
+
+.override [role="alert"] {
+  color: var(--color-error);
+}
+
+@media (max-width: 640px) {
+  .grid {
+    --columns: minmax(0, 1fr);
+  }
+
+  .shared,
+  .override {
+    gap: var(--space-2);
+    padding-block-end: var(--space-3);
+  }
+
+  .head,
+  .row:not(:has(input:checked)) .override {
+    display: none;
+  }
+
+  .override > span:first-child {
+    display: block;
+  }
+
+  .row {
+    padding-inline: 0;
+  }
+}

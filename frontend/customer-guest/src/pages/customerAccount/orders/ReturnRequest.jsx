@@ -8,6 +8,10 @@ import { Button } from '../../../components/Button.jsx';
 import Modal from '../../../components/Modal.jsx';
 import { formatMoney, formatNumber, useAccountLanguage } from '../format.js';
 import { orderLines } from './orderCopy.js';
+import { CompactReturn } from './returns/CompactReturn.jsx';
+import { SharedReturn } from './returns/SharedReturn.jsx';
+import { GuidedReturn } from './returns/GuidedReturn.jsx';
+import { UnitFields } from './returns/ReturnFields.jsx';
 import styles from './ReturnRequest.module.css';
 
 const COPY = {
@@ -67,7 +71,10 @@ const COPY = {
   },
 };
 
-export function ReturnRequest({ order, lang, submitReturn }) {
+export function ReturnRequest({ order, lang, submitReturn, variant }) {
+  const [details, setDetails] = useState(false);
+  const [sharedReason, setSharedReason] = useState('');
+  const choosing = variant === 'c' && !details;
   const copy = COPY[lang];
   const { theme } = useAccountLanguage();
   const { showToast } = useToast();
@@ -81,6 +88,23 @@ export function ReturnRequest({ order, lang, submitReturn }) {
   const request = order.return_request;
   const hasOpenRequest = request?.status === 'open';
 
+  const rows = open ? orderLines(order, lang).flatMap((line, lineIndex) =>
+    Array.from({ length: line.count }, (_, index) => {
+      const id = `${line.productCartId}:${index + 1}`;
+      return {
+        id, line, unit: selection[id] ?? {}, first: lineIndex === 0 && index === 0,
+        number: formatNumber(index + 1, lang), total: formatNumber(line.count, lang),
+      };
+    }),
+  ) : [];
+
+  const changeStep = (next) => {
+    setError('');
+    setValidateReasons(false);
+    setDetails(next);
+    requestAnimationFrame(() => firstUnit.current?.focus());
+  };
+
   const updateUnit = (key, update) => {
     setError('');
     setSelection((current) => ({
@@ -89,6 +113,8 @@ export function ReturnRequest({ order, lang, submitReturn }) {
     }));
   };
 
+  const fields = { rows, copy, lang, firstUnit, formId, updateUnit, validateReasons };
+
   const submit = async (event) => {
     event.preventDefault();
     if (submitting) return;
@@ -96,11 +122,15 @@ export function ReturnRequest({ order, lang, submitReturn }) {
       .filter(([, unit]) => unit.selected)
       .map(([key, unit]) => {
         const [productCartId, unitOrdinal] = key.split(':').map(Number);
-        return { product_cart_id: productCartId, unit_ordinal: unitOrdinal, reason: unit.reason, note: unit.note?.trim() || null };
+        return { product_cart_id: productCartId, unit_ordinal: unitOrdinal, reason: unit.reason || sharedReason, note: unit.note?.trim() || null };
       });
     if (!items.length) {
       setError(copy.noneSelected);
       firstUnit.current?.focus();
+      return;
+    }
+    if (choosing) {
+      changeStep(true);
       return;
     }
     if (items.some((item) => !item.reason)) {
@@ -117,6 +147,8 @@ export function ReturnRequest({ order, lang, submitReturn }) {
       return;
     }
     setSelection({});
+    setSharedReason('');
+    setDetails(false);
     setValidateReasons(false);
     setOpen(false);
     showToast({ message: copy.sent(result.request.reference_code), type: 'success' });
@@ -154,6 +186,7 @@ export function ReturnRequest({ order, lang, submitReturn }) {
       <Modal
         isOpen={open}
         title={copy.title}
+        size={variant === 'b' ? 'lg' : 'md'}
         closeLabel={copy.close}
         onClose={() => setOpen(false)}
         initialFocusRef={firstUnit}
@@ -162,8 +195,13 @@ export function ReturnRequest({ order, lang, submitReturn }) {
         footer={
           <div className={styles.actions}>
             {error ? <p className={styles.error} role="alert">{error}</p> : null}
+            {details ? (
+              <Button variant="outline" className="account-outline" disabled={submitting} onClick={() => changeStep(false)}>
+                {lang === 'ar' ? 'تعديل الاختيار' : 'Edit selection'}
+              </Button>
+            ) : null}
             <Button type="submit" form={formId} loading={submitting} disabled={submitting}>
-              {submitting ? copy.sending : copy.submit}
+              {choosing ? (lang === 'ar' ? 'متابعة إلى الأسباب' : 'Continue to reasons') : submitting ? copy.sending : copy.submit}
             </Button>
           </div>
         }
@@ -171,68 +209,39 @@ export function ReturnRequest({ order, lang, submitReturn }) {
         <form id={formId} className={styles.form} onSubmit={submit} noValidate autoComplete="off">
           <p className={styles.intro}>{copy.intro}</p>
           <fieldset className={styles.units} disabled={submitting}>
-            <legend>{copy.legend}</legend>
-            {open ? orderLines(order, lang).flatMap((line, lineIndex) => Array.from({ length: line.count }, (_, index) => {
-              const ordinal = index + 1;
-              const key = `${line.productCartId}:${ordinal}`;
-              const unit = selection[key] ?? {};
-              const missing = validateReasons && !unit.reason;
-              const errorId = `${formId}-reason-${key}`;
+            {variant !== 'c' ? <legend>{copy.legend}</legend> : null}
+            {variant === 'a' ? (
+              <CompactReturn {...fields} />
+            ) : variant === 'b' ? (
+              <SharedReturn {...fields} sharedReason={sharedReason} onSharedReason={setSharedReason} />
+            ) : variant === 'c' ? (
+              <GuidedReturn {...fields} details={details} />
+            ) : rows.map((row) => {
+              const { id, line, unit, number, total } = row;
               return (
-                <div className={styles.unit} key={key} data-selected={unit.selected ? 'true' : undefined}>
+                <div className={styles.unit} key={id} data-selected={unit.selected ? 'true' : undefined}>
                   <label className={styles.choice}>
                     <input
-                      ref={lineIndex === 0 && index === 0 ? firstUnit : null}
+                      ref={row.first ? firstUnit : null}
                       type="checkbox"
-                      name={`unit-${key}`}
-                      aria-label={copy.choose(formatNumber(ordinal, lang), line.name)}
+                      name={`unit-${id}`}
+                      aria-label={copy.choose(number, line.name)}
                       checked={Boolean(unit.selected)}
-                      onChange={(event) => updateUnit(key, { selected: event.target.checked })}
+                      onChange={(event) => updateUnit(id, { selected: event.target.checked })}
                     />
                     <span>
                       <strong><bdi>{line.name}</bdi></strong>
                       <small className="tabular">
-                        {copy.unit(formatNumber(ordinal, lang), formatNumber(line.count, lang))} · <bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi>
+                        {copy.unit(number, total)} · <bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi>
                       </small>
                     </span>
                   </label>
                   {unit.selected ? (
-                    <div className={styles.fields}>
-                      <label>
-                        {copy.reason}
-                        <select
-                          required
-                          name={`reason-${key}`}
-                          aria-label={copy.reasonLabel(formatNumber(ordinal, lang))}
-                          aria-invalid={missing}
-                          aria-describedby={missing ? errorId : undefined}
-                          value={unit.reason || ''}
-                          onChange={(event) => updateUnit(key, { reason: event.target.value })}
-                        >
-                          <option value="" disabled>{copy.chooseReason}</option>
-                          {Object.entries(copy.reasons).map(([value, label]) => (
-                            <option key={value} value={value}>{label}</option>
-                          ))}
-                        </select>
-                        {missing ? <span id={errorId} className={styles.error} role="alert">{copy.missingReason}</span> : null}
-                      </label>
-                      <label>
-                        {copy.note}
-                        <textarea
-                          dir="auto"
-                          name={`note-${key}`}
-                          aria-label={copy.noteLabel(formatNumber(ordinal, lang))}
-                          rows={2}
-                          maxLength={1000}
-                          value={unit.note || ''}
-                          onChange={(event) => updateUnit(key, { note: event.target.value })}
-                        />
-                      </label>
-                    </div>
+                    <UnitFields row={row} copy={copy} formId={formId} updateUnit={updateUnit} validateReasons={validateReasons} />
                   ) : null}
                 </div>
               );
-            })) : null}
+            })}
           </fieldset>
         </form>
       </Modal>
