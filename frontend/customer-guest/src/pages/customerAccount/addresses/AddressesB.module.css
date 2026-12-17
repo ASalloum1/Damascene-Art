@@ -317,48 +317,6 @@
   }
 }
 
-/* Use the account palette without its page background or the body's fixed RTL. */
-.confirmSurface[data-customer-private-modal] {
-  background-color: var(--color-navy-alpha-60);
-  min-block-size: 0;
-  z-index: 1600; /* Above the floating store-rating prompt. */
-}
-
-:global(html[dir="ltr"]) .confirmSurface {
-  direction: ltr;
-}
-
-.confirmSurface [role="dialog"],
-.confirmSurface :has(> .confirmText) {
-  overscroll-behavior: contain;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .confirmSurface,
-  .confirmSurface [role="dialog"] {
-    animation: none;
-  }
-}
-
-/* Cream is near white in light and the deep navy in dark, so the text stays legible on red. */
-.confirmDelete,
-.confirmDelete:hover:not(:disabled) {
-  background: var(--color-error);
-  color: var(--color-cream);
-}
-
-.confirmText {
-  color: var(--color-navy);
-  font-weight: var(--font-weight-bold);
-}
-
-.confirmActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
 /* ── States ── */
 .muted {
   color: var(--color-stone-mid);

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { MapPin, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { Button } from '../../../components/Button.jsx';
-import Modal from '../../../components/Modal.jsx';
+import ConfirmModal from '../../../components/ConfirmModal.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { useToast } from '../../../components/toastContext.js';
 import { useAccountLanguage } from '../format.js';
@@ -265,28 +265,18 @@ export default function AddressesB() {
           </>
         )}
       </div>
-      <Modal
+      <ConfirmModal
         isOpen={Boolean(addressToDelete)}
         onClose={cancelDelete}
+        onConfirm={confirmDelete}
         title={t.delete}
         closeLabel={t.close}
-        size="sm"
-        surfaceClassName={`account-surface ${styles.confirmSurface}`}
-        theme={theme}
-        initialFocusRef={keepRef}
-        footer={
-          <div className={styles.confirmActions}>
-            <Button ref={keepRef} variant="outline" className="account-outline" onClick={cancelDelete}>{t.keep}</Button>
-            <Button variant="danger" className={styles.confirmDelete} icon={<Trash2 size={15} aria-hidden="true" />} onClick={confirmDelete}>
-              {t.confirmDelete}
-            </Button>
-          </div>
-        }
-      >
-        <p className={styles.confirmText} dir="auto">
-          {t.confirmMessage[0]}<bdi>{addressToDelete?.city}</bdi>{t.confirmMessage[1]}
-        </p>
-      </Modal>
+        cancelRef={keepRef}
+        cancelLabel={t.keep}
+        confirmLabel={t.confirmDelete}
+        loading={deleting}
+        message={<>{t.confirmMessage[0]}<bdi>{addressToDelete?.city}</bdi>{t.confirmMessage[1]}</>}
+      />
     </div>
   );
 }
