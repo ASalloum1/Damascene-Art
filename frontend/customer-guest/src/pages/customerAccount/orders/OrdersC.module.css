@@ -273,10 +273,18 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.summary {
+  justify-self: end;
+  inline-size: min(100%, 420px);
+}
+
+.summary .sectionTitle {
+  text-align: end;
+}
+
 .receipt {
   display: grid;
   gap: var(--space-2);
-  max-inline-size: 420px;
   margin: 0;
 }
 

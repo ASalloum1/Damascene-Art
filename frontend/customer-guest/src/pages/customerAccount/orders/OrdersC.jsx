@@ -298,7 +298,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
         </ul>
       </section>
 
-      <section className={styles.section} aria-labelledby="order-c-summary">
+      <section className={`${styles.section} ${styles.summary}`} aria-labelledby="order-c-summary">
         <h2 id="order-c-summary" className={styles.sectionTitle}>{copy.summary}</h2>
         <dl className={styles.receipt}>
           {receiptRows(order, lang).map((row) => (
