@@ -39,21 +39,20 @@ test('an online manager issues a VIP coupon to one customer and moves it to anot
   await expect(dialog).toHaveCount(0);
   await expect(ticket).toContainText('VIP: Rama Ali');
 
-  // Escape keeps the coupon and gives
+  // The delete is confirmed inside the card. Escape keeps the coupon and gives
   // focus back to the card's trash button.
   const trash = ticket.getByRole('button', `حذف ${code}`);
-  const deletion = screen.getByRole('dialog', 'حذف الكوبون');
-  const question = deletion.getByText(`حذف الكوبون ${code} نهائياً؟`);
+  const question = ticket.getByText(`حذف الكوبون ${code} نهائياً؟`);
   await trash.tap();
   await expect(question).toBeVisible();
-  await expect(deletion.getByRole('button', 'إبقاء الكوبون')).toBeFocused();
-  await deletion.getByRole('button', 'إبقاء الكوبون').press('Escape');
+  await expect(ticket.getByRole('button', 'إبقاء الكوبون')).toBeFocused();
+  await ticket.getByRole('button', 'إبقاء الكوبون').press('Escape');
   await expect(question).toHaveCount(0);
   await expect(trash).toBeFocused();
 
   // After a delete the card is gone, so focus moves to the page heading.
   await trash.tap();
-  await deletion.getByRole('button', 'حذف', { exact: true }).tap();
+  await ticket.getByRole('button', 'حذف', { exact: true }).tap();
   await expect(ticket).toHaveCount(0);
   await expect(main.getByRole('heading', 'الكوبونات', { exact: true })).toBeFocused();
 });
