@@ -5,7 +5,6 @@ import { credentials, expect } from 'e2e';
 const SEED = {
   todayOnlineSales: '907.49 $',
   bestSeller: 'Mosaic Mirror',
-  store: 'Damascene Art Downtown',
   category: 'Handmade Decor',
 };
 
@@ -50,6 +49,8 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
 
   // Products list: GET /api/admin/products.
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
+  // Newest cards come first, and the category seed adds cards newer than the catalog seed.
+  await main.getByLabel('عدد الصفوف في الصفحة').selectOption('50');
   await expect(main.getByRole('cell', SEED.bestSeller)).toBeVisible({ timeout: 10_000 });
 
   // QR labels (#129): two row toggles open the selection bar, whose review window lists both products.
@@ -78,13 +79,13 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await expect(productRow()).toContainText('150 $');
   await expect(productRow()).toContainText('4 قطعة');
 
-  // Edit: the card's price, store and category.
+  // Edit: the card's price and category. Categories are catalog-wide (ADR 0043), so there is no store field.
   await productRow().getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
   await expect(edit.getByLabel('السعر')).toHaveValue('150');
   await edit.getByLabel('السعر').fill('175');
-  await edit.getByLabel('المتجر').selectOption({ label: SEED.store });
+  await expect(edit.getByLabel('المتجر')).toHaveCount(0);
   await edit.getByLabel('التصنيف').selectOption({ label: SEED.category });
   await edit.getByRole('button', 'حفظ التعديلات').tap();
   await expect(productRow()).toContainText('175 $', { timeout: 10_000 });

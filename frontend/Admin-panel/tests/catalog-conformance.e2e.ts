@@ -127,6 +127,8 @@ test('the English label windows mirror the reference layout and the dark catalog
   await expect(single).toHaveCount(0);
 
   await main.getByLabel('Search name or QR...').fill('');
+  // Newest cards come first, and the category seed adds cards newer than the catalog seed.
+  await main.getByLabel('Rows per page').selectOption('50');
   await main.getByRole('button', 'Select QR label for Mosaic Mirror').tap();
   await main.getByRole('button', 'Select QR label for Wooden Box').tap();
   await main.getByRole('region', 'QR label selection').getByRole('button', 'Review & Print (2)').tap();
