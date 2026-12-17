@@ -7,6 +7,10 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
+use Database\Seeders\CatalogSeeder;
+use Database\Seeders\E2ECheckoutInventorySeeder;
+use Database\Seeders\E2ECustomerCategoryOrderSeeder;
+use Database\Seeders\UserRoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -88,6 +92,16 @@ class CategoryIndexTest extends TestCase
             ->assertJsonPath('data.categories.1.products_count', 1)
             ->assertJsonMissing(['id' => $empty->id])
             ->assertJsonMissing(['id' => $onlyHidden->id]);
+    }
+
+    public function test_customer_e2e_seed_lists_its_saved_order_without_empty_or_hidden_only_categories(): void
+    {
+        $this->seed([UserRoleSeeder::class, CatalogSeeder::class, E2ECheckoutInventorySeeder::class, E2ECustomerCategoryOrderSeeder::class]);
+
+        $categories = collect($this->getJson('/api/customers/categories')->assertOk()->json('data.categories'));
+
+        $this->assertSame(E2ECustomerCategoryOrderSeeder::SAVED_ORDER, $categories->pluck('name')->all());
+        $this->assertSame([2, 2, 2, 2, 1], $categories->pluck('products_count')->all());
     }
 
     public function test_customer_categories_route_is_public(): void
