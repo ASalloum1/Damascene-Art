@@ -8,7 +8,7 @@ import {
   SourcePhotoBox,
   StylesDeck,
 } from './MarketingScenePrimitives.jsx';
-import { MAX_GALLERY_PHOTOS, displayProductName, themeVisualFor } from './marketingSceneModel.mjs';
+import { MAX_GALLERY_PHOTOS, displayProductName } from './marketingSceneModel.mjs';
 import styles from './MarketingScene.module.css';
 
 export default function MarketingSceneVariantA({
@@ -17,9 +17,7 @@ export default function MarketingSceneVariantA({
   onZoom,
   english,
 }) {
-  const { t, selectedTheme, selectedProduct } = ws;
-  const themeVisual = selectedTheme ? themeVisualFor(selectedTheme.id) : null;
-  const themeLabel = selectedTheme ? (english ? selectedTheme.name_en : selectedTheme.name_ar) : null;
+  const { t, selectedProduct } = ws;
 
   return (
     <>
@@ -65,22 +63,6 @@ export default function MarketingSceneVariantA({
           </div>
 
           <div className={styles.controlsDock}>
-            <div className={styles.selectedThemeSummary}>
-              <span>{t.selectedStyleLabel}</span>
-              {themeLabel ? (
-                <span className={styles.selectedThemeChip}>
-                  <span
-                    className={styles.swatchDot}
-                    style={{ background: themeVisual?.background }}
-                    aria-hidden="true"
-                  />
-                  <span>{themeLabel}</span>
-                </span>
-              ) : (
-                <span>{t.noStyleChosen}</span>
-              )}
-            </div>
-
             <button
               type="button"
               className={`${styles.primaryBtn} ${styles.fullWidthBtn}`}

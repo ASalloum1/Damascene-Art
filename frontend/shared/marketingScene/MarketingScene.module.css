@@ -1064,39 +1064,12 @@
 
 .controlsDock {
   margin-block-start: auto;
-  padding: 16px 20px;
+  padding: 14px 20px;
   border-block-start: 1px solid var(--wb-border);
   background: var(--wb-surface-subtle);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-
-.selectedThemeSummary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-width: 0;
-  font-size: 12px;
-  color: var(--wb-ink-muted);
-}
-
-.selectedThemeChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  color: var(--wb-ink);
-  font-weight: 700;
-}
-
-.swatchDot {
-  inline-size: 14px;
-  block-size: 14px;
-  border-radius: 4px;
-  border: 1px solid var(--wb-border-strong);
-  flex-shrink: 0;
+  gap: 8px;
 }
 
 .dockHint {

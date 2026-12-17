@@ -437,11 +437,13 @@ export function useMarketingSceneWorkspace({
 
   const missingStepHint = generating
     ? t.durationHint
-    : !hasSource
-      ? t.needImage
-      : !selectedThemeId
-        ? t.needTheme
-        : t.durationHint;
+    : !hasSource && !selectedThemeId
+      ? t.needImageAndTheme
+      : !hasSource
+        ? t.needImage
+        : !selectedThemeId
+          ? t.needTheme
+          : t.durationHint;
 
   return {
     t,
