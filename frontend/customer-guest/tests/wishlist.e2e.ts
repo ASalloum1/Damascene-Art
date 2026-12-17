@@ -70,8 +70,8 @@ test('the heart on a product card saves the product to the wishlist, and asks a 
   const customer = credentials.user('customer');
   // The card shows its heart on hover or focus; focus reaches it the same way a keyboard does.
   const tapVaseHeart = async () => {
-    await header.getByLabel('البحث').fill('Ceramic Vase');
-    await header.getByLabel('البحث').press('Enter');
+    await header.getByRole('searchbox', 'البحث').fill('Ceramic Vase');
+    await header.getByRole('searchbox', 'البحث').press('Enter');
     const card = main.getByRole('button', 'Ceramic Vase');
     await expect(card).toBeVisible({ timeout: 10_000 });
     const heart = card.getByRole('button', 'إضافة للمفضلة');
@@ -137,8 +137,8 @@ test('the card hearts show what the wishlist holds, after a reload, in search an
   listLoads = 0;
   await browser.reload();
   await expect(lantern).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-  await header.getByLabel('البحث').fill('Damascus Lantern');
-  await header.getByLabel('البحث').press('Enter');
+  await header.getByRole('searchbox', 'البحث').fill('Damascus Lantern');
+  await header.getByRole('searchbox', 'البحث').press('Enter');
   await expect(lantern).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   // Every list reads the one wishlist load.
   expect(listLoads).toBe(1);
@@ -238,8 +238,8 @@ test('on the wishlist page a full card heart removes the product at once, and th
   await expect(main.getByRole('button', 'إزالة Copper Tray من المفضلة')).toHaveCount(0);
 
   // The product page button reads the same wishlist and toggles it both ways.
-  await header.getByLabel('البحث').fill('Copper Tray');
-  await header.getByLabel('البحث').press('Enter');
+  await header.getByRole('searchbox', 'البحث').fill('Copper Tray');
+  await header.getByRole('searchbox', 'البحث').press('Enter');
   await expect(tray.getByRole('button', 'إضافة للمفضلة')).toHaveAttribute('aria-pressed', 'false', { timeout: 10_000 });
   await tray.tap();
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
