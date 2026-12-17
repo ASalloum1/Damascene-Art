@@ -530,13 +530,28 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
             {items.map((item, index) => (
               <section className="slip-item" key={item.id ?? index}>
                 <ProductLine item={item}>
-                  {item.store ? (
-                    <small>
-                      <bdi dir="ltr">
-                        {item.quantity} × {money((item.line_total ?? item.price ?? 0) / Math.max(1, item.quantity ?? 1))}
-                      </bdi>{' '}
-                      · <bdi>{locationLabel(t, item.store)}</bdi>
-                    </small>
+                  {item.store || item.sources?.length ? (
+                    <>
+                      <small>
+                        <bdi dir="ltr">
+                          {item.quantity} × {money((item.line_total ?? item.price ?? 0) / Math.max(1, item.quantity ?? 1))}
+                        </bdi>
+                        {item.sources?.length > 1 ? null : (
+                          <>
+                            {' '}
+                            · <bdi>{locationLabel(t, item.sources?.[0]?.name ?? item.store)}</bdi>
+                          </>
+                        )}
+                      </small>
+                      {/* A split line names each source with its own count, as the online view does. */}
+                      {item.sources?.length > 1
+                        ? item.sources.map((source) => (
+                            <small key={source.name}>
+                              <bdi>{locationLabel(t, source.name)}</bdi> · {source.quantity}
+                            </small>
+                          ))
+                        : null}
+                    </>
                   ) : undefined}
                 </ProductLine>
                 {pieces

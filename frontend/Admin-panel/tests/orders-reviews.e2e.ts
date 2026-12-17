@@ -185,6 +185,23 @@ test('all order filters stay on screen as the date controls wrap', { session: 'a
   }
 });
 
+// #249: a line split between sources names each source with its own count, as the online view does.
+test('the order details name each source of a split line with its own count', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/orders?tab=all-orders');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const id = await browser.evaluate(async () => {
+    const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
+    return orders.find((item: { order_number: string }) => item.order_number === 'DA-E2E-70-001').id;
+  });
+  await app.open(`/orders?tab=all-orders&order=${id}`);
+  const dialog = screen.getByRole('dialog', 'الطلب DA-E2E-70-001');
+  await expect(dialog.getByText('2 × $95', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByText('المستودع المركزي · 1', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Damascene Art Downtown · 1', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('2 × $95 · Damascene Art Downtown', { exact: true })).toHaveCount(0);
+});
+
 // #243 and #249: detail status comes from the detail response. Closing refreshes the register.
 test('a linked order shows its current status and refreshes the list on close', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   await app.open('/orders?tab=all-orders');
