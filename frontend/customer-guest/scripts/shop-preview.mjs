@@ -51,8 +51,10 @@ try {
   });
   servers.push(server);
   await server.listen();
-  for (const route of ['shop', 'shop-phone.html']) {
-    console.log(`${server.resolvedUrls.local[0]}${route}`);
+  for (const variant of ['A', 'B']) {
+    for (const route of ['shop', 'shop-phone.html']) {
+      console.log(`${server.resolvedUrls.local[0]}${route}?variant=${variant}`);
+    }
   }
 } catch (error) {
   await stop(1);

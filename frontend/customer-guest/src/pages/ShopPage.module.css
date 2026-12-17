@@ -417,7 +417,8 @@ main:has(.page[data-auth-theme='dark']) {
 }
 
 .categories {
-  max-block-size: 162px;
+  /* Five rows, four gaps and the two half-gap insets. */
+  max-block-size: calc(5lh + 5 * var(--space-2));
   scrollbar-color: var(--edge) transparent;
   overflow: auto;
   overscroll-behavior: contain;
@@ -583,5 +584,116 @@ body:has(.bottomSheet[open]) {
   .sortSelect {
     min-inline-size: 0;
     max-inline-size: 100%;
+  }
+}
+
+/* Compact filter panel */
+.stockSwitch,
+.categoryTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-family: var(--font-arabic);
+  font-size: var(--font-size-sm);
+  color: var(--color-navy);
+  cursor: pointer;
+}
+
+.stockSwitch {
+  flex-direction: row-reverse;
+  font-weight: var(--font-weight-bold);
+}
+
+.stockSwitch input {
+  appearance: none;
+  cursor: pointer;
+  margin: 0;
+  inline-size: 36px;
+  block-size: 20px;
+  padding: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-stone-light);
+}
+
+.stockSwitch input::before {
+  content: '';
+  display: block;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--color-white);
+}
+
+.stockSwitch input:checked {
+  background: var(--color-gold);
+}
+
+.stockSwitch input:checked::before {
+  margin-inline-start: auto;
+}
+
+.categoryTrigger {
+  inline-size: 100%;
+  min-block-size: 34px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-white);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.categoryTrigger[aria-expanded='true'] {
+  border-color: var(--color-gold);
+}
+
+.categoryTrigger[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.picker .filterSection {
+  margin-block-start: var(--space-2);
+}
+
+.hiddenLabel,
+.segments input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.segments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.segments label {
+  justify-content: center;
+  min-block-size: 32px;
+  gap: var(--space-1);
+  border: 1px solid var(--edge);
+}
+
+.segments label:has(:checked) {
+  border-color: var(--color-gold);
+  background: var(--color-gold-alpha-15);
+}
+
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .stockSwitch input {
+    appearance: auto;
+  }
+
+  .segments label:has(:checked) {
+    border-color: Highlight;
   }
 }

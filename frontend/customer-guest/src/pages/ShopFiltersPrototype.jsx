@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Search, Star } from 'lucide-react';
+import { ChevronDown, Search, Star } from 'lucide-react';
 import styles from './ShopPage.module.css';
 
-function CategoryList({ categories, categoryId, updateFilters, english, mode }) {
+function CategoryList({ categories, categoryId, onSelect, english, mode, compact }) {
   const [query, setQuery] = useState('');
   const list = useRef(null);
   useEffect(() => {
@@ -22,7 +22,7 @@ function CategoryList({ categories, categoryId, updateFilters, english, mode }) 
   const search = english ? 'Find a category' : 'ابحث عن تصنيف';
   return (
     <fieldset className={styles.filterSection}>
-      <legend className={styles.filterLabel}>{english ? 'Category' : 'التصنيف'}</legend>
+      <legend className={compact ? styles.hiddenLabel : styles.filterLabel}>{english ? 'Category' : 'التصنيف'}</legend>
       <label className={styles.find}>
         <Search size={16} aria-hidden="true" />
         <input type="search" dir="auto" placeholder={search} aria-label={search} value={query}
@@ -32,7 +32,7 @@ function CategoryList({ categories, categoryId, updateFilters, english, mode }) 
         {[{ id: '', name: english ? 'All categories' : 'كل التصنيفات' }, ...matching].map(({ id, name }) => (
           <label key={id} className={styles.choiceRow}>
             <input type="radio" name={mode + '-category'} checked={categoryId === String(id)}
-              onChange={() => { updateFilters({ categoryId: String(id) }); setQuery(''); }} />
+              onChange={() => { setQuery(''); onSelect(String(id)); }} />
             <bdi>{name}</bdi>
           </label>
         ))}
@@ -42,15 +42,59 @@ function CategoryList({ categories, categoryId, updateFilters, english, mode }) 
   );
 }
 
-export function ShopFilters({ mode, english, filters, categories, updateFilters }) {
+function CategoryPicker({ compact, english, categories, categoryId, mode, updateFilters }) {
+  const [expanded, setExpanded] = useState(false);
+  const trigger = useRef(null);
+  const active = categories.find(({ id }) => String(id) === categoryId);
+  const list = (
+    <CategoryList {...{ categories, categoryId, english, mode, compact }} onSelect={(id) => {
+      updateFilters({ categoryId: id });
+      if (compact) {
+        setExpanded(false);
+        trigger.current.focus({ preventScroll: true });
+      }
+    }} />
+  );
+  if (!compact) return list;
+
+  return (
+    <div className={styles.picker} onKeyDown={(event) => {
+      if (event.key === 'Escape' && expanded) {
+        event.preventDefault();
+        event.stopPropagation();
+        setExpanded(false);
+        trigger.current.focus();
+      }
+    }}>
+      <span className={styles.filterLabel} id={mode + '-category-label'}>{english ? 'Category' : 'التصنيف'}</span>
+      <button ref={trigger} type="button" className={styles.categoryTrigger} aria-expanded={expanded}
+        aria-labelledby={mode + '-category-label ' + mode + '-selected'}
+        onClick={() => setExpanded(!expanded)}>
+        <bdi id={mode + '-selected'}>{active?.name ?? (english ? 'All categories' : 'كل التصنيفات')}</bdi>
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {expanded && list}
+    </div>
+  );
+}
+
+export function ShopFilters({ mode, english, filters, categories, updateFilters, compact }) {
   const ratings = [
     { value: 0, label: english ? 'All ratings' : 'كل التقييمات' },
     { value: 4, label: english ? '4 stars & up' : '4 فأكثر' },
     { value: 3, label: english ? '3 stars & up' : '3 فأكثر' },
   ];
+  const availability = (
+    <label className={compact ? styles.stockSwitch : styles.choiceRow}>
+      <input type="checkbox" checked={filters.inStockOnly}
+        onChange={(event) => updateFilters({ inStockOnly: event.target.checked })} />
+      {english ? 'In stock only' : 'المتوفر فقط'}
+    </label>
+  );
   return (
     <div className={styles.filters} data-mode={mode}>
-      <CategoryList {...{ categories, english, updateFilters, mode }} categoryId={filters.categoryId} />
+      {compact && availability}
+      <CategoryPicker {...{ compact, categories, english, updateFilters, mode }} categoryId={filters.categoryId} />
       <fieldset className={styles.filterSection}>
         <legend className={styles.filterLabel}>{english ? 'Price range ($)' : 'نطاق السعر ($)'}</legend>
         <div className={styles.priceRow}>
@@ -65,22 +109,18 @@ export function ShopFilters({ mode, english, filters, categories, updateFilters 
       </fieldset>
       <fieldset className={styles.filterSection}>
         <legend className={styles.filterLabel}>{english ? 'Rating' : 'التقييم'}</legend>
-        <div className={styles.ratingChoices}>
+        <div className={compact ? styles.segments : styles.ratingChoices}>
           {ratings.map(({ value, label }) => (
             <label key={value} className={styles.choiceRow}>
-              <input type="radio" name={mode + '-rating'} checked={filters.minRating === value}
+              <input type="radio" name={mode + '-rating'} aria-label={label} checked={filters.minRating === value}
                 onChange={() => updateFilters({ minRating: value })} />
               {value > 0 && <Star size={12} fill="var(--color-gold)" stroke="var(--color-gold)" aria-hidden="true" />}
-              {label}
+              {compact ? (value ? <bdi dir="ltr">{value}+</bdi> : (english ? 'All' : 'الكل')) : label}
             </label>
           ))}
         </div>
       </fieldset>
-      <label className={styles.choiceRow}>
-        <input type="checkbox" checked={filters.inStockOnly}
-          onChange={(event) => updateFilters({ inStockOnly: event.target.checked })} />
-        {english ? 'In stock only' : 'المتوفر فقط'}
-      </label>
+      {!compact && availability}
     </div>
   );
 }

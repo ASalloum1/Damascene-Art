@@ -11,7 +11,7 @@ export default function ShopPrototypeSwitcher({ variant, names, english, onChang
   useEffect(() => {
     function cycle(event) {
       if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey ||
-          event.target.closest('input, textarea, select, [contenteditable], [role="dialog"], [data-shop-navigation]')) return;
+          event.target.closest('input, textarea, select, [contenteditable], dialog, [role="dialog"]')) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
         step(event.key === 'ArrowLeft' ? -1 : 1);
