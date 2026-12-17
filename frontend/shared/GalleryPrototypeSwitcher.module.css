@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  z-index: 1100;
+  z-index: 900;
   background: var(--color-navy-deep, var(--color-navy));
   color: var(--color-ivory, var(--color-cream));
   box-shadow: var(--shadow-md, var(--shadow-sm));
@@ -37,4 +37,8 @@
 }
 .switcher button:is(:hover, :focus-visible) {
   color: var(--color-gold);
+}
+
+body:has([data-customer-private-modal]) .switcher {
+  display: none;
 }

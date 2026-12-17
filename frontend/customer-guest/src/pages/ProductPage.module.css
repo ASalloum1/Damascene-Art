@@ -313,6 +313,74 @@ main:has(> .page[data-auth-theme="dark"]) {
   gap: var(--space-2);
 }
 
+.details {
+  --detail-rule: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  align-self: center;
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--space-6);
+  margin-block-end: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.details .productTitle,
+.details .priceBlock,
+.delivery {
+  margin: 0;
+}
+
+.heading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.titleRow,
+.pair,
+.purchase,
+.delivery {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.titleRow > span {
+  color: var(--color-ink);
+}
+
+.offer {
+  border-block-start: var(--detail-rule);
+  padding-block-start: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.details .priceBlock {
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.delivery {
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+  gap: var(--space-2);
+}
+
+.delivery svg {
+  color: var(--color-gold-dark);
+}
+
+@media (max-width: 768px) {
+  .details {
+    gap: var(--space-4);
+    margin-block-end: 0;
+  }
+
+  .offer {
+    padding-block-start: var(--space-3);
+  }
+}
+
 /* ── Related ─────────────────────────────────────────── */
 .related {
   margin-block-start: var(--space-12);

@@ -1,9 +1,8 @@
 import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect, useCallback } from 'react';
-import { ImageIcon, Heart, ShoppingCart, Check, AlertCircle } from 'lucide-react';
+import { ImageIcon, Heart, ShoppingCart, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
-import { Badge } from '../components/Badge.jsx';
 import { QuantitySelector } from '../components/QuantitySelector.jsx';
 import { Button } from '../components/Button.jsx';
 import { SectionHeader } from '../components/SectionHeader.jsx';
@@ -16,10 +15,17 @@ import { fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '..
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import GalleryPrototypeSwitcher from '../../../shared/GalleryPrototypeSwitcher.jsx';
+import ProductDetailsPrototype from './ProductDetailsPrototype.jsx';
 import ProductGalleryPrototype from './ProductGalleryPrototype.jsx';
 import styles from './ProductPage.module.css';
 
-export function ProductPage({ onNavigate, onCartChange, onTitleChange, params }) {
+const detailLayouts = {
+  ar: { A: 'الحالي', B: 'الشراء السريع' },
+  en: { A: 'Original', B: 'Quick purchase' },
+};
+
+export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, routeQuery, onReplaceUrl }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
@@ -233,6 +239,14 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
   }
 
   const name = english && productData.englishName || productData.name;
+  const layouts = detailLayouts[english ? 'en' : 'ar'];
+  const variant = import.meta.env.DEV && Object.hasOwn(layouts, routeQuery?.variant) ? routeQuery.variant : null;
+  function changeLayout(value) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('variant', value);
+    onReplaceUrl(url.pathname + url.search + url.hash);
+  }
+
   const breadcrumbItems = [
     { label: english ? 'Home' : 'الرئيسية', pageId: 'home' },
     { label: english ? 'Shop' : 'المتجر', pageId: 'shop' },
@@ -260,31 +274,15 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
           </div>
         )}
 
-        {/* ── Details ── */}
-        <div>
-          <div className={styles.badgeWrap}>
-            {productData.inStock ? (
-              <Badge text={english ? 'In stock' : 'متوفر'} variant="primary" />
-            ) : (
-              <Badge text={english ? 'Out of stock' : 'غير متوفر'} variant="sale" />
-            )}
-          </div>
-
-          <h1 className={styles.productTitle}><bdi>{name}</bdi></h1>
-
-          <div className={styles.ratingWrap}>
-            <ProductRatingSlot reviews={reviews} />
-          </div>
-
-          <div className={styles.priceBlock}>
-            <span className={styles.price}>{productData.price} $</span>
-            {productData.oldPrice != null ? (
-              <span className={styles.oldPrice}>{productData.oldPrice} $</span>
-            ) : null}
-          </div>
-
-          <div className={styles.actions}>
-            <QuantitySelector value={quantity} onChange={setQuantity} />
+        <ProductDetailsPrototype
+          layout={variant ?? 'A'}
+          english={english}
+          product={productData}
+          name={name}
+          quantity={quantity}
+          rating={<ProductRatingSlot reviews={reviews} />}
+          selector={<QuantitySelector value={quantity} onChange={setQuantity} english={english} />}
+          cart={
             <Button
               variant="primary"
               icon={<ShoppingCart size={16} />}
@@ -293,6 +291,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
             >
               {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
             </Button>
+          }
+          favorite={
             <Button
               variant="outline"
               className="smart-outline"
@@ -303,9 +303,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
             >
               {english ? (wishlist.saved ? 'In wishlist' : 'Add to wishlist') : (wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة')}
             </Button>
-          </div>
-
-          {addToCartMessage && (
+          }
+          feedback={addToCartMessage && (
             <p
               className={
                 addToCartMessage.includes('خطأ')
@@ -318,14 +317,11 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
               {addToCartMessage}
             </p>
           )}
-
-          <p className={styles.availability}>
-            <Check size={16} />
-            {english ? (productData.inStock ? 'In stock, ships in 3-5 business days' : 'Currently unavailable')
-              : (productData.inStock ? 'متوفر، يُشحن خلال 3-5 أيام عمل' : 'غير متوفر حالياً')}
-          </p>
-        </div>
+        />
       </div>
+      {variant && (
+        <GalleryPrototypeSwitcher variant={variant} names={layouts} english={english} onChange={changeLayout} />
+      )}
 
       {/* ── Reviews (#96, approved variant B) ── */}
       <ProductReviewsSlot
