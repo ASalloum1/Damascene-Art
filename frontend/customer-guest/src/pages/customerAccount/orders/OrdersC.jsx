@@ -13,6 +13,9 @@ import {
   CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, paymentLabel, productCount, productName, receiptRows,
   statusOf,
 } from './orderCopy.js';
+import { CombinedReceipt } from './layouts/CombinedReceipt.jsx';
+import { SplitReceipt } from './layouts/SplitReceipt.jsx';
+import { TableReceipt } from './layouts/TableReceipt.jsx';
 import { ReturnRequest } from './ReturnRequest.jsx';
 import { StatusProgress } from './StatusProgress.jsx';
 import { orderDate, useOrder, useOrders, stepDates } from './useOrders.js';
@@ -211,6 +214,54 @@ function OrdersGroups({ onNavigate, lang }) {
   );
 }
 
+function OrderReceipt({ layout, order, lang }) {
+  const copy = ORDERS_COPY[lang];
+  const lines = orderLines(order, lang);
+  if (layout === '3') return <TableReceipt lines={lines} order={order} lang={lang} />;
+
+  const products = (
+    <section className={styles.section} aria-labelledby="order-c-products">
+      <h2 id="order-c-products" className={styles.sectionTitle}>{copy.products}</h2>
+      <ul className={styles.lines}>
+        {lines.map((line) => (
+          <li key={line.id} className={styles.line}>
+            {line.image ? <img className={styles.thumb} width="72" height="72" src={line.image} alt="" loading="lazy" /> : <span className={styles.thumb} aria-hidden="true" />}
+            <div className={styles.lineInfo}>
+              <p className={styles.lineName}><bdi>{line.name}</bdi></p>
+              <p className={styles.meta}>
+                {copy.quantity(formatNumber(line.count, lang))}
+                {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi> {copy.unitPrice}</span></> : null}
+              </p>
+            </div>
+            <span className={styles.amount}><Money value={line.sum} lang={lang} /></span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const summary = (
+    <section className={`${styles.section} ${styles.summary}`} aria-labelledby="order-c-summary">
+      <h2 id="order-c-summary" className={styles.sectionTitle}>{copy.summary}</h2>
+      <dl className={styles.receipt}>
+        {receiptRows(order, lang).map((row) => (
+          <div key={row.key} className={styles.receiptRow}>
+            <dt>{row.label}</dt>
+            <dd><Money value={row.value} lang={lang} /></dd>
+          </div>
+        ))}
+        <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
+          <dt>{copy.total}</dt>
+          <dd><Money value={order.total_price} lang={lang} /></dd>
+        </div>
+      </dl>
+    </section>
+  );
+
+  if (layout === '1') return <CombinedReceipt products={products} summary={summary} />;
+  if (layout === '2') return <SplitReceipt products={products} summary={summary} />;
+  return <>{products}{summary}</>;
+}
+
 function OrderPage({ orderId, onNavigate, lang, routeQuery }) {
   const copy = ORDERS_COPY[lang];
   const live = useOrder(orderId);
@@ -248,7 +299,6 @@ function OrderPage({ orderId, onNavigate, lang, routeQuery }) {
   }
 
   const orderStatus = statusOf(order, lang);
-  const lines = orderLines(order, lang);
   const delivered = order.status === 'completed';
   const stopped = orderStatus.step < 0;
 
@@ -277,40 +327,7 @@ function OrderPage({ orderId, onNavigate, lang, routeQuery }) {
         )}
       </header>
 
-      <section className={styles.section} aria-labelledby="order-c-products">
-        <h2 id="order-c-products" className={styles.sectionTitle}>{copy.products}</h2>
-        <ul className={styles.lines}>
-          {lines.map((line) => (
-            <li key={line.id} className={styles.line}>
-              {line.image ? <img className={styles.thumb} width="72" height="72" src={line.image} alt="" loading="lazy" /> : <span className={styles.thumb} aria-hidden="true" />}
-              <div className={styles.lineInfo}>
-                <p className={styles.lineName}><bdi>{line.name}</bdi></p>
-                <p className={styles.meta}>
-                  {copy.quantity(formatNumber(line.count, lang))}
-                  {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi> {copy.unitPrice}</span></> : null}
-                </p>
-              </div>
-              <span className={styles.amount}><Money value={line.sum} lang={lang} /></span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className={`${styles.section} ${styles.summary}`} aria-labelledby="order-c-summary">
-        <h2 id="order-c-summary" className={styles.sectionTitle}>{copy.summary}</h2>
-        <dl className={styles.receipt}>
-          {receiptRows(order, lang).map((row) => (
-            <div key={row.key} className={styles.receiptRow}>
-              <dt>{row.label}</dt>
-              <dd><Money value={row.value} lang={lang} /></dd>
-            </div>
-          ))}
-          <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
-            <dt>{copy.total}</dt>
-            <dd><Money value={order.total_price} lang={lang} /></dd>
-          </div>
-        </dl>
-      </section>
+      <OrderReceipt layout={routeQuery.layout} order={order} lang={lang} />
 
       <section className={styles.section} aria-labelledby="order-c-delivery">
         <h2 id="order-c-delivery" className={styles.sectionTitle}>{copy.delivery}</h2>
