@@ -5,6 +5,25 @@
   padding-block: var(--space-8);
 }
 
+.previewPath {
+  display: contents;
+}
+
+@media (max-width: 768px) {
+  .previewPath {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block: calc(-1 * var(--space-2));
+  }
+
+  .previewPath > nav {
+    margin: 0;
+  }
+}
+
 /* ── Main grid ───────────────────────────────────────── */
 .productGrid {
   display: grid;
@@ -344,7 +363,7 @@ main:has(> .page[data-auth-theme="dark"]) {
   gap: var(--space-3);
 }
 
-.titleRow > span {
+.titleRow[data-available="true"] > span {
   color: var(--color-ink);
 }
 

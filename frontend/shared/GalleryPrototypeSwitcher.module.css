@@ -42,3 +42,11 @@
 body:has([data-customer-private-modal]) .switcher {
   display: none;
 }
+
+@media (max-width: 768px) {
+  .switcher {
+    position: static;
+    z-index: auto;
+    margin-inline: 0;
+  }
+}

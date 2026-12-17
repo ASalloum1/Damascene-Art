@@ -18,12 +18,12 @@ export default function ProductDetailsPrototype({
   const shipping = available && (
     <p className={styles.delivery}>
       <Truck size={16} aria-hidden="true" />
-      {english ? 'Ships in 3-5 business days' : 'يُشحن خلال 3-5 أيام عمل'}
+      <span>{english ? 'Ships in ' : 'يُشحن خلال '}<bdi dir="ltr">3-5</bdi>{english ? ' business days' : ' أيام عمل'}</span>
     </p>
   );
   const heading = (
     <div className={styles.heading}>
-      <div className={styles.titleRow}>{title}{badge}</div>
+      <div className={styles.titleRow} data-available={available}>{title}{badge}</div>
       {rating}
     </div>
   );
@@ -77,7 +77,7 @@ export default function ProductDetailsPrototype({
         </div>
         <div className={styles.offer}>
           {price}
-          <div className={styles.titleRow}>{badge}{shipping}</div>
+          <div className={styles.titleRow} data-available={available}>{badge}{shipping}</div>
         </div>
         <div className={styles.checkout}>
           <div className={styles.pair}>

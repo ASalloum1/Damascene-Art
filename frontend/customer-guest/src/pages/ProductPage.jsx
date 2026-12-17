@@ -261,7 +261,12 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
 
   return (
     <div className={`${styles.page} smart-surface`} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
-      <Breadcrumb items={breadcrumbItems} onNavigate={onNavigate} />
+      <div className={variant ? styles.previewPath : undefined}>
+        <Breadcrumb items={breadcrumbItems} onNavigate={onNavigate} />
+        {variant && (
+          <GalleryPrototypeSwitcher variant={variant} names={layouts} english={english} onChange={changeLayout} />
+        )}
+      </div>
 
       <div className={styles.productGrid}>
         {/* ── Gallery ── */}
@@ -319,9 +324,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
           )}
         />
       </div>
-      {variant && (
-        <GalleryPrototypeSwitcher variant={variant} names={layouts} english={english} onChange={changeLayout} />
-      )}
 
       {/* ── Reviews (#96, approved variant B) ── */}
       <ProductReviewsSlot
