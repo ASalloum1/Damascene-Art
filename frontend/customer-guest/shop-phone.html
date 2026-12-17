@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>معاينة المتجر على الموبايل</title>
+    <style>
+      body { margin: 0; display: grid; min-height: 100dvh; place-items: center; background: Canvas; color-scheme: light dark; }
+      iframe { display: block; width: min(390px, 100vw); height: 844px; border: 0; box-shadow: 0 6px 24px #0002; }
+    </style>
+  </head>
+  <body>
+    <iframe title="معاينة المتجر 390 × 844"></iframe>
+    <script type="module">
+      document.querySelector('iframe').src = '/shop' + location.search;
+    </script>
+  </body>
+</html>

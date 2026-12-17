@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Gem, Search, Heart, ShoppingCart, Menu, X, User, LogOut } from 'lucide-react';
+import { Gem, Search, Heart, ShoppingCart, Menu, X, User, LogOut, Settings2 } from 'lucide-react';
+import { AuthPreferenceControls } from '../../../shared/AuthPreferences.jsx';
 import { Button } from './Button.jsx';
 import { VisualSearchButton } from './VisualSearchButton.jsx';
 import { navLinks } from '../data/index.js';
@@ -143,6 +144,7 @@ export function Navbar({
   }, [mobileMenuOpen, onNavigate]);
 
   const cartBadgeClassName = [styles.cartBadge, cartBumpClass].filter(Boolean).join(' ');
+  const shopPreview = import.meta.env.DEV && location.pathname === '/shop';
 
   return (
     <>
@@ -179,6 +181,17 @@ export function Navbar({
 
           {/* Icon tray */}
           <div className={styles.iconTray}>
+            {shopPreview && (
+              <>
+                <button type="button" className={`${styles.iconBtn} ${styles.desktopPreferences}`} popoverTarget="shop-preferences"
+                  aria-label={authLanguage === 'en' ? 'Language and appearance' : 'اللغة والمظهر'}>
+                  <Settings2 size={18} aria-hidden="true" />
+                </button>
+                <div popover="auto" id="shop-preferences" className={styles.shopPreferences}>
+                  <AuthPreferenceControls />
+                </div>
+              </>
+            )}
             <button
               type="button"
               className={styles.iconBtn}
@@ -304,6 +317,7 @@ export function Navbar({
           ))}
         </nav>
 
+        {shopPreview && <div className={styles.drawerPreferences}><AuthPreferenceControls /></div>}
         <div className={styles.drawerLogin}>
           <Button
             variant="primary"
