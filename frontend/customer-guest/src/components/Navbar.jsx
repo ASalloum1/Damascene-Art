@@ -144,8 +144,7 @@ export function Navbar({
   }, [mobileMenuOpen, onNavigate]);
 
   const cartBadgeClassName = [styles.cartBadge, cartBumpClass].filter(Boolean).join(' ');
-  const galleryPreview = import.meta.env.DEV && location.pathname.startsWith('/products/') &&
-    ['A', 'B'].includes(new URLSearchParams(location.search).get('variant'));
+  const galleryPreview = import.meta.env.DEV && location.pathname.startsWith('/products/');
 
   return (
     <>

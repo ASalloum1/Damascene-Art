@@ -63,7 +63,7 @@ try {
     servers.push(server);
     await server.listen();
     const route = staff ? 'gallery-prototype.html' : `products/${product.id}`;
-    console.log(`${server.resolvedUrls.local[0]}${route}?variant=A`);
+    console.log(`${server.resolvedUrls.local[0]}${route}`);
   }
 } catch (error) {
   await stop(1);

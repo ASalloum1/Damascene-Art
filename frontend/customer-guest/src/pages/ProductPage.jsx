@@ -1,5 +1,5 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ImageIcon, Heart, ShoppingCart, Check, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
@@ -19,16 +19,13 @@ import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import ProductGalleryPrototype from './ProductGalleryPrototype.jsx';
 import styles from './ProductPage.module.css';
 
-export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, routeQuery, onReplaceUrl }) {
+export function ProductPage({ onNavigate, onCartChange, onTitleChange, params }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const preview = import.meta.env.DEV && ['A', 'B'].includes(routeQuery?.variant);
-  const previewEnglish = preview && english;
   const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
   const activeProductId = params?.productId ? Number(params.productId) : selectedProductId;
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
-  const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   // The page shows one Arabic message for every failure; the details go to the console.
   const [loadFailed, setLoadFailed] = useState(false);
@@ -47,7 +44,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
   const reviewsCurrent = reviewsLoad.productId === activeProductId && reviewsLoad.key === reviewsKey;
   // The header rating and the reviews section read this one load (ADR 0031).
   const reviews = reviewsCurrent ? reviewsLoad : { status: 'loading', summary: null, reviews: [] };
-  const thumbnailsRef = useRef(null);
 
   const isLoggedIn = Boolean(session.user);
   const customerKey = session.user?.id ?? 'guest';
@@ -105,7 +101,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
         amount: product.amount,
       });
       onTitleChange?.(product.name);
-      setActiveImageIdx(0);
     } catch (err) {
       if (signal.aborted) return;
       console.error('ProductPage.fetchProductDetails: product request failed', { productId: activeProductId, message: err?.message });
@@ -205,33 +200,6 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
     }
   };
 
-  // Thumbnail keyboard navigation: ArrowLeft / ArrowRight (RTL-aware), Home, End
-  const handleThumbnailsKeyDown = (e) => {
-    if (!productData?.images?.length) return;
-    const isRTL = document.documentElement.dir === 'rtl' ||
-      getComputedStyle(thumbnailsRef.current || document.body).direction === 'rtl';
-    const last = productData.images.length - 1;
-
-    let next = activeImageIdx;
-    if (e.key === 'ArrowRight') {
-      next = isRTL ? activeImageIdx - 1 : activeImageIdx + 1;
-    } else if (e.key === 'ArrowLeft') {
-      next = isRTL ? activeImageIdx + 1 : activeImageIdx - 1;
-    } else if (e.key === 'Home') {
-      next = 0;
-    } else if (e.key === 'End') {
-      next = last;
-    } else {
-      return;
-    }
-    e.preventDefault();
-    next = Math.max(0, Math.min(last, next));
-    setActiveImageIdx(next);
-    // Move focus to the new active thumb
-    const buttons = thumbnailsRef.current?.querySelectorAll('button');
-    buttons?.[next]?.focus();
-  };
-
   if (isLoading) {
     return (
       <div className={styles.page}>
@@ -264,10 +232,10 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
     );
   }
 
-  const name = previewEnglish && productData.englishName || productData.name;
+  const name = english && productData.englishName || productData.name;
   const breadcrumbItems = [
-    { label: previewEnglish ? 'Home' : 'الرئيسية', pageId: 'home' },
-    { label: previewEnglish ? 'Shop' : 'المتجر', pageId: 'shop' },
+    { label: english ? 'Home' : 'الرئيسية', pageId: 'home' },
+    { label: english ? 'Shop' : 'المتجر', pageId: 'shop' },
     {
       label: productData.category,
       isolate: true,
@@ -278,77 +246,27 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
   ];
 
   return (
-    <div className={preview ? `${styles.page} smart-surface` : styles.page}
-      dir={preview ? (english ? 'ltr' : 'rtl') : undefined} data-auth-theme={preview ? preferences.theme : undefined}>
+    <div className={`${styles.page} smart-surface`} dir={english ? 'ltr' : 'rtl'} data-auth-theme={preferences.theme}>
       <Breadcrumb items={breadcrumbItems} onNavigate={onNavigate} />
 
       <div className={styles.productGrid}>
         {/* ── Gallery ── */}
-        {preview && productData.images.length ? (
+        {productData.images.length ? (
           <ProductGalleryPrototype key={productData.id} images={productData.images} name={name}
-            english={english} theme={preferences.theme} variant={routeQuery.variant} onReplaceUrl={onReplaceUrl} />
+            english={english} theme={preferences.theme} />
         ) : (
-        <div
-          className={styles.gallerySurface}
-          role="region"
-          aria-label={english ? 'Product images' : 'صور المنتج'}
-          lang={english ? 'en' : 'ar'}
-          dir={english ? 'ltr' : 'rtl'}
-          data-auth-theme={preferences.theme}
-        >
           <div className={styles.mainImage}>
-            {productData.images.length > 0 ? (
-              <img
-                data-testid="product-gallery-primary"
-                src={productData.images[activeImageIdx]}
-                alt={productData.name}
-                loading="eager"
-                decoding="async"
-                className={styles.mainImageImg}
-              />
-            ) : (
-              <ImageIcon size={80} />
-            )}
+            <ImageIcon size={80} />
           </div>
-          {productData.images.length > 1 && (
-            <div
-              className={styles.thumbnails}
-              ref={thumbnailsRef}
-              onKeyDown={handleThumbnailsKeyDown}
-              role="tablist"
-              aria-label={english ? 'Product images' : 'صور المنتج'}
-            >
-              {productData.images.map((src, i) => (
-                <button
-                  key={`${src}-${i}`}
-                  type="button"
-                  onClick={() => setActiveImageIdx(i)}
-                  aria-label={english ? `Image ${i + 1}` : `صورة ${i + 1}`}
-                  aria-selected={i === activeImageIdx}
-                  role="tab"
-                  tabIndex={i === activeImageIdx ? 0 : -1}
-                  className={i === activeImageIdx ? styles.thumbActive : styles.thumb}
-                >
-                  <img
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className={styles.thumbImg}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>)}
+        )}
 
         {/* ── Details ── */}
         <div>
           <div className={styles.badgeWrap}>
             {productData.inStock ? (
-              <Badge text={previewEnglish ? 'In stock' : 'متوفر'} variant="primary" />
+              <Badge text={english ? 'In stock' : 'متوفر'} variant="primary" />
             ) : (
-              <Badge text={previewEnglish ? 'Out of stock' : 'غير متوفر'} variant="sale" />
+              <Badge text={english ? 'Out of stock' : 'غير متوفر'} variant="sale" />
             )}
           </div>
 
@@ -373,17 +291,17 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
               onClick={handleAddToCart}
               disabled={isAddingToCart}
             >
-              {previewEnglish ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
+              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
             </Button>
             <Button
               variant="outline"
-              className={preview ? 'smart-outline' : undefined}
+              className="smart-outline"
               icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
               onClick={() => void wishlist.toggle()}
               disabled={wishlist.busy}
               aria-pressed={wishlist.saved}
             >
-              {previewEnglish ? (wishlist.saved ? 'In wishlist' : 'Add to wishlist') : (wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة')}
+              {english ? (wishlist.saved ? 'In wishlist' : 'Add to wishlist') : (wishlist.saved ? 'في المفضلة' : 'أضف للمفضلة')}
             </Button>
           </div>
 
@@ -403,7 +321,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
 
           <p className={styles.availability}>
             <Check size={16} />
-            {previewEnglish ? (productData.inStock ? 'In stock, ships in 3-5 business days' : 'Currently unavailable')
+            {english ? (productData.inStock ? 'In stock, ships in 3-5 business days' : 'Currently unavailable')
               : (productData.inStock ? 'متوفر، يُشحن خلال 3-5 أيام عمل' : 'غير متوفر حالياً')}
           </p>
         </div>
@@ -423,8 +341,8 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, r
 
       {/* ── Related Products ── */}
       {similarProducts.length > 0 ? (
-        <section className={styles.related} aria-label={previewEnglish ? 'Similar products' : 'منتجات مشابهة'}>
-          <SectionHeader title={previewEnglish ? 'Similar products' : 'منتجات مشابهة'} />
+        <section className={styles.related} aria-label={english ? 'Similar products' : 'منتجات مشابهة'}>
+          <SectionHeader title={english ? 'Similar products' : 'منتجات مشابهة'} />
           <div className={styles.relatedGrid}>
             {similarProducts.map((product) => (
               <ProductCard

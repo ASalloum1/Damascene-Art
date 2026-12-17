@@ -56,49 +56,7 @@ import {
 import './approvedRestockTheme.css';
 import styles from './ProductGalleryGrid.module.css';
 
-function DeletePreview({ variant, image, index, english, cancel, confirm }) {
-  const ref = useRef(null);
-  const dialog = variant === 'B';
-  const Container = dialog ? 'dialog' : 'div';
-  useEffect(() => {
-    const node = ref.current;
-    if (dialog) node.showModal();
-    node.querySelector('button:last-child').focus({ preventScroll: true });
-    return () => { if (dialog) node.close(); };
-  }, [dialog]);
-  return (
-    <Container ref={ref} className={dialog ? styles.confirmDialog : styles.confirmOverlay}
-      role={dialog ? 'alertdialog' : 'group'}
-      aria-label={english ? `Confirm deleting photo ${index + 1}` : `تأكيد حذف الصورة ${index + 1}`}
-      onBlur={(event) => {
-        if (!dialog && !event.currentTarget.contains(event.relatedTarget)) cancel(false);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          cancel(true);
-        }
-      }}
-      onCancel={(event) => { event.preventDefault(); cancel(true); }}>
-      {dialog && <img className={styles.confirmImage} src={image.url} alt="" />}
-      <p className={styles.deleteConfirmText}>
-        {english ? `Permanently delete photo ${index + 1} from the gallery?` : `حذف الصورة ${index + 1} من المعرض نهائياً؟`}
-      </p>
-      <div className={styles.deleteConfirmActions}>
-        <button type="button" className={styles.deleteConfirmBtn} onClick={confirm}>
-          <Trash2 size={14} aria-hidden="true" />{english ? 'Delete' : 'حذف'}
-        </button>
-        <button type="button" className={styles.deleteCancelBtn} onClick={() => cancel(true)}>
-          {english ? 'Cancel' : 'إلغاء'}
-        </button>
-      </div>
-    </Container>
-  );
-}
-
 const VariantACard = memo(function VariantACard({
-  confirmVariant,
   image,
   index,
   total,
@@ -124,24 +82,15 @@ const VariantACard = memo(function VariantACard({
   const canDelete = isRemoved ? !image.keepOnRemove : activeTotal > 1;
   const EarlierIcon = english ? ChevronLeft : ChevronRight;
   const LaterIcon = english ? ChevronRight : ChevronLeft;
-  // #243: deleting a saved photo of the live gallery is permanent, so the card asks first (inline,
-  // like the coupon cards). Draft photos and a proposal's saved photos stay one tap: they are
-  // reversible until the form is sent.
+  // Only permanent changes to the live gallery require confirmation.
   const asksBeforeDelete = image.productImageId != null && !image.keepOnRemove && !isRemoved;
   const [confirming, setConfirming] = useState(false);
-  const previewDeleteRef = useRef(null);
-  const returnFocusRef = useRef(false);
-  const focusOnMount = useCallback((node) => node?.focus(), []);
-  const deleteButtonRef = useCallback((node) => {
-    if (node && returnFocusRef.current) {
-      returnFocusRef.current = false;
-      node.focus();
-    }
-  }, []);
+  const deleteButtonRef = useRef(null);
+  const focusOnMount = useCallback((node) => node?.focus({ preventScroll: true }), []);
 
   function cancelDelete() {
-    returnFocusRef.current = true;
     setConfirming(false);
+    deleteButtonRef.current?.focus({ preventScroll: true });
   }
 
   let deleteLabel;
@@ -266,17 +215,12 @@ const VariantACard = memo(function VariantACard({
           ) : null}
         </div>
 
-        {!readOnly && confirming && confirmVariant && (
-          <DeletePreview variant={confirmVariant} image={image} index={index} english={english}
-            cancel={(restore) => {
-              setConfirming(false);
-              if (restore) requestAnimationFrame(() => previewDeleteRef.current?.focus({ preventScroll: true }));
-            }}
-            confirm={() => { setConfirming(false); onDelete(image.id); }} />
-        )}
-        {!readOnly && confirming && !confirmVariant ? (
+        {!readOnly && confirming && (
           <div
-            className={styles.deleteConfirm}
+            className={styles.confirmOverlay}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setConfirming(false);
+            }}
             role="group"
             aria-label={english ? `Confirm deleting photo ${index + 1}` : `تأكيد حذف الصورة ${index + 1}`}
             onKeyDown={(event) => {
@@ -288,7 +232,7 @@ const VariantACard = memo(function VariantACard({
             }}
           >
             <p className={styles.deleteConfirmText}>
-              {english ? 'Delete this photo from the gallery for good?' : 'حذف هذه الصورة من المعرض نهائياً؟'}
+              {english ? `Permanently delete photo ${index + 1} from the gallery?` : `حذف الصورة ${index + 1} من المعرض نهائياً؟`}
             </p>
             <div className={styles.deleteConfirmActions}>
               <button
@@ -308,7 +252,8 @@ const VariantACard = memo(function VariantACard({
               </button>
             </div>
           </div>
-        ) : !readOnly ? (
+        )}
+        {!readOnly ? (
           <div className={styles.aActionsRow}>
             {isRemoved ? (
               <button type="button" className={styles.restoreBtn} disabled={busy} onClick={() => onRestore(image.id)}>
@@ -327,7 +272,7 @@ const VariantACard = memo(function VariantACard({
               </button>
             )}
             <button
-              ref={confirmVariant ? previewDeleteRef : deleteButtonRef}
+              ref={deleteButtonRef}
               type="button"
               className={styles.deleteIconBtn}
               disabled={busy || !canDelete}
@@ -345,7 +290,6 @@ const VariantACard = memo(function VariantACard({
 });
 
 function VariantAEditorialGrid({
-  confirmVariant,
   images,
   activeCount,
   maxImages,
@@ -376,7 +320,6 @@ function VariantAEditorialGrid({
           <div className={styles.aGrid}>
             {images.map((image, idx) => (
               <VariantACard
-                confirmVariant={confirmVariant}
                 key={image.id}
                 image={image}
                 index={idx}
@@ -466,7 +409,6 @@ function VariantAEditorialGrid({
  * @param headerAside optional node at the end of the header strip
  */
 export default function ProductGalleryGrid({
-  confirmVariant,
   images = [],
   onChange,
   title,
@@ -714,7 +656,6 @@ export default function ProductGalleryGrid({
       />
 
       <VariantAEditorialGrid
-        confirmVariant={confirmVariant}
         images={images} ids={ids} activeCount={activeCount} maxImages={maxImages}
         lang={lang} readOnly={readOnly} busy={busy} sensors={sensors}
         isDropOver={isDropOver} dropDisabled={dropDisabled} dropHandlers={dropHandlers}
