@@ -74,6 +74,39 @@
   border-block-start-color: var(--color-gold);
 }
 
+.editCard {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.powerButton {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-sm);
+  color: var(--wb-success);
+  background: var(--wb-success-bg);
+}
+
+.powerButton[data-status="active"] {
+  color: var(--wb-danger);
+  background: var(--wb-danger-bg);
+}
+
+.powerButton:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.powerButton:disabled {
+  opacity: 0.55;
+}
+
 /* Card Header */
 .storeCardHeader {
   display: flex;
@@ -199,6 +232,9 @@
 
 /* Revenue value — bold gold */
 .revenueValue {
+  /* Center the taller numerals optically with the smaller revenue label. */
+  position: relative;
+  inset-block-start: 3px;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
   color: var(--color-gold-light);

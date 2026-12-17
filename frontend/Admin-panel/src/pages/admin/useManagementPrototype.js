@@ -12,17 +12,18 @@ function subscribe(listener) {
 
 function currentVariant() {
   const value = new URLSearchParams(location.search).get('variant');
-  return ['b', 'c'].includes(value) ? value : 'a';
+  return ['a', 'b', 'c'].includes(value) ? value : null;
 }
 
 // Compare the current layout, comparison table and split view on /users and /stores.
-export function useManagementPrototype(originalClass) {
+export function useManagementPrototype(originalClass, defaultVariant) {
   const { preferences } = useAuthPreferences();
   const lang = preferences.language;
   const en = lang === 'en';
   const dark = useSyncExternalStore(subscribe, () => media.matches);
   const theme = resolveEffectiveTheme(preferences.theme, dark);
-  const [variant, setVariant] = useState(currentVariant);
+  const [previewVariant, setVariant] = useState(currentVariant);
+  const variant = previewVariant ?? defaultVariant;
   const original = variant === 'a';
   const scope = [wb.workbench, styles.surface, original ? styles.original : styles.redesign].join(' ');
 
@@ -56,6 +57,6 @@ export function useManagementPrototype(originalClass) {
       closeLabel: en ? 'Close' : 'إغلاق',
       ...(original ? {} : { size: 'lg' }),
     },
-    switcher: { variant, cycle, en },
+    switcher: import.meta.env.DEV && previewVariant ? { variant, cycle, en } : null,
   };
 }

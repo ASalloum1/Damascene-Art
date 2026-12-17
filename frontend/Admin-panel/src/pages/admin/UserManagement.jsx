@@ -160,7 +160,7 @@ function userFields(form) {
 
 export default function UserManagementPage() {
   const { showToast } = useToast();
-  const { en, lang, variant, original, pageProps, dialogProps, switcher } = useManagementPrototype(styles.page);
+  const { en, lang, variant, original, pageProps, dialogProps, switcher } = useManagementPrototype(styles.page, 'c');
   const statuses = [
     { value: 'active', label: en ? 'Active' : 'نشط' },
     { value: 'disabled', label: en ? 'Disabled' : 'معطّل' },
@@ -711,7 +711,7 @@ export default function UserManagementPage() {
         </>
       )}
 
-      {import.meta.env.DEV && <PrototypeSwitcher {...switcher} />}
+      {switcher && <PrototypeSwitcher {...switcher} />}
 
       {/* Add / Edit User Modal */}
       <Modal

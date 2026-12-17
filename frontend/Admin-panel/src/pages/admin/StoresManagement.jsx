@@ -11,6 +11,7 @@ import {
   ShoppingCart,
   Users,
   Pencil,
+  Power,
   PowerOff,
   Store,
   DollarSign,
@@ -24,7 +25,6 @@ import InputField from '../../components/ui/InputField.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
-import ActionMenu from '../../components/ui/ActionMenu.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
@@ -99,7 +99,7 @@ function storeFields(form) {
 
 export default function StoresManagementPage() {
   const { showToast } = useToast();
-  const { en, lang, variant, original, pageProps, dialogProps, switcher } = useManagementPrototype(styles.page);
+  const { en, lang, variant, original, pageProps, dialogProps, switcher } = useManagementPrototype(styles.page, 'a');
   const statuses = statusOptions(en);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -251,6 +251,8 @@ export default function StoresManagementPage() {
 
   const isNew = editingStore === null;
   const targetActive = statusTarget?.status === 'active';
+  const disableLabel = en ? 'Disable store' : 'تعطيل المتجر';
+  const enableLabel = en ? 'Enable store' : 'تشغيل المتجر';
 
   const statusOf = store => statuses.find(item => item.value === store.status)?.label ?? store.status_label;
   const term = query.trim().toLowerCase();
@@ -370,6 +372,13 @@ export default function StoresManagementPage() {
       <div className={styles.storesGrid} aria-busy={isLoading}>
         {stores.map((store) => (
           <article key={store.id} className={styles.storeCard} aria-label={store.name}>
+            <button
+              type="button"
+              className={styles.editCard}
+              aria-label={en ? `Edit store ${store.name}` : `تعديل بيانات متجر ${store.name}`}
+              aria-haspopup="dialog"
+              onClick={() => openEditModal(store)}
+            />
             {/* Card Header */}
             <div className={styles.storeCardHeader}>
               <div className={styles.storeIconWrapper}>
@@ -384,22 +393,18 @@ export default function StoresManagementPage() {
                   text={statusOf(store)}
                   variant={STATUS_VARIANT[store.status] || 'default'}
                 />
-                <ActionMenu
-                  label={en ? `Actions for ${store.name}` : `خيارات ${store.name}`}
-                  actions={[
-                    {
-                      label: (en ? 'Edit store' : 'تعديل البيانات'),
-                      icon: Pencil,
-                      onClick: () => openEditModal(store),
-                    },
-                    {
-                      label: store.status === 'active' ? (en ? 'Disable store' : 'تعطيل المتجر') : (en ? 'Enable store' : 'تفعيل المتجر'),
-                      icon: PowerOff,
-                      danger: store.status === 'active',
-                      onClick: () => setStatusTarget(store),
-                    },
-                  ]}
-                />
+                <button
+                  type="button"
+                  className={styles.powerButton}
+                  data-status={store.status}
+                  aria-label={`${store.status === 'active' ? disableLabel : enableLabel} ${store.name}`}
+                  title={store.status === 'active' ? disableLabel : enableLabel}
+                  aria-haspopup="dialog"
+                  disabled={isLoading || isTogglingStatus}
+                  onClick={() => setStatusTarget(store)}
+                >
+                  <Power size={18} strokeWidth={1.8} aria-hidden="true" />
+                </button>
               </div>
             </div>
 
@@ -458,7 +463,7 @@ export default function StoresManagementPage() {
 
       {content}
 
-      {import.meta.env.DEV && <PrototypeSwitcher {...switcher} />}
+      {switcher && <PrototypeSwitcher {...switcher} />}
 
       {/* Add / Edit Store Modal */}
       <Modal
@@ -555,11 +560,11 @@ export default function StoresManagementPage() {
         onClose={() => { if (!isTogglingStatus) setStatusTarget(null); }}
         onConfirm={handleConfirmToggle}
         loading={isTogglingStatus}
-        title={targetActive ? (en ? 'Disable store' : 'تعطيل المتجر') : (en ? 'Enable store' : 'تفعيل المتجر')}
+        title={targetActive ? disableLabel : enableLabel}
         message={en
           ? <>{targetActive ? 'Disable' : 'Enable'} <bdi>{statusTarget?.name}</bdi>? This affects customer access to its products.</>
-          : <>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تفعيل'} متجر «<bdi>{statusTarget?.name}</bdi>»؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.</>}
-        confirmLabel={targetActive ? (en ? 'Disable' : 'تعطيل') : (en ? 'Enable' : 'تفعيل')}
+          : <>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تشغيل'} متجر «<bdi>{statusTarget?.name}</bdi>»؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.</>}
+        confirmLabel={targetActive ? (en ? 'Disable' : 'تعطيل') : (en ? 'Enable' : 'تشغيل')}
         danger={targetActive}
       />
     </div>
