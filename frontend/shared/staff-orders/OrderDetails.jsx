@@ -397,7 +397,8 @@ export function Customer({ order, open }) {
 }
 
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, Button, money, date, variant } = useDesk();
+  const { t, Button, ConfirmModal, confirming, dark, money, date, variant } = useDesk();
+  const [cancelling, setCancelling] = useState(false);
   const task = role === 'task',
     online = role === 'online';
   const items = task ? [row] : row.items;
@@ -455,25 +456,40 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
             {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
           </Button>
         </div>
-        <details>
-          <summary>{t('إلغاء الطلب قبل الشحن', 'Cancel before shipping')}</summary>
-          {active.map((item) => (
-            <ProductLine key={item.id} item={item}>
-              <small>
-                {item.status === 'received'
-                  ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
-                  : item.status === 'in_transit'
-                    ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
-                    : item.status === 'shortage'
-                      ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
-                      : t('تعود إلى المصدر', 'Release at source')}
-              </small>
-            </ProductLine>
-          ))}
-          <Button variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
-            {t('تأكيد الإلغاء', 'Confirm cancellation')}
-          </Button>
-        </details>
+        <Button variant="danger" disabled={pending} onClick={() => setCancelling(true)}>
+          {t('إلغاء الطلب قبل الشحن', 'Cancel before shipping')}
+        </Button>
+        {cancelling && !confirming && (
+          <ConfirmModal
+            isOpen
+            focusCancel
+            title={t('إلغاء الطلب قبل الشحن', 'Cancel before shipping')}
+            message={<>{t('الطلب', 'Order')} <bdi dir="ltr">{row.order_number}</bdi></>}
+            confirmLabel={t('تأكيد الإلغاء', 'Confirm cancellation')}
+            cancelLabel={t('تراجع', 'Cancel')}
+            loading={pending}
+            onClose={() => setCancelling(false)}
+            onConfirm={async () => {
+              if (await run('cancelOrder', row.id)) setCancelling(false);
+            }}
+          >
+            <div className="od op-cancel-items" data-dark={dark}>
+              {active.map((item) => (
+                <ProductLine key={item.id} item={item} preview={false}>
+                  <small>
+                    {item.status === 'received'
+                      ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
+                      : item.status === 'in_transit'
+                        ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
+                        : item.status === 'shortage'
+                          ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
+                          : t('تعود إلى المصدر', 'Release at source')}
+                  </small>
+                </ProductLine>
+              ))}
+            </div>
+          </ConfirmModal>
+        )}
       </section>
     ) : null;
 
