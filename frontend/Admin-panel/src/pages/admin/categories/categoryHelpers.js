@@ -13,7 +13,11 @@ export function displayCategoryName(category, english) {
   return category.name;
 }
 
-export function productCountLabel(count, english) {
+/**
+ * After a preposition («يحتوي على …») Arabic takes the genitive dual «منتجين»;
+ * a standalone count keeps «منتجان».
+ */
+export function productCountLabel(count, english, { afterPreposition = false } = {}) {
   const numeric = Number(count || 0);
   const formatted = formatNumber(numeric);
   if (english) {
@@ -21,7 +25,7 @@ export function productCountLabel(count, english) {
   }
   if (numeric === 0) return 'لا توجد منتجات';
   if (numeric === 1) return 'منتج واحد';
-  if (numeric === 2) return 'منتجان';
+  if (numeric === 2) return afterPreposition ? 'منتجين' : 'منتجان';
   if (numeric >= 3 && numeric <= 10) return `${formatted} منتجات`;
   return `${formatted} منتج`;
 }
@@ -41,7 +45,9 @@ export function extractCategoryFieldErrors(error, english) {
   const mapped = {};
   if (rawErrors.name) {
     const raw = Array.isArray(rawErrors.name) ? rawErrors.name.join(' ') : String(rawErrors.name);
-    if (/taken|unique/i.test(raw)) {
+    if (/reserved/i.test(raw)) {
+      mapped.name = reservedNameMessage(english);
+    } else if (/taken|unique/i.test(raw)) {
       mapped.name = english ? 'A category with this name already exists.' : 'يوجد تصنيف بهذا الاسم مسبقاً.';
     } else if (/min|at least/i.test(raw)) {
       mapped.name = english ? 'Enter at least 2 characters.' : 'أدخل حرفين على الأقل.';
@@ -50,12 +56,28 @@ export function extractCategoryFieldErrors(error, english) {
     }
   }
   if (rawErrors.name_en) {
-    mapped.name_en = /taken|unique/i.test(String(rawErrors.name_en))
-      ? (english ? 'A category with this English name already exists.' : 'يوجد تصنيف بهذا الاسم الإنجليزي مسبقاً.')
-      : (english ? 'English name must be at most 100 characters.' : 'الاسم بالإنجليزية يجب ألا يتجاوز 100 حرف.');
+    const raw = String(rawErrors.name_en);
+    if (/reserved/i.test(raw)) {
+      mapped.name_en = reservedNameMessage(english);
+    } else {
+      mapped.name_en = /taken|unique/i.test(raw)
+        ? (english ? 'A category with this English name already exists.' : 'يوجد تصنيف بهذا الاسم الإنجليزي مسبقاً.')
+        : (english ? 'English name must be at most 100 characters.' : 'الاسم بالإنجليزية يجب ألا يتجاوز 100 حرف.');
+    }
+  }
+  if (rawErrors.category_ids) {
+    mapped.category_ids = english
+      ? 'The categories changed since the page opened. They were reloaded; reorder them again.'
+      : 'تغيّرت التصنيفات منذ فتح الصفحة. أعدنا تحميلها، فرتّبها من جديد.';
   }
   if (rawErrors.target_category_id) {
     mapped.target_category_id = english ? 'Choose another category or Uncategorized.' : 'اختر تصنيفاً آخر أو «غير مصنف».';
   }
   return mapped;
+}
+
+function reservedNameMessage(english) {
+  return english
+    ? 'Uncategorized is reserved for products without a category. Choose another name.'
+    : 'الاسم «غير مصنف» محجوز للمنتجات بلا تصنيف. اختر اسماً آخر.';
 }
