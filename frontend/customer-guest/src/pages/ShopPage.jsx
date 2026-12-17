@@ -1,4 +1,3 @@
-// The open list (A) and two reset actions in the compact picker (B, C).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal, X, ShoppingBag, AlertCircle, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -13,15 +12,10 @@ import {
   serializeShopQuery,
 } from '../router/storefrontRoutes.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import ShopPrototypeSwitcher from './ShopPrototypeSwitcher.jsx';
 import { ShopFilters } from './ShopFiltersPrototype.jsx';
 import '../styles/smartSurface.css';
 import styles from './ShopPage.module.css';
 
-const LAYOUTS = {
-  ar: { A: 'قائمة مفتوحة', B: 'زر مستطيل', C: 'زر بعرض اللوحة' },
-  en: { A: 'Open list', B: 'Compact reset', C: 'Full-width reset' },
-};
 const PAGE_SIZE = 9;
 const EMPTY_PRODUCTS = [];
 
@@ -44,7 +38,6 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const { baseUrl, setSelectedProductId } = useApi();
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
-  const variant = Object.hasOwn(LAYOUTS.ar, routeQuery?.variant) ? routeQuery.variant : 'A';
   const sheet = useRef(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const resultsTop = useRef(null);
@@ -89,14 +82,12 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     return () => controller.abort();
   }, [baseUrl, categoryId, requestKey]);
 
-  const commitShopState = useCallback((nextFilters, nextPage, layout = variant) => {
-    const search = new URLSearchParams(serializeShopQuery(nextFilters, nextPage));
-    search.set('variant', layout);
-    onReplaceUrl?.(`/shop?${search}`);
-  }, [onReplaceUrl, variant]);
+  const commitShopState = useCallback((nextFilters, nextPage) => {
+    onReplaceUrl?.(`/shop${serializeShopQuery(nextFilters, nextPage)}`);
+  }, [onReplaceUrl]);
 
   useEffect(() => {
-    if (routeQuery?.store != null || routeQuery?.store_id != null || routeQuery?.in_stock != null) {
+    if (routeQuery?.variant != null || routeQuery?.store != null || routeQuery?.store_id != null || routeQuery?.in_stock != null) {
       commitShopState(filters, page);
     }
   }, [routeQuery, commitShopState, filters, page]);
@@ -142,7 +133,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     onNavigate?.('product', { productId });
   };
 
-  const controls = { categories, filters, updateFilters, english, variant };
+  const controls = { categories, filters, updateFilters, english };
   const filterTitle = english ? 'Filters' : 'الفلاتر';
   const clearText = english ? 'Clear filters' : 'مسح الفلاتر';
   const Prev = english ? ChevronLeft : ChevronRight;
@@ -152,7 +143,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const selectedCategory = categories.find((category) => String(category.id) === categoryId);
   const clearButton = (
     <Button variant="danger" size="sm" className={styles.clearFilters} onClick={resetFilters}
-      icon={variant === 'C' ? RotateCcw : undefined} disabled={!hasActiveFilters}>
+      icon={RotateCcw} disabled={!hasActiveFilters}>
       {clearText}
     </Button>
   );
@@ -241,11 +232,11 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
 
   return (
     <div className={`${styles.page} smart-surface`} dir={english ? 'ltr' : 'rtl'}
-      lang={english ? 'en' : 'ar'} data-auth-theme={preferences.theme} data-shop={variant}>
+      lang={english ? 'en' : 'ar'} data-auth-theme={preferences.theme} data-shop="">
       <div className={styles.layout}>
         <aside className={styles.sidebar} aria-label={filterTitle}>
           <h2 className={styles.sidebarHeading}><SlidersHorizontal size={16} />{filterTitle}</h2>
-          <ShopFilters key={variant + resetKey} {...controls} mode="sidebar" />
+          <ShopFilters key={resetKey} {...controls} mode="sidebar" />
           <div className={styles.resetRow}>{clearButton}</div>
         </aside>
         <div className={styles.main}>
@@ -268,16 +259,13 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
           </div>
           {sheetOpen && <ShopFilters key={resetKey} {...controls} mode="sheet" />}
           <div className={styles.sheetActions}>
-            {variant === 'C' && clearButton}
+            {clearButton}
             <Button variant="primary" className={styles.viewResults} size="sm" onClick={() => sheet.current.close()}>
               {english ? 'View results' : 'عرض النتائج'}
             </Button>
-            {variant !== 'C' && clearButton}
           </div>
         </div>
       </dialog>
-      {import.meta.env.DEV && <ShopPrototypeSwitcher variant={variant} english={english}
-        names={english ? LAYOUTS.en : LAYOUTS.ar} onChange={(layout) => commitShopState(filters, page, layout)} />}
     </div>
   );
 }

@@ -519,28 +519,21 @@ body:has(.bottomSheet[open]) {
   padding-block-start: var(--space-4);
 }
 
-.page:not([data-shop='C']) .clearFilters {
-  min-block-size: 32px;
-  padding: var(--space-1) var(--space-3);
-  border: none;
-  line-height: inherit;
-}
-
-.page[data-shop='C'] .clearFilters {
+.page[data-shop] .clearFilters {
   background-color: var(--shop-reset-bg);
   color: var(--shop-reset-text);
 }
 
-.page[data-shop='C'] .clearFilters:enabled:hover {
+.page[data-shop] .clearFilters:enabled:hover {
   background-color: color-mix(in srgb, var(--shop-reset-bg) 90%, var(--color-navy-deep));
   opacity: 1;
 }
 
-.page[data-shop='C'] .resetRow .clearFilters {
+.page[data-shop] .resetRow .clearFilters {
   inline-size: 100%;
 }
 
-.page[data-shop='C'] .sheetActions .clearFilters {
+.page[data-shop] .sheetActions .clearFilters {
   flex: 1;
 }
 
@@ -632,40 +625,10 @@ body:has(.bottomSheet[open]) {
   margin-block-start: var(--space-2);
 }
 
-.hiddenLabel,
-.segments input {
+.hiddenLabel {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-.segments {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-2);
-}
-
-.segments label {
-  justify-content: center;
-  min-block-size: 32px;
-  gap: var(--space-1);
-  border: 1px solid var(--edge);
-}
-
-.segments label:has(:checked) {
-  border-color: var(--color-gold);
-  background: var(--color-gold-alpha-15);
-}
-
-.segments label:has(:focus-visible) {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
-}
-
-@media (forced-colors: active) {
-  .segments label:has(:checked) {
-    border-color: Highlight;
-  }
 }

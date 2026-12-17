@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Search, Star } from 'lucide-react';
 import styles from './ShopPage.module.css';
 
-function CategoryList({ categories, categoryId, onSelect, english, mode, compact }) {
+function CategoryList({ categories, categoryId, onSelect, english, mode }) {
   const [query, setQuery] = useState('');
   const list = useRef(null);
   useEffect(() => {
@@ -22,7 +22,7 @@ function CategoryList({ categories, categoryId, onSelect, english, mode, compact
   const search = english ? 'Find a category' : 'ابحث عن تصنيف';
   return (
     <fieldset className={styles.filterSection}>
-      <legend className={compact ? styles.hiddenLabel : styles.filterLabel}>{english ? 'Category' : 'التصنيف'}</legend>
+      <legend className={styles.hiddenLabel}>{english ? 'Category' : 'التصنيف'}</legend>
       <label className={styles.find}>
         <Search size={16} aria-hidden="true" />
         <input type="search" dir="auto" placeholder={search} aria-label={search} value={query}
@@ -32,7 +32,7 @@ function CategoryList({ categories, categoryId, onSelect, english, mode, compact
         {[{ id: '', name: english ? 'All categories' : 'كل التصنيفات' }, ...matching].map(({ id, name }) => (
           <label key={id} className={styles.choiceRow}>
             <input type="radio" name={mode + '-category'} checked={categoryId === String(id)}
-              onClick={compact && id === '' && categoryId === '' ? () => onSelect('') : undefined}
+              onClick={id === '' && categoryId === '' ? () => onSelect('') : undefined}
               onChange={() => { setQuery(''); onSelect(String(id)); }} />
             <bdi>{name}</bdi>
           </label>
@@ -76,18 +76,18 @@ function FilterPicker(props) {
   );
 }
 
-function RatingList({ mode, english, variant, minRating, ratingLabel, ratings, onSelect }) {
+function RatingList({ mode, minRating, ratingLabel, ratings, onSelect }) {
   return (
     <fieldset className={styles.filterSection}>
-      <legend className={variant === 'C' ? styles.hiddenLabel : styles.filterLabel}>{ratingLabel}</legend>
-      <div className={variant === 'B' ? styles.segments : styles.ratingChoices}>
+      <legend className={styles.hiddenLabel}>{ratingLabel}</legend>
+      <div className={styles.ratingChoices}>
         {ratings.map(({ value, label }) => (
           <label key={value} className={styles.choiceRow}>
             <input type="radio" name={mode + '-rating'} aria-label={label} checked={minRating === value}
-              onClick={variant === 'C' && !value && !minRating ? () => onSelect(0) : undefined}
+              onClick={!value && !minRating ? () => onSelect(0) : undefined}
               onChange={() => onSelect(value)} />
             {value > 0 && <Star size={12} fill="var(--color-gold)" stroke="var(--color-gold)" aria-hidden="true" />}
-            {variant === 'B' ? (value ? <bdi dir="ltr">{value}+</bdi> : (english ? 'All' : 'الكل')) : label}
+            {label}
           </label>
         ))}
       </div>
@@ -95,8 +95,7 @@ function RatingList({ mode, english, variant, minRating, ratingLabel, ratings, o
   );
 }
 
-export function ShopFilters({ mode, english, filters, categories, updateFilters, variant }) {
-  const compact = variant !== 'A';
+export function ShopFilters({ mode, english, filters, categories, updateFilters }) {
   const { categoryId, minRating } = filters;
   const active = categories.find(({ id }) => String(id) === categoryId);
   const selectCategory = (id) => updateFilters({ categoryId: id });
@@ -107,15 +106,13 @@ export function ShopFilters({ mode, english, filters, categories, updateFilters,
     { value: 4, label: english ? '4 stars & up' : '4 فأكثر' },
     { value: 3, label: english ? '3 stars & up' : '3 فأكثر' },
   ];
-  const categoryProps = { categories, categoryId, english, mode, compact };
-  const ratingProps = { mode, english, variant, minRating, ratingLabel, ratings };
+  const categoryProps = { categories, categoryId, english, mode };
+  const ratingProps = { mode, minRating, ratingLabel, ratings };
   return (
     <div className={styles.filters} data-mode={mode}>
-      {compact ? (
-        <FilterPicker id={mode + '-category'} label={english ? 'Category' : 'التصنيف'} value={categoryId}
-          summary={active?.name ?? (english ? 'All categories' : 'كل التصنيفات')}
-          onSelect={selectCategory} list={CategoryList} listProps={categoryProps} />
-      ) : <CategoryList {...categoryProps} onSelect={selectCategory} />}
+      <FilterPicker id={mode + '-category'} label={english ? 'Category' : 'التصنيف'} value={categoryId}
+        summary={active?.name ?? (english ? 'All categories' : 'كل التصنيفات')}
+        onSelect={selectCategory} list={CategoryList} listProps={categoryProps} />
       <fieldset className={styles.filterSection}>
         <legend className={styles.filterLabel}>{english ? 'Price range ($)' : 'نطاق السعر ($)'}</legend>
         <div className={styles.priceRow}>
@@ -128,11 +125,9 @@ export function ShopFilters({ mode, english, filters, categories, updateFilters,
             value={filters.maxPrice} onChange={(event) => updateFilters({ maxPrice: event.target.value })} />
         </div>
       </fieldset>
-      {variant === 'C' ? (
-        <FilterPicker id={mode + '-rating'} label={ratingLabel} value={minRating}
-          summary={ratings.find(({ value }) => value === minRating)?.label}
-          onSelect={selectRating} list={RatingList} listProps={ratingProps} />
-      ) : <RatingList {...ratingProps} onSelect={selectRating} />}
+      <FilterPicker id={mode + '-rating'} label={ratingLabel} value={minRating}
+        summary={ratings.find(({ value }) => value === minRating)?.label}
+        onSelect={selectRating} list={RatingList} listProps={ratingProps} />
     </div>
   );
 }
