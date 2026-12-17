@@ -52,8 +52,9 @@ test('an admin issues a VIP coupon to one customer, pauses it and deletes it', {
   await expect(ticket).toContainText('متوقف', { timeout: 15_000 });
 
   await ticket.getByRole('button', `حذف ${code}`).tap();
-  await expect(ticket).toContainText(`حذف الكوبون ${code} نهائياً؟`);
-  await ticket.getByRole('button', 'حذف', { exact: true }).tap();
+  const deletion = screen.getByRole('dialog', 'حذف الكوبون');
+  await expect(deletion).toContainText(`حذف الكوبون ${code} نهائياً؟`);
+  await deletion.getByRole('button', 'حذف', { exact: true }).tap();
   await expect(ticket).toHaveCount(0);
   await browser.reload();
   await expect(main.getByRole('listitem').filter({ hasText: 'WELCOME10' })).toBeVisible({ timeout: 15_000 });

@@ -86,8 +86,9 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await app.screenshot('spec127-coupon-popup-english-dark');
   await dialog.getByRole('button', 'Cancel', { exact: true }).tap();
   await ticket.getByRole('button', `Delete ${code}`).tap();
-  await expect(ticket).toContainText(`Delete coupon ${code} for good?`);
-  await ticket.getByRole('button', 'Delete', { exact: true }).tap();
+  const deletion = screen.getByRole('dialog', 'Delete coupon');
+  await expect(deletion).toContainText(`Delete coupon ${code} for good?`);
+  await deletion.getByRole('button', 'Delete', { exact: true }).tap();
   await expect(ticket).toHaveCount(0);
   await browser.route('**/api/online-manager/coupons', async (route) => {
     await route.fulfill({ status: 200, json: { data: { coupons: [] } } });

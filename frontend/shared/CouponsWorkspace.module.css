@@ -333,36 +333,6 @@
   color: var(--color-red);
 }
 
-/* Delete confirmed inside the ticket */
-.confirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  background: var(--color-red-bg);
-}
-
-.confirmTitle {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-navy);
-}
-
-.confirmHint {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
-}
-
-.confirmActions {
-  margin-block-start: auto;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding-block-start: var(--space-2);
-}
-
 .empty {
   background: var(--color-white);
   border-radius: var(--radius-lg);

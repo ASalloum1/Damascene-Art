@@ -2,6 +2,7 @@ import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js
 import CouponsWorkspace from '../../../../shared/CouponsWorkspace.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import InputField from '../../components/ui/InputField.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
@@ -13,7 +14,7 @@ import {
   updateCoupon,
 } from '../../api/adminApi.js';
 
-const UI = { Button, Modal, InputField, EmptyState };
+const UI = { Button, ConfirmModal, Modal, InputField, EmptyState };
 
 const COUPONS_API = {
   list: fetchCoupons,
