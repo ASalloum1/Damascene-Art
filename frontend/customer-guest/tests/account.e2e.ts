@@ -113,6 +113,21 @@ test('a customer edits in place, keeps or confirms deletion, and adds a saved ad
   await expect(keep).toBeFocused();
   await expect(deleteDialog).toContainText('حذف عنوان Damascus؟ لن يظهر بعدها عند إتمام الطلب.');
   await expect(confirm).toBeVisible();
+  await expect(deleteDialog.getByRole('heading', 'حذف العنوان')).toBeVisible();
+  expect(await browser.evaluate(() => {
+    const dialog = document.querySelector('[data-customer-private-modal] [role="dialog"]');
+    const message = document.getElementById(dialog?.getAttribute('aria-describedby') ?? '');
+    return {
+      centered: !!message && getComputedStyle(message).textAlign === 'center',
+      warning: !!message?.parentElement?.querySelector('svg[aria-hidden="true"]'),
+    };
+  })).toEqual({ centered: true, warning: true });
+  await keep.press('Escape');
+  await expect(trash).toBeFocused();
+  await trash.tap();
+  await deleteDialog.getByRole('button', 'إغلاق').tap();
+  await expect(trash).toBeFocused();
+  await trash.tap();
   await keep.tap();
   await expect(trash).toBeFocused();
   await expect(street).toHaveValue('Straight Street');

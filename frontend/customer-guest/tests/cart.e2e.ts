@@ -55,6 +55,11 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
   await main.getByRole('button', 'حذف المنتج').tap();
   const removeDialog = screen.getByRole('dialog', 'إزالة من السلة');
   await expect(removeDialog).toBeVisible();
+  await expect(removeDialog.getByRole('heading', 'إزالة من السلة')).toBeVisible();
+  await expect(removeDialog.getByText('إزالة هذا المنتج من السلة؟')).toBeVisible();
+  await removeDialog.getByRole('button', 'إلغاء').tap();
+  await expect(removeDialog).toHaveCount(0);
+  await main.getByRole('button', 'حذف المنتج').tap();
   // The window's close X draws no box of its own: the customer app has no global button reset,
   // so the button must clear the browser's native background and border (owner, 2026-12-13).
   await expect(removeDialog.getByRole('button', 'إغلاق')).toBeVisible();
