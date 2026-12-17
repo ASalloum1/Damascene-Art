@@ -396,6 +396,7 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+  flex: 1;
 }
 
 .dropZone {
@@ -403,6 +404,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  flex: 1;
   gap: 8px;
   inline-size: 100%;
   min-block-size: 168px;
@@ -446,6 +448,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  flex: 1;
   gap: 10px;
   padding: 12px;
   background: var(--wb-surface-subtle);
@@ -710,7 +714,7 @@
 .stageViewport {
   position: relative;
   flex: 1;
-  min-block-size: 400px;
+  min-block-size: 360px;
   display: flex;
   align-items: center;
   justify-content: center;
