@@ -19,6 +19,7 @@ use App\Models\SpecialCoupon;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreManager;
+use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
@@ -439,23 +440,29 @@ class BackofficeService
      */
     public function createProduct(array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
     {
-        [$resolvedStore, $categoryId] = $this->resolveStoreAndCategory($data, $store);
+        $categoryId = $this->resolveCategoryId($data);
+        // The location comes from stock, never from the category (ADR 0043): with a
+        // store the quantity is that store's balance, without one it stays legacy stock.
+        $location = $store ?? (! empty($data['store_id']) ? Store::query()->findOrFail((int) $data['store_id']) : null);
         $price = (float) ($data['price'] ?? $data['new_price'] ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? 0);
         $status = $data['status'] ?? ($quantity > 0 ? 'active' : 'out_of_stock');
 
-        $product = DB::transaction(function () use ($data, $categoryId, $price, $quantity, $status, $images, $actor): Product {
+        $product = DB::transaction(function () use ($data, $categoryId, $location, $price, $quantity, $status, $images, $actor): Product {
             $product = Product::query()->create([
                 'category_id' => $categoryId,
                 'name' => $data['name'],
                 'name_en' => $data['name_en'] ?? null,
                 'old_price' => $data['old_price'] ?? $price,
                 'new_price' => $data['new_price'] ?? $price,
-                'amount' => $quantity,
+                'amount' => $location ? 0 : $quantity,
                 'image' => null,
                 'status' => ApiPresenter::normalizeProductStatus((string) $status),
                 'average_rate' => $data['average_rate'] ?? 0,
             ]);
+            if ($location) {
+                StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $location->id, 'quantity' => $quantity]);
+            }
 
             if ($images !== []) {
                 if (! $actor) {
@@ -507,19 +514,9 @@ class BackofficeService
     {
         $product = $this->resolveProduct($productId, $store);
 
-        // Admin edits can set a catalog-wide category or clear it with an explicit null.
-        // Editing the shared card must not invent a store or infer status from the legacy amount.
-        $categoryId = $product->category_id;
-        $clearingCategory = ! $store && array_key_exists('category_id', $data) && $data['category_id'] === null && ! isset($data['store_id']) && ! isset($data['category_name']);
-        $directCategory = ! $store && isset($data['category_id']) && ! isset($data['store_id']) && ! isset($data['category_name']);
-        $assigningCategory = isset($data['store_id']) || isset($data['category_id']) || isset($data['category_name']);
-        if ($clearingCategory) {
-            $categoryId = null;
-        } elseif ($directCategory) {
-            $categoryId = (int) Category::query()->findOrFail((int) $data['category_id'])->id;
-        } elseif ($store || $product->category_id !== null || $assigningCategory) {
-            [, $categoryId] = $this->resolveStoreAndCategory($data, $store, $product);
-        }
+        // Admin edits set a catalog-wide category or clear it with an explicit null.
+        // Editing the shared card never places the product or infers status from the legacy amount.
+        $categoryId = $this->resolveCategoryId($data, $product);
 
         $price = (float) ($data['price'] ?? $data['new_price'] ?? $product->new_price ?? 0);
         $quantity = (int) ($data['quantity'] ?? $data['amount'] ?? $product->amount);
@@ -528,15 +525,15 @@ class BackofficeService
         // products.image mirrors the gallery primary; it is never written directly.
         unset($data['image']);
 
-        DB::transaction(function () use ($productId, $data, $categoryId, $clearingCategory, $price, $quantity, $requestedStatus, $images, $actor): void {
+        DB::transaction(function () use ($productId, $data, $categoryId, $price, $quantity, $requestedStatus, $images, $actor): void {
             if (DB::connection()->getDriverName() === 'sqlite') {
                 DB::table('products')->where('id', $productId)->update(['image' => DB::raw('image')]);
             }
             $lockedProduct = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
-            $usesLegacyQuantity = $categoryId !== null || isset($data['quantity']) || isset($data['amount']);
+            $usesLegacyQuantity = isset($data['quantity']) || isset($data['amount']);
             $defaultStatus = $usesLegacyQuantity && $quantity <= 0 ? 'out_of_stock' : $lockedProduct->status;
             $lockedProduct->forceFill([
-                'category_id' => $clearingCategory ? null : ($categoryId ?? $lockedProduct->category_id),
+                'category_id' => $categoryId,
                 'name' => $data['name'] ?? $lockedProduct->name,
                 // Only the admin form sends it; an empty field removes it (ADR 0038).
                 'name_en' => array_key_exists('name_en', $data) ? $data['name_en'] : $lockedProduct->name_en,
@@ -1338,45 +1335,22 @@ class BackofficeService
     }
 
     /**
+     * The catalog-wide category a write names: by id (null clears it), else by
+     * name, else the product's current one. A category never carries a location (ADR 0043).
+     *
      * @param  array<string, mixed>  $data
-     * @return array{0: Store, 1: int}
      */
-    private function resolveStoreAndCategory(array $data, ?Store $scopedStore = null, ?Product $product = null): array
+    private function resolveCategoryId(array $data, ?Product $product = null): ?int
     {
-        $store = $scopedStore;
-
-        if (! $store && ! empty($data['store_id'])) {
-            $store = Store::query()->find($data['store_id']);
+        if (array_key_exists('category_id', $data)) {
+            return $data['category_id'] === null ? null : (int) Category::query()->findOrFail((int) $data['category_id'])->id;
         }
 
-        if (! $store && ! empty($data['category_id'])) {
-            $store = Store::query()
-                ->whereHas('categories', fn ($query) => $query->where('id', $data['category_id']))
-                ->first();
+        if (! empty($data['category_name'])) {
+            return (int) Category::query()->firstOrCreate(['name' => $data['category_name']])->id;
         }
 
-        if (! $store && $product) {
-            $store = $product->category?->store;
-        }
-
-        if (! $store) {
-            throw new HttpException(422, 'A valid store is required.');
-        }
-
-        if (! empty($data['category_id'])) {
-            $category = $store->categories()->find($data['category_id']);
-
-            if (! $category) {
-                throw new HttpException(422, 'The selected category does not belong to this store.');
-            }
-
-            return [$store, $category->id];
-        }
-
-        $categoryName = $data['category_name'] ?? $product?->category?->name ?? 'General';
-        $category = $store->categories()->firstOrCreate(['name' => $categoryName]);
-
-        return [$store, $category->id];
+        return $product?->category_id;
     }
 
     private function orderQuery(?Store $store = null)

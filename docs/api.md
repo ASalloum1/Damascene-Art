@@ -2912,7 +2912,7 @@ Integration note: use on the admin catalog page, product details screen, and pro
 Query params for `GET /admin/products`:
 
 - `search` optional text filter by product name
-- `store_id` optional store filter
+- `store_id` optional store filter: products with a balance row at that store, even at 0 ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md))
 - `category` optional category-name filter
 - `status` optional product status filter
 
@@ -2934,8 +2934,9 @@ Create body for `POST /admin/products`:
 
 Notes:
 
-- Send either `store_id` or `category_id`
-- If `category_id` is omitted, the backend creates or reuses `category_name`
+- Categories are catalog-wide: `category_id` picks one, otherwise `category_name` reuses the category of that name or creates it; with neither the product is uncategorized.
+- `store_id` is optional and never inferred from the category. With it, `quantity` becomes the product's balance at that store; without it, `quantity` is legacy stock (`products.amount`), which sells through the online store.
+- `PUT /admin/products/{product}` rejects `store_id` with `422`: stock moves through intake and transfers, not a card edit.
 - Photos are sent as multipart `images[]` (1–5 JPEG, PNG or WebP files, max 5 MB each); the first becomes the primary.
 - `POST /admin/products` and `PUT /admin/products/{product}` both reject an `image` field with `422`. The primary image is managed through the gallery routes below; `image` in product responses is a read-only mirror of the gallery primary. The update still accepts `images[]` uploads, which are appended to the gallery.
 
@@ -2962,10 +2963,7 @@ Success shape:
         "status": "active",
         "status_label": "نشط",
         "rating": 4.7,
-        "store": {
-          "id": 1,
-          "name": "Damascene Art"
-        },
+        "store": null,
         "category": {
           "id": 3,
           "name": "Handmade Decor"
@@ -3634,10 +3632,7 @@ Success shape:
         "stock": 8,
         "has_site_balance": true,
         "status": "active",
-        "store": {
-          "id": 1,
-          "name": "Main Store"
-        }
+        "store": null
       }
     ]
   }
