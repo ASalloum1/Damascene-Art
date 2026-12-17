@@ -412,6 +412,27 @@ main:has(> .page[data-auth-theme="dark"]) {
   }
 }
 
+.checkout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block-start: var(--space-6);
+  border-block-start: var(--detail-rule);
+}
+
+@media (max-width: 768px) {
+  .checkout {
+    justify-content: flex-start;
+    padding-block-start: var(--space-4);
+  }
+
+  .checkout .pair > span {
+    display: none;
+  }
+}
+
 /* ── Related ─────────────────────────────────────────── */
 .related {
   margin-block-start: var(--space-12);

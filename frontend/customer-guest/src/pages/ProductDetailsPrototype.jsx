@@ -68,6 +68,29 @@ export default function ProductDetailsPrototype({
     );
   }
 
+  if (layout === 'D') {
+    return (
+      <div className={styles.details} data-layout={layout}>
+        <div className={styles.heading}>
+          <div className={styles.split}>{title}{favorite}</div>
+          {rating}
+        </div>
+        <div className={styles.offer}>
+          {price}
+          <div className={styles.titleRow}>{badge}{shipping}</div>
+        </div>
+        <div className={styles.checkout}>
+          <div className={styles.pair}>
+            <span>{english ? 'Quantity' : 'الكمية'}</span>
+            {selector}
+          </div>
+          {cart}
+        </div>
+        {feedback}
+      </div>
+    );
+  }
+
   return (
     <div data-layout="A">
       <div className={styles.badgeWrap}>{badge}</div>

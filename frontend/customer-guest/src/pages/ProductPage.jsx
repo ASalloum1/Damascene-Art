@@ -21,8 +21,8 @@ import ProductGalleryPrototype from './ProductGalleryPrototype.jsx';
 import styles from './ProductPage.module.css';
 
 const detailLayouts = {
-  ar: { A: 'الحالي', B: 'الشراء السريع', C: 'ملخّص الطلب' },
-  en: { A: 'Original', B: 'Quick purchase', C: 'Order summary' },
+  ar: { A: 'الحالي', B: 'الشراء السريع', C: 'ملخّص الطلب', D: 'المفضلة مع الاسم' },
+  en: { A: 'Original', B: 'Quick purchase', C: 'Order summary', D: 'Save by title' },
 };
 
 export function ProductPage({ onNavigate, onCartChange, onTitleChange, params, routeQuery, onReplaceUrl }) {
