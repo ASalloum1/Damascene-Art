@@ -1,6 +1,7 @@
 /* Only opt in the dialog title row. Some dialogs are portalled outside the
-   staff shell, and not every Modal caller supplies an explicit theme. */
-body[data-auth-theme='light'] :is([role='dialog'], dialog) [data-staff-dialog-header] {
+   staff shell, and not every Modal caller supplies an explicit theme.
+   The standalone phone scanner page resolves its theme into body[data-theme]. */
+body:is([data-auth-theme='light'], [data-theme='light']) :is([role='dialog'], dialog) [data-staff-dialog-header] {
   background: var(--color-navy);
   --staff-dialog-trim: '';
   color: var(--color-text-on-navy);
