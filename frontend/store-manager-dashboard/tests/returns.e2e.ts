@@ -137,7 +137,9 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   const followup = main.getByRole('article').filter({ hasText: 'Mosaic Mirror' }).filter({ hasText: 'القطعة 2' });
   await expect(followup).toContainText(orderNumber, { timeout: 10_000 });
   await followup.getByRole('button', 'احتفظ بها الزبون (إغلاق)').tap();
-  await followup.getByRole('button', 'تأكيد الإغلاق').tap();
+  const closure = screen.getByRole('dialog', 'احتفظ بها الزبون (إغلاق)');
+  await expect(closure.getByRole('button', 'تراجع')).toBeFocused();
+  await closure.getByRole('button', 'تأكيد الإغلاق').tap();
   await expect(screen.getByRole('alert').filter({ hasText: 'أُغلقت متابعة القطعة' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText('لا توجد قطع موعودة مفتوحة.')).toBeVisible();
   await main.getByRole('button', /طلبات الإرجاع/).tap();
