@@ -18,6 +18,7 @@ use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
 use App\Support\ReviewVisibility;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -609,7 +610,10 @@ class CustomerPortalService
             'product_id' => $productCart->product_id,
             'count' => (int) $productCart->count,
             'sum_price' => $productCart->sum_price,
-            'product' => $snapshot ?? ($product ? $this->mapCatalogProduct($product) : null),
+            // A saved line may name its supplying branch for staff; customers never see it (#322).
+            'product' => is_array($snapshot)
+                ? Arr::except($snapshot, ['store', 'store_id'])
+                : ($product ? $this->mapCatalogProduct($product) : null),
             'allocations' => $productCart->allocations
                 ->map(fn ($allocation): array => [
                     'store_id' => (int) $allocation->store_id,

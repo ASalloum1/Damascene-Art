@@ -5,6 +5,7 @@ namespace Tests\Feature\categories;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreManager;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -40,5 +41,12 @@ class SeededBranchStockTest extends TestCase
 
         // Demo orders reach the branch that holds their product through the saved line.
         $this->assertCount(2, $this->getJson('/api/store-manager/orders')->assertOk()->json('data.orders'));
+
+        // Customers never learn which branch supplies their line (#322).
+        $this->signInPortal(User::query()->where('email', 'customer2@example.com')->firstOrFail());
+        $line = $this->getJson('/api/customers/orders')->assertOk()->json('data.orders.0.product_carts.0.product');
+        $this->assertSame('Damascus Lantern', $line['name']);
+        $this->assertArrayNotHasKey('store', $line);
+        $this->assertArrayNotHasKey('store_id', $line);
     }
 }
