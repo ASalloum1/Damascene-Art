@@ -2,6 +2,14 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { openFromRail } from './support/navigation.ts';
 
+// The owner's unsaved-changes dialog (dca004da): 448px wide with its question on one line.
+// offset sizes ignore the dialog's entrance scale animation.
+const discardLayout = () => {
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"][data-variant="staff-confirm"]')!;
+  const question = document.getElementById(dialog.getAttribute('aria-describedby')!)!;
+  return { width: dialog.offsetWidth, lines: Math.round(question.offsetHeight / parseFloat(getComputedStyle(question).lineHeight)) };
+};
+
 test('an admin can keep a warehouse message when leaving, or discard it and go back', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
@@ -26,6 +34,7 @@ test('an admin can keep a warehouse message when leaving, or discard it and go b
     await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
     await expect(keep).toBeFocused();
     await expect(discard).toBeVisible();
+    expect(await browser.evaluate(discardLayout)).toEqual({ width: 448, lines: 1 });
     await expect(browser).toHaveURL(taskUrl);
   }
 
