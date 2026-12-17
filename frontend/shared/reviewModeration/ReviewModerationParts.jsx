@@ -7,7 +7,7 @@ import { inlineValue } from '../inlineValue.jsx';
 import { useEffect, useId, useState } from 'react';
 import {
   AlarmClock, CircleAlert, Clock3, Eye, EyeOff, History, MessageCircle, MessageSquareOff, MessageSquareReply,
-  MessageSquareText, PencilLine, RefreshCw, RotateCcw, Send, Sparkles, Star, Store, Zap,
+  MessageSquareText, PencilLine, RefreshCw, RotateCcw, Send, Sparkles, Star, Store, Trash2, Zap,
 } from 'lucide-react';
 import {
   queueFilterLabel,
@@ -380,6 +380,7 @@ export function RemoveReplyDialog({ english, ui, saving, serverError, onClose, o
       onConfirm={onConfirm}
       loading={saving}
       title={copy.publicReplyRemoveTitle}
+      icon={Trash2}
       message={copy.publicReplyRemoveMessage}
       cancelLabel={copy.cancel}
       confirmLabel={copy.publicReplyRemove}
