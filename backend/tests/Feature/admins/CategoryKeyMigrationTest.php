@@ -37,9 +37,14 @@ class CategoryKeyMigrationTest extends TestCase
             /** @var Migration $migration */
             $migration = require database_path('migrations/2026_12_18_000001_keep_products_when_their_category_is_deleted.php');
 
+            $schemaBefore = $this->otherKeysAndIndexes();
             $migration->down();
             $this->assertSame('CASCADE', $this->categoryKeyOnDelete());
             $migration->up();
+
+            // The rebuild keeps every other key and index, such as the unique gallery-request key.
+            $this->assertSame($schemaBefore, $this->otherKeysAndIndexes());
+            $this->assertContains('products_pending_initial_gallery_request_id_unique', array_keys($schemaBefore['indexes']));
 
             $this->assertSame('SET NULL', $this->categoryKeyOnDelete());
             $this->assertSame(7, (int) DB::table('products')->where('id', 11)->value('category_id'));
@@ -53,6 +58,22 @@ class CategoryKeyMigrationTest extends TestCase
             DB::setDefaultConnection($previousConnection);
             DB::purge($connectionName);
         }
+    }
+
+    /**
+     * @return array{keys: list<string>, indexes: array<string, int>}
+     */
+    private function otherKeysAndIndexes(): array
+    {
+        $keys = collect(DB::select('PRAGMA foreign_key_list(products)'))
+            ->reject(fn (object $key): bool => $key->from === 'category_id')
+            ->map(fn (object $key): string => "{$key->from}>{$key->table}.{$key->to}:{$key->on_delete}")
+            ->sort()->values()->all();
+        $indexes = collect(DB::select('PRAGMA index_list(products)'))
+            ->mapWithKeys(fn (object $index): array => [$index->name => (int) $index->unique])
+            ->sortKeys()->all();
+
+        return ['keys' => $keys, 'indexes' => $indexes];
     }
 
     private function categoryKeyOnDelete(): string
