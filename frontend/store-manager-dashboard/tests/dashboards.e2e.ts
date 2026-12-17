@@ -128,7 +128,9 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await allocationTrigger.tap();
   await dashboardTask.getByRole('button', 'فتح السجل').tap();
 
-  await expect(main.getByRole('heading', 'تجهيز طلبات الأونلاين', { level: 1 })).toBeVisible();
+  // The approved D desk drops its h1: the shell header names the page (4cb96681).
+  await expect(browser).toHaveURL(/\/store\/fulfillment-tasks/);
+  await expect(main.getByRole('navigation', 'قائمة الطلبات')).toBeVisible();
   const selectedTask = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(selectedTask).toContainText('Fulfillment Test Bowl');
 

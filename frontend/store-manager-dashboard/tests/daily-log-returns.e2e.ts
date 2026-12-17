@@ -34,7 +34,9 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
 
   await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
-  await expect(main.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
+  // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
+  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible();
+  await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
   await main.getByLabel('رقم الطلب').fill(orderNumber);
   await main.getByRole('button', 'فتح الطلب').tap();
   const firstUnit = main.getByRole('checkbox', 'فحص القطعة 1: Mosaic Mirror');

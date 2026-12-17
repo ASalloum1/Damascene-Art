@@ -71,7 +71,9 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await signInStaff({ app, browser, screen }, branchManager);
   await openFromRail(screen, 'بيع حضوري');
   await main.getByRole('button', 'الإرجاعات والتالف').tap();
-  await expect(main.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible();
+  // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
+  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible();
+  await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
   await main.getByLabel('رقم الطلب').fill(orderNumber);
   await main.getByRole('button', 'فتح الطلب').tap();
   await expect(main.getByText('طلب إرجاع مرتبط')).toBeVisible({ timeout: 10_000 });
@@ -162,7 +164,9 @@ test('customer request, branch inspection and repair, and online follow-up stay 
 test('the returns page speaks Arabic about orders and damage and deletes a draft visit', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/store/returns');
-  await expect(main.getByRole('heading', 'الإرجاعات والتالف', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  // The shell header names the returns desk; the desk itself has no h1 (approved port, 4f95fc67).
+  await expect(screen.getByRole('banner').getByText('الإرجاعات والتالف', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
   const treasury = main.getByText(/^الخزينة الحالية · /);
   await expect.soft(treasury).toHaveCount(0);
 

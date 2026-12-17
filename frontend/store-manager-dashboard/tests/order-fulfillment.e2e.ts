@@ -63,7 +63,9 @@ test('branch and online managers move split stock through one customer order', a
     await branchPage.getByRole('navigation', { name: 'القائمة الرئيسية' }).getByRole('link', { name: 'طلبات التجهيز' }).click();
     await branchPage.getByRole('banner').hover();
     const branchMain = branchPage.getByRole('main');
-    await branchMain.getByRole('heading', { name: 'تجهيز طلبات الأونلاين', level: 1 }).waitFor({ timeout: 15_000 });
+    // The approved D desk drops its h1: the shell header names the page (4cb96681).
+    await branchPage.waitForURL(/\/store\/fulfillment-tasks/, { timeout: 15_000 });
+    await branchMain.getByRole('navigation', { name: 'قائمة الطلبات' }).waitFor({ timeout: 15_000 });
     const sourceTask = branchMain.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
     await sourceTask.getByText('Fulfillment Test Bowl').waitFor();
     expect(await sourceTask.textContent()).toContain('Damascene Art Downtown');
