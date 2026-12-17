@@ -235,18 +235,11 @@
   scrollbar-color: var(--accent) var(--wash);
 }
 .od-dialog.od-dialog-discard {
-  inline-size: min(304px, 94vi);
+  inline-size: min(448px, calc(100vw - 24px));
+  overflow-wrap: normal;
 }
-.od-dialog-discard > .od-surface {
-  padding-block: var(--space-6);
-  gap: var(--space-5);
-  text-align: center;
-  text-wrap: balance;
-}
-.od-dialog-discard > .od-surface > .od-actions {
-  display: grid;
-  gap: var(--space-3);
-  --od-btn-h: 44px;
+.od-dialog-discard > .od-surface > p {
+  font-size: var(--od-fs-sub);
 }
 .od-dialog.od-dialog-photo {
   width: min(760px, 94vw);
