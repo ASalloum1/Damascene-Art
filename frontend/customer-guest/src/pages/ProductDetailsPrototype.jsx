@@ -3,7 +3,7 @@ import { Badge } from '../components/Badge.jsx';
 import styles from './ProductPage.module.css';
 
 export default function ProductDetailsPrototype({
-  layout, english, product, name, rating, selector, cart, favorite, feedback,
+  layout, english, product, name, quantity, rating, selector, cart, favorite, feedback,
 }) {
   const available = product.inStock;
   const stock = available ? (english ? 'In stock' : 'متوفر') : (english ? 'Out of stock' : 'غير متوفر');
@@ -38,6 +38,32 @@ export default function ProductDetailsPrototype({
           {favorite}
         </div>
         {feedback}
+      </div>
+    );
+  }
+
+  if (layout === 'C') {
+    const subtotal = Math.round(product.price * 100) * quantity / 100;
+    return (
+      <div className={styles.details} data-layout={layout}>
+        {heading}
+        <div className={styles.order}>
+          <div className={styles.split}>
+            <span>{english ? 'Unit price' : 'سعر القطعة'}</span>
+            {price}
+          </div>
+          <div className={styles.split}>
+            <span>{english ? 'Quantity' : 'الكمية'}</span>
+            {selector}
+          </div>
+          <div className={styles.split} aria-live="polite" aria-atomic="true">
+            <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
+            <strong><bdi dir="ltr">{subtotal} $</bdi></strong>
+          </div>
+        </div>
+        <div className={styles.purchase}>{cart}{favorite}</div>
+        {feedback}
+        {shipping}
       </div>
     );
   }
