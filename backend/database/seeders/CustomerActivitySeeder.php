@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Address;
 use App\Models\Cart;
 use App\Models\ContactUs;
+use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductCart;
@@ -14,11 +15,17 @@ use App\Models\Shipping;
 use App\Models\SpecialOrder;
 use App\Models\User;
 use App\Models\WishList;
+use App\Services\customers\CartPricingService;
 use Illuminate\Database\Seeder;
 
 class CustomerActivitySeeder extends Seeder
 {
-    public function run(): void
+    /**
+     * Each order reads like a checkout of today's catalog: a line costs its count times the
+     * product's catalog price, and the coupon (CouponSeeder runs first) takes off what the
+     * checkout rule takes off.
+     */
+    public function run(CartPricingService $pricing): void
     {
         $activities = [
             'customer1@example.com' => [
@@ -30,11 +37,9 @@ class CustomerActivitySeeder extends Seeder
                     'note' => 'Please call before delivery.',
                     'secondary_phone' => '0999111111',
                     'coupon_name' => 'WELCOME10',
-                    'total_price_after_coupon' => 175.50,
-                    'total_price_before_coupon' => 185.50,
                 ],
                 'product_name' => 'Mosaic Mirror',
-                'product_cart' => ['count' => 3, 'sum_price' => 185.50],
+                'product_cart' => ['count' => 3],
                 'shipping' => ['country' => 'Syria', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011', 'shipping_type' => 'standard'],
                 'wishlist_product_name' => 'Copper Tray',
                 // Rama received her order, so her store rating and her review of what she bought are published.
@@ -57,11 +62,9 @@ class CustomerActivitySeeder extends Seeder
                     'note' => 'Gift wrap requested.',
                     'secondary_phone' => '0999222222',
                     'coupon_name' => 'SPRING15',
-                    'total_price_after_coupon' => 132.00,
-                    'total_price_before_coupon' => 147.00,
                 ],
                 'product_name' => 'Damascus Lantern',
-                'product_cart' => ['count' => 2, 'sum_price' => 147.00],
+                'product_cart' => ['count' => 2],
                 'shipping' => ['country' => 'Syria', 'street' => 'Corniche Street', 'city' => 'Latakia', 'zip_code' => '20021', 'shipping_type' => 'standard'],
                 'wishlist_product_name' => 'Gift Basket',
                 'rate_feedback' => ['feedback' => 'Nice products, looking for more offers.', 'rate' => 4],
@@ -77,11 +80,9 @@ class CustomerActivitySeeder extends Seeder
                     'note' => 'Deliver after 6 PM.',
                     'secondary_phone' => '0999333333',
                     'coupon_name' => 'COAST5',
-                    'total_price_after_coupon' => 89.99,
-                    'total_price_before_coupon' => 94.99,
                 ],
                 'product_name' => 'Ceramic Vase',
-                'product_cart' => ['count' => 1, 'sum_price' => 94.99],
+                'product_cart' => ['count' => 1],
                 'shipping' => ['country' => 'Syria', 'street' => 'Port Avenue', 'city' => 'Tartus', 'zip_code' => '30031', 'shipping_type' => 'standard'],
                 'wishlist_product_name' => 'Ramadan Candle Set',
                 'rate_feedback' => ['feedback' => 'Very nice customer support.', 'rate' => 4],
@@ -108,21 +109,31 @@ class CustomerActivitySeeder extends Seeder
                 $activity['address']
             );
 
+            // The checkout's line rule: the catalog price, to the cent, times the count.
+            $quantity = max(1, (int) $activity['product_cart']['count']);
+            $unitPrice = round((float) ($product->new_price ?? $product->old_price ?? 0), 2);
+            $lineTotal = round($unitPrice * $quantity, 2);
+            $coupon = Coupon::query()->where('code', $activity['cart']['coupon_name'])->firstOrFail();
+
             // #193 policy: online orders are paid in cash on delivery and ship by standard delivery.
-            $cartValues = $activity['cart'] + ['placed_at' => now(), 'payment_method' => 'cash_on_delivery'];
-            $productCartValues = $activity['product_cart'] + ['product_id' => $product->id];
+            $cartValues = $activity['cart'] + [
+                'placed_at' => now(),
+                'payment_method' => 'cash_on_delivery',
+                'total_price_before_coupon' => $lineTotal,
+                'total_price_after_coupon' => $pricing->calculateDiscountedTotalFromCoupon($lineTotal, $coupon),
+            ];
+            $productCartValues = $activity['product_cart'] + ['sum_price' => $lineTotal, 'product_id' => $product->id];
             if ($activity['cart']['status'] === 'completed') {
                 // A received order has a date for each stage, so its last step shows when it was delivered.
                 $cartValues['processing_at'] = now();
                 $cartValues['shipped_at'] = now();
                 $cartValues['completed_at'] = now();
-                $quantity = max(1, (int) $activity['product_cart']['count']);
                 $productCartValues['product_snapshot'] = [
                     'product_id' => $product->id,
                     'code' => $product->code,
                     'name' => $product->name,
                     'image' => $product->image,
-                    'price' => number_format((float) $activity['product_cart']['sum_price'] / $quantity, 2, '.', ''),
+                    'price' => number_format($unitPrice, 2, '.', ''),
                     'category' => $product->category?->name,
                 ];
             }

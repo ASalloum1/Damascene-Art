@@ -3,15 +3,18 @@
 namespace Tests\Feature\customers;
 
 use App\Models\Cart;
+use App\Models\Coupon;
 use App\Models\User;
+use App\Services\customers\CartPricingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * The demo orders CustomerActivitySeeder writes read like real checkout records (#253):
- * each line keeps its pre-coupon amount, orders are cash on delivery with standard
+ * The demo orders CustomerActivitySeeder writes read like a real checkout of today's
+ * catalog (#253): each line is its count times the product's catalog price, the coupon
+ * takes off what checkout's rule takes off, orders are cash on delivery with standard
  * shipping (#193), and a received order carries its delivery date.
  */
 class SeededCustomerOrdersTest extends TestCase
@@ -23,11 +26,26 @@ class SeededCustomerOrdersTest extends TestCase
         Storage::fake('public');
         $this->seed();
 
-        $carts = Cart::query()->with(['productCarts', 'shipping'])->whereNotNull('coupon_name')->get();
+        $carts = Cart::query()->with(['productCarts.product', 'shipping'])->whereNotNull('coupon_name')->get();
         $this->assertCount(3, $carts);
+        $pricing = app(CartPricingService::class);
 
         foreach ($carts as $cart) {
             $label = (string) $cart->coupon_name;
+            foreach ($cart->productCarts as $line) {
+                $catalogPrice = (float) $line->product->new_price;
+                $this->assertEqualsWithDelta(round($catalogPrice * $line->count, 2), (float) $line->sum_price, 0.001, $label);
+                if ($line->product_snapshot !== null) {
+                    $this->assertEqualsWithDelta($catalogPrice, (float) $line->product_snapshot['price'], 0.001, $label);
+                }
+            }
+            $coupon = Coupon::query()->where('code', $cart->coupon_name)->firstOrFail();
+            $this->assertEqualsWithDelta(
+                $pricing->calculateDiscountedTotalFromCoupon((float) $cart->total_price_before_coupon, $coupon),
+                (float) $cart->total_price_after_coupon,
+                0.001,
+                $label,
+            );
             $this->assertEqualsWithDelta((float) $cart->total_price_before_coupon, (float) $cart->productCarts->sum('sum_price'), 0.001, $label);
             $this->assertSame('cash_on_delivery', $cart->payment_method, $label);
             $this->assertSame('standard', $cart->shipping?->shipping_type, $label);

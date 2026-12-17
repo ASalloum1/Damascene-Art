@@ -17,8 +17,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UserRoleSeeder::class,
             CatalogSeeder::class,
-            CustomerActivitySeeder::class,
+            // Seeded orders price their coupon from the coupon definitions.
             CouponSeeder::class,
+            CustomerActivitySeeder::class,
         ]);
     }
 }
