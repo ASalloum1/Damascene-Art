@@ -84,6 +84,31 @@ class LegacyStockAllocationTest extends TestCase
         $this->assertSame(0, (int) $product->fresh()->amount);
     }
 
+    public function test_cancelling_a_reserved_legacy_allocation_at_the_online_store_never_creates_a_balance_row(): void
+    {
+        [, $customer] = $this->createCustomer();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($branch, 'Reserved Legacy Ewer', amount: 1);
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id, 'status' => 'new', 'order_number' => 'DA-LEGACY-RESERVED', 'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(), 'total_price_before_coupon' => 120, 'total_price_after_coupon' => 120,
+        ]);
+        $line = ProductCart::query()->create(['cart_id' => $order->id, 'product_id' => $product->id, 'count' => 1, 'sum_price' => 120]);
+        $allocation = OrderItemAllocation::query()->create([
+            'product_cart_id' => $line->id, 'store_id' => $onlineStore->id, 'quantity' => 1,
+            'stock_type' => 'legacy', 'fulfillment_status' => 'reserved',
+        ]);
+
+        $this->signInPortal($this->createOnlineManager())
+            ->postJson('/api/online-manager/orders/'.$order->id.'/cancel')
+            ->assertOk();
+
+        $this->assertSame(2, (int) $product->fresh()->amount);
+        $this->assertSame(0, StoreStockBalance::query()->where('product_id', $product->id)->count());
+        $this->assertSame('cancelled_received', $allocation->fresh()->fulfillment_status);
+    }
+
     private function createOnlineManager(): User
     {
         $user = User::query()->create([
