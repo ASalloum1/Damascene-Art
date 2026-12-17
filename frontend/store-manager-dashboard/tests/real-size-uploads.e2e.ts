@@ -104,7 +104,7 @@ test('an online manager adds a card with five photos at the size limit and repla
   const gallery = screen.getByRole('dialog').getByRole('region', 'إدارة صور المنتج');
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES, { timeout: 10_000 });
   await gallery.getByRole('button', 'حذف الصورة 5').tap();
-  await gallery.getByRole('group', 'تأكيد حذف الصورة 5').getByRole('button', 'حذف').tap();
+  await screen.getByRole('dialog', 'تأكيد حذف الصورة 5').getByRole('button', 'حذف').tap();
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES - 1, { timeout: 10_000 });
 
   const [upload] = await Promise.all([

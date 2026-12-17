@@ -202,7 +202,7 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   // #243: deleting a saved photo asks first; «إلغاء» keeps it and sends nothing.
   await expect(gallery.getByRole('button', 'حذف الصورة 2')).toBeEnabled();
   await gallery.getByRole('button', 'حذف الصورة 2').tap();
-  const confirmDelete = gallery.getByRole('group', 'تأكيد حذف الصورة 2');
+  const confirmDelete = screen.getByRole('dialog', 'تأكيد حذف الصورة 2');
   await expect(confirmDelete).toContainText('حذف هذه الصورة من المعرض نهائياً؟');
   await confirmDelete.getByRole('button', 'إلغاء').tap();
   await expect(confirmDelete).toHaveCount(0);
@@ -211,6 +211,7 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   // Escape closes the confirmation, not the window around the gallery (the next steps use it).
   await gallery.getByRole('button', 'حذف الصورة 2').tap();
   await expect(confirmDelete).toBeVisible();
+  await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
   await browser.keyboard.press('Escape');
   await expect(confirmDelete).toHaveCount(0);
   await expect(edit).toBeVisible();
@@ -296,7 +297,7 @@ test('the edit window says in Arabic that the last photo stays when another wind
   await gallery.getByRole('button', 'حذف الصورة 1').tap();
   const [deletion] = await Promise.all([
     browser.waitForResponse(`**/api/admin/products/${productId}/images/*`),
-    gallery.getByRole('group', 'تأكيد حذف الصورة 1').getByRole('button', 'حذف').tap(),
+    screen.getByRole('dialog', 'تأكيد حذف الصورة 1').getByRole('button', 'حذف').tap(),
   ]);
   expect(deletion.status).toBe(422);
   expect((await deletion.json()).errors.image).toEqual(['A product must keep at least one image.']);
@@ -486,7 +487,7 @@ test('#243 a scene photo deleted from the gallery stops showing as added and can
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).toContainText('مشهد تسويقي');
 
   await gallery.getByRole('button', 'حذف الصورة 2').tap();
-  await gallery.getByRole('group', 'تأكيد حذف الصورة 2').getByRole('button', 'حذف').tap();
+  await screen.getByRole('dialog', 'تأكيد حذف الصورة 2').getByRole('button', 'حذف').tap();
   await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
   expect((await readGallery(browser, productId)).images.map((image) => image.source)).toEqual(['uploaded']);
   await expect(scene.getByRole('button', 'مضافة إلى المعرض')).toHaveCount(0);

@@ -48,11 +48,14 @@ export default function Modal({
   function trapFocus(e) {
     if (!dialogRef.current) return;
     const focusable = dialogRef.current.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      'button:enabled, [href], input:enabled, select:enabled, textarea:enabled, [tabindex]:not([tabindex="-1"])'
     );
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
-    if (e.shiftKey) {
+    if (!dialogRef.current.contains(document.activeElement) || document.activeElement === dialogRef.current) {
+      e.preventDefault();
+      (e.shiftKey ? last : first)?.focus();
+    } else if (e.shiftKey) {
       if (document.activeElement === first) {
         e.preventDefault();
         last?.focus();
@@ -91,7 +94,12 @@ export default function Modal({
   useEffect(() => {
     if (!isOpen || suspended) return;
     if (suspended === false) document.body.style.overflow = 'hidden';
-    lastControl.current?.focus();
+    if (lastControl.current) {
+      // Deleting a photo or the last phone can remove the opener.
+      const control = lastControl.current;
+      if (control.isConnected && !control.disabled) control.focus();
+      else dialogRef.current?.focus();
+    }
   }, [isOpen, suspended]);
 
   // Escape key
