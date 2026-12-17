@@ -37,5 +37,8 @@ class SeededBranchStockTest extends TestCase
             collect($this->getJson('/api/store-manager/pos/products')->assertOk()->json('data.products'))->pluck('name')->sort()->values()->all(),
         );
         $this->assertSame(0, (int) Product::query()->sum('amount'));
+
+        // Demo orders reach the branch that holds their product through the saved line.
+        $this->assertCount(2, $this->getJson('/api/store-manager/orders')->assertOk()->json('data.orders'));
     }
 }
