@@ -19,6 +19,7 @@ import styles from './ConfirmModal.module.css';
  * @param {boolean} [danger=true] — confirm button is red
  * @param {boolean} [loading=false]
  * @param {import('react').ComponentType} [icon=AlertTriangle] — lucide icon in the tinted circle
+ * @param {string} [size='sm'] — Modal size; 'discard' keeps the unsaved-changes question at the owner's 448px
  */
 export default function ConfirmModal({
   isOpen,
@@ -37,6 +38,7 @@ export default function ConfirmModal({
   children,
   closeOnBackdrop = true,
   icon = AlertTriangle,
+  size = 'sm',
 }) {
   const Icon = icon;
   const { preferences } = useAuthPreferences();
@@ -55,7 +57,7 @@ export default function ConfirmModal({
       variant={variant ?? (focusCancel ? 'staff-confirm' : undefined)}
       onClose={loading ? undefined : onClose}
       title={title}
-      size="sm"
+      size={size}
       footer={
         <>
           <Button ref={cancelRef} variant="ghost" onClick={onClose} disabled={loading}>

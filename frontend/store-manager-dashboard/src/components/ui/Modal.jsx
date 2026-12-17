@@ -8,6 +8,8 @@ const OWN_NAVY_HEADER = new Set(['approved-qr', 'phone-pairing']);
 
 const SIZE_MAP = {
   sm: '400px',
+  // The owner set the unsaved-changes question to 448px so it and its actions stay on two rows.
+  discard: '448px',
   md: '560px',
   lg: '720px',
   xl: '900px',
