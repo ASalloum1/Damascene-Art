@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ImageOff, ZoomIn } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 
-export function ProductPhoto({ item, preview = true }) {
+export function ProductPhoto({ item }) {
   const { catalog, t, openPhoto } = useDesk();
   const [failed, setFailed] = useState(null);
   const name = item.product_name ?? item.name;
@@ -14,13 +14,6 @@ export function ProductPhoto({ item, preview = true }) {
         <ImageOff size={20} aria-hidden="true" />
       </span>
     );
-  if (!preview) {
-    return (
-      <span className="slip-photo">
-        <img src={src} width="64" height="64" alt="" onError={() => setFailed(src)} />
-      </span>
-    );
-  }
   return (
     <button
       className="slip-photo"
@@ -37,7 +30,7 @@ export function ProductPhoto({ item, preview = true }) {
   );
 }
 
-export default function ProductLine({ item, children, preview }) {
+export default function ProductLine({ item, children }) {
   const { t, money } = useDesk();
   const name = item.product_name ?? item.name;
   const qty = item.quantity ?? 1;
@@ -46,7 +39,7 @@ export default function ProductLine({ item, children, preview }) {
   const price = rawPrice ?? (unit != null ? qty * unit : null);
   return (
     <div className="slip-product">
-      <ProductPhoto item={item} preview={preview} />
+      <ProductPhoto item={item} />
       <div className="slip-product-meta">
         <strong>
           <bdi>{name}</bdi>

@@ -504,10 +504,11 @@
   border-block-start: 1px solid var(--rule);
   padding-block-start: 16px;
 }
-.od.op-cancel-items {
-  inline-size: 100%;
-  padding-block-end: 0;
-  gap: var(--space-4);
+.op-shipping details .slip-product {
+  margin-block: 8px;
+}
+.op-shipping details > .od-actions {
+  justify-content: flex-end;
 }
 
 @container (max-width: 480px) {
