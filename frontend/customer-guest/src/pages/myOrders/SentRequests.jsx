@@ -1,65 +1,12 @@
-// The customer's custom orders and wholesale requests on «طلباتي» (#261, spec #245):
-// ported from the approved prototype block SentRequestsPrototype.jsx (#244 design C,
-// `/orders?variant=C` at 59788eac), reading GET /api/customers/special-orders instead of
-// the prototype's sessionStorage. The prototype tag, hint and switcher bar are left out.
-// Each row is the prototype's round-3 row (98790447), the whole request with no details view
-// (owner, 13 Dec 2026): the agreed price in the meta line after the date and the product count,
-// then the rejection reason, the closed line, or how to cancel, each «تواصل معنا» opening the messages.
+// The notes under a custom order or wholesale request on «طلباتي» (#261, spec #245): the
+// rejection reason, the closed line, or how to cancel, each «تواصل معنا» opening the messages
+// (prototype round 3 at 98790447). OrdersC renders them inside each request card (#253).
 
-import { useSentRequests } from './useSentRequests.js';
-import { Building2, Gem } from 'lucide-react';
-import { Badge } from '../../components/Badge.jsx';
-import { Button } from '../../components/Button.jsx';
-import { Skeleton } from '../../components/Skeleton.jsx';
 import { buildStorefrontUrl } from '../../router/storefrontRoutes.js';
-import {
-  cancelsByMessage,
-  formatAmount,
-  formatSentDate,
-  requestLabel,
-  requestStatus,
-} from './sentRequestsModel.js';
+import { cancelsByMessage } from './sentRequestsModel.js';
 import styles from './SentRequests.module.css';
 
 const CONTACT_HREF = buildStorefrontUrl('contact');
-
-function RequestRow({ request, t, english, onNavigate }) {
-  const wholesale = request.type === 'wholesale';
-  const Icon = wholesale ? Building2 : Gem;
-  const label = requestLabel(request, t);
-  const status = requestStatus(request, t);
-  const price = request.agreed_price != null ? formatAmount(request.agreed_price) : '';
-  return (
-    <li className={styles.item}>
-      <span className={styles.icon} aria-hidden="true"><Icon size={20} /></span>
-      <div className={styles.main}>
-        <div className={styles.itemHead}>
-          <span className={styles.number}>{label}</span>
-          <Badge text={status.label} variant={status.variant} />
-        </div>
-        <p className={styles.meta}>
-          <span>{`${t.sentOn} `}<time dateTime={request.created_at}>{formatSentDate(request.created_at, english)}</time></span>
-          <span aria-hidden="true">·</span>
-          <span>{t.products(request.items?.length ?? 0)}</span>
-          {price ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{t.agreedPriceInline(price)}</span>
-            </>
-          ) : null}
-          {/* A wholesale request adds its organization (#259), as the prototype does. */}
-          {wholesale && request.organization?.name ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <bdi>{request.organization.name}</bdi>
-            </>
-          ) : null}
-        </p>
-        <RequestNotes request={request} t={t} onNavigate={onNavigate} />
-      </div>
-    </li>
-  );
-}
 
 export function RequestNotes({ request, t, onNavigate }) {
   const contactLink = (text) => (
@@ -101,45 +48,5 @@ export function RequestNotes({ request, t, onNavigate }) {
         </p>
       ) : null}
     </>
-  );
-}
-
-export function SentRequests({ t, english, onNavigate }) {
-  const { requests, loading, failed } = useSentRequests();
-
-  let body;
-  if (loading) {
-    body = <Skeleton variant="row" count={2} />;
-  } else if (failed) {
-    body = <p className={styles.error} role="alert">{t.loadError}</p>;
-  } else if (!requests.length) {
-    body = (
-      <div className={styles.empty}>
-        <p>{t.empty}</p>
-        <Button variant="outline" size="sm" className={styles.action} onClick={() => onNavigate?.('custom')}>
-          {t.sendRequest}
-        </Button>
-      </div>
-    );
-  } else {
-    body = (
-      <ul className={styles.list}>
-        {requests.map((request) => (
-          <RequestRow key={request.id} request={request} t={t} english={english} onNavigate={onNavigate} />
-        ))}
-      </ul>
-    );
-  }
-
-  return (
-    <section
-      className={styles.block}
-      dir={english ? 'ltr' : 'rtl'}
-      lang={english ? 'en' : 'ar'}
-      aria-labelledby="sent-requests-title"
-    >
-      <h3 id="sent-requests-title" className={styles.title}>{t.blockTitle}</h3>
-      {body}
-    </section>
   );
 }

@@ -9,7 +9,6 @@ const COPY = {
     empty: 'لم ترسل طلباً مخصصاً أو طلب جملة بعد.',
     sendRequest: 'إرسال طلب',
     loadError: 'تعذّر تحميل طلباتك المخصصة وطلبات الجملة. حدّث الصفحة وحاول مرة أخرى.',
-    sentOn: 'أُرسل في',
     products: (count) => {
       if (count === 1) return 'منتج واحد';
       if (count === 2) return 'منتجان';
@@ -46,7 +45,6 @@ const COPY = {
     empty: 'You have not sent a custom order or wholesale request yet.',
     sendRequest: 'Send a request',
     loadError: 'Your custom orders and wholesale requests could not be loaded. Refresh the page and try again.',
-    sentOn: 'Sent on',
     products: (count) => (count === 1 ? '1 product' : `${count} products`),
     agreedPriceInline: (amount) => `Agreed price: ${amount}`,
 
@@ -94,23 +92,3 @@ export function requestStatus(request, t) {
 
 /** Accepted and not yet delivered: the customer asks through messages to cancel (68). */
 export const cancelsByMessage = (request) => ['processing', 'shipped'].includes(request?.customer_status);
-
-export function requestLabel(request, t) {
-  return `${t.types[request?.type] ?? t.types.custom} #${request?.id}`;
-}
-
-export function formatAmount(value) {
-  const amount = Number(value);
-  if (value === null || value === undefined || Number.isNaN(amount)) return '';
-  return `${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} $`;
-}
-
-export function formatSentDate(iso, english) {
-  const date = iso ? new Date(iso) : null;
-  if (!date || Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(date);
-}
