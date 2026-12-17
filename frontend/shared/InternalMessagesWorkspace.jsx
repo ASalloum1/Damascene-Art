@@ -834,7 +834,7 @@ export default function InternalMessagesWorkspace({
                 if (event.target === event.currentTarget) event.currentTarget.close();
               }}
             >
-              <div className={dialogStyles.dialogHeader}>
+              <div className={dialogStyles.dialogHeader} data-staff-dialog-header="accent">
                 <h2 id="manager-picker-title" className={dialogStyles.dialogTitle}>
                   {english ? 'Choose an active manager' : 'اختر مديراً نشطاً'}
                 </h2>
