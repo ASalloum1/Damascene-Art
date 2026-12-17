@@ -1499,6 +1499,7 @@ class BackofficeService
             'name' => $product->name,
             // What staff wrote; the form never shows the automatic translation as theirs.
             'name_en' => $product->name_en,
+            'english_name' => $product->english_name,
             'details' => $product->details,
             'image' => $product->image,
             'images' => $product->images,
