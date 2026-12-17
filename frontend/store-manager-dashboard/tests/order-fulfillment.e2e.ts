@@ -86,7 +86,8 @@ test('branch and online managers move split stock through one customer order', a
     // The online store receives it; the branch's open task card shows it received without a reload.
     await branchAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
     await expect(branchAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
-    await sourceTask.getByText('مستلم لدى الأونلاين').waitFor({ timeout: 10_000 });
+    // The D desk shows the state twice: the piece's status pill and its journey.
+    await sourceTask.getByText('مستلم لدى الأونلاين').first().waitFor({ timeout: 10_000 });
     expect(await branchPage.evaluate(() => (window as unknown as { __noReload?: boolean }).__noReload === true)).toBe(true);
   } finally {
     await peerBrowser.close();
