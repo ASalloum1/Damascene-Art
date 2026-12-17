@@ -1,7 +1,7 @@
 /* Scale of the merged staff home (#165, DailyWorkbench.module.css): page title 22px, section 16px,
    body 13px, meta 12/11px, buttons 38px (0 14px, gap 7px, 13px/700), cards 16px 20px,
    rows 15px 18px, section gap 20px. Inputs keep the app's 46px. */
-:is(.od, .od-portal, [data-variant='draft-discard']) {
+:is(.od, .od-portal) {
   --od-fs-title: 22px;
   --od-fs-section: 16px;
   --od-fs-sub: 14px;
@@ -233,39 +233,6 @@
   box-shadow: var(--shadow-modal);
   overscroll-behavior: contain;
   scrollbar-color: var(--accent) var(--wash);
-}
-/* Keep the desk's type and hit targets in the staff confirmation portal. */
-[data-variant='draft-discard'] button {
-  min-block-size: var(--od-btn-h);
-  min-inline-size: var(--od-btn-h);
-  font-size: max(var(--font-size-sm), var(--od-fs-body));
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: var(--color-gold-bg);
-}
-[data-variant='draft-discard'] > div {
-  overscroll-behavior: contain;
-}
-[data-variant='draft-discard'] p {
-  font-size: var(--od-fs-sub);
-}
-[data-variant='draft-discard'] > :last-child {
-  flex-wrap: wrap;
-}
-[data-variant='draft-discard'][data-theme='dark'] {
-  --color-text-secondary: var(--color-cream);
-  --color-text-primary: var(--color-cream);
-  --color-cream-dark: var(--color-navy-mid);
-}
-[data-auth-theme='dark'] [data-variant='draft-discard'] button:last-of-type {
-  color: var(--color-text-primary);
-}
-@media (prefers-reduced-motion: reduce) {
-  div:has(> [data-variant='draft-discard']),
-  [data-variant='draft-discard'],
-  [data-variant='draft-discard'] * {
-    animation-duration: 0s;
-    transition-duration: 0s;
-  }
 }
 .od-dialog.od-dialog-photo {
   width: min(760px, 94vw);

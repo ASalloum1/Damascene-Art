@@ -370,27 +370,22 @@ export function ModerationLog({ review, api, english, ui }) {
 
 /** Confirms removing the public reply, in the review dialogs' theme. */
 export function RemoveReplyDialog({ english, ui, saving, serverError, onClose, onConfirm }) {
-  const { Modal, Button } = ui;
+  const { ConfirmModal } = ui;
   const copy = moderationCopy(english);
   return (
-    <Modal
+    <ConfirmModal
       isOpen
-      onClose={saving ? () => {} : onClose}
+      focusCancel
+      onClose={onClose}
+      onConfirm={onConfirm}
+      loading={saving}
       title={copy.publicReplyRemoveTitle}
-      size="sm"
-      variant="review-moderation"
-      closeLabel={english ? 'Close' : 'إغلاق'}
-      closeOnBackdrop={!saving}
-      footer={(
-        <>
-          <Button variant="ghost" onClick={onClose} disabled={saving}>{copy.cancel}</Button>
-          <Button variant="danger" icon={MessageSquareOff} loading={saving} onClick={onConfirm}>{copy.publicReplyRemove}</Button>
-        </>
-      )}
+      message={copy.publicReplyRemoveMessage}
+      cancelLabel={copy.cancel}
+      confirmLabel={copy.publicReplyRemove}
     >
-      <p className={styles.hint}>{copy.publicReplyRemoveMessage}</p>
-      {serverError ? <p className={styles.dialogError} role="alert">{serverError}</p> : null}
-    </Modal>
+      {serverError ? <p className={styles.dialogError} data-review-moderation="" role="alert">{serverError}</p> : null}
+    </ConfirmModal>
   );
 }
 

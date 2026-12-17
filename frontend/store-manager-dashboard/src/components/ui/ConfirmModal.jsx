@@ -1,11 +1,13 @@
 import { useId, useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useAuthPreferences } from '../../../../shared/authPreferencesContext.js';
+import '../../../../shared/staffConfirmation.css';
 import Modal from './Modal.jsx';
 import Button from './Button.jsx';
 import styles from './ConfirmModal.module.css';
 
 /**
- * ConfirmModal — destructive action confirmation dialog
+ * ConfirmModal — staff action confirmation dialog
  *
  * @param {boolean} isOpen
  * @param {function} onClose
@@ -31,7 +33,10 @@ export default function ConfirmModal({
   closeLabel,
   theme,
   variant,
+  children,
+  closeOnBackdrop = true,
 }) {
+  const { preferences } = useAuthPreferences();
   const cancelRef = useRef(null);
   const messageId = useId();
   return (
@@ -39,10 +44,13 @@ export default function ConfirmModal({
       isOpen={isOpen}
       initialFocus={focusCancel ? cancelRef : undefined}
       describedBy={messageId}
-      closeLabel={closeLabel}
-      theme={theme}
-      variant={variant}
-      onClose={onClose}
+      lang={preferences.language}
+      dir={preferences.language === 'en' ? 'ltr' : 'rtl'}
+      closeLabel={closeLabel ?? (preferences.language === 'en' ? 'Close' : 'إغلاق')}
+      closeOnBackdrop={closeOnBackdrop && !loading}
+      theme={theme ?? (focusCancel ? preferences.theme : undefined)}
+      variant={variant ?? (focusCancel ? 'staff-confirm' : undefined)}
+      onClose={loading ? undefined : onClose}
       title={title}
       size="sm"
       footer={
@@ -52,6 +60,7 @@ export default function ConfirmModal({
           </Button>
           <Button
             variant={danger ? 'danger' : 'primary'}
+            data-danger={danger || undefined}
             onClick={onConfirm}
             loading={loading}
           >
@@ -65,6 +74,7 @@ export default function ConfirmModal({
           <AlertTriangle size={28} strokeWidth={1.8} aria-hidden="true" />
         </div>
         <p id={messageId} className={styles.message}>{message}</p>
+        {children}
       </div>
     </Modal>
   );

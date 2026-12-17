@@ -145,7 +145,6 @@ function DiscardDialog({ answer }) {
     <ConfirmModal
       isOpen
       focusCancel
-      variant="draft-discard"
       theme={dark ? 'dark' : 'light'}
       title={t('تغييرات غير محفوظة', 'Unsaved changes')}
       message={t('لديك تغييرات غير محفوظة. هل تريد تجاهلها؟', 'Discard your unsaved changes?')}
