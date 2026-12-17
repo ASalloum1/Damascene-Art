@@ -9,9 +9,11 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use App\Services\shared\SceneGenerationService;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -276,6 +278,179 @@ class AddWindowMarketingSceneTest extends TestCase
         $gallery = ProductImage::query()->where('product_id', $product->id)->orderBy('sort_order')->get();
         $this->assertSame(['marketing_scene', 'uploaded'], $gallery->pluck('source')->all());
         $this->assertSame([false, true], $gallery->pluck('is_primary')->map(fn ($value): bool => (bool) $value)->all());
+    }
+
+    public function test_the_cleanup_deletes_a_product_less_pending_draft_older_than_a_day_with_its_image(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $draft = $this->generateDraft();
+        $path = MarketingSceneDraft::query()->findOrFail($draft['id'])->image_path;
+        Storage::disk('local')->assertExists($path);
+        $this->ageDraft($draft['id'], hours: 25);
+
+        $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
+
+        $this->assertDatabaseMissing('marketing_scene_drafts', ['id' => $draft['id']]);
+        Storage::disk('local')->assertMissing($path);
+        $this->assertDatabaseCount('product_image_cleanup_outbox', 0);
+    }
+
+    public function test_the_cleanup_keeps_a_product_less_draft_younger_than_a_day(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $draft = $this->generateDraft();
+        $this->ageDraft($draft['id'], hours: 23);
+
+        $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
+
+        $this->assertSame('pending', MarketingSceneDraft::query()->findOrFail($draft['id'])->status);
+        $this->get($draft['image_url'])->assertOk()->assertHeader('content-type', 'image/png');
+    }
+
+    public function test_the_cleanup_keeps_old_drafts_that_a_request_addition_or_product_took(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $this->signInPortal($branchManager);
+        $attached = $this->generateDraft();
+        $request = $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Kept request lantern',
+            'details' => 'Brass',
+            'price' => 90,
+            'quantity' => 1,
+            'images' => [$this->png('front.png')],
+            'gallery' => json_encode(['base_fingerprint' => null, 'revision' => 0, 'entries' => [
+                ['new_image_index' => 0, 'is_primary' => true, 'removed' => false],
+                ['draft_image_id' => $attached['id'], 'is_primary' => false, 'removed' => false],
+            ]]),
+            'scene_draft_id' => $attached['id'],
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.request.id');
+
+        $product = $this->createProduct($branch, 'Kept card tray');
+        $this->signInPortal($this->createAdmin());
+        $linked = $this->generateDraft(['product_id' => $product->id]);
+
+        $this->signInPortal($this->createOnlineManager());
+        $approved = $this->generateDraft();
+        $failing = \Mockery::mock(SceneGenerationService::class)->makePartial();
+        $failing->shouldReceive('publishMarketingDraftImage')->once()->andThrow(new \RuntimeException('Simulated storage failure.'));
+        $this->app->instance(SceneGenerationService::class, $failing);
+        $this->post('/api/online-manager/product-requests/direct-add', [
+            'name' => 'Kept direct vase',
+            'details' => 'Glass',
+            'price' => 40,
+            'quantity' => 1,
+            'images' => [$this->png('vase.png')],
+            'scene_draft_id' => $approved['id'],
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.request.scene_publication_pending', true);
+        $this->app->forgetInstance(SceneGenerationService::class);
+
+        foreach ([$attached, $linked, $approved] as $draft) {
+            $this->ageDraft($draft['id'], hours: 25);
+        }
+        $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
+
+        $this->postJson('/api/staff/scene/marketing/'.$approved['id'].'/save')->assertOk()->assertJsonPath('ok', true);
+        $directProduct = Product::query()->where('name', 'Kept direct vase')->sole();
+        $this->assertContains('marketing_scene', ProductImage::query()->where('product_id', $directProduct->id)->pluck('source')->all());
+
+        $this->signInPortal($this->createAdmin('second-admin@example.com'));
+        $this->get($linked['image_url'])->assertOk()->assertHeader('content-type', 'image/png');
+        $this->assertSame('pending', MarketingSceneDraft::query()->findOrFail($linked['id'])->status);
+        $this->postJson('/api/admin/product-requests/'.$request.'/review', ['decision' => 'approve'])->assertOk();
+        $requestProduct = Product::query()->where('name', 'Kept request lantern')->sole();
+        $scene = ProductImage::query()->where('product_id', $requestProduct->id)->where('source', 'marketing_scene')->sole();
+        Storage::disk('public')->assertExists($scene->image_path);
+    }
+
+    public function test_an_add_window_that_references_a_cleaned_draft_is_told_to_generate_again(): void
+    {
+        [$branchManager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($branchManager);
+        $requestDraft = $this->generateDraft();
+        $this->signInPortal($this->createOnlineManager());
+        $directDraft = $this->generateDraft();
+        $this->ageDraft($requestDraft['id'], hours: 25);
+        $this->ageDraft($directDraft['id'], hours: 25);
+
+        $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
+
+        $this->post('/api/online-manager/product-requests/direct-add', [
+            'name' => 'Cleaned direct lamp',
+            'details' => 'Brass',
+            'price' => 60,
+            'quantity' => 1,
+            'images' => [$this->png('lamp.png')],
+            'scene_draft_id' => $directDraft['id'],
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.scene_draft_id.0', 'Generate the marketing scene again before adding the product.');
+
+        $this->signInPortal($branchManager);
+        $this->post('/api/store-manager/product-requests', [
+            'type' => 'addition',
+            'name' => 'Cleaned request lantern',
+            'details' => 'Brass',
+            'price' => 90,
+            'quantity' => 1,
+            'images' => [$this->png('front.png')],
+            'scene_draft_id' => $requestDraft['id'],
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.scene_draft_id.0', 'Generate the marketing scene again before submitting.');
+
+        $this->assertDatabaseCount('product_requests', 0);
+        $this->assertDatabaseMissing('products', ['name' => 'Cleaned direct lamp']);
+        $this->assertDatabaseCount('product_images', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_the_cleanup_can_run_again_and_tolerates_an_image_that_is_already_gone(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $withImage = $this->generateDraft();
+        $withoutImage = $this->generateDraft();
+        $kept = $this->generateDraft();
+        Storage::disk('local')->delete(MarketingSceneDraft::query()->findOrFail($withoutImage['id'])->image_path);
+        $this->ageDraft($withImage['id'], hours: 25);
+        $this->ageDraft($withoutImage['id'], hours: 25);
+
+        $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
+        $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
+
+        $this->assertSame([$kept['id']], MarketingSceneDraft::query()->pluck('id')->all());
+        $this->assertCount(1, Storage::disk('local')->allFiles());
+        $this->assertDatabaseCount('product_image_cleanup_outbox', 0);
+    }
+
+    public function test_the_cleanup_logs_the_count_and_draft_ids_without_image_paths(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $draft = $this->generateDraft();
+        $path = MarketingSceneDraft::query()->findOrFail($draft['id'])->image_path;
+        $this->ageDraft($draft['id'], hours: 25);
+        Log::spy();
+
+        $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
+
+        Log::shouldHaveReceived('info')->once()->withArgs(fn (string $message, array $context): bool => str_contains($message, 'PruneMarketingSceneDrafts::handle')
+            && $context === ['count' => 1, 'marketing_scene_draft_ids' => [$draft['id']]]
+            && ! str_contains($message.json_encode($context), $path));
+    }
+
+    public function test_the_product_less_draft_cleanup_runs_hourly(): void
+    {
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($event): bool => str_contains((string) $event->command, 'marketing-scenes:prune-drafts'));
+
+        $this->assertNotNull($event);
+        $this->assertSame('0 * * * *', $event->expression);
+    }
+
+    private function ageDraft(string $id, int $hours): void
+    {
+        MarketingSceneDraft::query()->whereKey($id)->update(['created_at' => now()->subHours($hours)]);
     }
 
     /** @return array{id:string,image_url:string} */
