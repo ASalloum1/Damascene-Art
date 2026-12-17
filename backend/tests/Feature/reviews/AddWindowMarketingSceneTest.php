@@ -350,6 +350,8 @@ class AddWindowMarketingSceneTest extends TestCase
         }
         $this->artisan('marketing-scenes:prune-drafts')->assertSuccessful();
 
+        $this->assertSame('attached', MarketingSceneDraft::query()->find($attached['id'])?->status);
+        $this->assertSame('approved', MarketingSceneDraft::query()->find($approved['id'])?->status);
         $this->postJson('/api/staff/scene/marketing/'.$approved['id'].'/save')->assertOk()->assertJsonPath('ok', true);
         $directProduct = Product::query()->where('name', 'Kept direct vase')->sole();
         $this->assertContains('marketing_scene', ProductImage::query()->where('product_id', $directProduct->id)->pluck('source')->all());
