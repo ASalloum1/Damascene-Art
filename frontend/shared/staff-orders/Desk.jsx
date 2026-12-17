@@ -180,7 +180,7 @@ export function Dialog({ title, label = title, close, className = '', headerEnd 
         close();
       }}
     >
-      <header className="od-line">
+      <header className="od-line" data-staff-dialog-header="accent">
         <div className="od-actions">
           {backLabel ? (
             <button type="button" className="od-control od-dialog-back" onClick={close}>

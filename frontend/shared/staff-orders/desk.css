@@ -221,6 +221,7 @@
   font-size: var(--od-fs-meta);
 }
 .od-dialog {
+  --dialog-inline-inset: var(--space-5);
   color: var(--ink);
   background: var(--wash);
   border: 1px solid var(--line);
@@ -229,7 +230,7 @@
   max-width: none;
   margin: auto;
   max-height: 88dvh;
-  padding: 0 var(--space-5) var(--space-5);
+  padding: 0 var(--dialog-inline-inset) var(--space-5);
   box-shadow: var(--shadow-modal);
   overscroll-behavior: contain;
   scrollbar-color: var(--accent) var(--wash);
@@ -268,7 +269,7 @@
 }
 @container (max-width: 600px) {
   .od-dialog {
-    padding-inline: 10px;
+    --dialog-inline-inset: 10px;
   }
   .od-actions > :where(button) {
     max-width: 100%;
