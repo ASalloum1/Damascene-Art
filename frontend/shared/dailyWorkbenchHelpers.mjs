@@ -28,10 +28,10 @@ export function formatMoney(value) {
   return withDollarSign(formatted);
 }
 
-export function formatSignedMoney(value, lang = 'ar') {
+export function formatSignedMoney(value) {
   const num = Number(value) || 0;
-  if (num > 0) return `+${formatMoney(num, lang)}`;
-  return formatMoney(num, lang);
+  if (num > 0) return `+${formatMoney(num)}`;
+  return formatMoney(num);
 }
 
 export function formatNum(value) {
@@ -93,11 +93,11 @@ export function describeCashCountStatus(site, lang = 'ar') {
       tone: 'warning',
       hasAlert: true,
       pill: lang === 'en'
-        ? `Changed (${formatSignedMoney(diff, 'en')})`
-        : `تغيّر الرصيد (${formatSignedMoney(diff, 'ar')})`,
+        ? `Changed (${formatSignedMoney(diff)})`
+        : `تغيّر الرصيد (${formatSignedMoney(diff)})`,
       detail: lang === 'en'
-        ? `Counted ${formatMoney(latest.actual_amount, 'en')} at ${time} · Balance later changed to ${formatMoney(calculated, 'en')} (current diff ${formatSignedMoney(diff, 'en')})`
-        : `عُدّ ${formatMoney(latest.actual_amount, 'ar')} الساعة ${time} · تغيّر الرصيد بعد العدّ إلى ${formatMoney(calculated, 'ar')} (فرق حالي ${formatSignedMoney(diff, 'ar')})`,
+        ? `Counted ${formatMoney(latest.actual_amount)} at ${time} · Balance later changed to ${formatMoney(calculated)} (current diff ${formatSignedMoney(diff)})`
+        : `عُدّ ${formatMoney(latest.actual_amount)} الساعة ${time} · تغيّر الرصيد بعد العدّ إلى ${formatMoney(calculated)} (فرق حالي ${formatSignedMoney(diff)})`,
     };
   }
 
@@ -108,8 +108,8 @@ export function describeCashCountStatus(site, lang = 'ar') {
       hasAlert: false,
       pill: lang === 'en' ? 'Matched' : 'مطابق',
       detail: lang === 'en'
-        ? `${formatMoney(counted, 'en')} (Matched at ${time})`
-        : `${formatMoney(counted, 'ar')} (مطابق · ${time})`,
+        ? `${formatMoney(counted)} (Matched at ${time})`
+        : `${formatMoney(counted)} (مطابق · ${time})`,
     };
   }
 
@@ -118,11 +118,11 @@ export function describeCashCountStatus(site, lang = 'ar') {
     tone: 'danger',
     hasAlert: true,
     pill: lang === 'en'
-      ? `Diff ${formatSignedMoney(diff, 'en')}`
-      : `فرق ${formatSignedMoney(diff, 'ar')}`,
+      ? `Diff ${formatSignedMoney(diff)}`
+      : `فرق ${formatSignedMoney(diff)}`,
     detail: lang === 'en'
-      ? `${formatMoney(counted, 'en')} (${formatSignedMoney(diff, 'en')} vs calculated ${formatMoney(calculated, 'en')})`
-      : `${formatMoney(counted, 'ar')} (فرق ${formatSignedMoney(diff, 'ar')} عن المحسوب ${formatMoney(calculated, 'ar')})`,
+      ? `${formatMoney(counted)} (${formatSignedMoney(diff)} vs calculated ${formatMoney(calculated)})`
+      : `${formatMoney(counted)} (فرق ${formatSignedMoney(diff)} عن المحسوب ${formatMoney(calculated)})`,
   };
 }
 

@@ -47,7 +47,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
   const lang = isEn ? 'en' : 'ar';
   const copy = TREASURY_COPY[lang];
   const correctionCopy = CORRECTION_COPY[lang];
-  const cash = (amountCents) => formatMoney(amountCents / 100, lang);
+  const cash = (amountCents) => formatMoney(amountCents / 100);
   const dialogRef = useRef(null);
   const [selectedSite, setSelectedSite] = useState(initialSite);
   const [showCountSection, setShowCountSection] = useState(false);
@@ -266,7 +266,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                   >
                     {sites.map((s) => (
                       <option key={s.store.id} value={s.store.id}>
-                        {isolateText(storeDisplayName(s.store, isEn))} ({formatMoney(s.balance, lang)})
+                        {isolateText(storeDisplayName(s.store, isEn))} ({formatMoney(s.balance)})
                       </option>
                     ))}
                   </select>
@@ -435,8 +435,8 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                         <span className={withdraw.checkboxCopy}>
                           <span className={withdraw.checkboxTitle}>
                             {isEn
-                              ? `Close difference on store (${formatSignedMoney(diff / 100, lang)})`
-                              : `إغلاق الفرق بتسوية رصيد المتجر (${formatSignedMoney(diff / 100, lang)})`}
+                              ? `Close difference on store (${formatSignedMoney(diff / 100)})`
+                              : `إغلاق الفرق بتسوية رصيد المتجر (${formatSignedMoney(diff / 100)})`}
                           </span>
                           <span className={withdraw.checkboxHint}>
                             {isEn
