@@ -13,9 +13,7 @@ import {
   CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, paymentLabel, productCount, productName, receiptRows,
   statusOf,
 } from './orderCopy.js';
-import { CombinedReceipt } from './layouts/CombinedReceipt.jsx';
 import { SplitReceipt } from './layouts/SplitReceipt.jsx';
-import { TableReceipt } from './layouts/TableReceipt.jsx';
 import { ReturnRequest } from './ReturnRequest.jsx';
 import { StatusProgress } from './StatusProgress.jsx';
 import { orderDate, useOrder, useOrders, stepDates } from './useOrders.js';
@@ -214,10 +212,9 @@ function OrdersGroups({ onNavigate, lang }) {
   );
 }
 
-function OrderReceipt({ layout, order, lang }) {
+function OrderReceipt({ order, lang }) {
   const copy = ORDERS_COPY[lang];
   const lines = orderLines(order, lang);
-  if (layout === '3') return <TableReceipt lines={lines} order={order} lang={lang} />;
 
   const products = (
     <section className={styles.section} aria-labelledby="order-c-products">
@@ -257,9 +254,7 @@ function OrderReceipt({ layout, order, lang }) {
     </section>
   );
 
-  if (layout === '1') return <CombinedReceipt products={products} summary={summary} />;
-  if (layout === '2') return <SplitReceipt products={products} summary={summary} />;
-  return <>{products}{summary}</>;
+  return <SplitReceipt products={products} summary={summary} />;
 }
 
 function OrderPage({ orderId, onNavigate, lang, routeQuery }) {
@@ -327,7 +322,7 @@ function OrderPage({ orderId, onNavigate, lang, routeQuery }) {
         )}
       </header>
 
-      <OrderReceipt layout={routeQuery.layout} order={order} lang={lang} />
+      <OrderReceipt order={order} lang={lang} />
 
       <section className={styles.section} aria-labelledby="order-c-delivery">
         <h2 id="order-c-delivery" className={styles.sectionTitle}>{copy.delivery}</h2>
