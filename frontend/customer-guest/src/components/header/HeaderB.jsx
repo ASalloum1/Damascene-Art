@@ -103,10 +103,10 @@ export function HeaderB(props) {
             <button type="button" className={`${styles.iconButton} ${styles.mobileOnly}`} onClick={() => onNavigate?.('search')} aria-label={t.search}>
               <Search size={19} aria-hidden="true" />
             </button>
+            <CartButton count={cartCount} onNavigate={onNavigate} t={t} />
             <div className={styles.desktopOnly}>
               <AccountMenu isLoggedIn={isLoggedIn} user={user} onNavigate={onNavigate} onLogout={onLogout} isLoggingOut={isLoggingOut} />
             </div>
-            <CartButton count={cartCount} onNavigate={onNavigate} t={t} />
             <button type="button" className={`${styles.iconButton} ${styles.mobileOnly}`} onClick={onMobileMenuOpen} aria-label={t.openMenu} aria-expanded={mobileMenuOpen}>
               <Menu size={21} aria-hidden="true" />
             </button>
