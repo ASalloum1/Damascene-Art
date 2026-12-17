@@ -43,3 +43,4 @@ The project lead confirmed a fresh production start in [#64](https://github.com/
 - [Approved operating policy and implementation plan](https://github.com/ASalloum1/Damascene-Art/blob/e48ed35b460de36f703e5ba33a60bc4e33bb460e/docs/status/online-store-planning-handoff.md)
 
 - Amended 2026-12-05 (#86 approved «إخفاء/إظهار المنتج», #130 round 3): the Online Manager can hide a whole product from the online store with `products.online_hidden`. It removes the product from the customer catalog and checkout only; `status = hidden` stays the all-channel switch that also removes it from POS. Per-source visibility and the warehouse grant are unchanged.
+- Superseded in part on 2026-12-17 by [ADR 0043](0043-catalog-wide-categories-stock-location.md): the #321 migration moves a legacy `products.amount` into a balance row at the product's old category branch, once.
