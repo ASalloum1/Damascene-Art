@@ -146,6 +146,7 @@ function DiscardDialog({ answer }) {
   return (
     <Dialog
       title={t('تغييرات غير محفوظة', 'Unsaved changes')}
+      className="od-dialog-discard"
       describedBy="draft-warning"
       close={close}
       initialFocus={keep}
