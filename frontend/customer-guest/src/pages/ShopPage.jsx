@@ -142,7 +142,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     onNavigate?.('product', { productId });
   };
 
-  const controls = { categories, filters, updateFilters, english, compact: variant !== 'A' };
+  const controls = { categories, filters, updateFilters, english, variant };
   const filterTitle = english ? 'Filters' : 'الفلاتر';
   const clearText = english ? 'Clear filters' : 'مسح الفلاتر';
   const Prev = english ? ChevronLeft : ChevronRight;
@@ -268,10 +268,11 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
           </div>
           {sheetOpen && <ShopFilters key={resetKey} {...controls} mode="sheet" />}
           <div className={styles.sheetActions}>
-            <Button variant="primary" size="sm" onClick={() => sheet.current.close()}>
+            {variant === 'C' && clearButton}
+            <Button variant="primary" className={styles.viewResults} size="sm" onClick={() => sheet.current.close()}>
               {english ? 'View results' : 'عرض النتائج'}
             </Button>
-            {clearButton}
+            {variant !== 'C' && clearButton}
           </div>
         </div>
       </dialog>

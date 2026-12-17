@@ -43,51 +43,79 @@ function CategoryList({ categories, categoryId, onSelect, english, mode, compact
   );
 }
 
-function CategoryPicker({ compact, english, categories, categoryId, mode, updateFilters }) {
+function FilterPicker(props) {
+  const { id, label, value, summary, onSelect, list: List, listProps } = props;
   // A manual toggle applies only to the current selection, including on viewport changes.
   const [toggle, setToggle] = useState(null);
-  const expanded = toggle?.categoryId === categoryId ? toggle.open : categoryId !== '';
+  const expanded = toggle?.value === value ? toggle.open : Boolean(value);
   const trigger = useRef(null);
-  const active = categories.find(({ id }) => String(id) === categoryId);
-  const list = (
-    <CategoryList {...{ categories, categoryId, english, mode, compact }} onSelect={(id) => {
-      if (id !== categoryId) updateFilters({ categoryId: id });
-      setToggle(null);
-      if (compact && id === '') trigger.current.focus({ preventScroll: true });
-    }} />
-  );
-  if (!compact) return list;
+  function select(next) {
+    if (next !== value) onSelect(next);
+    setToggle(null);
+    if (!next) trigger.current.focus({ preventScroll: true });
+  }
 
   return (
     <div className={styles.picker} onKeyDown={(event) => {
       if (event.key === 'Escape' && expanded) {
         event.preventDefault();
         event.stopPropagation();
-        setToggle({ categoryId, open: false });
+        setToggle({ value, open: false });
         trigger.current.focus();
       }
     }}>
-      <span className={styles.filterLabel} id={mode + '-category-label'}>{english ? 'Category' : 'التصنيف'}</span>
-      <button ref={trigger} type="button" className={styles.categoryTrigger} aria-expanded={expanded}
-        aria-labelledby={mode + '-category-label ' + mode + '-selected'}
-        onClick={() => setToggle({ categoryId, open: !expanded })}>
-        <bdi id={mode + '-selected'}>{active?.name ?? (english ? 'All categories' : 'كل التصنيفات')}</bdi>
+      <span className={styles.filterLabel} id={id + '-label'}>{label}</span>
+      <button ref={trigger} type="button" className={styles.filterTrigger} aria-expanded={expanded}
+        aria-labelledby={id + '-label ' + id + '-selected'}
+        onClick={() => setToggle({ value, open: !expanded })}>
+        <bdi id={id + '-selected'}>{summary}</bdi>
         <ChevronDown size={16} aria-hidden="true" />
       </button>
-      {expanded && list}
+      {expanded && <List {...listProps} onSelect={select} />}
     </div>
   );
 }
 
-export function ShopFilters({ mode, english, filters, categories, updateFilters, compact }) {
+function RatingList({ mode, english, variant, minRating, ratingLabel, ratings, onSelect }) {
+  return (
+    <fieldset className={styles.filterSection}>
+      <legend className={variant === 'C' ? styles.hiddenLabel : styles.filterLabel}>{ratingLabel}</legend>
+      <div className={variant === 'B' ? styles.segments : styles.ratingChoices}>
+        {ratings.map(({ value, label }) => (
+          <label key={value} className={styles.choiceRow}>
+            <input type="radio" name={mode + '-rating'} aria-label={label} checked={minRating === value}
+              onClick={variant === 'C' && !value && !minRating ? () => onSelect(0) : undefined}
+              onChange={() => onSelect(value)} />
+            {value > 0 && <Star size={12} fill="var(--color-gold)" stroke="var(--color-gold)" aria-hidden="true" />}
+            {variant === 'B' ? (value ? <bdi dir="ltr">{value}+</bdi> : (english ? 'All' : 'الكل')) : label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function ShopFilters({ mode, english, filters, categories, updateFilters, variant }) {
+  const compact = variant !== 'A';
+  const { categoryId, minRating } = filters;
+  const active = categories.find(({ id }) => String(id) === categoryId);
+  const selectCategory = (id) => updateFilters({ categoryId: id });
+  const selectRating = (value) => updateFilters({ minRating: value });
+  const ratingLabel = english ? 'Rating' : 'التقييم';
   const ratings = [
     { value: 0, label: english ? 'All ratings' : 'كل التقييمات' },
     { value: 4, label: english ? '4 stars & up' : '4 فأكثر' },
     { value: 3, label: english ? '3 stars & up' : '3 فأكثر' },
   ];
+  const categoryProps = { categories, categoryId, english, mode, compact };
+  const ratingProps = { mode, english, variant, minRating, ratingLabel, ratings };
   return (
     <div className={styles.filters} data-mode={mode}>
-      <CategoryPicker {...{ compact, categories, english, updateFilters, mode }} categoryId={filters.categoryId} />
+      {compact ? (
+        <FilterPicker id={mode + '-category'} label={english ? 'Category' : 'التصنيف'} value={categoryId}
+          summary={active?.name ?? (english ? 'All categories' : 'كل التصنيفات')}
+          onSelect={selectCategory} list={CategoryList} listProps={categoryProps} />
+      ) : <CategoryList {...categoryProps} onSelect={selectCategory} />}
       <fieldset className={styles.filterSection}>
         <legend className={styles.filterLabel}>{english ? 'Price range ($)' : 'نطاق السعر ($)'}</legend>
         <div className={styles.priceRow}>
@@ -100,19 +128,11 @@ export function ShopFilters({ mode, english, filters, categories, updateFilters,
             value={filters.maxPrice} onChange={(event) => updateFilters({ maxPrice: event.target.value })} />
         </div>
       </fieldset>
-      <fieldset className={styles.filterSection}>
-        <legend className={styles.filterLabel}>{english ? 'Rating' : 'التقييم'}</legend>
-        <div className={compact ? styles.segments : styles.ratingChoices}>
-          {ratings.map(({ value, label }) => (
-            <label key={value} className={styles.choiceRow}>
-              <input type="radio" name={mode + '-rating'} aria-label={label} checked={filters.minRating === value}
-                onChange={() => updateFilters({ minRating: value })} />
-              {value > 0 && <Star size={12} fill="var(--color-gold)" stroke="var(--color-gold)" aria-hidden="true" />}
-              {compact ? (value ? <bdi dir="ltr">{value}+</bdi> : (english ? 'All' : 'الكل')) : label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {variant === 'C' ? (
+        <FilterPicker id={mode + '-rating'} label={ratingLabel} value={minRating}
+          summary={ratings.find(({ value }) => value === minRating)?.label}
+          onSelect={selectRating} list={RatingList} listProps={ratingProps} />
+      ) : <RatingList {...ratingProps} onSelect={selectRating} />}
     </div>
   );
 }

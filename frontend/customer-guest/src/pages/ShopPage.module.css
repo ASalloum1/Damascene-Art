@@ -290,6 +290,9 @@
 
 /* Shop prototype */
 main:has(.page[data-shop]) {
+  /* Keep the solid button colours before the dark surface remaps text tokens. */
+  --shop-reset-bg: var(--color-error);
+  --shop-reset-text: var(--color-white);
   background: var(--color-ivory);
 }
 
@@ -416,7 +419,8 @@ main:has(.page[data-auth-theme='dark']) {
   font-size: var(--font-size-sm);
 }
 
-.categories {
+.categories,
+.picker .ratingChoices {
   /* Five rows, four gaps and the two half-gap insets. */
   max-block-size: calc(5lh + 5 * var(--space-2));
   scrollbar-color: var(--edge) transparent;
@@ -427,17 +431,18 @@ main:has(.page[data-auth-theme='dark']) {
   padding-block: var(--space-1);
 }
 
-.categories .choiceRow:has(:checked) {
+.categories .choiceRow:has(:checked),
+.picker .ratingChoices .choiceRow:has(:checked) {
   background: var(--color-gold-alpha-15);
   box-shadow: 0 0 0 var(--space-1) var(--color-gold-alpha-15);
 }
 
-.filterSection + .filterSection .filterLabel {
+.filterSection + :is(.filterSection, .picker) > .filterLabel {
   position: relative;
   inline-size: 100%;
 }
 
-.filterSection + .filterSection .filterLabel::before {
+.filterSection + :is(.filterSection, .picker) > .filterLabel::before {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -502,7 +507,7 @@ body:has(.bottomSheet[open]) {
   flex-wrap: wrap;
 }
 
-.sheetActions > button:first-child {
+.viewResults {
   flex: 1;
 }
 
@@ -514,7 +519,7 @@ body:has(.bottomSheet[open]) {
   padding-block-start: var(--space-4);
 }
 
-.page .clearFilters {
+.page:not([data-shop='C']) .clearFilters {
   min-block-size: 32px;
   padding: var(--space-1) var(--space-3);
   border: none;
@@ -522,8 +527,13 @@ body:has(.bottomSheet[open]) {
 }
 
 .page[data-shop='C'] .clearFilters {
-  border-radius: var(--radius-sm);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 28%, transparent);
+  background-color: var(--shop-reset-bg);
+  color: var(--shop-reset-text);
+}
+
+.page[data-shop='C'] .clearFilters:enabled:hover {
+  background-color: color-mix(in srgb, var(--shop-reset-bg) 90%, var(--color-navy-deep));
+  opacity: 1;
 }
 
 .page[data-shop='C'] .resetRow .clearFilters {
@@ -591,7 +601,7 @@ body:has(.bottomSheet[open]) {
 }
 
 /* Compact filter panel */
-.categoryTrigger {
+.filterTrigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -610,11 +620,11 @@ body:has(.bottomSheet[open]) {
   overflow-wrap: anywhere;
 }
 
-.categoryTrigger[aria-expanded='true'] {
+.filterTrigger[aria-expanded='true'] {
   border-color: var(--color-gold);
 }
 
-.categoryTrigger[aria-expanded='true'] svg {
+.filterTrigger[aria-expanded='true'] svg {
   transform: rotate(180deg);
 }
 
