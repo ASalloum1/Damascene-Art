@@ -27,7 +27,6 @@
 }
 
 .controls,
-.compare,
 .pair,
 .filters {
   display: flex;
@@ -129,8 +128,7 @@
   color: var(--wb-ink-muted);
 }
 
-.table strong,
-.list bdi {
+.table strong {
   font-weight: 700;
 }
 
@@ -155,63 +153,6 @@
 
 .ref:hover {
   text-decoration-color: currentColor;
-}
-
-.products,
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 20px;
-}
-
-.products {
-  grid-template-columns: minmax(240px, 28%) minmax(0, 1fr);
-}
-
-.list {
-  max-block-size: 58vh;
-  overflow-y: auto;
-}
-
-.list button {
-  background: var(--wb-surface);
-  color: var(--wb-ink);
-  display: flex;
-  inline-size: 100%;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 13px 20px;
-  border: 0;
-  border-block-end: 1px solid var(--wb-border);
-  font-size: 13px;
-  text-align: start;
-}
-
-.list button:last-child {
-  border-block-end: 0;
-}
-
-.list button:hover {
-  background: var(--wb-surface-subtle);
-}
-
-.list button[aria-pressed="true"] {
-  background: var(--wb-gold-bg);
-  color: var(--wb-gold-text);
-}
-
-.list button:focus-visible {
-  outline-offset: -3px;
-}
-
-.list span {
-  white-space: nowrap;
-}
-
-.compare {
-  justify-content: space-between;
 }
 
 .pair {
@@ -277,65 +218,7 @@
   font-weight: 700;
 }
 
-.switcher {
-  position: fixed;
-  inset-block-end: max(10px, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  padding: 3px;
-  gap: 6px;
-  border-radius: 999px;
-  background: var(--wb-header-bg);
-  color: white;
-  border: 1px solid var(--wb-gold);
-  box-shadow: var(--wb-shadow-overlay);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.switcher button {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: var(--wb-gold);
-  background: transparent;
-  border: 0;
-}
-
-.switcher button:hover {
-  background: var(--wb-header-icon-bg);
-}
-
-@container (max-width: 860px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @container (max-width: 660px) {
-  .products {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .list {
-    display: flex;
-    overflow-x: auto;
-  }
-
-  .list button {
-    flex-direction: column;
-    flex-shrink: 0;
-    inline-size: auto;
-    max-inline-size: 200px;
-    border-block-end: 0;
-  }
-
   .search, .controls, .controls select {
     inline-size: 100%;
     max-inline-size: none;

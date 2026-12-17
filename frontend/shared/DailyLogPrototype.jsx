@@ -1,6 +1,6 @@
-// Prototype: review one activity at a time, by time, by item or in paired tables.
+// Approved daily log prototype A, ordered by time within the selected section.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ClipboardList, FileChartColumn, Search, X } from 'lucide-react';
+import { ChevronDown, ClipboardList, FileChartColumn, Search, X } from 'lucide-react';
 import { formatBusinessDate, formatMoney, formatNum, resolveEffectiveTheme, toCents } from './dailyWorkbenchHelpers.mjs';
 import { statusLabel } from './specialRequests/requestsModel.js';
 import { siteTimestampParts } from './reports/siteTimestamp.js';
@@ -29,11 +29,6 @@ const kinds = {
   transport: ['نقل', 'Transport'],
   staff: ['موظفين', 'Staff'],
   misc: ['متفرقات', 'Other'],
-};
-const variants = {
-  A: ['حسب الوقت', 'By time'],
-  B: ['حسب الصنف', 'By item'],
-  C: ['مقارنة', 'Compare'],
 };
 const pairs = {
   sales: [['المبيعات', 'Sales'], ['المرتجعات', 'Returns']],
@@ -68,7 +63,7 @@ function groupActivities(data, locations, en) {
     const quantity = row.quantity_delta ?? row.lines?.reduce((sum, line) => sum + Number(line.quantity), 0);
     const site = data.store ? locationName(data.store, en) : locations.get(String(row.store_id));
     groups[section].push({
-      ...row, detail, quantity, names,
+      ...row, detail, quantity,
       id: row.id || type + '-' + row.reference,
       second: type.endsWith('_return') || type === 'transfer_out' || type === 'wholesale',
       time: parts ? `${parts.hour}:${parts.minute}` : '—',
@@ -96,32 +91,6 @@ function Total({ rows, section, en }) {
   return <Money cents={rows.reduce((sum, row) => sum + toCents(row.amount), 0)} />;
 }
 
-function Switcher({ active, en, change }) {
-  const keys = Object.keys(variants);
-  function cycle(step) {
-    change({ variant: keys[(keys.indexOf(active) + step + keys.length) % keys.length] });
-  }
-  useEffect(() => {
-    function onKey(event) {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
-        || event.target.isContentEditable || event.target.closest('input, textarea, select, dialog')) return;
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        cycle(event.key === 'ArrowLeft' ? -1 : 1);
-      }
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
-  return (
-    <nav className={s.switcher} dir="ltr" aria-label={en ? 'Prototype' : 'خيارات التصميم'}>
-      <button type="button" onClick={() => cycle(-1)} aria-label={en ? 'Previous design' : 'التصميم السابق'}><ChevronLeft size={18} /></button>
-      <span aria-live="polite">{active} · <bdi>{variants[active][+en]}</bdi></span>
-      <button type="button" onClick={() => cycle(1)} aria-label={en ? 'Next design' : 'التصميم التالي'}><ChevronRight size={18} /></button>
-    </nav>
-  );
-}
-
 function SearchBox({ en, query, setQuery }) {
   const label = en ? 'Search by name or reference' : 'بحث بالاسم أو المرجع';
   return (
@@ -137,7 +106,7 @@ function Empty({ en, children }) {
   return <p className={s.empty} role="status">{children || (en ? 'No matching movements.' : 'لا توجد حركات مطابقة للبحث.')}</p>;
 }
 
-function ActivityTable({ rows, en, admin, section, compact, open, label }) {
+function ActivityTable({ rows, en, admin, section, open, label }) {
   const special = section === 'requests';
   const stock = ['transfers', 'intake'].includes(section);
   const detailTitle = section === 'expenses' ? (en ? 'Description' : 'البيان') : (en ? 'Item' : 'الصنف');
@@ -148,8 +117,8 @@ function ActivityTable({ rows, en, admin, section, compact, open, label }) {
         <thead><tr>
           <th scope="col">{en ? 'Time' : 'الوقت'}</th>
           <th scope="col">{detailTitle}</th>
-          {!compact && <th scope="col">{en ? 'Type' : 'النوع'}</th>}
-          {admin && !compact && !special && <th scope="col">{en ? 'Location' : 'الموقع'}</th>}
+          <th scope="col">{en ? 'Type' : 'النوع'}</th>
+          {admin && !special && <th scope="col">{en ? 'Location' : 'الموقع'}</th>}
           <th scope="col">{special ? (en ? 'Status' : 'الحالة') : stock ? (en ? 'Units' : 'الكمية') : (en ? 'Amount' : 'المبلغ')}</th>
           <th scope="col">{en ? 'Reference' : 'المرجع'}</th>
         </tr></thead>
@@ -159,12 +128,11 @@ function ActivityTable({ rows, en, admin, section, compact, open, label }) {
               <td><time dateTime={row.occurred_at} dir="ltr">{row.time}</time></td>
               <td>
                 <strong><bdi>{row.detail}</bdi></strong>
-                {compact && <small>{row.kind}</small>}
                 {!stock && row.quantity > 0 && <small><bdi>{formatNum(row.quantity)}</bdi> {en ? 'units' : 'قطعة'}</small>}
                 {row.otherSite && <small>{row.second ? (en ? 'To' : 'إلى') : (en ? 'From' : 'من')} <bdi>{row.otherSite}</bdi></small>}
               </td>
-              {!compact && <td>{row.kind}</td>}
-              {admin && !compact && !special && <td><bdi>{row.location}</bdi></td>}
+              <td>{row.kind}</td>
+              {admin && !special && <td><bdi>{row.location}</bdi></td>}
               <td>{special ? statusLabel(row.status, en) : (
                 <strong className={row.second || section === 'expenses' ? w.amountOut : w.amountIn}>
                   {stock ? <bdi dir="ltr">{formatNum(Math.abs(row.quantity))}</bdi> : <Money cents={toCents(row.amount)} />}
@@ -174,7 +142,6 @@ function ActivityTable({ rows, en, admin, section, compact, open, label }) {
                 <button type="button" className={s.ref} onClick={() => open(row)} aria-haspopup="dialog">
                   <bdi dir="ltr">{row.reference}</bdi>
                 </button>
-                {admin && compact && !special && <small><bdi>{row.location}</bdi></small>}
               </td>
             </tr>
           ))}
@@ -208,71 +175,6 @@ function ByTime({ search, ...table }) {
       </header>
       <ActivityTable {...table} />
     </section>
-  );
-}
-
-function ByProduct({ rows, en, section, search, ...table }) {
-  const [picked, setPicked] = useState(null);
-  const groups = new Map();
-  const byKind = ['expenses', 'requests'].includes(section);
-  for (const row of rows) {
-    const keys = byKind ? [row.kind] : row.names.length ? row.names : [row.detail];
-    for (const key of new Set(keys)) {
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(row);
-    }
-  }
-  const key = groups.has(picked) ? picked : groups.keys().next().value;
-  const items = groups.get(key);
-  return (
-    <div className={s.products}>
-      <section className={w.panel}>
-        <header className={w.panelHead}>
-          <h2 className={w.panelTitle}>{byKind ? (en ? 'Types' : 'الأنواع') : (en ? 'Products' : 'الأصناف')} ({formatNum(groups.size)})</h2>
-          {search}
-        </header>
-        <div className={s.list}>
-          {Array.from(groups, ([id, group]) => (
-            <button type="button" key={id} aria-pressed={id === key} onClick={() => setPicked(id)}>
-              <bdi>{id}</bdi><span className={w.panelHint}>{formatNum(group.length)}</span>
-            </button>
-          ))}
-        </div>
-      </section>
-      {items ? (
-        <section className={w.panel} aria-live="polite">
-          <header className={w.panelHead}>
-            <h2 className={w.panelTitle}><bdi>{key}</bdi></h2>
-            <span className={w.panelHint}>{table.label} · {formatNum(items.length)}</span>
-          </header>
-          <ActivityTable {...table} en={en} rows={items} section={section} />
-        </section>
-      ) : <Empty en={en} />}
-    </div>
-  );
-}
-
-function ByDirection({ rows, en, section, search, ...table }) {
-  const labels = pairs[section];
-  if (!labels) return <ByTime {...table} rows={rows} en={en} section={section} search={search} />;
-  return (
-    <>
-      <div className={s.compare}>{search}</div>
-      <div className={s.columns}>
-        {labels.map((label, index) => {
-          const items = rows.filter(row => row.second === Boolean(index));
-          return (
-            <section className={w.panel} key={label[1]}>
-              <header className={w.panelHead}>
-                <h2 className={w.panelTitle}>{label[+en]}</h2>
-                <strong><Total rows={items} section={section} en={en} /></strong>
-              </header>
-              <ActivityTable {...table} compact section={section} rows={items} en={en} label={label[+en]} />
-            </section>
-          );
-        })}
-      </div>
-    </>
   );
 }
 
@@ -326,13 +228,9 @@ function LogDialog({ row, rows, date, site, en, section, dismiss }) {
   );
 }
 
-const views = { A: ByTime, B: ByProduct, C: ByDirection };
-
-export default function DailyLogPrototype({ preferences, variant, category, date, storeId, stores, data, error, retry, change }) {
+export default function DailyLogPrototype({ preferences, category, date, storeId, stores, data, error, retry, change }) {
   const en = preferences.language === 'en';
   const prefersDark = useSyncExternalStore(watchTheme, () => dark.matches);
-  const active = Object.hasOwn(views, variant) ? variant : 'A';
-  const View = views[active];
   const [query, setQuery] = useState('');
   const [dialog, setDialog] = useState(null);
   const locations = useMemo(() => new Map(stores?.map(store => [String(store.id), locationName(store, en)])), [stores, en]);
@@ -399,12 +297,11 @@ export default function DailyLogPrototype({ preferences, variant, category, date
         </div>
       ) : !data ? <Empty en={en}>{en ? 'Loading the log…' : 'جارٍ تحميل السجل…'}</Empty>
         : !rows.length ? <Empty en={en}>{en ? 'No entries in this section on this day.' : 'لا توجد سجلات بهذا القسم في اليوم المحدّد.'}</Empty>
-          : <View key={section} rows={matches} en={en} open={setDialog} admin={Boolean(stores && !storeId)}
+          : <ByTime key={section} rows={matches} en={en} open={setDialog} admin={Boolean(stores && !storeId)}
               section={section} label={sections[section][+en]}
               search={<SearchBox en={en} query={query} setQuery={setQuery} />} />}
       {dialog && <LogDialog row={dialog === 'summary' ? null : dialog} rows={rows} site={site}
         date={date} section={section} en={en} dismiss={() => setDialog(null)} />}
-      {import.meta.env.DEV && <Switcher active={active} en={en} change={change} />}
     </section>
   );
 }

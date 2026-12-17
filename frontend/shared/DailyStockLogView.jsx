@@ -33,7 +33,6 @@ export default function DailyStockLogView({ loadDailyLog, showStoreFilter, filte
   return (
     <DailyLogPrototype
       preferences={preferences}
-      variant={filters.variant}
       category={filters.section}
       date={date || current?.data?.date || ''}
       storeId={storeId}
