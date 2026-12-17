@@ -77,7 +77,7 @@ test('branch and online managers move split stock through one customer order', a
     expect(await branchPage.evaluate(waitForChannelInPage, 'private-fulfillment-status.')).toBe(true);
 
     // The branch hands off; the online order page shows it on the way without a reload.
-    await sourceTask.getByRole('button', { name: 'تسجيل التسليم إلى الأونلاين' }).click();
+    await sourceTask.getByRole('button', { name: 'تأكيد التسليم للنقل' }).click();
     await sourceTask.getByText('بالطريق إلى الأونلاين').waitFor({ timeout: 10_000 });
     const branchAllocation = main.getByRole('region', 'Fulfillment Test Bowl من Damascene Art Downtown');
     await expect(branchAllocation.getByRole('status')).toHaveText('بالطريق إلى الأونلاين', { timeout: 10_000 });
