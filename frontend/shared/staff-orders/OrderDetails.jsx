@@ -480,7 +480,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
                 details.querySelector('summary')?.focus();
               }}
             >
-              {t('تراجع', 'Cancel')}
+              {t('تراجع', 'Back')}
             </Button>
             <Button variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
               {t('تأكيد الإلغاء', 'Confirm cancellation')}
