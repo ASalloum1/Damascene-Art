@@ -96,7 +96,7 @@ function ReviewDialog({
             <div className={styles.reviewLine} key={line.product.id}>
               <div className={styles.reviewProduct}>
                 <h3><bdi>{line.product.name}</bdi></h3>
-                <span>{english ? `Catalog price ${displayCurrency(line.product.price)}` : `سعر الكتالوج ${displayCurrency(line.product.price)}`}</span>
+                <span>{english ? 'Catalog price' : 'سعر الكتالوج'} <bdi dir="ltr">{displayCurrency(line.product.price)}</bdi></span>
               </div>
               {!appliedCoupon ? <label className={styles.moneyField}>
                 <span>{english ? 'Agreed unit price' : 'سعر الوحدة المتفق عليه'} <small>({english ? 'optional' : 'اختياري'})</small></span>
