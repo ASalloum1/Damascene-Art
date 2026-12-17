@@ -1381,6 +1381,10 @@
   border-block-start: 1px solid var(--wb-border);
 }
 
+.sectionDividerStack :is(.input, .selectInput) {
+  border-color: color-mix(in srgb, var(--wb-ink-muted) 60%, var(--wb-border-strong));
+}
+
 .subSectionHeading {
   margin: 0;
   font-size: 14px;
