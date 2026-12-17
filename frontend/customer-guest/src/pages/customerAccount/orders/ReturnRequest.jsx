@@ -124,7 +124,9 @@ export function ReturnRequest({ order, lang, submitReturn }) {
     const result = await submitReturn(items);
     setSubmitting(false);
     if (!result.ok) {
-      setError(result.message || copy.failed);
+      // A refused submit is an operation error, so the app's toast tells it (ADR 0034);
+      // the dialog stays open with the person's choices for another try.
+      showToast({ message: result.message || copy.failed, type: 'error' });
       return;
     }
     setSelection({});

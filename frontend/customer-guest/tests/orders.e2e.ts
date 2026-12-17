@@ -103,8 +103,12 @@ test('a refused return request shows Arabic copy, never the server English', { s
   await returns.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 1').selectOption({ value: 'store_error' });
   await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
 
+  // A refused submit is an operation error: the app's toast tells it (ADR 0034), and the
+  // dialog stays open with no inline alert of its own.
   const open = 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.';
-  await expect(returns.getByRole('alert')).toHaveText(open, { timeout: 10_000 });
+  await expect(screen.getByRole('alert').filter({ hasText: open })).toBeVisible({ timeout: 10_000 });
+  await expect(returns).toBeVisible();
+  await expect(returns.getByRole('alert')).toHaveCount(0);
   await expect(main.getByText(open)).toHaveCount(0);
   await expect(screen.getByText('open return request')).toHaveCount(0);
 });
