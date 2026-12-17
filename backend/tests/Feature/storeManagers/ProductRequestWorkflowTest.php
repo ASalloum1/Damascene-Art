@@ -63,8 +63,8 @@ class ProductRequestWorkflowTest extends TestCase
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         $onlineManager = $this->createOnlineManager();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $branchOnly = $this->createProduct($branch, 'Branch only');
-        $onlineOnly = $this->createProduct($branch, 'Online only');
+        $branchOnly = $this->createLegacyProduct($branch, 'Branch only');
+        $onlineOnly = $this->createLegacyProduct($branch, 'Online only');
         StoreStockBalance::query()->create(['store_id' => $branch->id, 'product_id' => $branchOnly->id, 'quantity' => 0]);
         StoreStockBalance::query()->create(['store_id' => $onlineStore->id, 'product_id' => $onlineOnly->id, 'quantity' => 0]);
 
@@ -125,7 +125,7 @@ class ProductRequestWorkflowTest extends TestCase
     {
         Storage::fake('public');
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Legacy gallery fixture');
+        $product = $this->createLegacyProduct($store, 'Legacy gallery fixture');
 
         $this->signInPortal($manager);
         $this->getJson('/api/store-manager/products/'.$product->id.'/images')
@@ -142,8 +142,8 @@ class ProductRequestWorkflowTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Gallery security fixture');
-        $otherProduct = $this->createProduct($store, 'Other gallery fixture');
+        $product = $this->createLegacyProduct($store, 'Gallery security fixture');
+        $otherProduct = $this->createLegacyProduct($store, 'Other gallery fixture');
         $this->signInPortal($manager);
 
         $productImage = $this->getJson('/api/store-manager/products/'.$product->id.'/images')
@@ -208,7 +208,7 @@ class ProductRequestWorkflowTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Gallery edit fixture');
+        $product = $this->createLegacyProduct($store, 'Gallery edit fixture');
         $this->signInPortal($manager);
 
         $baseline = $this->getJson('/api/store-manager/products/'.$product->id.'/images')
@@ -320,7 +320,7 @@ class ProductRequestWorkflowTest extends TestCase
         Storage::fake('local');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('branch@example.com', 'Branch');
         [, , $ownerStore] = $this->createStoreManagerWithStore('owner@example.com', 'Owner Store');
-        $product = $this->createProduct($ownerStore, 'Jasmine incense holder', amount: 90);
+        $product = $this->createLegacyProduct($ownerStore, 'Jasmine incense holder', amount: 90);
         $branchBalance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -497,7 +497,7 @@ class ProductRequestWorkflowTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($branch, 'Mosaic mirror', amount: 6);
+        $product = $this->createLegacyProduct($branch, 'Mosaic mirror', amount: 6);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -544,7 +544,7 @@ class ProductRequestWorkflowTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($branch, 'Deferred gallery edit');
+        $product = $this->createLegacyProduct($branch, 'Deferred gallery edit');
         $admin = $this->createAdmin();
 
         $this->signInPortal($branchManager);
@@ -613,7 +613,7 @@ class ProductRequestWorkflowTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($branch, 'Retried gallery edit');
+        $product = $this->createLegacyProduct($branch, 'Retried gallery edit');
         $admin = $this->createAdmin();
 
         $this->signInPortal($branchManager);
@@ -707,7 +707,7 @@ class ProductRequestWorkflowTest extends TestCase
     public function test_admin_and_online_manager_can_add_existing_stock_directly_to_their_allowed_locations(): void
     {
         [, , $branch] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($branch, amount: 0);
+        $product = $this->createLegacyProduct($branch, amount: 0);
         $admin = $this->createAdmin();
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
 
@@ -838,7 +838,7 @@ class ProductRequestWorkflowTest extends TestCase
         $this->assertDatabaseCount('product_images', 0);
         $this->assertCount(0, Storage::disk('public')->allFiles());
 
-        $existing = $this->createProduct(Store::query()->where('system_key', 'online-store')->firstOrFail(), amount: 0);
+        $existing = $this->createLegacyProduct(Store::query()->where('system_key', 'online-store')->firstOrFail(), amount: 0);
         $this->post('/api/online-manager/product-requests/direct-add', [
             'product_id' => $existing->id,
             'quantity' => 1,
@@ -887,8 +887,8 @@ class ProductRequestWorkflowTest extends TestCase
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
         [, , $otherStore] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
-        $branchProduct = $this->createProduct($branch, 'Branch ceramic bowl', amount: 40);
-        $sharedProduct = $this->createProduct($otherStore, 'Other branch shared lamp', amount: 70);
+        $branchProduct = $this->createLegacyProduct($branch, 'Branch ceramic bowl', amount: 40);
+        $sharedProduct = $this->createLegacyProduct($otherStore, 'Other branch shared lamp', amount: 70);
         StoreStockBalance::query()->create([
             'product_id' => $branchProduct->id,
             'store_id' => $branch->id,

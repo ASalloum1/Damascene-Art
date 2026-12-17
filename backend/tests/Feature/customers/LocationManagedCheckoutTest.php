@@ -22,7 +22,7 @@ class LocationManagedCheckoutTest extends TestCase
         Event::fake([FulfillmentStatusChanged::class]);
         [$customerUser] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($branch, amount: 6);
+        $product = $this->createLegacyProduct($branch, amount: 6);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,

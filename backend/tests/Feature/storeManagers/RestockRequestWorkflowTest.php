@@ -19,8 +19,8 @@ class RestockRequestWorkflowTest extends TestCase
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
         [, , $otherStore] = $this->createStoreManagerWithStore('other@example.com', 'Other Store');
-        $first = $this->createProduct($otherStore, 'Copper Tray');
-        $second = $this->createProduct($otherStore, 'Mosaic Mirror');
+        $first = $this->createLegacyProduct($otherStore, 'Copper Tray');
+        $second = $this->createLegacyProduct($otherStore, 'Mosaic Mirror');
         StoreStockBalance::query()->create(['product_id' => $first->id, 'store_id' => $store->id, 'quantity' => 4]);
         StoreStockBalance::query()->create(['product_id' => $second->id, 'store_id' => $store->id, 'quantity' => 1]);
 
@@ -71,7 +71,7 @@ class RestockRequestWorkflowTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
         [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Store');
-        $product = $this->createProduct($other, 'First delivery');
+        $product = $this->createLegacyProduct($other, 'First delivery');
         StoreStockBalance::query()->create(['store_id' => $other->id, 'product_id' => $product->id, 'quantity' => 3]);
 
         foreach ([
@@ -94,7 +94,7 @@ class RestockRequestWorkflowTest extends TestCase
     public function test_restock_submission_rejects_duplicate_products_and_zero_estimates(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Copper Tray');
+        $product = $this->createLegacyProduct($store, 'Copper Tray');
         $this->signInPortal($manager);
 
         $this->postJson('/api/store-manager/product-requests', [
@@ -113,7 +113,7 @@ class RestockRequestWorkflowTest extends TestCase
     public function test_admin_sees_restock_groups_while_online_review_queue_does_not(): void
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($branch, 'Copper Tray');
+        $product = $this->createLegacyProduct($branch, 'Copper Tray');
         $this->signInPortal($branchManager);
         $this->postJson('/api/store-manager/product-requests', [
             'type' => 'restock',
@@ -137,7 +137,7 @@ class RestockRequestWorkflowTest extends TestCase
     {
         $onlineManager = $this->createOnlineManager();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $product = $this->createProduct($onlineStore, 'Mosaic Mirror');
+        $product = $this->createLegacyProduct($onlineStore, 'Mosaic Mirror');
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $onlineStore->id, 'quantity' => 2]);
 
         $this->signInPortal($onlineManager);

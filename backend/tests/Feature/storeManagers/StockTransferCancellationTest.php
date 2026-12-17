@@ -28,7 +28,7 @@ class StockTransferCancellationTest extends TestCase
         $admin = $this->createAdmin();
         $sender = $senderManager->storeManager->store;
         $receiver = $receiverManager->storeManager->store;
-        $product = $this->createProduct($sender, 'Cancelled Transfer Vase', amount: 0);
+        $product = $this->createLegacyProduct($sender, 'Cancelled Transfer Vase', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $sender->id, 'quantity' => 3]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $receiver->id, 'quantity' => 0]);
 
@@ -79,7 +79,7 @@ class StockTransferCancellationTest extends TestCase
         $admin = $this->createAdmin();
         $branch = $branchManager->storeManager->store;
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-        $product = $this->createProduct($branch, 'Shipped Lantern', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Shipped Lantern', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 2]);
 
         $this->signInPortal($admin);
@@ -110,7 +110,7 @@ class StockTransferCancellationTest extends TestCase
         $admin = $this->createAdmin();
         $sender = $senderManager->storeManager->store;
         $receiver = $receiverManager->storeManager->store;
-        $product = $this->createProduct($sender, 'Branch Plan Bowl', amount: 0);
+        $product = $this->createLegacyProduct($sender, 'Branch Plan Bowl', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $sender->id, 'quantity' => 4]);
 
         $this->signInPortal($senderManager);
@@ -151,7 +151,7 @@ class StockTransferCancellationTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         [$branchManager] = $this->createStoreManagerWithStore('branch@example.com', 'Receiving Branch');
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $product = $this->createProduct($branchManager->storeManager->store, 'Online Plan Bowl', amount: 0);
+        $product = $this->createLegacyProduct($branchManager->storeManager->store, 'Online Plan Bowl', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $onlineStore->id, 'quantity' => 2]);
 
         $this->signInPortal($onlineManager);
@@ -175,7 +175,7 @@ class StockTransferCancellationTest extends TestCase
         [$sourceManager] = $this->createStoreManagerWithStore('source@example.com', 'Source Branch');
         [$otherManager] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
         $admin = $this->createAdmin();
-        $product = $this->createProduct($requester->storeManager->store, 'Allocated Plate', amount: 0);
+        $product = $this->createLegacyProduct($requester->storeManager->store, 'Allocated Plate', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $sourceManager->storeManager->store->id, 'quantity' => 5]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $otherManager->storeManager->store->id, 'quantity' => 5]);
 
@@ -222,7 +222,7 @@ class StockTransferCancellationTest extends TestCase
         [$requester] = $this->createStoreManagerWithStore('requester@example.com', 'Requester Branch');
         [$sourceManager] = $this->createStoreManagerWithStore('source@example.com', 'Source Branch');
         $admin = $this->createAdmin();
-        $product = $this->createProduct($requester->storeManager->store, 'Deletable Plate', amount: 0);
+        $product = $this->createLegacyProduct($requester->storeManager->store, 'Deletable Plate', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $sourceManager->storeManager->store->id, 'quantity' => 5]);
 
         $lineId = $this->restockLine($requester, $product->id, 2);
@@ -255,7 +255,7 @@ class StockTransferCancellationTest extends TestCase
             $this->signInPortal($admin);
             $this->postJson('/api/admin/transfers/'.$transferId.'/cancel', ['idempotency_key' => 'cancel-'.$transferId])->assertOk();
         };
-        $product = fn (string $name) => tap($this->createProduct($requester->storeManager->store, $name, amount: 0), function ($product) use ($source): void {
+        $product = fn (string $name) => tap($this->createLegacyProduct($requester->storeManager->store, $name, amount: 0), function ($product) use ($source): void {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $source, 'quantity' => 10]);
         });
 

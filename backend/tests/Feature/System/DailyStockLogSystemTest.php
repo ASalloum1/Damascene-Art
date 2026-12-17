@@ -24,7 +24,7 @@ class DailyStockLogSystemTest extends TestCase
         $admin = $this->createAdmin('daily-log-admin@example.com');
         [$sender, , $source] = $this->createStoreManagerWithStore('daily-log-sender@example.com', 'Sender Branch');
         [$receiver, , $destination] = $this->createStoreManagerWithStore('daily-log-receiver@example.com', 'Receiver Branch');
-        $product = $this->createProduct($source, 'Damascene Chest', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Damascene Chest', amount: 0);
 
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
@@ -159,7 +159,7 @@ class DailyStockLogSystemTest extends TestCase
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('daily-log-return-branch@example.com', 'Return Branch');
         [$otherManager] = $this->createStoreManagerWithStore('daily-log-return-other@example.com', 'Other Branch');
         [, $customer] = $this->createCustomer('daily-log-return-customer@example.com');
-        $product = $this->createProduct($branch, 'Inlaid Box', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Inlaid Box', oldPrice: 100, newPrice: 100, amount: 0);
 
         $this->travelTo(CarbonImmutable::parse('2026-11-18 10:00:00', config('app.timezone')));
 
@@ -241,7 +241,7 @@ class DailyStockLogSystemTest extends TestCase
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore('intake-branch@example.com', 'Intake Branch');
         [$otherManager] = $this->createStoreManagerWithStore('intake-other@example.com', 'Other Branch');
-        $product = $this->createProduct($branch, 'Inlaid Box', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Inlaid Box', amount: 0);
         $admin = $this->createAdmin('intake-admin@example.com');
 
         $this->travelTo(CarbonImmutable::parse('2026-11-18 09:00:00', config('app.timezone')));
@@ -290,7 +290,7 @@ class DailyStockLogSystemTest extends TestCase
         Storage::fake('local');
         [$manager, , $branch] = $this->createStoreManagerWithStore('link-branch@example.com', 'Link Branch');
         [$otherManager] = $this->createStoreManagerWithStore('link-other@example.com', 'Other Link Branch');
-        $product = $this->createProduct($branch, 'Brass Lantern', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Brass Lantern', amount: 0);
         $admin = $this->createAdmin('link-admin@example.com');
 
         $this->travelTo(CarbonImmutable::parse('2026-11-18 09:00:00', config('app.timezone')));
@@ -331,7 +331,7 @@ class DailyStockLogSystemTest extends TestCase
     public function test_direct_addition_enters_the_daily_log_on_the_day_it_is_recorded(): void
     {
         [, , $branch] = $this->createStoreManagerWithStore('direct-branch@example.com', 'Direct Branch');
-        $product = $this->createProduct($branch, 'Mother-of-pearl Tray', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Mother-of-pearl Tray', amount: 0);
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
 
         $recordedAt = CarbonImmutable::parse('2026-11-18 21:05:00', config('app.timezone'));
@@ -358,7 +358,7 @@ class DailyStockLogSystemTest extends TestCase
     public function test_daily_log_leaves_out_requests_that_add_no_stock(): void
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore('no-stock-branch@example.com', 'No Stock Branch');
-        $product = $this->createProduct($branch, 'Damascene Vase', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Damascene Vase', amount: 0);
         $admin = $this->createAdmin('no-stock-admin@example.com');
 
         $this->travelTo(CarbonImmutable::parse('2026-11-19 09:00:00', config('app.timezone')));

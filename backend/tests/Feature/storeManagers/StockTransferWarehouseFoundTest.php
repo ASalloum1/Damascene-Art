@@ -23,7 +23,7 @@ class StockTransferWarehouseFoundTest extends TestCase
         $admin = $this->createAdmin();
         $branch = $branchManager->storeManager->store;
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-        $product = $this->createProduct($branch, 'Warehouse Found Lantern', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Warehouse Found Lantern', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 4]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $branch->id, 'quantity' => 0]);
 
@@ -78,7 +78,7 @@ class StockTransferWarehouseFoundTest extends TestCase
         $sender = $senderManager->storeManager->store;
         $receiver = $receiverManager->storeManager->store;
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-        $product = $this->createProduct($sender, 'Branch Found Bowl', amount: 0);
+        $product = $this->createLegacyProduct($sender, 'Branch Found Bowl', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $sender->id, 'quantity' => 2]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $receiver->id, 'quantity' => 0]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 2]);

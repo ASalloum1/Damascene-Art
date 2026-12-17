@@ -25,7 +25,7 @@ class PosCheckoutStockCompetitionTest extends TestCase
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         [$customer] = $this->createCustomer();
-        $product = $this->createProduct($branch, 'Last Unit Bowl', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Last Unit Bowl', amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -54,7 +54,7 @@ class PosCheckoutStockCompetitionTest extends TestCase
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         [$customer] = $this->createCustomer();
-        $product = $this->createProduct($branch, 'Last Unit Bowl', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Last Unit Bowl', amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,

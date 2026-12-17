@@ -258,7 +258,7 @@ class PhonePairingTest extends TestCase
     public function test_ready_desktop_acknowledges_a_scan_once_and_phone_receives_no_price(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store);
+        $product = $this->createLegacyProduct($store);
         $product->update(['qr_enabled' => true]);
         StoreStockBalance::query()->create(['store_id' => $store->id, 'product_id' => $product->id, 'quantity' => 3, 'reserved_quantity' => 0]);
         $this->signInPortal($manager);
@@ -291,7 +291,7 @@ class PhonePairingTest extends TestCase
     public function test_desktop_draft_changes_require_current_revision(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store);
+        $product = $this->createLegacyProduct($store);
         StoreStockBalance::query()->create(['store_id' => $store->id, 'product_id' => $product->id, 'quantity' => 3, 'reserved_quantity' => 0]);
         $this->signInPortal($manager);
         $tab = '14ce5794-26bc-431b-a1f2-c222e22260d7';
@@ -304,7 +304,7 @@ class PhonePairingTest extends TestCase
     public function test_unavailable_draft_lines_can_be_removed_after_takeover(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store);
+        $product = $this->createLegacyProduct($store);
         StoreStockBalance::query()->create(['store_id' => $store->id, 'product_id' => $product->id, 'quantity' => 3]);
         $this->signInPortal($manager);
         $tab = '14ce5794-26bc-431b-a1f2-c222e22260d7';
@@ -371,7 +371,7 @@ class PhonePairingTest extends TestCase
     public function test_sale_uses_the_frozen_draft_quantities(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store);
+        $product = $this->createLegacyProduct($store);
         StoreStockBalance::query()->create(['store_id' => $store->id, 'product_id' => $product->id, 'quantity' => 3]);
         $this->signInPortal($manager);
         $tab = '14ce5794-26bc-431b-a1f2-c222e22260d7';

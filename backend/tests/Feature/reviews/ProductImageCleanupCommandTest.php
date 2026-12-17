@@ -67,7 +67,7 @@ class ProductImageCleanupCommandTest extends TestCase
     {
         Storage::fake('public');
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Cleanup gallery fixture');
+        $product = $this->createLegacyProduct($store, 'Cleanup gallery fixture');
         $galleryService = app(ProductImageGalleryService::class);
         $imagePath = 'product-images/'.$product->id.'/current.webp';
         $retiredPath = 'product-images/'.$product->id.'/retired.webp';

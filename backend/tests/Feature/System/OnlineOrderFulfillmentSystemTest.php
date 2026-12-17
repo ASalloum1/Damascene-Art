@@ -34,7 +34,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         [, , $categoryBranch] = $this->createStoreManagerWithStore('category@example.com', 'Category Branch');
         [, , $source] = $this->createStoreManagerWithStore('source@example.com', 'Source Branch');
         [, $customer] = $this->createCustomer('private-order@example.com');
-        $product = $this->createProduct($categoryBranch, 'Private Order Vase', amount: 0);
+        $product = $this->createLegacyProduct($categoryBranch, 'Private Order Vase', amount: 0);
         [$order] = $this->createOrder($customer->id, [[$product, $source, 1, 'location', 'reserved']]);
 
         app(NotificationService::class)->notifyNewOrder($order);
@@ -65,9 +65,9 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
-        $branchProduct = $this->createProduct($branch, 'Branch sourced vase', amount: 0);
-        $warehouseProduct = $this->createProduct($branch, 'Warehouse sourced bowl', amount: 0);
-        $onlineProduct = $this->createProduct($branch, 'Online store sourced tray', amount: 0);
+        $branchProduct = $this->createLegacyProduct($branch, 'Branch sourced vase', amount: 0);
+        $warehouseProduct = $this->createLegacyProduct($branch, 'Warehouse sourced bowl', amount: 0);
+        $onlineProduct = $this->createLegacyProduct($branch, 'Online store sourced tray', amount: 0);
 
         foreach ([[$branchProduct, $branch, 4], [$warehouseProduct, $warehouse, 3], [$onlineProduct, $onlineStore, 0]] as [$product, $store, $quantity]) {
             StoreStockBalance::query()->create([
@@ -168,10 +168,10 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
-        $reservedProduct = $this->createProduct($branch, 'Reserved branch pot', amount: 0);
-        $warehouseProduct = $this->createProduct($branch, 'Reserved warehouse pot', amount: 0);
-        $onlineProduct = $this->createProduct($onlineStore, 'Received online pot', amount: 3);
-        $transitProduct = $this->createProduct($branch, 'Transit branch pot', amount: 0);
+        $reservedProduct = $this->createLegacyProduct($branch, 'Reserved branch pot', amount: 0);
+        $warehouseProduct = $this->createLegacyProduct($branch, 'Reserved warehouse pot', amount: 0);
+        $onlineProduct = $this->createLegacyProduct($onlineStore, 'Received online pot', amount: 3);
+        $transitProduct = $this->createLegacyProduct($branch, 'Transit branch pot', amount: 0);
         foreach ([[$reservedProduct, $branch], [$warehouseProduct, $warehouse], [$onlineProduct, $onlineStore], [$transitProduct, $branch]] as [$product, $store]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 0]);
         }
@@ -220,7 +220,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         [, $customer] = $this->createCustomer('replace-fulfillment@example.com');
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $product = $this->createProduct($source, 'Replacement pottery', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Replacement pottery', amount: 0);
         foreach ([[$source, 0], [$alternative, 4], [$onlineStore, 0]] as [$store, $quantity]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => $quantity]);
         }
@@ -267,7 +267,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         [, , $source] = $this->createStoreManagerWithStore('reservation-source@example.com', 'Midan');
         [$alternativeManager, , $alternative] = $this->createStoreManagerWithStore('reservation-alt@example.com', 'Qanawat');
-        $product = $this->createProduct($source, 'Reserved replacement vase', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Reserved replacement vase', amount: 0);
 
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
@@ -337,7 +337,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         [, , $branch] = $this->createStoreManagerWithStore('warehouse-shortage-branch@example.com', 'Rukneddine');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $product = $this->createProduct($branch, 'Warehouse shortage bowl', amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Warehouse shortage bowl', amount: 0);
 
         foreach ([[$warehouse, 0], [$branch, 2], [$onlineStore, 0]] as [$store, $quantity]) {
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => $quantity]);
@@ -376,7 +376,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         [, $customer] = $this->createCustomer('regrant-cancel@example.com');
         [, , $branch] = $this->createStoreManagerWithStore();
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-        $product = $this->createProduct($branch, 'Warehouse Plate', amount: 1);
+        $product = $this->createLegacyProduct($branch, 'Warehouse Plate', amount: 1);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $warehouse->id, 'quantity' => 3]);
         OnlineWarehouseAllowance::query()->create(['product_id' => $product->id, 'granted_quantity' => 5, 'consumed_quantity' => 5]);
         [$order] = $this->createOrder($customer->id, [[$product, $warehouse, 5, 'location', 'reserved']]);

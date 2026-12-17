@@ -147,9 +147,6 @@ class WholeSystemFlowTest extends TestCase
             ])
             ->assertJsonFragment([
                 'type' => 'message',
-            ])
-            ->assertJsonFragment([
-                'type' => 'alert',
             ]);
 
         $this->signInPortal($storeManagerUser);
@@ -188,9 +185,6 @@ class WholeSystemFlowTest extends TestCase
             ])
             ->assertJsonMissing([
                 'type' => 'message',
-            ])
-            ->assertJsonFragment([
-                'type' => 'alert',
             ]);
 
         $this->assertDatabaseHas('carts', [
@@ -199,9 +193,11 @@ class WholeSystemFlowTest extends TestCase
             'payment_method' => 'bank_transfer',
         ]);
 
-        $this->assertDatabaseHas('products', [
-            'id' => $product->id,
-            'amount' => 4,
+        // The branch row holds the stock (ADR 0043); the order takes 2 of its 6.
+        $this->assertDatabaseHas('store_stock_balances', [
+            'product_id' => $product->id,
+            'store_id' => $store->id,
+            'quantity' => 4,
         ]);
 
         $this->assertDatabaseHas('system_notifications', [

@@ -21,7 +21,7 @@ class ReturnWorkflowSystemTest extends TestCase
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('returns-branch@example.com', 'Return Branch');
         [, $customer] = $this->createCustomer('returns-customer@example.com');
-        $product = $this->createProduct($branch, 'Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -140,7 +140,7 @@ class ReturnWorkflowSystemTest extends TestCase
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('lookup-branch@example.com', 'Lookup Branch');
         [, $customer] = $this->createCustomer('lookup-customer@example.com');
-        $product = $this->createProduct($branch, 'Snapshot Tray', oldPrice: 120, newPrice: 90, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Snapshot Tray', oldPrice: 120, newPrice: 90, amount: 0);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'completed',
@@ -196,7 +196,7 @@ class ReturnWorkflowSystemTest extends TestCase
         $this->travelTo(now()->setDate(2026, 12, 15)->setTime(21, 30));
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('legacy-return-branch@example.com', 'Legacy Return Branch');
         [, $customer] = $this->createCustomer('legacy-return-customer@example.com');
-        $product = $this->createProduct($branch, 'Legacy Snapshot Bowl', oldPrice: 70, newPrice: 70, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Legacy Snapshot Bowl', oldPrice: 70, newPrice: 70, amount: 0);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'completed',
@@ -227,7 +227,7 @@ class ReturnWorkflowSystemTest extends TestCase
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('confirm-branch@example.com', 'Confirm Branch');
         [, $customer] = $this->createCustomer('confirm-customer@example.com');
-        $product = $this->createProduct($branch, 'Returnable Tray', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Returnable Tray', oldPrice: 100, newPrice: 100, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -327,7 +327,7 @@ class ReturnWorkflowSystemTest extends TestCase
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('zero-branch@example.com', 'Zero Branch');
         [, $customer] = $this->createCustomer('zero-customer@example.com');
-        $product = $this->createProduct($branch, 'Zero Payout Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Zero Payout Bowl', oldPrice: 100, newPrice: 100, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -399,7 +399,7 @@ class ReturnWorkflowSystemTest extends TestCase
         [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('two-visits-one@example.com', 'First Return Branch');
         [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('two-visits-two@example.com', 'Second Return Branch');
         [, $customer] = $this->createCustomer('two-visits-customer@example.com');
-        $product = $this->createProduct($firstBranch, 'Two Visit Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($firstBranch, 'Two Visit Vase', oldPrice: 100, newPrice: 100, amount: 0);
         $firstBalance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $firstBranch->id,
@@ -503,7 +503,7 @@ class ReturnWorkflowSystemTest extends TestCase
         [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('cents-first-branch@example.com', 'Cents First Branch');
         [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('cents-second-branch@example.com', 'Cents Second Branch');
         [, $customer] = $this->createCustomer('cents-return-customer@example.com');
-        $product = $this->createProduct($firstBranch, 'Discounted Unit Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($firstBranch, 'Discounted Unit Bowl', oldPrice: 100, newPrice: 100, amount: 0);
         $firstBalance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $firstBranch->id,
@@ -600,7 +600,7 @@ class ReturnWorkflowSystemTest extends TestCase
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore('inconsistent-allocation-branch@example.com', 'Inconsistent Allocation Branch');
         [, $customer] = $this->createCustomer('inconsistent-allocation-customer@example.com');
-        $product = $this->createProduct($branch, 'Inconsistent Allocation Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Inconsistent Allocation Vase', oldPrice: 100, newPrice: 100, amount: 0);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'completed',
@@ -683,7 +683,7 @@ class ReturnWorkflowSystemTest extends TestCase
     private function createDeliveredReturnOrder($branch, string $customerEmail, string $orderNumber): array
     {
         [, $customer] = $this->createCustomer($customerEmail);
-        $product = $this->createProduct($branch, 'Draft Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Draft Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
         $order = Cart::query()->create([
             'customer_id' => $customer->id,
             'status' => 'completed',
