@@ -209,21 +209,20 @@ class CustomerPortalService
     /**
      * @return array<string, mixed>
      */
-    public function searchProducts(?string $query, ?int $categoryId = null, ?int $storeId = null): array
+    public function searchProducts(?string $query, ?int $categoryId = null): array
     {
+        // Matches product and category names only, never the supplying branch (ADR 0041).
         $products = Product::query()
             ->customerVisible()
-            ->with(['category.store', 'productImages'])
+            ->with(['category', 'productImages'])
             ->when($query, function ($builder, string $query): void {
                 $builder->where(function ($nested) use ($query): void {
                     $nested
                         ->where('name', 'like', '%'.$query.'%')
-                        ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$query.'%'))
-                        ->orWhereHas('category.store', fn ($storeQuery) => $storeQuery->where('name', 'like', '%'.$query.'%'));
+                        ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$query.'%'));
                 });
             })
             ->when($categoryId, fn ($builder, int $categoryId) => $builder->where('category_id', $categoryId))
-            ->when($storeId, fn ($builder, int $storeId) => $builder->whereHas('category', fn ($query) => $query->where('store_id', $storeId)))
             ->orderBy('id')
             ->get();
 
@@ -245,7 +244,7 @@ class CustomerPortalService
     {
         $products = $category->products()
             ->customerVisible()
-            ->with(['category.store', 'productImages'])
+            ->with(['category', 'productImages'])
             ->orderBy('id')
             ->get();
         $availability = $this->onlineInventoryService->customerAvailability($products);
@@ -291,7 +290,7 @@ class CustomerPortalService
                     // affinity to turn that text back into a number before comparing (sqlite.org/datatype3.html, 4.2).
                     ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
             })
-            ->with(['category.store', 'productImages'])
+            ->with(['category', 'productImages'])
             ->get();
         $availability = $this->onlineInventoryService->customerAvailability($candidates);
 
@@ -549,10 +548,6 @@ class CustomerPortalService
             'category' => $product->category ? [
                 'id' => $product->category->id,
                 'name' => $product->category->name,
-            ] : null,
-            'store' => $product->category?->store ? [
-                'id' => $product->category->store->id,
-                'name' => $product->category->store->name,
             ] : null,
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,

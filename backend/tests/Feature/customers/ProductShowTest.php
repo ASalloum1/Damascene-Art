@@ -71,6 +71,8 @@ class ProductShowTest extends TestCase
             ->assertJsonFragment([
                 'name' => 'Decor',
             ])
+            // Customers never see the supplying branch (ADR 0041).
+            ->assertJsonMissingPath('data.product.category.store_id')
             ->assertJsonStructure([
                 'message',
                 'data' => [
@@ -88,7 +90,6 @@ class ProductShowTest extends TestCase
                         'updated_at',
                         'category' => [
                             'id',
-                            'store_id',
                             'name',
                             'created_at',
                             'updated_at',

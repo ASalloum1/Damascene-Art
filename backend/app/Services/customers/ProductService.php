@@ -18,7 +18,7 @@ class ProductService
      */
     public function allWithCategories()
     {
-        return $this->withCustomerAvailability(Product::query()
+        return $this->forCustomers(Product::query()
             ->customerVisible()
             ->with(['category', 'productImages'])
             ->orderBy('id')
@@ -27,7 +27,7 @@ class ProductService
 
     public function findCategoryOrFail(int $categoryId): Category
     {
-        return Category::query()->where('is_active', true)->findOrFail($categoryId);
+        return Category::query()->where('is_active', true)->findOrFail($categoryId)->makeHidden('store_id');
     }
 
     public function findProductOrFail(int $productId): Product
@@ -38,7 +38,7 @@ class ProductService
             ->whereKey($productId)
             ->firstOrFail();
 
-        return $this->withCustomerAvailability($product);
+        return $this->forCustomers($product);
     }
 
     /**
@@ -52,7 +52,7 @@ class ProductService
             return new Collection;
         }
 
-        return $this->withCustomerAvailability(Product::query()
+        return $this->forCustomers(Product::query()
             ->customerVisible()
             ->whereKey($productIds)
             ->with(['category', 'productImages'])
@@ -64,7 +64,7 @@ class ProductService
      */
     public function byCategory(Category $category)
     {
-        return $this->withCustomerAvailability(Product::query()
+        return $this->forCustomers(Product::query()
             ->customerVisible()
             ->where('category_id', $category->id)
             ->with(['category', 'productImages'])
@@ -72,8 +72,16 @@ class ProductService
             ->get());
     }
 
-    private function withCustomerAvailability(Product|Collection $products): Product|Collection
+    /**
+     * Sets each product's online availability and hides the branch its category
+     * belonged to: customers never see the supplying branch (ADR 0041).
+     */
+    private function forCustomers(Product|Collection $products): Product|Collection
     {
+        foreach ($products instanceof Product ? [$products] : $products as $product) {
+            $product->category?->makeHidden('store_id');
+        }
+
         $availability = $this->onlineInventoryService->customerAvailability(
             $products instanceof Collection ? $products : [$products],
         );
