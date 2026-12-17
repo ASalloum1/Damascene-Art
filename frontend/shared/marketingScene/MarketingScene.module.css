@@ -508,26 +508,6 @@
   border-color: var(--wb-danger);
 }
 
-.unlinkBtn {
-  border: none;
-  background: transparent;
-  color: var(--wb-ink-muted);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 6px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  transition: color 140ms ease, background-color 140ms ease;
-}
-
-.unlinkBtn:hover:not(:disabled) {
-  color: var(--wb-danger);
-  background: var(--wb-danger-bg);
-}
-
 .fieldError {
   margin: 0;
   font-size: 12px;
@@ -564,17 +544,11 @@
   min-width: 0;
 }
 
-.miniGalleryHeadActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
 .miniGalleryCount {
   font-size: 11px;
   font-weight: 700;
   color: var(--wb-ink-muted);
+  flex-shrink: 0;
 }
 
 .miniGalleryRow {

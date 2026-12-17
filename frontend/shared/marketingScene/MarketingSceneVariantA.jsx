@@ -43,7 +43,6 @@ export default function MarketingSceneVariantA({
               disabled={ws.generating}
               onPickFile={ws.pickFile}
               onClearPhoto={ws.clearSourcePhoto}
-              onUnlinkProduct={ws.unlinkProduct}
               onSelectGalleryImage={ws.selectGalleryImage}
               onSelectUploadedSource={ws.selectUploadedSource}
               english={english}

@@ -238,16 +238,6 @@ export function useMarketingSceneWorkspace({
     setCatalogPhoto(null);
   }, [useUploadedSource, uploadedFile, clearUpload]);
 
-  // Detach linked product while keeping uploaded photo (or clearing catalog link)
-  const unlinkProduct = useCallback(() => {
-    setSelectedProductId(null);
-    setSourceImageId(null);
-    setCatalogPhoto(null);
-    setUseUploadedSource((prev) => prev || Boolean(uploadedFile));
-    setCurrentResult((prev) => (prev && prev.productId != null ? null : prev));
-    setPublicationPending(false);
-  }, [uploadedFile]);
-
   // Generate marketing scene (with OR without product!)
   const handleGenerate = useCallback(async () => {
     if (!hasSource) {
@@ -479,7 +469,6 @@ export function useMarketingSceneWorkspace({
     selectGalleryImage,
     selectUploadedSource,
     clearSourcePhoto,
-    unlinkProduct,
     handleGenerate,
     handleSave,
     handleDownload,

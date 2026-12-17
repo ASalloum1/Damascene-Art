@@ -53,7 +53,6 @@ export function SourcePhotoBox({
   disabled,
   onPickFile,
   onClearPhoto,
-  onUnlinkProduct,
   onSelectGalleryImage,
   onSelectUploadedSource,
   english,
@@ -150,22 +149,9 @@ export function SourcePhotoBox({
             <span className={styles.miniGalleryLabel}>
               <bdi>{productLabel}</bdi>
             </span>
-            <div className={styles.miniGalleryHeadActions}>
-              <span className={`${styles.miniGalleryCount} ${styles.num}`}>
-                {t.galleryCount(galleryImages.length)}
-              </span>
-              <button
-                type="button"
-                className={styles.unlinkBtn}
-                onClick={onUnlinkProduct}
-                disabled={disabled}
-                aria-label={t.unlinkProduct}
-                title={t.unlinkProduct}
-              >
-                <X size={13} aria-hidden="true" />
-                <span>{english ? 'Unlink' : 'فصل'}</span>
-              </button>
-            </div>
+            <span className={`${styles.miniGalleryCount} ${styles.num}`}>
+              {t.galleryCount(galleryImages.length)}
+            </span>
           </div>
 
           <div className={styles.miniGalleryRow} role="group" aria-label={t.productGalleryThumbsLabel}>
