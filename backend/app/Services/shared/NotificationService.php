@@ -107,8 +107,6 @@ class NotificationService
 
     public function notifyLowStock(Product $product): void
     {
-        $product->loadMissing('category.store');
-
         if ((int) $product->amount > 5) {
             return;
         }
@@ -121,10 +119,15 @@ class NotificationService
 
         $this->createNotification('admin', null, 'alert', 'تنبيه مخزون منخفض', $description, '/admin/products?tab=warehouse&product='.$product->id);
 
-        if ($product->category?->store_id) {
+        // Every branch holding the product hears of it (ADR 0043), not the category's branch.
+        $branchIds = $product->stockBalances()
+            ->whereHas('store', fn ($query) => $query->where('kind', 'physical'))
+            ->orderBy('store_id')
+            ->pluck('store_id');
+        foreach ($branchIds as $storeId) {
             $this->createNotification(
                 'store-manager',
-                (int) $product->category->store_id,
+                (int) $storeId,
                 'alert',
                 'تنبيه مخزون منخفض',
                 $description,
@@ -177,7 +180,7 @@ class NotificationService
         }
 
         Cart::query()
-            ->whereHas('productCarts.product.category', fn ($query) => $query->where('store_id', $store->id))
+            ->whereHas('productCarts.allocations', fn ($query) => $query->where('store_id', $store->id))
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
             ->latest('id')
@@ -186,7 +189,7 @@ class NotificationService
             ->each(fn (Cart $cart) => $this->notifyNewOrder($cart));
 
         Product::query()
-            ->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+            ->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
             ->where('amount', '<=', 5)
             ->latest('id')
             ->limit(5)

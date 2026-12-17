@@ -9,7 +9,9 @@ use App\Models\ProductCart;
 use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Models\SystemNotification;
 use App\Services\backoffice\BackofficeService;
+use App\Services\shared\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -159,6 +161,38 @@ class BranchProductsFromStockTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $snapshotStore */
+    public function test_low_stock_alerts_reach_every_branch_holding_the_product_and_no_category_branch(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
+        [, , $categoryBranch] = $this->createStoreManagerWithStore('category@example.com', 'Category Branch');
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $categoryBranch->id]);
+        $product = $this->stockedProduct($store, 'Low Brass Lamp', $linkedCategory, 0);
+        StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $other->id, 'quantity' => 2]);
+
+        app(NotificationService::class)->notifyLowStock($product);
+
+        $alerted = SystemNotification::query()->where('audience', 'store-manager')->where('type', 'alert')->pluck('store_id')->map(fn ($id): int => (int) $id)->sort()->values()->all();
+        $this->assertSame([$store->id, $other->id], $alerted);
+        $this->assertDatabaseHas('system_notifications', ['audience' => 'admin', 'type' => 'alert']);
+    }
+
+    public function test_first_branch_notifications_list_low_stock_products_held_in_the_branch(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        [, , $categoryBranch] = $this->createStoreManagerWithStore('category@example.com', 'Category Branch');
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $store->id]);
+        $this->stockedProduct($store, 'Held Low Bowl', null, 1);
+        $this->stockedProduct($categoryBranch, 'Linked Low Plate', $linkedCategory, 1);
+
+        $this->signInPortal($manager);
+        $descriptions = collect($this->getJson('/api/store-manager/notifications')->assertOk()->json('data.notifications'))
+            ->where('type', 'alert')->pluck('description')->implode(' ');
+
+        $this->assertStringContainsString('Held Low Bowl', $descriptions);
+        $this->assertStringNotContainsString('Linked Low Plate', $descriptions);
+    }
+
     private function legacyOrder(int $customerId, string $number, Product $product, array $snapshotStore): Cart
     {
         $order = Cart::query()->create([
