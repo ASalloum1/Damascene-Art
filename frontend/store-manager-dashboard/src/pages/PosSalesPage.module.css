@@ -321,6 +321,22 @@
   gap: var(--space-4);
 }
 
+.reviewContent[data-coupon] {
+  inline-size: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.reviewContent[data-coupon] :is(.reviewLine, .reviewTotals) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.reviewContent[data-coupon] .reviewLineTotal {
+  flex-direction: row;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
 .reviewHint {
   margin: 0;
   color: var(--color-text-secondary);
