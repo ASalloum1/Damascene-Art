@@ -1,6 +1,5 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { toast } from './support/toast.ts';
 
 // Seeded by backend/database/seeders/CustomerActivitySeeder.php: the demo
 // customer has one completed order (3 × Mosaic Mirror, express shipping).
@@ -34,7 +33,13 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(steps.nth(3)).toContainText(DELIVERED);
   await expect(steps.nth(3)).not.toHaveAttribute('aria-current', 'step');
   await expect(steps.nth(3)).not.toContainText('هنا الآن');
-  await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toBeVisible();
+  const trigger = main.getByRole('button', RETURNS);
+  await trigger.tap();
+  const dialog = screen.getByRole('dialog', RETURNS);
+  await expect(dialog.getByRole('checkbox').first()).toBeFocused();
+  await browser.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
   await main.getByRole('button', 'العودة إلى الطلبات').tap();
   await expect(seededOrder).toBeVisible();
 });
@@ -72,11 +77,11 @@ test('recorded dates stay on their own stage in both the current card and legacy
   await expect(main.getByRole('heading', 'الطلب ORD-SHIPPED')).toBeVisible({ timeout: 10_000 });
   await expect(stages.getByRole('listitem').nth(2)).toHaveAttribute('aria-current', 'step');
   await expect(stages.getByText('21 نوفمبر 2026')).toBeVisible();
-  await expect(main.getByRole('heading', 'طلب إرجاع اختياري')).toHaveCount(0);
+  await expect(main.getByRole('button', RETURNS)).toHaveCount(0);
   await expect(main.getByRole('button', /تتبّع/)).toHaveCount(0);
 });
 
-// #243: the seeded delivered order's return section, opened from My orders.
+// #243: the seeded delivered order's return dialog, opened from My orders.
 const RETURNS = 'طلب إرجاع اختياري';
 
 test('a refused return request shows Arabic copy, never the server English', { session: 'customer' }, async ({ app, browser, screen }) => {
@@ -88,23 +93,25 @@ test('a refused return request shows Arabic copy, never the server English', { s
 
   await app.open('/orders');
   await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
-  const returns = main.getByRole('region', RETURNS);
+  await main.getByRole('button', RETURNS).tap();
+  const returns = screen.getByRole('dialog', RETURNS);
   await expect(returns).toBeVisible({ timeout: 10_000 });
   await returns.getByRole('checkbox').first().check();
+  await returns.getByRole('combobox').selectOption({ value: 'store_error' });
   await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
 
-  // Round 2: sending the request is an operation, so its failure is a Toast.
   const open = 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.';
-  await expect(toast(screen, open)).toBeVisible({ timeout: 10_000 });
+  await expect(returns.getByRole('alert')).toHaveText(open, { timeout: 10_000 });
   await expect(main.getByText(open)).toHaveCount(0);
   await expect(screen.getByText('open return request')).toHaveCount(0);
 });
 
-test('the return section speaks of products, not pieces', { session: 'customer' }, async ({ app, screen }) => {
+test('the return dialog validates selections and speaks of products, not pieces', { session: 'customer' }, async ({ app, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/orders');
   await main.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED }).getByRole('button', VIEW).tap();
-  const returns = main.getByRole('region', RETURNS);
+  await main.getByRole('button', RETURNS).tap();
+  const returns = screen.getByRole('dialog', RETURNS);
   await expect(returns).toBeVisible({ timeout: 10_000 });
 
   // Seeded: 3 × Mosaic Mirror, so three units to choose from.
@@ -113,4 +120,13 @@ test('the return section speaks of products, not pieces', { session: 'customer' 
   await expect(returns.getByRole('checkbox', 'طلب إرجاع الوحدة 1 من Mosaic Mirror')).toBeVisible();
   await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
   await expect(returns.getByRole('alert')).toHaveText('اختر منتجًا واحدًا على الأقل لطلب الإرجاع.');
+  await returns.getByRole('checkbox').nth(1).check();
+  await returns.getByRole('button', 'إرسال طلب الإرجاع').tap();
+  const reason = returns.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 2');
+  await expect(reason).toBeFocused();
+  await expect(returns.getByRole('alert')).toHaveText('حدّد سبب الإرجاع لهذه الوحدة.');
+  await reason.selectOption({ value: 'arrival_damage' });
+  await expect(returns.getByRole('alert')).toHaveCount(0);
+  await returns.getByRole('button', 'إغلاق').tap();
+  await expect(main.getByRole('button', RETURNS)).toBeFocused();
 });

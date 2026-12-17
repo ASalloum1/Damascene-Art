@@ -329,7 +329,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
 
       {delivered ? (
         <div className={styles.section}>
-          <ReturnRequest order={order} lang={lang} submitReturn={live.submitReturn} headingId="order-c-return" />
+          <ReturnRequest order={order} lang={lang} submitReturn={live.submitReturn} />
         </div>
       ) : null}
     </div>

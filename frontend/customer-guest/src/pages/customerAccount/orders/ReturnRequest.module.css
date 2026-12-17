@@ -3,31 +3,33 @@
   gap: var(--space-4);
 }
 
-.heading {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  color: var(--color-gold-dark);
+.trigger {
+  justify-self: start;
+  max-inline-size: 100%;
+  white-space: normal;
 }
 
-.heading > svg {
-  flex: 0 0 auto;
-  margin-block-start: 3px;
+/* The portal needs the account palette without the page background or fixed RTL body. */
+.returnSurface[data-customer-private-modal] {
+  background-color: var(--color-navy-alpha-60);
+  min-block-size: 0;
+  z-index: 1600;
 }
 
-.heading h2 {
+:global(html[dir="ltr"]) .returnSurface {
+  direction: ltr;
+}
+
+.returnSurface :has(> .form) {
+  overscroll-behavior: contain;
+}
+
+.intro {
   margin: 0;
-  color: var(--color-navy);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
-}
-
-.heading p {
-  max-width: 68ch;
-  margin: var(--space-1) 0 0;
   color: var(--color-stone);
   font-size: var(--font-size-sm);
   line-height: 1.7;
+  text-wrap: pretty;
 }
 
 .status {
@@ -60,15 +62,12 @@
 
 .form {
   display: grid;
-  justify-items: start;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
 .units {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--space-2);
-  inline-size: 100%;
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -76,68 +75,73 @@
 }
 
 .units legend {
-  float: inline-start;
-  inline-size: 100%;
-  grid-column: 1 / -1;
-  margin-block-end: var(--space-2);
+  margin-block-end: var(--space-3);
+  padding: 0;
   color: var(--color-navy);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
 }
 
 .unit {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-cream-mid);
+  min-inline-size: 0;
+  border: 1px solid var(--color-cream-deep);
   border-radius: var(--radius-md);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.unit:focus-within,
+.unit:has(.choice:hover) {
+  border-color: var(--color-gold-dark);
 }
 
 .unit[data-selected] {
-  grid-column: 1 / -1;
   border-color: var(--color-gold);
   background: var(--color-gold-alpha-04);
 }
 
 .choice {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .choice input {
-  inline-size: 1.1rem;
-  block-size: 1.1rem;
-  margin-block-start: 3px;
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
   accent-color: var(--color-gold-dark);
 }
 
 .choice span {
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
 }
 
 .choice strong {
   color: var(--color-navy);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
 }
 
 .choice small {
   color: var(--color-stone);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
 }
 
 .fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: var(--space-3);
-  padding-inline-start: var(--space-6);
+  padding: 0 var(--space-4) var(--space-4);
 }
 
 .fields label {
   display: grid;
+  min-inline-size: 0;
   gap: var(--space-1);
   color: var(--color-navy);
   font-size: var(--font-size-sm);
@@ -148,13 +152,32 @@
 .fields textarea {
   inline-size: 100%;
   min-inline-size: 0;
+  min-block-size: 44px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-cream-deep);
+  border: 1px solid var(--color-stone);
   border-radius: var(--radius-sm);
   background: var(--color-white);
   color: var(--color-navy);
   font: inherit;
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-normal);
+}
+
+.fields textarea {
+  resize: vertical;
+}
+
+.fields [aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
+  gap: var(--space-3);
+  inline-size: 100%;
 }
 
 .error {
@@ -163,15 +186,24 @@
   font-size: var(--font-size-sm);
 }
 
-.success {
-  margin: 0;
-  color: var(--color-success);
-  font-size: var(--font-size-sm);
+.actions .error {
+  flex: 1 1 14rem;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 560px) {
   .fields {
     grid-template-columns: minmax(0, 1fr);
-    padding-inline-start: 0;
+  }
+
+  .actions button {
+    inline-size: 100%;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .returnSurface,
+  .returnSurface [role="dialog"] {
+    animation: none;
   }
 }
