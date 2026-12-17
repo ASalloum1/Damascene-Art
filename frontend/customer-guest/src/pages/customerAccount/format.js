@@ -48,10 +48,5 @@ export const PAYMENT_METHOD = {
   credit_card: { ar: 'بطاقة ائتمان', en: 'Credit card' },
   paypal: { ar: 'PayPal', en: 'PayPal' },
   bank_transfer: { ar: 'تحويل بنكي', en: 'Bank transfer' },
-  cash_on_delivery: { ar: 'دفع عند التسليم', en: 'Cash on delivery' },
-};
-
-export const SHIPPING_TYPE = {
-  standard: { ar: 'شحن عادي', en: 'Standard shipping' },
-  express: { ar: 'شحن سريع', en: 'Express shipping' },
+  cash_on_delivery: { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
 };

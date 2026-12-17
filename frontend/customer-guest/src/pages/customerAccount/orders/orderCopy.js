@@ -1,5 +1,5 @@
 // Copy and small helpers shared by the «طلباتي» variants B and C (#250).
-import { PAYMENT_METHOD, SHIPPING_TYPE, formatNumber, orderStatus } from '../format.js';
+import { PAYMENT_METHOD, formatNumber, orderStatus } from '../format.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 
 export const ORDERS_COPY = {
@@ -36,7 +36,6 @@ export const ORDERS_COPY = {
     wrapping: 'التغليف',
     delivery: 'التوصيل والدفع',
     payment: 'الدفع',
-    shippingType: 'طريقة الشحن',
     address: 'العنوان',
     quantity: (n) => `الكمية: ${n}`,
     unitPrice: 'للمنتج',
@@ -77,7 +76,6 @@ export const ORDERS_COPY = {
     wrapping: 'Gift wrapping',
     delivery: 'Delivery and payment',
     payment: 'Payment',
-    shippingType: 'Shipping method',
     address: 'Address',
     quantity: (n) => `Quantity: ${n}`,
     unitPrice: 'each',
@@ -114,10 +112,6 @@ export function statusOf(order, lang) {
 
 export function paymentLabel(order, lang) {
   return PAYMENT_METHOD[order?.payment_method]?.[lang] ?? order?.payment_method_label ?? '';
-}
-
-export function shippingLabel(shipping, lang) {
-  return SHIPPING_TYPE[shipping?.shipping_type]?.[lang] ?? shipping?.shipping_type_label ?? '';
 }
 
 const ARABIC = /[\u0600-\u06FF]/;
@@ -157,7 +151,7 @@ export function receiptRows(order, lang) {
   return [
     { key: 'subtotal', label: copy.subtotal, value: order.subtotal },
     Number(order.discount) > 0 ? { key: 'discount', label: copy.discount, value: -Number(order.discount) } : null,
-    { key: 'shipping', label: copy.shipping, value: order.shipping_cost },
+    Number(order.shipping_cost) > 0 ? { key: 'shipping', label: copy.shipping, value: order.shipping_cost } : null,
     Number(order.wrapping_cost) > 0 ? { key: 'wrapping', label: copy.wrapping, value: order.wrapping_cost } : null,
   ].filter(Boolean);
 }

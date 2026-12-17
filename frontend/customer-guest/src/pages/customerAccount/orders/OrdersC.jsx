@@ -11,7 +11,7 @@ import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.js
 import { formatDate, formatMoney, formatNumber, useAccountLanguage } from '../format.js';
 import {
   CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, paymentLabel, productCount, productName, receiptRows,
-  shippingLabel, statusOf,
+  statusOf,
 } from './orderCopy.js';
 import { ReturnRequest } from './ReturnRequest.jsx';
 import { StatusProgress } from './StatusProgress.jsx';
@@ -317,10 +317,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
         <dl className={styles.facts}>
           <div><dt>{copy.payment}</dt><dd>{paymentLabel(order, lang)}</dd></div>
           {order.shipping ? (
-            <>
-              <div><dt>{copy.shippingType}</dt><dd>{shippingLabel(order.shipping, lang)}</dd></div>
-              <div><dt>{copy.address}</dt><dd><bdi>{addressLine(order.shipping, lang)}</bdi></dd></div>
-            </>
+            <div><dt>{copy.address}</dt><dd><bdi>{addressLine(order.shipping, lang)}</bdi></dd></div>
           ) : null}
         </dl>
       </section>
