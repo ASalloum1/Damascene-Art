@@ -81,9 +81,14 @@ test('the paired-phones window follows the approved pairing design', { session: 
   await expect(manage.getByLabel('Short phone label')).toHaveCount(0);
 
   await manage.getByRole('button', 'Disconnect All').tap();
-  await expect(manage.getByRole('alert')).toContainText('Disconnect all 1 paired phones immediately?');
-  await expect(manage.getByRole('button', 'Disconnect All')).toHaveCount(0);
-  await manage.getByRole('button', 'Confirm Disconnect All').tap();
+  const disconnect = screen.getByRole('dialog', 'Disconnect All');
+  await expect(disconnect).toContainText('Disconnect all 1 paired phones immediately?');
+  await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
+  await expect(disconnect.getByRole('button', 'Cancel')).toBeFocused();
+  await browser.keyboard.press('Escape');
+  await expect(manage.getByRole('button', 'Disconnect All')).toBeFocused();
+  await manage.getByRole('button', 'Disconnect All').tap();
+  await disconnect.getByRole('button', 'Confirm Disconnect All').tap();
   await expect(manage.getByText('No employee phones paired yet')).toBeVisible({ timeout: 10_000 });
   await expect(manage.getByRole('button', 'Pair Phone Scanner')).toBeVisible();
 });
@@ -158,7 +163,7 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
   await expect.soft(screen.getByRole('alert')).toContainText('is not open on the laptop');
   await expect(screen.getByRole('list', 'Recent scans from this phone')).toContainText('Laptop not ready');
   await screen.getByRole('button', 'End pairing').tap();
-  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await screen.getByRole('dialog', 'End pairing').getByRole('button', 'Confirm end pairing').tap();
   await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
   await expect(screen.getByRole('list', 'Recent scans from this phone')).toHaveCount(0);
   await screen.getByRole('button', 'Open Pairing QR on Laptop').tap();

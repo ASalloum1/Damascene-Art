@@ -1,7 +1,8 @@
 import { toLatinNum } from '../utils/formatters.js';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, Clock, Pencil, Plus, QrCode, RefreshCw, ShieldCheck, Smartphone, Trash2, Unlink, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Clock, Pencil, Plus, QrCode, RefreshCw, ShieldCheck, Smartphone, Unlink, X } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
+import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import Modal from '../components/ui/Modal.jsx';
 import { generateQrCodeImage, PAIRING_PIXELS_PER_MODULE } from '../utils/qrCodeImage.js';
 import styles from './PhonePairing.module.css';
@@ -34,6 +35,7 @@ export default function PhonePairingControls({ request, english, storeName, them
   const [editing, setEditing] = useState(null);
   const [label, setLabel] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [error, setError] = useState('');
   const refresh = useCallback(() => request('posPhones').then((data) => { setDevices(data.devices); setPosReady(data.pos_ready); setNow(Date.now()); return data.devices; }).catch((failure) => {
     setPosReady(false);
@@ -91,9 +93,12 @@ export default function PhonePairingControls({ request, english, storeName, them
   async function mutate(action) {
     try {
       await action();
-      setConfirm(false);
-      setEditing(null);
-      await refresh();
+      try {
+        await refresh();
+      } finally {
+        setConfirm(false);
+        setEditing(null);
+      }
     } catch (failure) {
       console.error('PhonePairingControls.mutate: failed', { status: failure?.status });
       setError(english ? 'Could not update paired phones.' : 'تعذّر تحديث الهواتف المقترنة.');
@@ -136,18 +141,11 @@ export default function PhonePairingControls({ request, english, storeName, them
           {pairing?.status !== 'consumed' && !atLimit ? <div className={styles.securityNoteGrid}><div className={styles.securityNoteItem}><ShieldCheck size={16} /><span>{english ? 'Scan products and enter coupon codes for this branch without manager login.' : <>صلاحية مسح المنتجات وإدخال رموز الكوبونات لفرع <bdi>{storeName}</bdi> دون تسجيل دخول المدير على الهاتف.</>}</span></div><div className={styles.securityNoteItem}><Clock size={16} /><span>{english ? 'Pairing lasts 7 days, for up to 5 phones.' : 'يمتد الاقتران لمدة 7 أيام، حتى 5 هواتف.'}</span></div></div> : null}
         </div>
       </Modal>
-      <Modal isOpen={modal === 'manage'} onClose={() => { setConfirm(false); setEditing(null); setModal(null); }} title={english ? 'Paired Employee Phones' : 'الهواتف المقترنة كقارئ QR'} size="lg" theme={theme} dir={english ? 'ltr' : 'rtl'} variant="phone-pairing" closeLabel={english ? 'Close' : 'إغلاق'}
-        footer={<div className={styles.modalFooterSpread}><div className={styles.footerActionCluster}><Button size="sm" icon={Plus} onClick={pair} disabled={atLimit}>{atLimit ? (english ? `Limit Reached (${MAX_PHONES}/${MAX_PHONES})` : <>بلغ الحد (<bdi dir="ltr">{MAX_PHONES}/{MAX_PHONES}</bdi>)</>) : (english ? 'Pair Another Phone' : 'ربط هاتف آخر')}</Button>{devices.length && !confirm ? <Button size="sm" variant="outline" icon={Unlink} className={styles.disconnectBtn} onClick={() => setConfirm(true)}>{english ? 'Disconnect All' : 'فصل الكل'}</Button> : null}</div><Button size="sm" variant="outline" onClick={() => setModal(null)}>{english ? 'Close' : 'إغلاق'}</Button></div>}>
+      <Modal isOpen={modal === 'manage'} suspended={confirm} onClose={() => { setConfirm(false); setEditing(null); setModal(null); }} title={english ? 'Paired Employee Phones' : 'الهواتف المقترنة كقارئ QR'} size="lg" theme={theme} dir={english ? 'ltr' : 'rtl'} variant="phone-pairing" closeLabel={english ? 'Close' : 'إغلاق'}
+        footer={<div className={styles.modalFooterSpread}><div className={styles.footerActionCluster}><Button size="sm" icon={Plus} onClick={pair} disabled={atLimit}>{atLimit ? (english ? `Limit Reached (${MAX_PHONES}/${MAX_PHONES})` : <>بلغ الحد (<bdi dir="ltr">{MAX_PHONES}/{MAX_PHONES}</bdi>)</>) : (english ? 'Pair Another Phone' : 'ربط هاتف آخر')}</Button>{devices.length ? <Button size="sm" variant="outline" icon={Unlink} className={styles.disconnectBtn} onClick={() => { setError(''); setConfirm(true); }}>{english ? 'Disconnect All' : 'فصل الكل'}</Button> : null}</div><Button size="sm" variant="outline" onClick={() => setModal(null)}>{english ? 'Close' : 'إغلاق'}</Button></div>}>
         <div className={styles.manageModalBody} dir={english ? 'ltr' : 'rtl'}>
           <div className={styles.manageSummaryStrip}><div className={styles.manageSummaryText}><strong>{english ? <>{devices.length} of {MAX_PHONES} personal phones paired for <bdi>{storeName}</bdi></> : <>{devices.length} من أصل {MAX_PHONES} هواتف شخصية مقترنة بفرع <bdi>{storeName}</bdi></>}</strong><span>{english ? 'Product scans and coupon codes only, valid for 7 days. Stays active across daily logout and revokes on disconnect or password change.' : 'مسح المنتجات وإدخال رموز الكوبونات فقط لمدة 7 أيام. يبقى الربط محفوظاً عند تسجيل الخروج اليومي ويُلغى بالفصل اليدوي أو تغيير كلمة المرور.'}</span></div><span className={styles.capacityBadge}><bdi dir="ltr">{devices.length} / {MAX_PHONES}</bdi></span></div>
           {error ? <p role="alert">{error}</p> : null}
-          {confirm ? <div className={styles.confirmDangerBar} role="alert">
-            <span>{english ? `Disconnect all ${devices.length} paired phones immediately? Their pos:scan tokens will be revoked.` : `فصل جميع الهواتف المقترنة (${devices.length}) فوراً وإلغاء رموز المسح الخاصة بها؟`}</span>
-            <div className={styles.confirmDangerActions}>
-              <Button size="sm" variant="danger" icon={Trash2} onClick={() => mutate(() => request('posRevokePhones'))}>{english ? 'Confirm Disconnect All' : 'تأكيد فصل الكل'}</Button>
-              <Button size="sm" variant="outline" onClick={() => setConfirm(false)}>{english ? 'Cancel' : 'إلغاء'}</Button>
-            </div>
-          </div> : null}
           {devices.length ? <ul className={styles.phoneList}>{devices.map((device) => {
             const online = Boolean(device.last_seen_at && now - timestamp(device.last_seen_at) < 15000);
             const status = !online ? (english ? 'Offline' : 'غير متصل') : posReady ? (english ? 'Connected · Ready' : 'متصل · جاهز للمسح') : (english ? 'Connected · Waiting for POS' : 'متصل · بانتظار شاشة البيع');
@@ -164,6 +162,28 @@ export default function PhonePairingControls({ request, english, storeName, them
           })}</ul> : <div className={styles.emptyPhonesState}><Smartphone size={26} aria-hidden="true" /><strong>{english ? 'No employee phones paired yet' : 'لا توجد هواتف مقترنة حالياً'}</strong><p>{english ? 'Generate a 120-second single-use QR code to pair up to 5 employee phones for 7 days.' : 'ولّد رمز QR مؤقتاً لمدة 120 ثانية لربط حتى 5 هواتف للموظفين لمدة 7 أيام بدون تسجيل دخول المدير.'}</p><Button size="sm" icon={QrCode} onClick={pair}>{english ? 'Pair Phone Scanner' : 'ربط الهاتف كقارئ'}</Button></div>}
         </div>
       </Modal>
+      {confirm && (
+        <ConfirmModal
+          isOpen
+          focusCancel
+          theme={theme}
+          title={english ? 'Disconnect All' : 'فصل الكل'}
+          message={english
+            ? `Disconnect all ${devices.length} paired phones immediately? Their pos:scan tokens will be revoked.`
+            : `فصل جميع الهواتف المقترنة (${devices.length}) فوراً وإلغاء رموز المسح الخاصة بها؟`}
+          confirmLabel={english ? 'Confirm Disconnect All' : 'تأكيد فصل الكل'}
+          cancelLabel={english ? 'Cancel' : 'إلغاء'}
+          loading={disconnecting}
+          onClose={() => setConfirm(false)}
+          onConfirm={async () => {
+            setDisconnecting(true);
+            await mutate(() => request('posRevokePhones'));
+            setDisconnecting(false);
+          }}
+        >
+          {error && <p role="alert">{error}</p>}
+        </ConfirmModal>
+      )}
     </>
   );
 }
