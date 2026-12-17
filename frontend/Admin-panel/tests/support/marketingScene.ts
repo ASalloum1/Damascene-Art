@@ -17,6 +17,9 @@ export const PREVIEW = '**/api/scene/marketing-drafts/*/preview*';
 /** An 8x8 photo: a different shape from the stand-in's 480x320 scene. */
 export const SQUARE_PHOTO = 'tests/fixtures/product-request.png';
 export const LANDSCAPE_PHOTO = 'tests/fixtures/gallery-landscape.png';
+/** The seeded two-photo Copper Tray (E2EProductGallerySeeder). Its code keeps it apart from cards
+ * that other tests in the suite create with "Copper Tray" inside a longer name. */
+export const COPPER_TRAY_OPTION = /Copper Tray DA-\d+/;
 
 export const AR = {
   title: 'توليد المشهد التسويقي',

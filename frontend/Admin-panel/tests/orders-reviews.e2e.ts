@@ -165,7 +165,7 @@ test('an admin changes an order status, reviews content, and keeps scene results
   // Choosing another product clears the unsaved scene of the first one.
   await main.getByRole('button', 'تغيير من الكتالوج').tap();
   await catalogSearch.fill('Copper Tray');
-  await catalog.getByRole('option', /Copper Tray/).tap();
+  await catalog.getByRole('option', /Copper Tray DA-\d+/).tap();
   await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);

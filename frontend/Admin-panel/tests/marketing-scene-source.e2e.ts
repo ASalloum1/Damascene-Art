@@ -3,6 +3,7 @@ import { expect } from 'e2e';
 import {
   AR,
   ARABIC_INDIC_DIGITS,
+  COPPER_TRAY_OPTION,
   GENERATE,
   SQUARE_PHOTO,
   chooseTheme,
@@ -66,9 +67,9 @@ test('the catalog picks a one-photo product at once, opens a gallery, and genera
   await expect(catalog.getByRole('option')).toHaveCount(1);
   if (trayListing.category) {
     await catalog.getByLabel(AR.search).fill(trayListing.category);
-    await expect(catalog.getByRole('option', /Copper Tray/)).toBeVisible();
+    await expect(catalog.getByRole('option', COPPER_TRAY_OPTION)).toBeVisible();
   }
-  await tapCatalogProduct(catalog, 'Copper Tray');
+  await tapCatalogProduct(catalog, 'Copper Tray', COPPER_TRAY_OPTION);
   const photos = catalog.getByRole('listbox', 'Copper Tray').getByRole('option');
   await expect(photos).toHaveCount(tray.images.length);
   await expect(photos.nth(0)).toContainText('الأساسية');
@@ -76,8 +77,8 @@ test('the catalog picks a one-photo product at once, opens a gallery, and genera
     await expect(photos.nth(index)).toContainText(`#${index + 1}`);
   }
   await catalog.getByRole('button', 'العودة لكل المنتجات').tap();
-  await expect(catalog.getByRole('option', /Copper Tray/)).toBeVisible();
-  await tapCatalogProduct(catalog, 'Copper Tray');
+  await expect(catalog.getByRole('option', COPPER_TRAY_OPTION)).toBeVisible();
+  await tapCatalogProduct(catalog, 'Copper Tray', COPPER_TRAY_OPTION);
   // The window lists the primary first, then the others in gallery order.
   const ordered = [tray.images[primary], ...tray.images.filter((image) => !image.is_primary)];
   const pickAt = ordered.findIndex((image) => image.id === tray.images[other].id);
@@ -186,7 +187,7 @@ test('an unreadable source photo shows the source error and sends nothing to sce
 
   const main = await openScenePage(screen);
   const catalog = await openCatalog(screen);
-  await tapCatalogProduct(catalog, 'Copper Tray');
+  await tapCatalogProduct(catalog, 'Copper Tray', COPPER_TRAY_OPTION);
   await expect(catalog).toHaveCount(0);
   await expect(main.getByRole('group', AR.strip).getByRole('button', /^#1/)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   await chooseTheme(main);
