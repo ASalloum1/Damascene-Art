@@ -164,7 +164,8 @@
   display: none;
 }
 
-.pastSlot[data-delivered] > :global(.reviews-surface) {
+/* #250 round 4: no dashed line above the store rating, on delivered and returned orders alike. */
+.pastSlot > :global(.reviews-surface) {
   border-block-start: 0;
 }
 

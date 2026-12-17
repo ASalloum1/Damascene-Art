@@ -149,7 +149,7 @@ function PastOrder({ order, lang, onNavigate }) {
       >
         {copy.viewOrder}
       </button>
-      <div className={styles.pastSlot} data-delivered={order.status === 'completed' || undefined}><StoreFeedbackRowSlot order={order} /></div>
+      <div className={styles.pastSlot}><StoreFeedbackRowSlot order={order} /></div>
     </li>
   );
 }
