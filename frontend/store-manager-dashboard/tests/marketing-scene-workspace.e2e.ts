@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { laravelMaxBytes, realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
+import { MAX_IMAGE_BYTES } from '../../shared/marketingScene/marketingSceneModel.mjs';
+import { realSizePhoto, removeRealSizePhotos } from '../../tests/support/realSizePhoto.mjs';
 import {
   AR,
   ARABIC_INDIC_DIGITS,
@@ -26,8 +27,8 @@ import {
 // inform-only toast; a scene from a photo uploaded with `+` is saved to the linked product's gallery
 // alone. Scenes come from the e2e stack's scene-generation stand-in (an 8x8 PNG).
 
-// The scene page's source rule is `image` max:10240.
-const SCENE_PHOTO_BYTES = laravelMaxBytes(10240);
+// The largest source photo SceneController's `image` rule accepts, mirrored by MAX_IMAGE_BYTES.
+const SCENE_PHOTO_BYTES = MAX_IMAGE_BYTES;
 
 afterEach(removeRealSizePhotos);
 
