@@ -13,10 +13,12 @@ use App\Support\BusinessDay;
 
 class DailyStockLogService
 {
+    public function __construct(private readonly DailyActivityPrototype $activity) {}
+
     /**
-     * Return actual stock-changing movements for a single store (branch or online store).
+     * Return stock movements and daily activity for the manager's location.
      *
-     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, store: array{id: int, name: string, system_key: ?string}, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>}
      */
     public function forStore(Store $store, ?string $date = null): array
     {
@@ -31,13 +33,14 @@ class DailyStockLogService
                 'system_key' => $store->system_key,
             ],
             'movements' => $this->collectMovements($day, [$store->id]),
+            'entries' => $this->activity->entries($day, $store),
         ];
     }
 
     /**
-     * Return actual stock-changing movements across all locations or filtered to one store/warehouse.
+     * Return stock movements and daily activity across all locations or for one location.
      *
-     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>}
+     * @return array{date: string, timezone: string, selected_store_id: ?int, stores: array<int, array{id: int, name: string, system_key: ?string}>, movements: array<int, array<string, mixed>>, entries: array<int, array<string, mixed>>}
      */
     public function forAdmin(?int $storeId = null, ?string $date = null): array
     {
@@ -58,6 +61,7 @@ class DailyStockLogService
                 'system_key' => $store->system_key,
             ])->values()->all(),
             'movements' => $this->collectMovements($day, $storeIds),
+            'entries' => $this->activity->entries($day, $storeId === null ? null : $stores->findOrFail($storeId)),
         ];
     }
 
@@ -147,6 +151,7 @@ class DailyStockLogService
             if ($storeIds === null || in_array($transfer->from_store_id, $storeIds, true)) {
                 $rows->push([
                     'id' => 'transfer-out-'.$event->id,
+                    'counterparty' => $transfer->toStore?->only(['name', 'system_key']),
                     'occurred_at' => $occurredAt,
                     'type' => 'transfer_out',
                     'direction' => 'out',
@@ -163,6 +168,7 @@ class DailyStockLogService
             if ($storeIds === null || in_array($transfer->to_store_id, $storeIds, true)) {
                 $rows->push([
                     'id' => 'transfer-in-'.$event->id,
+                    'counterparty' => $transfer->fromStore?->only(['name', 'system_key']),
                     'occurred_at' => $occurredAt,
                     'type' => 'transfer_in',
                     'direction' => 'in',

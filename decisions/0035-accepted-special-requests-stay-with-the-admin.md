@@ -53,3 +53,13 @@ The owner approved prototype rounds 4 and 5 of #245 on 13 Dec 2026 («انا م�
 - **A stage picker on the request page.** The conversation and the quote already say where a request stands, so moving them by hand repeats that and can fall behind it (the round-4 server commits remove the need for one).
 - **«بانتظار القبض» per period.** The owner asked the log to stop setting a period's accepted value beside what it collected (round 5). Money still owed does not change with the period on screen, so it is one figure as of today.
 - **A collection date apart from delivery.** Round 4 proposed, and the approval kept, no separate delivery event and no advance payments: «تم التسليم» is the moment the amount is recorded.
+
+## Amendment: requests submitted at a branch (2026-12-17)
+
+The owner clarified the future intake flow while reviewing the daily log. A walk-in customer can ask for a custom order or wholesale request. The earlier visibility rule would prevent the branch manager from passing that request to the admin and reporting the outcome.
+
+- The branch manager submits the same request a signed-in customer can submit online, on the customer's behalf. Only the admin receives it, decides whether to accept or reject it and handles execution as above.
+- The submitting branch can follow its own submissions. Its manager sees the admin's decision and a note indicating whether the admin has already spoken to the customer by phone. The admin may call to agree terms before deciding.
+- On rejection, the branch manager calls the customer to explain the problem if the admin has not already contacted them. When the admin has spoken to the customer, the note tells the manager that no second call is needed.
+
+Giving managers access to the full board would expose unrelated requests. A decision alone would leave both people liable to call the same customer. This exception is limited to branch intake and follow-up. It is planned for a later round, and the current daily log prototype keeps existing permissions.

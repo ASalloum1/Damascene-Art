@@ -96,8 +96,11 @@
 }
 
 .filters {
-  padding: 12px 20px;
   gap: 6px;
+}
+
+.page[data-theme="light"] .filters button[aria-pressed="true"]:hover {
+  background: var(--wb-ink);
 }
 
 .table {
@@ -214,6 +217,8 @@
 .pair {
   gap: 20px;
   font-weight: 700;
+  margin-block-start: 4px;
+  color: var(--wb-ink-muted);
 }
 
 .empty {
@@ -245,11 +250,6 @@
 
 .dialog .table :is(th, td):first-child::before {
   display: none;
-}
-
-.dialog tfoot {
-  font-weight: 700;
-  background: var(--wb-surface-subtle);
 }
 
 .details {

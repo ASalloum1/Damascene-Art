@@ -4,15 +4,19 @@ namespace Database\Seeders;
 
 use App\Models\Cart;
 use App\Models\Customer;
+use App\Models\CustomerReturnVisit;
 use App\Models\InStoreSale;
 use App\Models\OrderItemAllocation;
 use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\ProductRequest;
+use App\Models\SpecialOrder;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
+use App\Models\TreasuryMovement;
 use App\Models\User;
+use App\Services\backoffice\ExpensesVendorsService;
 use App\Support\BusinessDay;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -36,6 +40,25 @@ class DailyLogPreviewSeeder extends Seeder
         $today = BusinessDay::today()->startUtc();
         $minutes = max(0, (int) $today->diffInMinutes(now()));
         $products = Product::all()->keyBy('name');
+
+        foreach ([[$branch, $manager], [$online, $web]] as [$store, $actor]) {
+            foreach ([['supplies', 'مواد تغليف', '12.50'], ['transport', 'أجرة نقل الطرود', '8.00']] as [$category, $description, $amount]) {
+                app(ExpensesVendorsService::class)->createExpense($store, $actor, [
+                    'request_key' => (string) Str::uuid(), 'description' => $description,
+                    'category' => $category, 'amount' => $amount,
+                ]);
+            }
+        }
+        $bulk = SpecialOrder::create([
+            'customer_id' => $customer->id, 'type' => SpecialOrder::TYPE_WHOLESALE,
+            'status' => 'new', 'organization_name' => 'فندق الياسمين', 'organization_type' => 'hotel',
+            'delivery_city' => 'دمشق', 'budget_basis' => 'total', 'pudget' => 1200,
+        ]);
+        $mirror = $products->get('Mosaic Mirror');
+        $bulk->lines()->create([
+            'position' => 1, 'product_id' => $mirror->id, 'product_name' => $mirror->name,
+            'quantity' => 12, 'description' => 'مرايا لغرف الفندق',
+        ]);
 
         // Two business days with repeated products and paired transfer entries.
         foreach ([$today->subDay(), $today] as $day) {
@@ -101,6 +124,30 @@ class DailyLogPreviewSeeder extends Seeder
                 ]);
                 $allocation->created_at = $at(4);
                 $allocation->save();
+
+                if ($day->lessThan($today) && $i < 2) {
+                    $cart->update(['status' => 'completed']);
+                    $allocation->update(['fulfillment_status' => 'received']);
+                    $site = $i === 0 ? $branch : $online;
+                    $actor = $i === 0 ? $manager : $web;
+                    $visit = CustomerReturnVisit::create([
+                        'cart_id' => $cart->id, 'store_id' => $site->id, 'status' => 'confirmed',
+                        'merchandise_due_amount' => $amount, 'due_amount' => $amount, 'actual_paid' => $amount,
+                        'created_by_user_id' => $actor->id, 'confirmed_by_user_id' => $actor->id, 'confirmed_at' => now(),
+                    ]);
+                    $unit = ['product_cart_id' => $line->id, 'unit_ordinal' => 1,
+                        'decision' => 'accepted_sellable', 'refundable_amount' => $amount];
+                    $item = $visit->items()->create([
+                        ...$unit, 'product_snapshot' => ['name' => $name], 'gross_unit_amount' => $amount, 'reason' => 'other',
+                    ]);
+                    $item->acceptance()->create([...$unit, 'store_id' => $site->id, 'accepted_at' => now()]);
+                    StoreStockBalance::where('store_id', $site->id)->where('product_id', $product->id)->increment('quantity');
+                    TreasuryMovement::create([
+                        'store_id' => $site->id, 'movement_type' => 'customer_return_refund',
+                        'source_type' => 'customer_return', 'source_id' => $visit->id,
+                        'signed_amount' => -$amount, 'recorded_by_user_id' => $actor->id, 'posted_at' => now(),
+                    ]);
+                }
             }
         }
     }
