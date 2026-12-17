@@ -20,6 +20,10 @@
   direction: ltr;
 }
 
+.returnSurface [role="dialog"] {
+  inline-size: min(624px, 100vw - 2 * var(--space-4));
+}
+
 .returnSurface :has(> .form) {
   overscroll-behavior: contain;
 }

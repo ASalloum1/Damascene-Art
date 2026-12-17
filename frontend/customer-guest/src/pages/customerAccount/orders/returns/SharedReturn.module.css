@@ -1,10 +1,10 @@
 .grid {
-  --columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  --reason-width: 176px;
 }
 
 .row {
   display: grid;
-  grid-template-columns: var(--columns);
+  grid-template-columns: minmax(0, 1fr) var(--reason-width);
   align-items: center;
   column-gap: var(--space-5);
   padding-block: var(--space-3);
@@ -59,8 +59,12 @@
 }
 
 @media (max-width: 640px) {
-  .grid {
-    --columns: minmax(0, 1fr);
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reason {
+    inline-size: min(100%, var(--reason-width));
   }
 
   .row:not(:has(input:checked)) .reason {
