@@ -331,7 +331,8 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
             ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
             : '';
   const close = async () => {
-    if (busy) return;
+    // Once paid, only the page refresh is still running: closing must not wait for it.
+    if (busy && !paid) return;
     // Reason edits follow the pieces. Only the payout would be lost on return.
     if (!paid && actualPaid && !await confirmDiscard()) return;
     onClose(changed);
