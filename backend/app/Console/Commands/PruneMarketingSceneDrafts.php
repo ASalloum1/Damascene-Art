@@ -32,8 +32,10 @@ class PruneMarketingSceneDrafts extends Command
 
         $deletedIds = [];
         foreach ($stale()->orderBy('created_at')->pluck('id') as $id) {
-            // An add window may attach the draft between the listing and this transaction, so the
-            // conditions are checked again under the row lock and only a deleted row frees its image.
+            // An add window may attach the draft between the listing and this transaction. The delete
+            // repeats all three conditions, so an attached draft is not deleted and only a deleted row
+            // frees its image. The row lock adds a guard only on databases that support it; SQLite has
+            // none (Laravel's SQLiteGrammar::compileLock() returns an empty clause).
             $deleted = DB::transaction(function () use ($stale, $id, $cleanupService): bool {
                 $draft = $stale()->whereKey($id)->lockForUpdate()->first();
                 if (! $draft || $stale()->whereKey($id)->delete() !== 1) {

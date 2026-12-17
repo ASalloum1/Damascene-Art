@@ -21,7 +21,8 @@ Schedule::command('products:translate-names')
     ->hourly()
     ->when(fn (): bool => ProductNameTranslator::enabled());
 
-// Deletes add-window scene drafts that no product request or direct addition took within a day
+// Deletes product-less pending marketing scene drafts (from the staff page or the add window) that
+// no product request or direct addition took within a day
 // (ADR 0011). `npm run dev` runs no scheduler: run the command by hand there.
 Schedule::command('marketing-scenes:prune-drafts')
     ->hourly();
