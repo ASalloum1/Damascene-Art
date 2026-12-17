@@ -19,7 +19,7 @@ The apps mixed two digit sets. The Admin and store-manager formatters turned eve
 
 ### Customer dollar amounts (owner decision, 2026-12-17)
 
-The customer storefront follows the same dollar prefix rule as the admin and manager dashboards. The owner extended it to all money text in every app and service, in Arabic and English. Place `$` immediately before the first digit, as in `$185.50`. A discount reads `−$10.00` with the minus sign U+2212. An explicit increase reads `+$65`. Keep each view’s precision, grouping, Western digits and [text isolation](0039-user-text-direction.md).
+The customer storefront follows the same dollar prefix rule as the admin and manager dashboards. The owner extended it to all money text in every app and service, in Arabic and English. Place `$` immediately before the first digit, as in `$185.50`. A discount reads `−$10.00` with the minus sign U+2212. An explicit increase reads `+$65`. Keep each view’s grouping, Western digits and [text isolation](0039-user-text-direction.md). A whole amount keeps the view’s form (`$95`, `$1,250.00`); a fractional amount always shows two decimals, so a price of 85.5 reads `$85.50`, never `$85.5` (`formatCurrency` in `frontend/customer-guest/src/utils/currency.js`).
 
 The prefix keeps the same price recognizable across screens, messages, notifications and assistant replies. It replaces the Arabic suffix and the spaced prefix. Keep numeric inputs, stored amounts and user-authored text unchanged.
 

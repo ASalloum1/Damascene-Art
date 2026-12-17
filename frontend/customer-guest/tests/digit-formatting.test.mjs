@@ -11,7 +11,7 @@ import {
 } from '../src/components/reviews/reviewCopy.js';
 import { AR_LOCALE } from '../src/utils/locale.js';
 import { getVisualSearchPageCopy } from '../src/components/visualSearch/visualSearchPageCopy.js';
-import { formatMoney, formatPrice } from '../src/utils/currency.js';
+import { formatCurrency, formatMoney, formatPrice } from '../src/utils/currency.js';
 
 test('checkout keeps ungrouped cents and signed amounts carry their sign through rounding', () => {
   assert.equal(formatPrice(1234.5), '$1234.50');
@@ -37,6 +37,18 @@ test('storefront prices keep their digits and attach the dollar sign after any s
     assert.equal(price('+65'), '+$65');
     assert.equal(price(0), '$0');
   }
+});
+
+test('a fractional storefront price shows two decimals, and a whole one stays as the view gives it', () => {
+  assert.equal(formatCurrency(85.5), '$85.50');
+  assert.equal(formatCurrency('85.5'), '$85.50');
+  assert.equal(formatCurrency('1,250.5'), '$1,250.50');
+  assert.equal(formatCurrency('-2.5'), '−$2.50');
+  assert.equal(formatCurrency('+0.5'), '+$0.50');
+  assert.equal(formatCurrency(95), '$95');
+  assert.equal(formatCurrency('1,250.00'), '$1,250.00');
+  assert.equal(formatCurrency('185.50'), '$185.50');
+  assert.equal(formatCurrency('٨٥٫٥'.replace('٫', '.')), '$85.50');
 });
 
 const EASTERN_DIGITS = /[٠-٩۰-۹]/;
