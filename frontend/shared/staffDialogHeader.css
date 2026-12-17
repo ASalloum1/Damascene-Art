@@ -1,0 +1,42 @@
+/* Only opt in the dialog title row. Some dialogs are portalled outside the
+   staff shell, and not every Modal caller supplies an explicit theme. */
+body[data-auth-theme='light'] :is([role='dialog'], dialog) [data-staff-dialog-header] {
+  background: var(--color-navy);
+  --staff-dialog-trim: '';
+  color: var(--color-text-on-navy);
+  & :is(h2, h3, p, strong, button) { color: var(--color-text-on-navy); }
+  & button { background: transparent; }
+  & button:hover { background: var(--color-navy-light); }
+  & button:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+}
+
+@media (prefers-color-scheme: light) {
+  body[data-auth-theme='system'] :is([role='dialog'], dialog) [data-staff-dialog-header] {
+    background: var(--color-navy);
+    --staff-dialog-trim: '';
+    color: var(--color-text-on-navy);
+    & :is(h2, h3, p, strong, button) { color: var(--color-text-on-navy); }
+    & button { background: transparent; }
+    & button:hover { background: var(--color-navy-light); }
+    & button:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+  }
+}
+
+/* Native dialogs have no gold border. Paint into their existing insets
+   without moving the title, the close control or the first body row. */
+:where([data-staff-dialog-header='accent']) {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-staff-dialog-header='accent']::before {
+  content: var(--staff-dialog-trim, none);
+  position: absolute;
+  z-index: -1;
+  inset-inline: calc(-1 * var(--dialog-inline-inset, 0px));
+  inset-block-start: calc(-1 * var(--dialog-start-inset, 0px));
+  inset-block-end: calc(-1 * var(--dialog-end-inset, 0px));
+  border-block-start: 2px solid var(--color-gold);
+  background: var(--color-navy);
+  pointer-events: none;
+}

@@ -151,7 +151,7 @@ export default function Modal({
         tabIndex={-1}
       >
         {/* Header */}
-        <div className={styles.header}>
+        <div className={styles.header} data-staff-dialog-header="">
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>

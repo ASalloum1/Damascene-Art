@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import styles from './Modal.module.css';
 
+// These approved variants already draw their own navy-deepest title bar under a gold top.
+const OWN_NAVY_HEADER = new Set(['approved-qr', 'phone-pairing']);
+
 const SIZE_MAP = {
   sm: '400px',
   md: '560px',
@@ -151,7 +154,7 @@ export default function Modal({
         tabIndex={-1}
       >
         {/* Header */}
-        <div className={styles.header}>
+        <div className={styles.header} data-staff-dialog-header={OWN_NAVY_HEADER.has(variant) ? undefined : ''}>
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
