@@ -135,6 +135,82 @@ class AdminCategoryTest extends TestCase
         $this->postJson('/api/admin/categories', ['name' => 'محاولة'])->assertForbidden();
     }
 
+    public function test_category_names_are_validated_with_messages_the_page_can_explain(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $existing = Category::create(['name' => 'نحاسيات', 'name_en' => 'Copperware', 'position' => 1]);
+
+        foreach ([[], ['name' => ''], ['name' => '   ']] as $payload) {
+            $this->postJson('/api/admin/categories', $payload)->assertUnprocessable()->assertJsonValidationErrors('name');
+        }
+        $this->postJson('/api/admin/categories', ['name' => 'ن'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['name' => 'at least 2']);
+        $this->postJson('/api/admin/categories', ['name' => str_repeat('ن', 101)])
+            ->assertUnprocessable()->assertJsonValidationErrors('name');
+        $this->postJson('/api/admin/categories', ['name' => 'فضيات', 'name_en' => str_repeat('a', 101)])
+            ->assertUnprocessable()->assertJsonValidationErrors('name_en');
+        // Duplicates name the field as taken, which the page shows as «يوجد تصنيف بهذا الاسم مسبقاً».
+        $this->postJson('/api/admin/categories', ['name' => 'نحاسيات'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['name' => 'taken']);
+        $this->postJson('/api/admin/categories', ['name' => 'فضيات', 'name_en' => 'Copperware'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['name_en' => 'taken']);
+        // «غير مصنف» is the fixed bucket for products without a category, never a stored category.
+        foreach ([['name' => 'غير مصنف'], ['name' => 'فضيات', 'name_en' => 'uncategorized']] as $payload) {
+            $this->postJson('/api/admin/categories', $payload)
+                ->assertUnprocessable()->assertJsonValidationErrors([array_key_last($payload) => 'reserved']);
+        }
+        $this->putJson("/api/admin/categories/{$existing->id}", ['name' => 'غير مصنف'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['name' => 'reserved']);
+
+        $this->postJson('/api/admin/categories', ['name' => str_repeat('ن', 100)])->assertCreated()
+            ->assertJsonPath('data.category.name_en', null);
+        $this->putJson("/api/admin/categories/{$existing->id}", ['name' => 'نحاسيات', 'name_en' => 'Copperware'])->assertOk();
+        $this->assertSame(2, Category::count());
+    }
+
+    public function test_reorder_saves_the_whole_order_or_nothing(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $ids = collect(['نحاسيات', 'زجاجيات', 'فضيات'])
+            ->map(fn (string $name, int $index) => Category::create(['name' => $name, 'position' => $index + 1])->id)
+            ->all();
+        [$copper, $glass, $silver] = $ids;
+
+        foreach ([
+            [$silver, $copper],
+            [$silver, $copper, $copper, $glass],
+            [$silver, $copper, $glass, $glass + 100],
+            [],
+        ] as $order) {
+            $this->putJson('/api/admin/categories/reorder', ['category_ids' => $order])->assertUnprocessable();
+        }
+        $this->assertSame($ids, Category::orderBy('position')->pluck('id')->all());
+
+        $this->putJson('/api/admin/categories/reorder', ['category_ids' => [$silver, $copper, $glass]])
+            ->assertOk()
+            ->assertJsonPath('data.categories.0.id', $silver)
+            ->assertJsonPath('data.categories.0.position', 1)
+            ->assertJsonPath('data.categories.2.id', $glass)
+            ->assertJsonPath('data.categories.2.position', 3);
+    }
+
+    public function test_delete_moves_products_only_to_another_existing_category(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $category = Category::create(['name' => 'نحاسيات', 'position' => 1]);
+        $product = Product::create([
+            'category_id' => $category->id, 'name' => 'صينية نحاس',
+            'old_price' => 50, 'new_price' => 40, 'amount' => 3, 'status' => 'active',
+        ]);
+
+        foreach ([$category->id, $category->id + 100] as $target) {
+            $this->deleteJson("/api/admin/categories/{$category->id}", ['target_category_id' => $target])
+                ->assertUnprocessable()->assertJsonValidationErrors('target_category_id');
+        }
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
+        $this->assertSame($category->id, $product->fresh()->category_id);
+    }
+
     public function test_inactive_categories_can_be_created_renamed_and_reactivated_in_order(): void
     {
         $this->signInPortal($this->createAdmin());
@@ -142,7 +218,14 @@ class AdminCategoryTest extends TestCase
             'name' => 'نحاسيات', 'name_en' => 'Copperware', 'is_active' => false,
         ])->assertCreated()->assertJsonPath('data.category.is_active', false);
         $id = $created->json('data.category.id');
-        $this->postJson('/api/admin/categories', ['name' => 'زجاجيات'])->assertCreated();
+        $glassId = $this->postJson('/api/admin/categories', ['name' => 'زجاجيات'])->assertCreated()->json('data.category.id');
+        // Customers see a category only while it holds a product they can see.
+        foreach ([$id => 'صينية نحاس', $glassId => 'فانوس زجاجي'] as $categoryId => $productName) {
+            Product::create([
+                'category_id' => $categoryId, 'name' => $productName,
+                'old_price' => 50, 'new_price' => 40, 'amount' => 3, 'status' => 'active',
+            ]);
+        }
         $this->postJson('/api/admin/categories', ['name' => 'فضيات', 'is_active' => 'invalid'])
             ->assertUnprocessable()->assertJsonValidationErrors('is_active');
         $this->postJson('/api/admin/categories', ['name' => 'فضيات', 'name_en' => 'Copperware'])

@@ -3,6 +3,7 @@
 namespace Tests\Feature\customers;
 
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
@@ -37,15 +38,13 @@ class CategoryIndexTest extends TestCase
             'status' => 'open',
         ]);
 
-        Category::create([
-            'store_id' => $store->id,
-            'name' => 'Decor',
-        ]);
-
-        Category::create([
-            'store_id' => $store->id,
-            'name' => 'Accessories',
-        ]);
+        foreach (['Decor', 'Accessories'] as $name) {
+            $category = Category::create([
+                'store_id' => $store->id,
+                'name' => $name,
+            ]);
+            $this->createVisibleProduct($category, "{$name} piece");
+        }
 
         $response = $this->getJson('/api/customers/categories');
 
@@ -61,10 +60,34 @@ class CategoryIndexTest extends TestCase
                 'message',
                 'data' => [
                     'categories' => [
-                        ['id', 'name', 'created_at', 'updated_at'],
+                        ['id', 'name', 'products_count', 'created_at', 'updated_at'],
                     ],
                 ],
             ]);
+    }
+
+    public function test_customers_see_only_categories_with_a_visible_product_in_the_saved_order_and_visible_counts(): void
+    {
+        $later = Category::create(['name' => 'زجاجيات', 'position' => 2]);
+        $first = Category::create(['name' => 'نحاسيات', 'position' => 1]);
+        $empty = Category::create(['name' => 'فضيات', 'position' => 3]);
+        $onlyHidden = Category::create(['name' => 'أقمشة', 'position' => 4]);
+        $this->createVisibleProduct($later, 'فانوس زجاجي');
+        $this->createVisibleProduct($first, 'صينية نحاس');
+        $this->createVisibleProduct($first, 'إبريق نحاس');
+        $this->createVisibleProduct($first, 'مبخرة نحاس')->update(['online_hidden' => true]);
+        $this->createVisibleProduct($onlyHidden, 'شال حرير')->update(['status' => 'hidden']);
+        $this->createVisibleProduct(null, 'شمعدان خشب');
+
+        $this->getJson('/api/customers/categories')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.categories')
+            ->assertJsonPath('data.categories.0.id', $first->id)
+            ->assertJsonPath('data.categories.0.products_count', 2)
+            ->assertJsonPath('data.categories.1.id', $later->id)
+            ->assertJsonPath('data.categories.1.products_count', 1)
+            ->assertJsonMissing(['id' => $empty->id])
+            ->assertJsonMissing(['id' => $onlyHidden->id]);
     }
 
     public function test_customer_categories_route_is_public(): void
@@ -76,5 +99,17 @@ class CategoryIndexTest extends TestCase
             ->assertJsonFragment([
                 'message' => 'Categories retrieved successfully.',
             ]);
+    }
+
+    private function createVisibleProduct(?Category $category, string $name): Product
+    {
+        return Product::create([
+            'category_id' => $category?->id,
+            'name' => $name,
+            'old_price' => 50,
+            'new_price' => 40,
+            'amount' => 3,
+            'status' => 'active',
+        ]);
     }
 }

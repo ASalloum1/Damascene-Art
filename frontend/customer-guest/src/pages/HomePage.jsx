@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Layers, Diamond, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -29,16 +29,8 @@ export function HomePage({ onNavigate }) {
   const categories = current ? loaded.categories : [];
   const products = current ? loaded.products : EMPTY_PRODUCTS;
 
-  const productCountsByCategory = useMemo(() => {
-    const counts = new Map();
-    products.forEach((product) => {
-      counts.set(product.categoryId, (counts.get(product.categoryId) ?? 0) + 1);
-    });
-    return counts;
-  }, [products]);
-
-  // Categories from GET categories; their counts and the featured pieces from
-  // GET search with no filters, which lists every product.
+  // Categories and their visible-product counts from GET categories; the
+  // featured pieces from GET search with no filters, which lists every product.
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -74,8 +66,6 @@ export function HomePage({ onNavigate }) {
       });
     return () => controller.abort();
   }, [baseUrl]);
-
-  const countFor = (categoryId) => formatCount(productCountsByCategory.get(categoryId) ?? 0);
 
   const featured = [...products]
     .sort((a, b) => b.rating - a.rating)
@@ -146,7 +136,7 @@ export function HomePage({ onNavigate }) {
                   <CategoryCard
                     key={cat.id}
                     name={cat.name}
-                    count={countFor(cat.id)}
+                    count={formatCount(cat.productCount)}
                     icon={Layers}
                     onClick={() =>
                       onNavigate?.('category', { categoryId: cat.id, categoryName: cat.name })
