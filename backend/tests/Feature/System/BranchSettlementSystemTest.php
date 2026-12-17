@@ -160,7 +160,7 @@ class BranchSettlementSystemTest extends TestCase
         $this->assertSame(2, SystemNotification::query()->where('audience', 'online-manager')->where('type', 'financial')->count());
         $this->assertSame(1, SystemNotification::query()->where('audience', 'admin')->where('type', 'financial')->count());
         $this->assertStringContainsString('Store Manager', (string) SystemNotification::query()->where('audience', 'online-manager')->where('type', 'financial')->first()->description);
-        $this->assertStringContainsString('20.00', (string) SystemNotification::query()->where('audience', 'admin')->where('type', 'financial')->first()->description);
+        $this->assertStringContainsString('$20.00', (string) SystemNotification::query()->where('audience', 'admin')->where('type', 'financial')->first()->description);
 
         $onlineNotifications = $this->signInPortal($onlineManager)->getJson('/api/online-manager/notifications')
             ->assertOk();
