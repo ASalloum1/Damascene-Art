@@ -72,3 +72,15 @@ def test_prompts_avoid_em_dashes_and_ask_the_model_to_avoid_them():
         prompt = get_system_prompt(language)
         assert "—" not in prompt
         assert instruction in prompt
+
+
+def test_the_category_name_prompt_fits_short_category_labels():
+    # #327: a category is a short label ("نحاسيات" is "Copperware"), not a product name with
+    # a material and a size, so it has its own rule.
+    from app.prompts import CATEGORY_NAME_TRANSLATION_PROMPT, PRODUCT_NAME_TRANSLATION_PROMPT
+
+    prompt = CATEGORY_NAME_TRANSLATION_PROMPT
+    assert prompt != PRODUCT_NAME_TRANSLATION_PROMPT
+    for rule in ("category", "1 to 4 words", "100 characters", "Copperware", "Mosaic", "Brocade", "0-9", "one line"):
+        assert rule in prompt, rule
+    assert "—" not in prompt

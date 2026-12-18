@@ -10,7 +10,7 @@ import { TestimonialCard } from '../components/TestimonialCard.jsx';
 import '../components/reviews/reviewsTheme.css';
 import { Ornament } from '../components/Ornament.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { fetchCategories, fetchStoreHighlights, formatCount, searchProducts } from '../api/catalogApi.js';
+import { categoryLabel, fetchCategories, fetchStoreHighlights, formatCount, searchProducts } from '../api/catalogApi.js';
 import styles from './HomePage.module.css';
 
 const FEATURED_COUNT = 4;
@@ -135,11 +135,11 @@ export function HomePage({ onNavigate }) {
                 categories.map((cat) => (
                   <CategoryCard
                     key={cat.id}
-                    name={cat.name}
+                    name={categoryLabel(cat, english)}
                     count={formatCount(cat.productCount)}
                     icon={Layers}
                     onClick={() =>
-                      onNavigate?.('category', { categoryId: cat.id, categoryName: cat.name })
+                      onNavigate?.('category', { categoryId: cat.id, categoryName: categoryLabel(cat, english) })
                     }
                   />
                 ))

@@ -130,6 +130,10 @@ Returns the top-K KB hits for a query without calling the LLM. Useful when a par
 
 Body `{ "name": "<Arabic product name, 1-255 characters>" }`. Answers `200` with `{ "name": "<English name>" }`, written to the owner's naming rule (`PRODUCT_NAME_TRANSLATION_PROMPT` in `app/prompts.py`). Failures use the same typed `{ "detail": { "code", "message" } }` errors as `/chat`. An answer of more than one line gives `502` with code `translation_unusable`; Laravel then does not ask again until the Arabic name changes. Requires `X-API-Key`. Laravel's `TranslateProductName` job calls it, never a page request, because a model call can exceed the 2 s a request may take (#227). Laravel checks the answer before keeping it ([ADR 0038](../../decisions/0038-product-names-in-the-interface-language.md)).
 
+### `POST /translate/category-name`: Laravel's queue only
+
+The same contract for a store category (#327): body `{ "name": "<Arabic category name, 1-100 characters>" }`, answer `{ "name": "<English name>" }`, the same errors and `X-API-Key`. The prompt is `CATEGORY_NAME_TRANSLATION_PROMPT`, a rule for short category labels («نحاسيات» is "Copperware"). Laravel's `TranslateCategoryName` job calls it, and keeps an answer of at most 100 characters.
+
 ---
 
 ## 5. Conversation history — important contract
