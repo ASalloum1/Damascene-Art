@@ -108,7 +108,7 @@ class DeleteWishListTest extends TestCase
             'address' => 'Aleppo',
             'status' => 'active',
         ]);
-        $category = Category::create(['store_id' => $store->id, 'name' => 'Decor']);
+        $category = Category::create(['name' => 'Decor']);
 
         return Product::create([
             'category_id' => $category->id,

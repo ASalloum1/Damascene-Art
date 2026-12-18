@@ -310,7 +310,6 @@ class CartPriceRecalculationTest extends TestCase
         ]);
 
         $category = Category::query()->create([
-            'store_id' => $store->id,
             'name' => 'Cart Test Category',
         ]);
 

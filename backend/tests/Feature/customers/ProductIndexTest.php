@@ -39,12 +39,10 @@ class ProductIndexTest extends TestCase
         ]);
 
         $decor = Category::create([
-            'store_id' => $store->id,
             'name' => 'Decor',
         ]);
 
         $accessories = Category::create([
-            'store_id' => $store->id,
             'name' => 'Accessories',
         ]);
 

@@ -25,7 +25,6 @@ class CategoryService
             ->withCount(['products' => $visible])
             ->orderBy('position')
             ->orderBy('id')
-            ->get()
-            ->makeHidden('store_id');
+            ->get();
     }
 }

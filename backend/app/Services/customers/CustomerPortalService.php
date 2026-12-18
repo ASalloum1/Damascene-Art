@@ -113,7 +113,7 @@ class CustomerPortalService
     {
         $cart = $this->cartLifecycleService
             ->activeCartQuery($customer)
-            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping'])
             ->latest('id')
             ->first();
 
@@ -443,7 +443,7 @@ class CustomerPortalService
                 ],
             );
 
-            return $cart->fresh(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+            return $cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user']);
         }, attempts: 5);
 
         $this->notificationService->notifyNewOrder($cart);
@@ -490,7 +490,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user', 'storeReview'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', 'storeReview'])
             ->latest('placed_at')
             ->latest('id');
     }

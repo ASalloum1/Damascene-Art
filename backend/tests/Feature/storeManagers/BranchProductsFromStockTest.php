@@ -65,8 +65,8 @@ class BranchProductsFromStockTest extends TestCase
         [$manager, , $store] = $this->createStoreManagerWithStore();
         $paused = Category::query()->create(['name' => 'أقمشة موقوفة', 'is_active' => false]);
         $sold = $this->stockedProduct($store, 'Paused Silk Scarf', $paused, 2);
-        // The old link alone no longer places a product in the branch.
-        $linkedOnly = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $store->id]);
+        // A product with no stock row here is not in the branch, whatever its category.
+        $linkedOnly = Category::query()->create(['name' => 'Old Branch Category']);
         $notHere = Product::query()->create([
             'category_id' => $linkedOnly->id, 'name' => 'Paused Linked Tray', 'old_price' => 10, 'amount' => 4, 'status' => 'active',
         ]);
@@ -98,7 +98,7 @@ class BranchProductsFromStockTest extends TestCase
     {
         [, , $store] = $this->createStoreManagerWithStore();
         [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
-        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $store->id]);
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category']);
         $empty = $this->stockedProduct($store, 'Empty Shelf Lamp', null, 0);
         $held = $this->stockedProduct($store, 'Held Copper Jug', $linkedCategory, 2);
         $elsewhere = $this->stockedProduct($other, 'Elsewhere Vase', $linkedCategory, 5);
@@ -118,7 +118,7 @@ class BranchProductsFromStockTest extends TestCase
         [, , $store] = $this->createStoreManagerWithStore();
         [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
         [, $customer] = $this->createCustomer();
-        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $store->id]);
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category']);
         $here = $this->stockedProduct($store, 'Zero Stock Lantern', null, 0);
         $there = $this->stockedProduct($other, 'Linked Elsewhere Dish', $linkedCategory, 1);
         $hereReview = RateFeedbackProduct::query()->create(['customer_id' => $customer->id, 'product_id' => $here->id, 'feedback' => 'Lovely.', 'rate' => 5, 'status' => 'pending']);
@@ -140,7 +140,7 @@ class BranchProductsFromStockTest extends TestCase
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
         [, $customer] = $this->createCustomer();
-        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $store->id]);
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category']);
         $product = $this->stockedProduct($store, 'Snapshot Tray', $linkedCategory, 4);
         $withoutStore = $this->legacyOrder($customer->id, 'ORD-NO-STORE', $product, []);
         $withStore = $this->legacyOrder($customer->id, 'ORD-SNAPSHOT-STORE', $product, ['store' => ['id' => $store->id, 'name' => $store->name], 'store_id' => $store->id]);
@@ -166,7 +166,7 @@ class BranchProductsFromStockTest extends TestCase
         [$manager, , $store] = $this->createStoreManagerWithStore();
         [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
         [, , $categoryBranch] = $this->createStoreManagerWithStore('category@example.com', 'Category Branch');
-        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $categoryBranch->id]);
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category']);
         $product = $this->stockedProduct($store, 'Low Brass Lamp', $linkedCategory, 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $other->id, 'quantity' => 2]);
 
@@ -181,7 +181,7 @@ class BranchProductsFromStockTest extends TestCase
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
         [, , $categoryBranch] = $this->createStoreManagerWithStore('category@example.com', 'Category Branch');
-        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $store->id]);
+        $linkedCategory = Category::query()->create(['name' => 'Old Branch Category']);
         $this->stockedProduct($store, 'Held Low Bowl', null, 1);
         $this->stockedProduct($categoryBranch, 'Linked Low Plate', $linkedCategory, 1);
 

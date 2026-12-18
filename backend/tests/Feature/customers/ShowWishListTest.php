@@ -151,7 +151,6 @@ class ShowWishListTest extends TestCase
         ]);
 
         $category = Category::create([
-            'store_id' => $store->id,
             'name' => 'Decor '.fake()->unique()->numerify('##'),
         ]);
 

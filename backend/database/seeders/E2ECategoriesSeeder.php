@@ -156,7 +156,6 @@ class E2ECategoriesSeeder extends Seeder
             $category = Category::query()->updateOrCreate(
                 ['name' => $categoryData['name']],
                 [
-                    'store_id' => null,
                     'name_en' => $categoryData['name_en'],
                     'is_active' => $categoryData['is_active'] ?? true,
                     'position' => $categoryData['position'],

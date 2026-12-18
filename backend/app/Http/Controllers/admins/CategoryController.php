@@ -41,7 +41,6 @@ class CategoryController extends Controller
                 $nextPosition = ((int) Category::query()->max('position')) + 1;
 
                 return Category::query()->create([
-                    'store_id' => null,
                     'name' => $data['name'],
                     'name_en' => $data['name_en'] ?? null,
                     'is_active' => $data['is_active'] ?? true,
