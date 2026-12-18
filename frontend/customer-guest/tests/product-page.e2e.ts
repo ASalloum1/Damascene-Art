@@ -92,8 +92,8 @@ test('the breadcrumb category opens the product\'s own category', async ({ app, 
   await app.open('/');
   await openProduct(screen, 'Copper Tray');
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByRole('navigation', 'مسار التنقل').getByRole('button', 'Traditional Gifts').tap();
+  await main.getByRole('navigation', 'مسار التنقل').getByRole('button', 'هدايا تقليدية').tap();
   await expect(browser).toHaveURL(/\/categories\/\d+$/, { timeout: 10_000 });
-  await expect(main.getByRole('heading', 'Traditional Gifts')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', 'هدايا تقليدية')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'Copper Tray')).toBeVisible({ timeout: 10_000 });
 });

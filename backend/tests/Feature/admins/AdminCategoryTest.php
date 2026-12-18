@@ -12,6 +12,7 @@ use App\Services\backoffice\PointOfSaleService;
 use App\Services\customers\ProductService;
 use Database\Seeders\E2ECategoriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -376,6 +377,9 @@ class AdminCategoryTest extends TestCase
     public function test_e2e_categories_seeder_populates_arabic_empty_and_uncategorized_states(): void
     {
         $admin = $this->createAdmin();
+        Storage::fake('public');
+        // The Admin stack seeds the demo catalog first, then these categories.
+        $this->seed();
         $this->seed(E2ECategoriesSeeder::class);
 
         $this->signInPortal($admin);
@@ -388,5 +392,12 @@ class AdminCategoryTest extends TestCase
         $this->assertTrue($categories->contains(fn (array $cat): bool => $cat['products_count'] === 0));
         $this->assertTrue($categories->contains(fn (array $cat): bool => $cat['products_count'] > 0));
         $this->assertGreaterThanOrEqual(2, $response->json('data.uncategorized_count'));
+
+        // An uncategorized product sits in a branch's stock (#328).
+        $this->assertTrue(StoreStockBalance::query()
+            ->where('quantity', '>', 0)
+            ->whereHas('store', fn ($store) => $store->where('kind', 'physical'))
+            ->whereHas('product', fn ($product) => $product->whereNull('category_id'))
+            ->exists());
     }
 }

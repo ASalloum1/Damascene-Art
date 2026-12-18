@@ -532,7 +532,7 @@ test('the scene page names the category, generates through the service and retri
   await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await main.getByLabel('ابحث عن منتج').fill('Ceramic Vase');
   const option = main.getByRole('option', /Ceramic Vase/);
-  await expect(option).toContainText(`Home Accessories · #${product.id}`);
+  await expect(option).toContainText(`إكسسوارات منزلية · #${product.id}`);
   await expect(main.getByRole('listbox')).not.toContainText('[object Object]');
   await option.tap();
   await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(SCENE_PAGE_FIXTURE);
@@ -581,7 +581,7 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Search for a product').fill('Copper Tray');
   const option = main.getByRole('option', /Copper Tray/);
-  await expect(option).toContainText('Traditional Gifts · #');
+  await expect(option).toContainText('هدايا تقليدية · #');
   await option.tap();
   await main.getByRole('button', 'Photo upload area').setInputFiles(SCENE_PAGE_FIXTURE);
   await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();

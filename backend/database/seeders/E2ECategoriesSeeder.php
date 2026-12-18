@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Store;
+use Database\Seeders\Concerns\PlacesBranchStock;
 use Illuminate\Database\Seeder;
 
 /**
@@ -13,6 +15,8 @@ use Illuminate\Database\Seeder;
  */
 class E2ECategoriesSeeder extends Seeder
 {
+    use PlacesBranchStock;
+
     public function run(): void
     {
         $arabicCategories = [
@@ -214,8 +218,8 @@ class E2ECategoriesSeeder extends Seeder
             ],
         ];
 
-        foreach ($uncategorizedProducts as $productData) {
-            Product::query()->updateOrCreate(
+        foreach ($uncategorizedProducts as $index => $productData) {
+            $product = Product::query()->updateOrCreate(
                 ['name' => $productData['name']],
                 [
                     'category_id' => null,
@@ -229,6 +233,11 @@ class E2ECategoriesSeeder extends Seeder
                     'average_rate' => 4.5,
                 ]
             );
+
+            // The first one sits in Downtown's stock: an uncategorized product a branch sells (#328).
+            if ($index === 0) {
+                $this->placeInBranch($product, Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail(), $productData['amount']);
+            }
         }
     }
 }

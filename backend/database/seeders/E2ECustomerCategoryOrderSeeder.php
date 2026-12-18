@@ -15,11 +15,11 @@ class E2ECustomerCategoryOrderSeeder extends Seeder
 {
     /** The storefront order, by name; created earlier by CatalogSeeder and E2ECheckoutInventorySeeder. */
     public const SAVED_ORDER = [
-        'Seasonal Collection',
-        'Traditional Gifts',
-        'Home Accessories',
-        'Handmade Decor',
-        'Checkout E2E Fixtures',
+        'مجموعة موسمية',
+        'هدايا تقليدية',
+        'إكسسوارات منزلية',
+        'ديكور يدوي',
+        'منتجات اختبار الدفع',
     ];
 
     public function run(): void

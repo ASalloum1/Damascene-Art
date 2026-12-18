@@ -3,7 +3,7 @@ import { credentials, expect } from 'e2e';
 
 const PRODUCT_NAME = 'Copper Tray';
 const CHECKOUT_PRODUCT = 'Wooden Box';
-const CATEGORY = 'Traditional Gifts';
+const CATEGORY = 'هدايا تقليدية';
 
 test('3 pages, back twice, forward twice stay consistent for URL, title, nav, and content', async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');
