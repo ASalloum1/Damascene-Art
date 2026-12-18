@@ -22,9 +22,12 @@ async function signInAdmin(baseUrl: string) {
 }
 
 async function createProducts(staff, ids: number[]) {
+  // An active category: customers never see the products of an inactive one (#324).
+  const listed = await (await staff.request('/api/admin/categories')).json() as { data: { categories: Array<{ id: number; is_active: boolean }> } };
+  const active = new Set(listed.data.categories.filter((category) => category.is_active).map((category) => category.id));
   const catalog = await (await staff.request('/api/admin/products')).json() as { data: { products: Array<{ category: { id: number } | null }> } };
-  const categoryId = catalog.data.products.find((product) => product.category)?.category?.id;
-  if (!categoryId) throw new Error('The seeded catalog has no category to add the test products to.');
+  const categoryId = catalog.data.products.find((product) => product.category && active.has(product.category.id))?.category?.id;
+  if (!categoryId) throw new Error('The seeded catalog has no active category to add the test products to.');
 
   for (const product of [{ name: arabicWithEnglish, name_en: englishName }, { name: arabicOnly }]) {
     const response = await staff.request('/api/admin/products', {
