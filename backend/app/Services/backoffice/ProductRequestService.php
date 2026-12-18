@@ -460,7 +460,7 @@ class ProductRequestService
                     return $this->map($request->fresh(['store', 'product', 'resolvedProduct']));
                 }
 
-                $proposal = $this->finalProposal($proposal, $data);
+                $proposal = $this->withoutDeletedCategory($this->finalProposal($proposal, $data), $request->type);
                 // The #130 review dialog approves a pending scene with `approve_scene`;
                 // the scene joins the proposed gallery as a non-primary entry before publication.
                 if ((bool) ($data['approve_scene'] ?? false) && $galleryManifest === null
@@ -803,7 +803,7 @@ class ProductRequestService
         }
 
         $product = Product::query()->create([
-            'category_id' => $this->existingCategoryId($proposal['category_id'] ?? null),
+            'category_id' => $this->categoryIdValue($proposal['category_id'] ?? null),
             'name' => (string) $proposal['name'],
             // Only the admin's direct addition proposes one (ADR 0038).
             'name_en' => $proposal['name_en'] ?? null,
@@ -831,14 +831,27 @@ class ProductRequestService
         return $categoryId === null ? null : (int) $categoryId;
     }
 
-    /** A category deleted while the request waited leaves the product «غير مصنف». */
-    private function existingCategoryId(mixed $categoryId): ?int
+    /**
+     * A suggested category deleted while the request waited (#326): a new product becomes
+     * «غير مصنف», and an edit request no longer changes the product's category. A reviewer's
+     * choice is validated to exist, so only a stale suggestion reaches the fallback.
+     *
+     * @param  array<string, mixed>  $proposal
+     * @return array<string, mixed>
+     */
+    private function withoutDeletedCategory(array $proposal, string $type): array
     {
-        if ($categoryId === null || ! Category::query()->whereKey((int) $categoryId)->exists()) {
-            return null;
+        $categoryId = $proposal['category_id'] ?? null;
+        if ($categoryId === null || Category::query()->whereKey($categoryId)->exists()) {
+            return $proposal;
+        }
+        if ($type === 'modification') {
+            unset($proposal['category_id']);
+        } else {
+            $proposal['category_id'] = null;
         }
 
-        return (int) $categoryId;
+        return $proposal;
     }
 
     /** @param array<string, mixed> $proposal */
@@ -855,7 +868,7 @@ class ProductRequestService
         }
         // An edit request without the key leaves the category alone; null is «غير مصنف» (#326).
         if (array_key_exists('category_id', $proposal)) {
-            $changes['category_id'] = $this->existingCategoryId($proposal['category_id']);
+            $changes['category_id'] = $this->categoryIdValue($proposal['category_id']);
         }
         $imagePath = array_key_exists('image', $proposal) ? (string) $proposal['image'] : null;
 
@@ -970,7 +983,7 @@ class ProductRequestService
             ] : null,
             'quantity' => $request->quantity === null ? null : (int) $request->quantity,
             'proposal' => $proposal,
-            // The suggested (or, once approved, final) category; null is «غير مصنف» or a deleted one.
+            // The suggested (or, once approved, final) category; null is «غير مصنف» or one deleted since.
             'proposed_category' => $this->categorySummary($proposal['category_id'] ?? null),
             'decision' => $request->decision,
             'reviewer' => $request->reviewer_id ? [

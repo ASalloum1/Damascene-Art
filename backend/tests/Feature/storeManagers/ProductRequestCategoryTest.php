@@ -214,28 +214,72 @@ class ProductRequestCategoryTest extends TestCase
         $this->assertDatabaseCount('products', 1);
     }
 
-    public function test_a_suggested_category_deleted_before_review_leaves_the_product_uncategorized(): void
+    public function test_a_suggested_category_deleted_before_review_leaves_a_new_product_uncategorized(): void
     {
-        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        [$branchManager] = $this->createStoreManagerWithStore();
         $lanterns = Category::query()->create(['name' => 'فوانيس']);
         $addition = $this->submitAddition($branchManager, ['category_id' => $lanterns->id]);
-        $product = $this->createLegacyProduct($branch, 'Mosaic mirror', categoryName: 'مرايا');
-        $this->signInPortal($branchManager);
-        $edit = $this->postJson('/api/store-manager/product-requests', [
-            'type' => 'modification',
-            'product_id' => $product->id,
-            'category_id' => $lanterns->id,
-        ])->assertCreated()->json('data.request');
         $lanterns->delete();
 
         $this->signInPortal($this->createAdmin());
         $this->getJson('/api/admin/product-requests')->assertOk()
             ->assertJsonPath('data.requests.0.proposed_category', null);
-        $this->postJson('/api/admin/product-requests/'.$addition['id'].'/review', ['decision' => 'approve'])->assertOk();
-        $this->postJson('/api/admin/product-requests/'.$edit['id'].'/review', ['decision' => 'approve'])->assertOk();
+        $this->postJson('/api/admin/product-requests/'.$addition['id'].'/review', ['decision' => 'approve'])
+            ->assertOk()
+            ->assertJsonPath('data.request.proposal.category_id', null);
 
         $this->assertNull(Product::query()->where('name', 'Brass lantern')->sole()->category_id);
-        $this->assertNull($product->fresh()->category_id);
+    }
+
+    public function test_an_edit_request_whose_suggested_category_was_deleted_keeps_the_product_category(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($branch, 'Mosaic mirror', categoryName: 'مرايا');
+        $current = $product->category_id;
+        $edit = $this->submitEditSuggestingADeletedCategory($branchManager, $product);
+
+        $this->signInPortal($this->createAdmin());
+        $approved = $this->postJson('/api/admin/product-requests/'.$edit['id'].'/review', ['decision' => 'approve'])
+            ->assertOk()
+            ->json('data.request.proposal');
+
+        // The approved request no longer names a category, so it reads as no category change.
+        $this->assertArrayNotHasKey('category_id', $approved);
+        $this->assertSame($current, $product->fresh()->category_id);
+    }
+
+    public function test_the_reviewer_choice_still_applies_to_an_edit_whose_suggested_category_was_deleted(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $chosen = $this->createLegacyProduct($branch, 'Chosen mirror', categoryName: 'مرايا');
+        $cleared = $this->createLegacyProduct($branch, 'Cleared mirror', categoryName: 'زجاج');
+        $mosaic = Category::query()->create(['name' => 'موزاييك']);
+        $chosenEdit = $this->submitEditSuggestingADeletedCategory($branchManager, $chosen);
+        $clearedEdit = $this->submitEditSuggestingADeletedCategory($branchManager, $cleared);
+
+        $this->signInPortal($this->createAdmin());
+        $this->postJson('/api/admin/product-requests/'.$chosenEdit['id'].'/review', ['decision' => 'approve', 'category_id' => $mosaic->id])
+            ->assertOk();
+        $this->postJson('/api/admin/product-requests/'.$clearedEdit['id'].'/review', ['decision' => 'approve', 'category_id' => null])
+            ->assertOk();
+
+        $this->assertSame($mosaic->id, $chosen->fresh()->category_id);
+        $this->assertNull($cleared->fresh()->category_id);
+    }
+
+    /** @return array<string, mixed> An edit request whose suggested category someone deleted before the review. */
+    private function submitEditSuggestingADeletedCategory(User $branchManager, Product $product): array
+    {
+        $suggested = Category::query()->create(['name' => 'فوانيس '.$product->id]);
+        $this->signInPortal($branchManager);
+        $request = $this->postJson('/api/store-manager/product-requests', [
+            'type' => 'modification',
+            'product_id' => $product->id,
+            'category_id' => $suggested->id,
+        ])->assertCreated()->json('data.request');
+        $suggested->delete();
+
+        return $request;
     }
 
     /** @param array<string, mixed> $overrides @return array<string, mixed> */
