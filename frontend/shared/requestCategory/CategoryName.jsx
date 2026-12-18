@@ -1,5 +1,5 @@
 import { categoryLabel } from './requestCategory.mjs';
-import styles from './RequestCategoryField.module.css';
+import styles from './CategoryName.module.css';
 
 /** A category named as the picker names it, with «موقف» for an inactive one. */
 export default function CategoryName({ category, english }) {

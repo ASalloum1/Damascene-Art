@@ -1,7 +1,7 @@
 import CategoryFieldB from './CategoryFieldB.jsx';
 import CategoryName from './CategoryName.jsx';
 import { suggestedCategory } from './requestCategory.mjs';
-import styles from './RequestCategoryField.module.css';
+import styles from './CategoryName.module.css';
 
 /** A resolved or read-only request shows the category it carries in its summary; older requests carry none. */
 export function RequestCategoryLine({ item, english }) {
