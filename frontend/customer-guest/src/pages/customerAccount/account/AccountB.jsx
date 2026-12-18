@@ -182,7 +182,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                       <li key={order.id} className={styles.orderRow}>
                         <bdi dir="ltr" className={`${styles.orderNumber} tabular`}>{order.order_number ?? `#${order.id}`}</bdi>
                         <span className={styles.orderMeta}>
-                          {formatDate(order.created_at, lang)}
+                          {formatDate(order.date, lang)}
                           {order.items_count ? <span className={styles.dot}>{t.items(order.items_count)}</span> : null}
                         </span>
                         <span className={`${styles.orderTotal} tabular`}><bdi dir="ltr">{formatMoney(order.total_price, lang)}</bdi></span>

@@ -288,6 +288,37 @@ class LatestOrdersTest extends TestCase
     /**
      * @return array{0: User, 1: Customer}
      */
+    public function test_latest_orders_are_dated_and_ordered_by_when_they_were_placed(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 15)->setTime(12, 0));
+        [$customerUser, $customer] = $this->createCustomer('placed@example.com');
+        $product = $this->createProduct('Mosaic Mirror', 95);
+
+        // The cart opened long before checkout, so its created_at is days before its placed_at.
+        $placedLater = new Cart;
+        $placedLater->forceFill(['created_at' => '2026-12-01 09:00:00', 'updated_at' => '2026-12-14 11:00:00']);
+        $placedLater->fill(['customer_id' => $customer->id, 'status' => 'new', 'placed_at' => '2026-12-14 11:00:00', 'total_price_before_coupon' => 95, 'total_price_after_coupon' => 95]);
+        $placedLater->timestamps = false;
+        $placedLater->save();
+
+        // Opened and placed the same day, after the first cart opened but before it was placed.
+        $placedEarlier = new Cart;
+        $placedEarlier->forceFill(['created_at' => '2026-12-10 09:00:00', 'updated_at' => '2026-12-10 10:00:00']);
+        $placedEarlier->fill(['customer_id' => $customer->id, 'status' => 'new', 'placed_at' => '2026-12-10 10:00:00', 'total_price_before_coupon' => 95, 'total_price_after_coupon' => 95]);
+        $placedEarlier->timestamps = false;
+        $placedEarlier->save();
+
+        foreach ([$placedLater, $placedEarlier] as $cart) {
+            ProductCart::query()->create(['cart_id' => $cart->id, 'count' => 1, 'sum_price' => 95, 'product_id' => $product->id]);
+        }
+
+        $this->signInPortal($customerUser);
+        $orders = $this->getJson('/api/customers/orders/latest')->assertOk()->json('data.orders');
+
+        $this->assertSame([$placedLater->id, $placedEarlier->id], array_column($orders, 'id'));
+        $this->assertStringStartsWith('2026-12-14', (string) ($orders[0]['placed_at'] ?? ''));
+    }
+
     private function createCustomer(string $email): array
     {
         $user = User::create([

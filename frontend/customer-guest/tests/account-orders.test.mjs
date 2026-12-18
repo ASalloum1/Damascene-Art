@@ -4,6 +4,7 @@ import test from 'node:test';
 globalThis.window = { location: { origin: 'https://store.test' } };
 globalThis.document = { cookie: 'XSRF-CUSTOMER=test' };
 const { loadOrders, progressSteps, stepDates, submitReturnRequest } = await import('../src/pages/customerAccount/orders/useOrders.js');
+const { loadLatestOrders } = await import('../src/pages/customerAccount/account/useAccountData.js');
 
 test('delivery completes every step with its recorded date for orders and special requests', () => {
   const date = '2026-12-10T18:00:00Z';
@@ -72,4 +73,12 @@ test('an invalid special-orders response is a load failure, not an empty request
   const signal = new AbortController().signal;
   t.mock.method(globalThis, 'fetch', async () => Response.json({ data: { special_orders: null } }));
   await assert.rejects(loadSentRequests(api, signal));
+});
+
+test('«آخر الطلبات» dates each order by when it was placed, like «طلباتي» and the order page', async (t) => {
+  const api = { baseUrl: '', buildRequestInit: (init) => init };
+  const order = { id: 7, created_at: '2026-12-01T09:00:00Z', placed_at: '2026-12-14T11:00:00Z' };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ data: { orders: [order] } }));
+  const [latest] = await loadLatestOrders(api, new AbortController().signal);
+  assert.equal(latest.date, order.placed_at);
 });

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { checkCustomerSession, clearCustomer, customerFetch, notifyCustomerChange } from '../../../api/customerAuth.js';
 import { useApi } from '../../../context/apiContext.js';
+import { orderDate } from '../orders/useOrders.js';
 import { fetchMyReviews } from '../../../api/reviewsApi.js';
 import { pageLanguage, readJson } from '../../../utils/customerApi.js';
 import { useToast } from '../../../components/toastContext.js';
@@ -122,6 +123,15 @@ export function useAccountCounts() {
   return { counts, settled };
 }
 
+/** GET /api/customers/orders/latest, each order with the date it is shown under. */
+export async function loadLatestOrders({ baseUrl, buildRequestInit }, signal) {
+  const response = await customerFetch(`${baseUrl}/api/customers/orders/latest`, buildRequestInit({ method: 'GET', signal }));
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = await readJson(response);
+  const orders = Array.isArray(data?.data?.orders) ? data.data.orders : [];
+  return orders.map((order) => ({ ...order, date: orderDate(order) }));
+}
+
 /** GET /api/customers/orders/latest: { state: 'loading' | 'ready' | 'error', items }. */
 export function useLatestOrders() {
   const { baseUrl, buildRequestInit } = useApi();
@@ -132,10 +142,8 @@ export function useLatestOrders() {
     const controller = new AbortController();
     (async () => {
       try {
-        const response = await customerFetch(`${baseUrl}/api/customers/orders/latest`, buildRequestInit({ method: 'GET', signal: controller.signal }));
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await readJson(response);
-        setLatest({ state: 'ready', items: Array.isArray(data?.data?.orders) ? data.data.orders : [] });
+        const items = await loadLatestOrders({ baseUrl, buildRequestInit }, controller.signal);
+        setLatest({ state: 'ready', items });
       } catch (err) {
         if (err.name === 'AbortError') return;
         console.error('useLatestOrders: latest orders request failed', err);
