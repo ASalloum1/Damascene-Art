@@ -1,4 +1,5 @@
 import CategoryFieldB from './CategoryFieldB.jsx';
+import CategoryFieldC from './CategoryFieldC.jsx';
 import CategoryName from './CategoryName.jsx';
 import { requestSuggestsCategory, suggestedCategory } from './requestCategory.mjs';
 import styles from './RequestCategoryField.module.css';
@@ -8,6 +9,7 @@ import styles from './RequestCategoryField.module.css';
 // nothing, so the approved dialog stays as it is.
 const DESIGNS = {
   B: { fields: CategoryFieldB },
+  C: { summary: CategoryFieldC },
 };
 
 /** A resolved or read-only request shows the category it carries in its summary. */

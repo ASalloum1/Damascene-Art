@@ -1,0 +1,65 @@
+/* Design C (#326): a summary line of the request, editable on demand. */
+.block {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  margin-block: 6px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+}
+
+.replaced {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.change {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--color-navy);
+  background: var(--color-white);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.change:hover {
+  background: var(--color-cream);
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 12px;
+  background: var(--color-cream);
+  border: 1px solid var(--color-cream-mid);
+  border-radius: 10px;
+}
+
+/* The picker label sits above its trigger; align «تم» with the trigger. */
+.editor > .change {
+  margin-block-start: 28px;
+}
+
+@media (max-width: 760px) {
+  .editor { grid-template-columns: minmax(0, 1fr); }
+  .editor > .change { margin-block-start: 0; justify-self: start; }
+}
