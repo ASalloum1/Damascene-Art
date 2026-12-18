@@ -242,6 +242,11 @@ class EndShippedOrderSystemTest extends TestCase
         $this->assertSame($notifications + 1, DB::table('system_notifications')->count());
         $this->assertSame(0, SystemNotification::query()->where('store_id', $otherBranch->id)->count());
         $this->assertSame(0, SystemNotification::query()->where('store_id', $this->onlineStore->id)->count());
+        // ADR 0039: the order number sits in an LTR isolate inside the Arabic text.
+        $number = "\u{2066}".$toBranch->fresh()->order_number."\u{2069}";
+        $notification = SystemNotification::query()->where('store_id', $this->branch->id)->sole();
+        $this->assertSame('طرد مرفوض عند الاستلام '.$number, $notification->title);
+        $this->assertStringContainsString('رفض الزبون الطلب '.$number.' عند الاستلام', $notification->description);
     }
 
     public function test_only_a_shipped_order_can_be_refused(): void

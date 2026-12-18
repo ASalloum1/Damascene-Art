@@ -77,7 +77,8 @@ class NotificationService
             return;
         }
 
-        $orderNumber = ApiPresenter::orderNumber($refusal->cart);
+        // ADR 0039: plain text, so the LTR order number sits in a Unicode isolate.
+        $orderNumber = "\u{2066}".ApiPresenter::orderNumber($refusal->cart)."\u{2069}";
         $this->createNotification(
             'store-manager',
             (int) $refusal->destination_store_id,
