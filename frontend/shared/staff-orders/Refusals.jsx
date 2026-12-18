@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Check, Undo2 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import './refusals.css';
@@ -66,8 +67,17 @@ export function Delivery({ order, run, pending }) {
             destination_store_id: Number(destination),
             note: note.trim() || null,
           });
-    // The `?open=refuse` link picks the first shipped order; keep this order open once it is not shipped.
-    if (done && ['refuse', 'delivery'].includes(query.open)) change({ open: String(order.id) });
+    if (!done) return;
+    // The `?open=refuse` link picks the first shipped order; keep this order open once it is not
+    // shipped. Clear the saved form first, or the unsaved-changes guard holds the link change.
+    if (['refuse', 'delivery'].includes(query.open)) {
+      flushSync(() => {
+        setReason('');
+        setDestination('');
+        setNote('');
+      });
+      change({ open: String(order.id) });
+    }
   }
 
   const form = (

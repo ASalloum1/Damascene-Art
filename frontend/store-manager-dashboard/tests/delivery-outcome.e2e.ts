@@ -48,12 +48,15 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(refused.getByRole('alert').filter({ hasText: 'حدّد مكان الاستلام' })).toBeVisible();
   await refused.getByRole('radio', 'بلا عيب').tap();
   await expect(refused.getByText('يدفع الزبون أجرة الشحن للمندوب', { exact: false })).toBeVisible();
-  const destination = refused.getByLabel('مكان استلام الطرد');
+  // Until a destination is chosen, the select's name also carries its inline error, as in the prototype.
+  const destination = refused.getByRole('combobox', /^مكان استلام الطرد/);
   // The online store first, then each active branch; never the warehouse.
   const branches = tray.refusal_destinations.filter((item) => item.kind === 'physical').map((item) => item.name);
   expect(branches).toContain('Damascene Art Downtown');
-  await expect(destination.getByRole('option')).toHaveText(['اختر الموقع', 'المتجر الإلكتروني', ...branches]);
-  await expect(destination.getByRole('option', 'المستودع المركزي')).toHaveCount(0);
+  const options = await browser.evaluate(() =>
+    [...document.querySelectorAll('main select[name="destination"] option')].map((option) => option.textContent));
+  expect(options).toEqual(['اختر الموقع', 'المتجر الإلكتروني', ...branches]);
+  expect(options).not.toContain('المستودع المركزي');
   await destination.selectOption({ label: 'Damascene Art Downtown' });
   await refused.getByLabel('ملاحظة اختيارية').fill('الزبون غيّر رأيه عند الباب');
   const [refuse] = await Promise.all([
