@@ -59,3 +59,47 @@ test('an online manager adds a card in a category chosen from the searchable lis
   }, productId);
   expect(saved).toBe(CATEGORY);
 });
+
+// #325: the online manager's card edit opens on the card's category and saves a new one at once.
+test('an online manager changes a card category in the edit window', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const product = 'Wooden Box';
+
+  await app.open('/store/');
+  await browser.evaluate(() => {
+    localStorage.setItem('damascene.auth.staff.language.v1', 'ar');
+    localStorage.setItem('damascene.auth.staff.theme.v1', 'light');
+  });
+  await app.open('/store/');
+  await browser.setViewport({ width: 1280, height: 800 });
+  const readCategory = () => browser.evaluate(async (name: string) => {
+    const reply = await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } });
+    return (await reply.json()).data.products.find((row) => row.name === name)?.category ?? null;
+  }, product);
+  expect(await readCategory()).toBe('ديكور يدوي');
+
+  await openFromRail(screen, 'إدارة المنتجات');
+  await main.getByRole('searchbox', 'بحث عن منتج أو رمز QR...').fill(product);
+  const row = main.getByRole('row').filter({ hasText: product });
+  await row.getByRole('button', 'خيارات').tap();
+  await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
+
+  const dialog = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);
+  const picker = dialog.getByLabel('التصنيف (اختياري)');
+  await expect(picker).toContainText('ديكور يدوي');
+  // The seeded card has no details, which the form requires.
+  await dialog.getByLabel('المادة والمواصفات').fill('صندوق خشب جوز محفور يدوياً');
+  await picker.tap();
+  await screen.getByLabel('ابحث في التصنيفات').fill(CATEGORY);
+  await screen.getByRole('listbox').getByRole('option', new RegExp(`^${CATEGORY}`)).tap();
+  await expect(picker).toContainText(CATEGORY);
+
+  const [response] = await Promise.all([
+    browser.waitForResponse('**/api/online-manager/products/*'),
+    dialog.getByRole('button', 'حفظ التعديلات').tap(),
+  ]);
+  expect(response.status).toBe(200);
+  await expect(dialog).toHaveCount(0);
+  await expect(main.getByRole('row').filter({ hasText: product })).toContainText(CATEGORY, { timeout: 10_000 });
+  expect(await readCategory()).toBe(CATEGORY);
+});
