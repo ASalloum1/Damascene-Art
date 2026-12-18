@@ -97,6 +97,7 @@ class ApiPresenter
             'completed' => ['completed', 'delivered', 'تم التسليم', 'مكتمل'],
             'cancelled' => ['cancelled', 'canceled', 'ملغي'],
             'returned' => ['returned', 'مرتجع'],
+            'refused' => ['refused', 'refused_at_delivery', 'مرفوض عند الاستلام'],
         ];
     }
 
@@ -108,6 +109,7 @@ class ApiPresenter
             'completed' => 'تم التسليم',
             'cancelled' => 'ملغي',
             'returned' => 'مرتجع',
+            'refused' => 'مرفوض عند الاستلام',
             default => 'جديد',
         };
     }
@@ -299,6 +301,11 @@ class ApiPresenter
             $steps[] = ['key' => 'returned', 'label' => 'تم إرجاع الطلب'];
         }
 
+        // A refused parcel never reached the customer, so its refusal takes the delivery step's place.
+        if ($status === 'refused') {
+            $steps[3] = ['key' => 'refused', 'label' => 'رُفض عند الاستلام'];
+        }
+
         $progressMap = [
             'new' => 0,
             'processing' => 1,
@@ -306,6 +313,7 @@ class ApiPresenter
             'completed' => 3,
             'cancelled' => 1,
             'returned' => 3,
+            'refused' => 3,
         ];
 
         $currentIndex = $progressMap[$status] ?? 0;
