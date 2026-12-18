@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Check, Undo2 } from 'lucide-react';
+import { ArrowRight, Bell, Check, CheckCircle2, PackageOpen, Undo2 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
+import { State } from './Desk.jsx';
+import ProductLine from './ProductLine.jsx';
 import './refusals.css';
 
 // Ported from the approved #272 prototype (d247742b, frontend/shared/staff-orders/Refusals.jsx).
@@ -208,6 +210,299 @@ export function Delivery({ order, run, pending }) {
         </div>
       </div>
       {mode && form}
+    </section>
+  );
+}
+
+// The prototype keys an intact piece 'sound' (its CSS reads data-choice/data-tone='sound');
+// the API stores 'intact' (#302). Convert only at the data boundary.
+const toChoice = (condition) => (condition === 'intact' ? 'sound' : condition || '');
+const toCondition = (choice) => (choice === 'sound' ? 'intact' : choice);
+
+function Inspection({ parcel, close, receive, pending }) {
+  const { t, Button, date } = useDesk();
+  const received = Boolean(parcel.received_at);
+  const [units, setUnits] = useState(() =>
+    parcel.units.map((unit) => ({ condition: toChoice(unit.condition), note: unit.note ?? '' })),
+  );
+  const [validate, setValidate] = useState(false);
+  const choices = [
+    ['sound', t('سليمة', 'Sellable')],
+    ['damaged', t('تالفة', 'Damaged')],
+    ['missing', t('ناقصة', 'Missing')],
+  ];
+  const invalid = (unit) => !unit.condition || (unit.condition === 'missing' && !unit.note.trim());
+  const done = units.filter((unit) => !invalid(unit)).length;
+  const counts = { sound: 0, damaged: 0, missing: 0 };
+  for (const u of units) {
+    if (u.condition && counts[u.condition] != null) counts[u.condition] += 1;
+  }
+
+  function update(i, changes) {
+    setUnits((old) => old.map((unit, n) => (n === i ? { ...unit, ...changes } : unit)));
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    setValidate(true);
+    const firstInvalid = units.findIndex(invalid);
+    if (firstInvalid >= 0 && invalid(units[firstInvalid])) {
+      event.currentTarget
+        .querySelector(
+          units[firstInvalid].condition
+            ? '[name="note-' + firstInvalid + '"]'
+            : '[name="unit-' + firstInvalid + '"]',
+        )
+        ?.focus();
+      return;
+    }
+    if (done === units.length)
+      receive(
+        parcel.id,
+        parcel.units.map((item, i) => ({
+          product_cart_id: item.product_cart_id,
+          unit_ordinal: item.unit_ordinal,
+          condition: toCondition(units[i].condition),
+          note: units[i].condition === 'missing' ? units[i].note.trim() : null,
+        })),
+      );
+  }
+
+  return (
+    <section className="od-section-card parcel-inspect-card">
+      <header className="od-card-head">
+        <div className="od-card-head-title">
+          <div className="od-actions">
+            <h2>
+              {t('فحص الطرد', 'Inspect parcel')} <bdi dir="ltr">{parcel.order_number}</bdi>
+            </h2>
+            <span className="od-status" data-status={received ? 'received' : 'reserved'}>
+              {received ? t('تم استلام الطرد', 'Parcel received') : t('بانتظار الاستلام', 'Awaiting receipt')}
+            </span>
+          </div>
+          <p className="od-card-desc">
+            {parcel.reason === 'defect' ? t('سبب الرفض: فيه عيب', 'Reason: defective') : t('سبب الرفض: بلا عيب', 'Reason: no defect')}
+            {' · '}
+            <bdi>{destinationName(parcel.destination, t)}</bdi>
+            {parcel.note ? <> · <bdi dir="auto">{parcel.note}</bdi></> : null}
+          </p>
+          {received ? (
+            <p className="od-card-desc">
+              {t('استلمه', 'Received by')} <bdi>{parcel.received_by?.name}</bdi> · <bdi dir="ltr">{date(parcel.received_at)}</bdi>
+            </p>
+          ) : null}
+        </div>
+        {close ? (
+          <button type="button" className="od-control parcel-back-btn" onClick={close}>
+            <ArrowRight size={14} aria-hidden="true" />
+            <span>{t('رجوع', 'Back')}</span>
+          </button>
+        ) : null}
+      </header>
+
+      <form
+        className="parcel-exam"
+        data-edited={!received && units.some((u) => u.condition)}
+        onSubmit={submit}
+      >
+        <div className="parcel-lines">
+          {parcel.units.map((item, i) => {
+            const unit = units[i];
+            const name = item.product_name;
+            return (
+              <div className="parcel-unit" key={item.product_cart_id + ':' + item.unit_ordinal} data-condition={unit.condition || undefined}>
+                <div className="parcel-unit-row">
+                  <ProductLine item={{ name, image: item.product_image, product_id: item.product_id }}>
+                    <small>
+                      {t('القطعة', 'Piece')} {i + 1} {t('من', 'of')} {units.length}
+                    </small>
+                  </ProductLine>
+                  <fieldset
+                    className="parcel-condition-group"
+                    aria-label={name + ' ' + (i + 1)}
+                    disabled={received}
+                  >
+                    {choices.map(([key, choiceLabel]) => (
+                      <label key={key} data-choice={key}>
+                        <input
+                          type="radio"
+                          name={'unit-' + i}
+                          checked={unit.condition === key}
+                          onChange={() => update(i, { condition: key, note: '' })}
+                        />
+                        <span>{choiceLabel}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                </div>
+                {unit.condition === 'missing' && (
+                  <label className="od-field parcel-missing-note">
+                    {t('ملاحظة النقص (مطلوبة)', 'Missing piece note (required)')}
+                    <input
+                      autoComplete="off"
+                      name={'note-' + i}
+                      dir="auto"
+                      maxLength={1000}
+                      placeholder={t('اذكر ما ينقص أو سبب الفقد…', 'Describe what is missing…')}
+                      value={unit.note}
+                      disabled={received}
+                      onChange={(event) => update(i, { note: event.target.value })}
+                    />
+                  </label>
+                )}
+                {validate && invalid(unit) && (
+                  <p className="od-error" role="alert">
+                    {unit.condition
+                      ? t('اكتب ملاحظة عن القطعة الناقصة', 'Add a note about the missing piece')
+                      : t('اختر حالة القطعة', 'Select a condition')}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <aside className="parcel-summary">
+          <div className="od-line">
+            <h3>{t('ملخّص الاستلام', 'Receipt summary')}</h3>
+            <strong className="parcel-progress-tally" role="status">
+              <bdi dir="ltr">
+                {done} / {units.length}
+              </bdi>
+            </strong>
+          </div>
+          <progress aria-label={t('اكتمال الفحص', 'Inspection progress')} value={done} max={units.length} />
+          <div className="parcel-tally-grid">
+            <span className="parcel-tally-chip" data-tone="sound">
+              {t('سليمة', 'Sellable')} <strong>{counts.sound}</strong>
+            </span>
+            <span className="parcel-tally-chip" data-tone="damaged">
+              {t('تالفة', 'Damaged')} <strong>{counts.damaged}</strong>
+            </span>
+            <span className="parcel-tally-chip" data-tone="missing">
+              {t('ناقصة', 'Missing')} <strong>{counts.missing}</strong>
+            </span>
+          </div>
+          <p className="parcel-summary-note">
+            {t(
+              'تعود السليمة للبيع هنا، وتُعزل التالفة عن المتاح، وتُحفظ ملاحظة لكل قطعة ناقصة.',
+              'Sellable pieces return to stock here, damaged pieces are isolated, and missing pieces require a note.',
+            )}
+          </p>
+          {received ? (
+            <div className="parcel-confirmed-badge" role="status">
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <strong>{t('تم استلام الطرد وتسجيل الفحص', 'Parcel received and inspected')}</strong>
+            </div>
+          ) : (
+            <Button type="submit" disabled={pending}>
+              {t('تأكيد استلام الطرد', 'Confirm receipt')}
+            </Button>
+          )}
+        </aside>
+      </form>
+    </section>
+  );
+}
+
+/** The inspection result on a staff order (#302): the read-only `Inspection` card, no new design. */
+export function RefusalInspection({ order }) {
+  if (!order.refusal?.received_at) return null;
+  return <Inspection parcel={{ ...order.refusal, order_number: order.order_number }} />;
+}
+
+export function Parcels({ location, parcels, search = '', receive, pending }) {
+  const { t, Button, query, change } = useDesk();
+  const online = location === 'online';
+  const visible = parcels.filter((p) =>
+    [p.order_number, ...p.units.map((unit) => unit.product_name), destinationName(p.destination, t)]
+      .join(' ')
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
+  const pendingParcels = visible.filter((p) => !p.received_at);
+  const received = visible.filter((p) => p.received_at);
+  const ordered = [...pendingParcels, ...received];
+  const selected = ordered.find((p) => String(p.id) === query.open);
+  const dismiss = () => change({ open: null });
+  const waiting = t('بانتظار رجوع الطرد', 'Awaiting return');
+  const complete = t('مستلمة', 'Received');
+  const inspect = selected && (selected.can_receive || selected.received_at);
+
+  if (inspect) {
+    return (
+      <Inspection
+        key={selected.id + ':' + (selected.received_at ?? '')}
+        parcel={selected}
+        close={dismiss}
+        receive={receive}
+        pending={pending}
+      />
+    );
+  }
+
+  return (
+    <section className="od-section-card parcel-queue">
+      <header className="od-card-head">
+        <div className="od-card-head-title">
+          <h2>
+            {t('طرود مرفوضة عند الاستلام', 'Parcels refused at delivery')} <small>({visible.length})</small>
+          </h2>
+          <p className="od-card-desc">
+            {online
+              ? t(
+                  'طلبات رفضها الزبون عند المندوب: استلم الطرود العائدة للأونلاين وافحص كل قطعة لإعادتها للمخزون أو عزل التالف.',
+                  'Orders refused at the door: receive parcels returning online and inspect each piece to restock or isolate damage.',
+                )
+              : t(
+                  'طرود مرفوضة عند الاستلام حُوّلت إلى فرعك: استلم الطرد من المندوب وافحص كل قطعة فيه.',
+                  'Refused delivery parcels routed to your branch: receive them from the courier and inspect each piece.',
+                )}
+          </p>
+        </div>
+        {!online && pendingParcels.length > 0 && (
+          <strong className="od-actions parcel-incoming-badge" role="status">
+            <Bell size={15} aria-hidden="true" />
+            {t('بطريقها إلى فرعك', 'On the way to your branch')} · {pendingParcels.length}
+          </strong>
+        )}
+      </header>
+      {visible.length ? (
+        <div className="parcel-list">
+          {ordered.map((parcel) => (
+            <article key={parcel.id}>
+              <header>
+                <strong>
+                  <bdi dir="ltr">{parcel.order_number}</bdi>
+                </strong>
+                <span className="od-status" data-status={parcel.received_at ? 'received' : 'reserved'}>
+                  {parcel.received_at ? complete : waiting}
+                </span>
+              </header>
+              <Reason parcel={parcel} />
+              <div className="parcel-row-end">
+                <span className="od-muted">
+                  {parcel.units.length} {t('قطع', 'pcs')}
+                </span>
+                {(parcel.can_receive || parcel.received_at) && (
+                  <Button icon={PackageOpen} onClick={() => change({ open: String(parcel.id) })}>
+                    {parcel.received_at
+                      ? t('نتيجة الفحص', 'View inspection')
+                      : t('استلام وفحص', 'Receive and inspect')}
+                  </Button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <State
+          empty={t(
+            'لا طرود هنا. تظهر الطرود المرفوضة عند تسجيلها.',
+            'Refused parcels will appear here once recorded.',
+          )}
+        />
+      )}
     </section>
   );
 }

@@ -95,7 +95,7 @@ Every new message on a task, whichever route saved it (`/staff/fulfillment-messa
 
 The branch task cards, the Admin warehouse view and the online order page follow fulfillment status changes on the grant-scoped private channel `fulfillment-status.{channelKey}` (#243, owner decision 16.19). Authorization is the same as for `fulfillment-messages.{channelKey}`: an Admin, the Online store manager, or a branch manager with an assigned store, each with its own session's key (`403` otherwise).
 
-A hand-off or shortage report on a task, a receipt or replacement on the online order page, cancelling, shipping, delivering or refusing the order (the Admin's «تم التسليم» included), and a branch return visit that takes back the order's last unit (the order becomes `returned`) each send `fulfillment.status.changed` after the change commits, to the sessions of every Admin, the Online store manager, and the managers of the branches with a task on the order. The payload carries the order id only, `{ "order_id": 42 }`; each page reloads its own list through the API, which applies its permissions, and also reloads whenever its channel subscription is (re)established. A failed broadcast is logged and never undoes the change.
+A hand-off or shortage report on a task, a receipt or replacement on the online order page, cancelling, shipping, delivering or refusing the order (the Admin's «تم التسليم» included), receiving its refused parcel, and a branch return visit that takes back the order's last unit (the order becomes `returned`) each send `fulfillment.status.changed` after the change commits, to the sessions of every Admin, the Online store manager, and the managers of the branches with a task on the order. The payload carries the order id only, `{ "order_id": 42 }`; each page reloads its own list through the API, which applies its permissions, and also reloads whenever its channel subscription is (re)established. A failed broadcast is logged and never undoes the change.
 
 ## Quick Postman Flow
 
@@ -300,6 +300,8 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
 | `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
 | `POST` | `/store-manager/damaged-inventory/{unit}/repair-receipt` | Receive a repaired unit into the assigned branch's physical stock once. |
+| `GET` | `/store-manager/refused-parcels` | Refused parcels the online manager sent back to the assigned branch. See [Refused parcels](#refused-parcels-receive-and-inspect). |
+| `POST` | `/store-manager/refused-parcels/{refusal}/receive` | Receive such a parcel and record each piece's condition (#302). |
 | `GET` | `/store-manager/transfers` | Assigned branch transfer history and its own balances. Transfer notices appear in `/store-manager/notifications`. |
 | `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
 | `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
@@ -334,6 +336,8 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/online-manager/orders/{order}/cancel`, `/online-manager/orders/{order}/ship` | Cancel before shipment, or hand the whole parcel to the carrier once every piece is received. |
 | `POST` | `/online-manager/orders/{order}/deliver` | Record «تم التسليم» on a shipped order (#297). |
 | `POST` | `/online-manager/orders/{order}/refuse` | Record that the customer refused the whole shipped parcel at the door (#297). |
+| `GET` | `/online-manager/refused-parcels` | Every refused parcel, pending first; only those sent back to the Online store can be received here. See [Refused parcels](#refused-parcels-receive-and-inspect). |
+| `POST` | `/online-manager/refused-parcels/{refusal}/receive` | Receive a parcel sent back to the Online store and record each piece's condition (#302). |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
 | `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
 | `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
@@ -4043,7 +4047,10 @@ Both answer `{ "message": "…", "data": { "order": { … } } }` with the online
     "refused_at": "…",
     "refused_by": { "id": 5, "name": "Online Manager" },
     "received_at": null,
-    "received_by": null
+    "received_by": null,
+    "units": [
+      { "product_cart_id": 91, "unit_ordinal": 1, "product_id": 3, "product_name": "Mosaic Mirror", "product_image": null, "condition": null, "note": null }
+    ]
   },
   "can_deliver": false,
   "can_refuse": false,
@@ -4054,7 +4061,38 @@ Both answer `{ "message": "…", "data": { "order": { … } } }` with the online
 }
 ```
 
-`refusal` is `null` unless the order was refused. `refusal_destinations` lists the Online store first, then active branches by name. The customer's order shows only the `refused` status and its tracking step, never the reason or the note.
+`refusal` is `null` unless the order was refused. `refusal_destinations` lists the Online store first, then active branches by name. The customer's order shows only the `refused` status and its tracking step, never the reason or the note. `refusal.units` lists every purchased unit (an order line and its one-based ordinal, [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md)) with the saved product name and image; `condition` and `note` stay `null` until the parcel is received. The Admin's order carries the same `refusal`.
+
+### Refused parcels: receive and inspect
+
+Only the location chosen at refusal receives the parcel (#302). `GET /online-manager/refused-parcels` lists every parcel; `GET /store-manager/refused-parcels` lists those sent to the assigned branch. Both put pending parcels (`received_at` is `null`) first, newest first in each group:
+
+```json
+{
+  "parcels": [
+    { "order_id": 42, "order_number": "ORD-20261218-0042", "id": 12, "reason": "defect", "note": null,
+      "destination": { "store_id": 2, "name": "Damascene Art Downtown", "kind": "physical" },
+      "refused_at": "…", "refused_by": { "id": 5, "name": "Online Manager" },
+      "received_at": null, "received_by": null, "units": [ … ], "can_receive": true }
+  ]
+}
+```
+
+Each item is the order's `refusal` plus `order_id`, `order_number` and `can_receive` (pending and sent to the caller's location). `POST /{online-manager|store-manager}/refused-parcels/{refusal}/receive` takes one entry for every purchased unit:
+
+```json
+{ "units": [
+  { "product_cart_id": 91, "unit_ordinal": 1, "condition": "intact" },
+  { "product_cart_id": 91, "unit_ordinal": 2, "condition": "damaged" },
+  { "product_cart_id": 91, "unit_ordinal": 3, "condition": "missing", "note": "required, up to 1000 characters" }
+] }
+```
+
+- `404`: the parcel was sent to another location.
+- `409`: the order is no longer `refused`, or an intact or damaged unit's product card no longer exists.
+- `422`: a unit is missing, repeated or out of range (`units`), a `condition` is not `intact`, `damaged` or `missing`, or a missing unit has no note (`units.<i>.note`).
+
+Under the [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md) lock order (receiving store, then order, then refusal) each unit takes effect once. An intact unit adds 1 to the receiving location's balance; a product that still has no balance row anywhere goes back to `products.amount` instead ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md)). A damaged unit enters damaged inventory at that location in the receiver's custody, with `classification_reason` `refused_delivery` and the gross purchase price as its amount. A missing unit moves no stock. The parcel saves `received_by` and `received_at`, the order sends `fulfillment.status.changed`, and each intact unit appears in that location's daily log as a `refusal_restock` row. A second receipt changes nothing and answers the stored result. The response is `{ "data": { "parcel": { … } } }`.
 
 `customer_no_defect_refusals` («مرات الرفض بلا عيب», #303) is how many of the order's customer's orders were refused with reason `no_defect`; a `defect` refusal does not count, and `0` means none. It is on every online order row and on the Admin's `GET /admin/orders` and `GET /admin/orders/{order}` rows (`null` on a branch manager's store-scoped rows and for an order with no customer). The customer never receives it. A list counts every row's customer in one grouped query.
 

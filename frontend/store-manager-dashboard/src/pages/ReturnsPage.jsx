@@ -17,7 +17,9 @@ import styles from './ReturnsPage.module.css';
 
 import { useAuth } from '../context/AuthContext.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
-import Desk, { Resource, State } from '../../../shared/staff-orders/Desk.jsx';
+import Desk, { Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { Parcels } from '../../../shared/staff-orders/Refusals.jsx';
+import useRefusedParcels from './useRefusedParcels.js';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
@@ -51,6 +53,7 @@ function returnLabels(t) {
     in_store_damage: t('تلف داخل الفرع', 'In-store damage'),
     handling_damage: t('تلف أثناء المناولة', 'Handling damage'),
     ...Object.fromEntries(REASONS),
+    refused_delivery: t('رفض عند الاستلام', 'Refused at delivery'),
   };
 
   // The server refuses a return of an order that was not delivered with a 422 on `order_status`
@@ -129,7 +132,9 @@ function BranchReturns({ catalog }) {
     ['drafts', t('المسودات', 'Drafts')],
     ['damage', t('التالف', 'Damage')],
   ];
-  const section = sections.some(([key]) => key === query.section) ? query.section : 'receipt';
+  const section = sections.some(([key]) => key === query.section) ? query.section : query.open ? 'parcels' : 'receipt';
+  const refused = useRefusedParcels();
+  const incoming = refused.parcels.filter((parcel) => !parcel.received_at).length;
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
   const { request } = useStoreManager();
@@ -640,7 +645,10 @@ function BranchReturns({ catalog }) {
   };
   const sectionMeta = {
     receipt: t('فحص إيصال الزبون', 'Inspect customer receipt'),
-    parcels: t('طرود مرفوضة', 'Refused parcels'),
+    parcels:
+      incoming > 0
+        ? t(`${toLatinNum(incoming)} بانتظار الاستلام`, `${toLatinNum(incoming)} awaiting`)
+        : t('طرود مرفوضة', 'Refused parcels'),
     drafts: t(`${toLatinNum(drafts.length)} مسودة`, `${toLatinNum(drafts.length)} drafts`),
     damage: t(`${toLatinNum(damagedItems.length)} قطعة`, `${toLatinNum(damagedItems.length)} pieces`),
   };
@@ -674,7 +682,19 @@ function BranchReturns({ catalog }) {
           </nav>
           <div className="od-branch-returns-panel">
             {section === 'parcels' && (
-              <State empty={t('لا توجد طرود لاستلامها.', 'No courier parcels to receive.')} />
+              <Resource loading={refused.loading} error={refused.error} retry={refused.reload}>
+                <Parcels
+                  location={user.storeName}
+                  parcels={refused.parcels}
+                  receive={async (id, units) => {
+                    const done = await refused.receive(id, units);
+                    // A damaged piece joins the damage register below.
+                    if (done) refreshOperations().catch(() => {});
+                    return done;
+                  }}
+                  pending={refused.pending}
+                />
+              </Resource>
             )}
             {section !== 'receipt' && notice && (
               <p className={styles.notice} role="status">

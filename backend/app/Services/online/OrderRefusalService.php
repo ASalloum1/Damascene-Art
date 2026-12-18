@@ -113,6 +113,7 @@ class OrderRefusalService
             'refused_by' => self::person($refusal->refusedBy),
             'received_at' => $refusal->received_at,
             'received_by' => self::person($refusal->receivedBy),
+            'units' => RefusedParcelService::units($refusal),
         ];
     }
 

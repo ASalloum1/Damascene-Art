@@ -5,6 +5,7 @@ namespace App\Services\backoffice;
 use App\Models\CustomerReturnUnitAcceptance;
 use App\Models\InStoreSaleItem;
 use App\Models\OrderItemAllocation;
+use App\Models\OrderRefusalUnit;
 use App\Models\ProductRequest;
 use App\Models\StockTransferEvent;
 use App\Models\Store;
@@ -252,6 +253,31 @@ class DailyStockLogService
                 'store_name' => $allocation->store?->name ?? '',
                 'actor' => '',
                 'reference' => $allocation->productCart?->cart?->order_number ?? ('ORD-'.$allocation->id),
+            ]);
+        }
+
+        // 6. Intact units of a received refused parcel (#302), at the location that received it
+        $refusalRestocks = OrderRefusalUnit::query()
+            ->with(['refusal.destinationStore', 'refusal.cart', 'productCart.product'])
+            ->where('condition', 'intact')
+            ->whereHas('refusal', fn ($query) => $query
+                ->where('received_at', '>=', $start)->where('received_at', '<', $end)
+                ->when($storeIds !== null, fn ($query) => $query->whereIn('destination_store_id', $storeIds)))
+            ->get();
+
+        foreach ($refusalRestocks as $unit) {
+            $rows->push([
+                'id' => 'refusal-'.$unit->id,
+                'occurred_at' => $unit->refusal?->received_at?->toIso8601String(),
+                'type' => 'refusal_restock',
+                'direction' => 'in',
+                'quantity_delta' => 1,
+                'product_id' => $unit->productCart?->product_id,
+                'product_name' => $unit->productCart?->product?->name ?? '',
+                'store_id' => $unit->refusal?->destination_store_id,
+                'store_name' => $unit->refusal?->destinationStore?->name ?? '',
+                'actor' => '',
+                'reference' => $unit->refusal?->cart ? ApiPresenter::orderNumber($unit->refusal->cart) : '',
             ]);
         }
 

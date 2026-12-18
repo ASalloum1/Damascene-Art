@@ -15,6 +15,7 @@ use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\online\OrderRefusalService;
+use App\Services\online\RefusedParcelService;
 use App\Services\returns\CustomerReturnRequestService;
 use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
@@ -441,6 +442,28 @@ class PortalController extends Controller
 
             return ['order' => $this->orderFulfillmentService->onlineOrder($order)];
         }, 'Order refusal recorded successfully.', 'Unable to record the refusal right now.');
+    }
+
+    /** Every refused parcel (#302); only those sent back to the online store can be received here. */
+    public function refusedParcels(RefusedParcelService $parcels): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'parcels' => $parcels->parcels($this->onlineStore(), onlyOwn: false),
+        ], 'Refused parcels retrieved successfully.', 'Unable to retrieve refused parcels right now.');
+    }
+
+    public function receiveRefusedParcel(Request $request, RefusedParcelService $parcels, int $refusal): JsonResponse
+    {
+        return $this->respond(function () use ($request, $parcels, $refusal): array {
+            $data = $this->validateApiRequest($request, RefusedParcelService::receiveRules());
+
+            return ['parcel' => $parcels->receive($this->onlineStore(), $request->user(), $refusal, $data['units'])];
+        }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.');
+    }
+
+    private function onlineStore(): Store
+    {
+        return Store::query()->where('system_key', 'online-store')->firstOrFail();
     }
 
     private function respond(callable $callback, string $message, string $errorMessage, int $status = 200): JsonResponse

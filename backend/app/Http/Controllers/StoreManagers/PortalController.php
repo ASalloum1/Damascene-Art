@@ -11,6 +11,7 @@ use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\PointOfSaleService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\online\RefusedParcelService;
 use App\Services\returns\CustomerReturnService;
 use App\Services\returns\DamagedInventoryService;
 use App\Services\treasury\BranchSettlementService;
@@ -209,6 +210,23 @@ class PortalController extends Controller
 
             return $this->damagedInventoryService->receiveRepair($store, $request->user(), $unit, $data['note'] ?? null);
         }, 'Repaired item received into branch stock successfully.', 'Unable to receive repaired item right now.');
+    }
+
+    /** Refused parcels the online manager sent back to this branch (#302). */
+    public function refusedParcels(Request $request, RefusedParcelService $parcels): JsonResponse
+    {
+        return $this->respond($request, fn (Store $store): array => [
+            'parcels' => $parcels->parcels($store, onlyOwn: true),
+        ], 'Refused parcels retrieved successfully.', 'Unable to retrieve refused parcels right now.');
+    }
+
+    public function receiveRefusedParcel(Request $request, RefusedParcelService $parcels, int $refusal): JsonResponse
+    {
+        return $this->respond($request, function (Store $store) use ($request, $parcels, $refusal): array {
+            $data = $this->validateApiRequest($request, RefusedParcelService::receiveRules());
+
+            return ['parcel' => $parcels->receive($store, $request->user(), $refusal, $data['units'])];
+        }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.');
     }
 
     public function storeProductRequest(Request $request): JsonResponse

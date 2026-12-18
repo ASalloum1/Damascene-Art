@@ -24,6 +24,7 @@ class DamagedInventoryUnit extends Model
         'repair_received_at',
         'repair_note',
         'released_to_stock_at',
+        'order_refusal_unit_id',
     ];
 
     protected function casts(): array

@@ -42,6 +42,8 @@ await stack.startBackend({
     'E2ERefusalCountSeeder',
     // #301: an order refused at delivery through the real services, after them for the same reason.
     'E2ERefusedOrderSeeder',
+    // A refused parcel the online manager already inspected, for the order window (#302).
+    'E2ERefusedParcelsSeeder',
   ],
 });
 
