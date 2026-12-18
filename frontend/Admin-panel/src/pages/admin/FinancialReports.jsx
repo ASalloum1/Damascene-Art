@@ -63,7 +63,8 @@ function TreasurySite({ site }) {
       <MoneyTable label={`حركات خزينة ${site.store?.name}`} rows={site.movements} columns={[
         { key: 'type', label: 'نوع الحركة', render: (value) => treasuryMovementLabel(value, 'ar') },
         { key: 'direction', label: 'الاتجاه', render: (value) => treasuryDirectionLabel(value, 'ar') },
-        { key: 'amount', label: 'المبلغ', render: formatCurrency },
+        { key: 'amount', label: 'المبلغ', render: (value, row) => row.type === 'pos_return_refund'
+          ? <bdi dir="ltr">{formatCurrency(row.signed_amount)}</bdi> : formatCurrency(value) },
         { key: 'source_type', label: 'المصدر', render: (value) => treasurySourceLabel(value, 'ar') },
         { key: 'posted_at', label: 'الوقت', render: (value) => formatTreasuryTimestamp(value, site.timezone) },
         { key: 'recorded_by', label: 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },

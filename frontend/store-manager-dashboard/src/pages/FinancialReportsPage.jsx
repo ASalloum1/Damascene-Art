@@ -257,7 +257,9 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
             <MoneyTable label={english ? 'Store treasury movements' : 'حركات الخزينة'} rows={siteMovements} columns={[
               { key: 'type', label: english ? 'Movement' : 'نوع الحركة', render: (value) => movementTypeLabel(value, english) },
               { key: 'direction', label: english ? 'Direction' : 'الاتجاه', render: (value) => treasuryDirectionLabel(value, english ? 'en' : 'ar') },
-              { key: 'amount', label: english ? 'Amount' : 'المبلغ', render: (value, row) => row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
+              { key: 'amount', label: english ? 'Amount' : 'المبلغ', render: (value, row) => row.type === 'pos_return_refund'
+                ? <bdi dir="ltr">{formatTreasuryCurrency(row.signed_amount)}</bdi>
+                : row.type === 'treasury_withdrawal' ? formatWithdrawalCurrency(value) : formatTreasuryCurrency(value) },
               { key: 'source_type', label: english ? 'Source' : 'المصدر', render: (value) => treasurySourceLabel(value, english ? 'en' : 'ar') },
               { key: 'posted_at', label: english ? 'Recorded at' : 'الوقت', render: (value) => formatTreasuryTimestamp(value, treasury.timezone) },
               { key: 'recorded_by', label: english ? 'Recorded by' : 'سجّله', render: (value) => <bdi>{value ?? '—'}</bdi> },
