@@ -3,6 +3,12 @@ import { formatNumber } from '../../../utils/formatters.js';
 export const UNCATEGORIZED_FILTER_KEY = '__uncategorized__';
 
 /**
+ * What saving a new order did: `saved`; `stale`, the list was reloaded so the draft is gone;
+ * `failed`, nothing changed and the draft can be saved again.
+ */
+export const REORDER_RESULT = { saved: 'saved', stale: 'stale', failed: 'failed' };
+
+/**
  * Shows the category name in the active interface language with Arabic fallback (ADR 0038).
  */
 export function displayCategoryName(category, english) {

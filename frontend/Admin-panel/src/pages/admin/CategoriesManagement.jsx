@@ -18,7 +18,7 @@ import {
 } from '../../api/adminApi.js';
 import { AddCategoryDialog, DeleteCategoryDialog } from './categories/CategoryDialogs.jsx';
 import CategoryBoard from './categories/CategoryBoard.jsx';
-import { displayCategoryName, extractCategoryFieldErrors } from './categories/categoryHelpers.js';
+import { REORDER_RESULT, displayCategoryName, extractCategoryFieldErrors } from './categories/categoryHelpers.js';
 import styles from './CategoriesManagement.module.css';
 
 function usePrefersDark() {
@@ -158,7 +158,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
           ? 'Category storefront order was saved.'
           : 'تم حفظ ترتيب ظهور التصنيفات في المتجر.',
       });
-      return true;
+      return REORDER_RESULT.saved;
     } catch (error) {
       console.error('CategoriesManagementPage.handleReorder: reorder failed', {
         status: error?.status,
@@ -172,7 +172,7 @@ export default function CategoriesManagementPage({ onNavigate }) {
           ?? describeApiError(error, english ? 'Could not save category order.' : 'تعذّر حفظ ترتيب التصنيفات.'),
       });
       if (staleOrder) reload();
-      return Boolean(staleOrder);
+      return staleOrder ? REORDER_RESULT.stale : REORDER_RESULT.failed;
     } finally {
       setBusyReorder(false);
     }

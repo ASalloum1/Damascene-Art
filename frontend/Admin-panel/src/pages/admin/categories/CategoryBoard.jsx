@@ -29,6 +29,7 @@ import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
 import { formatNumber } from '../../../utils/formatters.js';
 import { CategoryStatusField } from './CategoryDialogs.jsx';
 import {
+  REORDER_RESULT,
   UNCATEGORIZED_FILTER_KEY,
   displayCategoryName,
   extractCategoryFieldErrors,
@@ -322,8 +323,8 @@ export default function CategoryBoard({
   }
 
   async function saveReorderMode() {
-    // A failed save keeps the draft so it can be saved again.
-    if (!await onReorder(draftOrder.map((item) => item.id))) return;
+    // A failed save keeps the draft so it can be saved again; a saved or stale (reloaded) order ends reorder mode.
+    if (await onReorder(draftOrder.map((item) => item.id)) === REORDER_RESULT.failed) return;
     setReorderMode(false);
     setDraftOrder([]);
   }
