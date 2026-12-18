@@ -13,7 +13,9 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
 
   // The branch looks the order up by the number the customer sees on it.
   await app.open('/');
-  await screen.getByRole('banner').getByRole('button', 'الدخول').tap();
+  // The storefront header opens the account menu (#253); its «تسجيل الدخول» item opens the form.
+  await screen.getByRole('banner').getByRole('button', 'الدخول قائمة الحساب').tap();
+  await screen.getByRole('banner').getByRole('button', 'تسجيل الدخول').tap();
   await main.getByLabel('البريد الإلكتروني').fill(customer.username);
   await main.getByLabel('كلمة المرور').fill(customer.password);
   await main.getByRole('button', 'تسجيل الدخول').tap();
@@ -23,6 +25,7 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
   await expect(deliveredOrder).toHaveCount(1, { timeout: 10_000 });
   const orderNumber = (await deliveredOrder.getByText(ORDER_NUMBER).textContent()).trim();
   await app.open('/');
+  await screen.getByRole('banner').getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await screen.getByRole('banner').getByRole('button', 'حسابي').tap();
   await main.getByRole('button', 'تسجيل الخروج').tap();
 
