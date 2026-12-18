@@ -74,9 +74,12 @@ class PortalController extends Controller
             /** @var Customer $customer */
             $customer = $request->user()->customer;
 
+            $summary = $this->customerPortalService->accountSummary($customer);
+            $summary['profile'] = ProfilePhotoService::withPhoto($summary['profile'], $request->user());
+
             return response()->json([
                 'message' => 'Account summary retrieved successfully.',
-                'data' => $this->customerPortalService->accountSummary($customer),
+                'data' => $summary,
             ]);
         }, 'Unable to retrieve account summary right now.', 'Customer account summary failed.');
     }

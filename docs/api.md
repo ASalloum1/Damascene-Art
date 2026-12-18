@@ -2188,7 +2188,8 @@ Success `200`:
       "address": "Damascus",
       "type": "customers",
       "status": "active",
-      "status_label": "نشط"
+      "status_label": "نشط",
+      "profile_photo_url": null
     },
     "stats": {
       "orders_count": 5,

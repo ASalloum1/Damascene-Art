@@ -61,6 +61,7 @@ class ProfilePhotoTest extends TestCase
         Storage::disk('public')->assertExists($this->storedPath($url));
         $this->assertSame($url, $this->getJson('/api/customers/profile')->assertOk()->json('data.profile.profile_photo_url'));
         $this->assertSame($url, $this->getJson('/api/customers/me')->assertOk()->json('data.user.profile_photo_url'));
+        $this->assertSame($url, $this->getJson('/api/customers/account')->assertOk()->json('data.profile.profile_photo_url'));
         $this->assertNotNull($user->fresh()->profile_photo_path);
     }
 
