@@ -75,7 +75,10 @@ test('registered customer submits Contact Us with private image, receives live S
     }, btnLabel);
     await btn.hover();
     await browser.evaluate(async () => {
-      document.getAnimations().forEach((anim) => anim.finish());
+      // Settle the hover transition; a running loader's infinite animation cannot finish.
+      document.getAnimations()
+        .filter((anim) => anim.effect?.getComputedTiming().endTime !== Infinity)
+        .forEach((anim) => anim.finish());
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     });
     const hovered = await browser.evaluate((label) => {

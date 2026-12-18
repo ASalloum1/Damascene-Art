@@ -35,6 +35,8 @@ test('a customer uploads, replaces and removes a profile photo at the size limit
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/account');
   await expect(trigger).toBeVisible({ timeout: 10_000 });
+  // The button stays inactive until the profile and its photo limits load.
+  await expect(trigger).not.toHaveAttribute('aria-disabled', 'true', { timeout: 10_000 });
   await expect(header.getByRole('button', 'Rama قائمة الحساب')).toBeVisible({ timeout: 10_000 });
   expect(await shownPhotos(browser)).toEqual({ account: null, header: null });
 
