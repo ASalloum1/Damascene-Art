@@ -78,6 +78,10 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
     document.querySelectorAll('main [aria-label="أرصدة الفروع"] table thead th'),
     (th) => th.textContent?.trim(),
   ))).toEqual(['الفرع', 'دفعه عن مرتجعات', 'المتبقي له', 'نقص', 'بالطريق', 'وصله']);
+  expect(await browser.evaluate(() => Array.from(
+    document.querySelectorAll('main [aria-label="أرصدة الفروع"] table :is(th, td)'),
+    (cell) => getComputedStyle(cell).textAlign,
+  ).every((align) => align === 'center'))).toBe(true);
 });
 
 test('online sales opens on today with online sales only, and the dues board sorts payments by state', { session: 'online-manager' }, async ({ app, browser, screen }) => {

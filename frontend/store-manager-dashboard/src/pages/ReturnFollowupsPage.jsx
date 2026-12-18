@@ -399,7 +399,7 @@ export default function ReturnFollowupsPage() {
               <p className="od-muted">{t('لا توجد فروع نشطة لعرض مستحقاتها.', 'No active branches to display.')}</p>
             ) : (
               <div className="od-profile-table-wrap">
-                <table className="od-profile-table">
+                <table className="od-profile-table ret-settlement-table">
                   <thead>
                     <tr>
                       <th>{t('الفرع', 'Branch')}</th>

@@ -12,7 +12,7 @@ function BalancesTable({ model, role, english }) {
   const money = (cents) => formatMoneyCents(cents, english);
   return (
     <div className={parts.tableWrap} role="region" aria-label={t('أرصدة الفروع', 'Branch balances')} tabIndex={0}>
-      <table className={parts.table}>
+      <table className={`${parts.table} ${parts.centered}`}>
         <thead><tr>
           <th scope="col">{t('الفرع', 'Branch')}</th>
           <th scope="col" className={parts.num}>{t('دفعه عن مرتجعات', 'Paid for returns')}</th>

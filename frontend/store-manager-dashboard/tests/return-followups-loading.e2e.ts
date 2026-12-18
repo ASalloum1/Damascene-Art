@@ -182,3 +182,29 @@ test('online returns show branch receivables and retry a payment once using the 
   for (const amount of isolatedAmounts) expect(amount).toMatch(/^\$[\d,]+(\.\d{2})?$/);
   expect(isolatedAmounts[3]).toBe(`$${after.owed}`);
 });
+
+// Owner 2026-12-18 («خلي كل العناصر منصصة»): every heading and cell of the per-branch table is centred,
+// the «فرق قيد التحقق» line included. The seed has no shortfall, so the payload gives Downtown one of $20.
+test('online returns centre every cell of the per-branch receivables table', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route(/\/api\/online-manager\/settlements$/, async (route) => {
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    const branch = (payload?.data?.branches || []).find((item) => item.name === 'Damascene Art Downtown');
+    if (branch) branch.shortage_amount = '20.00';
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
+  await app.open('/store/orders?tab=returns&section=totals');
+  await expect(main.getByRole('heading', 'مستحقات الإرجاع حسب الفرع')).toBeVisible();
+  const alignment = () => browser.evaluate(() => {
+    const table = Array.from(document.querySelectorAll('main table'))
+      .find((candidate) => candidate.querySelector('thead')?.textContent?.includes('المستحق المتبقي'));
+    const align = (node: Element | null | undefined) => (node ? getComputedStyle(node).textAlign : 'missing');
+    return {
+      headings: Array.from(table?.querySelectorAll('thead th') ?? [], align),
+      cells: Array.from(table?.querySelectorAll('tbody td') ?? [], align).every((value) => value === 'center'),
+      shortLine: table?.querySelector('tbody small')?.textContent?.includes('فرق قيد التحقق') ? align(table.querySelector('tbody small')) : 'missing',
+    };
+  });
+  await expect.poll(alignment).toEqual({ headings: ['center', 'center', 'center', 'center', 'center'], cells: true, shortLine: 'center' });
+});

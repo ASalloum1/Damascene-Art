@@ -311,6 +311,11 @@
 .ret-settlement-head h3 {
   font-size: var(--od-fs-sub);
 }
+/* Owner 2026-12-18: the online returns per-branch table centres every heading and cell, its
+   «فرق قيد التحقق» line included; other .od-profile-table tables keep start/end. */
+.od-profile-table.ret-settlement-table :is(th, td) {
+  text-align: center;
+}
 .ret-branch-cell {
   display: grid;
   gap: 2px;
