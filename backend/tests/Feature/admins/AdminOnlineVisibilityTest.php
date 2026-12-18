@@ -82,7 +82,6 @@ class AdminOnlineVisibilityTest extends TestCase
 
         $this->putJson($url, ['category_name' => 'صواني'])->assertOk()->assertJsonPath('data.product.category.id', $catalogWide->id);
         $this->putJson($url, ['category_name' => 'No store'])->assertOk()->assertJsonPath('data.product.category.name', 'No store');
-        $this->assertNull(Category::query()->where('name', 'No store')->value('store_id'));
 
         $this->putJson($url, ['category_id' => null])->assertOk()->assertJsonPath('data.product.category', null);
         $this->assertSame(1, StoreStockBalance::query()->where('product_id', $product->id)->count());
@@ -91,7 +90,7 @@ class AdminOnlineVisibilityTest extends TestCase
     public function test_admin_creates_a_product_without_inferring_a_location_from_its_category(): void
     {
         [, , $branch] = $this->createStoreManagerWithStore();
-        $linked = Category::query()->create(['name' => 'Old Branch Category', 'store_id' => $branch->id]);
+        $linked = Category::query()->create(['name' => 'Old Branch Category']);
         $this->signInPortal($this->createAdmin());
 
         $legacyId = $this->postJson('/api/admin/products', ['name' => 'Legacy Bowl', 'category_id' => $linked->id, 'price' => 20, 'quantity' => 4])

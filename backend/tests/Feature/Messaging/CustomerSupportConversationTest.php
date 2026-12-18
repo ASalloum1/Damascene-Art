@@ -403,7 +403,7 @@ class CustomerSupportConversationTest extends TestCase
         [$branchBUser, $branchB] = $this->createBranchManager('BranchB', 'branch-b@example.com');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
 
-        $category = Category::create(['name' => 'Mosaic', 'store_id' => $branchA->id]);
+        $category = Category::create(['name' => 'Mosaic']);
         $product = Product::create([
             'category_id' => $category->id,
             'name' => 'Inlaid Box',

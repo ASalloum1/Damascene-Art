@@ -4,7 +4,7 @@ import { expect } from 'e2e';
 // Seeded by backend/database/seeders/E2ECustomerCategoryOrderSeeder.php: the saved order puts
 // «رف فارغ» (no product) and «منتجات مخفية» (only a product hidden online) between visible
 // categories. Customers see only categories with a product they can see, in the saved order.
-const SAVED_ORDER = ['Seasonal Collection', 'Traditional Gifts', 'Home Accessories', 'Handmade Decor', 'Checkout E2E Fixtures'];
+const SAVED_ORDER = ['مجموعة موسمية', 'هدايا تقليدية', 'إكسسوارات منزلية', 'ديكور يدوي', 'منتجات اختبار الدفع'];
 const HIDDEN = ['رف فارغ', 'منتجات مخفية'];
 
 const categoryCardNames = () => [...document.querySelectorAll('main article[role="button"]')]
@@ -19,8 +19,8 @@ test('a guest sees the categories in the saved order, without empty ones', async
   await expect(homeCard(SAVED_ORDER[0])).toBeVisible({ timeout: 15_000 });
   expect((await browser.evaluate(categoryCardNames)).filter((name) => SAVED_ORDER.includes(name) || HIDDEN.includes(name))).toEqual(SAVED_ORDER);
   // The home cards count only the products a customer can see.
-  await expect(homeCard('Traditional Gifts')).toContainText('2 منتج');
-  await expect(homeCard('Checkout E2E Fixtures')).toContainText('1 منتج');
+  await expect(homeCard('هدايا تقليدية')).toContainText('2 منتج');
+  await expect(homeCard('منتجات اختبار الدفع')).toContainText('1 منتج');
   for (const name of HIDDEN) await expect(homeCard(name)).toHaveCount(0);
 
   await app.open('/categories');

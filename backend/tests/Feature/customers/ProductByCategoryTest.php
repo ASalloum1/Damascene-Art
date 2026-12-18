@@ -39,7 +39,6 @@ class ProductByCategoryTest extends TestCase
         ]);
 
         $category = Category::create([
-            'store_id' => $store->id,
             'name' => 'Decor',
         ]);
 

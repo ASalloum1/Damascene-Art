@@ -35,7 +35,7 @@ class OrderStockAllocator
         $products = $productIds->isEmpty()
             ? collect()
             : Product::query()
-                ->with('category.store')
+                ->with('category')
                 ->whereIn('id', $productIds)
                 ->orderBy('id')
                 ->lockForUpdate()

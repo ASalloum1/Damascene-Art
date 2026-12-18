@@ -25,7 +25,7 @@ class E2ECheckoutInventorySeeder extends Seeder
     {
         $store = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         // A catalog-wide category; the balance rows below place the product (ADR 0043).
-        $category = Category::query()->firstOrCreate(['name' => 'Checkout E2E Fixtures']);
+        $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار الدفع'], ['name_en' => 'Checkout E2E Fixtures']);
         $product = Product::query()->updateOrCreate([
             'category_id' => $category->id,
             'name' => 'Limited Quantity Bowl',

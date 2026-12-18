@@ -6,7 +6,6 @@ use App\Jobs\TranslateCategoryName;
 use App\Services\shared\ProductNameTranslator;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
@@ -20,7 +19,6 @@ class Category extends Model
     protected $hidden = ['name_en_auto', 'name_en_auto_source', 'name_en_auto_failed_source'];
 
     protected $fillable = [
-        'store_id',
         'name',
         'name_en',
         'is_active',
@@ -83,11 +81,6 @@ class Category extends Model
             && ! ($this->name_en_auto_source === $this->name && filled($this->name_en_auto))
             && $this->name_en_auto_failed_source !== $this->name
             && ProductNameTranslator::enabled();
-    }
-
-    public function store(): BelongsTo
-    {
-        return $this->belongsTo(Store::class);
     }
 
     public function products(): HasMany

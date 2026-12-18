@@ -194,8 +194,7 @@ class StoreManagerPortalTest extends TestCase
 
     private function createProduct(Store $store, string $name): Product
     {
-        $category = Category::query()->create([
-            'store_id' => $store->id,
+        $category = Category::query()->firstOrCreate([
             'name' => 'Handmade Decor',
         ]);
 

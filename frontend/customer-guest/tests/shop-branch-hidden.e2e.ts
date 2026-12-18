@@ -4,7 +4,7 @@ import { expect } from 'e2e';
 // ADR 0041 (#322): customers browse one online assortment and never see or choose
 // the supplying branch. Seeded by backend/database/seeders/CatalogSeeder.php:
 // "Damascene Art Downtown" holds Wooden Box (42 $) and "Damascene Art Coast" holds
-// the Home Accessories category with Ceramic Vase (39 $), plus Ramadan Candle Set
+// the «إكسسوارات منزلية» category with Ceramic Vase (39 $), plus Ramadan Candle Set
 // (29 $), the cheapest product. Catalog pages are public, so this runs as a guest.
 const BRANCHES = ['Damascene Art Downtown', 'Damascene Art Coast'];
 
@@ -42,8 +42,8 @@ test('a guest browses from an old branch link to a product and never sees a bran
 
   // The category page has no «منتجات من <branch>» line, and the product page names no branch.
   await app.open('/categories');
-  await main.getByRole('button', 'Home Accessories').tap();
-  await expect(main.getByRole('heading', 'Home Accessories', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await main.getByRole('button', 'إكسسوارات منزلية').tap();
+  await expect(main.getByRole('heading', 'إكسسوارات منزلية', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('button', 'Ceramic Vase')).toBeVisible({ timeout: 10_000 });
   await expect(main).not.toContainText('منتجات من');
   await expectNoBranch();

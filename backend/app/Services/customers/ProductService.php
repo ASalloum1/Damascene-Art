@@ -27,7 +27,7 @@ class ProductService
 
     public function findCategoryOrFail(int $categoryId): Category
     {
-        return Category::query()->where('is_active', true)->findOrFail($categoryId)->makeHidden('store_id');
+        return Category::query()->where('is_active', true)->findOrFail($categoryId);
     }
 
     public function findProductOrFail(int $productId): Product
@@ -73,15 +73,10 @@ class ProductService
     }
 
     /**
-     * Sets each product's online availability and hides the branch its category
-     * belonged to: customers never see the supplying branch (ADR 0041).
+     * Sets each product's online availability.
      */
     private function forCustomers(Product|Collection $products): Product|Collection
     {
-        foreach ($products instanceof Product ? [$products] : $products as $product) {
-            $product->category?->makeHidden('store_id');
-        }
-
         $availability = $this->onlineInventoryService->customerAvailability(
             $products instanceof Collection ? $products : [$products],
         );
