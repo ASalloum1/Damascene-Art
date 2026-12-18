@@ -1,7 +1,8 @@
-import CategoryFieldB from './CategoryFieldB.jsx';
+import { RotateCcw } from 'lucide-react';
+import CategoryPickerField from '../CategoryPickerField.jsx';
 import CategoryName from './CategoryName.jsx';
-import { suggestedCategory } from './requestCategory.mjs';
-import styles from './CategoryName.module.css';
+import { requestCategoryStart, requestSuggestsCategory, suggestedCategory } from './requestCategory.mjs';
+import styles from './RequestCategoryField.module.css';
 
 /** A resolved or read-only request shows the category it carries in its summary; older requests carry none. */
 export function RequestCategoryLine({ item, english }) {
@@ -25,8 +26,32 @@ function withRequestCategories(categories, item) {
 
 /**
  * The #326 category field of the review's card details, shown while the reviewer approves a new
- * card or an edit. Linking keeps the existing card's category, so the dialog renders no field then.
+ * card or an edit: one more editable field, prefilled with the branch suggestion. The line on the
+ * hint's row says where the value came from and restores it once the reviewer changes it.
+ * Linking keeps the existing card's category, so the dialog renders no field then.
  */
-export default function RequestCategoryField({ categories, item, ...props }) {
-  return <CategoryFieldB {...props} item={item} categories={withRequestCategories(categories, item)} />;
+export default function RequestCategoryField({ categories, item, value, onChange, english, theme }) {
+  const start = requestCategoryStart(item);
+  const suggests = requestSuggestsCategory(item);
+  const editRequest = item.type === 'modification';
+  const origin = (
+    <p className={styles.origin}>
+      {editRequest ? <>{english ? 'Current' : 'الحالي'}: <CategoryName category={item.product?.category ?? null} english={english} />{' · '}</> : null}
+      {suggests
+        ? <>{english ? 'Branch suggestion' : 'اقتراح الفرع'}: <CategoryName category={suggestedCategory(item)} english={english} /></>
+        : (english ? 'The branch suggested no category change' : 'لم يقترح الفرع تغيير التصنيف')}
+      {value !== start ? <button type="button" className={styles.restore} onClick={() => onChange(start)}>
+        <RotateCcw size={13} aria-hidden="true" />
+        {suggests
+          ? (english ? 'Restore the suggestion' : 'استعادة اقتراح الفرع')
+          : (english ? 'Restore the current category' : 'استعادة التصنيف الحالي')}
+      </button> : null}
+    </p>
+  );
+
+  return (
+    <div className={styles.field}>
+      <CategoryPickerField categories={withRequestCategories(categories, item)} value={value} onChange={onChange} english={english} theme={theme} hintAside={origin} />
+    </div>
+  );
 }

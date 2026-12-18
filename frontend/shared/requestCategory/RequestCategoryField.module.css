@@ -37,6 +37,13 @@
   background: var(--color-cream);
 }
 
+.readLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 @media (max-width: 760px) {
   .field { grid-column: auto; }
 }

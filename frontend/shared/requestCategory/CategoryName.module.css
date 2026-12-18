@@ -1,4 +1,4 @@
-/* Shared by the #326 category field designs; sizes follow the review dialog and the staff pills. */
+/* A category name in the #326 request review, with the staff pill for an inactive one. */
 .name {
   display: inline-flex;
   align-items: center;
@@ -18,11 +18,4 @@
   font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
-}
-
-.readLine {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
 }
