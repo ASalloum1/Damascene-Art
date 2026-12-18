@@ -87,7 +87,7 @@ export default function AccountB({ onNavigate, onLogout }) {
                 initials={initials}
                 t={t}
                 busy={photo.busy}
-                disabled={!person}
+                disabled={!person || !photo.ready}
                 accept={photo.accept}
                 onPick={photo.upload}
                 onRemove={photo.remove}

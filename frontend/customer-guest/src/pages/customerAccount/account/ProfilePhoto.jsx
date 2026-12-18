@@ -19,7 +19,7 @@ function focusItem(menu, which) {
 
 const MENU_KEYS = { ArrowDown: 'next', ArrowUp: 'previous', Home: 'first', End: 'last' };
 
-/** `disabled` until the profile loads; `busy` while a photo is saved. */
+/** `disabled` until the profile and its photo limits load; `busy` while a photo is saved. */
 export function ProfilePhoto({ url, initials, t, busy, disabled, accept, onPick, onRemove }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);

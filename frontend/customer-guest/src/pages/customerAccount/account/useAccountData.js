@@ -21,8 +21,6 @@ const EMPTY_PROFILE = { first_name: '', last_name: '', email: '', phone: '', add
 const EMPTY_PASSWORD = { current_password: '', password: '', password_confirmation: '' };
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_LENGTH = 255;
-// ProfilePhotoService's rule until GET /profile hands over the server's own limits.
-const PHOTO_LIMITS = { max_bytes: 5120 * 1024, types: ['image/jpeg', 'image/png', 'image/webp'] };
 export const MIN_PASSWORD_LENGTH = 8;
 
 function useOperationError() {
@@ -167,7 +165,7 @@ export function useProfile() {
   const showError = useOperationError();
   const [attempt, setAttempt] = useState(0);
   const [profile, setProfile] = useState(null);
-  const [photoLimits, setPhotoLimits] = useState(PHOTO_LIMITS);
+  const [photoLimits, setPhotoLimits] = useState(null);
   const [load, setLoad] = useState('loading');
   const [form, setForm] = useState(EMPTY_PROFILE);
   const [errors, setErrors] = useState({});
@@ -183,7 +181,7 @@ export function useProfile() {
         const data = (await readJson(response))?.data;
         const loaded = data?.profile ?? null;
         setProfile(loaded);
-        if (data?.profile_photo_limits) setPhotoLimits(data.profile_photo_limits);
+        setPhotoLimits(data?.profile_photo_limits ?? null);
         setForm(profileToForm(loaded));
         setLoad('ready');
       } catch (err) {
@@ -268,8 +266,9 @@ export function useProfile() {
 }
 
 /**
- * POST and DELETE /api/customers/profile/photo. The file is checked against the server's limits
- * before it is sent; every refusal and failure is a Toast (ADR 0034).
+ * POST and DELETE /api/customers/profile/photo. The file is checked against the limits GET /profile
+ * hands over (ProfilePhotoService, the API's own rule) before it is sent; until they arrive the
+ * control stays off (`ready`). Every refusal and failure is a Toast (ADR 0034).
  */
 export function useProfilePhoto({ limits, copy, onChange }) {
   const { baseUrl, buildRequestInit } = useApi();
@@ -282,9 +281,10 @@ export function useProfilePhoto({ limits, copy, onChange }) {
   }, [showToast]);
 
   // Whole megabytes in digits 0-9 (ADR 0037); String() has no locale digits.
+  const maxBytes = limits?.max_bytes ?? 0;
   const invalidText = useCallback(
-    () => copy.invalid(String(Math.floor(limits.max_bytes / (1024 * 1024)))),
-    [copy, limits.max_bytes],
+    () => copy.invalid(String(Math.floor(maxBytes / (1024 * 1024)))),
+    [copy, maxBytes],
   );
 
   const send = useCallback(async (init, doneKey) => {
@@ -312,7 +312,7 @@ export function useProfilePhoto({ limits, copy, onChange }) {
   }, [baseUrl, copy, invalidText, notify, onChange]);
 
   const upload = useCallback((file) => {
-    if (!file || busy) return;
+    if (!file || busy || !limits) return;
     if (!limits.types.includes(file.type) || file.size > limits.max_bytes) {
       notify('error', invalidText());
       return;
@@ -327,7 +327,7 @@ export function useProfilePhoto({ limits, copy, onChange }) {
     void send(buildRequestInit({ method: 'DELETE', headers: { Accept: 'application/json' } }), 'removed');
   }, [busy, buildRequestInit, send]);
 
-  return { busy, upload, remove, accept: limits.types.join(',') };
+  return { busy, ready: Boolean(limits), upload, remove, accept: limits?.types.join(',') ?? '' };
 }
 
 /** A password change signs the customer out everywhere. */
