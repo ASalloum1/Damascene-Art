@@ -282,6 +282,48 @@ class BranchSettlementSystemTest extends TestCase
         $this->assertSame(800.0, (float) DB::table('treasury_movements')->where('store_id', $onlineStore->id)->sum('signed_amount'));
     }
 
+    public function test_dashboard_branch_receivable_tiles_show_what_is_still_owed_after_a_send(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('settlement-tile-branch@example.com', 'Settlement Tile Branch');
+        [$otherManager, , $otherBranch] = $this->createStoreManagerWithStore('settlement-tile-other@example.com', 'Settlement Tile Other');
+        $onlineManager = $this->createOnlineManager();
+        $admin = $this->createAdmin('settlement-tile-admin@example.com');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $this->createReturnAccrual($branchManager, $branch, '300.00', 'ORD-SETTLEMENT-TILE-1');
+        $this->createReturnAccrual($otherManager, $otherBranch, '50.00', 'ORD-SETTLEMENT-TILE-2');
+        $this->recordTreasuryMovement($onlineStore, $onlineManager, 'opening_cash', 'online-opening-tile', '1000.00');
+        $settlementId = $this->sendSettlement($onlineManager, $branch, '200.00', 'send-settlement-tile');
+
+        // «المستحق» = receivable − in transit: the $200 on its way is no longer owed, so the branch is owed $100.
+        $branchTile = fn (): float => (float) collect($this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')->assertOk()->json('data.metrics'))
+            ->firstWhere('key', 'branch_receivable')['amount'];
+        $siteDue = fn (array $row): int => max(0, (int) round(((float) $row['receivable_amount'] - (float) $row['in_transit_amount']) * 100));
+        $tileAndRows = function (string $role) use ($onlineManager, $admin): array {
+            $data = $this->signInPortal($role === 'admin' ? $admin : $onlineManager)->getJson("/api/{$role}/dashboard")->assertOk()->json('data');
+
+            return [(float) collect($data['metrics'])->firstWhere('key', 'branch_receivables')['amount'], $data['workbench']['receivables']];
+        };
+
+        $this->assertSame(100.0, $branchTile());
+        foreach (['online-manager', 'admin'] as $role) {
+            [$tile, $rows] = $tileAndRows($role);
+            $this->assertSame(150.0, $tile, $role);
+            $this->assertSame(array_sum(array_map($siteDue, $rows)) / 100.0, $tile, $role);
+        }
+
+        // A short count leaves $20 under review, and it stays owed.
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/settlements/'.$settlementId.'/receipts', [
+            'amount' => '180.00',
+            'idempotency_key' => 'receipt-settlement-tile',
+        ])->assertCreated();
+
+        $this->assertSame(120.0, $branchTile());
+        foreach (['online-manager', 'admin'] as $role) {
+            [$tile, $rows] = $tileAndRows($role);
+            $this->assertSame(170.0, $tile, $role);
+        }
+    }
+
     private function sendSettlement(User $onlineManager, Store $branch, string $amount, string $key): int
     {
         $response = $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', [

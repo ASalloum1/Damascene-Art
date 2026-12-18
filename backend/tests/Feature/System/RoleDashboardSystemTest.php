@@ -145,7 +145,8 @@ class RoleDashboardSystemTest extends TestCase
             ->assertJsonPath('data.metrics.2.key', 'current_treasury_balance')
             ->assertJsonPath('data.metrics.2.amount', 420)
             ->assertJsonPath('data.metrics.3.key', 'branch_receivable')
-            ->assertJsonPath('data.metrics.3.amount', 80)
+            // «المستحق»: $80 accrued less the $25 settlement still on its way.
+            ->assertJsonPath('data.metrics.3.amount', 55)
             ->assertJsonMissing(['reference' => $otherTransfer->reference()])
             ->assertJsonMissing(['amount' => 900])
             ->assertJsonMissing(['amount' => 3000]);

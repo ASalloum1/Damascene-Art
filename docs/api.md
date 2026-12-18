@@ -2624,7 +2624,7 @@ The session must belong to a user with actor type `admin`. Mutations also requir
 
 ### GET `/admin/dashboard`
 
-Return global intervention queues, channel/site financial metrics, and a site breakdown for the admin dashboard.
+Return global intervention queues, channel/site financial metrics, and a site breakdown for the admin dashboard. The `branch_receivables` metric is the sum of what each branch is still owed: its settlement receivable less money in transit, floored at zero. The `receivable_amount` fields and `workbench.totals.total_receivables` stay the raw ledger receivable.
 
 Integration note: use on the admin landing page cards and charts.
 
@@ -3551,7 +3551,7 @@ The phone first exchanges `{ "code": "…", "label": "…", "device_name": "…"
 
 ### GET `/store-manager/dashboard`
 
-Return tasks and financial metrics for the authenticated manager's assigned active physical branch. The response does not include other branches' records. Daily POS sales use `InStoreSale.total` by `confirmed_at`; return refunds use actual `customer_return_refund` treasury movements by `posted_at`; current treasury is the branch's signed movement balance; receivable follows confirmed actual-paid amounts less counted settlement receipts. Report metric options include a tab and date only; the API derives the branch from the authenticated manager.
+Return tasks and financial metrics for the authenticated manager's assigned active physical branch. The response does not include other branches' records. Daily POS sales use `InStoreSale.total` by `confirmed_at`; return refunds use actual `customer_return_refund` treasury movements by `posted_at`; current treasury is the branch's signed movement balance; receivable follows confirmed actual-paid amounts less counted settlement receipts, and the `branch_receivable` metric is what the branch is still owed: that receivable less settlement money still in transit, floored at zero (an under-review shortfall stays owed). Report metric options include a tab and date only; the API derives the branch from the authenticated manager.
 
 Integration note: use on the store manager dashboard home.
 
@@ -3894,7 +3894,7 @@ The stores manager has the same online-visibility actions in the Admin Products 
 
 Return role-scoped incoming order allocations, orders ready to ship, today's online sales/refunds, the Online store's current treasury balance, and physical-branch receivables. The manager's store is derived from authentication. In-transit allocations may originate from any branch or warehouse because the Online manager receives the handed-off allocation.
 
-Online sales use saved `Cart.total_price_after_coupon` at `COALESCE(placed_at, created_at)`, excluding cart and cancelled states. Return refunds use actual `customer_return_refund` treasury movements by `posted_at`; they remain separate from sales. Metric navigation options include a tab and business date, while task options identify the order and allocation detail.
+Online sales use saved `Cart.total_price_after_coupon` at `COALESCE(placed_at, created_at)`, excluding cart and cancelled states. Return refunds use actual `customer_return_refund` treasury movements by `posted_at`; they remain separate from sales. The `branch_receivables` metric is the sum of what each branch is still owed: its settlement receivable less money in transit, floored at zero; each `workbench.receivables` row keeps the raw `receivable_amount`. Metric navigation options include a tab and business date, while task options identify the order and allocation detail.
 
 Integration note: use on the online manager dashboard home.
 

@@ -285,7 +285,7 @@ class DashboardService
                 $this->metric('today_pos_sales', $this->money($todayPosSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
                 $this->metric('today_return_refunds', $this->money($todayRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $day->date()]]),
                 $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $day->date()]]),
-                $this->metric('branch_receivable', (float) $summary['receivable_amount'], 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
+                $this->metric('branch_receivable', $this->money($this->dueCents($summary) / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
             ],
             'workbench' => [
                 'role' => 'branch',
@@ -381,7 +381,7 @@ class DashboardService
             'in_transit_amount' => $this->moneyString($this->cents($branch['in_transit_amount'] ?? 0)),
             'under_review_amount' => $this->moneyString($this->cents($branch['shortage_amount'] ?? 0)),
         ])->values()->all();
-        $branchReceivables = collect($settlementData['branches'])->sum('receivable_amount');
+        $branchDueCents = collect($settlementData['branches'])->sum(fn (array $branch): int => $this->dueCents($branch));
 
         $onlineOrdersToday = Cart::query()
             ->whereNotNull('status')
@@ -585,7 +585,7 @@ class DashboardService
                 $this->metric('today_online_sales', $this->money($todayOnlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
                 $this->metric('today_return_refunds', $allRefundsToday, 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $day->date()]]),
                 $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $day->date()]]),
-                $this->metric('branch_receivables', $this->money($branchReceivables), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
+                $this->metric('branch_receivables', $this->money($branchDueCents / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
             ],
             'workbench' => [
                 'role' => 'online',
@@ -722,6 +722,7 @@ class DashboardService
 
         $receivablesList = [];
         $totalRecCents = 0;
+        $totalDueCents = 0;
         $totalRecAvailCents = 0;
         $totalRecTransitCents = 0;
         $totalRecVerifyCents = 0;
@@ -753,6 +754,7 @@ class DashboardService
             $recVerifyCents = $this->cents($recRow['shortage_amount'] ?? 0);
 
             $totalRecCents += $recAmountCents;
+            $totalDueCents += $this->dueCents($recRow);
             $totalRecAvailCents += $recAvailCents;
             $totalRecTransitCents += $recTransitCents;
             $totalRecVerifyCents += $recVerifyCents;
@@ -1008,7 +1010,7 @@ class DashboardService
                 $this->metric('today_branch_pos_sales', $this->money($branchSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
                 $this->metric('today_return_refunds', $this->money($totalRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $day->date()]]),
                 $this->metric('current_treasury_balance', $this->money($combinedTreasuryCents / 100), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $day->date()]]),
-                $this->metric('branch_receivables', $this->money($totalRecCents / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
+                $this->metric('branch_receivables', $this->money($totalDueCents / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
             ],
             'sites' => $legacySites,
             'workbench' => [
@@ -1154,6 +1156,18 @@ class DashboardService
     private function sumCents(Collection $values): int
     {
         return $values->sum(fn ($value): int => $this->cents($value));
+    }
+
+    /**
+     * What the online store still owes a branch («المستحق»), as the frontends' branchDueCents shows it: the
+     * settlement receivable less the money already on its way, floored at zero. An under-review shortfall
+     * stays owed. The receivable fields themselves stay the raw ledger values.
+     *
+     * @param  array<string, mixed>  $balances
+     */
+    private function dueCents(array $balances): int
+    {
+        return max(0, $this->cents($balances['receivable_amount'] ?? 0) - $this->cents($balances['in_transit_amount'] ?? 0));
     }
 
     private function cents(int|float|string|null $amount): int
