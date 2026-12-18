@@ -1028,7 +1028,7 @@ Success `200`:
 
 The supplying branch is not sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
 
-`english_name` is the name the English interface shows: the staff's `name_en`, else the queued translation of the current Arabic `name`, else `null` for `name` (#327, as for products in [ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The stored translation is not sent. The same `english_name` comes with the category of `/customers/categories/{category}/products` and of every catalog product.
+`english_name` is the name the English interface shows: the staff's `name_en`, else the queued translation of the current Arabic `name`, else `null` for `name` (#327, as for products in [ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The stored translation is not sent. The same `english_name` comes with the category of `/customers/categories/{category}/products`, of every catalog product and of every visual-search result.
 
 ### GET `/customers/products`
 
@@ -2074,7 +2074,7 @@ Success `200`:
         "amount": 4,
         "in_stock": true,
         "thumbnail_url": "https://example.test/storage/product-images/mirror-front.jpg",
-        "category": { "id": 3, "name": "Handmade Decor" }
+        "category": { "id": 3, "name": "ديكور يدوي", "english_name": "Handmade Decor" }
       },
       "product_image_id": 17,
       "matched_image_url": "https://example.test/storage/product-images/mirror-side.jpg",
