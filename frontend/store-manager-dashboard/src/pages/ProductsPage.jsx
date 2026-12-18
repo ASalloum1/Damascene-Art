@@ -319,6 +319,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     if (selectedProduct) body.append('product_id', String(selectedProduct.id));
     if (requestType === 'addition') body.append('quantity', form.quantity);
     if (requestType === 'addition' && kind === 'new') body.append('qr_enabled', qrEnabled ? '1' : '0');
+    // A branch add request suggests its category for review (#326).
+    if (!onlineManager && kind === 'new' && form.category_id) body.append('category_id', form.category_id);
     if (kind === 'new' || requestType === 'modification') {
       body.append('name', form.name.trim());
       body.append('details', form.details.trim());
