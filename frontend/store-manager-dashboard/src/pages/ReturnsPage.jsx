@@ -57,12 +57,25 @@ function returnLabels(t) {
   // (CustomerReturnService); a 422 on `order_number` means its saved amounts need review.
   const NOT_DELIVERED = t('يمكن إرجاع الطلبات المسلّمة فقط', 'Only delivered orders can be returned');
 
+  // #297: a 422 on `return_window` carries the last day of the order's 3-day window on the
+  // site calendar (YYYY-MM-DD); only units promised inside the window can still be received.
+  const windowEnded = (error) => {
+    const endsOn = error?.status === 422 && error.body?.errors?.return_window ? error.body.return_window?.ends_on : null;
+    if (!endsOn) return null;
+    const day = endsOn.split('-').reverse().join('/');
+    return t(
+      `انتهت مهلة الإرجاع لهذا الطلب (3 أيام بعد التسليم) يوم ${day}.`,
+      `The 3-day return period for this order ended on ${day}.`,
+    );
+  };
+
   return {
     DECISIONS,
     REASONS,
     REQUEST_REASONS,
     DAMAGE_REASONS,
     NOT_DELIVERED,
+    windowEnded,
   };
 }
 
@@ -109,7 +122,7 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
 function BranchReturns({ catalog }) {
   const { t, english, theme, query, change, confirming, confirmDiscard, products = [] } = useDesk();
   const { user } = useAuth();
-  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED } = returnLabels(t);
+  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, windowEnded } = returnLabels(t);
   const sections = [
     ['receipt', t('استلام الإرجاع', 'Receive return')],
     ['parcels', t('طرود المندوب', 'Courier parcels')],
@@ -298,7 +311,7 @@ function BranchReturns({ catalog }) {
     } catch (lookupError) {
       console.error('ReturnsPage.lookup: failed to open the order', { status: lookupError?.status });
       setOrderNumberError(
-        apiErrorMessage(lookupError, {
+        windowEnded(lookupError) ?? apiErrorMessage(lookupError, {
           lang: english ? 'en' : 'ar',
           byField: {
             order_status: NOT_DELIVERED,
@@ -419,12 +432,12 @@ function BranchReturns({ catalog }) {
                 'تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.',
                 'The invoice changed. Open the updated draft and review the pieces.',
               )
-            : saveError?.status === 422 && saveError?.body?.errors?.order_status
+            : windowEnded(saveError) ?? (saveError?.status === 422 && saveError?.body?.errors?.order_status
               ? NOT_DELIVERED
               : t(
                   'تعذّر حفظ المسودة. راجع القطع المحددة وحاول مرة أخرى.',
                   'Could not save the draft. Check the selected pieces and try again.',
-                ),
+                )),
       });
     } finally {
       setSavingKey('');
@@ -488,7 +501,7 @@ function BranchReturns({ catalog }) {
     } catch (confirmError) {
       if (confirmError?.status === 409) await refreshOperations().catch(() => {});
       setError(
-        confirmError?.status === 409
+        windowEnded(confirmError) ?? (confirmError?.status === 409
           ? t(
               'تغيّرت الفاتورة أو لا يكفي رصيد الخزينة. افتح المسودة المحدثة وراجع المبلغ.',
               'The invoice changed or cash is insufficient. Review the latest draft and payout.',
@@ -496,7 +509,7 @@ function BranchReturns({ catalog }) {
           : t(
               'تعذّر تأكيد الإرجاع. راجع المبلغ والقطع وحاول مرة أخرى.',
               'Could not confirm the return. Review the payout and pieces.',
-            ),
+            )),
       );
     } finally {
       setSavingKey('');

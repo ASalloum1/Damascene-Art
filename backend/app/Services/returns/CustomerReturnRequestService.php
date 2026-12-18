@@ -40,13 +40,15 @@ class CustomerReturnRequestService
                     'order' => 'A return request is available after the order is delivered.',
                 ]);
             }
+            $this->assertReturnWindowOpen($order);
 
             if (CustomerReturnRequest::query()->where('cart_id', $order->id)->where('status', 'open')->exists()) {
                 throw new HttpException(409, 'This order already has an open return request.');
             }
 
             if (! $order->order_number) {
-                $order->forceFill(['order_number' => ApiPresenter::orderNumber($order)])->save();
+                // Saving the number is not an update of the order: it keeps the legacy return-window start.
+                Cart::withoutTimestamps(fn () => $order->forceFill(['order_number' => ApiPresenter::orderNumber($order)])->save());
             }
 
             $lines = $order->productCarts->keyBy('id');
@@ -96,6 +98,12 @@ class CustomerReturnRequestService
 
             return $this->customerSummary($customer, (int) $order->id);
         });
+    }
+
+    /** A customer request is new: no promise exempts it from the window. */
+    private function assertReturnWindowOpen(Cart $order): void
+    {
+        OrderReturnWindow::assertOpen($order);
     }
 
     /** @return array<string, mixed>|null */

@@ -183,7 +183,8 @@ class ReturnRequestWorkflowSystemTest extends TestCase
             'quantity' => 0,
             'reserved_quantity' => 0,
         ]);
-        $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-FULFILLED', $product->id, 'Promised Return Bowl', 1, 80);
+        // Two units, so receiving the promised one leaves the order delivered (#297 decision 2) and the stale draft below meets the promise checks.
+        $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-FULFILLED', $product->id, 'Promised Return Bowl', 2, 160);
         $line = $order->productCarts()->firstOrFail();
         $request = $this->signInPortal($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
             'items' => [[
