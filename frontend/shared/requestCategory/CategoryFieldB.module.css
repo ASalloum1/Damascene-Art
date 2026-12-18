@@ -1,5 +1,7 @@
-/* Design B (#326): a full-width row of the card details grid. */
+/* The review's category field (#326): a full-width row of the card details grid. */
 .field {
+  /* The picker label takes the colour of the card's other field labels. */
+  --category-picker-label: var(--ink-muted);
   grid-column: 1 / -1;
   display: flex;
   min-width: 0;
@@ -22,7 +24,6 @@
   align-items: center;
   gap: 6px;
   min-height: 32px;
-  margin-inline-start: auto;
   padding: 0 12px;
   color: var(--color-navy);
   background: var(--color-white);

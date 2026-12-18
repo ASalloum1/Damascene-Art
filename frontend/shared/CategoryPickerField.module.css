@@ -10,7 +10,8 @@
 .label {
   font-size: 14px;
   font-weight: 600;
-  color: var(--color-navy);
+  /* A caller may set the label colour to its own form's label token. */
+  color: var(--category-picker-label, var(--color-navy));
 }
 
 .clearBtn:focus-visible,
@@ -140,6 +141,19 @@
   font-size: 12px;
   color: var(--color-text-secondary);
   line-height: 1.5;
+}
+
+/* With `hintAside`: one wrapping row, the aside at the start and the hint at the end. */
+.hintRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-inline-size: 0;
+}
+
+.hintEnd {
+  margin-inline-start: auto;
 }
 
 .error {
