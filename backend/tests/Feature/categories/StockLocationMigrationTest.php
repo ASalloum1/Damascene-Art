@@ -22,8 +22,12 @@ class StockLocationMigrationTest extends TestCase
 
     private const MIGRATION = 'database/migrations/2026_12_17_000001_place_products_in_their_category_branch_stock.php';
 
+    private const UNLINK = 'database/migrations/2026_12_19_000002_drop_the_category_branch_link.php';
+
     public function test_every_product_keeps_its_branch_and_legacy_stock_moves_once_into_it(): void
     {
+        // Back to the schema #321 ran on: categories still carry a nullable store_id (#328 drops it).
+        (require base_path(self::UNLINK))->down();
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         [, , $otherBranch] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
@@ -87,7 +91,9 @@ class StockLocationMigrationTest extends TestCase
 
     private function oldCategory(string $name, Store $store): Category
     {
-        return Category::query()->create(['name' => $name, 'store_id' => $store->id]);
+        $id = DB::table('categories')->insertGetId(['name' => $name, 'store_id' => $store->id, 'created_at' => now(), 'updated_at' => now()]);
+
+        return Category::query()->findOrFail($id);
     }
 
     private function oldProduct(string $name, ?Category $category, int $amount): Product

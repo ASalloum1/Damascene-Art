@@ -44,7 +44,6 @@ class CategoryIndexTest extends TestCase
 
         foreach (['Decor', 'Accessories'] as $name) {
             $category = Category::create([
-                'store_id' => $store->id,
                 'name' => $name,
             ]);
             $this->createVisibleProduct($category, "{$name} piece");

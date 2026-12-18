@@ -30,6 +30,12 @@ class SeededBranchStockTest extends TestCase
             'Mosaic Mirror' => 10, 'Ramadan Candle Set' => 30, 'Wall Hanging' => 14, 'Wooden Box' => 18,
         ], $available);
 
+        // Each demo category carries an Arabic name and its English name (#328).
+        $this->assertSame([
+            'إكسسوارات منزلية' => 'Home Accessories', 'ديكور يدوي' => 'Handmade Decor',
+            'مجموعة موسمية' => 'Seasonal Collection', 'هدايا تقليدية' => 'Traditional Gifts',
+        ], collect($this->getJson('/api/customers/categories')->assertOk()->json('data.categories'))->pluck('name_en', 'name')->sortKeys()->all());
+
         $downtown = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         $manager = StoreManager::query()->with('user')->findOrFail($downtown->store_manager_id)->user;
         $this->signInPortal($manager);

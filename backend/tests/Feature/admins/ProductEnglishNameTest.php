@@ -355,7 +355,7 @@ class ProductEnglishNameTest extends TestCase
     private function arabicProduct(string $name, array $attributes = []): Product
     {
         [, , $store] = $this->createStoreManagerWithStore('english-name-'.uniqid().'@example.com');
-        $category = Category::query()->firstOrCreate(['store_id' => $store->id, 'name' => 'Handmade Decor']);
+        $category = Category::query()->firstOrCreate(['name' => 'Handmade Decor']);
 
         return Product::query()->create([
             'category_id' => $category->id,

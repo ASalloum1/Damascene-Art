@@ -5,7 +5,7 @@ import { credentials, expect } from 'e2e';
 const SEED = {
   todayOnlineSales: '907.49 $',
   bestSeller: 'Mosaic Mirror',
-  category: 'Handmade Decor',
+  category: 'ديكور يدوي',
 };
 
 test('a logged-out visitor only sees the login screen', async ({ app, screen }) => {

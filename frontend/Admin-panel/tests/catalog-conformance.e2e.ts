@@ -164,7 +164,9 @@ test('the English label windows mirror the reference layout and the dark catalog
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(details).toContainText('Stock by Store');
   await expect(details).toContainText('Online Store');
-  expect(await browser.evaluate(() => /[\u0600-\u06FF]/.test(document.querySelector('[role="dialog"]')?.textContent ?? ''))).toBe(false);
+  // The seeded category is Arabic-first («ديكور يدوي», #328) and staff screens show a category's Arabic
+  // name in both languages, so only the rest of the window must be English.
+  expect(await browser.evaluate(() => /[\u0600-\u06FF]/.test((document.querySelector('[role="dialog"]')?.textContent ?? '').replaceAll('ديكور يدوي', '')))).toBe(false);
   await browser.keyboard.press('Escape');
 });
 

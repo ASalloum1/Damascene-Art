@@ -487,7 +487,7 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   await browser.setViewport({ width: 390, height: 844 });
   await main.getByLabel('Search for a product').fill('Wooden Box');
   const option = main.getByRole('option', /Wooden Box/);
-  await expect(option).toContainText(`Handmade Decor · #${before.id}`);
+  await expect(option).toContainText(`ديكور يدوي · #${before.id}`);
   await option.tap();
   await main.getByRole('button', 'Photo upload area').setInputFiles('tests/fixtures/product-request.png');
   await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();

@@ -49,7 +49,7 @@ test('an inactive category and its products are hidden, and their links show the
 
   // Home: the category has no card, beside the visible ones.
   await app.open('/');
-  await expect(main.getByRole('button', 'Seasonal Collection', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('button', 'مجموعة موسمية', { exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(main.getByRole('button', CATEGORY, { exact: true })).toHaveCount(0);
 
   // Search (the shop's list endpoint): the product is not found.

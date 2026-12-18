@@ -445,7 +445,7 @@ test('a store manager confirms a negotiated POS sale and prints its receipt', { 
   const mosaicResult = catalogResults.getByRole('listitem').filter({ hasText: 'Mosaic Mirror' });
   await expect(mosaicResult).toHaveCount(1);
   await expect(mosaicResult.getByText('المتاح في الفرع 3', { exact: true })).toBeVisible();
-  await expect(mosaicResult).toContainText('Handmade Decor');
+  await expect(mosaicResult).toContainText('ديكور يدوي');
   await expect(mosaicResult).toContainText('QR-DA-001');
   await addMirror.tap();
   await addMirror.tap();

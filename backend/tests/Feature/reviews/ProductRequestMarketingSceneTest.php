@@ -244,7 +244,7 @@ class ProductRequestMarketingSceneTest extends TestCase
         $this->assertCount(0, Storage::disk('public')->allFiles('product-images'));
         $product = Product::query()->findOrFail($request->fresh()->resolved_product_id);
         $this->assertSame((int) $request->id, (int) $product->pending_initial_gallery_request_id);
-        $category = Category::query()->firstOrCreate(['store_id' => $request->store_id, 'name' => 'Publication tests']);
+        $category = Category::query()->firstOrCreate(['name' => 'Publication tests']);
         $product->forceFill(['category_id' => $category->id])->save();
 
         [$customerUser] = $this->createCustomer();

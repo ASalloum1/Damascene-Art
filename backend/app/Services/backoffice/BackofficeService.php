@@ -54,7 +54,7 @@ class BackofficeService
     {
         $orders = $this->orderQuery($store)->get();
         $productsQuery = Product::query()
-            ->with('category.store');
+            ->with('category');
         $products = $productsQuery->get();
         $customersCount = Customer::query()->count();
         $today = BusinessDay::today();
@@ -421,7 +421,7 @@ class BackofficeService
     public function products(array $filters = [], ?Store $store = null): array
     {
         return Product::query()
-            ->with('category.store')
+            ->with('category')
             ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->when($filters['search'] ?? null, fn ($query, string $search) => $query->where('name', 'like', '%'.$search.'%'))
             ->when(! $store && ($filters['store_id'] ?? null), fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $filters['store_id'])))
@@ -474,9 +474,9 @@ class BackofficeService
             return $product->fresh();
         });
 
-        $this->notificationService->notifyLowStock($product->fresh('category.store'));
+        $this->notificationService->notifyLowStock($product->fresh('category'));
 
-        return $this->mapProduct($product->fresh('category.store'));
+        return $this->mapProduct($product->fresh('category'));
     }
 
     /**
@@ -507,7 +507,7 @@ class BackofficeService
             'new_price' => isset($data['price']) ? (float) $data['price'] : null,
         ], fn ($value): bool => $value !== null) + (array_key_exists('details', $data) ? ['details' => $data['details']] : []))->save();
 
-        return $this->mapProduct($product->fresh('category.store'));
+        return $this->mapProduct($product->fresh('category'));
     }
 
     public function updateProduct(int $productId, array $data, ?Store $store = null, array $images = [], ?User $actor = null): array
@@ -555,9 +555,9 @@ class BackofficeService
 
         $product = $product->fresh();
 
-        $this->notificationService->notifyLowStock($product->fresh('category.store'));
+        $this->notificationService->notifyLowStock($product->fresh('category'));
 
-        return $this->mapProduct($product->fresh('category.store'));
+        return $this->mapProduct($product->fresh('category'));
     }
 
     public function deleteProduct(int $productId, ?Store $store = null): void
@@ -702,7 +702,7 @@ class BackofficeService
             $this->fulfillmentStatusAnnouncer->announce($cart->id, 'BackofficeService.updateOrderStatus');
         }
 
-        return $this->mapOrder($cart->fresh(['productCarts.product.category.store', 'shipping', 'customer.user']), $store);
+        return $this->mapOrder($cart->fresh(['productCarts.product.category', 'shipping', 'customer.user']), $store);
     }
 
     /**
@@ -1140,7 +1140,7 @@ class BackofficeService
     public function inventory(Store $store): array
     {
         $products = Product::query()
-            ->with(['category.store', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
+            ->with(['category', 'stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
             ->latest('id')
             ->get();
         $quantityFor = fn (Product $product): int => (int) ($product->stockBalances->first()?->quantity ?? 0);
@@ -1165,7 +1165,7 @@ class BackofficeService
                 ->values()
                 ->all(),
             'movements' => ProductCart::query()
-                ->with('product.category.store')
+                ->with('product.category')
                 ->whereHas('product.stockBalances', fn ($query) => $query->where('store_id', $store->id))
                 ->latest('id')
                 ->limit(20)
@@ -1323,7 +1323,7 @@ class BackofficeService
     private function resolveProduct(int $productId, ?Store $store = null): Product
     {
         $product = Product::query()
-            ->with('category.store')
+            ->with('category')
             ->when($store, fn ($query) => $query->with(['stockBalances' => fn ($balances) => $balances->where('store_id', $store->id)]))
             ->find($productId);
 
@@ -1358,7 +1358,7 @@ class BackofficeService
         return Cart::query()
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category.store', 'shipping', 'customer.user'])
+            ->with(['productCarts.product.category', 'shipping', 'customer.user'])
             ->when($store, fn ($query) => $query
                 ->whereDoesntHave('productCarts.allocations')
                 ->whereHas('productCarts', fn ($lineQuery) => $lineQuery
@@ -1481,7 +1481,7 @@ class BackofficeService
      */
     private function mapProduct(Product $product, ?Store $inventoryStore = null): array
     {
-        $product->loadMissing(['category.store', 'productImages']);
+        $product->loadMissing(['category', 'productImages']);
 
         return [
             'id' => $product->id,
@@ -1817,7 +1817,7 @@ class BackofficeService
     private function reviewRelations(string $source): array
     {
         return $source === 'product'
-            ? ['product.category.store', 'customer.user', 'moderator', 'publicReplier']
+            ? ['product.category', 'customer.user', 'moderator', 'publicReplier']
             : ['customer.user', 'moderator', 'publicReplier'];
     }
 
@@ -1867,7 +1867,7 @@ class BackofficeService
     private function topProducts(?Store $store = null): Collection
     {
         return Product::query()
-            ->with(['category.store'])
+            ->with(['category'])
             ->withSum('productCarts as sold_count', 'count')
             ->when($store, fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $store->id)))
             ->orderByDesc('sold_count')
