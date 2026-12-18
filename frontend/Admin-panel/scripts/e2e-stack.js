@@ -38,6 +38,8 @@ await stack.startBackend({
     'E2EProductRequestCategorySeeder',
     // Two shipped online orders for the Admin's «تم التسليم» test (#297), last so no pinned id moves.
     'E2EShippedOrdersSeeder',
+    // #303: a customer with one refusal without defect and one with, refused 400 days ago through the real services.
+    'E2ERefusalCountSeeder',
     // A refused parcel the online manager already inspected, for the order window (#302).
     'E2ERefusedParcelsSeeder',
   ],

@@ -10,6 +10,7 @@ import useRefusedParcels from './useRefusedParcels.js';
 import { locationLabel } from '../../../shared/staff-orders/labels.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { branchDueAmount } from '../../../shared/reports/receivablesModel.js';
+import { RefusalCount } from '../../../shared/staff-orders/Refusals.jsx';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
@@ -76,6 +77,7 @@ function Request({ item }) {
               <bdi dir="ltr">{item.customer.email}</bdi>
             </span>
           ) : null}
+          <RefusalCount count={item.customer.no_defect_refusals} />
         </div>
       )}
       <ul className="ret-request-items">

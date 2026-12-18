@@ -25,18 +25,21 @@ test('the online manager receives a parcel sent to the online store and marks ea
   const main = screen.getByRole('main');
   await app.open('/store/orders?tab=returns&section=parcels');
   await expect(main.getByRole('heading', /^طرود مرفوضة عند الاستلام/)).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByRole('navigation', 'أقسام المرتجعات').getByRole('button', /طرود المندوب/)).toContainText('2 بانتظار الاستلام');
 
+  // Other stack seeders refuse parcels too (E2ERefusalCountSeeder), so count from the API.
   const list = await parcels(browser, 'online-manager');
+  const awaiting = list.filter((parcel) => !parcel.received_at).length;
+  const parcelsNav = main.getByRole('navigation', 'أقسام المرتجعات').getByRole('button', /طرود المندوب/);
+  await expect(parcelsNav).toContainText(`${awaiting} بانتظار الاستلام`);
   const vase = byProduct(list, 'Online Parcel Vase');
   const bowl = byProduct(list, 'Branch Parcel Bowl');
   const plate = byProduct(list, 'Inspected Parcel Plate');
   // Every parcel is listed, pending first; only the online store's own can be received here.
   // Each parcel row is an article that counts its pieces.
   const rows = main.getByRole('article').filter({ hasText: 'قطع' });
-  await expect(rows).toHaveCount(3);
-  await expect(rows.nth(2)).toContainText(plate.order_number);
-  await expect(rows.nth(2)).toContainText('مستلمة');
+  await expect(rows).toHaveCount(list.length);
+  await expect(rows.last()).toContainText(plate.order_number);
+  await expect(rows.last()).toContainText('مستلمة');
   const bowlRow = rows.filter({ hasText: bowl.order_number });
   await expect(bowlRow).toContainText('بانتظار رجوع الطرد');
   await expect(bowlRow).toContainText('Damascene Art Downtown');
@@ -72,7 +75,7 @@ test('the online manager receives a parcel sent to the online store and marks ea
   // Back in the list it is received; the section meta counts only the branch parcel now.
   await card.getByRole('button', 'رجوع').tap();
   await expect(rows.filter({ hasText: vase.order_number })).toContainText('مستلمة');
-  await expect(main.getByRole('navigation', 'أقسام المرتجعات').getByRole('button', /طرود المندوب/)).toContainText('1 بانتظار الاستلام');
+  await expect(parcelsNav).toContainText(`${awaiting - 1} بانتظار الاستلام`);
 
   // The order shows who received the parcel and each piece's result, after a fresh load.
   await app.open(`/store/orders?tab=orders&open=${vase.order_id}`);

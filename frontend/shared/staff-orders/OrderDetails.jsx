@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { contact, label, locationLabel } from './labels.js';
-import { Delivery, RefusalInspection } from './Refusals.jsx';
+import { Delivery, RefusalCount, RefusalInspection } from './Refusals.jsx';
 import './journey.css';
 import ProductLine from './ProductLine.jsx';
 
@@ -362,6 +362,7 @@ export function Customer({ order, open }) {
             <UserRound aria-hidden="true" size={14} />
             {t('الزبون', 'Customer')}
           </h3>
+          <RefusalCount count={order.customer_no_defect_refusals} />
         </div>
         <button type="button" className="slip-customer-btn" onClick={open}>
           <bdi>{name}</bdi>

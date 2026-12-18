@@ -37,8 +37,11 @@ class OnlineOrderFulfillmentService
     /** @return list<array<string, mixed>> */
     public function onlineOrders(): array
     {
-        return $this->onlineOrderQuery()->get()
-            ->map(fn (Cart $cart): array => $this->mapOrder($cart))
+        $orders = $this->onlineOrderQuery()->get();
+        $noDefectRefusals = NoDefectRefusalCounts::forCustomers($orders->pluck('customer_id'));
+
+        return $orders
+            ->map(fn (Cart $cart): array => $this->mapOrder($cart, $noDefectRefusals))
             ->values()
             ->all();
     }
@@ -612,8 +615,11 @@ class OnlineOrderFulfillmentService
         return $fee;
     }
 
-    /** @return array<string, mixed> */
-    private function mapOrder(Cart $cart): array
+    /**
+     * @param  array<int, int>|null  $noDefectRefusals  a list's preloaded counts (#303)
+     * @return array<string, mixed>
+     */
+    private function mapOrder(Cart $cart, ?array $noDefectRefusals = null): array
     {
         $shippingFee = $cart->shipping?->shipping_fee !== null
             ? (float) $cart->shipping->shipping_fee
@@ -663,6 +669,7 @@ class OnlineOrderFulfillmentService
             'can_deliver' => $shippedParcel,
             'can_refuse' => $shippedParcel,
             'refusal_destinations' => $this->refusals->destinations(),
+            'customer_no_defect_refusals' => NoDefectRefusalCounts::of($cart->customer_id, $noDefectRefusals),
             'can_cancel' => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned', 'refused'], true),
             'can_ship' => ApiPresenter::normalizeOrderStatus($cart->status) !== 'cancelled'
                 && $cart->productCarts->flatMap->allocations->every(fn (OrderItemAllocation $allocation): bool => in_array($allocation->fulfillment_status, ['received', 'replaced'], true)),
