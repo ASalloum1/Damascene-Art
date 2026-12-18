@@ -1,7 +1,7 @@
 import { RotateCcw } from 'lucide-react';
 import CategoryPickerField from '../CategoryPickerField.jsx';
 import CategoryName from './CategoryName.jsx';
-import { isEditRequest, requestCategoryStart, requestSuggestsCategory, suggestedCategory } from './requestCategory.mjs';
+import { isEditRequest, requestCategoryStart, requestChangesCategory, requestSuggestsCategory, suggestedCategory } from './requestCategory.mjs';
 import styles from './RequestCategoryField.module.css';
 
 /**
@@ -10,6 +10,8 @@ import styles from './RequestCategoryField.module.css';
  */
 export function RequestCategoryLine({ item, english }) {
   if (!requestSuggestsCategory(item) || item.status === 'linked') return null;
+  // A pending edit that keeps the card's category suggests no change.
+  if (item.status === 'pending' && !requestChangesCategory(item)) return null;
   const approved = item.status === 'approved';
   return (
     <p className={styles.readLine}>
@@ -34,7 +36,8 @@ function withRequestCategories(categories, item) {
  */
 export default function RequestCategoryField({ categories, item, value, onChange, english, theme }) {
   const start = requestCategoryStart(item);
-  const suggests = requestSuggestsCategory(item);
+  // An edit request whose suggestion is the card's current category reads as «no change».
+  const suggests = requestChangesCategory(item);
   const editRequest = isEditRequest(item);
   // A new card without a suggestion starts at «غير مصنف», which the picker's clear button restores.
   const restorable = suggests || editRequest;

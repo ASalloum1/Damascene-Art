@@ -22,6 +22,17 @@ export function requestSuggestsCategory(item) {
   return hasSuggestion(item) && !deleted;
 }
 
+/**
+ * Whether the request proposes a category the card does not have: any suggestion on an addition,
+ * and on an edit request only one that differs from the product's current category. A pending edit
+ * whose suggestion matches the card reads as «no category change».
+ */
+export function requestChangesCategory(item) {
+  if (!requestSuggestsCategory(item)) return false;
+  if (!isEditRequest(item)) return true;
+  return (suggestedCategory(item)?.id ?? null) !== (item?.product?.category?.id ?? null);
+}
+
 /** The picker value a review starts from: the suggestion, else an edited card's current category, else «غير مصنف». */
 export function requestCategoryStart(item) {
   let category = null;
@@ -30,8 +41,8 @@ export function requestCategoryStart(item) {
   return category ? String(category.id) : '';
 }
 
-/** The approve payload part: an edit request sends a category only when suggested or changed. */
+/** The approve payload part: an edit request sends a category only when it proposes or the reviewer makes a change. */
 export function requestCategoryPayload(item, value) {
-  if (isEditRequest(item) && !requestSuggestsCategory(item) && value === requestCategoryStart(item)) return {};
+  if (isEditRequest(item) && !requestChangesCategory(item) && value === requestCategoryStart(item)) return {};
   return { category_id: value };
 }
