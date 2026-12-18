@@ -242,7 +242,7 @@ class RestockReviewService
             ->selectRaw('in_store_sales.store_id, SUM(in_store_sale_items.quantity) as quantity')
             ->pluck('quantity', 'store_id');
 
-        $excludedStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'returned']);
+        $excludedStatuses = ApiPresenter::orderStatusAliases(['cart', 'cancelled', 'returned', 'refused']);
         $onlineSales = OrderItemAllocation::query()
             ->join('product_carts', 'product_carts.id', '=', 'order_item_allocations.product_cart_id')
             ->join('carts', 'carts.id', '=', 'product_carts.cart_id')
