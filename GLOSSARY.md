@@ -41,6 +41,10 @@ A customer's selection of products and quantities for a potential order. Items i
 
 The point at which the customer secures all the requested quantities together and those quantities leave available stock.
 
+**Agreed shipping price**
+
+The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products.
+
 **Available stock**
 
 The quantity that can still be sold or held for a confirmed outgoing shipment. For location-managed stock, this is physical stock minus reserved stock. A transfer awaiting shipment does not reduce available stock.
