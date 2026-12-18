@@ -1354,6 +1354,9 @@ class BackofficeService
         return $product?->category_id;
     }
 
+    /** Where a line's snapshot keeps its store id: store_id, or store.id on older lines. */
+    private const SNAPSHOT_STORE_ID_PATHS = ['store_id', 'store.id'];
+
     private function orderQuery(?Store $store = null)
     {
         return Cart::query()
@@ -1362,9 +1365,11 @@ class BackofficeService
             ->with(['productCarts.product.category', 'shipping', 'customer.user'])
             ->when($store, fn ($query) => $query
                 ->whereDoesntHave('productCarts.allocations')
-                ->whereHas('productCarts', fn ($lineQuery) => $lineQuery
-                    ->where('product_snapshot->store_id', $store->id)
-                    ->orWhere('product_snapshot->store->id', $store->id)))
+                ->whereHas('productCarts', fn ($lineQuery) => $lineQuery->where(function ($paths) use ($store): void {
+                    foreach (self::SNAPSHOT_STORE_ID_PATHS as $path) {
+                        $paths->orWhere('product_snapshot->'.str_replace('.', '->', $path), $store->id);
+                    }
+                })))
             ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
     }
@@ -1402,9 +1407,9 @@ class BackofficeService
 
     private function productCartStoreId(ProductCart $productCart): ?int
     {
-        $snapshotStoreId = $productCart->product_snapshot['store_id']
-            ?? $productCart->product_snapshot['store']['id']
-            ?? null;
+        $snapshotStoreId = collect(self::SNAPSHOT_STORE_ID_PATHS)
+            ->map(fn (string $path) => data_get($productCart->product_snapshot, $path))
+            ->first(fn ($id): bool => $id !== null);
 
         // The line's saved store, otherwise none: a category never places a product (ADR 0043).
         return $snapshotStoreId !== null ? (int) $snapshotStoreId : null;

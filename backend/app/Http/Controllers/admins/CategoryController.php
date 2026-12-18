@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\backoffice\CategoryCreator;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,9 +66,7 @@ class CategoryController extends Controller
 
             $category->fill($data)->save();
 
-            $category->loadCount('products')->load(['products' => fn ($q) => $q
-                ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status')
-                ->orderBy('id')]);
+            $category->loadCount('products')->load($this->previewProducts());
 
             return response()->json([
                 'message' => 'Category updated successfully.',
@@ -103,9 +102,7 @@ class CategoryController extends Controller
                     throw CategoryCreator::invalid($validator, ['category_ids' => CategoryCreator::ORDER_STALE]);
                 }
 
-                foreach ($orderedIds as $index => $categoryId) {
-                    Category::query()->whereKey($categoryId)->update(['position' => $index + 1]);
-                }
+                $this->savePositions($orderedIds);
             });
 
             return response()->json([
@@ -137,14 +134,7 @@ class CategoryController extends Controller
 
                 $category->delete();
 
-                $remainingIds = Category::query()
-                    ->orderBy('position')
-                    ->orderBy('id')
-                    ->pluck('id');
-
-                foreach ($remainingIds as $index => $remainingId) {
-                    Category::query()->whereKey($remainingId)->update(['position' => $index + 1]);
-                }
+                $this->savePositions(Category::query()->orderBy('position')->orderBy('id')->pluck('id')->all());
 
                 return $moved;
             });
@@ -167,9 +157,7 @@ class CategoryController extends Controller
     {
         $categories = Category::query()
             ->withCount('products')
-            ->with(['products' => fn ($query) => $query
-                ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status')
-                ->orderBy('id')])
+            ->with($this->previewProducts())
             ->orderBy('position')
             ->orderBy('id')
             ->get();
@@ -181,13 +169,7 @@ class CategoryController extends Controller
             ->orderBy('id')
             ->limit(4)
             ->get()
-            ->map(fn (Product $product): array => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'name_en' => $product->name_en,
-                'price' => (float) ($product->new_price ?? 0),
-                'status' => $product->status,
-            ])
+            ->map(fn (Product $product): array => $this->presentPreviewProduct($product))
             ->values()
             ->all();
 
@@ -213,15 +195,47 @@ class CategoryController extends Controller
             'is_active' => $category->is_active,
             'position' => (int) $category->position,
             'products_count' => (int) ($category->products_count ?? $products->count()),
-            'preview_products' => $products->take(4)->map(fn (Product $product): array => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'name_en' => $product->name_en,
-                'price' => (float) ($product->new_price ?? 0),
-                'status' => $product->status,
-            ])->values()->all(),
+            'preview_products' => $products->take(4)->map(fn (Product $product): array => $this->presentPreviewProduct($product))->values()->all(),
             'created_at' => $category->created_at?->toISOString(),
             'updated_at' => $category->updated_at?->toISOString(),
+        ];
+    }
+
+    /**
+     * Positions 1, 2, 3… in the order given.
+     *
+     * @param  array<int, int>  $orderedIds
+     */
+    private function savePositions(array $orderedIds): void
+    {
+        foreach (array_values($orderedIds) as $index => $categoryId) {
+            Category::query()->whereKey($categoryId)->update(['position' => $index + 1]);
+        }
+    }
+
+    /**
+     * The eager load behind a category card's preview products.
+     *
+     * @return array<string, Closure>
+     */
+    private function previewProducts(): array
+    {
+        return ['products' => fn ($query) => $query
+            ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status')
+            ->orderBy('id')];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentPreviewProduct(Product $product): array
+    {
+        return [
+            'id' => $product->id,
+            'name' => $product->name,
+            'name_en' => $product->name_en,
+            'price' => (float) ($product->new_price ?? 0),
+            'status' => $product->status,
         ];
     }
 }
