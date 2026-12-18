@@ -80,6 +80,11 @@
   overflow-wrap: anywhere;
 }
 
+/* The email and phone sit under the photo-and-name row as one group, apart from it. */
+.name + .contact {
+  margin-block-start: var(--space-3);
+}
+
 .contact svg {
   flex-shrink: 0;
   color: var(--color-gold-dark);
