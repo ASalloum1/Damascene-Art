@@ -142,6 +142,34 @@ class ReturnWindowSystemTest extends TestCase
         $this->assertDatabaseCount('customer_return_unit_acceptances', 1);
     }
 
+    public function test_the_customer_order_carries_its_delivery_date_and_return_window(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer('window-payload@example.com');
+        [, , $branch] = $this->createStoreManagerWithStore('window-payload-branch@example.com', 'Window Branch');
+        $product = $this->createLegacyProduct($branch, 'Window Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $this->travelTo(self::DELIVERED);
+        $order = $this->deliveredOrder($customer->id, 'ORD-WINDOW-PAYLOAD', $product->id, 1);
+        $legacy = $this->deliveredOrder($customer->id, 'ORD-WINDOW-LEGACY', $product->id, 1);
+        DB::table('carts')->where('id', $legacy->id)->update(['completed_at' => null, 'updated_at' => '2026-12-10 08:00:00']);
+
+        $this->travelTo(self::LAST_OPEN);
+        $this->signInPortal($customerUser)->getJson('/api/customers/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.delivered_at', '2026-12-15T21:30:00.000000Z')
+            ->assertJsonPath('data.order.return_window', ['ends_at' => '2026-12-19T20:59:59Z', 'ends_on' => '2026-12-19', 'open' => true]);
+        // A legacy delivery shows no date, and its window runs from the last update (#253, #297).
+        $this->getJson('/api/customers/orders/'.$legacy->id)->assertOk()
+            ->assertJsonPath('data.order.delivered_at', null)
+            ->assertJsonPath('data.order.return_window.ends_on', '2026-12-13')
+            ->assertJsonPath('data.order.return_window.open', false);
+
+        $this->travelTo(self::FIRST_CLOSED);
+        $this->signInPortal($customerUser)->getJson('/api/customers/orders')->assertOk()
+            ->assertJsonPath('data.orders.0.return_window.open', false);
+        $order->update(['status' => 'shipped']);
+        $this->getJson('/api/customers/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.return_window', null);
+    }
+
     private function deliveredOrder(int $customerId, ?string $orderNumber, int $productId, int $quantity): Cart
     {
         $order = Cart::query()->create([
