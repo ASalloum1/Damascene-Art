@@ -6,6 +6,7 @@ import { Button } from '../../../components/Button.jsx';
 import Modal from '../../../components/Modal.jsx';
 import { formatNumber, useAccountLanguage } from '../format.js';
 import { orderLines } from './orderCopy.js';
+import { returnWindowEndedText } from './useOrders.js';
 import { SharedReturn } from './returns/SharedReturn.jsx';
 import styles from './ReturnRequest.module.css';
 
@@ -79,6 +80,10 @@ export function ReturnRequest({ order, lang, submitReturn }) {
   const [submitting, setSubmitting] = useState(false);
   const request = order.return_request;
   const hasOpenRequest = request?.status === 'open';
+  // A delivered order can be requested for return until its 3-day window ends (#297); a returned
+  // order keeps its request view only.
+  const returnWindow = order.status === 'completed' ? order.return_window : null;
+  const windowEnded = returnWindow?.open === false && Boolean(returnWindow.ends_on);
 
   const rows = open ? orderLines(order, lang).flatMap((line, lineIndex) =>
     Array.from({ length: line.count }, (_, index) => {
@@ -127,6 +132,7 @@ export function ReturnRequest({ order, lang, submitReturn }) {
       // A refused submit is an operation error, so the app's toast tells it (ADR 0034);
       // the dialog stays open with the person's choices for another try.
       showToast({ message: result.message || copy.failed, type: 'error' });
+      if (result.returnWindow) setOpen(false);
       return;
     }
     setSelection({});
@@ -152,7 +158,10 @@ export function ReturnRequest({ order, lang, submitReturn }) {
         </div>
       ) : null}
 
-      {!hasOpenRequest ? (
+      {windowEnded ? (
+        <p className={styles.intro}>{returnWindowEndedText(returnWindow.ends_on, lang)}</p>
+      ) : null}
+      {!hasOpenRequest && returnWindow?.open === true ? (
         <Button
           className={`account-outline ${styles.trigger}`}
           variant="outline"

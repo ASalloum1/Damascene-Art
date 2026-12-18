@@ -334,7 +334,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
         </dl>
       </section>
 
-      {delivered ? (
+      {delivered || (order.status === 'returned' && order.return_request) ? (
         <div className={styles.section}>
           <ReturnRequest order={order} lang={lang} submitReturn={live.submitReturn} />
         </div>

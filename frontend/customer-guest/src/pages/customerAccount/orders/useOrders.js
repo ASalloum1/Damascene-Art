@@ -4,8 +4,9 @@
 // request here is an error the customer can retry.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { customerFetch } from '../../../api/customerAuth.js';
-import { customerErrorMessage, readCustomerResponse } from '../../../utils/customerApi.js';
+import { customerErrorMessage, pageLanguage, readCustomerResponse } from '../../../utils/customerApi.js';
 import { useApi } from '../../../context/apiContext.js';
+import { AR_LOCALE } from '../../../utils/locale.js';
 
 export const orderDate = (order) => order?.placed_at ?? order?.created_at;
 
@@ -94,6 +95,8 @@ export function useOrder(orderId) {
     const result = await submitReturnRequest({ baseUrl, buildRequestInit }, orderId, items);
     if (result.ok) {
       setState((current) => ({ ...current, order: { ...current.order, return_request: result.request } }));
+    } else if (result.returnWindow) {
+      setState((current) => ({ ...current, order: { ...current.order, return_window: result.returnWindow } }));
     }
     return result;
   };
@@ -114,9 +117,26 @@ export function stepDates(order) {
   return Object.fromEntries((order?.tracking_steps ?? []).filter((step) => step.date).map((step) => [step.key, step.date]));
 }
 
+const RETURN_WINDOW_ENDED = {
+  ar: (date) => `انتهت مهلة الإرجاع (3 أيام) يوم ${date}.`,
+  en: (date) => `The 3-day return period ended on ${date}.`,
+};
+
+/**
+ * The line that replaces «طلب المرتجع» once the 3-day window ended (#297). `endsOn` is the
+ * last day on the site calendar (YYYY-MM-DD, ADR 0040), so it is formatted as a UTC date.
+ */
+export function returnWindowEndedText(endsOn, lang) {
+  const date = new Date(endsOn).toLocaleDateString(lang === 'en' ? 'en-US' : AR_LOCALE, {
+    year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
+  });
+  return RETURN_WINDOW_ENDED[lang](date);
+}
+
 const RETURN_REQUEST_COPY = {
   byField: {
     order: { ar: 'يتاح طلب الإرجاع بعد تسليم الطلب.', en: 'Returns are available after delivery.' },
+    return_window: { ar: 'انتهت مهلة الإرجاع (3 أيام بعد التسليم) لهذا الطلب.', en: 'The 3-day return period for this order has ended.' },
   },
   byStatus: {
     404: { ar: 'لم نجد هذا الطلب في حسابك.', en: 'We could not find this order in your account.' },
@@ -138,6 +158,15 @@ export async function submitReturnRequest({ baseUrl, buildRequestInit }, orderId
     return { ok: true, request };
   } catch (error) {
     console.error('submitReturnRequest: return request failed', { orderId, status: error?.status });
+    const endsOn = error?.body?.errors?.return_window ? error.body.return_window?.ends_on : null;
+    if (endsOn) {
+      // The window ended while the page was open: say when, and let the page close it.
+      return {
+        ok: false,
+        message: returnWindowEndedText(endsOn, pageLanguage()),
+        returnWindow: { ...error.body.return_window, open: false },
+      };
+    }
     return { ok: false, message: customerErrorMessage(error, RETURN_REQUEST_COPY) };
   }
 }
