@@ -282,8 +282,7 @@ class ApiPresenter
     public static function trackingSteps(Cart $cart): array
     {
         $status = self::normalizeOrderStatus($cart->status);
-        $baseDate = $cart->placed_at ?? $cart->created_at ?? now();
-        $resolvedAt = $cart->updated_at ?? $baseDate;
+        $placedAt = $cart->placed_at ?? $cart->created_at;
 
         $steps = [
             ['key' => 'new', 'label' => 'تم استلام الطلب'],
@@ -313,7 +312,7 @@ class ApiPresenter
 
         return collect($steps)
             ->values()
-            ->map(function (array $step, int $index) use ($currentIndex, $baseDate, $resolvedAt, $status): array {
+            ->map(function (array $step, int $index) use ($currentIndex, $placedAt, $cart, $status): array {
                 $state = 'upcoming';
 
                 if ($index < $currentIndex) {
@@ -330,7 +329,11 @@ class ApiPresenter
                     'key' => $step['key'],
                     'label' => $step['label'],
                     'state' => $state,
-                    'date' => $index === 0 ? $baseDate : $resolvedAt,
+                    // The date the order reached this stage, only for a stage it has reached and
+                    // only when it was recorded (#253): never the order's last update.
+                    'date' => $state === 'upcoming'
+                        ? null
+                        : ($step['key'] === 'new' ? $placedAt : $cart->getAttribute(Cart::STAGE_DATE_COLUMNS[$step['key']])),
                 ];
             })
             ->all();

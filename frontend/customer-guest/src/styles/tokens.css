@@ -140,3 +140,25 @@
   --glow-error:         0 0 0 2px rgba(192, 57, 43, 0.2), 0 0 8px rgba(192, 57, 43, 0.4);
   --shadow-card-hover:  0 8px 32px var(--color-black-alpha-15), 0 2px 8px var(--color-gold-alpha-12);
 }
+
+/* Light mode: popup dialogs get a navy title bar with a light title and X (owner 2026-12-17).
+   Dialogs inherit these from the page or their own portal. Without them (dark), each
+   component keeps its original title, close button and background. --color-ink and
+   --color-ivory hold their light values even where a surface remaps navy or cream. */
+[data-auth-theme='light'] {
+  --dialog-header-bg: var(--color-ink);
+  --dialog-header-text: var(--color-ivory);
+  --dialog-header-accent: inset 0 2px var(--color-gold);
+  --dialog-header-hover: color-mix(in srgb, var(--color-ivory), transparent 88%);
+  --dialog-header-gap: var(--space-3);
+}
+
+@media (prefers-color-scheme: light) {
+  [data-auth-theme='system'] {
+    --dialog-header-bg: var(--color-ink);
+    --dialog-header-text: var(--color-ivory);
+    --dialog-header-accent: inset 0 2px var(--color-gold);
+    --dialog-header-hover: color-mix(in srgb, var(--color-ivory), transparent 88%);
+    --dialog-header-gap: var(--space-3);
+  }
+}

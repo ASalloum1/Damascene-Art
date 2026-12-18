@@ -29,6 +29,11 @@ final class SpecialOrderPresenter
 
         return [
             ...Arr::except(self::base($order), ['status']),
+            'stage_dates' => [
+                'processing' => $order->agreed_price !== null ? $order->decided_at?->toISOString() : null,
+                'shipped' => $order->shipped_at?->toISOString(),
+                'completed' => $order->collected_at?->toISOString(),
+            ],
             'rejection_reason' => $rejected ? $order->decision_reason : null,
         ];
     }

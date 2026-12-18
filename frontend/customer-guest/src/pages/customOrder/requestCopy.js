@@ -3,6 +3,8 @@
 // left out. Arabic first, English when the customer chose it; 0-9 digits in both (#57).
 // Customer copy says «المنتج/المنتجات», never «القطعة/القطع», and uses no em dashes.
 
+import { formatCurrency } from '../../utils/currency.js';
+
 const COPY = {
   ar: {
     required: 'مطلوب',
@@ -127,7 +129,7 @@ const COPY = {
     pickerOtherHint: 'منتج غير موجود في القائمة، تصفه لنا بنفسك',
     pickerOnLine: (n) => `في السطر ${n}`,
     pickerSelected: 'المختار',
-    price: (amount) => `${amount} $`,
+    price: formatCurrency,
 
     sendAsAccount: 'يُرسل الطلب من حسابك، ويظهر بعد الإرسال في «طلباتي» بحالة «بانتظار الموافقة».',
     sentStatusLabel: 'الحالة',
@@ -255,7 +257,7 @@ const COPY = {
     pickerOtherHint: 'A product not in the list, which you describe',
     pickerOnLine: (n) => `On line ${n}`,
     pickerSelected: 'Chosen',
-    price: (amount) => `${amount} $`,
+    price: formatCurrency,
 
     sendAsAccount: 'The request is sent from your account and appears in My Orders as Awaiting approval.',
     sentStatusLabel: 'Status',

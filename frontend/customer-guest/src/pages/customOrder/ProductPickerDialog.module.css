@@ -44,6 +44,14 @@
 
 .grabber { display: none; }
 
+.header {
+  display: flex;
+  flex-direction: column;
+  margin-block-end: var(--dialog-header-gap, 0);
+  background-color: var(--dialog-header-bg, transparent);
+  box-shadow: var(--dialog-header-accent, none);
+}
+
 .head {
   display: flex;
   align-items: center;
@@ -56,7 +64,7 @@
   margin: 0;
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-black);
-  color: var(--color-navy);
+  color: var(--dialog-header-text, var(--color-navy));
 }
 
 .close {
@@ -67,12 +75,12 @@
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--color-navy-light);
+  color: var(--dialog-header-text, var(--color-navy-light));
   cursor: pointer;
   transition: background-color var(--transition-fast);
 }
 
-.close:hover { background: var(--color-cream); }
+.close:hover { background: var(--dialog-header-hover, var(--color-cream)); }
 
 .close:focus-visible,
 .row:focus-visible {

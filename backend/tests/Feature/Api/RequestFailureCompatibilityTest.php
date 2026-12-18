@@ -162,6 +162,7 @@ class RequestFailureCompatibilityTest extends TestCase
         Log::spy();
         $uri = str_replace('{category}', (string) $product->category_id, $site['uri']);
         $uri = str_replace('{cart}', (string) $row['cart']->id, $uri);
+        $uri = str_replace('{address}', (string) $address->id, $uri);
         $response = $this->json($site['verb'], '/'.$uri, $payload);
         if ($http && $site['translate']) {
             $response->assertStatus(409)->assertExactJson(['message' => 'Expected conflict.']);

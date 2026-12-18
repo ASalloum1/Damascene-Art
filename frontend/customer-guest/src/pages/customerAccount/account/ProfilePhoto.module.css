@@ -1,0 +1,170 @@
+/* «حسابي» profile photo: the photo button with its camera badge, and the menu it opens. */
+.root {
+  position: relative;
+  width: fit-content;
+}
+
+.trigger {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+}
+
+.trigger[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.frame {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-gold-alpha-15);
+  color: var(--color-gold-dark);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-black);
+  letter-spacing: 0.04em;
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.initials {
+  display: grid;
+  place-items: center;
+}
+
+/* With the menu open, a ring marks the photo it belongs to. */
+.trigger[aria-expanded='true'] .frame {
+  box-shadow: 0 0 0 3px var(--color-gold-alpha-35);
+}
+
+/* Always visible, so the customer sees the photo can change. */
+.badge {
+  position: absolute;
+  inset-block-end: -4px;
+  inset-inline-end: -6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--color-white);
+  border-radius: var(--radius-full);
+  background: var(--color-navy);
+  color: var(--color-gold);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.trigger:hover:not([aria-disabled='true']) .badge {
+  background: var(--color-gold-dark);
+  color: var(--color-white);
+}
+
+.spinner {
+  animation: photo-spin 900ms linear infinite;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.menuPanel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-start: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 220px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-cream-mid);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  box-shadow: var(--shadow-md);
+  animation: photo-menu-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-navy);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--color-gold-alpha-10);
+}
+
+.menuItem svg {
+  flex-shrink: 0;
+  color: var(--color-gold-dark);
+}
+
+.removeItem {
+  color: var(--color-stone-mid);
+}
+
+.removeItem:hover,
+.removeItem:focus-visible {
+  color: var(--color-error);
+}
+
+.removeItem svg {
+  color: currentColor;
+}
+
+@keyframes photo-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes photo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuPanel {
+    animation: none;
+  }
+
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+@media (max-width: 640px) {
+  .frame {
+    width: 52px;
+    height: 52px;
+    font-size: var(--font-size-lg);
+  }
+}

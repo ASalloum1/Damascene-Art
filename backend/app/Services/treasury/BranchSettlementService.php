@@ -542,7 +542,7 @@ class BranchSettlementService
             'store_id' => $branch->id,
             'type' => 'financial',
             'title' => 'دفعة تسوية بالطريق '.$settlement->reference(),
-            'description' => sprintf('أرسل مدير الأونلاين %s لفرع %s. عدّ المبلغ وأكد ما وصل فعلياً.', $this->money($amountCents), $branch->name),
+            'description' => sprintf('أرسل مدير الأونلاين $%s لفرع %s. عدّ المبلغ وأكد ما وصل فعلياً.', $this->money($amountCents), $branch->name),
             'link' => '/store/?page=settlements&settlement='.$settlement->id,
             'is_read' => false,
         ]);
@@ -556,7 +556,7 @@ class BranchSettlementService
             'store_id' => null,
             'type' => 'financial',
             'title' => 'استلام دفعة تسوية '.$settlement->reference(),
-            'description' => sprintf('أكد %s استلام %s في %s.', $recipient, $this->money($amountCents), $settlement->branchStore->name),
+            'description' => sprintf('أكد %s استلام $%s في %s.', $recipient, $this->money($amountCents), $settlement->branchStore->name),
             'link' => '/store/?page=settlements&settlement='.$settlement->id.'&event='.$event->id,
             'is_read' => false,
         ]);
@@ -570,7 +570,7 @@ class BranchSettlementService
             'store_id' => null,
             'type' => 'financial',
             'title' => 'نقص في دفعة تسوية '.$settlement->reference(),
-            'description' => sprintf('أرسل الأونلاين %s إلى %s، ووصل %s فقط. الفرق البالغ %s قيد التحقق.', $this->money($sentCents), $branch->name, $this->money($receivedCents), $this->money($shortfallCents)),
+            'description' => sprintf('أرسل الأونلاين $%s إلى %s، ووصل $%s فقط. الفرق البالغ $%s قيد التحقق.', $this->money($sentCents), $branch->name, $this->money($receivedCents), $this->money($shortfallCents)),
             'link' => '/admin/?page=branch-settlements&settlement='.$settlement->id,
             'is_read' => false,
         ]);

@@ -73,7 +73,7 @@ test('an Arabic customer finds one card per product and opens the matching produ
   await expect(main.getByRole('button', 'عرض المنتج: Copper Tray')).toHaveCount(1);
   await expect(results.getByText('97%', { exact: true })).toBeVisible();
   expect(await browser.evaluate(() => document.querySelectorAll('main [aria-label="نسبة التطابق 97 بالمئة"]').length)).toBe(1);
-  await expect(results.getByText(`${body.results[0].product.price} $`)).toBeVisible();
+  await expect(results.getByText(`$${body.results[0].product.price}`)).toBeVisible();
   const resultsText = await browser.evaluate(() => document.querySelector('main')?.innerText ?? '');
   expect(resultsText).not.toMatch(ARABIC_INDIC_DIGITS);
 

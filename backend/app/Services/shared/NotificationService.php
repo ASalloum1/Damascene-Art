@@ -24,7 +24,7 @@ class NotificationService
 
         $title = 'طلب جديد '.ApiPresenter::orderNumber($cart);
         $description = trim(sprintf(
-            'تم استلام طلب جديد من %s بقيمة %s$.',
+            'تم استلام طلب جديد من %s بقيمة $%s.',
             $customerName ?: 'عميل',
             number_format((float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0), 2, '.', ''),
         ));

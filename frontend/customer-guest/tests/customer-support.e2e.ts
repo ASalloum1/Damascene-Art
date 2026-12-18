@@ -10,8 +10,7 @@ import { toast } from './support/toast.ts';
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const fixtureImagePath = path.join(currentDir, '../../store-manager-dashboard/tests/fixtures/product-request.png');
 
-// The contact page has no language or appearance controls: the store header owns them (#251,
-// 15 Dec 2026). Until it has them, the page follows the saved preference, read on load.
+// Header B owns both preferences. Load the saved values directly for the contrast checks.
 async function usePreferences(browser, preferences: { language?: 'ar' | 'en'; theme?: 'system' | 'light' | 'dark' }) {
   await browser.evaluate((saved) => {
     for (const [name, value] of Object.entries(saved)) localStorage.setItem(`damascene.auth.customer.${name}.v1`, value as string);
@@ -76,7 +75,10 @@ test('registered customer submits Contact Us with private image, receives live S
     }, btnLabel);
     await btn.hover();
     await browser.evaluate(async () => {
-      document.getAnimations().forEach((anim) => anim.finish());
+      // Settle the hover transition; a running loader's infinite animation cannot finish.
+      document.getAnimations()
+        .filter((anim) => anim.effect?.getComputedTiming().endTime !== Infinity)
+        .forEach((anim) => anim.finish());
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     });
     const hovered = await browser.evaluate((label) => {
@@ -113,11 +115,7 @@ test('registered customer submits Contact Us with private image, receives live S
   expect(guestDark.rest.ratio).toBeGreaterThanOrEqual(4.5);
   expect(guestDark.hovered.ratio).toBeGreaterThanOrEqual(4.5);
 
-  const closedDrawerVisibility = await browser.evaluate(() => {
-    const drawer = document.querySelector<HTMLElement>('[role="dialog"][aria-label="قائمة التنقل"]');
-    return drawer ? getComputedStyle(drawer).visibility : 'missing';
-  });
-  expect(closedDrawerVisibility).toBe('hidden');
+  await expect(screen.getByRole('dialog', 'Menu')).toHaveCount(0);
 
   // System dark & explicit light under dark OS media emulation on guest Sign in button.
   await browser.emulateMedia({ colorScheme: 'dark' });
@@ -473,29 +471,26 @@ test('customer mobile navigation drawer manages initial focus, Tab trap, Escape 
       await page.reload();
       await page.locator(`.support-surface[lang="${lang}"]`).waitFor({ state: 'visible', timeout: 15_000 });
 
-      const openBtn = page.getByRole('button', { name: 'فتح القائمة', exact: true });
-      const drawer = page.getByRole('dialog', { name: 'قائمة التنقل', exact: true });
-      const drawerEl = page.locator('[role="dialog"][aria-label="قائمة التنقل"]');
+      const english = lang === 'en';
+      const openBtn = page.getByRole('button', { name: english ? 'Open menu' : 'فتح القائمة', exact: true });
+      const drawer = page.getByRole('dialog', { name: english ? 'Menu' : 'القائمة', exact: true });
+      const closeBtn = drawer.getByRole('button', { name: english ? 'Close menu' : 'إغلاق القائمة', exact: true });
 
       // Closed drawer must stay hidden at rest.
-      expect(await drawerEl.evaluate((el) => getComputedStyle(el).visibility)).toBe('hidden');
+      expect(await drawer.count()).toBe(0);
 
       // 1. Open drawer -> initial focus moves immediately into close button (visible, not hidden).
       await openBtn.click();
       await drawer.waitFor({ state: 'visible', timeout: 5_000 });
-      await page.waitForFunction(
-        () => document.activeElement?.getAttribute('aria-label') === 'إغلاق القائمة',
-        {},
-        { timeout: 3_000 },
-      );
+      await expect.poll(() => closeBtn.evaluate((el) => el === document.activeElement), { timeout: 3_000 }).toBe(true);
       expect(await drawer.evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
 
       // 2. Tab trap: Shift+Tab from first focusable wraps to last inside drawer; Tab from last wraps back to close button.
       await page.keyboard.press('Shift+Tab');
-      const wrappedToLastInside = await drawer.evaluate((el) => el.contains(document.activeElement) && document.activeElement?.getAttribute('aria-label') !== 'إغلاق القائمة');
+      const wrappedToLastInside = await drawer.getByRole('radio').last().evaluate((el) => el === document.activeElement);
       expect(wrappedToLastInside).toBe(true);
       await page.keyboard.press('Tab');
-      const wrappedBackToFirst = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'إغلاق القائمة');
+      const wrappedBackToFirst = await closeBtn.evaluate((el) => el === document.activeElement);
       expect(wrappedBackToFirst).toBe(true);
 
       // 3. Escape dismisses drawer and returns focus to hamburger trigger.
@@ -506,7 +501,7 @@ test('customer mobile navigation drawer manages initial focus, Tab trap, Escape 
       // 4. Pointer navigation from drawer closes drawer and navigates to /shop.
       await openBtn.click();
       await drawer.waitFor({ state: 'visible', timeout: 5_000 });
-      await drawer.getByRole('button', { name: 'المتجر', exact: true }).click();
+      await drawer.getByRole('button', { name: english ? 'Shop' : 'المتجر', exact: true }).click();
       await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
       expect(new URL(page.url()).pathname).toBe('/shop');
 
@@ -514,9 +509,9 @@ test('customer mobile navigation drawer manages initial focus, Tab trap, Escape 
       await openBtn.click();
       await drawer.waitFor({ state: 'visible', timeout: 5_000 });
       await page.setViewportSize({ width: 1440, height: 900 });
-      await drawer.getByRole('button', { name: 'إغلاق القائمة', exact: true }).click();
+      await closeBtn.click();
       await drawer.waitFor({ state: 'hidden', timeout: 5_000 });
-      expect(await drawerEl.evaluate((el) => getComputedStyle(el).visibility)).toBe('hidden');
+      expect(await drawer.count()).toBe(0);
     }
   } finally {
     await peer.close();

@@ -106,7 +106,8 @@ class CartService
                 'productCarts.product',
                 'shipping',
             ])
-            ->latest('created_at')
+            // Newest placed first, as «طلباتي» lists them (CustomerPortalService::orderQuery).
+            ->latest('placed_at')
             ->latest('id')
             ->limit($limit)
             ->get()
@@ -131,6 +132,7 @@ class CartService
                         ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
                         ->values()
                         ->all(),
+                    'placed_at' => $cart->placed_at,
                     'created_at' => $cart->created_at,
                     'updated_at' => $cart->updated_at,
                 ];

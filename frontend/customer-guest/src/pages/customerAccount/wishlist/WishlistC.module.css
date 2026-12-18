@@ -1,0 +1,261 @@
+.page {
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-6) var(--space-16);
+}
+
+.head {
+  margin-block-end: var(--space-10);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-black);
+  letter-spacing: -0.015em;
+}
+
+.subtitle {
+  margin: var(--space-2) 0 0;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+.alert {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.skeletons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The featured product on the start side, the rest in two columns beside it. */
+.gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.gallery[data-single] {
+  grid-template-columns: minmax(0, 520px);
+}
+
+.featureList,
+.rest {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rest {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-6);
+}
+
+.tile {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  transition: opacity var(--transition-base);
+}
+
+.tile[data-removing] {
+  opacity: 0.45;
+}
+
+.frame {
+  position: relative;
+}
+
+.photoButton {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+  background: transparent;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.photo {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  background: var(--color-cream-dark);
+  object-fit: cover;
+  transition: transform var(--transition-slow);
+}
+
+.feature .photo {
+  aspect-ratio: 4 / 5;
+}
+
+.photoButton:hover .photo {
+  transform: scale(1.03);
+}
+
+.heart {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-white-alpha-85);
+  color: var(--color-gold-dark);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+.heart:hover:not(:disabled) {
+  transform: scale(1.06);
+  color: var(--color-error);
+}
+
+.heart:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.unavailable {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline-start: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-navy-alpha-60);
+  color: var(--color-ivory);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.caption {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-white);
+  border-end-start-radius: var(--radius-lg);
+  border-end-end-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.name {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-navy);
+  font: inherit;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  text-align: start;
+  cursor: pointer;
+}
+
+.feature .name {
+  font-size: var(--font-size-xl);
+}
+
+.name:hover {
+  color: var(--color-gold-dark);
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-navy-light);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.feature .price {
+  font-size: var(--font-size-md);
+}
+
+.oldPrice {
+  color: var(--color-stone);
+  font-weight: var(--font-weight-normal);
+}
+
+.category {
+  margin: 0;
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+/* In dark the gold heart needs a dark disc; the :root alpha white stays light. */
+:global(.account-surface[data-auth-theme='dark']) .heart {
+  background: color-mix(in srgb, var(--color-navy-deep), transparent 20%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(.account-surface[data-auth-theme='system']) .heart {
+    background: color-mix(in srgb, var(--color-navy-deep), transparent 20%);
+  }
+}
+
+@media (max-width: 860px) {
+  .gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+
+  .skeletons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .page {
+    padding: var(--space-8) var(--space-4) var(--space-12);
+  }
+
+  .head {
+    margin-block-end: var(--space-6);
+  }
+
+  .title {
+    font-size: var(--font-size-2xl);
+  }
+
+  .rest {
+    gap: var(--space-6) var(--space-4);
+  }
+
+  .feature .photo {
+    aspect-ratio: 1;
+  }
+}
+
+/* The shared EmptyState draws its icon in cream, which disappears on white and on dark. */
+.empty svg {
+  color: var(--color-gold);
+}

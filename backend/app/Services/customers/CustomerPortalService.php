@@ -337,10 +337,8 @@ class CustomerPortalService
     public function trackOrder(Customer $customer, int $cartId): array
     {
         $cart = $this->findOrderForCustomer($customer, $cartId);
-        $order = $this->mapOrder($cart);
-        $order['tracking_steps'] = ApiPresenter::trackingSteps($cart);
 
-        return $order;
+        return $this->mapOrder($cart);
     }
 
     /**
@@ -606,6 +604,7 @@ class CustomerPortalService
                 ->all(),
             'placed_at' => $cart->placed_at,
             'shipped_at' => $cart->shipped_at,
+            'tracking_steps' => ApiPresenter::trackingSteps($cart),
             'created_at' => $cart->created_at,
             'updated_at' => $cart->updated_at,
         ];

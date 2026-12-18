@@ -38,9 +38,10 @@ async function fillSignInForm(screen: Screen, credential: Customer) {
 
 async function signIn(screen: Screen, credential: Customer) {
   const header = screen.getByRole('banner');
-  await header.getByRole('button', 'الدخول').tap();
+  await header.getByRole('button', 'الدخول قائمة الحساب').tap();
+  await header.getByRole('button', 'تسجيل الدخول').tap();
   await fillSignInForm(screen, credential);
-  await expect(header.getByRole('button', 'حسابي')).toBeVisible({ timeout: 10_000 });
+  await expect(header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/)).toBeVisible({ timeout: 10_000 });
 }
 
 async function openProduct(screen: Screen, product: { name: string; page?: string }) {
@@ -51,7 +52,7 @@ async function openProduct(screen: Screen, product: { name: string; page?: strin
     await main.getByRole('button', product.page).tap();
     await main.getByRole('list', 'المنتجات').getByRole('button', product.name).tap();
   } else {
-    await header.getByRole('button', 'البحث').tap();
+    await header.getByRole('searchbox', 'البحث').press('Enter');
     await main.getByLabel('ابحث عن منتج').fill(product.name);
     await main.getByRole('button', 'بحث').tap();
     await main.getByRole('button', product.name).tap();
