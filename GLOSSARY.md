@@ -4,8 +4,18 @@
 
 **Category**
 
-A named group of related **Products**, such as copperware. The Arabic interface calls it التصنيف.
-_Avoid_: الصنف (the interface uses it for a **Product**)
+A named group of related **Products** for the whole catalog, such as copperware: every branch and the online store share it, and a **Product** belongs to at most one. A category is active or inactive; an inactive one hides itself and its **Products** from customers, not from branch sales. The Arabic interface calls it التصنيف.
+_Avoid_: الصنف (the interface uses it for a **Product**), branch category
+
+**Category status**
+
+Whether customers see a **Category**: active or inactive. An inactive category and its **Products** leave the online store until it is active again; saved wishlists, cart lines and online stock choices stay for its return, and branches still sell its **Products**. The Arabic interface calls the states مفعّل and موقف.
+_Avoid_: Disabled, archived, hidden category
+
+**Uncategorized**
+
+The **Products** that belong to no **Category**. It is not a **Category**: staff cannot rename, delete or reorder it, no **Category** may take its name, and customers never see it as one, only its **Products** among all products. The Arabic interface calls it غير مصنف.
+_Avoid_: Default category, Other
 
 **Product**
 
@@ -18,7 +28,7 @@ _Avoid_: Translated name
 
 **Similar products**
 
-Up to four other in-stock **Products** shown on a product page: first those whose photos look most like this one, then others from the same **Category**, then others close in price. The Arabic interface calls them منتجات مشابهة.
+Up to four other in-stock **Products** shown on a product page: first those whose photos look most like this one, then others from the same **Category** (a **Product** in none skips this step), then others close in price. The Arabic interface calls them منتجات مشابهة.
 _Avoid_: Related products, recommendations
 
 ## Ordering

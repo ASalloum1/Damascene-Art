@@ -7,7 +7,7 @@ import styles from './ProductForm.module.css';
 
 export default function ProductEditDialog({
   ui, english, theme, selected, imageSrc, branch = false, includesScene = false,
-  draft, change, errors, onSubmit, onClose, busy, disabled, metadata, withEnglishName = false, children,
+  draft, change, errors, onSubmit, onClose, busy, disabled, metadata, withEnglishName = false, categories, children,
 }) {
   const { Button, Modal, ConfirmModal, QrCodePreview } = ui;
   const [deletion, setDeletion] = useState(null);
@@ -47,6 +47,7 @@ export default function ProductEditDialog({
             {children}
           </GalleryDeleteContext.Provider>
           <ProductFields draft={draft} change={change} errors={errors} english={english} detailsRequired={!metadata} withEnglishName={withEnglishName}
+            categories={categories} theme={theme} busy={busy}
             priceLabel={branch ? (english ? 'Proposed Price' : 'السعر المقترح') : (english ? 'Price' : 'السعر')} />
           {metadata && <div className={styles.fields}>{metadata}</div>}
         </form>

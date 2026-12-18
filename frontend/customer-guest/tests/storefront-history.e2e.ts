@@ -3,7 +3,7 @@ import { credentials, expect } from 'e2e';
 
 const PRODUCT_NAME = 'Copper Tray';
 const CHECKOUT_PRODUCT = 'Wooden Box';
-const CATEGORY = 'Traditional Gifts';
+const CATEGORY = 'هدايا تقليدية';
 
 test('Contact keeps guest preferences in the store header and its controls inside the viewport', async ({ app, browser, screen }) => {
   const header = screen.getByRole('banner');

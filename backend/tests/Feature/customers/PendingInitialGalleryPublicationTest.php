@@ -18,7 +18,7 @@ class PendingInitialGalleryPublicationTest extends TestCase
     public function test_pending_initial_gallery_is_hidden_from_customer_catalog_and_cart_addition(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $visible = $this->createProduct($store, 'Visible product');
+        $visible = $this->createLegacyProduct($store, 'Visible product');
         $pending = $this->createPendingProduct($store, $manager->id, 'Pending product');
 
         $this->getJson('/api/customers/products')
@@ -95,7 +95,7 @@ class PendingInitialGalleryPublicationTest extends TestCase
     {
         [, , $store] = $this->createStoreManagerWithStore();
         [$customerUser, $customer] = $this->createCustomer();
-        $hidden = $this->createProduct($store, 'Legacy hidden product');
+        $hidden = $this->createLegacyProduct($store, 'Legacy hidden product');
         $hidden->forceFill(['status' => ' HIDDEN '])->save();
         $amountBefore = (int) $hidden->fresh()->amount;
 
@@ -162,7 +162,7 @@ class PendingInitialGalleryPublicationTest extends TestCase
             'quantity' => 1,
             'proposal' => [],
         ]);
-        $product = $this->createProduct($store, $name);
+        $product = $this->createLegacyProduct($store, $name);
         $product->forceFill(['pending_initial_gallery_request_id' => $request->id])->save();
         $request->forceFill(['resolved_product_id' => $product->id])->save();
 

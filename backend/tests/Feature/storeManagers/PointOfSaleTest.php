@@ -21,7 +21,7 @@ class PointOfSaleTest extends TestCase
     public function test_sale_defaults_to_catalog_prices_and_total_when_no_negotiation_is_entered(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Mosaic Mirror', oldPrice: 150, newPrice: 120, amount: 8);
+        $product = $this->createLegacyProduct($store, 'Mosaic Mirror', oldPrice: 150, newPrice: 120, amount: 8);
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $store->id,
@@ -51,7 +51,7 @@ class PointOfSaleTest extends TestCase
     public function test_pos_search_and_sale_exclude_stock_reserved_for_an_outgoing_transfer(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore('reserved-pos@example.com', 'Reserved POS Branch');
-        $product = $this->createProduct($store, 'Reserved POS Bowl', amount: 0);
+        $product = $this->createLegacyProduct($store, 'Reserved POS Bowl', amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $store->id,
@@ -89,7 +89,7 @@ class PointOfSaleTest extends TestCase
     public function test_pos_search_resolves_the_shared_qr_code_for_a_sellable_product(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'QR Tagged Bowl');
+        $product = $this->createLegacyProduct($store, 'QR Tagged Bowl');
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $store->id,
@@ -110,7 +110,7 @@ class PointOfSaleTest extends TestCase
     public function test_pos_search_does_not_resolve_a_disabled_product_qr_code(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'QR Disabled Bowl');
+        $product = $this->createLegacyProduct($store, 'QR Disabled Bowl');
         $product->forceFill(['qr_enabled' => false])->save();
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
@@ -128,7 +128,7 @@ class PointOfSaleTest extends TestCase
     public function test_store_manager_can_confirm_a_negotiated_cash_sale_once(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Mosaic Mirror', oldPrice: 150, newPrice: 120, amount: 8);
+        $product = $this->createLegacyProduct($store, 'Mosaic Mirror', oldPrice: 150, newPrice: 120, amount: 8);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $store->id,
@@ -207,8 +207,8 @@ class PointOfSaleTest extends TestCase
     public function test_insufficient_stock_leaves_every_sale_line_and_treasury_unchanged(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $firstProduct = $this->createProduct($store, 'Mosaic Mirror');
-        $secondProduct = $this->createProduct($store, 'Copper Tray');
+        $firstProduct = $this->createLegacyProduct($store, 'Mosaic Mirror');
+        $secondProduct = $this->createLegacyProduct($store, 'Copper Tray');
         $firstBalance = StoreStockBalance::query()->create([
             'product_id' => $firstProduct->id,
             'store_id' => $store->id,
@@ -240,8 +240,8 @@ class PointOfSaleTest extends TestCase
     {
         [$manager, , $store] = $this->createStoreManagerWithStore('manager@example.com', 'Main Store');
         [, , $otherStore] = $this->createStoreManagerWithStore('other@example.com', 'Other Store');
-        $ownProduct = $this->createProduct($store, 'Mosaic Mirror');
-        $otherProduct = $this->createProduct($otherStore, 'Mosaic Mirror Elsewhere');
+        $ownProduct = $this->createLegacyProduct($store, 'Mosaic Mirror');
+        $otherProduct = $this->createLegacyProduct($otherStore, 'Mosaic Mirror Elsewhere');
         $ownBalance = StoreStockBalance::query()->create([
             'product_id' => $ownProduct->id,
             'store_id' => $store->id,
@@ -274,7 +274,7 @@ class PointOfSaleTest extends TestCase
     public function test_confirmation_key_cannot_be_reused_for_a_different_sale(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($store, 'Mosaic Mirror');
+        $product = $this->createLegacyProduct($store, 'Mosaic Mirror');
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $store->id,
@@ -305,12 +305,12 @@ class PointOfSaleTest extends TestCase
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
         [, , $otherStore] = $this->createStoreManagerWithStore('other-pos@example.com', 'Other POS');
-        $foreign = $this->createProduct($otherStore, '000 Foreign POS');
+        $foreign = $this->createLegacyProduct($otherStore, '000 Foreign POS');
         StoreStockBalance::query()->create(['product_id' => $foreign->id, 'store_id' => $otherStore->id, 'quantity' => 5]);
-        $reserved = $this->createProduct($store, '001 Fully Reserved');
+        $reserved = $this->createLegacyProduct($store, '001 Fully Reserved');
         StoreStockBalance::query()->create(['product_id' => $reserved->id, 'store_id' => $store->id, 'quantity' => 2, 'reserved_quantity' => 2]);
         for ($index = 0; $index < 51; $index++) {
-            $product = $this->createProduct($store, sprintf('Available %02d', $index));
+            $product = $this->createLegacyProduct($store, sprintf('Available %02d', $index));
             StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $store->id, 'quantity' => 3, 'reserved_quantity' => 1]);
         }
 
@@ -327,7 +327,7 @@ class PointOfSaleTest extends TestCase
     public function test_blank_product_search_is_rejected(): void
     {
         [$manager, , $store] = $this->createStoreManagerWithStore();
-        $this->createProduct($store, 'Mosaic Mirror');
+        $this->createLegacyProduct($store, 'Mosaic Mirror');
         $this->signInPortal($manager);
 
         $this->getJson('/api/store-manager/pos/products?search=%20%20')

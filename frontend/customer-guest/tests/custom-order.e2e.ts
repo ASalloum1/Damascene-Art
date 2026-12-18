@@ -109,7 +109,12 @@ test('a line description is optional for a catalog product and required for «أ
     await expect(main.getByRole('heading', /Product$/)).toBeVisible({ timeout: 10_000 });
     const line = main.getByRole('listitem').filter({ hasText: 'Line 1' });
     await line.getByRole('button', /^Product/).tap();
-    await screen.getByRole('dialog', 'Choose a product').getByRole('button', /^Other/).tap();
+    const picker = screen.getByRole('dialog', 'Choose a product');
+    // Each product names its category in English too (#327, spec #320 story 29).
+    const mirror = picker.getByRole('button', /^Mosaic Mirror/).first();
+    await expect(mirror).toContainText('Handmade Decor', { timeout: 10_000 });
+    await expect(mirror).not.toContainText('ديكور يدوي');
+    await picker.getByRole('button', /^Other/).tap();
     await main.getByRole('button', 'Next').tap();
     await expect(line.getByText('Describe the product you want')).toBeVisible();
     await expect(main.getByRole('heading', /Product$/)).toBeVisible();

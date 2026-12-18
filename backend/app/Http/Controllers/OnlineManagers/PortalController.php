@@ -185,6 +185,7 @@ class PortalController extends Controller
         return $this->respond(fn (): array => [
             'sources' => $this->onlineInventoryService->managerSources(),
             'products' => $this->onlineInventoryService->managerProducts(),
+            'categories' => $this->backofficeService->productCategoryOptions(),
         ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
     }
 
@@ -251,6 +252,7 @@ class PortalController extends Controller
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'image' => ['prohibited'],
                 'approve_scene' => ['sometimes', 'boolean'],
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             $images = $request->file('images', []);
@@ -273,6 +275,8 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
+                // A new card's catalog-wide category from the staff list; inactive ones too (#325).
+                'category_id' => ['nullable', 'integer', 'exists:categories,id', 'prohibits:product_id'],
                 'qr_enabled' => ['nullable', 'boolean'],
             ] + ProductRequestService::directAddImageRules());
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
@@ -320,6 +324,8 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],
+                // The same picker as the add form (#325): an inactive category is allowed, null is «غير مصنف».
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             return ['product' => $this->backofficeService->updateCard($product, $data)];

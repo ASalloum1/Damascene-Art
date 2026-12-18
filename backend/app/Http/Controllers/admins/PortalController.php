@@ -298,7 +298,8 @@ class PortalController extends Controller
                 'name' => ['required', 'string', 'max:255'],
                 // Optional; without it the queue translates the Arabic name (ADR 0038).
                 'name_en' => ProductNameTranslator::englishNameRules(),
-                'store_id' => ['required_without:category_id', 'nullable', 'integer', 'exists:stores,id'],
+                // Optional: the stock's location (ADR 0043). Without it the quantity stays legacy stock.
+                'store_id' => ['nullable', 'integer', 'exists:stores,id'],
                 'category_id' => ['nullable', 'integer', 'exists:categories,id'],
                 'category_name' => ['nullable', 'string', 'max:255'],
                 'price' => ['nullable', 'numeric', 'min:0'],
@@ -340,7 +341,8 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'name_en' => ['sometimes', ...ProductNameTranslator::englishNameRules()],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
-                'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
+                // Stock moves through intake and transfers, never a card edit (ADR 0043).
+                'store_id' => ['prohibited'],
                 'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
                 'category_name' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'price' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -474,6 +476,7 @@ class PortalController extends Controller
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'image' => ['prohibited'],
                 'approve_scene' => ['sometimes', 'boolean'],
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             $images = $request->file('images', []);
@@ -549,6 +552,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'store_id' => ['required', 'integer', 'exists:stores,id'],
                 'product_id' => ['nullable', 'integer', 'exists:products,id'],
+                'category_id' => ['nullable', 'integer', 'exists:categories,id', 'prohibits:product_id'],
                 'quantity' => ['required', 'integer', 'min:1'],
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 // A new card's optional English name (ADR 0038); without it the queue translates.

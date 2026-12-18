@@ -204,7 +204,7 @@ test('the wishlist page names the featured product\'s category, strikes an old p
   await app.open('/');
   await accountAction(screen, 'المفضلة');
   await expect(tray).toBeVisible({ timeout: 10_000 });
-  await expect(tray.getByText('Traditional Gifts')).toBeVisible();
+  await expect(tray.getByText('هدايا تقليدية')).toBeVisible();
   await expect(tray.getByText(newPrice)).toHaveCount(1);
 
   // Then no new price: the card shows the old price, not struck through, as the cart charges it.

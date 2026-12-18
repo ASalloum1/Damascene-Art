@@ -19,7 +19,7 @@ class StockTransferResolutionTest extends TestCase
         $admin = $this->createAdmin();
         $source = $sender->storeManager->store;
         $destination = $receiver->storeManager->store;
-        $product = $this->createProduct($source, 'Transfer Box', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Transfer Box', amount: 0);
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $source->id,

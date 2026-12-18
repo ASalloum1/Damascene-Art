@@ -50,6 +50,8 @@ class OnlineInventoryService
                 'images' => $product->images,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),
                 'category' => $product->category?->name,
+                // The edit form opens on the card's category (#325).
+                'category_id' => $product->category_id,
                 'qr_code' => $product->qr_code,
                 'online_visible' => ! $product->online_hidden,
                 'own_stock' => $snapshot['own_stock'],
@@ -144,7 +146,7 @@ class OnlineInventoryService
         $snapshots = $this->snapshots($products, $this->onlineStore(), $this->sources());
 
         return $products->mapWithKeys(fn (Product $product): array => [
-            $product->id => $product->online_hidden ? 0 : ($snapshots[$product->id]['has_location_stock']
+            $product->id => $product->isHiddenOnline() ? 0 : ($snapshots[$product->id]['has_location_stock']
                 ? $snapshots[$product->id]['available_quantity']
                 : (int) $product->amount),
         ])->all();

@@ -43,7 +43,7 @@ php artisan product-images:sync-visual-search --limit=1000   # repeat until no w
 php artisan visual-search:live-round manifest.json /path/outside/repo --base-url=http://127.0.0.1:8000 --raw
 ```
 
-The import creates each product through `BackofficeService::createProduct` (categories named after folders, in the central warehouse unless `--store` is given, with placeholder `--price=100` and `--quantity=10`), so photos take the normal gallery path and the visual-search outbox. Photos above 5 MB are shrunk to an upright JPEG with ImageMagick (`magick` or `convert` must be installed). Each `--exclude` is a path relative to the folder (or a path suffix) and must match exactly one photo; `--dry-run` lists what it excludes. The manifest lists `{"queries": [{"query": "photo.jpg", "expected": "product name" | "none", "case": "exact" | "other_photo"}]}`, with paths relative to the manifest.
+The import creates each product through `BackofficeService::createProduct` (catalog-wide categories named after folders, with placeholder `--price=100` and `--quantity=10`). The quantity is legacy stock with no location, so the products sell online ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md)), so photos take the normal gallery path and the visual-search outbox. Photos above 5 MB are shrunk to an upright JPEG with ImageMagick (`magick` or `convert` must be installed). Each `--exclude` is a path relative to the folder (or a path suffix) and must match exactly one photo; `--dry-run` lists what it excludes. The manifest lists `{"queries": [{"query": "photo.jpg", "expected": "product name" | "none", "case": "exact" | "other_photo"}]}`, with paths relative to the manifest.
 
 ### Realtime (Laravel Reverb)
 

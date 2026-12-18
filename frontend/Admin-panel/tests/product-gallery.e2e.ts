@@ -545,7 +545,7 @@ test('the scene page names the category, generates through the service and retri
   const catalog = screen.getByRole('dialog', 'اختيار صورة من الكتالوج');
   await catalog.getByLabel('البحث في الكتالوج').fill('Ceramic Vase');
   const option = catalog.getByRole('option', /Ceramic Vase/);
-  await expect(option).toContainText(`DA-${String(product.id).padStart(3, '0')} · Home Accessories`);
+  await expect(option).toContainText(`DA-${String(product.id).padStart(3, '0')} · إكسسوارات منزلية`);
   await expect(catalog.getByRole('listbox')).not.toContainText('[object Object]');
   await option.tap();
   if (before.images.length > 1) await catalog.getByRole('listbox', 'Ceramic Vase').getByRole('option').nth(0).tap();
@@ -599,7 +599,7 @@ test('the scene page works in English dark at 390×844 with a pending publicatio
   const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');
   await catalog.getByLabel('Search catalog').fill('Copper Tray');
   const option = catalog.getByRole('option', /Copper Tray DA-\d+/);
-  await expect(option).toContainText('· Traditional Gifts');
+  await expect(option).toContainText('· هدايا تقليدية');
   await option.tap();
   await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
   await expect(catalog).toHaveCount(0);

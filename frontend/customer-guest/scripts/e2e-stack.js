@@ -96,6 +96,12 @@ await stack.startBackend({
     'E2EProductGallerySeeder',
     // #261: custom orders at each stage the customer sees in «طلباتي».
     'E2ESpecialOrderStatesSeeder',
+    // #323: a saved category order, an empty category and a hidden-only one.
+    'E2ECustomerCategoryOrderSeeder',
+    // #327: an Arabic category with a stored English translation and one without.
+    'E2ECustomerCategoryNamesSeeder',
+    // #324: an inactive category with a product that would otherwise sell online.
+    'E2ECustomerInactiveCategorySeeder',
     // Owner preview only: customer1's orders in every stage, saved products and addresses.
     // E2E runs never set the flag, so their data stays as above.
     ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewCustomerSeeder'] : []),

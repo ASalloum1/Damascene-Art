@@ -223,9 +223,11 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/products/by-category` | Legacy category-specific listings and home sections that still post category ids. |
 | `GET` | `/customers/search` | Search page, header search modal, or autocomplete results. |
 | `GET` | `/customers/categories/{category}/products` | Dedicated category page with SEO-friendly category route. |
-| `GET` | `/customers/products/{product}/similar` | Product page «منتجات مشابهة»: up to four in-stock products (FR-021), those whose photos look most like this one first once the queue has ranked them, then the same category and the closest price within 20% ([ADR 0032](../decisions/0032-similar-products-by-photo-shape.md)). |
+| `GET` | `/customers/products/{product}/similar` | Product page «منتجات مشابهة»: up to four in-stock products (FR-021), those whose photos look most like this one first once the queue has ranked them, then the same category (skipped for a product with no category) and the closest price within 20% ([ADR 0032](../decisions/0032-similar-products-by-photo-shape.md)). |
 | `GET` | `/customers/products/{product}/reviews` | Product page reviews and the summary the header shows. |
 | `GET` | `/customers/store-feedback/highlights` | Home page testimonials from published store ratings. |
+
+Customers browse one online assortment and never see or choose the branch that supplies a product ([ADR 0041](../decisions/0041-shop-branch-visibility.md)). The catalog responses above carry no branch name, branch id or per-source balance, nested fields included (a category has no `store_id`, a product no `store`). Search matches product and category names only, and a `store` or `store_id` query parameter is ignored: the response is the same with a valid id, an unknown id or none.
 
 ### Customer Protected
 
@@ -698,7 +700,7 @@ Body: `multipart/form-data`
 | `image` | required file, JPEG, PNG or WebP (checked by extension and content), max 10 MB |
 | `prompt` | required string, 1 to 1000 characters |
 | `source_type` | required, `upload` or `catalog` |
-| `source_product_id` | required when `source_type` is `catalog`; must be an existing product id |
+| `source_product_id` | required when `source_type` is `catalog`; must be a product customers can see (not hidden online, not in an inactive category), else `422` «المنتج المختار غير موجود.» |
 
 The catalog flow still sends the image itself: the editor downloads the product photo and uploads it. `source_product_id` is only recorded.
 
@@ -1005,7 +1007,7 @@ Success `201`:
 
 ### GET `/customers/categories`
 
-List all categories.
+List the active categories that hold at least one product a customer can see, in the order the Admin saved. `products_count` counts only those visible products. «غير مصنف» (Uncategorized) is not a category and is never listed; its products appear in `/customers/search` without a category filter.
 
 Auth: none
 
@@ -1020,13 +1022,19 @@ Success `200`:
     "categories": [
       {
         "id": 1,
-        "store_id": 1,
-        "name": "Woodwork"
+        "name": "نحاسيات",
+        "name_en": null,
+        "english_name": "Copperware",
+        "products_count": 4
       }
     ]
   }
 }
 ```
+
+The supplying branch is not sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
+
+`english_name` is the name the English interface shows: the staff's `name_en`, else the queued translation of the current Arabic `name`, else `null` for `name` (#327, as for products in [ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The stored translation is not sent. The same `english_name` comes with the category of `/customers/categories/{category}/products`, of every catalog product and of every visual-search result.
 
 ### GET `/customers/products`
 
@@ -1060,7 +1068,6 @@ Success `200`:
         "average_rate": "4.50",
         "category": {
           "id": 1,
-          "store_id": 1,
           "name": "Woodwork"
         }
       }
@@ -1132,7 +1139,6 @@ Success `200`:
   "data": {
     "category": {
       "id": 1,
-      "store_id": 1,
       "name": "Woodwork"
     },
     "products": [
@@ -2012,7 +2018,7 @@ Common normalized values used in the portal APIs:
 
 ### GET `/customers/search`
 
-Search products across product name, category name, and store name.
+Search products by product name and category name. The supplying branch is never matched, filtered or sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
 
 Integration note: use on the customer search page, header search modal, or shop filters.
 
@@ -2022,7 +2028,7 @@ Query params:
 
 - `q` optional free-text search
 - `category_id` optional category filter
-- `store_id` optional store filter
+- `store_id` and `store` are ignored
 
 Body: none
 
@@ -2048,10 +2054,6 @@ Success `200`:
         "category": {
           "id": 3,
           "name": "Handmade Decor"
-        },
-        "store": {
-          "id": 1,
-          "name": "Damascene Art"
         }
       }
     ]
@@ -2091,7 +2093,7 @@ Success `200`:
         "amount": 4,
         "in_stock": true,
         "thumbnail_url": "https://example.test/storage/product-images/mirror-front.jpg",
-        "category": { "id": 3, "name": "Handmade Decor" }
+        "category": { "id": 3, "name": "ديكور يدوي", "english_name": "Handmade Decor" }
       },
       "product_image_id": 17,
       "matched_image_url": "https://example.test/storage/product-images/mirror-side.jpg",
@@ -2148,10 +2150,7 @@ Success `200`:
     "category": {
       "id": 3,
       "name": "Handmade Decor",
-      "store": {
-        "id": 1,
-        "name": "Damascene Art"
-      }
+      "english_name": null
     },
     "products": [
       {
@@ -3007,7 +3006,7 @@ Integration note: use on the admin catalog page, product details screen, and pro
 Query params for `GET /admin/products`:
 
 - `search` optional text filter by product name
-- `store_id` optional store filter
+- `store_id` optional store filter: products with a balance row at that store, even at 0 ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md))
 - `category` optional category-name filter
 - `status` optional product status filter
 
@@ -3029,8 +3028,10 @@ Create body for `POST /admin/products`:
 
 Notes:
 
-- Send either `store_id` or `category_id`
-- If `category_id` is omitted, the backend creates or reuses `category_name`
+- Categories are catalog-wide: `category_id` picks one, otherwise `category_name` reuses the category of that name or creates it under the rules of `POST /admin/categories` (`422` on `category_name`, with `codes.category_name`, otherwise); with neither the product is uncategorized.
+- `store_id` is optional and never inferred from the category. With it, `quantity` becomes the product's balance at that store; without it, `quantity` is legacy stock (`products.amount`), which sells through the online store.
+- `PUT /admin/products/{product}` rejects `store_id` with `422`: stock moves through intake and transfers, not a card edit.
+- `PUT /admin/products/{product}` with `category_id` moves the card to that category, an inactive one included; an empty value or `null` leaves it uncategorized, and omitting the field keeps the current category.
 - Photos are sent as multipart `images[]` (1–5 JPEG, PNG or WebP files, max 5 MB each); the first becomes the primary.
 - `POST /admin/products` and `PUT /admin/products/{product}` both reject an `image` field with `422`. The primary image is managed through the gallery routes below; `image` in product responses is a read-only mirror of the gallery primary. The update still accepts `images[]` uploads, which are appended to the gallery.
 
@@ -3057,10 +3058,6 @@ Success shape:
         "status": "active",
         "status_label": "نشط",
         "rating": 4.7,
-        "store": {
-          "id": 1,
-          "name": "Damascene Art"
-        },
         "category": {
           "id": 3,
           "name": "Handmade Decor"
@@ -3070,6 +3067,17 @@ Success shape:
   }
 }
 ```
+
+### Admin category management
+
+Categories belong to the whole catalog ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md)). Integration note: use on the Admin «التصنيفات» page.
+
+Routes:
+
+- `GET /admin/categories`: every category in the saved order with `products_count` (all its products, hidden ones included), up to four `preview_products`, plus `uncategorized_count`, `uncategorized_preview_products` and `total_products_count`. «غير مصنف» is not a stored category.
+- `POST /admin/categories` and `PUT /admin/categories/{category}`: `name` (Arabic, required, 2 to 100 characters, unique), `name_en` (optional, at most 100, unique, empty saves `null`) and `is_active` (optional boolean, default `true` on create). A new category goes last. Neither name may be «غير مصنف» or `Uncategorized` (`422` with `codes.<field>: "category_name_reserved"`). Duplicates return `422` with `codes.<field>: "category_name_taken"`. `codes` is the stable key; `errors` keeps Laravel's messages.
+- `PUT /admin/categories/reorder`: `category_ids`, every category id exactly once, in the new order. Positions are saved in one transaction. A list that misses, repeats or adds an id returns `422` on `category_ids` with `codes.category_ids: "category_order_stale"` and changes nothing.
+- `DELETE /admin/categories/{category}`: optional `target_category_id`, another existing category; omitted or `null` leaves the products uncategorized. One transaction moves the products, then deletes the category. Returns `deleted_id`, `moved_products_count` and `target_category_id`. Deleting a category row by any other path also leaves its products uncategorized: the database never deletes a product with its category.
 
 ### Product image galleries
 
@@ -3109,6 +3117,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `product_id` | existing product id; adds stock only. Cannot be combined with `images`. |
 | `quantity` | required integer, at least 1 |
 | `name`, `details`, `price` | required without `product_id` |
+| `category_id` | optional catalog-wide category of a new card, chosen from the staff category list; an inactive category is accepted. Empty or missing leaves the card «غير مصنف». Unknown ids return `422`. Cannot be combined with `product_id` |
 | `name_en` | Admin only: optional English name of a new card, at most 70 characters. Cannot be combined with `product_id` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)) |
 | `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
 | `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
@@ -3124,6 +3133,12 @@ A new card needs `images[]`. With `scene_draft_id` the direct addition is the sc
 Branch submissions (`POST /store-manager/product-requests`) and reviews (`POST /{role}/product-requests/{productRequest}/review`) take an optional `gallery` field: a JSON string `{ "base_fingerprint": "…", "revision": 0, "entries": [...] }` plus `images[]` uploads. They refuse the old single `image` field with `422`, like the direct addition. Each entry is one of `{ "product_image_id": id }`, `{ "draft_image_id": "uuid" }` or `{ "new_image_index": n }`, with `is_primary` and `removed` booleans. A branch submission may also send `scene_draft_id`, the manager's own pending product-less scene draft: it becomes the request's pending `marketing_scene` (its `draft_image_id` is the draft UUID), so a `{ "draft_image_id": "<that uuid>" }` entry places the scene in the proposed gallery, which the reviewer then approves or edits with the rest of the gallery. The draft is consumed (`status: attached`); reusing it, or sending another user's draft, returns `422` on `scene_draft_id`. Entries keep the submitted order, and exactly one active entry is primary. The request's `proposal.gallery.entries` return in that order with `sort_order`, `status` (`added`, `deleted` or `null`) and `image_url`; `proposal.image` is the active primary's URL.
 
 On review, `approve_scene: true` approves a pending marketing scene. With `decision: approve` and no `gallery` manifest, the scene joins the proposed gallery as a non-primary entry before publication. With `decision: link`, it is appended to the linked card's gallery without changing that card's primary (ADR 0008); the call fails with `422` if that gallery is full. `POST /{role}/product-requests/{productRequest}/gallery/scene` adds the generated scene to the proposed gallery before review.
+
+#### Suggested category in product requests
+
+A branch addition or card-edit request (`POST /store-manager/product-requests`) may send `category_id`: nullable, an existing category id, inactive ones included. It is a suggestion stored in `proposal.category_id`; the product's category does not change while the request is pending. `null` (or `''` in a multipart body) suggests «غير مصنف»; leaving the key out on a card edit suggests no category change. The branch edit form sends the key only when its choice differs from the card's category, and a review reads a pending card edit whose suggestion equals the card's current category as no change. Each request in the lists and responses returns `proposed_category` (`{ id, name, name_en, is_active }`, or `null` for «غير مصنف» or a category deleted since) and, when it names a product, `product.category` with the product's current category in the same shape.
+
+Both reviews (`POST /admin/product-requests/{productRequest}/review` and `POST /online-manager/product-requests/{productRequest}/review`) accept the same optional `category_id` with `decision: approve` or `edit`. It replaces the suggestion; an explicit `null`, or `''` in a multipart body, approves the product as «غير مصنف». Approval gives a new product the final category; a card edit applies it only when the request or the reviewer named one. `decision: link` keeps the linked product's category and ignores the suggestion. A suggested category deleted before the review leaves a new product «غير مصنف» and leaves a card edit's category unchanged; the approved request then stores `proposal.category_id` as `null` for the new product and drops it for the card edit. A category the reviewer sends still applies.
 
 ### Admin order management
 
@@ -3728,11 +3743,7 @@ Success shape:
         "price": 90,
         "stock": 8,
         "has_site_balance": true,
-        "status": "active",
-        "store": {
-          "id": 1,
-          "name": "Main Store"
-        }
+        "status": "active"
       }
     ]
   }
@@ -3972,7 +3983,7 @@ The online manager can configure physical branches and warehouse as sales source
 
 `PUT /online-manager/products/{product}/online-visibility` with `{ "visible": false }` hides a product from the online store only (#86 «إخفاء/إظهار المنتج»): it leaves the customer catalog, its online availability reads 0 and checkout refuses it, while branches keep selling it in person. `online_visible` in the product response reports the setting. Only the Online Manager can change it.
 
-`PUT /online-manager/products/{product}` edits a catalog card directly (#59: the Online Manager adds and edits cards directly): optional `name`, `details` and `price`. Stock, category and status are not touched.
+`PUT /online-manager/products/{product}` edits a catalog card directly (#59: the Online Manager adds and edits cards directly): optional `name`, `details`, `price` and `category_id` (#325). `category_id` takes an existing category id, an inactive one included; `null` leaves the card «غير مصنف», and omitting it keeps the current category. Stock and status are not touched. Each row of `GET /online-manager/products` returns `category` (the category's name) and `category_id`.
 
 The stores manager has the same online-visibility actions in the Admin Products tab (#59 comment 7133954258), over the same preferences: `GET /admin/online-catalog` (the Online Manager's `sources` and `products`), `PUT /admin/online-sources/{store}/status` (`enabled`), `PUT /admin/online-sources/order` (`store_ids`), `PUT /admin/products/{product}/online-sources/{store}` (`visible`) and `PUT /admin/products/{product}/online-visibility` (`visible`). `PUT /admin/products/{product}` also accepts `details`.
 
@@ -4049,7 +4060,7 @@ Return the signed-in online manager's profile and Online-store assignment.
 
 Return products with source availability and manager-editable visibility choices.
 
-Success `200` contains `sources` for global source status and `products` with a per-product `sources` array. `images` lists the product's gallery URLs, primary first, as in the other staff product lists:
+Success `200` contains `sources` for global source status, `products` with a per-product `sources` array and their `category` name (or `null`), and `categories`: the staff category list for the add window's category picker, every category in the saved order as `{ id, name, name_en, is_active }`, inactive ones included. `images` lists the product's gallery URLs, primary first, as in the other staff product lists:
 
 ```json
 {

@@ -184,7 +184,6 @@ class CustomerPortalTest extends TestCase
         ]);
 
         $category = Category::query()->create([
-            'store_id' => $store->id,
             'name' => 'Handmade Decor',
         ]);
 

@@ -1,11 +1,11 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-// Seeded by backend/database/seeders/CatalogSeeder.php. "Traditional Gifts"
+// Seeded by backend/database/seeders/CatalogSeeder.php. «هدايا تقليدية»
 // holds Copper Tray (new_price 65) and Damascus Lantern (79); the two cheapest
 // products are Ramadan Candle Set (29) and Ceramic Vase (39). Catalog pages
 // are public, so these tests run as a guest.
-const CATEGORY = 'Traditional Gifts';
+const CATEGORY = 'هدايا تقليدية';
 const CATEGORY_PRODUCTS = ['Copper Tray', 'Damascus Lantern'];
 
 test('a guest opens a category from the home page and sees its products', async ({ app, screen }) => {
@@ -91,7 +91,7 @@ test('a guest sorts the shop by price and filters it by category', async ({ app,
 });
 
 // FR-021: same category first, then the closest price within 20%. In the seeded
-// catalog Copper Tray and Damascus Lantern are the two Traditional Gifts.
+// catalog Copper Tray and Damascus Lantern are the two «هدايا تقليدية» products.
 test('a product page suggests similar catalog products and opens one', async ({ app, screen }) => {
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');

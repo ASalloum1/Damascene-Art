@@ -5,6 +5,7 @@ import {
   buildStorefrontUrl,
   formatStorefrontTitle,
   getActiveNavId,
+  hasRetiredShopParams,
   legacyStorefrontRedirect,
   parseShopQuery,
   parseStorefrontLocation,
@@ -82,9 +83,9 @@ test('parses and serializes shop filters and search query; the scene editor keep
     '?store=2&category=5&min_price=10&max_price=200&min_rating=4&in_stock=1&sort=price-asc&page=2',
   );
   assert.equal(shopParsed.pageId, 'shop');
+  // Customers never choose a branch (ADR 0041): an old link's `store` is not read.
   assert.deepEqual(parseShopQuery(shopParsed.query), {
     filters: {
-      storeId: '2',
       categoryId: '5',
       minPrice: '10',
       maxPrice: '200',
@@ -98,7 +99,6 @@ test('parses and serializes shop filters and search query; the scene editor keep
   // Default values are omitted from serialized query string.
   assert.equal(
     serializeShopQuery({
-      storeId: '',
       categoryId: '5',
       minPrice: '',
       maxPrice: '',
@@ -110,7 +110,6 @@ test('parses and serializes shop filters and search query; the scene editor keep
   );
   assert.equal(
     serializeShopQuery({
-      storeId: '',
       categoryId: '',
       minPrice: '',
       maxPrice: '',
@@ -120,6 +119,17 @@ test('parses and serializes shop filters and search query; the scene editor keep
     }, 1),
     '',
   );
+
+  // Serializing an old link's filters drops its branch and keeps every other valid param, the sort and the page.
+  assert.equal(
+    serializeShopQuery(parseShopQuery(shopParsed.query).filters, 2),
+    '?category=5&min_price=10&max_price=200&min_rating=4&in_stock=1&sort=price-asc&page=2',
+  );
+  assert.equal(serializeShopQuery({ ...parseShopQuery({}).filters, storeId: '3' }, 1), '');
+  assert.equal(hasRetiredShopParams(shopParsed.query), true);
+  assert.equal(hasRetiredShopParams(parseStorefrontLocation('/shop', '?store_id=7&sort=rating').query), true);
+  assert.equal(hasRetiredShopParams(parseStorefrontLocation('/shop', '?category=5&page=2').query), false);
+  assert.equal(hasRetiredShopParams(undefined), false);
 
   const searchParsed = parseStorefrontLocation('/search', '?q=Copper+Tray');
   assert.deepEqual(searchParsed, {

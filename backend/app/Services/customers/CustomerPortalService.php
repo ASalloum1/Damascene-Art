@@ -18,6 +18,7 @@ use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
 use App\Support\ReviewVisibility;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -58,7 +59,9 @@ class CustomerPortalService
                     ->whereNotNull('status')
                     ->where('status', '!=', 'in-progres')
                     ->count(),
-                'wish_list_count' => $customer->wishLists()->count(),
+                'wish_list_count' => $customer->wishLists()
+                    ->whereHas('product', fn ($query) => $query->customerVisible())
+                    ->count(),
                 'reviews_count' => $customer->rateFeedbacks()->count(),
                 'addresses_count' => $customer->addresses()->count(),
             ],
@@ -110,7 +113,7 @@ class CustomerPortalService
     {
         $cart = $this->cartLifecycleService
             ->activeCartQuery($customer)
-            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping'])
             ->latest('id')
             ->first();
 
@@ -207,22 +210,20 @@ class CustomerPortalService
     /**
      * @return array<string, mixed>
      */
-    public function searchProducts(?string $query, ?int $categoryId = null, ?int $storeId = null): array
+    public function searchProducts(?string $query, ?int $categoryId = null): array
     {
+        // Matches product and category names only, never the supplying branch (ADR 0041).
         $products = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
-            ->with(['category.store', 'productImages'])
+            ->with(['category', 'productImages'])
             ->when($query, function ($builder, string $query): void {
                 $builder->where(function ($nested) use ($query): void {
                     $nested
                         ->where('name', 'like', '%'.$query.'%')
-                        ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$query.'%'))
-                        ->orWhereHas('category.store', fn ($storeQuery) => $storeQuery->where('name', 'like', '%'.$query.'%'));
+                        ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', '%'.$query.'%'));
                 });
             })
             ->when($categoryId, fn ($builder, int $categoryId) => $builder->where('category_id', $categoryId))
-            ->when($storeId, fn ($builder, int $storeId) => $builder->whereHas('category', fn ($query) => $query->where('store_id', $storeId)))
             ->orderBy('id')
             ->get();
 
@@ -244,8 +245,7 @@ class CustomerPortalService
     {
         $products = $category->products()
             ->customerVisible()
-            ->where('online_hidden', false)
-            ->with(['category.store', 'productImages'])
+            ->with(['category', 'productImages'])
             ->orderBy('id')
             ->get();
         $availability = $this->onlineInventoryService->customerAvailability($products);
@@ -269,7 +269,6 @@ class CustomerPortalService
     {
         $product = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->find($productId);
 
         if (! $product) {
@@ -283,17 +282,17 @@ class CustomerPortalService
 
         $candidates = Product::query()
             ->customerVisible()
-            ->where('online_hidden', false)
             ->whereKeyNot($product->id)
             ->where(function ($query) use ($product, $low, $high, $shapeRanks): void {
                 $query
                     ->whereIn('id', array_keys($shapeRanks))
-                    ->orWhere('category_id', $product->category_id)
+                    // A product with no category shares none, so it skips this step (ADR 0032).
+                    ->when($product->category_id !== null, fn ($query) => $query->orWhere('category_id', $product->category_id))
                     // Connection::bindValues binds floats as PDO::PARAM_STR, and in SQLite a COALESCE() result has no
                     // affinity to turn that text back into a number before comparing (sqlite.org/datatype3.html, 4.2).
                     ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
             })
-            ->with(['category.store', 'productImages'])
+            ->with(['category', 'productImages'])
             ->get();
         $availability = $this->onlineInventoryService->customerAvailability($candidates);
 
@@ -301,7 +300,7 @@ class CustomerPortalService
             ->filter(fn (Product $candidate): bool => ($availability[$candidate->id] ?? 0) > 0)
             ->sortBy([
                 fn (Product $a, Product $b): int => ($shapeRanks[$a->id] ?? PHP_INT_MAX) <=> ($shapeRanks[$b->id] ?? PHP_INT_MAX),
-                fn (Product $a, Product $b): int => ($b->category_id === $product->category_id) <=> ($a->category_id === $product->category_id),
+                fn (Product $a, Product $b): int => $this->sharesCategory($b, $product) <=> $this->sharesCategory($a, $product),
                 fn (Product $a, Product $b): int => abs($this->catalogPrice($a) - $price) <=> abs($this->catalogPrice($b) - $price),
                 fn (Product $a, Product $b): int => $a->id <=> $b->id,
             ])
@@ -309,6 +308,11 @@ class CustomerPortalService
             ->map(fn (Product $candidate): array => $this->mapCatalogProduct($candidate, $availability[$candidate->id]))
             ->values()
             ->all();
+    }
+
+    private function sharesCategory(Product $candidate, Product $product): bool
+    {
+        return $product->category_id !== null && $candidate->category_id === $product->category_id;
     }
 
     /**
@@ -387,12 +391,9 @@ class CustomerPortalService
             $allocations = $this->orderStockAllocator->allocate($cart);
             $this->persistProductSnapshots($cart, $quote['discounted_total']);
 
-            foreach ($allocations as $allocation) {
-                if ($allocation->stock_type !== 'legacy') {
-                    continue;
-                }
-
-                $line = $cart->productCarts->firstWhere('id', $allocation->product_cart_id);
+            // Legacy amount or stock rows alike: each product taken is checked once (ADR 0043).
+            foreach (collect($allocations)->pluck('product_cart_id')->unique() as $productCartId) {
+                $line = $cart->productCarts->firstWhere('id', $productCartId);
                 if ($line?->product) {
                     $this->notificationService->notifyLowStock($line->product->fresh());
                 }
@@ -446,7 +447,7 @@ class CustomerPortalService
                 ],
             );
 
-            return $cart->fresh(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user']);
+            return $cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user']);
         }, attempts: 5);
 
         $this->notificationService->notifyNewOrder($cart);
@@ -493,7 +494,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category.store', 'productCarts.allocations.store', 'shipping', 'customer.user', 'storeReview'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', 'storeReview'])
             ->latest('placed_at')
             ->latest('id');
     }
@@ -549,10 +550,7 @@ class CustomerPortalService
             'category' => $product->category ? [
                 'id' => $product->category->id,
                 'name' => $product->category->name,
-            ] : null,
-            'store' => $product->category?->store ? [
-                'id' => $product->category->store->id,
-                'name' => $product->category->store->name,
+                'english_name' => $product->category->english_name,
             ] : null,
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,
@@ -565,11 +563,6 @@ class CustomerPortalService
     private function mapOrder(Cart $cart): array
     {
         $totals = $this->orderTotals->forCart($cart);
-        $stores = $cart->productCarts
-            ->map(fn (ProductCart $productCart) => $productCart->product?->category?->store)
-            ->filter()
-            ->unique('id')
-            ->values();
 
         return [
             'id' => $cart->id,
@@ -589,10 +582,6 @@ class CustomerPortalService
             'total_price_before_coupon' => $cart->total_price_before_coupon,
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
-            'stores' => $stores->map(fn ($store) => [
-                'id' => $store->id,
-                'name' => $store->name,
-            ])->values()->all(),
             'shipping' => ApiPresenter::mapShipping($cart->shipping),
             'store_review' => $cart->storeReview ? [
                 'rating' => (int) $cart->storeReview->rate,
@@ -624,7 +613,10 @@ class CustomerPortalService
             'product_id' => $productCart->product_id,
             'count' => (int) $productCart->count,
             'sum_price' => $productCart->sum_price,
-            'product' => $snapshot ?? ($product ? $this->mapCatalogProduct($product) : null),
+            // A saved line may name its supplying branch for staff; customers never see it (#322).
+            'product' => is_array($snapshot)
+                ? Arr::except($snapshot, ['store', 'store_id'])
+                : ($product ? $this->mapCatalogProduct($product) : null),
             'allocations' => $productCart->allocations
                 ->map(fn ($allocation): array => [
                     'store_id' => (int) $allocation->store_id,
@@ -688,11 +680,6 @@ class CustomerPortalService
                         'id' => $product->category->id,
                         'name' => $product->category->name,
                     ] : null,
-                    'store' => $product->category?->store ? [
-                        'id' => $product->category->store->id,
-                        'name' => $product->category->store->name,
-                    ] : null,
-                    'store_id' => $product->category?->store_id,
                     'category_id' => $product->category_id,
                     'specifications' => $product->getAttribute('details') ?? $product->getAttribute('specifications'),
                 ],

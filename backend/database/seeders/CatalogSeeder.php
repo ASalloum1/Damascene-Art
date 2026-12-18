@@ -8,12 +8,15 @@ use App\Models\RateFeedbackProduct;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Support\ProductImagePath;
+use Database\Seeders\Concerns\PlacesBranchStock;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class CatalogSeeder extends Seeder
 {
+    use PlacesBranchStock;
+
     /**
      * Synthetic placeholder JPEGs, one per catalogue image name. Never put
      * real product or owner photos here.
@@ -30,14 +33,16 @@ class CatalogSeeder extends Seeder
                 'status' => 'open',
                 'categories' => [
                     [
-                        'name' => 'Handmade Decor',
+                        'name' => 'ديكور يدوي',
+                        'name_en' => 'Handmade Decor',
                         'products' => [
                             ['name' => 'Mosaic Mirror', 'old_price' => 120, 'new_price' => 95, 'amount' => 10, 'image' => '/storage/mosaic-mirror.jpg', 'status' => 'available', 'average_rate' => 4.6, 'feedback' => 'Beautiful craftsmanship and premium finish.', 'rate' => 5],
                             ['name' => 'Wooden Box', 'old_price' => 55, 'new_price' => 42, 'amount' => 18, 'image' => '/storage/wooden-box.jpg', 'status' => 'available', 'average_rate' => 4.3, 'feedback' => 'Elegant design with practical storage.', 'rate' => 4],
                         ],
                     ],
                     [
-                        'name' => 'Traditional Gifts',
+                        'name' => 'هدايا تقليدية',
+                        'name_en' => 'Traditional Gifts',
                         'products' => [
                             ['name' => 'Copper Tray', 'old_price' => 80, 'new_price' => 65, 'amount' => 12, 'image' => '/storage/copper-tray.jpg', 'status' => 'available', 'average_rate' => 4.7, 'feedback' => 'Customers love the engraved details.', 'rate' => 5],
                             ['name' => 'Damascus Lantern', 'old_price' => 95, 'new_price' => 79, 'amount' => 9, 'image' => '/storage/damascus-lantern.jpg', 'status' => 'available', 'average_rate' => 4.8, 'feedback' => 'Warm lighting and authentic style.', 'rate' => 5],
@@ -52,14 +57,16 @@ class CatalogSeeder extends Seeder
                 'status' => 'open',
                 'categories' => [
                     [
-                        'name' => 'Home Accessories',
+                        'name' => 'إكسسوارات منزلية',
+                        'name_en' => 'Home Accessories',
                         'products' => [
                             ['name' => 'Ceramic Vase', 'old_price' => 48, 'new_price' => 39, 'amount' => 22, 'image' => '/storage/ceramic-vase.jpg', 'status' => 'available', 'average_rate' => 4.4, 'feedback' => 'Clean shapes and soft colors.', 'rate' => 4],
                             ['name' => 'Wall Hanging', 'old_price' => 70, 'new_price' => 58, 'amount' => 14, 'image' => '/storage/wall-hanging.jpg', 'status' => 'available', 'average_rate' => 4.5, 'feedback' => 'Adds a strong traditional touch to rooms.', 'rate' => 4],
                         ],
                     ],
                     [
-                        'name' => 'Seasonal Collection',
+                        'name' => 'مجموعة موسمية',
+                        'name_en' => 'Seasonal Collection',
                         'products' => [
                             ['name' => 'Ramadan Candle Set', 'old_price' => 35, 'new_price' => 29, 'amount' => 30, 'image' => '/storage/ramadan-candle-set.jpg', 'status' => 'available', 'average_rate' => 4.2, 'feedback' => 'Popular seasonal bundle with solid demand.', 'rate' => 4],
                             ['name' => 'Gift Basket', 'old_price' => 110, 'new_price' => 92, 'amount' => 7, 'image' => '/storage/gift-basket.jpg', 'status' => 'available', 'average_rate' => 4.9, 'feedback' => 'High-value gift option for premium buyers.', 'rate' => 5],
@@ -84,13 +91,8 @@ class CatalogSeeder extends Seeder
             );
 
             foreach ($storeData['categories'] as $categoryData) {
-                $category = Category::updateOrCreate(
-                    [
-                        'store_id' => $store->id,
-                        'name' => $categoryData['name'],
-                    ],
-                    []
-                );
+                // Categories are catalog-wide; the branch holds the stock (ADR 0043).
+                $category = Category::updateOrCreate(['name' => $categoryData['name']], ['name_en' => $categoryData['name_en']]);
 
                 foreach ($categoryData['products'] as $productData) {
                     $feedback = $productData['feedback'];
@@ -106,6 +108,7 @@ class CatalogSeeder extends Seeder
                         ],
                         $productData
                     );
+                    $this->placeInBranch($product, $store, (int) $productData['amount']);
 
                     // Staff-queue samples: with no customer behind them they never show on the storefront (ADR 0031).
                     RateFeedbackProduct::updateOrCreate(

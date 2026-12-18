@@ -27,7 +27,7 @@ class OnlineStoreSourceTest extends TestCase
         $branchB->update(['status' => 'open']);
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        $product = $this->createProduct($branchA, 'Copper Tray', amount: 90);
+        $product = $this->createLegacyProduct($branchA, 'Copper Tray', amount: 90);
 
         foreach ([[$branchA, 3], [$branchB, 3], [$warehouse, 7], [$onlineStore, 0]] as [$store, $quantity]) {
             StoreStockBalance::query()->create([
@@ -141,7 +141,7 @@ class OnlineStoreSourceTest extends TestCase
         $admin = $this->createAdmin();
         [, , $branch] = $this->createStoreManagerWithStore();
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-        $product = $this->createProduct($branch, 'Warehouse Plate', amount: 25);
+        $product = $this->createLegacyProduct($branch, 'Warehouse Plate', amount: 25);
 
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
@@ -181,7 +181,7 @@ class OnlineStoreSourceTest extends TestCase
     public function test_customer_catalog_keeps_legacy_stock_until_a_product_has_location_balances(): void
     {
         [, , $branch] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($branch, 'Legacy Bowl', amount: 12);
+        $product = $this->createLegacyProduct($branch, 'Legacy Bowl', amount: 12);
 
         $this->getJson('/api/customers/products')
             ->assertOk()
@@ -193,7 +193,7 @@ class OnlineStoreSourceTest extends TestCase
     {
         [$customerUser] = $this->createCustomer();
         [, , $branch] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($branch, 'Cart Stock Bowl', amount: 20);
+        $product = $this->createLegacyProduct($branch, 'Cart Stock Bowl', amount: 20);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -215,7 +215,7 @@ class OnlineStoreSourceTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
         [, , $branch] = $this->createStoreManagerWithStore();
-        $product = $this->createProduct($branch, 'Online Only Bowl', amount: 40);
+        $product = $this->createLegacyProduct($branch, 'Online Only Bowl', amount: 40);
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $onlineStore->id,
@@ -240,7 +240,7 @@ class OnlineStoreSourceTest extends TestCase
     {
         $onlineManager = $this->createOnlineManager();
         [, , $branch] = $this->createStoreManagerWithStore('source@example.com', 'Transfer Source');
-        $product = $this->createProduct($branch, 'Reserved Transfer Bowl', amount: 40);
+        $product = $this->createLegacyProduct($branch, 'Reserved Transfer Bowl', amount: 40);
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -278,7 +278,7 @@ class OnlineStoreSourceTest extends TestCase
         $onlineManager = $this->createOnlineManager();
         [, , $branch] = $this->createStoreManagerWithStore('source@example.com', 'Branch');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
-        $product = $this->createProduct($branch, 'Granted Bowl', amount: 40);
+        $product = $this->createLegacyProduct($branch, 'Granted Bowl', amount: 40);
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $warehouse->id,

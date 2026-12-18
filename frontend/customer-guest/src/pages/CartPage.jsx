@@ -437,10 +437,15 @@ export function CartPage({ onNavigate, onCartChange }) {
                     {item.available_quantity != null
                       && (quantityMap[item.id] || item.count) > item.available_quantity ? (
                         <div className={styles.stockNotice} role="status">
-                          <p>
-                            طلبت {formatQuantity(quantityMap[item.id] || item.count)}، والمتاح حالياً {formatQuantity(item.available_quantity)}.
-                            عدّل الكمية التي تريدها قبل تأكيد الطلب.
-                          </p>
+                          {/* Nothing left online, its category inactive for one: the line is unavailable (#324). */}
+                          {item.available_quantity === 0 ? (
+                            <p>هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.</p>
+                          ) : (
+                            <p>
+                              طلبت {formatQuantity(quantityMap[item.id] || item.count)}، والمتاح حالياً {formatQuantity(item.available_quantity)}.
+                              عدّل الكمية التي تريدها قبل تأكيد الطلب.
+                            </p>
+                          )}
                           <Button variant="ghost" size="sm" onClick={() => onNavigate?.('contact')}>
                             التواصل مع دعم المتجر الإلكتروني
                           </Button>

@@ -35,7 +35,7 @@ class OrderStockAllocator
         $products = $productIds->isEmpty()
             ? collect()
             : Product::query()
-                ->with('category.store')
+                ->with('category')
                 ->whereIn('id', $productIds)
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -45,8 +45,7 @@ class OrderStockAllocator
             $line->setRelation('product', $line->product_id === null ? null : $products->get($line->product_id));
         }
 
-        // A product hidden online (#86) can no longer be ordered online, as if it were gone.
-        $missingLines = $lines->filter(fn (ProductCart $line): bool => $line->product_id === null || ! $line->product || $line->product->online_hidden);
+        $missingLines = $lines->filter(fn (ProductCart $line): bool => ! $line->product || $line->product->isHiddenOnline());
         if ($missingLines->isNotEmpty()) {
             throw new StockUnavailableException($missingLines->map(fn (ProductCart $line): array => [
                 'product_id' => $line->product_id ? (int) $line->product_id : null,
@@ -128,7 +127,8 @@ class OrderStockAllocator
                 }
 
                 $plans[$productId] = [[
-                    'store_id' => (int) ($product->category?->store_id ?? $onlineStore->id),
+                    // Legacy stock sells online only; a category never places it (ADR 0043).
+                    'store_id' => (int) $onlineStore->id,
                     'quantity' => (int) $requested,
                     'stock_type' => 'legacy',
                 ]];

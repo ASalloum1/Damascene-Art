@@ -450,7 +450,22 @@ class OnlineOrderFulfillmentService
 
     private function cancelReservedAllocation(OrderItemAllocation $allocation, Store $onlineStore): void
     {
-        if ((int) $allocation->store_id === (int) $onlineStore->id) {
+        $atOnlineStore = (int) $allocation->store_id === (int) $onlineStore->id;
+
+        // Legacy units go back to products.amount, also at the online store where
+        // every legacy sale now lands: a new balance row would turn the product
+        // location-managed (ADR 0043).
+        if ($allocation->stock_type === 'legacy') {
+            $product = $allocation->productCart->product;
+            if ($product) {
+                $this->restoreLegacyUnits($product, (int) $allocation->store_id, (int) $allocation->quantity);
+            }
+            $allocation->forceFill(['fulfillment_status' => $atOnlineStore ? 'cancelled_received' : 'cancelled_at_source'])->save();
+
+            return;
+        }
+
+        if ($atOnlineStore) {
             $this->incrementOnlineBalance($allocation);
             $allocation->forceFill(['fulfillment_status' => 'cancelled_received'])->save();
 
@@ -458,17 +473,8 @@ class OnlineOrderFulfillmentService
         }
 
         $productCart = $allocation->productCart;
-        if ($allocation->stock_type === 'legacy') {
-            $product = $productCart->product;
-            if ($product) {
-                $product->increment('amount', (int) $allocation->quantity);
-                Product::query()->whereKey($product->id)->where('status', 'out_of_stock')->update(['status' => 'active']);
-            }
-        } else {
-            $this->incrementStoreBalance((int) $productCart->product_id, (int) $allocation->store_id, (int) $allocation->quantity);
-            $this->restoreWarehouseAllowance($productCart->product_id, (int) $allocation->store_id, (int) $allocation->quantity);
-        }
-
+        $this->incrementStoreBalance((int) $productCart->product_id, (int) $allocation->store_id, (int) $allocation->quantity);
+        $this->restoreWarehouseAllowance($productCart->product_id, (int) $allocation->store_id, (int) $allocation->quantity);
         $allocation->forceFill(['fulfillment_status' => 'cancelled_at_source'])->save();
     }
 
@@ -479,12 +485,28 @@ class OnlineOrderFulfillmentService
             if (! $product) {
                 throw new HttpException(409, 'تعذّر إعادة المنتج إلى الرصيد لأن بطاقة المنتج لم تعد متاحة.');
             }
-            $product->increment('amount', (int) $allocation->quantity);
-            Product::query()->whereKey($product->id)->where('status', 'out_of_stock')->update(['status' => 'active']);
+            $this->restoreLegacyUnits($product, (int) $this->onlineStore()->id, (int) $allocation->quantity);
         } else {
             $this->incrementOnlineBalance($allocation);
         }
         $allocation->forceFill(['fulfillment_status' => 'cancelled_received'])->save();
+    }
+
+    /**
+     * A legacy sale returns to products.amount while the product still has no
+     * balance rows. A sale placed before the #321 migration moved that amount into
+     * a branch row returns to the row at its allocation's store instead (ADR 0043).
+     */
+    private function restoreLegacyUnits(Product $product, int $storeId, int $quantity): void
+    {
+        if (StoreStockBalance::query()->where('product_id', $product->id)->exists()) {
+            $this->incrementStoreBalance($product->id, $storeId, $quantity);
+
+            return;
+        }
+
+        $product->increment('amount', $quantity);
+        Product::query()->whereKey($product->id)->where('status', 'out_of_stock')->update(['status' => 'active']);
     }
 
     private function incrementOnlineBalance(OrderItemAllocation $allocation): void

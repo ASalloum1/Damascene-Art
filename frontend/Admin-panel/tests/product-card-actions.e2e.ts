@@ -248,11 +248,13 @@ test('Admin can edit a warehouse card without assigning a store or category', { 
   const id = await directAdd({ browser, screen, main }, name, [PHOTO]);
   const readCard = () => browser.evaluate(async (productId) => {
     const response = await fetch('/api/admin/products/' + productId, { headers: { Accept: 'application/json' } });
-    const { store, category, price, status } = (await response.json()).data.product;
-    return { store, category, price, status };
+    // Staff product rows carry no store since categories stopped placing products (#320).
+    const product = (await response.json()).data.product;
+    const { category, price, status } = product;
+    return { hasStore: 'store' in product, category, price, status };
   }, id);
   const original = await readCard();
-  expect(original.store).toBeNull();
+  expect(original.hasStore).toBe(false);
   expect(original.category).toBeNull();
   const details = await openInventoryDetails(screen, name);
   await details.getByRole('button', 'تعديل البطاقة').tap();

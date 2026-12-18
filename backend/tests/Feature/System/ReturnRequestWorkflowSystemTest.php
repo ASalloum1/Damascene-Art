@@ -24,7 +24,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         [$user, $customer] = $this->createCustomer();
         [$manager, , $branch] = $this->createStoreManagerWithStore();
         $admin = $this->createAdmin();
-        $product = $this->createProduct($branch);
+        $product = $this->createLegacyProduct($branch);
         $saved = $this->deliveredOrder($customer->id, 'ORD-20261215-9876', $product->id, $product->name, 1, 120);
         $legacy = $this->deliveredOrder($customer->id, null, $product->id, $product->name, 1, 120);
 
@@ -47,7 +47,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
     {
         [$customerUser, $customer] = $this->createCustomer('optional-return@example.com');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('optional-return-branch@example.com', 'Optional Return Branch');
-        $product = $this->createProduct($branch, 'Requested Return Vase', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Requested Return Vase', oldPrice: 100, newPrice: 100, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -107,7 +107,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
     {
         [$customerUser, $customer] = $this->createCustomer('promise-return@example.com');
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('promise-return-branch@example.com', 'Promise Return Branch');
-        $product = $this->createProduct($branch, 'Promised Return Cup', oldPrice: 80, newPrice: 80, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Promised Return Cup', oldPrice: 80, newPrice: 80, amount: 0);
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,
@@ -176,7 +176,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         [$customerUser, $customer] = $this->createCustomer('fulfilled-promise-customer@example.com');
         [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('fulfilled-promise-first@example.com', 'Promise First Branch');
         [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('fulfilled-promise-second@example.com', 'Promise Second Branch');
-        $product = $this->createProduct($firstBranch, 'Promised Return Bowl', oldPrice: 80, newPrice: 80, amount: 0);
+        $product = $this->createLegacyProduct($firstBranch, 'Promised Return Bowl', oldPrice: 80, newPrice: 80, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $secondBranch->id,

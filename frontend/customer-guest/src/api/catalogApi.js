@@ -1,12 +1,13 @@
 // Catalog discovery on the public customer routes (backend/routes/Customers.php):
 //   GET /api/customers/categories                      -> data.categories: Category[]
 //   GET /api/customers/categories/{category}/products  -> data.category, data.products
-//   GET /api/customers/search?q=&category_id=&store_id= -> data.query, data.products
+//   GET /api/customers/search?q=&category_id=          -> data.query, data.products
 //   GET /api/customers/products/{product}/similar      -> data.products
 //   GET /api/customers/products/{product}/reviews      -> data.summary, data.reviews
 //   GET /api/customers/store-feedback/highlights       -> data.reviews
 // Products from search and similar come from CustomerPortalService::mapCatalogProduct;
 // reviews from CustomerReviewService, which returns visible reviews only (ADR 0031).
+// None of them names the supplying branch, and the storefront never sends one (ADR 0041).
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { readJson } from '../utils/customerApi.js';
 import { AR_LOCALE } from '../utils/locale.js';
@@ -50,25 +51,41 @@ export function mapCatalogProduct(product) {
     image: resolveImageUrl(product.image),
     rating: toNumber(product.average_rate) ?? 0,
     cat: product.category?.name ?? '',
+    // The category's name for the English interface, or null for the Arabic one (#327).
+    catEnglish: product.category?.english_name || null,
     categoryId: product.category?.id ?? null,
-    store: product.store ?? null,
     inStock: Number(product.amount) > 0,
     createdAt: product.created_at ? Date.parse(product.created_at) || 0 : 0,
   };
 }
 
-/** Categories as { id, name, storeId }, in backend order (by id). */
+/**
+ * A category's name in the interface language (#327): in English, the staff's English
+ * name or its translation (`englishName`, or `english_name` as the API sends it), else the
+ * Arabic name.
+ */
+export function categoryLabel(category, english) {
+  return (english && (category?.englishName || category?.english_name)) || category?.name || '';
+}
+
+function mapCategory(category) {
+  return { id: category.id, name: category.name, englishName: category.english_name || null };
+}
+
+/**
+ * Categories as { id, name, englishName, productCount }, in the saved order. The backend lists only
+ * categories that hold a visible product and counts only visible products.
+ */
 export async function fetchCategories(baseUrl, signal) {
   const data = await getJson(`${baseUrl}/api/customers/categories`, signal, 'fetchCategories');
   const categories = Array.isArray(data.categories) ? data.categories : [];
   return categories.map((category) => ({
-    id: category.id,
-    name: category.name,
-    storeId: category.store_id ?? null,
+    ...mapCategory(category),
+    productCount: toNumber(category.products_count) ?? 0,
   }));
 }
 
-/** One category ({ id, name, store }) and its products. A missing category throws with status 404. */
+/** One category ({ id, name, englishName }) and its products. A missing category throws with status 404. */
 export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
   const data = await getJson(
     `${baseUrl}/api/customers/categories/${encodeURIComponent(categoryId)}/products`,
@@ -76,20 +93,19 @@ export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
     'fetchCategoryProducts',
   );
   return {
-    category: data.category ?? null,
+    category: data.category ? mapCategory(data.category) : null,
     products: (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct),
   };
 }
 
 /**
  * Products matching every given filter. The backend matches `q` against the
- * product, category and store names; with no filters it returns every product.
+ * product and category names; with no filters it returns every product.
  */
-export async function searchProducts(baseUrl, { q, categoryId, storeId } = {}, signal) {
+export async function searchProducts(baseUrl, { q, categoryId } = {}, signal) {
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (categoryId) params.set('category_id', String(categoryId));
-  if (storeId) params.set('store_id', String(storeId));
   const query = params.toString();
   const data = await getJson(
     `${baseUrl}/api/customers/search${query ? `?${query}` : ''}`,

@@ -40,7 +40,7 @@ import styles from './ProductsPage.module.css';
 
 const StockTransfersPage = lazy(() => import('./StockTransfersPage.jsx'));
 
-const INITIAL_FORM = { name: '', details: '', price: '', quantity: '' };
+const INITIAL_FORM = { name: '', category_id: '', details: '', price: '', quantity: '' };
 
 function displayNumber(value) {
   return toLatinNum(value);
@@ -85,6 +85,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
   const [requestDetailId, setRequestDetailId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [form, setForm] = useState(INITIAL_FORM);
+  const categories = productsResource.data?.categories ?? [];
   const [gallerySnapshot, setGallerySnapshot] = useState(null);
   const [galleryDraft, setGalleryDraft] = useState(null);
   const galleryLoad = useRef(null);
@@ -220,6 +221,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     setSelectedProduct(product);
     setForm({
       name: product.name ?? '',
+      // Branch rows carry the category object; the online list names it and carries category_id.
+      category_id: String(product.category?.id ?? product.category_id ?? ''),
       details: product.details ?? '',
       price: String(product.price ?? ''),
       quantity: '',
@@ -311,6 +314,13 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     if (selectedProduct) body.append('product_id', String(selectedProduct.id));
     if (requestType === 'addition') body.append('quantity', form.quantity);
     if (requestType === 'addition' && kind === 'new') body.append('qr_enabled', qrEnabled ? '1' : '0');
+    // A branch add request suggests its category for review (#326).
+    if (!onlineManager && kind === 'new' && form.category_id) body.append('category_id', form.category_id);
+    // An edit request suggests one only when it differs from the card's, so an untouched picker never
+    // reverts a category changed since; '' suggests «غير مصنف».
+    if (!onlineManager && requestType === 'modification' && form.category_id !== String(selectedProduct?.category?.id ?? '')) {
+      body.append('category_id', form.category_id);
+    }
     if (kind === 'new' || requestType === 'modification') {
       body.append('name', form.name.trim());
       body.append('details', form.details.trim());
@@ -318,6 +328,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       // Online direct-add sends the draft gallery in order with its primary; branch requests send the proposal manifest.
       if (onlineManager) {
         if (kind === 'new') {
+          // The picker's empty value is «غير مصنف» (#325).
+          if (form.category_id) body.append('category_id', form.category_id);
           directAddGalleryFields(draftGallerySubmission(draftImages)).forEach(([key, value]) => body.append(key, value));
         }
       } else if (galleryDraft) {
@@ -340,7 +352,13 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
     try {
       // The Online Manager edits cards directly (#59 comment 7133833478); its photos were saved by the live gallery.
       if (onlineManager && requestType === 'modification') {
-        await request('updateCatalogCard', selectedProduct.id, { name: form.name.trim(), details: form.details.trim(), price: Number(form.price) });
+        await request('updateCatalogCard', selectedProduct.id, {
+          name: form.name.trim(),
+          details: form.details.trim(),
+          price: Number(form.price),
+          // The picker's empty value is «غير مصنف» (#325).
+          category_id: form.category_id ? Number(form.category_id) : null,
+        });
         showToast({ message: english ? 'The card was updated.' : 'حُدّثت البطاقة', type: 'success' });
         closeAfterSubmit();
         return;
@@ -525,6 +543,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest} busy={submitting}
           footerNote={intakeNote} submitLabel={intakeSubmit} location={onlineManager ? onlineStoreName : storeName}
           qrEnabled={qrEnabled} setQrEnabled={setQrEnabled}
+          categories={categories}
         >
           {onlineManager ? (
             <ProductGalleryDraftEditor required images={draftImages} onChange={changeDraftImages} busy={submitting} productName={form.name} />
@@ -545,6 +564,7 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
           draft={form} errors={errors} change={updateField} onClose={closeModal} onSubmit={submitRequest}
           busy={submitting} disabled={!onlineManager && !gallerySnapshot}
           includesScene={Boolean(gallerySceneDraftId(proposalImages))}
+          categories={categories}
         >
           {onlineManager ? (
             <LiveCardGallery

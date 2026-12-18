@@ -26,7 +26,7 @@ class DamagedInventorySystemTest extends TestCase
         [$classifyingManager, , $classifyingBranch] = $this->createStoreManagerWithStore('damage-classifier@example.com', 'Classifying Branch');
         [$receivingManager, , $receivingBranch] = $this->createStoreManagerWithStore('damage-receiver@example.com', 'Repair Receiving Branch');
         [, $customer] = $this->createCustomer('damage-customer@example.com');
-        $product = $this->createProduct($classifyingBranch, 'Damaged Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $product = $this->createLegacyProduct($classifyingBranch, 'Damaged Return Bowl', oldPrice: 100, newPrice: 100, amount: 0);
         $classifyingBalance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $classifyingBranch->id,
@@ -133,7 +133,7 @@ class DamagedInventorySystemTest extends TestCase
     public function test_in_store_damage_removes_only_available_stock_and_records_the_classifier(): void
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore('in-store-damage@example.com', 'In Store Damage Branch');
-        $product = $this->createProduct($branch, 'Shelf Damage Bowl', oldPrice: 100, newPrice: 85.25, amount: 0);
+        $product = $this->createLegacyProduct($branch, 'Shelf Damage Bowl', oldPrice: 100, newPrice: 85.25, amount: 0);
         $balance = StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $branch->id,

@@ -1,4 +1,5 @@
 import { openFromRail } from './support/navigation.ts';
+import { staffXsrfToken } from './support/staffSignIn';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { labelCutLine } from '../../tests/support/qrLabelCutLine.mjs';
@@ -127,6 +128,8 @@ test('the English label windows mirror the reference layout and the dark catalog
   await expect(single).toHaveCount(0);
 
   await main.getByLabel('Search name or QR...').fill('');
+  // Newest cards come first, and the category seed adds cards newer than the catalog seed.
+  await main.getByLabel('Rows per page').selectOption('50');
   await main.getByRole('button', 'Select QR label for Mosaic Mirror').tap();
   await main.getByRole('button', 'Select QR label for Wooden Box').tap();
   await main.getByRole('region', 'QR label selection').getByRole('button', 'Review & Print (2)').tap();
@@ -162,7 +165,9 @@ test('the English label windows mirror the reference layout and the dark catalog
   const details = screen.getByRole('dialog', 'Mosaic Mirror');
   await expect(details).toContainText('Stock by Store');
   await expect(details).toContainText('Online Store');
-  expect(await browser.evaluate(() => /[\u0600-\u06FF]/.test(document.querySelector('[role="dialog"]')?.textContent ?? ''))).toBe(false);
+  // The seeded category is Arabic-first («ديكور يدوي», #328) and staff screens show a category's Arabic
+  // name in both languages, so only the rest of the window must be English.
+  expect(await browser.evaluate(() => /[\u0600-\u06FF]/.test((document.querySelector('[role="dialog"]')?.textContent ?? '').replaceAll('ديكور يدوي', '')))).toBe(false);
   await browser.keyboard.press('Escape');
 });
 
@@ -232,4 +237,38 @@ test('catalog and details show one product code, batch intake shows only the rea
   const intake = screen.getByRole('dialog', 'إضافة دفعة لصنف موجود');
   const batch = codes(await intake.textContent());
   expect({ catalog, detail, batch }).toEqual({ catalog: ['DA-001'], detail: ['DA-001'], batch: ['QR-DA-001'] });
+});
+
+test('a product with a 0 stock row at a store stays in that store\'s list', { session: 'admin' }, async ({ app, screen, browser }) => {
+  await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row-setup');
+  const token = await staffXsrfToken(browser);
+  // A new card at a branch with quantity 0 gets a 0 balance row there (ADR 0043).
+  const productId = await browser.evaluate(async (csrf: string) => {
+    const list = await (await fetch('/api/admin/transfers', { headers: { Accept: 'application/json' } })).json();
+    const branch = list.data.locations.find((location: any) => location.name === 'Damascene Art Downtown');
+    const response = await fetch('/api/admin/products', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrf },
+      body: JSON.stringify({ name: 'Zero Row Vase', store_id: branch.id, quantity: 0, price: 15 }),
+    });
+    return response.status === 201 ? (await response.json()).data.product.id : null;
+  }, token);
+  expect(productId).not.toBeNull();
+  try {
+    const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row');
+    await main.getByLabel('المتجر').selectOption({ label: 'Damascene Art Downtown' });
+    await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Zero Row Vase');
+    const row = main.getByRole('row').filter({ hasText: 'Zero Row Vase' });
+    await expect(row).toBeVisible();
+    await expect(row.getByText('نافد المخزون')).toBeVisible();
+  } finally {
+    // The stack seeds once per run: later files expect the seeded catalog.
+    const removed = await browser.evaluate(async ([id, csrf]: [number, string]) => (await fetch(`/api/admin/products/${id}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-XSRF-TOKEN': csrf },
+    })).status, [productId, token]);
+    expect(removed).toBe(200);
+  }
 });

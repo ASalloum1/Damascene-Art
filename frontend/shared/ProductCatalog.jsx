@@ -68,7 +68,7 @@ const stockAt = (product, location) => (location ? product.locations.find((site)
  * @param publication roles that manage online visibility: `{ sources, onToggleStore, onMoveStore, onToggleProduct, busyKey }`
  * @param ui the app's `{ ActionMenu, Badge, DataTable, FilterBar }`; `onToggleQr` with `qrClasses` adds the #129 QR row button
  */
-export default function ProductCatalog({ english, products, managesCardStatus = false, view, location, setLocation, selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
+export default function ProductCatalog({ english, products, managesCardStatus = false, view, location, setLocation, initialCategory = '', selectedQrIds = [], onToggleQr = null, qrClasses = null, actions, onOpenDetails, publication = null, selectionBar = null, emptyState = null, ui, resolveImage }) {
   const { Badge, DataTable, FilterBar } = ui;
   const [selectedId, setSelectedId] = useState(null);
   function openDetails(product) {
@@ -85,7 +85,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
     }));
   }
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(() => initialCategory || '');
   const [status, setStatus] = useState('');
   const [price, setPrice] = useState('');
   const [page, setPage] = useState(1);
@@ -94,6 +94,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
   const lang = english ? 'en' : 'ar';
 
   const categories = useMemo(() => [...new Set(products.map((product) => product.categoryName).filter(Boolean))].sort(), [products]);
+  const hasUncategorized = useMemo(() => products.some((product) => !product.categoryName), [products]);
   const sites = useMemo(() => {
     const seen = new Map();
     for (const product of products) for (const site of product.locations) if (!seen.has(String(site.key))) seen.set(String(site.key), site);
@@ -114,11 +115,11 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
   const query = search.trim().toLocaleLowerCase(lang);
   const filtered = products.filter((product) => {
     const stock = stockAt(product, location);
-    const member = !location || stock > 0;
+    const member = !location || (product.locations.find((site) => String(site.key) === location)?.stocked ?? stock > 0); // ADR 0043: a 0 row stays
     const haystack = `${product.name} ${product.id} ${productCode(product.id)} ${product.qr_code ?? ''} ${product.details ?? ''}`.toLocaleLowerCase(lang);
     return member
       && (!query || haystack.includes(query))
-      && (!category || product.categoryName === category)
+      && (!category || (category === '__uncategorized__' ? !product.categoryName : product.categoryName === category))
       && (!status || status === cardStatus(product, stock).value)
       && (!price || (price === 'low' ? Number(product.price) < LOW_PRICE : Number(product.price) >= LOW_PRICE));
   });
@@ -210,7 +211,16 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
           ...(canPublish
             ? [{ type: 'select', label: english ? 'Store' : 'المتجر', value: location, onChange: filterChange(setLocation), options: sites.map((site) => ({ value: String(site.key), label: english ? site.nameEn : site.name })) }]
             : []),
-          { type: 'select', label: english ? 'Category' : 'التصنيف', value: category, onChange: filterChange(setCategory), options: categories.map((name) => ({ value: name, label: name })) },
+          {
+            type: 'select',
+            label: english ? 'Category' : 'التصنيف',
+            value: category,
+            onChange: filterChange(setCategory),
+            options: [
+              ...(hasUncategorized ? [{ value: '__uncategorized__', label: english ? 'Uncategorized' : 'غير مصنف' }] : []),
+              ...categories.map((name) => ({ value: name, label: name })),
+            ],
+          },
           {
             type: 'select',
             label: english ? 'Status' : 'الحالة',

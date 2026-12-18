@@ -28,7 +28,7 @@ class RestockReviewWorkflowTest extends TestCase
         $requesterStore = $requester->storeManager->store;
         $source = $sourceManager->storeManager->store;
         $receiverStore = $receiver->storeManager->store;
-        $product = $this->createProduct($requesterStore, 'Restock Comparison Product', amount: 0);
+        $product = $this->createLegacyProduct($requesterStore, 'Restock Comparison Product', amount: 0);
 
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
@@ -120,7 +120,7 @@ class RestockReviewWorkflowTest extends TestCase
         [$requester] = $this->createStoreManagerWithStore('allocation-target@example.com', 'Allocation Target');
         $source = $sourceManager->storeManager->store;
         $target = $requester->storeManager->store;
-        $product = $this->createProduct($source, 'Allocated Product', amount: 0);
+        $product = $this->createLegacyProduct($source, 'Allocated Product', amount: 0);
         StoreStockBalance::query()->create([
             'product_id' => $product->id,
             'store_id' => $source->id,
@@ -150,7 +150,7 @@ class RestockReviewWorkflowTest extends TestCase
         [$sender] = $this->createStoreManagerWithStore('over-source@example.com', 'Over Source');
         $admin = $this->createAdmin();
         $source = $sender->storeManager->store;
-        $product = $this->createProduct($requester->storeManager->store, 'Over Sent Product', amount: 0);
+        $product = $this->createLegacyProduct($requester->storeManager->store, 'Over Sent Product', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $source->id, 'quantity' => 10]);
 
         $this->signInPortal($requester);
@@ -188,7 +188,7 @@ class RestockReviewWorkflowTest extends TestCase
         $requesterStore = $requester->storeManager->store;
         $firstSource = $firstSender->storeManager->store;
         $secondSource = $secondSender->storeManager->store;
-        $product = $this->createProduct($requesterStore, 'Split Restock Product', amount: 0);
+        $product = $this->createLegacyProduct($requesterStore, 'Split Restock Product', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $firstSource->id, 'quantity' => 3]);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $secondSource->id, 'quantity' => 4]);
 
@@ -272,7 +272,7 @@ class RestockReviewWorkflowTest extends TestCase
         [$requester] = $this->createStoreManagerWithStore('purchase-requester@example.com', 'Purchase Requester');
         $admin = $this->createAdmin();
         $store = $requester->storeManager->store;
-        $product = $this->createProduct($store, 'Awaiting Purchase Product', amount: 0);
+        $product = $this->createLegacyProduct($store, 'Awaiting Purchase Product', amount: 0);
 
         $this->signInPortal($requester);
         $lineId = $this->postJson('/api/store-manager/product-requests', [
@@ -303,8 +303,8 @@ class RestockReviewWorkflowTest extends TestCase
         [$requester] = $this->createStoreManagerWithStore('close-requester@example.com', 'Close Requester');
         $admin = $this->createAdmin();
         $store = $requester->storeManager->store;
-        $firstProduct = $this->createProduct($store, 'Closed With Reason', amount: 0);
-        $secondProduct = $this->createProduct($store, 'Closed Without Reason', amount: 0);
+        $firstProduct = $this->createLegacyProduct($store, 'Closed With Reason', amount: 0);
+        $secondProduct = $this->createLegacyProduct($store, 'Closed Without Reason', amount: 0);
 
         $this->signInPortal($requester);
         $request = $this->postJson('/api/store-manager/product-requests', [
@@ -343,7 +343,7 @@ class RestockReviewWorkflowTest extends TestCase
         $admin = $this->createAdmin();
         $requesterStore = $requester->storeManager->store;
         $source = $sourceManager->storeManager->store;
-        $product = $this->createProduct($requesterStore, 'Manager Estimate Product', amount: 0);
+        $product = $this->createLegacyProduct($requesterStore, 'Manager Estimate Product', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $source->id, 'quantity' => 4]);
 
         $this->signInPortal($requester);
@@ -402,7 +402,7 @@ class RestockReviewWorkflowTest extends TestCase
         $admin = $this->createAdmin();
         $onlineManager = $this->createOnlineManager();
         $store = $requester->storeManager->store;
-        $product = $this->createProduct($store, 'Restock Authorization Product', amount: 0);
+        $product = $this->createLegacyProduct($store, 'Restock Authorization Product', amount: 0);
 
         $this->signInPortal($requester);
         $lineId = $this->postJson('/api/store-manager/product-requests', [
@@ -438,7 +438,7 @@ class RestockReviewWorkflowTest extends TestCase
         $admin = $this->createAdmin();
         $requesterStore = $requester->storeManager->store;
         $source = $sourceManager->storeManager->store;
-        $product = $this->createProduct($requesterStore, 'Restock Shortage Product', amount: 0);
+        $product = $this->createLegacyProduct($requesterStore, 'Restock Shortage Product', amount: 0);
         StoreStockBalance::query()->create(['product_id' => $product->id, 'store_id' => $source->id, 'quantity' => 8]);
 
         $this->signInPortal($requester);

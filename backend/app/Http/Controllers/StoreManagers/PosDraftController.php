@@ -150,7 +150,7 @@ class PosDraftController extends Controller
                 abort_unless(collect($lines)->contains(fn ($line) => (int) $line['product_id'] === (int) $data['product_id']), 404);
             } else {
                 $product = Product::query()->with(['stockBalances' => fn ($query) => $query->where('store_id', $store->id)])
-                    ->whereKey($data['product_id'])->whereHas('category', fn ($query) => $query->where('store_id', $store->id))
+                    ->whereKey($data['product_id'])->whereHas('stockBalances', fn ($query) => $query->where('store_id', $store->id))
                     ->where(fn ($query) => $query->whereNull('status')->orWhereNotIn('status', ['hidden', 'مخفي']))->first();
                 abort_unless($product, 404);
                 abort_if($data['quantity'] > ($product->stockBalances->first()?->availableQuantity() ?? 0), 409, 'Available stock changed.');
@@ -256,7 +256,7 @@ class PosDraftController extends Controller
 
         $lines = json_decode($draft->lines, true);
         $products = Product::query()->with(['stockBalances' => fn ($query) => $query->where('store_id', $storeId)])
-            ->whereIn('id', array_column($lines, 'product_id'))->whereHas('category', fn ($query) => $query->where('store_id', $storeId))
+            ->whereIn('id', array_column($lines, 'product_id'))->whereHas('stockBalances', fn ($query) => $query->where('store_id', $storeId))
             ->get()->map(fn (Product $product): array => [
                 'id' => $product->id, 'name' => $product->name, 'image' => $product->image,
                 'price' => (float) ($product->new_price ?? $product->old_price ?? 0),

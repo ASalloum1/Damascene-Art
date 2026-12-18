@@ -1,0 +1,361 @@
+/* Keep the category picker at least as tall as the other staff product fields. */
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 600;
+  /* A caller may set the label colour to its own form's label token. */
+  color: var(--category-picker-label, var(--color-navy));
+}
+
+.clearBtn:focus-visible,
+.option:focus-visible {
+  outline: 2px solid var(--color-focus-ring, var(--cp-option-focus));
+  outline-offset: 2px;
+}
+
+.comboTriggerWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.comboTrigger {
+  width: 100%;
+  min-height: 49px;
+  padding-block: 11px;
+  padding-inline-start: 12px;
+  padding-inline-end: 12px;
+  border: 1px solid var(--color-cream-deep);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--color-white);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.comboTriggerClearable .comboValue {
+  padding-inline-end: 30px;
+}
+
+.comboTrigger:hover:not(:disabled) {
+  border-color: var(--color-gold);
+}
+
+.comboTrigger[aria-expanded="true"] {
+  border-color: var(--color-gold);
+}
+
+.comboTrigger:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.comboTrigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.comboValue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+/* The ellipsis needs overflow: hidden, so the line box must be tall enough for Arabic
+   marks above the letters (the three dots of «ث»); `normal` clips them in Tajawal. */
+.comboValueText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.comboValueMuted {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.inactiveLabel {
+  flex: none;
+  color: var(--color-text-primary);
+}
+
+.comboIcons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.clearBtn {
+  position: absolute;
+  inset-inline-end: 36px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: none;
+  background: var(--color-cream-mid);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+  transition: background-color 140ms ease;
+}
+
+.clearBtn:hover {
+  background: var(--color-gold-bg);
+}
+
+.chevron {
+  transition: transform 150ms ease;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+/* With `hintAside`: one wrapping row, the aside at the start and the hint at the end. */
+.hintRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-inline-size: 0;
+}
+
+/* The hint takes the rest of the row and keeps its text at the end; it wraps below when narrow. */
+.hintEnd {
+  flex: 1 1 200px;
+  text-align: end;
+}
+
+.error {
+  color: var(--color-red);
+  font-size: var(--font-size-sm);
+}
+
+/* ── Portal Popover Listbox (escapes modal overflow) ──── */
+.popoverScope {
+  --cp-surface: #FFFFFF;
+  --cp-surface-subtle: #F8F2E7;
+  --cp-surface-hover: #F3E9D8;
+  --cp-border: #D3C1A3;
+  --cp-divider: #E5D9C4;
+  --cp-ink: #1A1F3A;
+  --cp-muted: #665E57;
+  --cp-gold-bg: rgba(200, 164, 90, 0.16);
+  --cp-gold-text: #8C661D;
+  --cp-shadow: 0 12px 32px rgba(17, 21, 40, 0.18);
+  --cp-option-focus: #85601E;
+  --cp-focus: var(--cp-option-focus);
+  font-family: var(--font-arabic, 'Tajawal', 'Noto Sans Arabic', system-ui, sans-serif);
+}
+
+.popoverScope[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-surface: #181E34;
+  --cp-surface-subtle: #1F2645;
+  --cp-surface-hover: #252E52;
+  --cp-border: #3E4B78;
+  --cp-divider: #2E375A;
+  --cp-ink: #F3EDE2;
+  --cp-muted: #B8B2A6;
+  --cp-gold-bg: rgba(212, 176, 98, 0.18);
+  --cp-gold-text: #E8D5A3;
+  --cp-shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
+  --cp-focus: #E8D5A3;
+}
+
+.popover {
+  position: fixed;
+  z-index: 1200;
+  background: var(--cp-surface);
+  border: 1px solid var(--cp-border);
+  border-radius: 12px;
+  box-shadow: var(--cp-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.popoverSearchWrap {
+  padding: 10px;
+  border-block-end: 1px solid var(--cp-divider);
+  background: var(--cp-surface-subtle);
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.popoverSearchIcon {
+  position: absolute;
+  inset-inline-start: 20px;
+  color: var(--cp-muted);
+  pointer-events: none;
+}
+
+.popoverSearchInput {
+  width: 100%;
+  height: 40px;
+  padding-inline-start: 34px;
+  padding-inline-end: 12px;
+  border: 1px solid var(--cp-border);
+  border-radius: 9px;
+  background: var(--cp-surface);
+  color: var(--cp-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.popoverSearchInput:focus-visible {
+  outline: 2px solid var(--cp-focus);
+  outline-offset: 1px;
+}
+
+.listbox {
+  max-height: 248px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.option {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--cp-ink);
+  font-family: inherit;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.option:hover,
+.optionActive {
+  background: var(--cp-surface-hover);
+}
+
+.optionSelected {
+  background: var(--cp-gold-bg);
+  font-weight: 700;
+}
+
+.optionCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.optionTitle {
+  color: var(--cp-ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.optionSub {
+  color: var(--cp-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.optionMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.optionCount {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cp-muted);
+  background: var(--cp-surface-subtle);
+  border: 1px solid var(--cp-divider);
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.checkIcon {
+  color: var(--cp-gold-text);
+  flex-shrink: 0;
+}
+
+.emptySearch {
+  padding: 18px 12px;
+  text-align: center;
+  color: var(--cp-muted);
+  font-size: 13px;
+}
+
+/* Dark theme adjustments inside approved-restock modal */
+:global(body[data-auth-theme="dark"]) .label {
+  color: var(--category-picker-label, var(--color-text-primary));
+}
+
+:global(body[data-auth-theme="dark"]) .comboTrigger {
+  background: var(--color-input-bg);
+  border-color: var(--color-cream-deep);
+  color: var(--color-text-primary);
+}
+
+:global(body[data-auth-theme="dark"]) .comboValueText {
+  color: var(--color-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .comboTrigger,
+  .option {
+    transition: none;
+  }
+}

@@ -85,7 +85,7 @@ class OwnerPreviewCustomerSeeder extends Seeder
     private function placeOrder(Customer $customer, array $order, array $address, CartPricingService $pricing, ShippingQuoteService $shippingQuotes): void
     {
         $lines = collect($order['lines'])->map(function (int $count, string $name): array {
-            $product = Product::query()->where('name', $name)->with('category.store')->firstOrFail();
+            $product = Product::query()->where('name', $name)->with('category')->firstOrFail();
             $unitPrice = round((float) ($product->new_price ?? $product->old_price ?? 0), 2);
 
             return ['product' => $product, 'count' => $count, 'unit_price' => $unitPrice, 'total' => round($unitPrice * $count, 2)];
@@ -115,6 +115,8 @@ class OwnerPreviewCustomerSeeder extends Seeder
 
         foreach ($lines as $line) {
             $product = $line['product'];
+            // The line keeps the branch that holds the product: staff read a line's store from this snapshot only (ADR 0043).
+            $branch = $product->stockBalances()->whereHas('store', fn ($query) => $query->where('kind', 'physical'))->orderBy('store_id')->first()?->store;
             ProductCart::query()->create([
                 'cart_id' => $cart->id,
                 'product_id' => $product->id,
@@ -130,8 +132,8 @@ class OwnerPreviewCustomerSeeder extends Seeder
                     'old_price' => $product->old_price,
                     'new_price' => $product->new_price,
                     'category' => $product->category ? ['id' => $product->category->id, 'name' => $product->category->name] : null,
-                    'store' => $product->category?->store ? ['id' => $product->category->store->id, 'name' => $product->category->store->name] : null,
-                    'store_id' => $product->category?->store_id,
+                    'store' => $branch ? ['id' => $branch->id, 'name' => $branch->name] : null,
+                    'store_id' => $branch?->id,
                     'category_id' => $product->category_id,
                 ],
             ]);

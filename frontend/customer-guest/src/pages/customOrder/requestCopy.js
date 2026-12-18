@@ -2,6 +2,7 @@
 // (#244, 59788eac; requestCopy.js over prototypeCopy.js), with the prototype-only strings
 // left out. Arabic first, English when the customer chose it; 0-9 digits in both (#57).
 // Customer copy says «المنتج/المنتجات», never «القطعة/القطع», and uses no em dashes.
+import { categoryLabel } from '../../api/catalogApi.js';
 
 import { formatCurrency } from '../../utils/currency.js';
 
@@ -119,6 +120,7 @@ const COPY = {
     otherProduct: 'أخرى',
     // The saved name (#264).
     productName: (product) => product.name,
+    categoryName: (product) => categoryLabel({ name: product.cat, englishName: product.catEnglish }, false),
 
     pickerTitle: 'اختر منتجاً',
     pickerClose: 'إغلاق',
@@ -247,6 +249,8 @@ const COPY = {
     otherProduct: 'Other',
     // The staff's English name or its translation, else the saved name (#264, ADR 0038).
     productName: (product) => product.englishName || product.name,
+    // The category's English name or its translation, else the Arabic one (#327).
+    categoryName: (product) => categoryLabel({ name: product.cat, englishName: product.catEnglish }, true),
 
     pickerTitle: 'Choose a product',
     pickerClose: 'Close',

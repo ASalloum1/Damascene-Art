@@ -1,0 +1,21 @@
+/* A category name in the #326 request review, with the staff pill for an inactive one. */
+.name {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.inactive {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  color: var(--color-text-secondary);
+  background: var(--color-cream-dark);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}

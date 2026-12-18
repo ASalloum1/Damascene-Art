@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SlidersHorizontal, X, Star, ShoppingBag, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
+import { categoryLabel, fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
 import {
   DEFAULT_SHOP_FILTERS,
+  hasRetiredShopParams,
   parseShopQuery,
   serializeShopQuery,
 } from '../router/storefrontRoutes.js';
@@ -38,16 +40,16 @@ function parsePrice(value) {
 
 export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const { baseUrl, setSelectedProductId } = useApi();
+  const english = useAuthPreferences().preferences.language === 'en';
   const [filterOpen, setFilterOpen] = useState(false);
   const { filters, page } = useMemo(() => parseShopQuery(routeQuery), [routeQuery]);
   const [categories, setCategories] = useState([]);
-  const [stores, setStores] = useState([]);
   // The last finished products request: { key, status: 'ready' | 'error', products }.
   const [loaded, setLoaded] = useState({ key: null, status: 'loading', products: [] });
   const [reloadKey, setReloadKey] = useState(0);
 
-  const { storeId, categoryId } = filters;
-  const requestKey = `${storeId}|${categoryId}|${reloadKey}`;
+  const { categoryId } = filters;
+  const requestKey = `${categoryId}|${reloadKey}`;
   const status = loaded.key === requestKey ? loaded.status : 'loading';
   const products = loaded.key === requestKey ? loaded.products : EMPTY_PRODUCTS;
 
@@ -62,33 +64,30 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     return () => controller.abort();
   }, [baseUrl]);
 
-  // Products, filtered on the server by store and category.
+  // Customers browse a single online assortment (ADR 0041).
   useEffect(() => {
     const controller = new AbortController();
-    searchProducts(baseUrl, { storeId, categoryId }, controller.signal)
+    searchProducts(baseUrl, { categoryId }, controller.signal)
       .then((nextProducts) => {
         setLoaded({ key: requestKey, status: 'ready', products: nextProducts });
-        // There is no public stores route: take the stores from the full list.
-        if (!storeId && !categoryId) {
-          const byId = new Map();
-          nextProducts.forEach((product) => {
-            if (product.store) byId.set(product.store.id, product.store);
-          });
-          setStores([...byId.values()]);
-        }
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        console.error('ShopPage: products request failed', { storeId, categoryId, err });
+        console.error('ShopPage: products request failed', { categoryId, err });
         setLoaded({ key: requestKey, status: 'error', products: [] });
       });
     return () => controller.abort();
-  }, [baseUrl, storeId, categoryId, requestKey]);
+  }, [baseUrl, categoryId, requestKey]);
 
   const commitShopState = useCallback((nextFilters, nextPage) => {
     const search = serializeShopQuery(nextFilters, nextPage);
     onReplaceUrl?.(`/shop${search}`);
   }, [onReplaceUrl]);
+
+  // An old link that names a branch keeps its other filters, sort and page in the URL.
+  useEffect(() => {
+    if (hasRetiredShopParams(routeQuery)) commitShopState(filters, page);
+  }, [routeQuery, commitShopState, filters, page]);
 
   const updateFilters = useCallback((patch) => {
     commitShopState({ ...filters, ...patch }, 1);
@@ -100,16 +99,6 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
 
   const resetFilters = () => {
     commitShopState({ ...DEFAULT_SHOP_FILTERS, sort: filters.sort }, 1);
-  };
-
-  const visibleCategories = storeId
-    ? categories.filter((cat) => String(cat.storeId) === storeId)
-    : categories;
-
-  const selectStore = (nextStoreId) => {
-    const category = categories.find((cat) => String(cat.id) === categoryId);
-    const keepCategory = !nextStoreId || !category || String(category.storeId) === nextStoreId;
-    updateFilters({ storeId: nextStoreId, categoryId: keepCategory ? categoryId : '' });
   };
 
   const shown = useMemo(() => {
@@ -132,7 +121,6 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const lastShown = (currentPage - 1) * PAGE_SIZE + pageItems.length;
 
   const hasActiveFilters =
-    storeId !== '' ||
     categoryId !== '' ||
     filters.minPrice !== '' ||
     filters.maxPrice !== '' ||
@@ -150,27 +138,9 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     <>
       <h2 className={styles.sidebarHeading}>الفلاتر</h2>
 
-      {stores.length > 1 ? (
-        <fieldset className={styles.filterSection}>
-          <legend className={styles.filterLabel}>المتجر</legend>
-          {[{ id: '', name: 'كل المتاجر' }, ...stores].map((store) => (
-            <label key={store.id || 'all'} className={styles.choiceRow}>
-              <input
-                type="radio"
-                name={`${idPrefix}-store`}
-                value={String(store.id)}
-                checked={storeId === String(store.id)}
-                onChange={() => selectStore(String(store.id))}
-              />
-              <span><bdi>{store.name}</bdi></span>
-            </label>
-          ))}
-        </fieldset>
-      ) : null}
-
       <fieldset className={styles.filterSection}>
         <legend className={styles.filterLabel}>التصنيف</legend>
-        {[{ id: '', name: 'كل التصنيفات' }, ...visibleCategories].map((cat) => (
+        {[{ id: '', name: 'كل التصنيفات' }, ...categories].map((cat) => (
           <label key={cat.id || 'all'} className={styles.choiceRow}>
             <input
               type="radio"
@@ -179,7 +149,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
               checked={categoryId === String(cat.id)}
               onChange={() => updateFilters({ categoryId: String(cat.id) })}
             />
-            <span><bdi>{cat.name}</bdi></span>
+            <span><bdi>{categoryLabel(cat, english)}</bdi></span>
           </label>
         ))}
       </fieldset>

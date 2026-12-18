@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test:unit": "node --test tests/digit-formatting.test.mjs ../tests/western-digits.test.mjs tests/chatbot-digits.test.mjs tests/address-api.test.mjs tests/account-orders.test.mjs tests/account-wishlist.test.mjs",
+    "test:unit": "node --test tests/digit-formatting.test.mjs ../tests/western-digits.test.mjs tests/chatbot-digits.test.mjs tests/category-names.test.mjs tests/address-api.test.mjs tests/account-orders.test.mjs tests/account-wishlist.test.mjs",
     "preview": "vite preview",
     "test:e2e": "e2e run",
     "test:reverb-lifecycle": "node --test ../tests/e2e-reverb-lifecycle.test.mjs"

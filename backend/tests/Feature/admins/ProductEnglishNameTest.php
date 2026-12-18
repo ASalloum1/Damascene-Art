@@ -205,6 +205,16 @@ class ProductEnglishNameTest extends TestCase
         $this->assertSame('صينية نحاس محفورة، دائرية 40 سم', $payload['name']);
     }
 
+    public function test_an_english_name_that_reads_like_the_failure_marker_is_kept(): void
+    {
+        Http::fake([self::SERVICE_URL.'/translate/product-name' => Http::response(['name' => 'unusable'])]);
+
+        $product = $this->arabicProduct('أداة غير قابلة للاستعمال');
+
+        $this->assertSame('unusable', $this->customerProduct($product)['english_name']);
+        $this->assertNull($product->fresh()->name_en_auto_failed_source);
+    }
+
     public function test_an_answer_that_is_not_a_name_is_not_asked_again_until_the_name_changes(): void
     {
         Http::fakeSequence(self::SERVICE_URL.'/translate/product-name')
@@ -412,7 +422,7 @@ class ProductEnglishNameTest extends TestCase
     private function arabicProduct(string $name, array $attributes = []): Product
     {
         [, , $store] = $this->createStoreManagerWithStore('english-name-'.uniqid().'@example.com');
-        $category = Category::query()->firstOrCreate(['store_id' => $store->id, 'name' => 'Handmade Decor']);
+        $category = Category::query()->firstOrCreate(['name' => 'Handmade Decor']);
 
         return Product::query()->create([
             'category_id' => $category->id,

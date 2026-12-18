@@ -55,6 +55,7 @@ class PortalController extends Controller
     {
         return $this->respond($request, fn (Store $store): array => [
             'products' => $this->backofficeService->products($request->query(), $store),
+            'categories' => $this->backofficeService->productCategoryOptions(),
         ], 'Products retrieved successfully.', 'Unable to retrieve products right now.');
     }
 
@@ -242,6 +243,7 @@ class PortalController extends Controller
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'image' => ['prohibited'],
                 'qr_enabled' => ['sometimes', 'boolean'],
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             if ($data['type'] === 'modification' && ! isset($data['product_id'])) {

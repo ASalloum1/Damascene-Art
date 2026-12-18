@@ -162,6 +162,14 @@ function AppContent() {
   const cartCountRequestRef = useRef(null);
   const [loginRedirectInfo, setLoginRedirectInfo] = useState(null);
 
+  // A page whose record is gone (a deleted or inactive category, a hidden product) reports it,
+  // and this route then shows the 404 page at its own address; any navigation clears it.
+  const [missingRoute, setMissingRoute] = useState(null);
+  const handleNotFound = useCallback(() => {
+    setEntityTitle('');
+    setMissingRoute(route);
+  }, [route]);
+
   const activePage = route.pageId;
   const pageParams = route.params;
   const routeQuery = route.query;
@@ -405,7 +413,8 @@ function AppContent() {
   const guarded = AUTH_REQUIRED_PAGES.has(activePage) || GUEST_ONLY_PAGES.has(activePage);
   const waiting = guarded && session.status === 'checking';
   const unavailable = guarded && session.status === 'unavailable';
-  const shownPage = isLoggedIn && GUEST_ONLY_PAGES.has(activePage) ? 'account'
+  const shownPage = missingRoute === route ? 'not-found'
+    : isLoggedIn && GUEST_ONLY_PAGES.has(activePage) ? 'account'
     : !isLoggedIn && AUTH_REQUIRED_PAGES.has(activePage) ? 'login' : activePage;
   const ActivePage = pages[shownPage] ?? NotFoundPage;
   const privatePage = isLoggedIn && AUTH_REQUIRED_PAGES.has(shownPage);
@@ -491,6 +500,7 @@ function AppContent() {
               <ActivePage
                 onNavigate={handleNavigate}
                 onOpenChatbot={handleOpenChatbot}
+                onNotFound={handleNotFound}
                 onReplaceUrl={handleReplaceUrl}
                 onTitleChange={setEntityTitle}
                 onLogout={handleLogout}
