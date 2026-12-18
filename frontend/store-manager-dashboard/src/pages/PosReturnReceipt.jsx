@@ -7,6 +7,35 @@ import { toLatinNum } from '../utils/formatters.js';
 import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
 import './pos-return.css';
 
+export function ReturnVariants({ variant, busy }) {
+  const { t, change } = useDesk();
+  return (
+    <div className="od-actions" role="group" aria-label={t('خيارات عرض الإرجاع', 'Return entry variants')}>
+      {['A', 'B'].map(key => (
+        <button key={key} type="button" className="od-control" disabled={busy} aria-pressed={variant === key}
+          onClick={() => change({ variant: key, section: key === 'A' ? 'pos' : 'receipt', source: null,
+            posDraft: null, invoice: null, receipt: null })}>
+          <bdi>{key}</bdi>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ReturnSource({ pos, busy }) {
+  const { t, change } = useDesk();
+  return (
+    <div className="od-actions pos-entry" role="group" aria-label={t('مصدر الإرجاع', 'Return source')}>
+      {[[false, t('طلب أونلاين', 'Online order')], [true, t('فاتورة بيع الفرع', 'In-store invoice')]].map(([branch, label]) => (
+        <button key={label} type="button" className="od-control" disabled={busy} aria-pressed={branch === pos}
+          onClick={() => change({ source: branch ? 'pos' : null, posDraft: null, invoice: null, receipt: null })}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function RecentSales({ open, busy }) {
   const { t, english, money } = useDesk();
   const { data, isLoading, error, refresh } = useStoreResource('recentSales');
@@ -81,7 +110,7 @@ function restore(draft) {
   ]));
 }
 
-export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey }) {
+export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, beforeSearch }) {
   const { t, showToast, confirmDiscard } = useDesk();
   const { request } = useStoreManager();
   const [sale, setSale] = useState(null);
@@ -151,8 +180,8 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
       const saved = await request('savePosReturn', draft?.id, { sale_id: sale.id, revision: draft?.revision, items });
       setDraft(saved);
       setDirty(false);
-      setReview(true);
       await refresh('savePosReturn');
+      setReview(true);
     });
   }
 
@@ -177,6 +206,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
   return (
     <div data-edited={dirty}>
       <ReturnReceipt
+        beforeSearch={beforeSearch}
         title={t('إرجاع بيع الفرع', 'In-store sale return')}
         search={<InvoiceSearch key={sale?.id} sale={sale} open={open} busy={busy} />}
         store={store} order={sale} units={units} busy={busy} locked={busy || review}

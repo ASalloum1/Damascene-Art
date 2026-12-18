@@ -3,6 +3,15 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { browserApi } from './support/staffSignIn';
 
+test('receipt variant B switches between order and branch invoice lookup', { session: 'store-manager' }, async ({ app, screen }) => {
+  await app.open('/store/returns?variant=B&section=receipt');
+  const main = screen.getByRole('main');
+  await main.getByRole('button', 'فاتورة بيع الفرع').tap();
+  await expect(main.getByLabel('رقم فاتورة بيع الفرع')).toBeVisible();
+  await main.getByRole('button', 'طلب أونلاين').tap();
+  await expect(main.getByLabel('رقم الطلب من إيصال الزبون')).toBeVisible();
+});
+
 test('a sellable POS return pays one refund and records one restock at the selling branch', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });

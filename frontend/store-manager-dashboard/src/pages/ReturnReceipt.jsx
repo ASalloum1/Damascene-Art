@@ -132,6 +132,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
 }
 
 export default function ReturnReceipt({
+  beforeSearch,
   search,
   title,
   store,
@@ -186,6 +187,7 @@ export default function ReturnReceipt({
           </div>
         </div>
         <div className="workspace">
+          {beforeSearch}
           {search ?? <section className="search">
             <form
               id="lookup"

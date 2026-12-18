@@ -21,7 +21,7 @@ import Desk, { Resource, State } from '../../../shared/staff-orders/Desk.jsx';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
-import PosReturnReceipt from './PosReturnReceipt.jsx';
+import PosReturnReceipt, { ReturnSource, ReturnVariants } from './PosReturnReceipt.jsx';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 
 function returnLabels(t) {
@@ -111,12 +111,13 @@ function BranchReturns({ catalog }) {
   const { t, english, theme, query, change, confirming, confirmDiscard, products = [] } = useDesk();
   const { user } = useAuth();
   const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED } = returnLabels(t);
+  const variant = import.meta.env.DEV && query.variant === 'B' ? 'B' : 'A';
   const sections = [
     ['receipt', t('استلام الإرجاع', 'Receive return')],
     ['parcels', t('طرود المندوب', 'Courier parcels')],
     ['drafts', t('المسودات', 'Drafts')],
     ['damage', t('التالف', 'Damage')],
-    ['pos', t('بيع الفرع', 'In-store sale')],
+    ...(variant === 'A' ? [['pos', t('بيع الفرع', 'In-store sale')]] : []),
   ];
   const section = sections.some(([key]) => key === query.section) ? query.section : 'receipt';
   const [loadError, setLoadError] = useState(false);
@@ -628,6 +629,9 @@ function BranchReturns({ catalog }) {
     closePicker();
     setDamageModalOpen(false);
   };
+  const pos = section === 'pos' || (variant === 'B' && section === 'receipt' && query.source === 'pos');
+  const busy = Boolean(savingKey) || isSearching;
+  const source = variant === 'B' && <ReturnSource pos={pos} busy={busy} />;
   const sectionMeta = {
     pos: t('إرجاع بيع الفرع', 'In-store sale return'),
     receipt: t('فحص إيصال الزبون', 'Inspect customer receipt'),
@@ -646,6 +650,7 @@ function BranchReturns({ catalog }) {
       }}
     >
       <div className="od-stack od-branch-returns" data-edited={edited}>
+        {import.meta.env.DEV && <ReturnVariants variant={variant} busy={busy} />}
         <div className="parcel-sections parcel-sections-D od-receipt">
           <nav className="od-return-nav" aria-label={t('أقسام الإرجاع', 'Return sections')}>
             {sections.map(([key, title]) => (
@@ -654,7 +659,7 @@ function BranchReturns({ catalog }) {
                 type="button"
                 aria-pressed={section === key}
                 disabled={Boolean(savingKey) || isSearching}
-                onClick={() => change({ section: key, open: null, posDraft: null, invoice: key === 'receipt' ? query.invoice : null })}
+                onClick={() => change({ section: key, open: null, source: null, posDraft: null, invoice: key === 'receipt' ? query.invoice : null })}
               >
                 <span className="return-nav-top">
                   <strong>{title}</strong>
@@ -673,12 +678,14 @@ function BranchReturns({ catalog }) {
                 {notice}
               </p>
             )}
-            {section === 'pos' && (
+            {pos && (
               <PosReturnReceipt store={user.storeName} refresh={refreshAfterSave} setSavingKey={setSavingKey}
+                beforeSearch={source}
                 initialDraft={drafts.find(draft => draft.sale_number && String(draft.id) === query.posDraft)} />
             )}
-            {section === 'receipt' && (
+            {section === 'receipt' && !pos && (
               <ReturnReceipt
+                beforeSearch={source}
                 store={user.storeName}
                 orderNumber={orderNumber}
                 onNumber={(number) => {
@@ -763,8 +770,9 @@ function BranchReturns({ catalog }) {
                       disabled={savingKey !== ''}
                       aria-label={draft.sale_number ? t('فتح الفاتورة ', 'Open invoice ') + draft.sale_number : undefined}
                       onClick={() => change(draft.sale_number
-                        ? { section: 'pos', posDraft: String(draft.id), invoice: null, receipt: null }
-                        : { section: 'receipt', invoice: String(draft.id), receipt: null, posDraft: null })}
+                        ? { section: variant === 'A' ? 'pos' : 'receipt', source: variant === 'B' ? 'pos' : null,
+                          posDraft: String(draft.id), invoice: null, receipt: null }
+                        : { section: 'receipt', invoice: String(draft.id), receipt: null, posDraft: null, source: null })}
                     >
                       {t('فتح الفاتورة', 'Open invoice')}
                     </Button>
