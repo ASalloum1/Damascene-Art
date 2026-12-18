@@ -62,6 +62,8 @@ await stack.startBackend({
     { seeder: 'E2EOrderFulfillmentSeeder', env: { E2E_FULFILLMENT_WAREHOUSE_STATUS: 'in_transit' } },
     // Seed the gallery fixture product last so it does not shift the QR-DA codes or catalog page the manager suite pins.
     'E2EProductGallerySeeder',
+    // Owner comparison previews only: orders, returns, payouts and damage in every state. E2E runs leave it out.
+    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder'] : []),
   ],
 });
 
