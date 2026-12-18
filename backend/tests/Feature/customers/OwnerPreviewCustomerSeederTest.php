@@ -82,7 +82,7 @@ class OwnerPreviewCustomerSeederTest extends TestCase
             $final = array_key_last($order['stages']);
             $cart = $orders->first(fn (Cart $cart) => $cart->status === $final && $cart->productCarts->pluck('product.name')->sort()->values()->all() === collect(array_keys($order['lines']))->sort()->values()->all());
             $this->assertNotNull($cart, "seeded {$final} order");
-            if (isset($order['stages']['shipped'])) {
+            if ($final === 'returned') {
                 $this->assertEqualsWithDelta(
                     $shippingQuotes->fee('standard', $cart->shipping->country, $cart->shipping->city),
                     (float) $cart->shipping->shipping_fee,
@@ -91,6 +91,11 @@ class OwnerPreviewCustomerSeederTest extends TestCase
             } else {
                 $this->assertNull($cart->shipping->shipping_fee, $final);
                 $this->assertNull($cart->shipping->wrapping_type, $final);
+            }
+            if ($final === 'shipped') {
+                $this->assertSame(12.5, (float) $cart->shipping->agreed_shipping_price);
+            } else {
+                $this->assertNull($cart->shipping->agreed_shipping_price, $final);
             }
 
             // The cart opened on the day it was placed, and every stage it reached has a
