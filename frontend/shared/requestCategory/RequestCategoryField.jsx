@@ -1,5 +1,6 @@
 import CategoryFieldB from './CategoryFieldB.jsx';
 import CategoryFieldC from './CategoryFieldC.jsx';
+import CategoryFieldD from './CategoryFieldD.jsx';
 import CategoryName from './CategoryName.jsx';
 import { requestSuggestsCategory, suggestedCategory } from './requestCategory.mjs';
 import styles from './RequestCategoryField.module.css';
@@ -10,6 +11,7 @@ import styles from './RequestCategoryField.module.css';
 const DESIGNS = {
   B: { fields: CategoryFieldB },
   C: { summary: CategoryFieldC },
+  D: { section: CategoryFieldD },
 };
 
 /** A resolved or read-only request shows the category it carries in its summary. */

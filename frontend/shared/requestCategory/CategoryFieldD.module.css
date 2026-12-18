@@ -1,0 +1,114 @@
+/* Design D (#326): a panel of its own, styled as the review dialog's other panels. */
+.panel {
+  min-width: 0;
+  padding: var(--space-4);
+  color: var(--color-text-primary);
+  background: var(--color-white);
+  border: 1px solid var(--color-cream-mid);
+  border-radius: var(--radius-sm);
+}
+
+.heading {
+  margin-block-end: var(--space-3);
+}
+
+.heading h3 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.heading p {
+  margin-block-start: 3px;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.strip {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.cell {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--color-cream);
+  border: 1px solid var(--color-cream-mid);
+  border-radius: 10px;
+  font-size: var(--font-size-sm);
+}
+
+.changedCell {
+  background: var(--color-success-bg);
+  border-color: var(--color-success-bg);
+}
+
+.cellLabel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.badge {
+  padding: 3px 9px;
+  color: var(--good);
+  background: var(--color-white);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.none {
+  color: var(--color-text-secondary);
+}
+
+.arrow {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+}
+
+.decision {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.restore {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  color: var(--color-navy);
+  background: var(--color-white);
+  border: 1px solid var(--color-cream-deep);
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.restore:hover {
+  background: var(--color-cream);
+}
+
+@media (max-width: 760px) {
+  .strip { flex-direction: column; }
+  .arrow { display: none; }
+}
