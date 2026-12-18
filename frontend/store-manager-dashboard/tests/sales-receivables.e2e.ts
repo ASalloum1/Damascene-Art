@@ -73,6 +73,11 @@ test('branch sales opens on today with the branch in-store sales, and old dues l
   }
   await expect(main.getByRole('table').getByRole('columnheader', 'المتبقي له')).toBeVisible();
   await expect(main.getByRole('table').getByRole('columnheader', 'متاح للإرسال')).toHaveCount(0);
+  // Owner 2026-12-18: workflow order; a branch sees no «متاح للإرسال» column.
+  expect(await browser.evaluate(() => Array.from(
+    document.querySelectorAll('main [aria-label="أرصدة الفروع"] table thead th'),
+    (th) => th.textContent?.trim(),
+  ))).toEqual(['الفرع', 'دفعه عن مرتجعات', 'المتبقي له', 'نقص', 'بالطريق', 'وصله']);
 });
 
 test('online sales opens on today with online sales only, and the dues board sorts payments by state', { session: 'online-manager' }, async ({ app, browser, screen }) => {

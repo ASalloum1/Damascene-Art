@@ -20,6 +20,19 @@ function readBalances(rowName: string) {
   return { owed: cell('المتبقي له'), inTransit: cell('بالطريق') };
 }
 
+// Owner 2026-12-18: the balances table reads in workflow order, and the «الكل» row follows the same columns.
+const BALANCE_HEADINGS = ['الفرع', 'دفعه عن مرتجعات', 'المتبقي له', 'متاح للإرسال', 'نقص', 'بالطريق', 'وصله'];
+function readBalanceColumns() {
+  const amount = (text: string | null | undefined) => Math.round(Number((text ?? '').replace(/[^0-9.]/g, '')) * 100);
+  const table = document.querySelector('main [aria-label="أرصدة الفروع"] table');
+  const heads = Array.from(table?.querySelectorAll('thead th') ?? [], (th) => th.textContent?.trim() ?? '');
+  const rows = Array.from(table?.querySelectorAll('tbody tr') ?? []);
+  const totals = table?.querySelector('tfoot tr');
+  const totalsMatchColumns = heads.slice(1).every((_, index) => amount(totals?.children[index + 1]?.textContent)
+    === rows.reduce((sum, row) => sum + amount(row.children[index + 1]?.textContent), 0));
+  return { heads, totalsMatchColumns };
+}
+
 test('online manager sends and branch manager confirms actual cash with a later receipt on the same settlement', async ({ app, browser, screen }) => {
   const onlineManager = credentials.user('online');
   const branchManager = credentials.user('manager');
@@ -89,6 +102,7 @@ test('online manager sends and branch manager confirms actual cash with a later 
   failures.onlineSettlementLoad = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('table').getByRole('rowheader', 'Damascene Art Downtown')).toBeVisible();
+  expect(await browser.evaluate(readBalanceColumns)).toEqual({ heads: BALANCE_HEADINGS, totalsMatchColumns: true });
   const branchBefore = await browser.evaluate(readBalances, 'Damascene Art Downtown');
   const allBefore = await browser.evaluate(readBalances, 'الكل');
   const newPayment = main.getByRole('region', 'دفعة جديدة');

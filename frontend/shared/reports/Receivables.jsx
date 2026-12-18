@@ -16,22 +16,22 @@ function BalancesTable({ model, role, english }) {
         <thead><tr>
           <th scope="col">{t('الفرع', 'Branch')}</th>
           <th scope="col" className={parts.num}>{t('دفعه عن مرتجعات', 'Paid for returns')}</th>
-          <th scope="col" className={parts.num}>{t('وصله', 'Received')}</th>
-          <th scope="col" className={parts.num}>{t('بالطريق', 'In transit')}</th>
-          <th scope="col" className={parts.num}>{t('نقص', 'Short')}</th>
           <th scope="col" className={parts.num}>{t('المتبقي له', 'Still owed')}</th>
           {role === 'branch' ? null : <th scope="col" className={parts.num}>{t('متاح للإرسال', 'Available')}</th>}
+          <th scope="col" className={parts.num}>{t('نقص', 'Short')}</th>
+          <th scope="col" className={parts.num}>{t('بالطريق', 'In transit')}</th>
+          <th scope="col" className={parts.num}>{t('وصله', 'Received')}</th>
         </tr></thead>
         <tbody>
           {model.branches.map((branch) => (
             <tr key={branch.id}>
               <th scope="row"><bdi>{branch.name}</bdi></th>
               <td className={parts.num}>{money(branch.accrued)}</td>
-              <td className={parts.num}>{money(branch.received)}</td>
-              <td className={parts.num}>{money(branch.inTransit)}</td>
-              <td className={parts.num}>{branch.shortage ? <strong className={styles.short}>{money(branch.shortage)}</strong> : money(0)}</td>
               <td className={parts.num}><strong>{money(branch.due)}</strong></td>
               {role === 'branch' ? null : <td className={parts.num}>{money(branch.available)}</td>}
+              <td className={parts.num}>{branch.shortage ? <strong className={styles.short}>{money(branch.shortage)}</strong> : money(0)}</td>
+              <td className={parts.num}>{money(branch.inTransit)}</td>
+              <td className={parts.num}>{money(branch.received)}</td>
             </tr>
           ))}
         </tbody>
@@ -39,11 +39,11 @@ function BalancesTable({ model, role, english }) {
           <tfoot><tr>
             <th scope="row">{t('الكل', 'All')}</th>
             <td className={parts.num}>{money(model.totals.accrued)}</td>
-            <td className={parts.num}>{money(model.totals.received)}</td>
-            <td className={parts.num}>{money(model.totals.inTransit)}</td>
-            <td className={parts.num}>{money(model.totals.shortage)}</td>
             <td className={parts.num}>{money(model.totals.due)}</td>
             {role === 'branch' ? null : <td className={parts.num}>{money(model.totals.available)}</td>}
+            <td className={parts.num}>{money(model.totals.shortage)}</td>
+            <td className={parts.num}>{money(model.totals.inTransit)}</td>
+            <td className={parts.num}>{money(model.totals.received)}</td>
           </tr></tfoot>
         ) : null}
       </table>
