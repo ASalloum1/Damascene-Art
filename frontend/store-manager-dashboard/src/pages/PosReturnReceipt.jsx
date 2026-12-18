@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
-import { Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { Dialog, Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
@@ -11,7 +11,7 @@ export function ReturnVariants({ variant, busy }) {
   const { t, change } = useDesk();
   return (
     <div className="od-actions" role="group" aria-label={t('خيارات عرض الإرجاع', 'Return entry variants')}>
-      {['A', 'B'].map(key => (
+      {['A', 'B', 'C'].map(key => (
         <button key={key} type="button" className="od-control" disabled={busy} aria-pressed={variant === key}
           onClick={() => change({ variant: key, section: key === 'A' ? 'pos' : 'receipt', source: null,
             posDraft: null, invoice: null, receipt: null })}>
@@ -36,7 +36,7 @@ export function ReturnSource({ pos, busy }) {
   );
 }
 
-function RecentSales({ open, busy }) {
+function RecentSales({ open, busy, inDialog }) {
   const { t, english, money } = useDesk();
   const { data, isLoading, error, refresh } = useStoreResource('recentSales');
   const date = new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
@@ -47,7 +47,7 @@ function RecentSales({ open, busy }) {
       {data?.length ? (
         <div className="pos-recent">
           <table>
-            <caption>{t('مبيعات آخر 3 أيام', 'Sales in the last 3 days')}</caption>
+            {!inDialog && <caption>{t('مبيعات آخر 3 أيام', 'Sales in the last 3 days')}</caption>}
             <thead><tr>
               <th scope="col">{t('الفاتورة', 'Invoice')}</th>
               <th scope="col">{t('وقت البيع', 'Sold at')}</th>
@@ -69,22 +69,51 @@ function RecentSales({ open, busy }) {
   );
 }
 
-function InvoiceSearch({ sale, open, busy }) {
-  const { t } = useDesk();
-  const [number, setNumber] = useState(sale?.sale_number ?? '');
+export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) {
+  const { t, confirmDiscard, showToast } = useDesk();
+  const { request } = useStoreManager();
+  const [number, setNumber] = useState(sale?.sale_number ?? combined?.orderNumber ?? '');
+  const [recent, setRecent] = useState(false);
+  const recentTitle = t('مبيعات آخر 3 أيام', 'Sales in the last 3 days');
+  const label = combined ? t('رقم الطلب أو فاتورة بيع الفرع', 'Order or in-store invoice number')
+    : t('رقم فاتورة بيع الفرع', 'In-store invoice number');
+
+  async function open(value) {
+    setRecent(false);
+    if (!value) return showToast({ type: 'error', message: t('أدخل الرقم.', 'Enter a number.') });
+    if (dirty && !await confirmDiscard()) return;
+    combined?.clearError();
+    if (combined && !/^pos-/i.test(value)) return combined.lookup(value);
+    setBusy(true);
+    try {
+      onSale(await request('returnSale', value));
+    } catch (error) {
+      showToast({ type: 'error', message: message(error, t) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="search pos-search">
       <form id="lookup" onSubmit={event => { event.preventDefault(); open(toLatinNum(number.trim())); }}>
-        <label htmlFor="number">{t('رقم فاتورة بيع الفرع', 'In-store invoice number')}</label>
+        <label htmlFor="number">{label}</label>
         <div className="lookup">
           <input id="number" dir="ltr" name="invoice" autoComplete="off" spellCheck={false}
-            value={number} onChange={event => setNumber(event.target.value)} />
+            aria-invalid={Boolean(combined?.error)} aria-describedby={combined?.error ? 'lookup-status' : undefined}
+            value={number} onChange={event => { setNumber(event.target.value); combined?.clearError(); }} />
           <button type="submit" className="primary" disabled={busy}>
-            {busy ? t('جارٍ البحث…', 'Looking up…') : t('فتح الفاتورة', 'Open invoice')}
+            {busy ? t('جارٍ البحث…', 'Looking up…') : combined ? t('بحث', 'Search') : t('فتح الفاتورة', 'Open invoice')}
           </button>
+          {combined && <button type="button" className="od-control pos-recent-trigger" disabled={busy}
+            onClick={() => setRecent(true)}>{recentTitle}</button>}
         </div>
       </form>
-      {!sale && <RecentSales open={open} busy={busy} />}
+      {combined?.error && <p id="lookup-status" role="alert">{combined.error}</p>}
+      {!combined && !sale && <RecentSales open={open} busy={busy} />}
+      {recent && <Dialog title={recentTitle} close={() => setRecent(false)} className="pos-sales-dialog">
+        <div className="pos-dialog-body"><RecentSales open={open} busy={busy} inDialog /></div>
+      </Dialog>}
     </section>
   );
 }
@@ -110,10 +139,10 @@ function restore(draft) {
   ]));
 }
 
-export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, beforeSearch }) {
-  const { t, showToast, confirmDiscard } = useDesk();
+export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, beforeSearch, combined }) {
+  const { t, showToast } = useDesk();
   const { request } = useStoreManager();
-  const [sale, setSale] = useState(null);
+  const [sale, setSale] = useState(combined?.sale ?? null);
   const [draft, setDraft] = useState(initialDraft);
   const [selection, setSelection] = useState(() => restore(initialDraft));
   const [dirty, setDirty] = useState(false);
@@ -160,16 +189,11 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
     }
   }
 
-  async function open(number) {
-    if (!number) return showToast({ type: 'error', message: t('أدخل رقم الفاتورة.', 'Enter the invoice number.') });
-    if (dirty && !await confirmDiscard()) return;
-    await perform(async () => {
-      const result = await request('returnSale', number);
-      setSale(result);
-      setDraft(null);
-      setSelection({});
-      setDirty(false);
-    });
+  function open(result) {
+    setSale(result);
+    setDraft(null);
+    setSelection({});
+    setDirty(false);
   }
 
   function save() {
@@ -196,6 +220,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
   function close() {
     setReview(false);
     if (draft.status === 'confirmed') {
+      combined?.close();
       setDraft(null);
       setSale(null);
       setSelection({});
@@ -208,7 +233,8 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
       <ReturnReceipt
         beforeSearch={beforeSearch}
         title={t('إرجاع بيع الفرع', 'In-store sale return')}
-        search={<InvoiceSearch key={sale?.id} sale={sale} open={open} busy={busy} />}
+        search={<InvoiceSearch key={sale?.id} sale={sale} onSale={open} dirty={dirty} combined={combined}
+          busy={busy || combined?.busy} setBusy={value => { setBusy(value); setSavingKey(value ? 'pos' : ''); }} />}
         store={store} order={sale} units={units} busy={busy} locked={busy || review}
         toggle={(line, unit, checked) => update(line.id + ':' + unit.unit_ordinal, { selected: checked })}
         toggleAll={() => {

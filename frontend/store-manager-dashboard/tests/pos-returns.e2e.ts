@@ -12,6 +12,21 @@ test('receipt variant B switches between order and branch invoice lookup', { ses
   await expect(main.getByLabel('رقم الطلب من إيصال الزبون')).toBeVisible();
 });
 
+test('receipt variant C routes both number types and offers recent sales in a dialog', { session: 'store-manager' }, async ({ app, screen }) => {
+  await app.open('/store/returns?variant=C');
+  const main = screen.getByRole('main');
+  const number = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
+  await expect(number).toBeVisible({ timeout: 8000 });
+  await number.fill('ORD-20010101-9999');
+  await number.press('Enter');
+  await expect(main.getByRole('alert')).toContainText('لم نعثر على طلب بهذا الرقم');
+  await number.fill('pos-999999');
+  await number.press('Enter');
+  await expect(screen.getByText('لم نجد الفاتورة أو المسودة.')).toBeVisible();
+  await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
+  await expect(screen.getByRole('dialog', 'مبيعات آخر 3 أيام')).toBeVisible();
+});
+
 test('a sellable POS return pays one refund and records one restock at the selling branch', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
