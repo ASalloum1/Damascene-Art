@@ -418,6 +418,13 @@ class PortalController extends Controller
             'Order shipped successfully.', 'Unable to ship order right now.');
     }
 
+    public function deliverOrder(Request $request, int $order): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'order' => $this->orderFulfillmentService->deliverOrder($order, $request->user()),
+        ], 'Order delivered successfully.', 'Unable to record the delivery right now.');
+    }
+
     private function respond(callable $callback, string $message, string $errorMessage, int $status = 200): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($callback, $message, $status): JsonResponse {

@@ -31,6 +31,7 @@ class OnlineOrderFulfillmentService
         private readonly FulfillmentMessageService $fulfillmentMessages,
         private readonly NotificationService $notifications,
         private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
+        private readonly OrderRefusalService $refusals,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -329,6 +330,38 @@ class OnlineOrderFulfillmentService
         return $result;
     }
 
+    /** @return array<string, mixed> */
+    public function deliverOrder(int $orderId, User $actor): array
+    {
+        $result = DB::transaction(function () use ($orderId, $actor): array {
+            $this->markDelivered($this->findOnlineOrder($orderId, lock: true), $actor);
+
+            return $this->mapOrder($this->findOnlineOrder($orderId));
+        }, attempts: 3);
+
+        $this->announceStatus($orderId);
+
+        return $result;
+    }
+
+    /**
+     * «تم التسليم» on an online order, for the online manager and the Admin alike (#297): only a
+     * shipped parcel, and only once, records who delivered it and when. The caller holds the cart
+     * row locked inside its transaction and announces the change after commit.
+     */
+    public function markDelivered(Cart $lockedCart, ?User $actor): void
+    {
+        if (ApiPresenter::normalizeOrderStatus($lockedCart->status) !== 'shipped' || ! $lockedCart->shipped_at) {
+            throw new HttpException(409, 'يُسجَّل التسليم لطلب مشحون فقط.');
+        }
+
+        $lockedCart->forceFill([
+            'status' => 'completed',
+            'completed_at' => now(),
+            'delivered_by_user_id' => $actor?->id,
+        ])->save();
+    }
+
     private function announceStatus(int $orderId): void
     {
         $this->statusAnnouncer->announce($orderId, 'OnlineOrderFulfillmentService.announceStatus');
@@ -383,6 +416,10 @@ class OnlineOrderFulfillmentService
                 'productCarts.allocations.messages',
                 'productCarts.allocations.replacedBy.store',
                 'productCarts.allocations.replacementFor.store',
+                'deliveredBy',
+                'refusal.destinationStore',
+                'refusal.refusedBy',
+                'refusal.receivedBy',
             ])
             ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
@@ -595,6 +632,9 @@ class OnlineOrderFulfillmentService
             default => 0.0,
         };
 
+        // Deliver and refuse both end a shipped parcel (#297).
+        $shippedParcel = ApiPresenter::normalizeOrderStatus($cart->status) === 'shipped' && $cart->shipped_at !== null;
+
         return [
             'id' => $cart->id,
             'order_number' => ApiPresenter::orderNumber($cart),
@@ -616,6 +656,12 @@ class OnlineOrderFulfillmentService
             'shipped_at' => $cart->shipped_at,
             'cancelled_at' => $cart->cancelled_at,
             'parcel_count' => $cart->shipped_at ? 1 : 0,
+            'delivered_at' => $cart->completed_at,
+            'delivered_by' => OrderRefusalService::person($cart->deliveredBy),
+            'refusal' => $this->refusals->mapRefusal($cart->refusal),
+            'can_deliver' => $shippedParcel,
+            'can_refuse' => $shippedParcel,
+            'refusal_destinations' => $this->refusals->destinations(),
             'can_cancel' => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned'], true),
             'can_ship' => ApiPresenter::normalizeOrderStatus($cart->status) !== 'cancelled'
                 && $cart->productCarts->flatMap->allocations->every(fn (OrderItemAllocation $allocation): bool => in_array($allocation->fulfillment_status, ['received', 'replaced'], true)),
