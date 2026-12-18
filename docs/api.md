@@ -4049,7 +4049,7 @@ Both answer `{ "message": "…", "data": { "order": { … } } }` with the online
     "received_at": null,
     "received_by": null,
     "units": [
-      { "product_cart_id": 91, "unit_ordinal": 1, "product_id": 3, "product_name": "Mosaic Mirror", "product_image": null, "condition": null, "note": null }
+      { "product_cart_id": 91, "unit_ordinal": 1, "product_id": 3, "product_name": "Mosaic Mirror", "product_image": null, "unit_price": "120.00", "condition": null, "note": null }
     ]
   },
   "can_deliver": false,
@@ -4061,7 +4061,7 @@ Both answer `{ "message": "…", "data": { "order": { … } } }` with the online
 }
 ```
 
-`refusal` is `null` unless the order was refused. `refusal_destinations` lists the Online store first, then active branches by name. The customer's order shows only the `refused` status and its tracking step, never the reason or the note. `refusal.units` lists every purchased unit (an order line and its one-based ordinal, [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md)) with the saved product name and image; `condition` and `note` stay `null` until the parcel is received. The Admin's order carries the same `refusal`.
+`refusal` is `null` unless the order was refused. `refusal_destinations` lists the Online store first, then active branches by name. The customer's order shows only the `refused` status and its tracking step, never the reason or the note. `refusal.units` lists every purchased unit (an order line and its one-based ordinal, [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md)) with the saved product name, image and gross unit purchase price (`unit_price`, the amount a damaged unit records); `condition` and `note` stay `null` until the parcel is received. The Admin's order carries the same `refusal`.
 
 ### Refused parcels: receive and inspect
 

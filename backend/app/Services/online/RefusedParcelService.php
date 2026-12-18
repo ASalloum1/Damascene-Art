@@ -117,7 +117,7 @@ class RefusedParcelService
                         'product_cart_id' => $unit['line']->id,
                         'product_name' => (string) ($snapshot['name'] ?? $unit['line']->product?->name ?? 'Refused damaged item'),
                         'product_image' => $snapshot['image'] ?? null,
-                        'unit_amount' => $this->grossUnitAmount($unit['line']),
+                        'unit_amount' => self::grossUnitAmount($unit['line']),
                         'classification_reason' => self::DAMAGE_REASON,
                         'classified_by_user_id' => $actor->id,
                         'classified_store_id' => $location->id,
@@ -153,7 +153,9 @@ class RefusedParcelService
             ->flatMap(function (ProductCart $line) use ($found): array {
                 $snapshot = $line->product_snapshot ?? [];
 
-                return array_map(function (int $ordinal) use ($line, $snapshot, $found): array {
+                $unitPrice = self::grossUnitAmount($line);
+
+                return array_map(function (int $ordinal) use ($line, $snapshot, $found, $unitPrice): array {
                     $unit = $found->get($line->id.':'.$ordinal);
 
                     return [
@@ -162,6 +164,7 @@ class RefusedParcelService
                         'product_id' => $line->product_id ? (int) $line->product_id : null,
                         'product_name' => $snapshot['name'] ?? 'منتج غير متاح',
                         'product_image' => $snapshot['image'] ?? null,
+                        'unit_price' => $unitPrice,
                         'condition' => $unit?->condition,
                         'note' => $unit?->note,
                     ];
@@ -256,7 +259,7 @@ class RefusedParcelService
     }
 
     /** The gross purchase price of one unit, as returned damage uses (ADR 0011, 2026-12-16). */
-    private function grossUnitAmount(ProductCart $line): string
+    private static function grossUnitAmount(ProductCart $line): string
     {
         $price = $line->product_snapshot['price'] ?? ((int) $line->count > 0 ? (float) $line->sum_price / (int) $line->count : 0);
 

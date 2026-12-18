@@ -68,6 +68,7 @@ class RefusedParcelReceiptSystemTest extends TestCase
                 'product_id' => $this->vase->id,
                 'product_name' => 'Refusal Vase',
                 'product_image' => null,
+                'unit_price' => '100.00',
                 'condition' => null,
                 'note' => null,
             ])
@@ -139,6 +140,7 @@ class RefusedParcelReceiptSystemTest extends TestCase
                 'product_id' => $this->vase->id,
                 'product_name' => 'Refusal Vase',
                 'product_image' => null,
+                'unit_price' => '100.00',
                 'condition' => 'missing',
                 'note' => 'لم تكن في الطرد',
             ]);

@@ -4,6 +4,7 @@ import { ArrowRight, Bell, Check, CheckCircle2, PackageOpen, Undo2 } from 'lucid
 import { useDesk } from './deskContext.js';
 import { State } from './Desk.jsx';
 import ProductLine from './ProductLine.jsx';
+import { countWords } from '../countWords.mjs';
 import './refusals.css';
 
 // Ported from the approved #272 prototype (d247742b, frontend/shared/staff-orders/Refusals.jsx).
@@ -312,7 +313,7 @@ function Inspection({ parcel, close, receive, pending }) {
             return (
               <div className="parcel-unit" key={item.product_cart_id + ':' + item.unit_ordinal} data-condition={unit.condition || undefined}>
                 <div className="parcel-unit-row">
-                  <ProductLine item={{ name, image: item.product_image, product_id: item.product_id }}>
+                  <ProductLine item={{ name, image: item.product_image, product_id: item.product_id, unit_price: item.unit_price }}>
                     <small>
                       {t('القطعة', 'Piece')} {i + 1} {t('من', 'of')} {units.length}
                     </small>
@@ -412,7 +413,7 @@ export function RefusalInspection({ order }) {
 }
 
 export function Parcels({ location, parcels, search = '', receive, pending }) {
-  const { t, Button, query, change } = useDesk();
+  const { t, english, Button, query, change } = useDesk();
   const online = location === 'online';
   const visible = parcels.filter((p) =>
     [p.order_number, ...p.units.map((unit) => unit.product_name), destinationName(p.destination, t)]
@@ -482,7 +483,7 @@ export function Parcels({ location, parcels, search = '', receive, pending }) {
               <Reason parcel={parcel} />
               <div className="parcel-row-end">
                 <span className="od-muted">
-                  {parcel.units.length} {t('قطع', 'pcs')}
+                  {countWords('piece', parcel.units.length, english ? 'en' : 'ar')}
                 </span>
                 {(parcel.can_receive || parcel.received_at) && (
                   <Button icon={PackageOpen} onClick={() => change({ open: String(parcel.id) })}>

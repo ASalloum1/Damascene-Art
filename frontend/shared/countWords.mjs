@@ -1,8 +1,9 @@
-// Arabic/English count phrases used by the approved restock and request screens (#86).
+// Arabic/English count phrases used by the approved restock and request screens (#86) and refused parcels (#302).
 const WORDS = {
   item: { one: 'بند واحد', two: 'بندان', few: 'بنود', many: 'بنداً', en: ['item', 'items'] },
   product: { one: 'صنف واحد', two: 'صنفان', few: 'أصناف', many: 'صنفاً', en: ['product', 'products'] },
   request: { one: 'طلب واحد', two: 'طلبان', few: 'طلبات', many: 'طلباً', en: ['request', 'requests'] },
+  piece: { one: 'قطعة واحدة', two: 'قطعتان', few: 'قطع', many: 'قطعة', en: ['piece', 'pieces'] },
 };
 
 export function countWords(kind, count, lang = 'ar') {
