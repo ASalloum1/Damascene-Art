@@ -152,8 +152,10 @@
   min-inline-size: 0;
 }
 
+/* The hint takes the rest of the row and keeps its text at the end; it wraps below when narrow. */
 .hintEnd {
-  margin-inline-start: auto;
+  flex: 1 1 200px;
+  text-align: end;
 }
 
 .error {
@@ -334,7 +336,7 @@
 
 /* Dark theme adjustments inside approved-restock modal */
 :global(body[data-auth-theme="dark"]) .label {
-  color: var(--color-text-primary);
+  color: var(--category-picker-label, var(--color-text-primary));
 }
 
 :global(body[data-auth-theme="dark"]) .comboTrigger {
