@@ -172,4 +172,13 @@ test('online returns show branch receivables and retry a payment once using the 
     return Number(row?.querySelector(':scope > strong')?.textContent?.replace(/[^0-9.]/g, ''));
   }, 'Damascene Art Downtown');
   await expect.poll(popupTotal).toBe(after.owed);
+  // Each amount sits in its own left-to-right island, so Arabic text shows "$177", never "177$" (ADR 0037).
+  const isolatedAmounts = await browser.evaluate((branch: string) => {
+    const name = Array.from(document.querySelectorAll('[role="dialog"] bdi')).find((node) => node.textContent?.trim() === branch);
+    const row = name?.closest('strong')?.parentElement?.parentElement;
+    return Array.from(row?.querySelectorAll('bdi[dir="ltr"]') ?? [], (node) => node.textContent?.trim() ?? '');
+  }, 'Damascene Art Downtown');
+  expect(isolatedAmounts).toHaveLength(4);
+  for (const amount of isolatedAmounts) expect(amount).toMatch(/^\$[\d,]+(\.\d{2})?$/);
+  expect(isolatedAmounts[3]).toBe(`$${after.owed}`);
 });

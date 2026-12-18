@@ -742,7 +742,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
                         <strong className={styles.num}>{formatMoney(rec, lang)}</strong>
                         {verify > 0 ? (
                           <span className={`${styles.pill} ${styles.pillWarning}`}>
-                            {isEn ? `Verify ${formatMoney(verify, lang)}` : `تحقق ${formatMoney(verify, lang)}`}
+                            {isEn ? 'Verify' : 'تحقق'} <bdi dir="ltr">{formatMoney(verify, lang)}</bdi>
                           </span>
                         ) : null}
                       </div>
@@ -1349,15 +1349,15 @@ function CenteredPopupModal({
                 <strong className={styles.blockStrong}><bdi>{b.store_name}</bdi></strong>
                 {/* The owed total is available + under review; money in transit is shown on its own (#76). */}
                 <span className={`${styles.textXs} ${styles.blockStrong}`}>
-                  {isEn
-                    ? `Available ${formatMoney(b.available_amount, lang)} · Verify ${formatMoney(b.under_review_amount, lang)}`
-                    : `متاح ${formatMoney(b.available_amount, lang)} · تحقق ${formatMoney(b.under_review_amount, lang)}`}
+                  {isEn ? 'Available' : 'متاح'} <bdi dir="ltr">{formatMoney(b.available_amount, lang)}</bdi>
+                  {' · '}
+                  {isEn ? 'Verify' : 'تحقق'} <bdi dir="ltr">{formatMoney(b.under_review_amount, lang)}</bdi>
                 </span>
                 <span className={styles.textXs}>
-                  {isEn ? `Transit ${formatMoney(b.in_transit_amount, lang)}` : `بالطريق ${formatMoney(b.in_transit_amount, lang)}`}
+                  {isEn ? 'Transit' : 'بالطريق'} <bdi dir="ltr">{formatMoney(b.in_transit_amount, lang)}</bdi>
                 </span>
               </div>
-              <strong>{formatMoney(branchDueAmount(b), lang)}</strong>
+              <strong><bdi dir="ltr">{formatMoney(branchDueAmount(b), lang)}</bdi></strong>
             </div>
           ))}
         </div>
@@ -1384,7 +1384,7 @@ function CenteredPopupModal({
                 >
                   {(receivables || []).map((b) => (
                     <option key={b.store_id} value={String(b.store_id)}>
-                      {b.store_name} ({isEn ? 'Available' : 'متاح'}: {formatMoney(b.available_amount, lang)})
+                      {b.store_name} ({isEn ? 'Available' : 'متاح'}: {`\u2066${formatMoney(b.available_amount, lang)}\u2069`})
                     </option>
                   ))}
                 </select>
@@ -2396,28 +2396,28 @@ export default function DailyWorkbench({
                   </span>
                   <strong className={styles.textMdStrong}>
                     {role === 'branch'
-                      ? formatMoney(branchDueAmount(primarySite?.receivables), lang)
-                      : formatMoney(receivables.reduce((sum, b) => sum + branchDueAmount(b), 0), lang)}
+                      ? <bdi dir="ltr">{formatMoney(branchDueAmount(primarySite?.receivables), lang)}</bdi>
+                      : <bdi dir="ltr">{formatMoney(receivables.reduce((sum, b) => sum + branchDueAmount(b), 0), lang)}</bdi>}
                   </strong>
                 </div>
                 {role === 'branch' && primarySite ? (
                   <>
                     <div className={styles.railRow}>
                       <span>{isEn ? 'Available to Settle' : 'متاح للتسديد'}</span>
-                      <strong>{formatMoney(primarySite.receivables?.available_amount, lang)}</strong>
+                      <strong><bdi dir="ltr">{formatMoney(primarySite.receivables?.available_amount, lang)}</bdi></strong>
                     </div>
                     {Number(primarySite.receivables?.under_review_amount || 0) > 0 ? (
                       <div className={styles.railRow}>
                         <span>{isEn ? 'Under Verification' : 'قيد التحقق'}</span>
                         <span className={`${styles.pill} ${styles.pillWarning} ${styles.num}`}>
-                          {formatMoney(primarySite.receivables?.under_review_amount, lang)}
+                          <bdi dir="ltr">{formatMoney(primarySite.receivables?.under_review_amount, lang)}</bdi>
                         </span>
                       </div>
                     ) : null}
                     <div className={styles.railRow}>
                       <span>{isEn ? 'In Transit' : 'بالطريق'}</span>
                       <span className={`${styles.pill} ${styles.pillInfo} ${styles.num}`}>
-                        {formatMoney(primarySite.receivables?.in_transit_amount, lang)}
+                        <bdi dir="ltr">{formatMoney(primarySite.receivables?.in_transit_amount, lang)}</bdi>
                       </span>
                     </div>
                   </>
@@ -2428,15 +2428,15 @@ export default function DailyWorkbench({
                       <span className={styles.inlineCenter6}>
                         {Number(b.in_transit_amount || 0) > 0 ? (
                           <span className={`${styles.pill} ${styles.pillInfo}`}>
-                            {isEn ? `Transit ${formatMoney(b.in_transit_amount, lang)}` : `بالطريق ${formatMoney(b.in_transit_amount, lang)}`}
+                            {isEn ? 'Transit' : 'بالطريق'} <bdi dir="ltr">{formatMoney(b.in_transit_amount, lang)}</bdi>
                           </span>
                         ) : null}
                         {Number(b.under_review_amount || 0) > 0 ? (
                           <span className={`${styles.pill} ${styles.pillWarning}`}>
-                            {isEn ? `Verify ${formatMoney(b.under_review_amount, lang)}` : `تحقق ${formatMoney(b.under_review_amount, lang)}`}
+                            {isEn ? 'Verify' : 'تحقق'} <bdi dir="ltr">{formatMoney(b.under_review_amount, lang)}</bdi>
                           </span>
                         ) : null}
-                        <strong>{formatMoney(branchDueAmount(b), lang)}</strong>
+                        <strong><bdi dir="ltr">{formatMoney(branchDueAmount(b), lang)}</bdi></strong>
                       </span>
                     </div>
                   ))
