@@ -242,7 +242,7 @@ test('catalog and details show one product code, batch intake shows only the rea
 test('a product with a 0 stock row at a store stays in that store\'s list', { session: 'admin' }, async ({ app, screen, browser }) => {
   await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row-setup');
   // A new card at a branch with quantity 0 gets a 0 balance row there (ADR 0043).
-  const branchId = await browser.evaluate(async (token: string) => {
+  const created = await browser.evaluate(async (token: string) => {
     const list = await (await fetch('/api/admin/transfers', { headers: { Accept: 'application/json' } })).json();
     const branch = list.data.locations.find((location: any) => location.name === 'Damascene Art Downtown');
     const response = await fetch('/api/admin/products', {
@@ -251,12 +251,12 @@ test('a product with a 0 stock row at a store stays in that store\'s list', { se
       headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
       body: JSON.stringify({ name: 'Zero Row Vase', store_id: branch.id, quantity: 0, price: 15 }),
     });
-    return response.status === 201 ? branch.id : null;
+    return response.status;
   }, await staffXsrfToken(browser));
-  expect(branchId).not.toBeNull();
+  expect(created).toBe(201);
 
   const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row');
-  await main.getByLabel('المتجر').selectOption(String(branchId));
+  await main.getByLabel('المتجر').selectOption({ label: 'Damascene Art Downtown' });
   await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Zero Row Vase');
   const row = main.getByRole('row').filter({ hasText: 'Zero Row Vase' });
   await expect(row).toBeVisible();
