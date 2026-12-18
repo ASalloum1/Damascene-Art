@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, LayoutGrid, Package, PackageCheck, ShieldAlert, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { productCode } from '../../../shared/productCode.mjs';
@@ -153,6 +153,9 @@ function BranchReturns({ catalog }) {
   const [orderNumberError, setOrderNumberError] = useState('');
   const [notice, setNotice] = useState('');
   const [currentVisit, setCurrentVisit] = useState(null);
+  // The order could not reopen after a confirmed visit (#297: it became «مرتجع»); the payout window
+  // stays open on the confirmed visit, and the order closes when the manager closes it.
+  const reopenFailure = useRef(null);
   const [draftDirty, setDraftDirty] = useState(false);
   const [actualPaid, setActualPaid] = useState('');
   const [quantityError, setQuantityError] = useState('');
@@ -340,6 +343,7 @@ function BranchReturns({ catalog }) {
             'Order not found. Check the number and try again.',
           ),
         );
+      reopenFailure.current = null;
       setOrder(loadedOrder);
       setOrderNumber(loadedOrder.order_number);
       setCurrentVisit(null);
@@ -520,7 +524,8 @@ function BranchReturns({ catalog }) {
             visitId: invoice.id,
             status: lookupError?.status,
           });
-          closeOrder(lookupError);
+          setSelectedUnits({});
+          reopenFailure.current = lookupError;
         }
       }
       await refreshAfterSave('confirmVisit');
@@ -758,6 +763,8 @@ function BranchReturns({ catalog }) {
                       // Closing after the payout ends this receipt; closing before it reopens the pieces.
                       if (currentVisit.status === 'confirmed') {
                         setCurrentVisit(null);
+                        if (reopenFailure.current) closeOrder(reopenFailure.current);
+                        reopenFailure.current = null;
                         return;
                       }
                       setSelectedUnits(

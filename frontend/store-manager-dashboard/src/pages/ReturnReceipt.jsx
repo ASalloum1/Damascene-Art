@@ -154,7 +154,7 @@ export default function ReturnReceipt({
   const [missing, setMissing] = useState(false);
   const decisionBar = useRef(null);
   const commitButton = useRef(null);
-  const chosen = units.filter((u) => u.value.selected && !u.complete && !locked);
+  const chosen = units.filter((u) => u.value.selected && !u.complete && !u.closed && !locked);
   const incomplete = chosen.filter(({ value }) => !value.condition || !value.decision);
   const ready = chosen.length > 0 && !incomplete.length;
   const remaining = units.filter((u) => !u.complete && !u.closed);
