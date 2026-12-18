@@ -750,7 +750,7 @@ class DashboardService
             $recAmountCents = $this->cents($recRow['receivable_amount'] ?? 0);
             $recAvailCents = $this->cents($recRow['available_amount'] ?? 0);
             $recTransitCents = $this->cents($recRow['in_transit_amount'] ?? 0);
-            $recVerifyCents = $this->cents($recRow['under_review_amount'] ?? 0);
+            $recVerifyCents = $this->cents($recRow['shortage_amount'] ?? 0);
 
             $totalRecCents += $recAmountCents;
             $totalRecAvailCents += $recAvailCents;

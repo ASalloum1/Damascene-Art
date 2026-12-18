@@ -132,12 +132,15 @@ class BranchSettlementSystemTest extends TestCase
         $this->assertSame(20.0, (float) $summaryAfterPartial->json('data.summary.shortage_amount'));
         $this->assertSame(100.0, (float) $summaryAfterPartial->json('data.summary.available_amount'));
 
-        // Both dashboards show the open shortfall as «قيد التحقق», so the owed total splits into available + under review.
+        // Every dashboard shows the open shortfall as «قيد التحقق», so the owed total splits into available + under review.
         $onlineReceivable = collect($this->signInPortal($onlineManager)->getJson('/api/online-manager/dashboard')->assertOk()->json('data.workbench.receivables'))
             ->firstWhere('store_id', $branch->id);
         $this->assertSame('20.00', $onlineReceivable['under_review_amount']);
         $this->assertSame('20.00', $this->signInPortal($branchManager)->getJson('/api/store-manager/dashboard')->assertOk()
             ->json('data.workbench.site.receivables.under_review_amount'));
+        $adminReceivable = collect($this->signInPortal($this->createAdmin('settlement-receipt-admin@example.com'))->getJson('/api/admin/dashboard')->assertOk()->json('data.workbench.receivables'))
+            ->firstWhere('store_id', $branch->id);
+        $this->assertSame('20.00', $adminReceivable['under_review_amount']);
 
         $this->signInPortal($onlineManager)->postJson('/api/online-manager/settlements', [
             'branch_store_id' => $branch->id,
