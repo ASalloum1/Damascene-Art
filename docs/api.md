@@ -3368,7 +3368,6 @@ Success shape:
         "source": "product",
         "customer": "Rama Ali",
         "product": "Mosaic Mirror",
-        "store": "Damascene Art",
         "rating": 5,
         "text": "Excellent quality",
         "status": "pending",

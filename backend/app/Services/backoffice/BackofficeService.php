@@ -1724,7 +1724,6 @@ class BackofficeService
             'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: null,
             'email' => $review->customer?->user?->email,
             'product' => $review->product?->name,
-            'store' => $review->product?->category?->store?->name,
             'rating' => (int) ($review->rate ?? 0),
             'text' => $review->feedback,
             'date' => $review->created_at,
@@ -1743,7 +1742,6 @@ class BackofficeService
             'customer' => ApiPresenter::fullName($review->customer?->user?->first_name, $review->customer?->user?->last_name) ?: null,
             'email' => $review->customer?->user?->email,
             'product' => null,
-            'store' => null,
             'rating' => (int) ($review->rate ?? 0),
             'text' => $review->feedback,
             'date' => $review->created_at,
@@ -1854,7 +1852,7 @@ class BackofficeService
     private function reviewRelations(string $source): array
     {
         return $source === 'product'
-            ? ['product.category.store', 'customer.user', 'moderator', 'publicReplier']
+            ? ['product', 'customer.user', 'moderator', 'publicReplier']
             : ['customer.user', 'moderator', 'publicReplier'];
     }
 

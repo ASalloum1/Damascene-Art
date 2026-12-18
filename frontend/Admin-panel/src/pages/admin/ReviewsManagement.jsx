@@ -55,7 +55,6 @@ export default function ReviewsManagementPage({ onNavigate }) {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [search, setSearch]             = useState('');
-  const [storeFilter, setStoreFilter]   = useState('');
   const [ratingFilter, setRatingFilter] = useState('');
 
   const [replyReview, setReplyReview] = useState(null);
@@ -95,11 +94,6 @@ export default function ReviewsManagementPage({ onNavigate }) {
     onNavigate?.('messages', { tab: 'support', conversationId: review.support_conversation.id });
   }, [onNavigate]);
 
-  const storeOptions = useMemo(() => {
-    const names = new Set(reviews.map((r) => r.store).filter(Boolean));
-    return [...names].sort().map((name) => ({ value: name, label: name }));
-  }, [reviews]);
-
   const ratingOptions = useMemo(
     () => RATING_VALUES.map((value) => ({ value, label: english ? `${value} ★` : ARABIC_RATING_LABELS[value] })),
     [english],
@@ -111,10 +105,9 @@ export default function ReviewsManagementPage({ onNavigate }) {
       || (r.customer || '').toLowerCase().includes(q)
       || (r.product || '').toLowerCase().includes(q)
       || (r.text || '').toLowerCase().includes(q);
-    const matchStore = !storeFilter || r.store === storeFilter;
     const matchRating = !ratingFilter || String(r.rating) === ratingFilter;
-    return matchSearch && matchStore && matchRating;
-  }, [search, storeFilter, ratingFilter]);
+    return matchSearch && matchRating;
+  }, [search, ratingFilter]);
   const filtered = useMemo(() => reviews.filter(matchesFilters), [reviews, matchesFilters]);
 
   // Reviews awaiting a decision: overdue, or still inside the 72-hour window (owner, 2026-12-10).
@@ -130,14 +123,6 @@ export default function ReviewsManagementPage({ onNavigate }) {
         value={search}
         onChange={setSearch}
         lang={english ? 'en' : 'ar'}
-      />
-      <SelectField
-        label=""
-        ariaLabel={t('تصفية حسب المتجر', 'Filter by store')}
-        options={storeOptions}
-        value={storeFilter}
-        onChange={(e) => setStoreFilter(e.target.value)}
-        placeholder={t('كل المتاجر', 'All stores')}
       />
       <SelectField
         label=""

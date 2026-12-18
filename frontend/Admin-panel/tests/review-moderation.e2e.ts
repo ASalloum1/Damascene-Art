@@ -64,9 +64,11 @@ test('an admin hides a review only for a listed reason, and a hidden review take
   await expect(queue.getByRole('button').filter({ hasText: SEED.messageReview })).toHaveCount(0);
 });
 
-test('the store and rating filters carry names, and the rating filter leaves out other ratings', { session: 'admin' }, async ({ app, screen }) => {
+test('the rating filter carries its name and leaves out other ratings, and no store filter is offered', { session: 'admin' }, async ({ app, screen }) => {
   const { main, queue } = await openReviews(app, screen, 'store');
-  await expect(main.getByRole('combobox', 'تصفية حسب المتجر')).toBeVisible();
+  await expect(main.getByRole('combobox', 'تصفية حسب التقييم')).toBeVisible();
+  // Reviews come only from online orders, so they name no branch (owner, 2026-12-18).
+  await expect(main.getByRole('combobox', 'تصفية حسب المتجر')).toHaveCount(0);
 
   // Rama's published store rating has 5 stars; the support rating has 4.
   await main.getByRole('button', /^الكل/).tap();
