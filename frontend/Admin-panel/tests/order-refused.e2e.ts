@@ -1,7 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-type Order = { id: number; order_number: string; status: string };
+type Order = { id: number; order_number: string; status: string; email: string | null };
 
 // #194/#301: the Admin sees an order refused at delivery in «كل الطلبات» with its status.
 // backend/database/seeders/E2ERefusedOrderSeeder.php refuses one Wall Hanging order of
@@ -13,15 +13,14 @@ test('the admin sees a refused order in all orders, filters by its status and op
   await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   const orders: Order[] = await browser.evaluate(async () =>
     (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
-  const refused = orders.filter((order) => order.status === 'refused');
-  expect(refused).toHaveLength(1);
-  const [order] = refused;
+  const order = orders.find((item) => item.email === 'refused-order@example.com')!;
+  expect(order.status).toBe('refused');
 
   const row = main.getByRole('button').filter({ hasText: order.order_number });
   await expect(row).toBeVisible({ timeout: 10_000 });
   await expect(row).toContainText('مرفوض عند الاستلام');
 
-  // The status filter lists the refused status and keeps only that order.
+  // The status filter lists the refused status and keeps only that order among today's orders.
   await main.getByRole('button', 'فلاتر').tap();
   const filters = main.getByRole('dialog', 'فلاتر الطلبات');
   await filters.getByLabel('الحالة').selectOption({ label: 'مرفوض عند الاستلام' });

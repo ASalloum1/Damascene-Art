@@ -49,8 +49,8 @@ class E2ERefusedOrderSeeder extends Seeder
     private function customer(): Customer
     {
         $user = User::query()->updateOrCreate(['email' => self::CUSTOMER], [
-            'first_name' => 'Nour',
-            'last_name' => 'Haddad',
+            'first_name' => 'Lama',
+            'last_name' => 'Khoury',
             'phone' => '0999777782',
             'password' => 'password123',
             'address' => 'Damascus',
