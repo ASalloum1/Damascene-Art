@@ -5,6 +5,7 @@ namespace App\Services\shared;
 use App\Models\Cart;
 use App\Models\ContactUs;
 use App\Models\OrderItemAllocation;
+use App\Models\OrderRefusal;
 use App\Models\Product;
 use App\Models\SpecialOrder;
 use App\Models\Store;
@@ -62,6 +63,28 @@ class NotificationService
             $title ?? trim('مهمة تجهيز للطلب '.$orderNumber),
             $description ?? 'أُسندت إلى فرعك مهمة تجهيز لهذا الطلب إلى المتجر الإلكتروني.',
             '/store/fulfillment-tasks?allocation='.$task->id,
+        );
+    }
+
+    /**
+     * Tells the manager of the branch a refused parcel comes back to (#194, #301). A parcel the
+     * courier returns to the online store notifies no one: the online manager recorded it.
+     */
+    public function notifyRefusedParcel(OrderRefusal $refusal): void
+    {
+        $refusal->loadMissing('destinationStore', 'cart');
+        if ($refusal->destinationStore?->kind !== 'physical' || ! $refusal->cart) {
+            return;
+        }
+
+        $orderNumber = ApiPresenter::orderNumber($refusal->cart);
+        $this->createNotification(
+            'store-manager',
+            (int) $refusal->destination_store_id,
+            'order',
+            'طرد مرفوض عند الاستلام '.$orderNumber,
+            'رفض الزبون الطلب '.$orderNumber.' عند الاستلام، وسيعيد المندوب الطرد إلى فرعك. استلمه وافحص قطعه من «طرود المندوب».',
+            '/store/returns?section=parcels&open='.$refusal->id,
         );
     }
 
