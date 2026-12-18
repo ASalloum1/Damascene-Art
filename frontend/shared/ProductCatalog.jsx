@@ -119,7 +119,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
   const query = search.trim().toLocaleLowerCase(lang);
   const filtered = products.filter((product) => {
     const stock = stockAt(product, location);
-    const member = !location || stock > 0;
+    const member = !location || (product.locations.find((site) => String(site.key) === location)?.stocked ?? stock > 0); // ADR 0043: a 0 row stays
     const haystack = `${product.name} ${product.id} ${productCode(product.id)} ${product.qr_code ?? ''} ${product.details ?? ''}`.toLocaleLowerCase(lang);
     return member
       && (!query || haystack.includes(query))

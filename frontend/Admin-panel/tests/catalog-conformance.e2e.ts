@@ -1,4 +1,5 @@
 import { openFromRail } from './support/navigation.ts';
+import { staffXsrfToken } from './support/staffSignIn';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { labelCutLine } from '../../tests/support/qrLabelCutLine.mjs';
@@ -236,4 +237,28 @@ test('catalog and details show one product code, batch intake shows only the rea
   const intake = screen.getByRole('dialog', 'إضافة دفعة لصنف موجود');
   const batch = codes(await intake.textContent());
   expect({ catalog, detail, batch }).toEqual({ catalog: ['DA-001'], detail: ['DA-001'], batch: ['QR-DA-001'] });
+});
+
+test('a product with a 0 stock row at a store stays in that store\'s list', { session: 'admin' }, async ({ app, screen, browser }) => {
+  await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row-setup');
+  // A new card at a branch with quantity 0 gets a 0 balance row there (ADR 0043).
+  const branchId = await browser.evaluate(async (token: string) => {
+    const list = await (await fetch('/api/admin/transfers', { headers: { Accept: 'application/json' } })).json();
+    const branch = list.data.locations.find((location: any) => location.name === 'Damascene Art Downtown');
+    const response = await fetch('/api/admin/products', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+      body: JSON.stringify({ name: 'Zero Row Vase', store_id: branch.id, quantity: 0, price: 15 }),
+    });
+    return response.status === 201 ? branch.id : null;
+  }, await staffXsrfToken(browser));
+  expect(branchId).not.toBeNull();
+
+  const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row');
+  await main.getByLabel('المتجر').selectOption(String(branchId));
+  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Zero Row Vase');
+  const row = main.getByRole('row').filter({ hasText: 'Zero Row Vase' });
+  await expect(row).toBeVisible();
+  await expect(row.getByText('نافد المخزون')).toBeVisible();
 });
