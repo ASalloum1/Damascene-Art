@@ -23,6 +23,7 @@ import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mj
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { useWorkbenchLiveRefresh } from '../../../shared/useWorkbenchLiveRefresh.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../components/ui/toastContext.js';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 
 const WORKBENCH_ICONS = {
@@ -47,6 +48,7 @@ const WORKBENCH_ICONS = {
 
 export default function DashboardPage({ onNavigate = () => {} }) {
   const { user } = useAuth();
+  const { showToast } = useToast();
   const { request } = useStoreManager();
   const { preferences } = useAuthPreferences();
   const { data, error, isLoading, refresh } = useStoreResource('dashboard');
@@ -78,13 +80,14 @@ export default function DashboardPage({ onNavigate = () => {} }) {
     ),
     handoffAllocation: (allocationId) => request('handoffFulfillmentTask', allocationId),
     receiveAllocation: (orderId, allocationId) => request('receiveOrderAllocation', orderId, allocationId),
-    shipOrder: (orderId) => request('shipOrder', orderId),
+    showToast,
+    shipOrder: (orderId, price) => request('shipOrder', orderId, price),
     sendSettlement: (branchStoreId, amount) => request('sendSettlement', {
       branch_store_id: branchStoreId,
       amount: String(amount),
       idempotency_key: generateIdempotencyKey('wb-send'),
     }),
-  }), [request]);
+  }), [request, showToast]);
 
   return (
     <DailyWorkbench

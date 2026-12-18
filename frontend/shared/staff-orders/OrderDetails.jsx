@@ -17,6 +17,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
+import ShippingPriceField from '../ShippingPriceField.jsx';
 import { contact, label, locationLabel } from './labels.js';
 import './journey.css';
 import ProductLine from './ProductLine.jsx';
@@ -402,7 +403,8 @@ export function Customer({ order, open }) {
 }
 
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, Button, money, date, variant } = useDesk();
+  const { t, Button, money, date, variant, english } = useDesk();
+  const [shippingPrice, setShippingPrice] = useState(null);
   const task = role === 'task',
     online = role === 'online';
   const items = task ? [row] : row.items;
@@ -450,13 +452,14 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
   const shippingBlock =
     online && row.can_cancel ? (
       <section className="od-stack op-shipping">
+        {row.can_ship && <ShippingPriceField english={english} disabled={pending} onPrice={setShippingPrice} />}
         <div className="od-line">
           <strong>
             {row.can_ship
               ? t('الطلب جاهز للشحن', 'Ready for shipment')
               : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
           </strong>
-          <Button icon={Truck} disabled={!row.can_ship || pending} onClick={() => run('shipOrder', row.id)}>
+          <Button icon={Truck} disabled={!row.can_ship || pending || !shippingPrice} onClick={() => run('shipOrder', row.id, shippingPrice)}>
             {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
           </Button>
         </div>
