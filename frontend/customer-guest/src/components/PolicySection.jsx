@@ -7,7 +7,7 @@ export function PolicySection({ icon: Icon, title, description }) {
         {Icon ? <Icon size={20} className={styles.icon} /> : null}
         <h3 className={styles.title}>{title}</h3>
       </div>
-      <p className={styles.description}>{description}</p>
+      <p dir="auto" className={styles.description}>{description}</p>
     </div>
   );
 }
