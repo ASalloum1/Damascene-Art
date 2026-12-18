@@ -82,6 +82,28 @@ test('an inactive category and its products are hidden, and their links show the
   }
 });
 
+test('a missing category goes straight to the 404 page, never showing a bare category header', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/categories');
+  await expect(main.getByRole('heading', 'التصنيفات', { level: 1 })).toBeVisible({ timeout: 15_000 });
+
+  // Watch every DOM change while the app routes to a deleted category: its header «التصنيف» may
+  // show beside the loading skeletons, but never on its own before the 404 page replaces it.
+  await browser.evaluate(() => {
+    const page = window as unknown as { bareCategoryHeaders: number };
+    page.bareCategoryHeaders = 0;
+    new MutationObserver(() => {
+      const header = [...document.querySelectorAll('h1')].some((heading) => heading.textContent?.trim() === 'التصنيف');
+      if (header && !document.querySelector('[aria-busy="true"]')) page.bareCategoryHeaders += 1;
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    window.history.pushState(null, '', '/categories/999999');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  await expect(main.getByRole('heading', NOT_FOUND)).toBeVisible({ timeout: 10_000 });
+  expect(await browser.evaluate(() => (window as unknown as { bareCategoryHeaders: number }).bareCategoryHeaders)).toBe(0);
+});
+
 test('a saved product of a paused category is unavailable in the cart and back in the wishlist on reactivation', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const staff = await signInAdmin(app.baseUrl);

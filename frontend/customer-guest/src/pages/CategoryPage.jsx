@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { Layers, PackageOpen, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -60,8 +60,10 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
   }, [baseUrl, categoryId, requestKey]);
 
   // A deleted or inactive category is not found: the app shows its 404 page here (#324).
+  // A layout effect swaps the page before the browser paints, so the category header never
+  // shows for a frame on its way to the 404 page.
   const missing = loaded.key === requestKey && loaded.status === 'missing';
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (missing) onNotFound?.();
   }, [missing, onNotFound]);
 
@@ -90,6 +92,9 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
   // No supplying branch for customers (ADR 0041).
   const subtitle = categoryId ? null : 'اختر تصنيفًا لتتصفّح منتجاته';
 
+  // The 404 page replaces this one before it paints; render nothing meanwhile.
+  if (status === 'missing') return null;
+
   let body;
   if (status === 'loading') {
     body = (
@@ -97,8 +102,6 @@ export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) 
         <Skeleton variant="card" count={categoryId ? 8 : 4} />
       </div>
     );
-  } else if (status === 'missing') {
-    body = null;
   } else if (status === 'error') {
     body = (
       <EmptyState
