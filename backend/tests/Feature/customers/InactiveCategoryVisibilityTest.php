@@ -3,11 +3,15 @@
 namespace Tests\Feature\customers;
 
 use App\Jobs\RankSimilarProductsByShape;
+use App\Models\Category;
 use App\Models\OnlineProductSourcePreference;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\StoreStockBalance;
 use App\Services\customers\ProductShapeRanking;
+use Database\Seeders\CatalogSeeder;
+use Database\Seeders\E2ECustomerInactiveCategorySeeder;
+use Database\Seeders\UserRoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -145,6 +149,26 @@ class InactiveCategoryVisibilityTest extends TestCase
         $this->putJson("/api/admin/categories/{$scarf->category_id}", ['name' => 'Textiles', 'is_active' => true])->assertOk();
         $details()->assertOk()->assertJsonPath('data.product.amount', 3);
         $this->assertSame($saved, $choices());
+    }
+
+    public function test_the_customer_e2e_seed_hides_a_product_that_sells_once_its_category_is_reactivated(): void
+    {
+        $this->seed([UserRoleSeeder::class, CatalogSeeder::class, E2ECustomerInactiveCategorySeeder::class]);
+        $category = Category::query()->where('name', E2ECustomerInactiveCategorySeeder::CATEGORY)->sole();
+        $product = Product::query()->where('name', E2ECustomerInactiveCategorySeeder::PRODUCT)->sole();
+        [$user] = $this->createCustomer();
+        $this->signInPortal($user);
+
+        $this->assertFalse($category->is_active);
+        $this->getJson('/api/customers/categories')->assertOk()->assertJsonMissing(['id' => $category->id]);
+        $this->getJson('/api/customers/search?q=Brocade')->assertOk()->assertJsonCount(0, 'data.products');
+        $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertNotFound();
+
+        $category->update(['is_active' => true]);
+        $this->getJson('/api/customers/categories')->assertOk()->assertJsonFragment(['id' => $category->id, 'products_count' => 1]);
+        $this->getJson('/api/customers/search?q=Brocade')->assertOk()->assertJsonPath('data.products.0.id', $product->id);
+        $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])->assertCreated();
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.product_carts.0.available_quantity', 5);
     }
 
     /**

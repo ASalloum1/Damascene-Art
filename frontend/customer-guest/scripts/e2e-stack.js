@@ -98,6 +98,8 @@ await stack.startBackend({
     'E2ESpecialOrderStatesSeeder',
     // #323: a saved category order, an empty category and a hidden-only one.
     'E2ECustomerCategoryOrderSeeder',
+    // #324: an inactive category with a product that would otherwise sell online.
+    'E2ECustomerInactiveCategorySeeder',
   ],
   afterSeed: indexGalleryImages,
 });

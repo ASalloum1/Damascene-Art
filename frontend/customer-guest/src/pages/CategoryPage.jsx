@@ -14,7 +14,7 @@ import styles from './CategoryPage.module.css';
  * Opened without a category (params.categoryId), for example from a product's
  * breadcrumb, it lists the categories to choose from instead.
  */
-export function CategoryPage({ onNavigate, onTitleChange, params }) {
+export function CategoryPage({ onNavigate, onNotFound, onTitleChange, params }) {
   const { baseUrl, setSelectedProductId } = useApi();
   const categoryId = params?.categoryId ?? null;
   // The last finished request: { key, status, category, products, categories }.
@@ -60,6 +60,12 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
     return () => controller.abort();
   }, [baseUrl, categoryId, onTitleChange, requestKey]);
 
+  // A deleted or inactive category is not found: the app shows its 404 page here (#324).
+  const missing = loaded.key === requestKey && loaded.status === 'missing';
+  useEffect(() => {
+    if (missing) onNotFound?.();
+  }, [missing, onNotFound]);
+
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
   const openProduct = (productId) => {
@@ -86,15 +92,7 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
       </div>
     );
   } else if (status === 'missing') {
-    body = (
-      <EmptyState
-        icon={AlertCircle}
-        title="هذا التصنيف غير موجود"
-        description="ربما حُذف أو تغيّر رابطه، تصفّح المتجر لتجد ما تبحث عنه"
-        actionLabel="الذهاب إلى المتجر"
-        onAction={() => onNavigate?.('shop')}
-      />
-    );
+    body = null;
   } else if (status === 'error') {
     body = (
       <EmptyState

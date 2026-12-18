@@ -18,7 +18,7 @@ import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import styles from './ProductPage.module.css';
 
-export function ProductPage({ onNavigate, onCartChange, onTitleChange, params }) {
+export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChange, params }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
@@ -73,6 +73,11 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
         signal,
       });
 
+      // A hidden product (its category inactive, for one) is not found: the app's 404 page (#324).
+      if (response.status === 404) {
+        onNotFound?.();
+        return;
+      }
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || `API Error: ${response.status}`);
@@ -109,7 +114,7 @@ export function ProductPage({ onNavigate, onCartChange, onTitleChange, params })
     } finally {
       if (!signal.aborted) setIsLoading(false);
     }
-  }, [activeProductId, baseUrl, endpoints, onTitleChange]);
+  }, [activeProductId, baseUrl, endpoints, onNotFound, onTitleChange]);
 
   useEffect(() => {
     const controller = new AbortController();
