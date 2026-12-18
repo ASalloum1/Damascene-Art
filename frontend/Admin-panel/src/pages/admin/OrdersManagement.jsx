@@ -2,12 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEcho } from '@laravel/echo-react';
 import { useAdmin } from '../../context/adminContext.js';
 import { ensureStaffEcho } from '../../utils/staffEcho.js';
-import { fetchOrders, fetchOrderFulfillmentTasks } from '../../api/adminApi.js';
+import { fetchOrders, fetchOrderFulfillmentTasks, updateOrderStatus } from '../../api/adminApi.js';
 import FulfillmentStatusSubscriber from '../../../../shared/FulfillmentStatusSubscriber.jsx';
 import { Resource, State } from '../../../../shared/staff-orders/Desk.jsx';
 import { useDesk } from '../../../../shared/staff-orders/deskContext.js';
 import Orders from '../../../../shared/staff-orders/Orders.jsx';
 import WarehouseFulfillment from './WarehouseFulfillment.jsx';
+
+// The shared order window's actions, by the online manager's names. The Admin only records
+// «تم التسليم» on a shipped order (#297, FR-014).
+const ORDER_ACTIONS = {
+  deliverOrder: (orderId) => updateOrderStatus(orderId, 'completed'),
+};
+
+function requestOrderAction(action, ...args) {
+  const handler = ORDER_ACTIONS[action];
+  return handler ? handler(...args) : Promise.reject(new Error(`AdminRecords: unsupported order action ${action}`));
+}
 
 export default function AdminRecords({ all }) {
   const { profile, broadcastChannelKey: key } = useAdmin();
@@ -52,7 +63,7 @@ export default function AdminRecords({ all }) {
       {records && error && <State error retry={refresh} />}
       <Resource loading={!records && !error} error={!records && error} retry={refresh}>
         {all ? (
-          <Orders records={records} role="admin" refresh={refresh} />
+          <Orders records={records} role="admin" request={requestOrderAction} refresh={refresh} />
         ) : (
           <WarehouseFulfillment records={records} refresh={refresh} />
         )}

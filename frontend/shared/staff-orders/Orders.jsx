@@ -70,6 +70,8 @@ function RecordButton({ row, select, task, expanded }) {
   );
 }
 
+// The window reads its own snapshot; the list row's status and update time change after an action
+// (and after a 409 refresh), so refetch then.
 function AdminDetails({ row, children }) {
   const { getOrder, t } = useDesk();
   const [record, setRecord] = useState(null);
@@ -88,7 +90,7 @@ function AdminDetails({ row, children }) {
         }
       });
     return () => controller.abort();
-  }, [getOrder, row.id, version]);
+  }, [getOrder, row.id, row.status, row.updated_at, version]);
   if (!record)
     return (
       <State
