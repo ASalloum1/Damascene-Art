@@ -10,7 +10,7 @@
 // start; your own backend/database/database.sqlite is never touched.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createE2EStack, prepareStaffStorefront, startStaffSceneStandIn } from '../../e2e-stack.mjs';
+import { createE2EStack, listenVite, prepareStaffStorefront, startStaffSceneStandIn } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stack = await createE2EStack({ databaseName: 'e2e-admin.sqlite' });
@@ -44,6 +44,5 @@ const vite = await createServer({
   root: appDir,
   server: { host: '127.0.0.1', port: stack.appPort, strictPort: true },
 });
-stack.onStop(() => vite.close());
-await vite.listen();
+await listenVite(stack, vite);
 vite.printUrls();

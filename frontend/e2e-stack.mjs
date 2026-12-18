@@ -259,6 +259,16 @@ export async function createE2EStack({ databaseName }) {
   };
 }
 
+// Vite starts dependency scans before binding the port. Closing its plugins
+// mid-scan can crash Rolldown, even when listen() failed with a busy port.
+export async function listenVite(stack, server) {
+  stack.onStop(async () => {
+    await Promise.allSettled(Object.values(server.environments).map((env) => env.depsOptimizer?.scanProcessing));
+    await server.close();
+  });
+  await server.listen();
+}
+
 // Both staff stacks need a working storefront for the login page's return link.
 // Reserve its origin before Laravel starts, then serve it through the same backend.
 export async function prepareStaffStorefront(stack, { standalone }) {
@@ -280,8 +290,7 @@ export async function prepareStaffStorefront(stack, { standalone }) {
         root,
         server: { host: '127.0.0.1', port, strictPort: true, hmr: false },
       });
-      stack.onStop(() => customer.close());
-      await customer.listen();
+      await listenVite(stack, customer);
       console.log(`[e2e-stack] customer site ready at ${url}`);
     },
   };

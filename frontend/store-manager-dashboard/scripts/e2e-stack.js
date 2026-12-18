@@ -21,7 +21,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createE2EStack, prepareStaffStorefront, startStaffSceneStandIn } from '../../e2e-stack.mjs';
+import { createE2EStack, listenVite, prepareStaffStorefront, startStaffSceneStandIn } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const adminDir = path.resolve(appDir, '../Admin-panel');
@@ -82,8 +82,7 @@ if (adminUrl) {
     base: '/admin/',
     server: { host: '127.0.0.1', port: adminPort, strictPort: true, hmr: false },
   });
-  stack.onStop(() => admin.close());
-  await admin.listen();
+  await listenVite(stack, admin);
   console.log(`[e2e-stack] admin reviewer ready at ${adminUrl}/admin/`);
 }
 
@@ -122,8 +121,7 @@ const store = await createServer({
         },
   },
 });
-stack.onStop(() => store.close());
-await store.listen();
+await listenVite(stack, store);
 
 if (crossPanelTreasury) {
   const runtimeConfigDir = path.join(appDir, '.e2e');

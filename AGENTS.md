@@ -34,6 +34,8 @@ Use the matching jobs in [the CI workflow](.github/workflows/ci.yml) for check c
 
 Each app's e2e config starts the whole stack itself, including a seeded SQLite database, PHP and Vite on free ports; start nothing by hand. The stack behaviour all three apps share (database reset, cache folder, backend and Reverb start, readiness waits, shutdown) lives in `frontend/e2e-stack.mjs`; each app's `scripts/e2e-stack.js` keeps only its stand-ins, seeders and Vite servers, so change shared behaviour there once. Set `E2E_DATABASE_PATH` to a fresh, nonexistent file for isolated or concurrent runs; the stack refuses to replace that explicit path. Without it, the app-specific default fixture is recreated. The customer preview and built-gateway options are documented in `frontend/customer-guest/README.md`.
 
+Start each E2E Vite dev server through `listenVite(stack, server)` from `frontend/e2e-stack.mjs`. It registers cleanup before listening and waits for pending dependency scans before closing, including when a port is already taken.
+
 Both staff stacks serve the storefront for the links on staff login. Install dependencies in `frontend/customer-guest/` before starting either stack, including standalone Admin.
 
 For staff report timestamp checks, set `E2E_BROWSER_TIMEZONE=UTC` on the Admin and manager E2E commands to exercise browsers outside the site timezone. This changes only the test browser. Run the manager daily intake and financial report files in separate stacks because the intake test signs out its saved manager session.

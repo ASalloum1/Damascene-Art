@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startVisualSearchStandIn } from './visual-search-stand-in.js';
 import { CHATBOT_STAND_IN_KEY, startChatbotStandIn } from './chatbot-stand-in.js';
-import { SCENE_SERVICE_API_KEY, createE2EStack } from '../../e2e-stack.mjs';
+import { SCENE_SERVICE_API_KEY, createE2EStack, listenVite } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stack = await createE2EStack({ databaseName: 'e2e.sqlite' });
@@ -124,8 +124,7 @@ if (process.env.E2E_BUILT_DIR) {
     root: appDir,
     server: { host: '127.0.0.1', port: appPort, strictPort: true },
   });
-  stack.onStop(() => vite.close());
-  await vite.listen();
+  await listenVite(stack, vite);
   vite.printUrls();
 }
 
