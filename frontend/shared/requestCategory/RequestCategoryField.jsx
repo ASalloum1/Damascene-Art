@@ -1,3 +1,4 @@
+import CategoryFieldB from './CategoryFieldB.jsx';
 import CategoryName from './CategoryName.jsx';
 import { requestSuggestsCategory, suggestedCategory } from './requestCategory.mjs';
 import styles from './RequestCategoryField.module.css';
@@ -5,7 +6,9 @@ import styles from './RequestCategoryField.module.css';
 // The #326 category field in the product request review. The dialog marks three places
 // (`summary`, `fields`, `section`); each candidate design fills the places it uses. A renders
 // nothing, so the approved dialog stays as it is.
-const DESIGNS = {};
+const DESIGNS = {
+  B: { fields: CategoryFieldB },
+};
 
 /** A resolved or read-only request shows the category it carries in its summary. */
 function CategoryReadLine({ item, english }) {
