@@ -14,7 +14,7 @@ _Avoid_: Disabled, archived, hidden category
 
 **Uncategorized**
 
-The **Products** that belong to no **Category**. It is not a **Category**: staff cannot rename, delete or reorder it, and customers never see it as one, only its **Products** among all products. The Arabic interface calls it غير مصنف.
+The **Products** that belong to no **Category**. It is not a **Category**: staff cannot rename, delete or reorder it, no **Category** may take its name, and customers never see it as one, only its **Products** among all products. The Arabic interface calls it غير مصنف.
 _Avoid_: Default category, Other
 
 **Product**
