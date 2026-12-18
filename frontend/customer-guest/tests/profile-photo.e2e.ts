@@ -61,12 +61,26 @@ test('a customer uploads, replaces and removes a profile photo at the size limit
   }, { timeout: 10_000 }).toBe(true);
   const firstSrc = (await shownPhotos(browser)).account?.src;
 
+  // With two items: ArrowUp opens on the last one, ArrowDown wraps to the first and moves on.
+  const replace = menu.getByRole('menuitem', 'استبدال الصورة');
+  const remove = menu.getByRole('menuitem', 'إزالة الصورة');
+  await trigger.focus();
+  await trigger.press('ArrowUp');
+  await expect(remove).toBeFocused();
+  await remove.press('ArrowDown');
+  await expect(replace).toBeFocused();
+  await replace.press('ArrowDown');
+  await expect(remove).toBeFocused();
+  await remove.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
   const second = realSizePhoto(SOURCE, 'profile-photo-second.png', MAX_PHOTO_BYTES);
   await trigger.tap();
-  await expect(menu.getByRole('menuitem', 'إزالة الصورة')).toBeVisible();
+  await expect(remove).toBeVisible();
   const [replaced] = await Promise.all([
     browser.waitForResponse(PHOTO_ROUTE, { timeout: 60_000 }),
-    menu.getByRole('menuitem', 'استبدال الصورة').setInputFiles(second),
+    replace.setInputFiles(second),
   ]);
   expect(replaced.status).toBe(200);
   await expect.poll(async () => {
@@ -82,7 +96,7 @@ test('a customer uploads, replaces and removes a profile photo at the size limit
   await trigger.tap();
   const [removed] = await Promise.all([
     browser.waitForResponse(PHOTO_ROUTE, { timeout: 30_000 }),
-    menu.getByRole('menuitem', 'إزالة الصورة').tap(),
+    remove.tap(),
   ]);
   expect(removed.status).toBe(200);
   await expect(toast(screen, 'أُزيلت صورة الحساب.')).toBeVisible({ timeout: 10_000 });
