@@ -154,7 +154,8 @@ class InStoreSaleReturnService
                 abort_if(! $unit || isset($seen[$lineId][$ordinal]), 422, 'Invalid sale unit.');
                 $this->ensureAvailable($unit, $lines->get($lineId));
                 $seen[$lineId][$ordinal] = true;
-                $return->items()->create($item + ['share' => $unit['share'], 'amount' => $unit['share']]);
+                $amount = $item['outcome'] === 'rejected' ? '0.00' : $unit['share'];
+                $return->items()->create($item + ['share' => $unit['share'], 'amount' => $amount]);
             }
 
             return $this->receipt($return);
@@ -196,13 +197,14 @@ class InStoreSaleReturnService
             }
             $this->checkDraft($return, $revision);
             $items = $return->items()->orderBy('id')->lockForUpdate()->get();
+            $accepted = $items->where('outcome', '!=', 'rejected');
             $now = CarbonImmutable::now();
             $this->ensureOpen($store, $sale, $now);
             $lines = collect($this->lines($sale))->keyBy('id');
             $paid = 0;
             $restock = [];
             $damaged = [];
-            foreach ($items as $item) {
+            foreach ($accepted as $item) {
                 $line = $lines->get($item->sale_item_id);
                 $unit = $line['units'][$item->unit_ordinal - 1] ?? null;
                 $this->ensureAvailable($unit, $line);
@@ -221,7 +223,7 @@ class InStoreSaleReturnService
                 abort(response()->json(['code' => 'pos_cash', 'message' => 'The refund exceeds branch cash.'], 409));
             }
 
-            DB::table('in_store_sale_acceptances')->insert($items->map(fn ($item) => [
+            DB::table('in_store_sale_acceptances')->insert($accepted->map(fn ($item) => [
                 'return_item_id' => $item->id, 'sale_item_id' => $item->sale_item_id, 'unit_ordinal' => $item->unit_ordinal,
             ])->all());
             ksort($restock);

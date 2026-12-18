@@ -205,6 +205,22 @@ class InStoreSaleReturnTest extends TestCase
         $this->assertDatabaseCount('treasury_movements', 1);
     }
 
+    public function test_rejected_piece_has_no_effect_and_can_be_accepted_later(): void
+    {
+        $sale = $this->sale();
+        $selection = $this->selection($sale, 2);
+        $selection['items'][0]['outcome'] = 'rejected';
+        $id = $this->postJson(self::RETURNS, $selection)->assertCreated()->assertJsonPath('data.items.0.amount', '0.00')->json('data.id');
+        $this->confirm($id)->assertOk()->assertJsonPath('data.actual_paid', '0.00');
+        $this->assertDatabaseHas('store_stock_balances', ['quantity' => 3]);
+        $this->assertDatabaseCount('damaged_inventory_units', 0);
+        $this->assertDatabaseCount('treasury_movements', 1);
+        $this->travel(1)->day();
+        $this->signInPortal(User::whereEmail('manager@example.com')->firstOrFail());
+        $next = $this->postJson(self::RETURNS, $this->selection($sale, 2))->assertCreated()->json('data.id');
+        $this->confirm($next)->assertOk()->assertJsonPath('data.actual_paid', '120.00');
+    }
+
     public function test_expiration_between_draft_and_confirmation_does_not_invalidate_a_retry(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00', 'Asia/Damascus')->utc());

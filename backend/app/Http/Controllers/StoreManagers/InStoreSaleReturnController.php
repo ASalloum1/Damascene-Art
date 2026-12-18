@@ -42,7 +42,7 @@ class InStoreSaleReturnController extends Controller
             'items.*' => ['array:sale_item_id,unit_ordinal,outcome'],
             'items.*.sale_item_id' => ['required', 'integer', 'min:1'],
             'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
-            'items.*.outcome' => ['required', 'in:sellable,damaged'],
+            'items.*.outcome' => ['required', 'in:sellable,damaged,rejected'],
             'actual_paid' => ['prohibited'],
         ]);
 
