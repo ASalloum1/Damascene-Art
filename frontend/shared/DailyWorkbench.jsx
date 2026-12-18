@@ -12,6 +12,7 @@ import {
 import { apiErrorMessage, serverMessageOf } from './apiErrorMessages.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
+import { branchDueAmount } from './reports/receivablesModel.js';
 import styles from './DailyWorkbench.module.css';
 
 const ROLE_COPY = {
@@ -627,7 +628,7 @@ function BranchReceivablesTable({ icons, receivables, lang, isEn, onOpenReceivab
                     <span><bdi>{b.store_name}</bdi></span>
                   </div>
                 </td>
-                <td><strong className={styles.num}>{formatMoney(b.receivable_amount, lang)}</strong></td>
+                <td><strong className={styles.num}>{formatMoney(branchDueAmount(b), lang)}</strong></td>
                 <td><bdi dir="ltr" className={styles.num}>{formatMoney(b.available_amount, lang)}</bdi></td>
                 <td>
                   {Number(b.in_transit_amount || 0) > 0
@@ -1346,13 +1347,17 @@ function CenteredPopupModal({
             <div key={b.store_id} className={styles.kvRow}>
               <div>
                 <strong className={styles.blockStrong}><bdi>{b.store_name}</bdi></strong>
-                <span className={styles.textXs}>
+                {/* The owed total is available + under review; money in transit is shown on its own (#76). */}
+                <span className={`${styles.textXs} ${styles.blockStrong}`}>
                   {isEn
-                    ? `Available ${formatMoney(b.available_amount, lang)} · Transit ${formatMoney(b.in_transit_amount, lang)} · Verify ${formatMoney(b.under_review_amount, lang)}`
-                    : `متاح ${formatMoney(b.available_amount, lang)} · بالطريق ${formatMoney(b.in_transit_amount, lang)} · تحقق ${formatMoney(b.under_review_amount, lang)}`}
+                    ? `Available ${formatMoney(b.available_amount, lang)} · Verify ${formatMoney(b.under_review_amount, lang)}`
+                    : `متاح ${formatMoney(b.available_amount, lang)} · تحقق ${formatMoney(b.under_review_amount, lang)}`}
+                </span>
+                <span className={styles.textXs}>
+                  {isEn ? `Transit ${formatMoney(b.in_transit_amount, lang)}` : `بالطريق ${formatMoney(b.in_transit_amount, lang)}`}
                 </span>
               </div>
-              <strong>{formatMoney(b.receivable_amount, lang)}</strong>
+              <strong>{formatMoney(branchDueAmount(b), lang)}</strong>
             </div>
           ))}
         </div>
@@ -2391,23 +2396,12 @@ export default function DailyWorkbench({
                   </span>
                   <strong className={styles.textMdStrong}>
                     {role === 'branch'
-                      ? formatMoney(primarySite?.receivables?.receivable_amount, lang)
-                      : formatMoney(
-                        role === 'admin'
-                          ? totals.total_receivables
-                          : receivables.reduce((sum, b) => sum + Number(b.receivable_amount || 0), 0),
-                        lang,
-                      )}
+                      ? formatMoney(branchDueAmount(primarySite?.receivables), lang)
+                      : formatMoney(receivables.reduce((sum, b) => sum + branchDueAmount(b), 0), lang)}
                   </strong>
                 </div>
                 {role === 'branch' && primarySite ? (
                   <>
-                    <div className={styles.railRow}>
-                      <span>{isEn ? 'In Transit' : 'بالطريق'}</span>
-                      <span className={`${styles.pill} ${styles.pillInfo} ${styles.num}`}>
-                        {formatMoney(primarySite.receivables?.in_transit_amount, lang)}
-                      </span>
-                    </div>
                     <div className={styles.railRow}>
                       <span>{isEn ? 'Available to Settle' : 'متاح للتسديد'}</span>
                       <strong>{formatMoney(primarySite.receivables?.available_amount, lang)}</strong>
@@ -2420,18 +2414,29 @@ export default function DailyWorkbench({
                         </span>
                       </div>
                     ) : null}
+                    <div className={styles.railRow}>
+                      <span>{isEn ? 'In Transit' : 'بالطريق'}</span>
+                      <span className={`${styles.pill} ${styles.pillInfo} ${styles.num}`}>
+                        {formatMoney(primarySite.receivables?.in_transit_amount, lang)}
+                      </span>
+                    </div>
                   </>
                 ) : (
                   receivables.map((b) => (
                     <div key={b.store_id} className={styles.railRow}>
                       <span><bdi>{b.store_name}</bdi></span>
                       <span className={styles.inlineCenter6}>
+                        {Number(b.in_transit_amount || 0) > 0 ? (
+                          <span className={`${styles.pill} ${styles.pillInfo}`}>
+                            {isEn ? `Transit ${formatMoney(b.in_transit_amount, lang)}` : `بالطريق ${formatMoney(b.in_transit_amount, lang)}`}
+                          </span>
+                        ) : null}
                         {Number(b.under_review_amount || 0) > 0 ? (
                           <span className={`${styles.pill} ${styles.pillWarning}`}>
                             {isEn ? `Verify ${formatMoney(b.under_review_amount, lang)}` : `تحقق ${formatMoney(b.under_review_amount, lang)}`}
                           </span>
                         ) : null}
-                        <strong>{formatMoney(b.receivable_amount, lang)}</strong>
+                        <strong>{formatMoney(branchDueAmount(b), lang)}</strong>
                       </span>
                     </div>
                   ))

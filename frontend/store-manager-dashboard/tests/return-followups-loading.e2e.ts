@@ -164,4 +164,12 @@ test('online returns show branch receivables and retry a payment once using the 
   await app.open('/store/orders?tab=returns&section=totals');
   await expect(row.getByRole('cell')).toHaveCount(5);
   await expect.poll(totals).toEqual(after);
+  // The popup's owed total is the section's «المستحق المتبقي»; the money in transit stays outside it.
+  await main.getByRole('button', 'تسديد مستحقات الفروع').tap();
+  const popupTotal = () => browser.evaluate((branch: string) => {
+    const name = Array.from(document.querySelectorAll('[role="dialog"] bdi')).find((node) => node.textContent?.trim() === branch);
+    const row = name?.closest('strong')?.parentElement?.parentElement;
+    return Number(row?.querySelector(':scope > strong')?.textContent?.replace(/[^0-9.]/g, ''));
+  }, 'Damascene Art Downtown');
+  await expect.poll(popupTotal).toBe(after.owed);
 });
