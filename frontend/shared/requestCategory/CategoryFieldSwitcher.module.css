@@ -1,0 +1,35 @@
+/* Development only: removed with the unpicked variants once the owner chooses (#326). */
+.switcher {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 4px;
+  color: var(--color-text-secondary);
+  background: var(--color-cream-dark);
+  border: 1px dashed var(--color-cream-deep);
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.switcher span {
+  padding-inline: 6px;
+  font-family: ui-monospace, monospace;
+}
+
+.switcher button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  color: var(--color-navy);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.switcher button[aria-pressed="true"] {
+  color: var(--color-white);
+  background: var(--color-navy);
+}

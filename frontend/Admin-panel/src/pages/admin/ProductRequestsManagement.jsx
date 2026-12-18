@@ -13,6 +13,7 @@ import { reviewRequestBody } from '../../../../shared/productGallery.mjs';
 import {
   addProductRequestSceneToGallery,
   describeApiError,
+  fetchAdminCategories,
   fetchStockTransfers,
   fetchProductRequests,
   fetchProducts,
@@ -27,6 +28,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
   const { showToast } = useToast();
   const [requests, setRequests] = useState([]);
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [section, setSection] = useState('all');
   const [statusFilter, setStatusFilter] = useState('open');
   const [requestSort, setRequestSort] = useState('newest');
@@ -45,10 +47,16 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
     const controller = new AbortController();
     const options = { signal: controller.signal };
     if (!hasLoadedRequests.current) setIsLoading(true);
-    Promise.all([fetchProductRequests(options), fetchProducts(options)])
-      .then(([requestData, productData]) => {
+    // Without the category list the review falls back to the suggestion alone (#326).
+    const categoryRequest = fetchAdminCategories(options).catch((error) => {
+      if (!controller.signal.aborted) console.error('ProductRequestsManagementPage.load: categories failed', { status: error?.status });
+      return null;
+    });
+    Promise.all([fetchProductRequests(options), fetchProducts(options), categoryRequest])
+      .then(([requestData, productData, categoryData]) => {
         setRequests(requestData?.requests ?? []);
         setProducts(productData?.products ?? []);
+        setCategories(categoryData?.categories ?? []);
         hasLoadedRequests.current = true;
         setLoadError(null);
       })
@@ -187,6 +195,7 @@ export default function ProductRequestsManagementPage({ onNavigate }) {
           item={item}
           english={english}
           products={products}
+          categories={categories}
           imageFor={resolveImageUrl}
           loadLocationStock={(productId) => fetchStockTransfers().then((data) => adminLocationRows(data, productId))}
           busy={busyId !== null}
