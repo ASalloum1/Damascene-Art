@@ -137,10 +137,12 @@ class CheckoutQuoteAndSnapshotTest extends TestCase
         // Dispatch must never fill in a missing checkout charge from a tariff.
         $path = '/api/online-manager/orders/'.$cart->id;
         $this->postJson("$path/allocations/$allocationId/receive")->assertOk();
-        $this->postJson("$path/ship")->assertOk()
+        $this->postJson("$path/ship", ['agreed_shipping_price' => '8.25'])->assertOk()
             ->assertJsonPath('data.order.total', 240);
         $this->signInPortal($customerUser);
         $this->getJson('/api/customers/orders/'.$cart->id)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 8.25)
+            ->assertJsonPath('data.order.shipping.shipping_fee', null)
             ->assertJsonPath('data.order.shipping_cost', 0)
             ->assertJsonPath('data.order.total_price', 240);
     }
