@@ -223,7 +223,7 @@ Each endpoint below includes the intended integration comment for the website or
 | `POST` | `/customers/products/by-category` | Legacy category-specific listings and home sections that still post category ids. |
 | `GET` | `/customers/search` | Search page, header search modal, or autocomplete results. |
 | `GET` | `/customers/categories/{category}/products` | Dedicated category page with SEO-friendly category route. |
-| `GET` | `/customers/products/{product}/similar` | Product page «منتجات مشابهة»: up to four in-stock products (FR-021), those whose photos look most like this one first once the queue has ranked them, then the same category and the closest price within 20% ([ADR 0032](../decisions/0032-similar-products-by-photo-shape.md)). |
+| `GET` | `/customers/products/{product}/similar` | Product page «منتجات مشابهة»: up to four in-stock products (FR-021), those whose photos look most like this one first once the queue has ranked them, then the same category (skipped for a product with no category) and the closest price within 20% ([ADR 0032](../decisions/0032-similar-products-by-photo-shape.md)). |
 | `GET` | `/customers/products/{product}/reviews` | Product page reviews and the summary the header shows. |
 | `GET` | `/customers/store-feedback/highlights` | Home page testimonials from published store ratings. |
 
@@ -694,7 +694,7 @@ Body: `multipart/form-data`
 | `image` | required file, JPEG, PNG or WebP (checked by extension and content), max 10 MB |
 | `prompt` | required string, 1 to 1000 characters |
 | `source_type` | required, `upload` or `catalog` |
-| `source_product_id` | required when `source_type` is `catalog`; must be an existing product id |
+| `source_product_id` | required when `source_type` is `catalog`; must be a product customers can see (not hidden online, not in an inactive category), else `422` «المنتج المختار غير موجود.» |
 
 The catalog flow still sends the image itself: the editor downloads the product photo and uploads it. `source_product_id` is only recorded.
 
