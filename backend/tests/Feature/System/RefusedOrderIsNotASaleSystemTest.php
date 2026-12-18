@@ -65,7 +65,8 @@ class RefusedOrderIsNotASaleSystemTest extends TestCase
         $this->assertSame(200, $this->metric($admin->json('data.metrics'), 'today_online_sales'));
     }
 
-    public function test_the_admin_transactions_show_a_refused_order_as_failed_and_leave_it_out_of_revenue(): void
+    /** Cash on delivery was never paid for a refused parcel, so it is neither a payment nor a refund. */
+    public function test_the_admin_transactions_record_no_payment_and_no_refund_for_a_refused_order(): void
     {
         $product = $this->onlineStockProduct($this->branch, 'Transaction Vase');
         $shipped = $this->shippedOnlineOrder($this->onlineManager, $product);
@@ -74,8 +75,22 @@ class RefusedOrderIsNotASaleSystemTest extends TestCase
         $financials = $this->signInPortal($this->admin)->getJson('/api/admin/financials')->assertOk();
         $transactions = collect($financials->json('data.transactions'))->keyBy('order_id');
         $this->assertSame(['دفعة', 'مكتملة'], [$transactions[$shipped->id]['type'], $transactions[$shipped->id]['status']]);
-        $this->assertSame(['استرداد', 'فاشلة'], [$transactions[$refused->id]['type'], $transactions[$refused->id]['status']]);
-        $this->assertEquals(200, $financials->json('data.summary.total_revenue'));
+        $this->assertArrayNotHasKey($refused->id, $transactions->all());
+        $this->assertEquals(
+            ['total_revenue' => 200, 'refunds_total' => 0, 'average_order_value' => 200, 'completed_transactions' => 1],
+            $financials->json('data.summary'),
+        );
+    }
+
+    public function test_the_admin_analytics_count_only_the_shipped_order_in_revenue_and_product_sales(): void
+    {
+        $product = $this->onlineStockProduct($this->branch, 'Analytics Vase');
+        $this->shippedOnlineOrder($this->onlineManager, $product);
+        $this->refusedOnlineOrder($this->onlineManager, $product);
+
+        $analytics = $this->signInPortal($this->admin)->getJson('/api/admin/analytics')->assertOk();
+        $this->assertEquals(200, collect($analytics->json('data.monthly_revenue'))->firstWhere('month', '2026-12')['total']);
+        $this->assertSame(2, collect($analytics->json('data.top_products'))->firstWhere('id', $product->id)['sold_count']);
     }
 
     public function test_restock_demand_counts_the_units_of_the_shipped_order_only(): void
