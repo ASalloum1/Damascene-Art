@@ -46,7 +46,7 @@
   font-size: var(--od-fs-micro);
   color: var(--quiet);
   background: var(--tint);
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: 999px;
 }
 .refusal-count[data-flagged='true'] {
@@ -118,8 +118,8 @@
   max-width: 72ch;
 }
 .parcel-incoming-badge {
-  font-size: var(--od-fs-meta);
-  padding: 6px 12px;
+  font-size: var(--od-fs-micro);
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--tint);
   border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);

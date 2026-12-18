@@ -219,20 +219,32 @@ class RefusedParcelService
     }
 
     /**
-     * +1 per intact unit at the destination. A legacy product (ADR 0043) with no balance row
-     * anywhere goes back to products.amount instead, as restoreLegacyUnits does on cancellation.
+     * +1 per intact unit at the location that received it (#302). A legacy product (ADR 0043) with
+     * no balance row anywhere keeps products.amount when the online store receives it, as
+     * restoreLegacyUnits does on cancellation. A branch that receives one needs a row, which makes
+     * the product location-managed, so its legacy amount first moves once into an online-store row:
+     * the shop keeps selling the same units and nothing is counted twice.
      *
      * @param  Collection<int, array{line: ProductCart, ordinal: int, condition: string, note: ?string}>  $intact
      */
     private function restockIntactUnits(Collection $intact, int $storeId): void
     {
+        $onlineStoreId = (int) Store::query()->where('system_key', 'online-store')->value('id');
         $quantities = $intact->countBy(fn (array $unit): int => (int) $unit['line']->product_id)->sortKeys();
         foreach ($quantities as $productId => $quantity) {
             if (! StoreStockBalance::query()->where('product_id', $productId)->exists()) {
-                Product::query()->whereKey($productId)->increment('amount', $quantity);
-                Product::query()->whereKey($productId)->where('status', 'out_of_stock')->update(['status' => 'active']);
+                $product = Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+                if ($storeId === $onlineStoreId) {
+                    $product->increment('amount', $quantity);
+                    Product::query()->whereKey($productId)->where('status', 'out_of_stock')->update(['status' => 'active']);
 
-                continue;
+                    continue;
+                }
+                if ((int) $product->amount > 0) {
+                    StoreStockBalance::query()->create(['product_id' => $productId, 'store_id' => $onlineStoreId, 'quantity' => (int) $product->amount]);
+                }
+                $product->forceFill(['amount' => 0])->save();
+                Product::query()->whereKey($productId)->where('status', 'out_of_stock')->update(['status' => 'active']);
             }
             StoreStockBalance::query()->firstOrCreate(
                 ['product_id' => $productId, 'store_id' => $storeId],

@@ -112,7 +112,8 @@ class BackofficeService
      */
     public function financials(): array
     {
-        $orders = $this->orderQuery()->get();
+        // Cash on delivery was never paid for a refused parcel: no payment and no refund (#297).
+        $orders = $this->withoutRefused($this->orderQuery()->get());
         $transactions = $orders
             ->map(fn (Cart $cart): array => $this->mapTransaction($cart))
             ->values();
@@ -1379,7 +1380,7 @@ class BackofficeService
     private const SNAPSHOT_STORE_ID_PATHS = ['store_id', 'store.id'];
 
     /** Who delivered an order and its refusal at the door (#297). */
-    private const ORDER_OUTCOME_RELATIONS = ['deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units'];
+    private const ORDER_OUTCOME_RELATIONS = ['productCarts.returnAcceptances', 'deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units'];
 
     private function orderQuery(?Store $store = null)
     {
@@ -1610,6 +1611,7 @@ class BackofficeService
                     'product_name' => $productCart->product_snapshot['name'] ?? $productCart->product?->name,
                     'store' => $productCart->product_snapshot['store']['name'] ?? null,
                     'quantity' => (int) $productCart->count,
+                    'returned_ordinals' => $productCart->returnedOrdinals(),
                     'price' => (float) ($productCart->sum_price ?? 0),
                     // Where the line's pieces come from, so a split line names each source with its count.
                     'sources' => $store ? [] : $productCart->allocations
@@ -1924,7 +1926,10 @@ class BackofficeService
     {
         return Product::query()
             ->with(['category'])
-            ->withSum('productCarts as sold_count', 'count')
+            ->withSum(['productCarts as sold_count' => fn ($lines) => $lines->whereDoesntHave(
+                'cart',
+                fn ($cart) => $cart->whereIn('status', ApiPresenter::orderStatusAliases(['refused'])),
+            )], 'count')
             ->when($store, fn ($query) => $query->whereHas('stockBalances', fn ($balanceQuery) => $balanceQuery->where('store_id', $store->id)))
             ->orderByDesc('sold_count')
             ->limit(10)
@@ -1969,7 +1974,7 @@ class BackofficeService
     private function monthlyRevenue(Collection $orders, ?Store $store = null): array
     {
         $currentMonth = BusinessDay::today()->start->startOfMonth();
-        $byMonth = $orders->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->start->format('Y-m'));
+        $byMonth = $this->withoutRefused($orders)->groupBy(fn (Cart $cart) => $this->orderDay($cart)?->start->format('Y-m'));
 
         return collect(range(11, 0))
             ->map(function (int $offset) use ($byMonth, $store, $currentMonth): array {
@@ -2050,16 +2055,26 @@ class BackofficeService
     }
 
     /**
+     * A refused parcel is not a sale (#194, ADR 0044), and nothing was paid for it to refund.
+     *
+     * @param  Collection<int, Cart>  $orders
+     * @return Collection<int, Cart>
+     */
+    private function withoutRefused(Collection $orders): Collection
+    {
+        return $orders->reject(fn (Cart $cart): bool => ApiPresenter::normalizeOrderStatus($cart->status) === 'refused')->values();
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function mapTransaction(Cart $cart): array
     {
         $status = ApiPresenter::normalizeOrderStatus($cart->status);
-        // A refused parcel is not a sale, like a cancelled order (#194).
-        $type = in_array($status, ['cancelled', 'returned', 'refused'], true) ? 'استرداد' : 'دفعة';
+        $type = in_array($status, ['cancelled', 'returned'], true) ? 'استرداد' : 'دفعة';
         $transactionStatus = match ($status) {
             'completed', 'shipped' => 'مكتملة',
-            'cancelled', 'returned', 'refused' => 'فاشلة',
+            'cancelled', 'returned' => 'فاشلة',
             default => 'معلقة',
         };
 

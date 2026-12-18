@@ -561,6 +561,12 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
                     </>
                   ) : undefined}
                 </ProductLine>
+                {/* Units a branch accepted back (#297, owner 2026-12-18), with the existing status pill. */}
+                {item.returned_ordinals?.length ? (
+                  <span className="od-status" data-status="returned">
+                    {t('مرتجع', 'Returned')} <bdi dir="ltr">{item.returned_ordinals.length}</bdi>
+                  </span>
+                ) : null}
                 {pieces
                   .filter((piece) => task || piece.lineId === item.id)
                   .map((piece) => (

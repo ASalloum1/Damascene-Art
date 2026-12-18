@@ -13,10 +13,14 @@ use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\SystemNotification;
 use App\Models\User;
+use App\Services\online\OnlineOrderFulfillmentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
+use Mockery;
+use RuntimeException;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -218,6 +222,7 @@ class EndShippedOrderSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.order.status', 'refused')
             ->assertJsonPath('data.order.can_cancel', false)
+            ->assertJsonPath('data.order.can_ship', false)
             ->assertJsonPath('data.order.refusal.reason', 'defect');
         $this->assertSame($stock, $this->stockSnapshot());
     }
@@ -237,6 +242,11 @@ class EndShippedOrderSystemTest extends TestCase
         $this->assertSame($notifications + 1, DB::table('system_notifications')->count());
         $this->assertSame(0, SystemNotification::query()->where('store_id', $otherBranch->id)->count());
         $this->assertSame(0, SystemNotification::query()->where('store_id', $this->onlineStore->id)->count());
+        // ADR 0039: the order number sits in an LTR isolate inside the Arabic text.
+        $number = "\u{2066}".$toBranch->fresh()->order_number."\u{2069}";
+        $notification = SystemNotification::query()->where('store_id', $this->branch->id)->sole();
+        $this->assertSame('طرد مرفوض عند الاستلام '.$number, $notification->title);
+        $this->assertStringContainsString('رفض الزبون الطلب '.$number.' عند الاستلام', $notification->description);
     }
 
     public function test_only_a_shipped_order_can_be_refused(): void
@@ -267,7 +277,7 @@ class EndShippedOrderSystemTest extends TestCase
         $this->refuse($order, ['reason' => 'clear', 'destination_store_id' => $this->branch->id])->assertStatus(422)->assertJsonValidationErrors('reason');
         $this->refuse($order, ['reason' => 'defect', 'destination_store_id' => $this->branch->id, 'note' => str_repeat('a', 1001)])
             ->assertStatus(422)->assertJsonValidationErrors('note');
-        foreach ([$warehouse->id, $closed->id, 999999] as $storeId) {
+        foreach ([$warehouse->id, $closed->id, (int) Store::query()->max('id') + 1] as $storeId) {
             $this->refuse($order, ['reason' => 'defect', 'destination_store_id' => $storeId])
                 ->assertStatus(422)->assertJsonValidationErrors('destination_store_id');
         }
@@ -280,6 +290,34 @@ class EndShippedOrderSystemTest extends TestCase
                 ['store_id' => $this->onlineStore->id, 'name' => $this->onlineStore->name, 'kind' => 'online'],
                 ['store_id' => $this->branch->id, 'name' => 'Bab Touma', 'kind' => 'physical'],
             ]);
+    }
+
+    public function test_a_missing_order_answers_not_found_to_delivery_and_refusal(): void
+    {
+        $missing = (int) Cart::query()->max('id') + 1;
+        Log::spy();
+
+        $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$missing.'/deliver')
+            ->assertNotFound()->assertExactJson(['message' => 'Resource not found.']);
+        $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$missing.'/refuse', ['reason' => 'defect', 'destination_store_id' => $this->branch->id])
+            ->assertNotFound()->assertExactJson(['message' => 'Resource not found.']);
+        Log::shouldNotHaveReceived('error');
+    }
+
+    public function test_a_failed_delivery_logs_the_action_with_the_order_and_user_ids_only(): void
+    {
+        $order = $this->shippedOrder();
+        $service = Mockery::mock(OnlineOrderFulfillmentService::class);
+        $service->shouldReceive('deliverOrder')->once()->andThrow(new RuntimeException('SECRET_MARKER'));
+        $this->app->instance(OnlineOrderFulfillmentService::class, $service);
+        Log::spy();
+
+        $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$order->id.'/deliver')->assertStatus(500);
+
+        Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $message === 'OnlineManagers\\PortalController.deliverOrder'
+            && $context['order_id'] === $order->id
+            && $context['user_id'] === $this->onlineManager->id
+            && ! str_contains(json_encode($context), 'SECRET_MARKER'));
     }
 
     private function refuse(Cart $order, array $body): TestResponse

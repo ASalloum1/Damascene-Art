@@ -1,4 +1,5 @@
 // #250 C, round 1 (f1d4ba25) with the owner's round 3 changes.
+import { useState } from 'react';
 import { RequestNotes } from '../../myOrders/SentRequests.jsx';
 import { useSentRequests } from '../../myOrders/useSentRequests.js';
 import { requestStatus, sentRequestsCopyFor } from '../../myOrders/sentRequestsModel.js';
@@ -17,6 +18,8 @@ import { SplitReceipt } from './layouts/SplitReceipt.jsx';
 import { ReturnRequest } from './ReturnRequest.jsx';
 import { StatusProgress } from './StatusProgress.jsx';
 import { orderDate, useOrder, useOrders, stepDates } from './useOrders.js';
+import { pastRowDate, pastRowVariant } from './pastRowVariant.mjs';
+import PastRowSwitcher from './PastRowSwitcher.jsx';
 import '../accountSurface.css';
 import styles from './OrdersC.module.css';
 
@@ -129,7 +132,7 @@ function CurrentOrder({ order, lang, onNavigate }) {
   );
 }
 
-function PastOrder({ order, lang, onNavigate }) {
+function PastOrder({ order, lang, onNavigate, variant }) {
   const copy = ORDERS_COPY[lang];
   const status = statusOf(order, lang);
   return (
@@ -137,7 +140,7 @@ function PastOrder({ order, lang, onNavigate }) {
       <div className={styles.pastMain}>
         <p className={styles.number}><bdi dir="ltr">{order.order_number}</bdi></p>
         <ProductNames lines={order.product_carts} lang={lang} />
-        <p className={styles.meta}>{formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)}</p>
+        <p className={styles.meta}>{formatDate(pastRowDate(order, variant), lang)} · {productCount(order.items_count, lang)}</p>
       </div>
       <Badge text={status.label} variant={status.tone} />
       <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
@@ -161,6 +164,7 @@ function OrdersGroups({ onNavigate, lang }) {
   const { status, orders } = live;
   const current = orders.filter((order) => CURRENT_STATUSES.has(order.status));
   const past = orders.filter((order) => !CURRENT_STATUSES.has(order.status));
+  const [pastVariant, setPastVariant] = useState(() => pastRowVariant(typeof window === 'undefined' ? '' : window.location.search));
 
   return (
     <>
@@ -169,6 +173,7 @@ function OrdersGroups({ onNavigate, lang }) {
         <p className={styles.subtitle}>
           {status === 'ready' && orders.length > 0 ? `${orderCount(orders.length, lang)} · ${copy.subtitle}` : copy.subtitle}
         </p>
+        {import.meta.env.DEV ? <PastRowSwitcher value={pastVariant} onChange={setPastVariant} /> : null}
       </header>
 
       {status === 'loading' ? (
@@ -202,7 +207,7 @@ function OrdersGroups({ onNavigate, lang }) {
                 {copy.past} <span className={styles.groupCount}>{formatNumber(past.length, lang)}</span>
               </h2>
               <ul className={styles.pastList}>
-                {past.map((order) => <PastOrder key={order.id} order={order} lang={lang} onNavigate={onNavigate} />)}
+                {past.map((order) => <PastOrder key={order.id} order={order} lang={lang} onNavigate={onNavigate} variant={pastVariant} />)}
               </ul>
             </section>
           ) : null}
@@ -229,6 +234,7 @@ function OrderReceipt({ order, lang }) {
                 {copy.quantity(formatNumber(line.count, lang))}
                 {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi> {copy.unitPrice}</span></> : null}
               </p>
+              {line.returnedOrdinals.length ? <Badge text={copy.returned(formatNumber(line.returnedOrdinals.length, lang))} variant="neutral" /> : null}
             </div>
             <span className={styles.amount}><Money value={line.sum} lang={lang} /></span>
           </li>

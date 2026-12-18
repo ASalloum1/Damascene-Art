@@ -25,6 +25,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class OnlineOrderFulfillmentService
 {
+    private const PAST_PREPARATION = ['cancelled', 'shipped', 'completed', 'returned', 'refused'];
+
     public function __construct(
         private readonly OrderStockAllocator $stockAllocator,
         private readonly ShippingQuoteService $shippingQuoteService,
@@ -418,6 +420,7 @@ class OnlineOrderFulfillmentService
                 'productCarts.allocations.store',
                 'productCarts.allocations.messages',
                 'productCarts.allocations.replacedBy.store',
+                'productCarts.returnAcceptances',
                 'productCarts.allocations.replacementFor.store',
                 'deliveredBy',
                 'refusal.destinationStore',
@@ -484,9 +487,15 @@ class OnlineOrderFulfillmentService
 
     private function assertBeforeShipment(Cart $cart): void
     {
-        if (in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned', 'refused'], true)) {
+        if ($this->isPastPreparation($cart)) {
             throw new HttpException(409, 'لم يعد هذا الطلب قابلاً للتجهيز.');
         }
+    }
+
+    /** Cancelled, shipped or final: the order can no longer be prepared, cancelled or shipped. */
+    private function isPastPreparation(Cart $cart): bool
+    {
+        return in_array(ApiPresenter::normalizeOrderStatus($cart->status), self::PAST_PREPARATION, true);
     }
 
     private function cancelReservedAllocation(OrderItemAllocation $allocation, Store $onlineStore): void
@@ -670,8 +679,8 @@ class OnlineOrderFulfillmentService
             'can_refuse' => $shippedParcel,
             'refusal_destinations' => $this->refusals->destinations(),
             'customer_no_defect_refusals' => NoDefectRefusalCounts::of($cart->customer_id, $noDefectRefusals),
-            'can_cancel' => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned', 'refused'], true),
-            'can_ship' => ApiPresenter::normalizeOrderStatus($cart->status) !== 'cancelled'
+            'can_cancel' => ! $this->isPastPreparation($cart),
+            'can_ship' => ! $this->isPastPreparation($cart)
                 && $cart->productCarts->flatMap->allocations->every(fn (OrderItemAllocation $allocation): bool => in_array($allocation->fulfillment_status, ['received', 'replaced'], true)),
             'items' => $cart->productCarts->map(function ($line) use ($cart): array {
                 $snapshot = $line->product_snapshot ?? [];
@@ -684,6 +693,7 @@ class OnlineOrderFulfillmentService
                     'product_id' => $line->product_id,
                     'product_name' => $snapshot['name'] ?? $line->product?->name ?? 'منتج غير متاح',
                     'quantity' => (int) $line->count,
+                    'returned_ordinals' => $line->returnedOrdinals(),
                     'unit_price' => $this->unitPrice($line),
                     'line_total' => (float) ($line->sum_price ?? 0),
                     'allocations' => $allocations,

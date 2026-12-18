@@ -68,3 +68,33 @@ test('the admin order window shows the inspection of a received refused parcel',
   await browser.evaluate(() => document.querySelector('.parcel-exam')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await app.screenshot('admin-order-parcel-inspection');
 });
+
+// ADR 0034: when the window's refetch after an action fails, it shows the load-failure card with
+// «إعادة المحاولة» instead of the record it held before. E2EShippedOrdersSeeder also ships the
+// «Refusal Test Tray» order, which no other Admin test touches.
+test('the admin order window shows the retry card when its refetch fails', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/orders?tab=all-orders');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const orders: Order[] = await browser.evaluate(async () =>
+    (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
+  const tray = orders.find((order) => order.items.some((item) => item.product_name === 'Refusal Test Tray'))!;
+  expect(tray.status).toBe('shipped');
+
+  await app.open(`/orders?tab=all-orders&order=${tray.id}`);
+  const dialog = screen.getByRole('dialog', `الطلب ${tray.order_number}`);
+  await expect(dialog.getByRole('heading', 'نتيجة التوصيل')).toBeVisible({ timeout: 15_000 });
+  await browser.route(new RegExp(`/api/admin/orders/${tray.id}$`), (route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Unable to retrieve order right now.' }) }));
+  await dialog.getByRole('button', 'تم التسليم').tap();
+  await dialog.getByRole('button', 'تأكيد التسليم').tap();
+
+  await expect(dialog.getByRole('button', 'إعادة المحاولة')).toBeVisible({ timeout: 10_000 });
+  await expect(dialog.getByText('تعذّر تحميل السجل', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('heading', 'نتيجة التوصيل')).toHaveCount(0);
+
+  await browser.unroute(new RegExp(`/api/admin/orders/${tray.id}$`));
+  await dialog.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(dialog.getByRole('status').filter({ hasText: 'تم التسليم ·' })).toBeVisible({ timeout: 10_000 });
+});

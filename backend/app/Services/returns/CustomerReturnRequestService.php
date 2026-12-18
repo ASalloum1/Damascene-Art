@@ -41,7 +41,8 @@ class CustomerReturnRequestService
                     'order' => 'A return request is available after the order is delivered.',
                 ]);
             }
-            $this->assertReturnWindowOpen($order);
+            // A customer request is new: no promise exempts it from the window (#297).
+            OrderReturnWindow::assertOpen($order);
 
             if (CustomerReturnRequest::query()->where('cart_id', $order->id)->where('status', 'open')->exists()) {
                 throw new HttpException(409, 'This order already has an open return request.');
@@ -99,12 +100,6 @@ class CustomerReturnRequestService
 
             return $this->customerSummary($customer, (int) $order->id);
         });
-    }
-
-    /** A customer request is new: no promise exempts it from the window. */
-    private function assertReturnWindowOpen(Cart $order): void
-    {
-        OrderReturnWindow::assertOpen($order);
     }
 
     /** @return array<string, mixed>|null */

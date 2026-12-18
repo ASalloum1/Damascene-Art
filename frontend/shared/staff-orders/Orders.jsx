@@ -71,18 +71,22 @@ function RecordButton({ row, select, task, expanded }) {
   );
 }
 
-// The window reads its own snapshot; the list row's status and update time change after an action
-// (and after a 409 refresh), so refetch then.
+// The window reads its own snapshot; the list row's status, update time and refusal receipt change
+// after an action (and after a 409 refresh), so refetch then. A failed refetch shows the retry card,
+// never the record it replaced (ADR 0034).
 function AdminDetails({ row, children }) {
   const { getOrder, t } = useDesk();
   const [record, setRecord] = useState(null);
   const [error, setError] = useState(false);
   const [version, setVersion] = useState(0);
+  const receivedAt = row.refusal?.received_at ?? null;
   useEffect(() => {
     const controller = new AbortController();
     getOrder(row.id, { signal: controller.signal })
       .then((data) => {
-        if (!controller.signal.aborted) setRecord(data.order);
+        if (controller.signal.aborted) return;
+        setRecord(data.order);
+        setError(false);
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -91,8 +95,8 @@ function AdminDetails({ row, children }) {
         }
       });
     return () => controller.abort();
-  }, [getOrder, row.id, row.status, row.updated_at, version]);
-  if (!record)
+  }, [getOrder, row.id, row.status, row.updated_at, receivedAt, version]);
+  if (!record || error)
     return (
       <State
         loading={!error}
@@ -100,6 +104,7 @@ function AdminDetails({ row, children }) {
         empty={t('لا يوجد طلب', 'Order unavailable')}
         retry={() => {
           setError(false);
+          setRecord(null);
           setVersion(version + 1);
         }}
       />

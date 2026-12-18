@@ -21,9 +21,19 @@ test('the branch desk refuses an order past its 3-day return window and names th
   const orderNumber: string = expired.order_number;
 
   await switchStaff({ app, browser, screen }, credentials.user('manager'));
+  // The branch's seeded delivered order, open for returns (as returns.e2e.ts opens it): its units
+  // must not outlive the refused lookup that follows.
+  const branchOrders = await browserApi(browser, '/api/store-manager/orders');
+  expect(branchOrders.status).toBe(200);
+  const open = { order_number: branchOrders.payload.data.orders.map((order) => order.order_number)
+    .find((number: string) => /ORD-\d{8}-0001/.test(number)) as string };
+  expect(open.order_number).toMatch(/ORD-\d{8}-0001/);
   await app.open('/store/returns');
   await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible({ timeout: 15_000 });
   const orderField = main.getByLabel('رقم الطلب من إيصال الزبون');
+  await orderField.fill(open.order_number);
+  await main.getByRole('button', 'فتح الطلب').tap();
+  await expect(main.getByRole('heading', `قطع الطلب ${open.order_number}`)).toBeVisible({ timeout: 10_000 });
   await orderField.fill(orderNumber);
   await main.getByRole('button', 'فتح الطلب').tap();
 
@@ -35,4 +45,91 @@ test('the branch desk refuses an order past its 3-day return window and names th
   });
   expect(fieldError).toMatch(ENDED);
   await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toHaveCount(0);
+  // The order opened before is closed too, so none of its pieces stays selectable.
+  await expect(main.getByRole('heading', `قطع الطلب ${open.order_number}`)).toHaveCount(0);
+  await expect(main.getByRole('checkbox')).toHaveCount(0);
+});
+
+// #297: after the window only a unit promised inside it can still be received. The lookup is the
+// branch's real delivered order with its window marked ended and its first unit promised (a
+// stand-in: PHPUnit's ReturnWindowSystemTest checks the real lookup carries `return_window`).
+test('after the window the desk offers only the promised piece', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await signInStaff({ app, browser, screen }, credentials.user('manager'));
+  const branchOrders = await browserApi(browser, '/api/store-manager/orders');
+  const orderNumber = branchOrders.payload.data.orders.map((order) => order.order_number)
+    .find((number: string) => /ORD-\d{8}-0001/.test(number)) as string;
+  expect(orderNumber).toMatch(/ORD-\d{8}-0001/);
+  type Lookup = { data: { order: { return_window: unknown; items: Array<{ units: Array<{ available_for_return: boolean; open_promise_item_id: number | null }> }> } } };
+  await browser.route('**/api/store-manager/return-orders**', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json<Lookup>();
+    body.data.order.return_window = { ends_at: '2026-12-01T20:59:59Z', ends_on: '2026-12-01', open: false };
+    const [promised, ...others] = body.data.order.items.flatMap((line) => line.units);
+    Object.assign(promised, { available_for_return: false, open_promise_item_id: 1 });
+    others.forEach((unit) => Object.assign(unit, { available_for_return: true, open_promise_item_id: null }));
+    await route.fulfill({ status: response.status, json: body });
+  });
+
+  await app.open('/store/returns');
+  await main.getByLabel('رقم الطلب من إيصال الزبون').fill(orderNumber);
+  await main.getByRole('button', 'فتح الطلب').tap();
+  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  const pieces = main.getByRole('checkbox');
+  await expect(pieces.first()).toBeEnabled();
+  await expect(main.getByText('قطعة موعودة', { exact: false })).toHaveCount(1);
+  const closed = await pieces.count();
+  expect(closed).toBeGreaterThan(1);
+  for (let index = 1; index < closed; index += 1) await expect(pieces.nth(index)).toBeDisabled();
+  await expect(main.getByText('انتهت مهلة إرجاعها', { exact: true })).toHaveCount(closed - 1);
+
+  await main.getByRole('button', 'تحديد الكل').tap();
+  await expect(pieces.first()).toBeChecked();
+  await expect(main.getByText(/^1 قطع محددة، 0 جاهزة$/)).toBeVisible();
+});
+
+// #297 owner decision 2: once a confirmed visit accepts the order's last unit, the order is
+// «مرتجع» and the desk can no longer open it. The payout window stays on the confirmed visit, and
+// closing it closes the order with the reason. The reopen after the payout answers as the server
+// does for a returned order (a stand-in; PHPUnit's OrderReturnedStatusSystemTest flips the order).
+test('the desk closes the order with its reason when it cannot reopen after a confirmed return', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await signInStaff({ app, browser, screen }, credentials.user('manager'));
+  const branchOrders = await browserApi(browser, '/api/store-manager/orders');
+  const orderNumber = branchOrders.payload.data.orders.map((order) => order.order_number)
+    .find((number: string) => /ORD-\d{8}-0001/.test(number)) as string;
+  let lookups = 0;
+  await browser.route('**/api/store-manager/return-orders**', async (route) => {
+    lookups += 1;
+    if (lookups === 1) return route.continue();
+    const message = 'Only delivered orders can be returned.';
+    return route.fulfill({ status: 422, json: { message, errors: { order_status: [message] } } });
+  });
+
+  await app.open('/store/returns');
+  const orderField = main.getByLabel('رقم الطلب من إيصال الزبون');
+  await orderField.fill(orderNumber);
+  await main.getByRole('button', 'فتح الطلب').tap();
+  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  const piece = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
+  await piece.tap();
+  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'تأكيد القرار').tap();
+  const refund = screen.getByRole('dialog', 'ردّ المبلغ');
+  await expect(refund.getByText('قيمة القطع المقبولة')).toBeVisible({ timeout: 10_000 });
+  await refund.getByLabel(/^المبلغ المُعاد للزبون/).fill('0');
+  await refund.getByRole('button', 'ردّ المبلغ').tap();
+  await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible({ timeout: 10_000 });
+  expect(lookups).toBe(2);
+
+  await refund.press('Escape');
+  await expect(refund).toHaveCount(0);
+  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toHaveCount(0);
+  await expect(main.getByRole('checkbox')).toHaveCount(0);
+  await expect(orderField).toHaveAttribute('aria-invalid', 'true');
+  await expect(main.getByText('يمكن إرجاع الطلبات المسلّمة فقط', { exact: true })).toBeVisible();
+  await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
 });

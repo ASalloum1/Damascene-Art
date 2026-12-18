@@ -15,7 +15,7 @@ test('the branch manager is notified of a refused parcel coming back and opens t
     (await (await fetch('/api/store-manager/notifications', { headers: { Accept: 'application/json' } })).json()).data.notifications);
   const parcel = notifications.find((item) => item.link?.startsWith('/store/returns?section=parcels&open='));
   expect(parcel, 'the seeded refusal notified Downtown').toBeTruthy();
-  expect(parcel!.title).toMatch(/^طرد مرفوض عند الاستلام ORD-/);
+  expect(parcel!.title).toMatch(/^طرد مرفوض عند الاستلام \u2066ORD-[^\u2069]+\u2069$/);
   const refusalId = Number(new URLSearchParams(parcel!.link!.split('?')[1]).get('open'));
   expect(refusalId).toBeGreaterThan(0);
 

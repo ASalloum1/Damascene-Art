@@ -427,7 +427,8 @@ class PortalController extends Controller
     {
         return $this->respond(fn (): array => [
             'order' => $this->orderFulfillmentService->deliverOrder($order, $request->user()),
-        ], 'Order delivered successfully.', 'Unable to record the delivery right now.');
+        ], 'Order delivered successfully.', 'Unable to record the delivery right now.',
+            operation: 'OnlineManagers\\PortalController.deliverOrder', context: ['order_id' => $order, 'user_id' => $request->user()?->id]);
     }
 
     public function refuseOrder(Request $request, int $order): JsonResponse
@@ -441,15 +442,17 @@ class PortalController extends Controller
             $this->orderRefusalService->refuse($order, $request->user(), $data);
 
             return ['order' => $this->orderFulfillmentService->onlineOrder($order)];
-        }, 'Order refusal recorded successfully.', 'Unable to record the refusal right now.');
+        }, 'Order refusal recorded successfully.', 'Unable to record the refusal right now.',
+            operation: 'OnlineManagers\\PortalController.refuseOrder', context: ['order_id' => $order, 'user_id' => $request->user()?->id]);
     }
 
     /** Every refused parcel (#302); only those sent back to the online store can be received here. */
-    public function refusedParcels(RefusedParcelService $parcels): JsonResponse
+    public function refusedParcels(Request $request, RefusedParcelService $parcels): JsonResponse
     {
         return $this->respond(fn (): array => [
             'parcels' => $parcels->parcels($this->onlineStore(), onlyOwn: false),
-        ], 'Refused parcels retrieved successfully.', 'Unable to retrieve refused parcels right now.');
+        ], 'Refused parcels retrieved successfully.', 'Unable to retrieve refused parcels right now.',
+            operation: 'OnlineManagers\\PortalController.refusedParcels', context: ['user_id' => $request->user()?->id]);
     }
 
     public function receiveRefusedParcel(Request $request, RefusedParcelService $parcels, int $refusal): JsonResponse
@@ -458,7 +461,8 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, RefusedParcelService::receiveRules());
 
             return ['parcel' => $parcels->receive($this->onlineStore(), $request->user(), $refusal, $data['units'])];
-        }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.');
+        }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.',
+            operation: 'OnlineManagers\\PortalController.receiveRefusedParcel', context: ['refusal_id' => $refusal, 'user_id' => $request->user()?->id]);
     }
 
     private function onlineStore(): Store
@@ -466,13 +470,19 @@ class PortalController extends Controller
         return Store::query()->where('system_key', 'online-store')->firstOrFail();
     }
 
-    private function respond(callable $callback, string $message, string $errorMessage, int $status = 200): JsonResponse
+    /**
+     * An action that names its $operation logs under it with the safe ids in $context, and a
+     * missing record it looks up answers 404 instead of a logged 500.
+     *
+     * @param  array<string, int|string|null>  $context
+     */
+    private function respond(callable $callback, string $message, string $errorMessage, int $status = 200, ?string $operation = null, array $context = []): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($callback, $message, $status): JsonResponse {
             return response()->json([
                 'message' => $message,
                 'data' => $callback(),
             ], $status);
-        }, $errorMessage, $errorMessage, translateHttpExceptions: true);
+        }, $errorMessage, $operation ?? $errorMessage, translateHttpExceptions: true, translateModelNotFound: $operation !== null, context: $context);
     }
 }

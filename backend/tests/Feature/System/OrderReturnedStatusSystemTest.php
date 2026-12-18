@@ -4,9 +4,12 @@ namespace Tests\Feature\System;
 
 use App\Events\FulfillmentStatusChanged;
 use App\Models\Cart;
+use App\Models\OrderItemAllocation;
+use App\Models\Store;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\Concerns\CreatesPortalFixtures;
+use Tests\Concerns\CreatesShippedOnlineOrders;
 use Tests\TestCase;
 
 /**
@@ -16,6 +19,7 @@ use Tests\TestCase;
 class OrderReturnedStatusSystemTest extends TestCase
 {
     use CreatesPortalFixtures;
+    use CreatesShippedOnlineOrders;
     use RefreshDatabase;
 
     public function test_the_order_becomes_returned_only_when_its_last_purchased_unit_is_accepted(): void
@@ -38,7 +42,7 @@ class OrderReturnedStatusSystemTest extends TestCase
             'product_id' => $product->id,
             'count' => 2,
             'sum_price' => 200,
-            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Vase', 'image' => 'flip.jpg', 'price' => 100],
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Vase', 'price' => 100],
         ]);
         $request = $this->signInPortal($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'reason' => 'customer_preference']],
@@ -87,7 +91,7 @@ class OrderReturnedStatusSystemTest extends TestCase
             'product_id' => $product->id,
             'count' => 1,
             'sum_price' => 100,
-            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Bowl', 'image' => 'flip.jpg', 'price' => 100],
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Bowl', 'price' => 100],
         ]);
         $unit = [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']];
         $stale = $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits', ['order_number' => 'ORD-FLIP-001', 'items' => $unit])->assertCreated();
@@ -99,6 +103,53 @@ class OrderReturnedStatusSystemTest extends TestCase
         $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits/'.$stale->json('data.visit.id').'/confirm', ['actual_paid' => 0])
             ->assertStatus(422)->assertJsonValidationErrors('order');
         $this->assertDatabaseCount('customer_return_unit_acceptances', 1);
+    }
+
+    /** «إذا قُبل جزء منه فقط، يبقى «تم التسليم» وتظهر القطع الراجعة داخله» (owner, 2026-12-18). */
+    public function test_a_partly_returned_order_shows_its_returned_units_and_offers_them_no_more(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore('flip-part@example.com', 'Flip Part Branch');
+        [$customerUser, $customer] = $this->createCustomer('flip-part-customer@example.com');
+        $product = $this->createLegacyProduct($branch, 'Flip Jug', oldPrice: 100, newPrice: 100, amount: 0);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-FLIP-001',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'total_price_before_coupon' => 200,
+            'total_price_after_coupon' => 200,
+        ]);
+        $line = $order->productCarts()->create([
+            'product_id' => $product->id,
+            'count' => 2,
+            'sum_price' => 200,
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Jug', 'price' => 100],
+        ]);
+        // Sourced from the online store, so the online manager's order view lists it too.
+        OrderItemAllocation::query()->create([
+            'product_cart_id' => $line->id,
+            'store_id' => Store::query()->where('system_key', 'online-store')->value('id'),
+            'quantity' => 2,
+            'stock_type' => 'legacy',
+            'fulfillment_status' => 'received',
+        ]);
+
+        // The customer walks in with unit 2.
+        $this->confirmVisit($manager, [
+            ['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference'],
+        ]);
+        $this->assertSame('completed', $order->fresh()->status);
+
+        $this->signInPortal($customerUser)->getJson('/api/customers/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.product_carts.0.returned_ordinals', [2]);
+        $this->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'reason' => 'customer_preference']],
+        ])->assertStatus(422)->assertJsonValidationErrors('items.0.unit_ordinal');
+        $this->signInPortal($this->createAdmin())->getJson('/api/admin/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.items.0.returned_ordinals', [2]);
+        $this->signInPortal($this->createRefusingOnlineManager())->getJson('/api/online-manager/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.items.0.returned_ordinals', [2]);
     }
 
     /** @param array<int, array<string, mixed>> $items */

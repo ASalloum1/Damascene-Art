@@ -85,15 +85,18 @@ export function ReturnRequest({ order, lang, submitReturn }) {
   const returnWindow = order.status === 'completed' ? order.return_window : null;
   const windowEnded = returnWindow?.open === false && Boolean(returnWindow.ends_on);
 
-  const rows = open ? orderLines(order, lang).flatMap((line, lineIndex) =>
-    Array.from({ length: line.count }, (_, index) => {
-      const id = `${line.productCartId}:${index + 1}`;
-      return {
-        id, line, unit: selection[id] ?? {}, first: lineIndex === 0 && index === 0,
-        number: formatNumber(index + 1, lang), total: formatNumber(line.count, lang),
-      };
-    }),
-  ) : [];
+  // A unit a branch already accepted back is not offered again (#297, owner 2026-12-18).
+  const rows = open ? orderLines(order, lang).flatMap((line) =>
+    Array.from({ length: line.count }, (_, index) => index + 1)
+      .filter((ordinal) => !line.returnedOrdinals.includes(ordinal))
+      .map((ordinal) => {
+        const id = `${line.productCartId}:${ordinal}`;
+        return {
+          id, line, unit: selection[id] ?? {},
+          number: formatNumber(ordinal, lang), total: formatNumber(line.count, lang),
+        };
+      }),
+  ).map((row, index) => ({ ...row, first: index === 0 })) : [];
 
   const updateUnit = (key, update) => {
     setError('');
