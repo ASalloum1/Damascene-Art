@@ -22,6 +22,9 @@ function AccountMenu({ isLoggedIn, user, onNavigate, onLogout, isLoggingOut }) {
     onNavigate?.(page);
   };
   const name = firstName(user);
+  // A photo that fails to load falls back to the monogram.
+  const [brokenPhoto, setBrokenPhoto] = useState(null);
+  const photoUrl = isLoggedIn && user?.profile_photo_url !== brokenPhoto ? user?.profile_photo_url : null;
   const items = isLoggedIn
     ? [
       { page: 'account', label: t.account, Icon: User },
@@ -45,8 +48,8 @@ function AccountMenu({ isLoggedIn, user, onNavigate, onLogout, isLoggingOut }) {
         onClick={() => setOpen((value) => !value)}
       >
         <span className={styles.avatar} aria-hidden="true">
-          {isLoggedIn && user?.profile_photo_url ? (
-            <img className={styles.avatarImage} src={resolveImageUrl(user.profile_photo_url)} alt="" width={30} height={30} />
+          {photoUrl ? (
+            <img className={styles.avatarImage} src={resolveImageUrl(photoUrl)} alt="" width={30} height={30} onError={() => setBrokenPhoto(photoUrl)} />
           ) : isLoggedIn && name ? name.slice(0, 1) : <User size={16} />}
         </span>
         <span className={styles.triggerText}>{isLoggedIn ? (<bdi>{name || t.account}</bdi>) : t.signIn}</span>

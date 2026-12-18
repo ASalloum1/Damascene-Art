@@ -28,6 +28,9 @@ export function ProfilePhoto({ url, initials, t, busy, disabled, accept, onPick,
   const inputRef = useRef(null);
   const focusOnOpen = useRef('first');
   const menuId = useId();
+  // A photo that fails to load falls back to the monogram.
+  const [brokenUrl, setBrokenUrl] = useState(null);
+  const shownUrl = url !== brokenUrl ? url : null;
 
   const close = useCallback((options) => {
     setOpen(false);
@@ -89,8 +92,8 @@ export function ProfilePhoto({ url, initials, t, busy, disabled, accept, onPick,
         onKeyDown={onButtonKeyDown}
       >
         <span className={styles.frame}>
-          {url ? (
-            <img className={styles.image} src={resolveImageUrl(url)} alt="" width={64} height={64} />
+          {shownUrl ? (
+            <img className={styles.image} src={resolveImageUrl(shownUrl)} alt="" width={64} height={64} onError={() => setBrokenUrl(shownUrl)} />
           ) : (
             <span className={styles.initials} aria-hidden="true">{initials || <UserRound size={28} />}</span>
           )}

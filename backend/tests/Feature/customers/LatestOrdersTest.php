@@ -285,9 +285,6 @@ class LatestOrdersTest extends TestCase
             ->assertJsonValidationErrors(['limit']);
     }
 
-    /**
-     * @return array{0: User, 1: Customer}
-     */
     public function test_latest_orders_are_dated_and_ordered_by_when_they_were_placed(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 15)->setTime(12, 0));
@@ -319,6 +316,9 @@ class LatestOrdersTest extends TestCase
         $this->assertStringStartsWith('2026-12-14', (string) ($orders[0]['placed_at'] ?? ''));
     }
 
+    /**
+     * @return array{0: User, 1: Customer}
+     */
     private function createCustomer(string $email): array
     {
         $user = User::create([

@@ -254,7 +254,7 @@ function OrderReceipt({ order, lang }) {
     </section>
   );
 
-  return <SplitReceipt products={products} summary={summary} />;
+  return <SplitReceipt products={products} summary={summary} summaryLabel={copy.summary} />;
 }
 
 function OrderPage({ orderId, onNavigate, lang }) {

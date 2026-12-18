@@ -15,7 +15,6 @@ export const ACCOUNT_COPY = {
     },
     countUnavailable: 'غير متاح',
     photo: {
-      alt: 'صورة الحساب',
       change: 'تغيير الصورة',
       upload: 'رفع صورة',
       replace: 'استبدال الصورة',
@@ -105,7 +104,6 @@ export const ACCOUNT_COPY = {
     },
     countUnavailable: 'unavailable',
     photo: {
-      alt: 'Profile photo',
       change: 'Change photo',
       upload: 'Upload a photo',
       replace: 'Replace photo',
