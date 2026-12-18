@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createNotificationsReader } from './staffNotificationsReader.mjs';
 
 export function useStaffNotifications({
   english = false,
@@ -15,27 +16,18 @@ export function useStaffNotifications({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async (signal) => {
-    setLoading(true);
-    setError('');
-    try {
-      const result = await loadNotifications(signal);
-      if (!signal?.aborted) {
-        setNotifications(result?.notifications ?? []);
-        setError('');
-      }
-    } catch (err) {
-      if (!signal?.aborted) {
-        setError(english ? 'Could not load notifications.' : 'تعذّر تحميل الإشعارات.');
-        console.error(`${logContext}.refreshNotifications: failed to load notifications`, {
-          status: err?.status,
-          message: err?.message,
-        });
-      }
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, [english, loadNotifications, logContext]);
+  // One reader per mounted hook, so a newer read cancels an older one across refresh callers.
+  const [reader] = useState(createNotificationsReader);
+
+  const refresh = useCallback((signal) => reader.read({
+    signal,
+    loadNotifications,
+    setNotifications,
+    setLoading,
+    setError,
+    failureMessage: english ? 'Could not load notifications.' : 'تعذّر تحميل الإشعارات.',
+    logContext,
+  }), [english, loadNotifications, logContext, reader]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,9 +36,10 @@ export function useStaffNotifications({
     window.addEventListener('system-notifications-updated', onUpdated);
     return () => {
       controller.abort();
+      reader.abort();
       window.removeEventListener('system-notifications-updated', onUpdated);
     };
-  }, [refresh]);
+  }, [reader, refresh]);
 
   // Both answer whether the server recorded the read; a failure leaves the notifications unread.
   const markRead = useCallback(async (notificationId) => {
