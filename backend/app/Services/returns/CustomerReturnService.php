@@ -40,6 +40,7 @@ class CustomerReturnService
                     'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
+            $this->assertReturnWindowOpen($order);
 
             $lines = $order->productCarts->sortBy('id')->values();
             $this->ensureRefundableUnitPrices($order, $lines);
@@ -94,6 +95,7 @@ class CustomerReturnService
                     'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
+            $this->assertReturnWindowOpen($order, $data['items']);
 
             $productCarts = $order->productCarts->sortBy('id')->keyBy('id');
             $this->ensureRefundableUnitPrices($order, $productCarts->values());
@@ -298,6 +300,7 @@ class CustomerReturnService
             if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed') {
                 throw ValidationException::withMessages(['order' => 'Only delivered orders can be returned.']);
             }
+            $this->assertReturnWindowOpen($order, $data['items']);
             $this->assertReviewedDraft($visit, $data);
             $this->reconcileDraftItems($visit, $order, $data['items']);
 
@@ -355,6 +358,7 @@ class CustomerReturnService
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
+            $this->assertReturnWindowOpen($order, $items);
             if ($items->isEmpty()) {
                 throw ValidationException::withMessages([
                     'items' => 'Add at least one inspected unit before confirming the return.',
@@ -582,6 +586,37 @@ class CustomerReturnService
     }
 
     /**
+     * The 3-day window (#297) closes new returns only. After it, the branch may still open the order
+     * and receive, reject or inspect units it promised inside the window ("bring it later", ADR 0011);
+     * a visit that touches any other unit is refused. Without units (the lookup), any open promise
+     * on the order exempts it.
+     *
+     * @param  iterable<int, array<string, mixed>|CustomerReturnVisitItem>|null  $units
+     */
+    private function assertReturnWindowOpen(Cart $order, ?iterable $units = null): void
+    {
+        if (OrderReturnWindow::isOpen($order)) {
+            return;
+        }
+
+        $promised = CustomerReturnVisitItem::query()
+            ->whereIn('product_cart_id', $order->productCarts->pluck('id'))
+            ->where('decision', 'promised')
+            ->whereNull('promise_resolution')
+            ->whereHas('visit', fn ($query) => $query->where('status', 'confirmed'))
+            ->get(['product_cart_id', 'unit_ordinal'])
+            ->map(fn (CustomerReturnVisitItem $item): string => $item->product_cart_id.':'.$item->unit_ordinal);
+        $requested = collect($units ?? [])->map(fn ($unit): string => (int) data_get($unit, 'product_cart_id').':'.(int) data_get($unit, 'unit_ordinal'));
+        $onlyPromises = $units === null
+            ? $promised->isNotEmpty()
+            : $requested->isNotEmpty() && $requested->diff($promised)->isEmpty();
+
+        if (! $onlyPromises) {
+            OrderReturnWindow::assertOpen($order);
+        }
+    }
+
+    /**
      * @param  Collection<int, ProductCart>  $lines
      */
     private function ensureRefundableUnitPrices(Cart $order, $lines): void
@@ -711,7 +746,8 @@ class CustomerReturnService
             return null;
         }
 
-        $legacyOrder->forceFill(['order_number' => $orderNumber])->save();
+        // Saving the number is not an update of the order: it keeps the legacy return-window start.
+        Cart::withoutTimestamps(fn () => $legacyOrder->forceFill(['order_number' => $orderNumber])->save());
 
         return $legacyOrder;
     }
