@@ -133,3 +133,131 @@ test('an admin adds, edits, reorders and deletes categories without losing a pro
   expect(await browser.evaluate(() => /[٠-٩]/.test(document.querySelector('main')?.textContent ?? ''))).toBe(false);
   await choosePreference(screen, 'Language', 'العربية');
 });
+
+// #324: the status switch. On a card it saves at once and reverts with an error toast when the save
+// fails; in the add and edit forms it is the same switch, wide and titled, saved with the form.
+// It stays readable in light and dark without hover. Uses categories the test above keeps.
+test('an admin turns a category on and off from its card and its forms', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const cards = main.getByRole('article');
+  const card = (name: string) => cards.filter({ hasText: name });
+  const cardSwitch = (name: string) => card(name).getByRole('switch', `ظهور ${name} في المتجر`);
+  const toast = (text: string) => screen.getByRole('alert').filter({ hasText: text });
+  const STATUS = 'مفعّل (يظهر هو ومنتجاته في المتجر)';
+  // Contrast of the wide switch's title and of a card switch's icon against their own background,
+  // read while the pointer rests elsewhere (no hover).
+  const contrasts = () => browser.evaluate(() => {
+    // Chromium reports color-mix() results as color(srgb r g b) with 0-1 channels.
+    const rgb = (value: string) => value.match(/\d*\.?\d+/g)!.slice(0, 3)
+      .map((channel) => Number(channel) * (value.startsWith('color(') ? 255 : 1));
+    const luminance = (value: string) => {
+      const [r, g, b] = rgb(value).map((c) => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (fg: string, bg: string) => {
+      const [a, b] = [luminance(fg), luminance(bg)].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    };
+    const switches = [...document.querySelectorAll<HTMLElement>('[role="switch"]')];
+    const wide = switches.find((item) => item.getAttribute('aria-label') === 'مفعّل (يظهر هو ومنتجاته في المتجر)');
+    const icon = switches.find((item) => item.getAttribute('aria-label')?.startsWith('ظهور '));
+    const measure = (element: HTMLElement | undefined, part: Element | null | undefined) => (element && part
+      ? ratio(getComputedStyle(part).color, getComputedStyle(element).backgroundColor) : 0);
+    return { wide: measure(wide, wide?.querySelector('strong')), icon: measure(icon, icon?.querySelector('svg')) };
+  });
+
+  await app.open('/categories');
+  await expect(main.getByRole('heading', 'إدارة التصنيفات', { level: 1 })).toBeVisible({ timeout: 15_000 });
+
+  // Staff pickers keep an inactive category selectable and mark it «موقف»: the delete dialog's move list.
+  await card('شناتي جلد').getByRole('button', 'حذف').tap();
+  const remove = screen.getByRole('dialog', 'حذف التصنيف');
+  await expect(remove.getByLabel('نقل المنتجات (2) إلى')).toContainText('أقمشة دامسكو (موقف) (2)');
+  await remove.getByRole('button', 'إلغاء').tap();
+  await expect(remove).toHaveCount(0);
+
+  // The card switch saves at once and keeps its state after a reload.
+  await expect(cardSwitch('أقمشة دامسكو')).toHaveAttribute('aria-checked', 'false');
+  await cardSwitch('أقمشة دامسكو').tap();
+  await expect(toast('تم تحديث التصنيف «أقمشة دامسكو».')).toBeVisible();
+  await expect(cardSwitch('أقمشة دامسكو')).toHaveAttribute('aria-checked', 'true');
+  await browser.reload();
+  await expect(cardSwitch('أقمشة دامسكو')).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+  await cardSwitch('أقمشة دامسكو').tap();
+  await expect(cardSwitch('أقمشة دامسكو')).toHaveAttribute('aria-checked', 'false');
+
+  // A failed save puts the switch back and says so in a toast whose only button is the close X.
+  const updateRoute = '**/api/admin/categories/*';
+  let failedSaves = 0;
+  await browser.route(updateRoute, async (route) => {
+    if (route.request.method !== 'PUT') {
+      await route.continue();
+      return;
+    }
+    failedSaves += 1;
+    await route.fulfill({ status: 500, json: { message: 'Unable to update category right now.' } });
+  });
+  await cardSwitch('شناتي جلد').tap();
+  const failure = toast('تعذّر تحديث ظهور التصنيف.');
+  await expect(failure).toBeVisible();
+  await expect(failure.getByRole('button')).toHaveCount(1);
+  await expect(cardSwitch('شناتي جلد')).toHaveAttribute('aria-checked', 'true');
+  expect(failedSaves).toBe(1);
+  await browser.unroute(updateRoute);
+  await browser.reload();
+  await expect(cardSwitch('شناتي جلد')).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+
+  // The add form: the wide switch, on by default, readable without hover; added off, the card shows it off.
+  await main.getByRole('button', 'إضافة تصنيف').tap();
+  const add = screen.getByRole('dialog', 'إضافة تصنيف جديد');
+  const addStatus = add.getByRole('switch', STATUS);
+  await expect(addStatus).toHaveText(STATUS);
+  await expect(addStatus).toHaveAttribute('aria-checked', 'true');
+  expect((await contrasts()).wide).toBeGreaterThanOrEqual(4.5);
+  await addStatus.tap();
+  await add.getByLabel('الاسم بالعربية (مطلوب)').fill('زجاجيات معشّقة');
+  await expect(addStatus).toHaveAttribute('aria-checked', 'false');
+  expect((await contrasts()).wide).toBeGreaterThanOrEqual(4.5);
+  await add.getByRole('button', 'إضافة التصنيف').tap();
+  await expect(add).toHaveCount(0);
+  await expect(cardSwitch('زجاجيات معشّقة')).toHaveAttribute('aria-checked', 'false');
+
+  // The edit form: the same wide switch, saved only with «حفظ». A new category goes last, and the
+  // card is found by place because its form shows the name in an input, not as text.
+  const glass = cards.last();
+  await expect(glass).toContainText('زجاجيات معشّقة');
+  await glass.getByRole('button', 'تعديل').tap();
+  const editStatus = glass.getByRole('switch', STATUS);
+  await expect(editStatus).toHaveAttribute('aria-checked', 'false');
+  await editStatus.tap();
+  await glass.getByLabel('الاسم بالعربية').tap();
+  await browser.reload();
+  await expect(cardSwitch('زجاجيات معشّقة')).toHaveAttribute('aria-checked', 'false', { timeout: 15_000 });
+  await glass.getByRole('button', 'تعديل').tap();
+  await editStatus.tap();
+  await glass.getByRole('button', 'حفظ').tap();
+  await expect(cardSwitch('زجاجيات معشّقة')).toHaveAttribute('aria-checked', 'true');
+  await browser.reload();
+  await expect(cardSwitch('زجاجيات معشّقة')).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
+
+  // Dark: the wide switch and the card switches stay readable without hover, on and off.
+  await choosePreference(screen, 'المظهر', 'داكن');
+  await expect.poll(async () => (await contrasts()).icon, { message: 'a card switch icon should stand out in dark' }).toBeGreaterThanOrEqual(3);
+  await glass.getByRole('button', 'تعديل').tap();
+  await expect(editStatus).toHaveAttribute('aria-checked', 'true');
+  expect((await contrasts()).wide).toBeGreaterThanOrEqual(4.5);
+  await editStatus.tap();
+  await glass.getByLabel('الاسم بالعربية').tap();
+  expect((await contrasts()).wide).toBeGreaterThanOrEqual(4.5);
+  await glass.getByRole('button', 'إلغاء').tap();
+  await choosePreference(screen, 'المظهر', 'فاتح');
+  expect((await contrasts()).icon).toBeGreaterThanOrEqual(3);
+
+  // Leave the seed as it was.
+  await glass.getByRole('button', 'حذف').tap();
+  await remove.getByRole('button', 'حذف التصنيف').tap();
+  await expect(card('زجاجيات معشّقة')).toHaveCount(0);
+});
