@@ -218,6 +218,7 @@ class EndShippedOrderSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.order.status', 'refused')
             ->assertJsonPath('data.order.can_cancel', false)
+            ->assertJsonPath('data.order.can_ship', false)
             ->assertJsonPath('data.order.refusal.reason', 'defect');
         $this->assertSame($stock, $this->stockSnapshot());
     }
