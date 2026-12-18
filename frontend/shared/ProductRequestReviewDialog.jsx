@@ -327,7 +327,7 @@ export default function ProductRequestReviewDialog({
   }
 
   // The category field only edits while the reviewer approves a new card or an edit.
-  const categoryProps = { variant: categoryField, reviewing: showFields, item, categories, value: categoryId, onChange: setCategoryId, english, theme };
+  const categoryProps = { variant: categoryField, reviewing, editable: showFields, item, categories, value: categoryId, onChange: setCategoryId, english, theme };
 
   const BackArrow = english ? ArrowLeft : ArrowRight;
   const rejectButton = <button type="button" className={styles.reject} disabled={busy} onClick={() => setRejecting(true)}><X size={17} aria-hidden="true" />{english ? 'Reject with Reason' : 'رفض مع السبب'}</button>;
