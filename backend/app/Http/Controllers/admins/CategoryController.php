@@ -29,7 +29,7 @@ class CategoryController extends Controller
         return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
             'message' => 'Categories retrieved successfully.',
             'data' => $this->listPayload(),
-        ]), 'Unable to retrieve categories right now.', 'Admin category list failed.');
+        ]), 'Unable to retrieve categories right now.', 'CategoryController.index');
     }
 
     public function store(Request $request): JsonResponse
@@ -51,7 +51,7 @@ class CategoryController extends Controller
                     'category' => $this->presentCategory($category),
                 ],
             ], 201);
-        }, 'Unable to create category right now.', 'Admin category creation failed.');
+        }, 'Unable to create category right now.', 'CategoryController.store');
     }
 
     public function update(Request $request, Category $category): JsonResponse
@@ -75,7 +75,7 @@ class CategoryController extends Controller
                     'category' => $this->presentCategory($category),
                 ],
             ]);
-        }, 'Unable to update category right now.', 'Admin category update failed.');
+        }, 'Unable to update category right now.', 'CategoryController.update', context: ['category_id' => $category->id]);
     }
 
     public function reorder(Request $request): JsonResponse
@@ -112,7 +112,7 @@ class CategoryController extends Controller
                 'message' => 'Category order updated successfully.',
                 'data' => $this->listPayload(),
             ]);
-        }, 'Unable to update category order right now.', 'Admin category reorder failed.');
+        }, 'Unable to update category order right now.', 'CategoryController.reorder');
     }
 
     public function destroy(Request $request, Category $category): JsonResponse
@@ -157,7 +157,7 @@ class CategoryController extends Controller
                     'target_category_id' => $targetCategoryId,
                 ],
             ]);
-        }, 'Unable to delete category right now.', 'Admin category deletion failed.');
+        }, 'Unable to delete category right now.', 'CategoryController.destroy', context: ['category_id' => $category->id]);
     }
 
     /**

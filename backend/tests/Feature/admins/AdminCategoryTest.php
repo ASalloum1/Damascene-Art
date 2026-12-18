@@ -12,6 +12,7 @@ use App\Services\backoffice\PointOfSaleService;
 use App\Services\customers\ProductService;
 use Database\Seeders\E2ECategoriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -199,6 +200,24 @@ class AdminCategoryTest extends TestCase
             ->assertOk()->assertJsonPath('data.product.category.name', 'زجاجيات');
         $this->assertSame(5, Category::query()->where('name', 'زجاجيات')->value('position'));
         $this->assertSame(2, Category::count());
+    }
+
+    public function test_a_failed_category_write_logs_the_function_and_the_category_id(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $category = Category::create(['name' => 'نحاسيات', 'position' => 1]);
+        Log::spy();
+        Category::saving(fn () => throw new \RuntimeException('write failed'));
+        Category::deleting(fn () => throw new \RuntimeException('delete failed'));
+
+        $this->putJson("/api/admin/categories/{$category->id}", ['name' => 'زجاجيات'])->assertServerError();
+        $this->deleteJson("/api/admin/categories/{$category->id}")->assertServerError();
+
+        foreach (['CategoryController.update', 'CategoryController.destroy'] as $operation) {
+            Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => $message === $operation
+                && $context['category_id'] === $category->id
+                && $context['exception_class'] === \RuntimeException::class)->once();
+        }
     }
 
     public function test_reorder_saves_the_whole_order_or_nothing(): void

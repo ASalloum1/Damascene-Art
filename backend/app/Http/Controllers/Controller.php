@@ -12,7 +12,10 @@ use Throwable;
 
 abstract class Controller
 {
-    protected function handleRequestFailure(callable $callback, string $fallbackMessage, string $operation, bool $translateHttpExceptions = false, bool $translateModelNotFound = false): JsonResponse
+    /**
+     * @param  array<string, int|string|null>  $context  safe ids for the error log, never request payloads
+     */
+    protected function handleRequestFailure(callable $callback, string $fallbackMessage, string $operation, bool $translateHttpExceptions = false, bool $translateModelNotFound = false, array $context = []): JsonResponse
     {
         try {
             return $callback();
@@ -32,6 +35,7 @@ abstract class Controller
             }
 
             Log::error($operation, [
+                ...$context,
                 'exception_class' => $exception::class,
                 'file' => $exception->getFile(),
                 'line' => $exception->getLine(),
