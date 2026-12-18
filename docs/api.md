@@ -410,7 +410,7 @@ Sellable receipts increase physical stock while preserving reservations. Damaged
 
 For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. The claim is consumed on confirmation even if `actual_paid` is zero, and previous unit acceptances and shipping claims remain part of the eligibility check.
 
-Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up, confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
+Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up (the request's `customer` also carries `no_defect_refusals`, the count described under [Online order outcome](#online-order-outcome-deliver-and-refuse)), confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
 
 ## Auth
 
@@ -2911,6 +2911,8 @@ Update body for `PUT /admin/users/{user}`:
 
 Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store.
 
+Each user in `GET /admin/users`, `GET /admin/users/{user}` and the other user responses carries `no_defect_refusals`: for a customer, how many of their orders were refused at delivery with reason `no_defect` (#303; `0` when none); `null` for staff. The «عرض بيانات المستخدم» window reads it from the list row. To stop a repeat refuser, the Admin disables the account with `POST /admin/users/{user}/status` (#194); there is no automatic block.
+
 Status body for `POST /admin/users/{user}/status`:
 
 ```json
@@ -4051,6 +4053,8 @@ Both answer `{ "message": "…", "data": { "order": { … } } }` with the online
 ```
 
 `refusal` is `null` unless the order was refused. `refusal_destinations` lists the Online store first, then active branches by name. The customer's order shows only the `refused` status and its tracking step, never the reason or the note.
+
+`customer_no_defect_refusals` («مرات الرفض بلا عيب», #303) is how many of the order's customer's orders were refused with reason `no_defect`; a `defect` refusal does not count, and `0` means none. It is on every online order row and on the Admin's `GET /admin/orders` and `GET /admin/orders/{order}` rows (`null` on a branch manager's store-scoped rows and for an order with no customer). The customer never receives it. A list counts every row's customer in one grouped query.
 
 ### GET `/online-manager/dashboard`
 
