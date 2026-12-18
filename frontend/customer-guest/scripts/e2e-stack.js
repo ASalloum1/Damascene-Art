@@ -100,6 +100,8 @@ await stack.startBackend({
     'E2ECustomerCategoryOrderSeeder',
     // #327: an Arabic category with a stored English translation and one without.
     'E2ECustomerCategoryNamesSeeder',
+    // #324: an inactive category with a product that would otherwise sell online.
+    'E2ECustomerInactiveCategorySeeder',
   ],
   afterSeed: indexGalleryImages,
 });

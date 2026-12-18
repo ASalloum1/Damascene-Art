@@ -60,6 +60,21 @@ class SimilarProductsTest extends TestCase
             ->assertJsonPath('data.products.*.id', [$atLowEdge->id, $atHighEdge->id]);
     }
 
+    public function test_a_product_with_no_category_skips_the_same_category_step(): void
+    {
+        [, , $store] = $this->createStoreManagerWithStore();
+        $current = $this->uncategorized($store, 'Loose Lantern', 100);
+        // Uncategorized too, but far outside the price band: no category to share, so not similar.
+        $this->uncategorized($store, 'Loose Chest', 400);
+        $uncategorizedClose = $this->uncategorized($store, 'Loose Coaster', 115);
+        $categorizedClosest = $this->product($store, 'Copper Tray', 95, categoryName: 'Trays');
+
+        // Only the price band applies, closest price first, whatever the candidate's category.
+        $this->getJson("/api/customers/products/{$current->id}/similar")
+            ->assertOk()
+            ->assertJsonPath('data.products.*.id', [$categorizedClosest->id, $uncategorizedClose->id]);
+    }
+
     public function test_a_product_customers_cannot_see_has_no_similar_products(): void
     {
         [, , $store] = $this->createStoreManagerWithStore();
@@ -73,5 +88,13 @@ class SimilarProductsTest extends TestCase
     private function product(Store $store, string $name, float $price, int $amount = 5, string $categoryName = 'Lamps'): Product
     {
         return $this->createProduct($store, $name, $price, $price, $amount, $categoryName);
+    }
+
+    private function uncategorized(Store $store, string $name, float $price): Product
+    {
+        $product = $this->product($store, $name, $price);
+        $product->forceFill(['category_id' => null])->save();
+
+        return $product;
     }
 }
