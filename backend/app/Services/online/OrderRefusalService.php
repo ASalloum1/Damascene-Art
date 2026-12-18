@@ -7,6 +7,7 @@ use App\Models\OrderRefusal;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
+use App\Services\shared\NotificationService;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,10 @@ class OrderRefusalService
     /** @var list<array{store_id: int, name: string, kind: string}>|null */
     private ?array $destinations = null;
 
-    public function __construct(private readonly FulfillmentStatusAnnouncer $statusAnnouncer) {}
+    public function __construct(
+        private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
+        private readonly NotificationService $notificationService,
+    ) {}
 
     /**
      * Records the refusal of a whole shipped parcel. Only a shipped order can be refused, once;
@@ -32,7 +36,7 @@ class OrderRefusalService
      */
     public function refuse(int $orderId, User $actor, array $data): void
     {
-        DB::transaction(function () use ($orderId, $actor, $data): void {
+        $refusal = DB::transaction(function () use ($orderId, $actor, $data): OrderRefusal {
             $cart = Cart::query()
                 ->whereKey($orderId)
                 ->whereNotNull('status')
@@ -53,7 +57,8 @@ class OrderRefusalService
             $refusedAt = now();
             $cart->forceFill(['status' => 'refused', 'refused_at' => $refusedAt])->save();
             $note = trim((string) ($data['note'] ?? ''));
-            OrderRefusal::query()->create([
+
+            return OrderRefusal::query()->create([
                 'cart_id' => $cart->id,
                 'reason' => $data['reason'],
                 'note' => $note === '' ? null : $note,
@@ -64,6 +69,7 @@ class OrderRefusalService
         }, attempts: 3);
 
         $this->statusAnnouncer->announce($orderId, 'OrderRefusalService.refuse');
+        $this->notificationService->notifyRefusedParcel($refusal);
     }
 
     /**

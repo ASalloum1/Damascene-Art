@@ -68,6 +68,8 @@ await stack.startBackend({
     'E2EShippedOrdersSeeder',
     // #303: a customer with one refusal without defect and one with, refused 400 days ago through the real services.
     'E2ERefusalCountSeeder',
+    // #301: an order refused at delivery and sent back to Downtown, whose manager is notified.
+    'E2ERefusedOrderSeeder',
     // Refused parcels awaiting the online store and Downtown, plus one inspected (#302).
     'E2ERefusedParcelsSeeder',
     // Owner comparison previews only: orders, returns, payouts and damage in every state. E2E runs leave it out.

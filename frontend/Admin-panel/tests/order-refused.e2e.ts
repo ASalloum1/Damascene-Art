@@ -1,0 +1,45 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+type Order = { id: number; order_number: string; status: string; email: string | null };
+
+// #194/#301: the Admin sees an order refused at delivery in «كل الطلبات» with its status.
+// backend/database/seeders/E2ERefusedOrderSeeder.php refuses one Wall Hanging order of
+// refused-order@example.com through checkout, «شحن» and «رفض عند الاستلام».
+test('the admin sees a refused order in all orders, filters by its status and opens its outcome', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/orders?tab=all-orders');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const orders: Order[] = await browser.evaluate(async () =>
+    (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
+  const order = orders.find((item) => item.email === 'refused-order@example.com')!;
+  expect(order.status).toBe('refused');
+
+  const row = main.getByRole('button').filter({ hasText: order.order_number });
+  await expect(row).toBeVisible({ timeout: 10_000 });
+  await expect(row).toContainText('مرفوض عند الاستلام');
+
+  // The status filter lists the refused status and keeps only that order among today's orders.
+  await main.getByRole('button', 'فلاتر').tap();
+  const filters = main.getByRole('dialog', 'فلاتر الطلبات');
+  await filters.getByLabel('الحالة').selectOption({ label: 'مرفوض عند الاستلام' });
+  await expect(browser).toHaveURL(/[?&]status=refused(?:&|$)/);
+  await browser.keyboard.press('Escape');
+  await expect(filters).toHaveCount(0);
+  await expect(main.getByRole('button').filter({ hasText: /ORD-/ })).toHaveCount(1);
+  await expect(row).toBeVisible();
+
+  // The order window: the status, the refusal result, and no delivery action for the Admin.
+  await row.tap();
+  const dialog = screen.getByRole('dialog', `الطلب ${order.order_number}`);
+  await expect(dialog).toBeVisible({ timeout: 10_000 });
+  const outcome = dialog.getByRole('status').filter({ hasText: 'مرفوض عند الاستلام ·' });
+  await expect(outcome).toBeVisible({ timeout: 10_000 });
+  await expect(outcome).toContainText('بلا عيب');
+  await expect(outcome).toContainText('Damascene Art Downtown');
+  await expect(outcome.getByText('الزبون غيّر رأيه عند الباب')).toHaveAttribute('dir', 'auto');
+  await expect(dialog.getByRole('button', 'تم التسليم')).toHaveCount(0);
+  await expect(dialog.getByRole('button', 'رفض عند الاستلام')).toHaveCount(0);
+  await app.screenshot('admin-order-refused');
+});

@@ -3,6 +3,7 @@ import { expect } from 'e2e';
 
 type Parcel = {
   id: number;
+  destination: { name: string };
   order_id: number;
   order_number: string;
   received_at: string | null;
@@ -97,10 +98,13 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
     await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible({ timeout: 15_000 });
     return parcels(browser, 'store-manager');
   })();
-  // Only the parcel sent to this branch.
-  expect(list.map((parcel) => parcel.units[0].product_name)).toEqual(['Branch Parcel Bowl']);
-  const bowl = list[0];
-  await expect(main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /طرود المندوب/)).toContainText('1 بانتظار الاستلام');
+  // Only parcels sent to this branch (E2ERefusedOrderSeeder sends one here too).
+  expect(list.map((parcel) => parcel.destination.name)).toEqual(list.map(() => 'Damascene Art Downtown'));
+  expect(list.map((parcel) => parcel.units[0].product_name)).toContain('Branch Parcel Bowl');
+  expect(list.map((parcel) => parcel.units[0].product_name)).not.toContain('Online Parcel Vase');
+  const bowl = byProduct(list, 'Branch Parcel Bowl');
+  const awaiting = list.filter((parcel) => !parcel.received_at).length;
+  await expect(main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /طرود المندوب/)).toContainText(`${awaiting} بانتظار الاستلام`);
 
   // The notification link opens the inspection directly.
   await app.open(`/store/returns?section=parcels&open=${bowl.id}`);
@@ -117,7 +121,7 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
 
   await card.getByRole('button', 'رجوع').tap();
   await expect(main.getByRole('article').filter({ hasText: bowl.order_number })).toContainText('مستلمة');
-  await expect(main.getByText('بطريقها إلى فرعك', { exact: false })).toHaveCount(0);
+  await expect(main.getByText('بطريقها إلى فرعك', { exact: false })).toHaveCount(awaiting > 1 ? 1 : 0);
 
   // The damaged piece is in this branch's damaged stock, with its reason.
   await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /التالف/).tap();

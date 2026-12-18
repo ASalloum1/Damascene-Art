@@ -3803,7 +3803,7 @@ Submit a multi-item restock with `POST /store-manager/product-requests`:
 
 Only Admin sessions can read comparisons or make restock review decisions. Branch and Online Managers can read their own restock history but receive `403` for these Admin routes.
 
-`GET /admin/product-requests/restock/{productRequest}/comparison?days=30` accepts `days=7`, `30`, or `90` (default `30`) and returns the requested product's balances and sales at each active location. `available_quantity` is the balance's current available quantity minus outgoing transfers still in `awaiting_sender`. Transfers in transit or with a shortage are already represented by reserved stock and are not subtracted again. Sales include confirmed point-of-sale quantities and received Online allocations within the selected window. The response identifies the requesting location and the recommended source; each comparison is specific to the line's product.
+`GET /admin/product-requests/restock/{productRequest}/comparison?days=30` accepts `days=7`, `30`, or `90` (default `30`) and returns the requested product's balances and sales at each active location. `available_quantity` is the balance's current available quantity minus outgoing transfers still in `awaiting_sender`. Transfers in transit or with a shortage are already represented by reserved stock and are not subtracted again. Sales include confirmed point-of-sale quantities and received Online allocations within the selected window, leaving out cancelled, returned and refused orders. The response identifies the requesting location and the recommended source; each comparison is specific to the line's product.
 
 Create a split allocation with `POST /admin/product-requests/restock/{productRequest}/allocations`:
 
@@ -4029,7 +4029,9 @@ A shipped parcel ends in one of two ways (#297). Both answer `409` unless the or
 { "reason": "no_defect", "note": "optional, up to 1000 characters", "destination_store_id": 3 }
 ```
 
-`reason` is `defect` or `no_defect`. `destination_store_id` is where the courier returns the parcel: the Online store or an active branch, never the warehouse (`422` with that field key otherwise). The order becomes `refused`; no stock moves until the parcel is received. A refused order can no longer be cancelled or prepared.
+`reason` is `defect` or `no_defect`. `destination_store_id` is where the courier returns the parcel: the Online store or an active branch, never the warehouse (`422` with that field key otherwise). The order becomes `refused`; no stock moves until the parcel is received. A refused order can no longer be cancelled or prepared. When the destination is a branch, that branch's manager gets a staff notification after commit (`type: order`, title «طرد مرفوض عند الاستلام ORD-…»), linking to `/store/returns?section=parcels&open=<refusal id>`; a parcel coming back to the Online store notifies no one.
+
+A refused order is not a sale, like a cancelled one ([ADR 0044](../decisions/0044-refused-delivery.md)): the financial reports, the online and Admin dashboards' online sales, restock sales in the comparison and the Admin's `/admin/financials` revenue leave it out, and `/admin/financials` lists it as a failed refund (`type: استرداد`, `status: فاشلة`). It is not a received order: product reviews, the store rating and return requests answer it as for an undelivered order.
 
 Both answer `{ "message": "…", "data": { "order": { … } } }` with the online order. Online order rows carry:
 
@@ -4098,7 +4100,7 @@ Under the [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody
 
 Return role-scoped incoming order allocations, orders ready to ship, today's online sales/refunds, the Online store's current treasury balance, and physical-branch receivables. The manager's store is derived from authentication. In-transit allocations may originate from any branch or warehouse because the Online manager receives the handed-off allocation.
 
-Online sales use saved `Cart.total_price_after_coupon` at `COALESCE(placed_at, created_at)`, excluding cart and cancelled states. Return refunds use actual `customer_return_refund` treasury movements by `posted_at`; they remain separate from sales. The `branch_receivables` metric is the sum of what each branch is still owed: its settlement receivable less money in transit, floored at zero; each `workbench.receivables` row keeps the raw `receivable_amount`. Metric navigation options include a tab and business date, while task options identify the order and allocation detail.
+Online sales use saved `Cart.total_price_after_coupon` at `COALESCE(placed_at, created_at)`, excluding cart, cancelled and refused states. A refused order is never ready to ship. Return refunds use actual `customer_return_refund` treasury movements by `posted_at`; they remain separate from sales. The `branch_receivables` metric is the sum of what each branch is still owed: its settlement receivable less money in transit, floored at zero; each `workbench.receivables` row keeps the raw `receivable_amount`. Metric navigation options include a tab and business date, while task options identify the order and allocation detail.
 
 Integration note: use on the online manager dashboard home.
 
@@ -4418,7 +4420,7 @@ These endpoints require an authenticated administrator, assigned physical store 
 
 `GET /admin/reports/financial`, `GET /store-manager/reports/financial`, and `GET /online-manager/reports/financial` accept `from` and `to` together in `YYYY-MM-DD` form. Omit both for the current business day. The site timezone determines both midnights, from the start of `from` up to but excluding the day after `to` ([ADR 0040](../decisions/0040-business-day.md)). The response gives the resolved `period.from`, `period.to`, `period.today` and `period.timezone`. Sale and refund rows include their `business_date`.
 
-Online sales use each saved post-coupon order total at `COALESCE(placed_at, created_at)`. Cart and cancelled orders are excluded; the original sale remains on its sale date even after a return. Physical store sales use the confirmed POS total and time. Refunds use the negative `customer_return_refund` treasury movement at its actual posting time and the site that paid it. Sales, refunds, and channel net amounts are returned separately; a branch report exposes its own POS sales and the refunds it paid without exposing the full online-sales total.
+Online sales use each saved post-coupon order total at `COALESCE(placed_at, created_at)`. Cart, cancelled and refused orders are excluded; the original sale remains on its sale date even after a return. Physical store sales use the confirmed POS total and time. Refunds use the negative `customer_return_refund` treasury movement at its actual posting time and the site that paid it. Sales, refunds, and channel net amounts are returned separately; a branch report exposes its own POS sales and the refunds it paid without exposing the full online-sales total.
 
 Settlement sends, counted receipts, in-transit amounts, and under-review amounts are returned as receivable detail, separate from sales and refunds. Receivable totals and each settlement's status are current balances through `settlement_balances_as_of`, derived from confirmed `CustomerReturnVisit.actual_paid` less counted settlement receipts. The selected date range chooses settlement rows by their send or event date; each row's receipt and status figures include all events through that current cutoff. The `expenses` result includes site-paid expenses and vendor payments posted in the selected period.
 

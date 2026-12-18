@@ -11,6 +11,7 @@ use App\Models\Shipping;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
+use App\Models\SystemNotification;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -31,12 +32,14 @@ class EndShippedOrderSystemTest extends TestCase
 
     private Store $branch;
 
+    private User $branchManager;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->onlineManager = $this->createOnlineManager();
         $this->onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
-        [, , $this->branch] = $this->createStoreManagerWithStore('branch@example.com', 'Bab Touma');
+        [$this->branchManager, , $this->branch] = $this->createStoreManagerWithStore('branch@example.com', 'Bab Touma');
     }
 
     public function test_the_online_manager_delivers_a_shipped_order_once_and_the_order_records_who_and_when(): void
@@ -170,8 +173,17 @@ class EndShippedOrderSystemTest extends TestCase
         $this->assertTrue($fresh->refusal->refused_at->equalTo($fresh->refused_at));
         // Stock moves only when the parcel is received and inspected (#302).
         $this->assertSame($stock, $this->stockSnapshot());
-        // A refusal tells no one: neither the customer nor staff get a notification.
-        $this->assertSame($notifications, DB::table('system_notifications')->count());
+        // #194: the chosen branch's manager hears of the parcel coming back; no one else does.
+        $this->assertSame($notifications + 1, DB::table('system_notifications')->count());
+        $notice = SystemNotification::query()->latest('id')->firstOrFail();
+        $this->assertSame(['store-manager', $this->branch->id, null, 'order', false], [
+            $notice->audience, (int) $notice->store_id, $notice->user_id, $notice->type, (bool) $notice->is_read,
+        ]);
+        $this->assertSame('/store/returns?section=parcels&open='.$fresh->refusal->id, $notice->link);
+        $this->assertStringContainsString($fresh->order_number, $notice->title);
+        $this->signInPortal($this->branchManager)->getJson('/api/store-manager/notifications')
+            ->assertOk()
+            ->assertJsonFragment(['link' => '/store/returns?section=parcels&open='.$fresh->refusal->id]);
 
         $this->signInPortal($admin)->getJson('/api/admin/orders/'.$order->id)
             ->assertOk()
@@ -208,6 +220,23 @@ class EndShippedOrderSystemTest extends TestCase
             ->assertJsonPath('data.order.can_cancel', false)
             ->assertJsonPath('data.order.refusal.reason', 'defect');
         $this->assertSame($stock, $this->stockSnapshot());
+    }
+
+    public function test_a_parcel_coming_back_to_the_online_store_notifies_no_branch(): void
+    {
+        [, , $otherBranch] = $this->createStoreManagerWithStore('other-branch@example.com', 'Midan');
+        $toOnline = $this->shippedOrder();
+        $toBranch = $this->shippedOrder();
+        $notifications = DB::table('system_notifications')->count();
+
+        $this->refuse($toOnline, ['reason' => 'defect', 'destination_store_id' => $this->onlineStore->id])->assertOk();
+        $this->assertSame($notifications, DB::table('system_notifications')->count());
+
+        // A parcel sent to one branch reaches that branch's manager only.
+        $this->refuse($toBranch, ['reason' => 'no_defect', 'destination_store_id' => $this->branch->id])->assertOk();
+        $this->assertSame($notifications + 1, DB::table('system_notifications')->count());
+        $this->assertSame(0, SystemNotification::query()->where('store_id', $otherBranch->id)->count());
+        $this->assertSame(0, SystemNotification::query()->where('store_id', $this->onlineStore->id)->count());
     }
 
     public function test_only_a_shipped_order_can_be_refused(): void
