@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Trash2, X } from 'lucide-react';
 import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
+import { inactiveCategoryLabel } from '../../../../../shared/inactiveCategoryLabel.mjs';
 import { formatNumber } from '../../../utils/formatters.js';
 import {
   displayCategoryName,
@@ -345,7 +346,7 @@ export function DeleteCategoryDialog({
                     {/* Staff pickers mark an inactive category and keep it selectable (#324). */}
                     {otherCategories.map((item) => (
                       <option key={item.id} value={String(item.id)}>
-                        {`${displayCategoryName(item, english)}${item.is_active === false ? (english ? ' (Inactive)' : ' (موقف)') : ''} (${formatNumber(item.products_count)})`}
+                        {`${displayCategoryName(item, english)}${item.is_active === false ? ` ${inactiveCategoryLabel(english)}` : ''} (${formatNumber(item.products_count)})`}
                       </option>
                     ))}
                   </select>

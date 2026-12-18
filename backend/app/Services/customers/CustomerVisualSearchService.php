@@ -152,6 +152,7 @@ class CustomerVisualSearchService
                     'category' => $product->category ? [
                         'id' => (int) $product->category->id,
                         'name' => $product->category->name,
+                        'english_name' => $product->category->english_name,
                     ] : null,
                 ],
                 'product_image_id' => $matchedImageId,

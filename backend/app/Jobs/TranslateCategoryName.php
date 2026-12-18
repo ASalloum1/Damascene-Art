@@ -19,7 +19,7 @@ class TranslateCategoryName implements ShouldBeUniqueUntilProcessing, ShouldQueu
 
     public int $tries = 1;
 
-    /** Above CategoryNameTranslator::TIMEOUT, so the worker does not stop a waiting call. */
+    /** Above ArabicNameTranslator::TIMEOUT, so the worker does not stop a waiting call. */
     public int $timeout = 120;
 
     /**

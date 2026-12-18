@@ -12,6 +12,7 @@ use App\Services\backoffice\PointOfSaleService;
 use App\Services\customers\ProductService;
 use Database\Seeders\E2ECategoriesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -162,11 +163,61 @@ class AdminCategoryTest extends TestCase
         }
         $this->putJson("/api/admin/categories/{$existing->id}", ['name' => 'غير مصنف'])
             ->assertUnprocessable()->assertJsonValidationErrors(['name' => 'reserved']);
+        // The page picks its message by a stable code, not by the English text.
+        $this->postJson('/api/admin/categories', ['name' => 'نحاسيات', 'name_en' => 'Uncategorized'])
+            ->assertUnprocessable()
+            ->assertJsonPath('codes.name', 'category_name_taken')
+            ->assertJsonPath('codes.name_en', 'category_name_reserved');
+        $this->postJson('/api/admin/categories', ['name' => 'ن'])->assertUnprocessable()->assertJsonMissingPath('codes.name');
 
         $this->postJson('/api/admin/categories', ['name' => str_repeat('ن', 100)])->assertCreated()
             ->assertJsonPath('data.category.name_en', null);
         $this->putJson("/api/admin/categories/{$existing->id}", ['name' => 'نحاسيات', 'name_en' => 'Copperware'])->assertOk();
         $this->assertSame(2, Category::count());
+    }
+
+    public function test_product_forms_create_a_category_by_name_with_the_category_page_rules(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $copper = Category::create(['name' => 'نحاسيات', 'position' => 4]);
+
+        // A name the category page refuses is refused here too, and no category is created.
+        foreach (['غير مصنف', 'Uncategorized', 'ن', str_repeat('ن', 101)] as $name) {
+            $this->postJson('/api/admin/products', ['name' => 'صينية', 'category_name' => $name, 'price' => 10])
+                ->assertUnprocessable()->assertJsonValidationErrors('category_name');
+        }
+        $this->postJson('/api/admin/products', ['name' => 'صينية', 'category_name' => 'غير مصنف', 'price' => 10])
+            ->assertJsonPath('codes.category_name', 'category_name_reserved');
+        $product = Product::create(['name' => 'إبريق', 'new_price' => 10, 'amount' => 1]);
+        $this->putJson("/api/admin/products/{$product->id}", ['category_name' => 'غير مصنف'])
+            ->assertUnprocessable()->assertJsonValidationErrors('category_name');
+        $this->assertSame(1, Category::count());
+
+        // An existing name is reused; a new one goes last, as the category page adds it.
+        $this->postJson('/api/admin/products', ['name' => 'صينية', 'category_name' => 'نحاسيات', 'price' => 10])
+            ->assertCreated()->assertJsonPath('data.product.category.id', $copper->id);
+        $this->putJson("/api/admin/products/{$product->id}", ['category_name' => 'زجاجيات'])
+            ->assertOk()->assertJsonPath('data.product.category.name', 'زجاجيات');
+        $this->assertSame(5, Category::query()->where('name', 'زجاجيات')->value('position'));
+        $this->assertSame(2, Category::count());
+    }
+
+    public function test_a_failed_category_write_logs_the_function_and_the_category_id(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $category = Category::create(['name' => 'نحاسيات', 'position' => 1]);
+        Log::spy();
+        Category::saving(fn () => throw new \RuntimeException('write failed'));
+        Category::deleting(fn () => throw new \RuntimeException('delete failed'));
+
+        $this->putJson("/api/admin/categories/{$category->id}", ['name' => 'زجاجيات'])->assertServerError();
+        $this->deleteJson("/api/admin/categories/{$category->id}")->assertServerError();
+
+        foreach (['CategoryController.update', 'CategoryController.destroy'] as $operation) {
+            Log::shouldHaveReceived('error')->withArgs(fn (string $message, array $context): bool => $message === $operation
+                && $context['category_id'] === $category->id
+                && $context['exception_class'] === \RuntimeException::class)->once();
+        }
     }
 
     public function test_reorder_saves_the_whole_order_or_nothing(): void
@@ -184,6 +235,11 @@ class AdminCategoryTest extends TestCase
             [],
         ] as $order) {
             $this->putJson('/api/admin/categories/reorder', ['category_ids' => $order])->assertUnprocessable();
+        }
+        // A list from a stale page, a deleted category included, has one code the page can explain.
+        foreach ([[$silver, $copper], [$silver, $copper, $glass + 100], [$silver, $copper, $copper]] as $order) {
+            $this->putJson('/api/admin/categories/reorder', ['category_ids' => $order])
+                ->assertUnprocessable()->assertJsonPath('codes.category_ids', 'category_order_stale');
         }
         $this->assertSame($ids, Category::orderBy('position')->pluck('id')->all());
 

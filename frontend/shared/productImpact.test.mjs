@@ -14,6 +14,11 @@ test('admin rows list branches, online, then warehouse, with zero for missing ba
   assert.deepEqual(rows.map((row) => [row.id, row.kind, row.quantity]), [[3, 'branch', 0], [4, 'branch', 2], [2, 'online', 0], [1, 'warehouse', 40]]);
 });
 
+test('admin rows say which locations hold a stock row, even at 0 (ADR 0043)', () => {
+  const rows = adminLocationRows({ locations, balances: [{ product_id: 9, store_id: 3, quantity: 0 }, { product_id: 9, store_id: 1, quantity: 4 }] }, 9);
+  assert.deepEqual(rows.map((row) => [row.id, row.quantity, row.stocked]), [[3, 0, true], [4, 0, false], [2, 0, false], [1, 4, true]]);
+});
+
 test('only the requesting store changes', () => {
   const rows = impactRows(onlineLocationRows({ locations: [{ store_id: 3, name: 'Midan', kind: 'branch', quantity: 1 }, { store_id: 2, name: 'Online', kind: 'online', quantity: 5 }] }), 2, 4);
   assert.deepEqual(rows.map((row) => [row.id, row.before, row.after]), [[3, 1, 1], [2, 5, 9]]);

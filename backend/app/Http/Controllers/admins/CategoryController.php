@@ -6,11 +6,12 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\backoffice\CategoryCreator;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -20,33 +21,28 @@ class CategoryController extends Controller
 {
     use ValidatesApiRequests;
 
+    public function __construct(
+        private readonly CategoryCreator $categoryCreator,
+    ) {}
+
     public function index(): JsonResponse
     {
         return $this->handleRequestFailure(fn (): JsonResponse => response()->json([
             'message' => 'Categories retrieved successfully.',
             'data' => $this->listPayload(),
-        ]), 'Unable to retrieve categories right now.', 'Admin category list failed.');
+        ]), 'Unable to retrieve categories right now.', 'CategoryController.index');
     }
 
     public function store(Request $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'min:2', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name')],
-                'name_en' => ['nullable', 'string', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name_en')],
+            $data = CategoryCreator::validate($request->all(), [
+                'name' => CategoryCreator::nameRules(),
+                'name_en' => CategoryCreator::englishNameRules(),
                 'is_active' => ['sometimes', 'boolean'],
             ]);
 
-            $category = DB::transaction(function () use ($data): Category {
-                $nextPosition = ((int) Category::query()->max('position')) + 1;
-
-                return Category::query()->create([
-                    'name' => $data['name'],
-                    'name_en' => $data['name_en'] ?? null,
-                    'is_active' => $data['is_active'] ?? true,
-                    'position' => $nextPosition,
-                ]);
-            });
+            $category = $this->categoryCreator->create($data);
 
             $category->loadCount('products');
 
@@ -56,23 +52,21 @@ class CategoryController extends Controller
                     'category' => $this->presentCategory($category),
                 ],
             ], 201);
-        }, 'Unable to create category right now.', 'Admin category creation failed.');
+        }, 'Unable to create category right now.', 'CategoryController.store');
     }
 
     public function update(Request $request, Category $category): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $category): JsonResponse {
-            $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'min:2', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name')->ignore($category->id)],
-                'name_en' => ['nullable', 'string', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name_en')->ignore($category->id)],
+            $data = CategoryCreator::validate($request->all(), [
+                'name' => CategoryCreator::nameRules($category),
+                'name_en' => CategoryCreator::englishNameRules($category),
                 'is_active' => ['sometimes', 'boolean'],
             ]);
 
             $category->fill($data)->save();
 
-            $category->loadCount('products')->load(['products' => fn ($q) => $q
-                ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status')
-                ->orderBy('id')]);
+            $category->loadCount('products')->load($this->previewProducts());
 
             return response()->json([
                 'message' => 'Category updated successfully.',
@@ -80,7 +74,7 @@ class CategoryController extends Controller
                     'category' => $this->presentCategory($category),
                 ],
             ]);
-        }, 'Unable to update category right now.', 'Admin category update failed.');
+        }, 'Unable to update category right now.', 'CategoryController.update', context: ['category_id' => $category->id]);
     }
 
     public function reorder(Request $request): JsonResponse
@@ -88,7 +82,7 @@ class CategoryController extends Controller
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'category_ids' => ['required', 'array', 'min:1'],
-                'category_ids.*' => ['required', 'integer', 'distinct', 'exists:categories,id'],
+                'category_ids.*' => ['required', 'integer'],
             ]);
 
             $orderedIds = array_map('intval', $data['category_ids']);
@@ -99,23 +93,23 @@ class CategoryController extends Controller
                     ->map(fn ($id): int => (int) $id)
                     ->all();
 
-                // The whole order is saved at once: a list from a stale page changes nothing.
+                // The whole order is saved at once: a list from a stale page (a category added,
+                // deleted or listed twice) changes nothing.
                 if (count($orderedIds) !== count($existingIds) || array_diff($existingIds, $orderedIds) !== []) {
-                    throw ValidationException::withMessages([
-                        'category_ids' => 'The order must list every category exactly once. Reload the categories and try again.',
-                    ]);
+                    $validator = Validator::make([], []);
+                    $validator->errors()->add('category_ids', 'The order must list every category exactly once. Reload the categories and try again.');
+
+                    throw CategoryCreator::invalid($validator, ['category_ids' => CategoryCreator::ORDER_STALE]);
                 }
 
-                foreach ($orderedIds as $index => $categoryId) {
-                    Category::query()->whereKey($categoryId)->update(['position' => $index + 1]);
-                }
+                $this->savePositions($orderedIds);
             });
 
             return response()->json([
                 'message' => 'Category order updated successfully.',
                 'data' => $this->listPayload(),
             ]);
-        }, 'Unable to update category order right now.', 'Admin category reorder failed.');
+        }, 'Unable to update category order right now.', 'CategoryController.reorder');
     }
 
     public function destroy(Request $request, Category $category): JsonResponse
@@ -140,14 +134,7 @@ class CategoryController extends Controller
 
                 $category->delete();
 
-                $remainingIds = Category::query()
-                    ->orderBy('position')
-                    ->orderBy('id')
-                    ->pluck('id');
-
-                foreach ($remainingIds as $index => $remainingId) {
-                    Category::query()->whereKey($remainingId)->update(['position' => $index + 1]);
-                }
+                $this->savePositions(Category::query()->orderBy('position')->orderBy('id')->pluck('id')->all());
 
                 return $moved;
             });
@@ -160,20 +147,7 @@ class CategoryController extends Controller
                     'target_category_id' => $targetCategoryId,
                 ],
             ]);
-        }, 'Unable to delete category right now.', 'Admin category deletion failed.');
-    }
-
-    /**
-     * «غير مصنف» is the fixed bucket for products without a category, never a stored category.
-     */
-    private function notUncategorized(): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail): void {
-            $name = mb_strtolower(trim((string) $value));
-            if (in_array($name, ['غير مصنف', 'uncategorized'], true)) {
-                $fail('The :attribute is reserved for products without a category.');
-            }
-        };
+        }, 'Unable to delete category right now.', 'CategoryController.destroy', context: ['category_id' => $category->id]);
     }
 
     /**
@@ -183,9 +157,7 @@ class CategoryController extends Controller
     {
         $categories = Category::query()
             ->withCount('products')
-            ->with(['products' => fn ($query) => $query
-                ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status')
-                ->orderBy('id')])
+            ->with($this->previewProducts())
             ->orderBy('position')
             ->orderBy('id')
             ->get();
@@ -197,13 +169,7 @@ class CategoryController extends Controller
             ->orderBy('id')
             ->limit(4)
             ->get()
-            ->map(fn (Product $product): array => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'name_en' => $product->name_en,
-                'price' => (float) ($product->new_price ?? 0),
-                'status' => $product->status,
-            ])
+            ->map(fn (Product $product): array => $this->presentPreviewProduct($product))
             ->values()
             ->all();
 
@@ -229,15 +195,47 @@ class CategoryController extends Controller
             'is_active' => $category->is_active,
             'position' => (int) $category->position,
             'products_count' => (int) ($category->products_count ?? $products->count()),
-            'preview_products' => $products->take(4)->map(fn (Product $product): array => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'name_en' => $product->name_en,
-                'price' => (float) ($product->new_price ?? 0),
-                'status' => $product->status,
-            ])->values()->all(),
+            'preview_products' => $products->take(4)->map(fn (Product $product): array => $this->presentPreviewProduct($product))->values()->all(),
             'created_at' => $category->created_at?->toISOString(),
             'updated_at' => $category->updated_at?->toISOString(),
+        ];
+    }
+
+    /**
+     * Positions 1, 2, 3… in the order given.
+     *
+     * @param  array<int, int>  $orderedIds
+     */
+    private function savePositions(array $orderedIds): void
+    {
+        foreach (array_values($orderedIds) as $index => $categoryId) {
+            Category::query()->whereKey($categoryId)->update(['position' => $index + 1]);
+        }
+    }
+
+    /**
+     * The eager load behind a category card's preview products.
+     *
+     * @return array<string, Closure>
+     */
+    private function previewProducts(): array
+    {
+        return ['products' => fn ($query) => $query
+            ->select('id', 'category_id', 'name', 'name_en', 'new_price', 'status')
+            ->orderBy('id')];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentPreviewProduct(Product $product): array
+    {
+        return [
+            'id' => $product->id,
+            'name' => $product->name,
+            'name_en' => $product->name_en,
+            'price' => (float) ($product->new_price ?? 0),
+            'status' => $product->status,
         ];
     }
 }

@@ -19,6 +19,12 @@ test('the English interface shows the English name and falls back to the Arabic 
   assert.equal(categoryLabel(null, true), '');
 });
 
+test('a category as the API sends it, such as a visual-search result\'s, gets the same label', () => {
+  assert.equal(categoryLabel({ id: 1, name: 'نحاسيات', english_name: 'Copperware' }, true), 'Copperware');
+  assert.equal(categoryLabel({ id: 1, name: 'نحاسيات', english_name: null }, true), 'نحاسيات');
+  assert.equal(categoryLabel({ id: 1, name: 'نحاسيات', english_name: 'Copperware' }, false), 'نحاسيات');
+});
+
 test('the category list keeps each English name', async () => {
   serve({ categories: [
     { id: 1, name: 'نحاسيات', english_name: 'Copperware', products_count: 3 },

@@ -110,7 +110,7 @@ export default function ProductPickerDialog({ t, catalog, open, current, takenBy
             const onLine = takenBy.get(product.id);
             // A category also called «أخرى» is left out, so it is not mistaken for the
             // «أخرى» choice at the end of the list.
-            const meta = onLine ? t.pickerOnLine(onLine) : (product.cat && product.cat !== 'أخرى' ? product.cat : null);
+            const meta = onLine ? t.pickerOnLine(onLine) : (product.cat && product.cat !== 'أخرى' ? t.categoryName(product) : null);
             return (
               <li key={product.id}>
                 <button

@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Jobs\TranslateProductName;
-use App\Services\shared\ProductNameTranslator;
+use App\Models\Concerns\TranslatesArabicName;
 use App\Support\ApiPresenter;
 use App\Support\ProductImagePath;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Product extends Model
 {
     use HasFactory;
+    use TranslatesArabicName;
 
     protected $appends = ['images', 'english_name'];
 
@@ -47,48 +48,9 @@ class Product extends Model
         ];
     }
 
-    protected static function booted(): void
+    protected function queueNameTranslation(): void
     {
-        // A translation of the Arabic name belongs to that name only.
-        static::saving(function (Product $product): void {
-            if ($product->isDirty('name') && $product->name_en_auto_source !== $product->name) {
-                $product->name_en_auto = null;
-                $product->name_en_auto_source = null;
-            }
-            if ($product->isDirty('name') && $product->name_en_auto_failed_source !== $product->name) {
-                $product->name_en_auto_failed_source = null;
-            }
-        });
-
-        // Saving never waits for the model: the queue translates (ADR 0038, #227).
-        static::saved(function (Product $product): void {
-            if (($product->wasRecentlyCreated || $product->wasChanged(['name', 'name_en'])) && $product->needsTranslation()) {
-                TranslateProductName::dispatch($product->id)->afterCommit();
-            }
-        });
-    }
-
-    /** The name shown in the English interface: the staff's, else the translation of the current Arabic name. */
-    public function getEnglishNameAttribute(): ?string
-    {
-        if (filled($this->name_en)) {
-            return $this->name_en;
-        }
-
-        return filled($this->name_en_auto) && $this->name_en_auto_source === $this->name ? $this->name_en_auto : null;
-    }
-
-    /**
-     * An Arabic name with no English name of its own, no translation of it yet, and no answer
-     * for it that was not a name.
-     */
-    public function needsTranslation(): bool
-    {
-        return blank($this->name_en)
-            && ProductNameTranslator::isArabic((string) $this->name)
-            && ! ($this->name_en_auto_source === $this->name && filled($this->name_en_auto))
-            && $this->name_en_auto_failed_source !== $this->name
-            && ProductNameTranslator::enabled();
+        TranslateProductName::dispatch($this->id)->afterCommit();
     }
 
     public static function qrCodeForId(int $id): string
