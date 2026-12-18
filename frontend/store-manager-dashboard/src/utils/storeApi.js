@@ -184,6 +184,9 @@ export const onlineManagerApi = {
   sendFulfillmentMessage: (token, orderId, allocationId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/allocations/${allocationId}/messages`, { method: 'POST', body: { body }, token }),
   cancelOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/cancel`, { method: 'POST', token }),
   shipOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/ship`, { method: 'POST', token }),
+  deliverOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/deliver`, { method: 'POST', token }),
+  // body: { reason: 'defect' | 'no_defect', destination_store_id, note }
+  refuseOrder: (token, orderId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/refuse`, { method: 'POST', body, token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   productImages: (token, productId, signal) => apiFetch(`${ONLINE_BASE}/products/${productId}/images`, { token, signal }),
   productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),

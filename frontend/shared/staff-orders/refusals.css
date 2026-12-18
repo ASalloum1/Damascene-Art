@@ -1,3 +1,59 @@
+.od-options {
+  padding: 10px 0 0;
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  margin: 0;
+}
+.od-options legend {
+  font-weight: 700;
+  font-size: var(--od-fs-meta);
+  padding-inline-end: 12px;
+}
+.od-options > label:not(.od-field) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  min-height: 36px;
+  margin-inline-end: 6px;
+  font-size: var(--od-fs-meta);
+  cursor: pointer;
+  border-radius: 7px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.od-options > label:has(:checked) {
+  background: var(--color-gold-bg);
+}
+.od-options .od-field {
+  margin-block-start: 10px;
+}
+
+.od .od-options > label:not(.od-field) {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-block: 3px;
+}
+.od .od-options > label:has(:checked) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--accent);
+}
+
+.refusal-form {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  gap: 12px;
+}
+.refusal-form .od-options {
+  border: none;
+  padding-block-start: 6px;
+}
+.refusal-form .od-field select {
+  max-inline-size: 20rem;
+}
+
 /* ── Unified Returns Section Card & Internal Heading ─────────────────────── */
 .od-section-card {
   background: var(--paper);
@@ -38,6 +94,15 @@
   line-height: 1.55;
   max-width: 72ch;
 }
+.parcel-reason {
+  font-size: var(--od-fs-body);
+}
+.parcel-reason p {
+  color: var(--quiet);
+  font-size: var(--od-fs-meta);
+  margin-block-start: 3px;
+}
+
 /* ── D Returns Sidebar Navigation (Online & Branch) ──────────────────────── */
 .parcel-sections-D {
   display: grid;
@@ -514,6 +579,9 @@
 @container (max-width: 600px) {
   .ret-panel-body,
   .od-card-head {
+    padding: 12px;
+  }
+  .refusal-form {
     padding: 12px;
   }
 }

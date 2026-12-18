@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { contact, label, locationLabel } from './labels.js';
+import { Delivery } from './Refusals.jsx';
 import './journey.css';
 import ProductLine from './ProductLine.jsx';
 
@@ -579,12 +580,15 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
           <aside className="slip-aside">
             {paymentBlock}
             <Customer order={row} open={openCustomer} />
+            {online && row.shipped_at && <Delivery order={row} run={run} pending={pending} />}
             {shippingBlock}
           </aside>
         ) : (
           !task && <Customer order={row} open={openCustomer} />
         )}
       </div>
+      {/* The Admin records «تم التسليم» in its order window too (#297, owner 2026-12-18). */}
+      {!splitLayout && !task && <Delivery order={row} run={run} pending={pending} />}
       {!splitLayout && shippingBlock}
     </article>
   );
