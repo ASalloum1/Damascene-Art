@@ -149,6 +149,127 @@ class RefusedParcelReceiptSystemTest extends TestCase
             ->assertJsonCount(4, 'data.order.refusal.units');
     }
 
+    public function test_only_the_branch_chosen_as_destination_lists_and_receives_its_parcel(): void
+    {
+        [$otherManager, , $otherBranch] = $this->createStoreManagerWithStore('other@example.com', 'Midan');
+        $toBranch = $this->refusedOrder($this->branch, 'defect');
+        $toOnline = $this->refusedOrder($this->onlineStore);
+        $units = $this->allUnits($toBranch, 'intact');
+        $units[1]['condition'] = 'damaged';
+
+        // The online manager sees every parcel but can act only on its own.
+        $this->signInPortal($this->onlineManager)->getJson('/api/online-manager/refused-parcels')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.parcels')
+            ->assertJsonPath('data.parcels.0.order_id', $toOnline->id)
+            ->assertJsonPath('data.parcels.0.can_receive', true)
+            ->assertJsonPath('data.parcels.1.order_id', $toBranch->id)
+            ->assertJsonPath('data.parcels.1.can_receive', false);
+        $this->signInPortal($this->branchManager)->getJson('/api/store-manager/refused-parcels')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.parcels')
+            ->assertJsonPath('data.parcels.0.order_id', $toBranch->id)
+            ->assertJsonPath('data.parcels.0.reason', 'defect')
+            ->assertJsonPath('data.parcels.0.can_receive', true);
+        $this->signInPortal($otherManager)->getJson('/api/store-manager/refused-parcels')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.parcels');
+
+        // Another location gets 404 and nothing changes.
+        $this->receive($this->onlineManager, 'online-manager', $toBranch, $units)->assertNotFound();
+        $this->receive($otherManager, 'store-manager', $toBranch, $units)->assertNotFound();
+        $this->receive($this->branchManager, 'store-manager', $toOnline, $this->allUnits($toOnline, 'intact'))->assertNotFound();
+        $this->assertNull($toBranch->refusal()->value('received_at'));
+        $this->assertFalse(StoreStockBalance::query()->where('store_id', $this->branch->id)->exists());
+
+        $this->receive($this->branchManager, 'store-manager', $toBranch, $units)
+            ->assertOk()
+            ->assertJsonPath('data.parcel.received_by.id', $this->branchManager->id);
+        $this->assertSame(2, $this->balance($this->vase, $this->branch));
+        $this->assertSame(5, $this->balance($this->vase, $this->onlineStore));
+        $this->assertSame(5, (int) $this->legacyLamp->fresh()->amount);
+        $damaged = DamagedInventoryUnit::query()->sole();
+        $this->assertSame([$this->branch->id, $this->branch->id, $this->branchManager->id, 'refused_delivery'], [
+            (int) $damaged->current_store_id, (int) $damaged->classified_store_id, (int) $damaged->classified_by_user_id, $damaged->classification_reason,
+        ]);
+
+        // Received parcels follow the pending ones.
+        $this->signInPortal($this->onlineManager)->getJson('/api/online-manager/refused-parcels')
+            ->assertJsonPath('data.parcels.0.order_id', $toOnline->id)
+            ->assertJsonPath('data.parcels.1.order_id', $toBranch->id)
+            ->assertJsonPath('data.parcels.1.units.1.condition', 'damaged');
+    }
+
+    public function test_every_unit_is_inspected_exactly_once_and_a_missing_unit_needs_a_note(): void
+    {
+        $order = $this->refusedOrder($this->onlineStore);
+        $units = $this->allUnits($order, 'intact');
+        $wrongOrdinal = $units;
+        $wrongOrdinal[0]['unit_ordinal'] = 4;
+        $duplicated = $units;
+        $duplicated[1] = $duplicated[0];
+        $missingNote = $units;
+        $missingNote[2] = ['condition' => 'missing', 'note' => '   '] + $missingNote[2];
+        $unknownCondition = $units;
+        $unknownCondition[0]['condition'] = 'sound';
+
+        $this->receive($this->onlineManager, 'online-manager', $order, array_slice($units, 0, 3))->assertUnprocessable()->assertJsonValidationErrors('units');
+        $this->receive($this->onlineManager, 'online-manager', $order, $wrongOrdinal)->assertUnprocessable()->assertJsonValidationErrors('units');
+        $this->receive($this->onlineManager, 'online-manager', $order, $duplicated)->assertUnprocessable()->assertJsonValidationErrors('units');
+        $this->receive($this->onlineManager, 'online-manager', $order, $missingNote)->assertUnprocessable()->assertJsonValidationErrors('units.2.note');
+        $this->receive($this->onlineManager, 'online-manager', $order, $unknownCondition)->assertUnprocessable()->assertJsonValidationErrors('units.0.condition');
+
+        $this->assertNull($order->refusal()->value('received_at'));
+        $this->assertSame(5, $this->balance($this->vase, $this->onlineStore));
+        $this->assertSame(4, (int) $this->legacyLamp->fresh()->amount);
+    }
+
+    public function test_a_parcel_is_received_only_while_its_order_is_refused(): void
+    {
+        $order = $this->refusedOrder($this->onlineStore);
+        Cart::query()->whereKey($order->id)->update(['status' => 'cancelled']);
+
+        $this->receive($this->onlineManager, 'online-manager', $order, $this->allUnits($order, 'intact'))->assertStatus(409);
+        $this->assertNull($order->refusal()->value('received_at'));
+        $this->assertSame(5, $this->balance($this->vase, $this->onlineStore));
+    }
+
+    public function test_intact_units_appear_in_the_receivers_daily_log_on_the_day_of_receipt(): void
+    {
+        $order = $this->refusedOrder($this->onlineStore);
+        $toBranch = $this->refusedOrder($this->branch);
+        $units = $this->allUnits($order, 'intact');
+        $units[1]['condition'] = 'damaged';
+        $units[2] = ['condition' => 'missing', 'note' => 'ضائعة'] + $units[2];
+        $this->travelTo(now()->addDay()->setTime(9, 0));
+        $this->receive($this->onlineManager, 'online-manager', $order, $units)->assertOk();
+        $this->receive($this->branchManager, 'store-manager', $toBranch, $this->allUnits($toBranch, 'intact'))->assertOk();
+
+        $restocks = fn (string $portal, User $actor, ?string $date = null): array => collect(
+            $this->signInPortal($actor)->getJson('/api/'.$portal.'/daily-log'.($date ? '?date='.$date : ''))->assertOk()->json('data.movements')
+        )->where('type', 'refusal_restock')->values()->all();
+
+        $online = $restocks('online-manager', $this->onlineManager);
+        $this->assertCount(2, $online);
+        $this->assertSame([[1, 'in', $this->onlineStore->id, $order->order_number], [1, 'in', $this->onlineStore->id, $order->order_number]], array_map(
+            fn (array $row): array => [$row['quantity_delta'], $row['direction'], $row['store_id'], $row['reference']],
+            $online,
+        ));
+        $this->assertEqualsCanonicalizing([$this->vase->id, $this->legacyLamp->id], array_column($online, 'product_id'));
+        $this->assertCount(4, $restocks('store-manager', $this->branchManager));
+        $this->assertSame([], $restocks('online-manager', $this->onlineManager, now()->subDay()->format('Y-m-d')));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function allUnits(Cart $order, string $condition): array
+    {
+        return $order->productCarts()->orderBy('id')->get()
+            ->flatMap(fn (ProductCart $line): array => array_map(
+                fn (int $ordinal): array => ['product_cart_id' => $line->id, 'unit_ordinal' => $ordinal, 'condition' => $condition],
+                range(1, (int) $line->count),
+            ))->values()->all();
+    }
+
     /** @param list<array<string, mixed>> $units */
     private function receive(User $actor, string $portal, Cart $order, array $units): TestResponse
     {
