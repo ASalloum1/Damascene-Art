@@ -2,6 +2,7 @@
 
 namespace App\Services\returns;
 
+use App\Models\DamagedInventoryUnit;
 use App\Models\InStoreSale;
 use App\Models\InStoreSaleReturn;
 use App\Models\Store;
@@ -162,8 +163,11 @@ class InStoreSaleReturnService
 
     private function ensureAvailable(?array $unit, ?array $line): void
     {
-        if (! $unit || $unit['returned'] || ! $line['product_id']) {
+        if (! $unit || $unit['returned']) {
             abort(response()->json(['code' => 'pos_unavailable', 'message' => 'This unit can no longer be returned.'], 409));
+        }
+        if (! $line['product_id']) {
+            abort(response()->json(['code' => 'pos_product_deleted', 'message' => 'This product was deleted and cannot be returned.'], 409));
         }
     }
 
@@ -197,12 +201,18 @@ class InStoreSaleReturnService
             $lines = collect($this->lines($sale))->keyBy('id');
             $paid = 0;
             $restock = [];
+            $damaged = [];
             foreach ($items as $item) {
                 $line = $lines->get($item->sale_item_id);
                 $unit = $line['units'][$item->unit_ordinal - 1] ?? null;
                 $this->ensureAvailable($unit, $line);
-                abort_unless($item->outcome === 'sellable' && $item->amount === $unit['share'], 409);
+                abort_unless($item->amount === $unit['share'], 409);
                 $paid += $this->cents($item->amount);
+                if ($item->outcome === 'damaged') {
+                    $damaged[] = $line;
+
+                    continue;
+                }
                 $product = $line['product_id'];
                 $restock[$product] = ($restock[$product] ?? 0) + 1;
             }
@@ -218,6 +228,14 @@ class InStoreSaleReturnService
             foreach ($restock as $product => $quantity) {
                 StoreStockBalance::firstOrCreate(['store_id' => $store->id, 'product_id' => $product], ['quantity' => 0])
                     ->increment('quantity', $quantity);
+            }
+            foreach ($damaged as $line) {
+                DamagedInventoryUnit::create([
+                    'product_id' => $line['product_id'], 'product_name' => $line['product_name'],
+                    'unit_amount' => $line['unit_price'], 'classification_reason' => 'in_store_sale_return',
+                    'classified_by_user_id' => $actor->id, 'classified_store_id' => $store->id,
+                    'current_store_id' => $store->id, 'status' => 'damaged',
+                ]);
             }
             $return->update(['status' => 'confirmed', 'confirmed_at' => $now, 'confirmed_by_user_id' => $actor->id, 'actual_paid' => $this->money($paid)]);
             if ($paid > 0) {

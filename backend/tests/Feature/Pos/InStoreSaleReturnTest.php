@@ -168,6 +168,43 @@ class InStoreSaleReturnTest extends TestCase
         $this->assertDatabaseHas('store_stock_balances', ['quantity' => 4]);
     }
 
+    public function test_damaged_piece_keeps_the_gross_sale_price_and_branch_custody_once_until_repair(): void
+    {
+        $sale = $this->sale(['final_total' => '10.01'], 80);
+        $selection = $this->selection($sale, 1);
+        $selection['items'][0]['outcome'] = 'damaged';
+        $id = $this->postJson(self::RETURNS, $selection)->assertCreated()->json('data.id');
+        $damage = '/api/store-manager/damaged-inventory';
+        $this->getJson($damage)->assertOk()->assertJsonCount(0, 'data.items');
+        $this->confirm($id)->assertOk()->assertJsonPath('data.actual_paid', '3.34');
+        $this->confirm($id)->assertOk()->assertJsonPath('data.actual_paid', '3.34');
+        $unit = $this->getJson($damage)->assertOk()->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.unit_amount', 80)
+            ->assertJsonPath('data.items.0.classification_reason', 'in_store_sale_return')
+            ->assertJsonPath('data.items.0.classified_by.id', User::whereEmail('manager@example.com')->value('id'))
+            ->assertJsonPath('data.items.0.classified_store.id', $sale['store']['id'])
+            ->assertJsonPath('data.items.0.current_store.id', $sale['store']['id'])
+            ->assertJsonPath('data.items.0.status', 'damaged')->json('data.items.0.id');
+        $this->assertDatabaseHas('store_stock_balances', ['quantity' => 3]);
+        $this->assertDatabaseCount('treasury_movements', 2);
+        $this->postJson($damage.'/'.$unit.'/repair-receipt')->assertOk();
+        $this->assertDatabaseHas('store_stock_balances', ['quantity' => 4]);
+    }
+
+    public function test_deleted_product_blocks_damaged_receipt_even_after_draft_save(): void
+    {
+        $sale = $this->sale();
+        $selection = $this->selection($sale, 1);
+        $selection['items'][0]['outcome'] = 'damaged';
+        $id = $this->postJson(self::RETURNS, $selection)->assertCreated()->json('data.id');
+        InStoreSale::findOrFail($sale['id'])->items()->update(['product_id' => null]);
+        $this->confirm($id)->assertConflict()->assertJsonPath('code', 'pos_product_deleted');
+        $this->postJson(self::RETURNS, $selection)->assertConflict()->assertJsonPath('code', 'pos_product_deleted');
+        $this->assertDatabaseCount('in_store_sale_acceptances', 0);
+        $this->assertDatabaseCount('damaged_inventory_units', 0);
+        $this->assertDatabaseCount('treasury_movements', 1);
+    }
+
     public function test_expiration_between_draft_and_confirmation_does_not_invalidate_a_retry(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00', 'Asia/Damascus')->utc());
