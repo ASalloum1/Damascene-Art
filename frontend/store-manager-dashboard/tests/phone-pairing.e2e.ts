@@ -124,7 +124,7 @@ test('a paired phone scan reaches the ready POS and stops during review', { sess
   await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
   await app.screenshot('phone-en-light');
   await screen.getByRole('button', 'End pairing').tap();
-  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await screen.getByRole('dialog', 'End pairing').getByRole('button', 'Confirm end pairing').tap();
   await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
 });
 
@@ -161,7 +161,7 @@ test('phone opens the issued QR and redeems it without a staff login', { session
   expect.soft(model).toBe('Pixel 8 Pro');
   await expect(screen.getByRole('button', 'End pairing')).toBeVisible();
   await screen.getByRole('button', 'End pairing').tap();
-  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await screen.getByRole('dialog', 'End pairing').getByRole('button', 'Confirm end pairing').tap();
   await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
 });
 

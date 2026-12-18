@@ -15,10 +15,10 @@ import {
   normalizeBasePath,
   notificationLocation,
   parsePositiveIntParam,
-  pushRoute,
   replaceRoute,
   resolveStaffRoute,
 } from '../../shared/staffRouter.mjs';
+import useDraftNavigation from '../../shared/staff-orders/useDraftNavigation.js';
 import {
   ADMIN_FORBIDDEN_SLUGS,
   ADMIN_LEGACY_ALIASES,
@@ -128,13 +128,7 @@ function AdminShell() {
     }
   }, [routeState]);
 
-  useEffect(() => {
-    function handlePopState() {
-      setLocationTick((tick) => tick + 1);
-    }
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  const { draftGuard, revision, navigate, leave } = useDraftNavigation(routeState, setLocationTick);
 
   const portalTitle = english ? 'Stores Manager' : 'لوحة مدير المتاجر';
   const pageTitle = routeState.status === 'ok'
@@ -177,9 +171,8 @@ function AdminShell() {
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
       : buildRouteUrl(basePath, String(targetId || ''), query);
-    pushRoute(nextUrl);
-    setLocationTick((tick) => tick + 1);
-  }, [basePath]);
+    navigate(nextUrl);
+  }, [navigate, basePath]);
 
   const replaceQuery = useCallback((nextQuery = {}) => {
     if (routeState.status !== 'ok') return;
@@ -190,9 +183,8 @@ function AdminShell() {
       }
     }
     const nextUrl = buildRouteUrl(basePath, routeState.route.slug, merged);
-    replaceRoute(nextUrl);
-    setLocationTick((tick) => tick + 1);
-  }, [basePath, routeState]);
+    navigate(nextUrl, { replace: true });
+  }, [navigate, basePath, routeState]);
 
   const handleTabChange = useCallback((tabId) => {
     replaceQuery({ tab: tabId });
@@ -212,10 +204,9 @@ function AdminShell() {
       console.error('AdminShell.handleSelectNotification: the link names no page', { notificationId: notification.id });
       return false;
     }
-    pushRoute(resolved.canonicalUrl);
-    setLocationTick((tick) => tick + 1);
+    navigate(resolved.canonicalUrl);
     return true;
-  }, [basePath]);
+  }, [navigate, basePath]);
 
   const activePageId = routeState.status === 'ok' ? routeState.route.id : null;
   const Page = activePageId ? PAGES[activePageId] : null;
@@ -236,7 +227,7 @@ function AdminShell() {
       adminName={profile?.full_name || (english ? 'Stores Manager' : 'مدير المتاجر')}
       adminId={profile?.id ?? null}
       broadcastChannelKey={broadcastChannelKey}
-      onLogout={logout}
+      onLogout={() => leave(logout)}
       navigationKey={navigationKey}
     >
       {routeState.status === 'ok' && Page ? (
@@ -246,6 +237,8 @@ function AdminShell() {
           </div>
         )}>
           <Page
+            key={revision}
+            draftGuard={draftGuard}
             onNavigate={navigateToPage}
             navigationOptions={navigationOptions}
             onTabChange={handleTabChange}

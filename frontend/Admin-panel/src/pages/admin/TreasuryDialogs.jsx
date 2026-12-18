@@ -47,7 +47,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
   const lang = isEn ? 'en' : 'ar';
   const copy = TREASURY_COPY[lang];
   const correctionCopy = CORRECTION_COPY[lang];
-  const cash = (amountCents) => formatMoney(amountCents / 100, lang);
+  const cash = (amountCents) => formatMoney(amountCents / 100);
   const dialogRef = useRef(null);
   const [selectedSite, setSelectedSite] = useState(initialSite);
   const [showCountSection, setShowCountSection] = useState(false);
@@ -237,7 +237,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
       onCancel={(event) => { event.preventDefault(); close(); }}
       onClick={(event) => { if (event.target === event.currentTarget) close(); }}
     >
-      <div className={wb.modalHead}>
+      <div className={wb.modalHead} data-staff-dialog-header="accent">
         <div>
           <h2 id="withdraw-title" className={wb.modalTitle}>{isEn ? 'Withdraw Cash from Store' : copy.withdrawalTitle}</h2>
           <p id="withdraw-subtitle" className={wb.modalSub}>
@@ -266,7 +266,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                   >
                     {sites.map((s) => (
                       <option key={s.store.id} value={s.store.id}>
-                        {isolateText(storeDisplayName(s.store, isEn))} ({formatMoney(s.balance, lang)})
+                        {isolateText(storeDisplayName(s.store, isEn))} ({formatMoney(s.balance)})
                       </option>
                     ))}
                   </select>
@@ -340,7 +340,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
 
               {maxWithdrawable <= 0 ? (
                 <div className={warning} role="alert">
-                  {isEn ? 'Available cash is $0. Nothing to withdraw.' : 'الرصيد المتاح 0 $ ولا يوجد مبلغ للسحب.'}
+                  {isEn ? 'Available cash is $0. Nothing to withdraw.' : 'الرصيد المتاح $0 ولا يوجد مبلغ للسحب.'}
                 </div>
               ) : mode === 'partial' && partialAmount && !isAmountValid ? (
                 <div className={warning} role="alert">
@@ -435,8 +435,8 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
                         <span className={withdraw.checkboxCopy}>
                           <span className={withdraw.checkboxTitle}>
                             {isEn
-                              ? `Close difference on store (${formatSignedMoney(diff / 100, lang)})`
-                              : `إغلاق الفرق بتسوية رصيد المتجر (${formatSignedMoney(diff / 100, lang)})`}
+                              ? `Close difference on store (${formatSignedMoney(diff / 100)})`
+                              : `إغلاق الفرق بتسوية رصيد المتجر (${formatSignedMoney(diff / 100)})`}
                           </span>
                           <span className={withdraw.checkboxHint}>
                             {isEn

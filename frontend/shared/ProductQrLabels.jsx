@@ -1,3 +1,4 @@
+import { formatCurrency } from './staffCurrency.mjs';
 // R-IMG single (e13c4f18) and R-RS batch (24c50983), using real symbols and lazy PDF adapters.
 import { useState } from 'react';
 import { Download, Minus, Plus, Printer, QrCode, X } from 'lucide-react';
@@ -5,12 +6,6 @@ import { countWords } from './countWords.mjs';
 import { MAX_LABEL_COPIES, singleLabelCopies } from './useLabelQueue.js';
 import './approvedRestockTheme.css';
 import styles from './ProductQrLabels.module.css';
-
-function displayQrCurrency(value, english) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  const formatted = Number(value).toLocaleString('en-US');
-  return english ? `$${formatted}` : `${formatted} $`;
-}
 
 function LabelQuantityStepper({ value, onChange, label, english, min = 1, max = MAX_LABEL_COPIES }) {
   return (
@@ -128,7 +123,7 @@ export function QrSingleDialog({ product, location, english, onClose, ui, theme 
               <strong><bdi>{product.name}</bdi></strong>
               <bdi className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</bdi>
             </div>
-            <strong className={styles.singleQrPrice}>{displayQrCurrency(product.price, english)}</strong>
+            <strong className={styles.singleQrPrice}><bdi dir="ltr">{formatCurrency(product.price)}</bdi></strong>
             <small>{english ? 'Shared QR across all units of this item' : 'رمز QR واحد مشترك لكل وحدات هذا الصنف'}</small>
           </div>
         </div>
@@ -185,7 +180,7 @@ export function QrBatchDialog({ queue, english, onClose, ui, theme }) {
                     <strong><bdi>{product.name}</bdi></strong>
                     <bdi className={styles.qrCodeBadge} dir="ltr">{product.qr_code}</bdi>
                   </div>
-                  <small>{displayQrCurrency(product.price, english)}</small>
+                  <small><bdi dir="ltr">{formatCurrency(product.price)}</bdi></small>
                 </div>
               </div>
               <LabelQuantityStepper value={quantity} min={0} onChange={(value) => setQueuedQty(product.id, value)} label={english ? `Labels for ${product.name}` : `ملصقات ${product.name}`} english={english} />

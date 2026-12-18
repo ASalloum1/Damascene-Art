@@ -1,0 +1,370 @@
+.od-filters {
+  gap: 10px;
+}
+.od-filters-stack {
+  display: grid;
+  gap: 10px;
+}
+.od-filters > label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 0 1 268px;
+  position: relative;
+}
+.od-followups .od-filters > label {
+  flex: 0 1 300px;
+}
+.od-filters > label > svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.od-filters > label > input {
+  width: 100%;
+  padding-inline-start: 38px;
+}
+.od-filters > label > input:dir(ltr) {
+  text-align: start;
+}
+.od-filters > label > input:dir(ltr):where([dir='auto']) {
+  padding-inline: 38px;
+}
+.od-filters select {
+  flex: 0 1 auto;
+  inline-size: auto;
+  max-width: min(100%, 14rem);
+}
+
+.od-date-filter {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.od-date-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.od-date-select-wrap > svg {
+  position: absolute;
+  inset-inline-start: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.od-date-select-wrap[data-active='true'] > svg {
+  color: var(--accent);
+}
+.od-date-select-wrap[data-active='true'] > select {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.od-date-select-wrap > select {
+  padding-inline-start: 34px;
+}
+.od-date-filter input[type='date'],
+.od-date-filter input[type='month'] {
+  width: auto;
+  min-width: 142px;
+  padding-inline: 10px;
+  font-size: var(--od-fs-body);
+}
+.od-date-range {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.od-date-sep {
+  color: var(--muted);
+  font-size: var(--od-fs-meta);
+  font-weight: 600;
+}
+
+/* Admin all-orders filters: search, date control and one «فلاتر» popover (owner, round 6). */
+.od-popover-anchor {
+  position: relative;
+  display: inline-flex;
+}
+/* Icon-only square filter button (owner, round 7): same 46px as the search field. */
+.od-filter-btn {
+  position: relative;
+  min-height: var(--od-input-h);
+  inline-size: var(--od-input-h);
+  padding: 0;
+  justify-content: center;
+}
+.od-filter-btn[data-has-active='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.od-filter-btn .od-filter-badge {
+  position: absolute;
+  inset-block-start: -7px;
+  inset-inline-end: -7px;
+  box-shadow: 0 0 0 2px var(--paper);
+}
+/* Sort buttons share the search row and sit at its inline end (left in RTL). */
+.od-filters-end {
+  margin-inline-start: auto;
+  flex-wrap: nowrap;
+}
+/* Sort buttons stand as tall as the search field and filters facing them (owner). */
+.od-filters-end > .od-control {
+  min-height: var(--od-input-h);
+}
+.od-filter-badge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--deep);
+  color: var(--on-deep);
+  font-size: var(--od-fs-micro);
+  font-weight: 700;
+}
+.od-filter-popover {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 0;
+  z-index: 40;
+  width: min(320px, 88vw);
+  padding: var(--od-pad-card);
+  border-radius: 13px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 14px;
+}
+/* A wrapped date control can leave less than a popover's width after the trigger. */
+@container (max-width: 1150px) {
+  .od-filters-stack > .od-filters {
+    position: relative;
+  }
+  .od-popover-anchor {
+    position: static;
+    anchor-name: --order-filters;
+  }
+  .od-filter-popover {
+    max-inline-size: 100%;
+    position-anchor: --order-filters;
+    inset-inline-start: clamp(0px, anchor(start), 100% - 320px);
+  }
+}
+.od-filter-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.od-filter-popover-head strong {
+  font-size: var(--od-fs-body);
+}
+.od-filter-reset {
+  background: transparent;
+  border: 0;
+  min-height: var(--od-btn-h-sm);
+  padding: 0 8px;
+  font-size: var(--od-fs-meta);
+  font-weight: 600;
+  color: var(--accent);
+  border-radius: 6px;
+}
+.od-filter-reset:hover {
+  background: var(--tint);
+}
+.od-filter-popover-fields {
+  display: grid;
+  gap: 12px;
+}
+.od-filter-popover-fields select {
+  max-width: 100%;
+  width: 100%;
+}
+.od-active-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.od-active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--od-btn-h-sm);
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 36%, var(--line));
+  color: var(--ink);
+  font-size: var(--od-fs-meta);
+  font-weight: 600;
+}
+.od-active-chip:hover {
+  border-color: var(--accent);
+}
+
+.od-register {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.od-register > div + div {
+  border-block-start: 1px solid var(--line);
+}
+.od-record {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(145px, 0.95fr) minmax(165px, 1.65fr) minmax(115px, 0.95fr) auto;
+  padding: var(--od-pad-row);
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  align-items: center;
+  gap: 8px 18px;
+  border: none;
+  font-size: var(--od-fs-body);
+  border-radius: 0;
+  transition: background-color 150ms ease;
+}
+.od-record > span:not(.od-status) {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.od-record small {
+  line-height: 1.45;
+}
+.od-record:hover,
+.od-record[aria-expanded='true'] {
+  background: var(--tint);
+}
+.od-status {
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--od-fs-meta);
+  white-space: nowrap;
+}
+.od-status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-gold);
+}
+.od-status:is([data-status='refused'], [data-status='shortage'], [data-status='cancelled'])::before {
+  background: var(--danger);
+}
+.od-status:is([data-status='completed'], [data-status='received'])::before {
+  background: var(--color-green);
+}
+@container (max-width: 820px) {
+  .od-register .od-record {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .od-register .od-record > span:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .od-register .od-status {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .od-register .od-record > strong {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+.op-main {
+  scroll-margin-block-start: 64px;
+}
+
+.od-profile-orders {
+  display: grid;
+  gap: 8px;
+}
+.od-profile-orders h3 small {
+  font-weight: 500;
+}
+.od-profile-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.od-profile-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--od-fs-body);
+  text-align: start;
+}
+.od-profile-table thead th {
+  padding: 11px 18px;
+  background: var(--wash);
+  color: var(--quiet);
+  font-size: var(--od-fs-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  border-block-end: 1px solid var(--rule);
+  text-align: start;
+}
+.od-profile-table tbody td {
+  padding: 13px 18px;
+  border-block-end: 1px solid var(--rule);
+  vertical-align: middle;
+}
+.od-profile-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+.od-profile-table .od-col-end {
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* Owner, round 9: list counts beside the tab name (online) or at the end of the filter row
+   (branch tasks, which has no tabs). Same geometry as the app's Tabs count badge. */
+.od-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 5px;
+  margin-inline-start: 7px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--ink) 10%, var(--paper));
+  color: var(--ink);
+  font-size: var(--od-fs-micro);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.od-tab-count[data-active='true'] {
+  background: var(--color-gold);
+  color: var(--color-text-on-gold);
+}
+.od-list-count {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: var(--od-fs-body);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.od-line-end {
+  margin-inline-start: auto;
+}

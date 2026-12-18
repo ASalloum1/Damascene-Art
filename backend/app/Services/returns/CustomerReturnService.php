@@ -509,6 +509,7 @@ class CustomerReturnService
                             'customer_return_visit_item_id' => $item->id,
                             'product_name' => (string) ($snapshot['name'] ?? 'Returned damaged item'),
                             'product_image' => $snapshot['image'] ?? null,
+                            'unit_amount' => $item->gross_unit_amount,
                             'classification_reason' => $item->reason,
                             'classified_by_user_id' => $user->id,
                             'classified_store_id' => $store->id,

@@ -128,7 +128,9 @@ test('branch dashboard renders Design B, 3-section treasury, persisted cash coun
   await allocationTrigger.tap();
   await dashboardTask.getByRole('button', 'فتح السجل').tap();
 
-  await expect(main.getByRole('heading', 'تجهيز طلبات الأونلاين', { level: 1 })).toBeVisible();
+  // The approved D desk drops its h1: the shell header names the page (4cb96681).
+  await expect(browser).toHaveURL(/\/store\/fulfillment-tasks/);
+  await expect(main.getByRole('navigation', 'قائمة الطلبات')).toBeVisible();
   const selectedTask = main.getByRole('article').filter({ hasText: 'DA-E2E-70-001' });
   await expect(selectedTask).toContainText('Fulfillment Test Bowl');
 
@@ -210,8 +212,9 @@ test('online dashboard renders 3-section treasury, separate receivables, and inc
 
   await expect.poll(() => browser.evaluate(() => performance.getEntriesByType('resource')
     .some((entry) => new URL(entry.name).pathname.endsWith('/OnlineOrdersPage.jsx')))).toBe(true);
-  await expect(main.getByText('طلب رقم DA-E2E-70-001')).toBeVisible();
-  await expect(main.getByRole('heading', 'Fulfillment Test Bowl', { level: 4 })).toBeVisible();
+  const processing = main.getByRole('region', 'معالجة السجل');
+  await expect(processing.getByRole('heading', 'DA-E2E-70-001', { level: 2 })).toBeVisible();
+  await expect(processing.getByRole('image', 'Fulfillment Test Bowl')).toBeVisible();
 
   await openFromRail(screen, 'الرئيسية');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible();
@@ -288,8 +291,8 @@ test('open online workbench automatically updates balance and stale count status
   });
   expect(expenseRes.status).toBe(201);
 
-  // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+15 $)").
-  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+15 $)', { timeout: 12_000 });
+  // Open workbench automatically refreshes and transitions status to stale ("تغيّر الرصيد (+$15)").
+  await expect(main.getByTestId('rail-cash-count-pill')).toContainText('تغيّر الرصيد (+$15)', { timeout: 12_000 });
   await expect(draftCount).toHaveValue('123.45');
   expect(await browser.evaluate(() => document.activeElement?.getAttribute('type'))).toBe('number');
 });
@@ -346,7 +349,7 @@ test('online home settlement opens on a payable branch and sends a payment', { s
   ]);
   expect(sent.status).toBe(201);
   await expect(popup).toHaveCount(0);
-  await expect(main).toContainText('تم دفع وإرسال دفعة تسديد بقيمة 25 $ وتحديث كشف الخزينة.');
+  await expect(main).toContainText('تم دفع وإرسال دفعة تسديد بقيمة $25 وتحديث كشف الخزينة.');
 
   const after = (await receivables()).find((branch) => branch.store_id === payable.store_id);
   expect(Number(after.available_amount)).toBe(Number(payable.available_amount) - 25);

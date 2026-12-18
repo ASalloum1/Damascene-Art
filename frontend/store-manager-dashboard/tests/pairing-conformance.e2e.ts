@@ -81,11 +81,49 @@ test('the paired-phones window follows the approved pairing design', { session: 
   await expect(manage.getByLabel('Short phone label')).toHaveCount(0);
 
   await manage.getByRole('button', 'Disconnect All').tap();
-  await expect(manage.getByRole('alert')).toContainText('Disconnect all 1 paired phones immediately?');
-  await expect(manage.getByRole('button', 'Disconnect All')).toHaveCount(0);
-  await manage.getByRole('button', 'Confirm Disconnect All').tap();
+  const disconnect = screen.getByRole('dialog', 'Disconnect All');
+  await expect(disconnect).toContainText('Disconnect all 1 paired phones immediately?');
+  await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
+  await expect(disconnect.getByRole('button', 'Cancel')).toBeFocused();
+  await browser.keyboard.press('Escape');
+  await expect(manage.getByRole('button', 'Disconnect All')).toBeFocused();
+  await manage.getByRole('button', 'Disconnect All').tap();
+  await disconnect.getByRole('button', 'Confirm Disconnect All').tap();
   await expect(manage.getByText('No employee phones paired yet')).toBeVisible({ timeout: 10_000 });
   await expect(manage.getByRole('button', 'Pair Phone Scanner')).toBeVisible();
+});
+
+// ADR 0034: a failed operation shows in the app's Toast, never inside the confirm that raised it.
+test('a failed disconnect-all reports through the toast and keeps its confirm open', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const phones = '**/api/store-manager/pos/phones';
+  const stamp = (at: number) => new Date(at).toISOString().slice(0, 19).replace('T', ' ');
+  let answered = () => {};
+  const failureAnswered = new Promise<void>((resolve) => { answered = resolve; });
+  await browser.route(phones, async (route) => {
+    if (route.request.method === 'DELETE') {
+      await route.fulfill({ status: 500, json: {} });
+      answered();
+      return;
+    }
+    await route.fulfill({ status: 200, json: { pos_ready: true, devices: [
+      { id: 1, label: 'Till phone', last_seen_at: stamp(Date.now()), expires_at: stamp(Date.now() + 86_400_000), scan_count: 0 },
+    ] } });
+  });
+  const main = await openPos({ app, browser, screen });
+  await main.getByRole('button', '1 phone connected').tap();
+  const manage = screen.getByRole('dialog', 'Paired Employee Phones');
+  await manage.getByRole('button', 'Disconnect All').tap();
+  const disconnect = screen.getByRole('dialog', 'Disconnect All');
+  await disconnect.getByRole('button', 'Confirm Disconnect All').tap();
+  await failureAnswered;
+  const toast = screen.getByRole('region', 'Notifications').getByRole('alert').filter({ hasText: 'Could not update paired phones.' });
+  await expect(toast).toBeVisible();
+  await expect(disconnect).toBeVisible();
+  await expect(disconnect).not.toContainText('Could not update paired phones.');
+  await browser.keyboard.press('Escape');
+  await expect(manage).toBeVisible();
+  await expect(manage).not.toContainText('Could not update paired phones.');
+  await browser.unroute(phones);
 });
 
 test('an unpaired phone reads the not-paired panel in the dark theme', { session: 'store-manager' }, async ({ app, browser, screen }) => {
@@ -158,7 +196,7 @@ test('an unpaired phone reads the not-paired panel in the dark theme', { session
   await expect.soft(screen.getByRole('alert')).toContainText('is not open on the laptop');
   await expect(screen.getByRole('list', 'Recent scans from this phone')).toContainText('Laptop not ready');
   await screen.getByRole('button', 'End pairing').tap();
-  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await screen.getByRole('dialog', 'End pairing').getByRole('button', 'Confirm end pairing').tap();
   await expect(screen.getByRole('heading', 'Phone not paired yet')).toBeVisible();
   await expect(screen.getByRole('list', 'Recent scans from this phone')).toHaveCount(0);
   await screen.getByRole('button', 'Open Pairing QR on Laptop').tap();

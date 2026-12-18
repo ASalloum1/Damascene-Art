@@ -109,7 +109,7 @@ test('late camera acquisition is released after backgrounding or unpairing', asy
   await screen.getByRole('group', 'Camera released').getByRole('button', 'Resume Scanning').tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.cameraPending)).toBe('yes');
   await screen.getByRole('button', 'End pairing').tap();
-  await screen.getByRole('button', 'Confirm end pairing').tap();
+  await screen.getByRole('dialog', 'End pairing').getByRole('button', 'Confirm end pairing').tap();
   await browser.evaluate(() => { (window as any).resolveCamera(); });
   await expect.poll(() => browser.evaluate(() => (window as any).pendingTrack.readyState)).toBe('ended');
 });

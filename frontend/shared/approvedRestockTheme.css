@@ -4,9 +4,7 @@
  * rest of each app keeps its own styling.
  */
 :is([data-approved-theme], [role='dialog'][data-variant='approved-restock']) {
-  /* #98 gallery: text and icons over photos, chips and the navy header stay white in both themes;
-   * the deep ink darkens the «مضافة» green in light mode. */
-  --color-on-media: #FFFFFF;
+  /* #98 gallery: the deep ink darkens the «مضافة» green in light mode. */
   --color-pill-text: #7A5616;
   --color-ink-deep: #0D1120;
 }

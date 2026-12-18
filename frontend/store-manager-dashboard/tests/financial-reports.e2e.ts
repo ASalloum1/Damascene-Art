@@ -71,7 +71,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
   await expect(main.getByLabel('تاريخ كشف الخزينة')).toHaveValue('2026-11-19');
   await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
-  await expect(main.getByText('130 $', { exact: true })).toBeVisible();
+  await expect(main.getByText('$130', { exact: true })).toBeVisible();
   // The site heading names the store and the day, not the raw timezone id (#243, as on the Admin report).
   await expect(main.getByText('حركات الموقع', { exact: true })).toBeVisible();
   await expect(main.getByText('Asia/Damascus', { exact: false })).toHaveCount(0);
@@ -88,17 +88,17 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await expect(managementMovementRegion.getByText('تغذية من خزينة الإدارة')).toBeVisible();
   const withdrawalRow = managementMovementRegion.getByRole('row').filter({ hasText: 'TW-00000007' });
   const fundingRow = managementMovementRegion.getByRole('row').filter({ hasText: 'SF-00000008' });
-  await expect(withdrawalRow.getByText('-10.00 $', { exact: true })).toBeVisible();
-  await expect(fundingRow.getByText('25.00 $', { exact: true })).toBeVisible();
+  await expect(withdrawalRow.getByText('−$10.00', { exact: true })).toBeVisible();
+  await expect(fundingRow.getByText('$25.00', { exact: true })).toBeVisible();
   await expect(withdrawalRow.getByText('Admin User')).toBeVisible();
   await expect(fundingRow.getByText('Admin User')).toBeVisible();
   await expect(withdrawalRow.getByText(/2026/)).toBeVisible();
   await expect(fundingRow.getByText(/2026/)).toBeVisible();
 
   await main.getByLabel('المبلغ الفعلي').fill('128.75');
-  await expect(main.getByText(/الفرق المتوقع: -1\.25 \$/)).toBeVisible();
+  await expect(main.getByText(/الفرق المتوقع: −\$1\.25/)).toBeVisible();
   await main.getByRole('button', 'حفظ العدّ').tap();
-  await expect(main.getByRole('region', 'سجل العدّ الفعلي')).toContainText('128.75 $');
+  await expect(main.getByRole('region', 'سجل العدّ الفعلي')).toContainText('$128.75');
   await expect(screen.getByRole('alert')).toContainText('تم حفظ العدّ وإشعار مدير المتاجر بالفرق.');
   expect(countRequestBodies).toHaveLength(1);
   expect(countRequestBodies[0]).toEqual({ actual_amount: '128.75', expected_balance: '130.00' });
@@ -120,7 +120,7 @@ test('store manager previews a cash-count variance and keeps the count in the tr
   await main.getByLabel('تاريخ كشف الخزينة').fill('2026-11-18');
   const englishManagementMovementRegion = main.getByRole('region', 'Administration treasury movements').first();
   await expect(englishManagementMovementRegion).toBeVisible();
-  await expect(englishManagementMovementRegion.getByText('-10.00 $', { exact: true })).toBeVisible();
+  await expect(englishManagementMovementRegion.getByText('−$10.00', { exact: true })).toBeVisible();
   await expect.poll(() => englishManagementMovementRegion.getAttribute('dir')).toBe('ltr');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[data-treasury-theme="dark"]')).backgroundColor)).toBe('rgb(37, 43, 74)');
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

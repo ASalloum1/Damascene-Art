@@ -68,8 +68,8 @@ function TicketCard({ coupon, copy, ui, confirming, deleting, toggling, onEdit, 
           <p className={styles.confirmTitle}>{inlineValue(copy.deleteInline, <bdi dir="ltr">{coupon.code}</bdi>)}</p>
           <p className={styles.confirmHint}>{copy.deleteInlineHint}</p>
           <div className={styles.confirmActions}>
-            <Button variant="danger" size="sm" icon={Trash2} loading={deleting} onClick={onConfirmDelete}>{copy.delete}</Button>
             <Button ref={cancelRef} variant="ghost" size="sm" disabled={deleting} onClick={onCancelDelete}>{copy.keepCoupon}</Button>
+            <Button variant="danger" size="sm" icon={Trash2} loading={deleting} onClick={onConfirmDelete}>{copy.delete}</Button>
           </div>
         </div>
       ) : (

@@ -687,27 +687,6 @@
   white-space: nowrap;
 }
 
-.confirmDangerBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid #B91C1C;
-  background: #FEF2F2;
-  color: #991B1B;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-
-.confirmDangerActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .emptyPhonesState {
   display: grid;
   justify-items: center;
@@ -1639,20 +1618,6 @@
   flex: 1;
 }
 
-.phoneConfirmUnpair {
-  display: grid;
-  gap: 8px;
-  font-size: 12px;
-  color: #991B1B;
-  font-weight: var(--font-weight-semibold);
-}
-
-.phoneConfirmActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* Standalone Route Wrapper (?prototype=qr-phone-scanner) */
 .standalonePage {
   min-height: 100dvh;
@@ -1868,15 +1833,13 @@
   color: #F3D999;
 }
 
-:global(body[data-theme="dark"]) .confirmDangerBar,
 :global(body[data-theme="dark"]) .feedbackError {
   background: rgba(192, 57, 43, 0.22);
   border-color: #FF8A7A;
   color: #FFD2CC;
 }
 
-:global(body[data-theme="dark"]) .feedbackError strong,
-:global(body[data-theme="dark"]) .phoneConfirmUnpair {
+:global(body[data-theme="dark"]) .feedbackError strong {
   color: #FF8A7A;
 }
 

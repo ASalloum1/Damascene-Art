@@ -87,7 +87,7 @@ const MONTH_INDEX = {
 const KPI_DATA = [
   {
     label: 'إيرادات الشهر',
-    value: '125,430 $',
+    value: '$125,430',
     trend: '+12% عن الشهر السابق',
     icon: DollarSign,
     color: 'green',
@@ -103,7 +103,7 @@ const KPI_DATA = [
   },
   {
     label: 'متوسط قيمة الطلب',
-    value: '258 $',
+    value: '$258',
     trend: '-3%',
     icon: ShoppingBag,
     color: 'gold',

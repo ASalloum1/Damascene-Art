@@ -259,6 +259,34 @@ export async function createE2EStack({ databaseName }) {
   };
 }
 
+// Both staff stacks need a working storefront for the login page's return link.
+// Reserve its origin before Laravel starts, then serve it through the same backend.
+export async function prepareStaffStorefront(stack, { standalone }) {
+  const root = path.resolve(import.meta.dirname, 'customer-guest');
+  if (!existsSync(path.join(root, 'node_modules', 'vite'))) {
+    stack.fail('prepareStaffStorefront', `run "npm ci" in ${root} for the staff login links`);
+  }
+  const port = await stack.freePort();
+  const url = `http://127.0.0.1:${port}`;
+  if (standalone) process.env.VITE_STANDALONE_CUSTOMER_PORT = String(port);
+  return {
+    url,
+    env: {
+      CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${stack.appPort},${url}`,
+      SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${stack.appPort},127.0.0.1:${port}`,
+    },
+    async start(createServer) {
+      const customer = await createServer({
+        root,
+        server: { host: '127.0.0.1', port, strictPort: true, hmr: false },
+      });
+      stack.onStop(() => customer.close());
+      await customer.listen();
+      console.log(`[e2e-stack] customer site ready at ${url}`);
+    },
+  };
+}
+
 // The staff scene-generation stand-in the Admin and store-manager stacks share, so
 // «مشهد تسويقي» runs through the real backend draft and save routes. It serves the
 // service's own themes by their own names (themes.py), so tests choose them as staff

@@ -12,6 +12,7 @@ import {
 import { apiErrorMessage, serverMessageOf } from './apiErrorMessages.mjs';
 import { storeDisplayName } from './storeDisplayName.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
+import { branchDueAmount } from './reports/receivablesModel.js';
 import styles from './DailyWorkbench.module.css';
 
 const ROLE_COPY = {
@@ -289,19 +290,19 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
           <div className={styles.kvRow}>
             <span>{isEn ? 'Branch In-Store Returns Today' : 'مرتجعات الفرع الحضورية اليوم'}</span>
             <strong className={Number(t.pos_returns || 0) > 0 ? styles.amountOut : ''}>
-              {Number(t.pos_returns || 0) > 0 ? `-${formatMoney(t.pos_returns, lang)}` : formatMoney(0, lang)}
+              {Number(t.pos_returns || 0) > 0 ? `−${formatMoney(t.pos_returns, lang)}` : formatMoney(0, lang)}
             </strong>
           </div>
           <div className={styles.kvRow}>
             <span>{isEn ? 'Branch Expenses & Vendor Payments Today' : 'مصاريف ودفعات الفرع اليوم'}</span>
             <strong className={Number(t.operating_expenses || 0) > 0 ? styles.amountOut : ''}>
-              {Number(t.operating_expenses || 0) > 0 ? `-${formatMoney(t.operating_expenses, lang)}` : formatMoney(0, lang)}
+              {Number(t.operating_expenses || 0) > 0 ? `−${formatMoney(t.operating_expenses, lang)}` : formatMoney(0, lang)}
             </strong>
           </div>
           {otherOut > 0 ? (
             <div className={styles.kvRow}>
               <span>{isEn ? 'Other Recorded Branch Outflows' : 'مدفوعات نقدية أخرى مسجّلة للفرع'}</span>
-              <strong className={styles.amountOut}>-{formatMoney(otherOut, lang)}</strong>
+              <strong className={styles.amountOut}>−{formatMoney(otherOut, lang)}</strong>
             </div>
           ) : null}
           <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
@@ -328,7 +329,7 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
           <div className={styles.kvRow}>
             <span>{isEn ? 'Online Order Returns Paid from Branch Cash (Receivable on Online)' : 'مرتجعات طلبات الأونلاين المدفوعة من خزينة الفرع اليوم (مستحق على الأونلاين)'}</span>
             <strong className={Number(t.online_returns_paid || 0) > 0 ? styles.amountOut : ''}>
-              {Number(t.online_returns_paid || 0) > 0 ? `-${formatMoney(t.online_returns_paid, lang)}` : formatMoney(0, lang)}
+              {Number(t.online_returns_paid || 0) > 0 ? `−${formatMoney(t.online_returns_paid, lang)}` : formatMoney(0, lang)}
             </strong>
           </div>
           <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
@@ -355,8 +356,8 @@ function BranchAccountingBreakdown({ site, lang, isEn }) {
                 ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) + Net Management (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`
                 : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي الأونلاين (${formatSignedMoney(netOnline, lang)}) + صافي حركات الإدارة (${formatSignedMoney(netManagement, lang)}) = ${formatMoney(t.calculated_balance, lang)}`)
             : (isEn
-                ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (Inflows +${formatMoney(t.total_inflows, lang)} / Outflows -${formatMoney(t.total_outflows, lang)})`
-                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي حركات الأونلاين (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (الداخل +${formatMoney(t.total_inflows, lang)} / الخارج -${formatMoney(t.total_outflows, lang)})`)}
+                ? `Section 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + Net Online (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (Inflows +${formatMoney(t.total_inflows, lang)} / Outflows −${formatMoney(t.total_outflows, lang)})`
+                : `مجموع القسم 1 (${formatMoney(t.branch_subtotal_before_online, lang)}) + صافي حركات الأونلاين (${formatSignedMoney(netOnline, lang)}) = ${formatMoney(t.calculated_balance, lang)} · (الداخل +${formatMoney(t.total_inflows, lang)} / الخارج −${formatMoney(t.total_outflows, lang)})`)}
         </div>
         <div className={`${styles.railRow} ${styles.railRowGoldRule}`}>
           <span className={styles.textSmInk}>
@@ -403,19 +404,19 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
           <div className={styles.kvRow}>
             <span>{isEn ? 'Direct Shipping Return Refunds (deducted from daily total)' : 'مرتجعات الأونلاين المباشرة عن طريق الشحن (تُخصم من اليومي)'}</span>
             <strong className={Number(t.direct_shipping_refunds || 0) > 0 ? styles.amountOut : ''}>
-              {Number(t.direct_shipping_refunds || 0) > 0 ? `-${formatMoney(t.direct_shipping_refunds, lang)}` : formatMoney(0, lang)}
+              {Number(t.direct_shipping_refunds || 0) > 0 ? `−${formatMoney(t.direct_shipping_refunds, lang)}` : formatMoney(0, lang)}
             </strong>
           </div>
           <div className={styles.kvRow}>
             <span>{isEn ? 'Online Daily Operating Expenses' : 'مصاريف الأونلاين اليوم'}</span>
             <strong className={Number(t.operating_expenses || 0) > 0 ? styles.amountOut : ''}>
-              {Number(t.operating_expenses || 0) > 0 ? `-${formatMoney(t.operating_expenses, lang)}` : formatMoney(0, lang)}
+              {Number(t.operating_expenses || 0) > 0 ? `−${formatMoney(t.operating_expenses, lang)}` : formatMoney(0, lang)}
             </strong>
           </div>
           {otherOut > 0 ? (
             <div className={styles.kvRow}>
               <span>{isEn ? 'Other Recorded Online Outflows' : 'مدفوعات نقدية أخرى مسجّلة للأونلاين'}</span>
-              <strong className={styles.amountOut}>-{formatMoney(otherOut, lang)}</strong>
+              <strong className={styles.amountOut}>−{formatMoney(otherOut, lang)}</strong>
             </div>
           ) : null}
           <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
@@ -441,7 +442,7 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
                     ? <><bdi>{payment.branch_name}</bdi> · <bdi dir="ltr">{payment.reference}</bdi> ({payment.time})</>
                     : <><bdi>{payment.branch_name}</bdi> · دفعة <bdi dir="ltr">{payment.reference}</bdi> ({payment.time})</>}
                 </span>
-                <strong className={styles.amountOut}>-{formatMoney(payment.amount, lang)}</strong>
+                <strong className={styles.amountOut}>−{formatMoney(payment.amount, lang)}</strong>
               </div>
             ))
           ) : (
@@ -453,7 +454,7 @@ function OnlineAccountingBreakdown({ site, lang, isEn }) {
           <div className={`${styles.kvRow} ${styles.kvRowSubtotal}`}>
             <span>{isEn ? 'Total Paid to Branches Today' : 'إجمالي المدفوع للفروع اليوم'}</span>
             <strong className={Number(t.paid_to_branches_today || 0) > 0 ? styles.amountOut : ''}>
-              {Number(t.paid_to_branches_today || 0) > 0 ? `-${formatMoney(t.paid_to_branches_today, lang)}` : formatMoney(0, lang)}
+              {Number(t.paid_to_branches_today || 0) > 0 ? `−${formatMoney(t.paid_to_branches_today, lang)}` : formatMoney(0, lang)}
             </strong>
           </div>
         </div>
@@ -563,7 +564,7 @@ function CashMovementsAccordion({ icons, site, lang, isEn, onReverse }) {
                 </div>
                 <div className={styles.movementSide}>
                   <span className={`${styles.movementAmount} ${mv.direction === 'incoming' ? styles.amountIn : styles.amountOut}`}>
-                    {mv.direction === 'incoming' ? '+' : '-'}{formatMoney(mv.amount, lang)}
+                    {mv.direction === 'incoming' ? '+' : '−'}{formatMoney(mv.amount, lang)}
                   </span>
                   {canReverse ? (
                     <button
@@ -627,7 +628,7 @@ function BranchReceivablesTable({ icons, receivables, lang, isEn, onOpenReceivab
                     <span><bdi>{b.store_name}</bdi></span>
                   </div>
                 </td>
-                <td><strong className={styles.num}>{formatMoney(b.receivable_amount, lang)}</strong></td>
+                <td><strong className={styles.num}>{formatMoney(branchDueAmount(b), lang)}</strong></td>
                 <td><bdi dir="ltr" className={styles.num}>{formatMoney(b.available_amount, lang)}</bdi></td>
                 <td>
                   {Number(b.in_transit_amount || 0) > 0
@@ -699,7 +700,8 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
           <tbody>
             {sites.map((site) => {
               const cashStatus = describeCashCountStatus(site, lang);
-              const rec = Number(site.receivables?.receivable_amount || 0);
+              // «المستحق» = receivable less the payout in transit (owner 2026-12-18); a shortfall under review stays in it.
+              const rec = branchDueAmount(site.receivables);
               const verify = Number(site.receivables?.under_review_amount || 0);
               const refunds = site.kind === 'online'
                 ? site.treasury?.direct_shipping_refunds
@@ -741,7 +743,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
                         <strong className={styles.num}>{formatMoney(rec, lang)}</strong>
                         {verify > 0 ? (
                           <span className={`${styles.pill} ${styles.pillWarning}`}>
-                            {isEn ? `Verify ${formatMoney(verify, lang)}` : `تحقق ${formatMoney(verify, lang)}`}
+                            {isEn ? 'Verify' : 'تحقق'} <bdi dir="ltr">{formatMoney(verify, lang)}</bdi>
                           </span>
                         ) : null}
                       </div>
@@ -1302,7 +1304,7 @@ function CenteredPopupModal({
               </div>
               <div className={styles.kvRow}>
                 <span>{isEn ? 'Sec 2: Paid to Branches Today' : 'القسم 2: المدفوع للفروع اليوم'}</span>
-                <strong className={styles.amountOut}>-{formatMoney(t.paid_to_branches_today, lang)}</strong>
+                <strong className={styles.amountOut}>−{formatMoney(t.paid_to_branches_today, lang)}</strong>
               </div>
             </>
           )}
@@ -1346,13 +1348,17 @@ function CenteredPopupModal({
             <div key={b.store_id} className={styles.kvRow}>
               <div>
                 <strong className={styles.blockStrong}><bdi>{b.store_name}</bdi></strong>
+                {/* The owed total is available + under review; money in transit is shown on its own (#76). */}
+                <span className={`${styles.textXs} ${styles.blockStrong}`}>
+                  {isEn ? 'Available' : 'متاح'} <bdi dir="ltr">{formatMoney(b.available_amount, lang)}</bdi>
+                  {' · '}
+                  {isEn ? 'Verify' : 'تحقق'} <bdi dir="ltr">{formatMoney(b.under_review_amount, lang)}</bdi>
+                </span>
                 <span className={styles.textXs}>
-                  {isEn
-                    ? `Available ${formatMoney(b.available_amount, lang)} · Transit ${formatMoney(b.in_transit_amount, lang)} · Verify ${formatMoney(b.under_review_amount, lang)}`
-                    : `متاح ${formatMoney(b.available_amount, lang)} · بالطريق ${formatMoney(b.in_transit_amount, lang)} · تحقق ${formatMoney(b.under_review_amount, lang)}`}
+                  {isEn ? 'Transit' : 'بالطريق'} <bdi dir="ltr">{formatMoney(b.in_transit_amount, lang)}</bdi>
                 </span>
               </div>
-              <strong>{formatMoney(b.receivable_amount, lang)}</strong>
+              <strong><bdi dir="ltr">{formatMoney(branchDueAmount(b), lang)}</bdi></strong>
             </div>
           ))}
         </div>
@@ -1379,7 +1385,7 @@ function CenteredPopupModal({
                 >
                   {(receivables || []).map((b) => (
                     <option key={b.store_id} value={String(b.store_id)}>
-                      {b.store_name} ({isEn ? 'Available' : 'متاح'}: {formatMoney(b.available_amount, lang)})
+                      {b.store_name} ({isEn ? 'Available' : 'متاح'}: {`\u2066${formatMoney(b.available_amount, lang)}\u2069`})
                     </option>
                   ))}
                 </select>
@@ -1496,7 +1502,7 @@ function CenteredPopupModal({
         data-testid="centered-popup-dialog"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className={styles.modalHead}>
+        <div className={styles.modalHead} data-staff-dialog-header="accent">
           <div>
             <h2 id="popup-modal-title" className={styles.modalTitle}>{title}</h2>
             {subtitle ? <p className={styles.modalSub}>{subtitle}</p> : null}
@@ -1565,7 +1571,7 @@ function ManagementTreasuryRailCard({ icons, treasury, lang, isEn, actions }) {
         <div className={styles.railRow}>
           <span>{isEn ? 'Disbursed & Store Funding' : 'الصرف وتغذية المتاجر'}</span>
           <strong className={styles.amountOut} data-testid="mgmt-treasury-out">
-            {toCents(today.outgoing_amount) > 0 ? '-' : ''}{formatMoney(today.outgoing_amount, lang)}
+            {toCents(today.outgoing_amount) > 0 ? '−' : ''}{formatMoney(today.outgoing_amount, lang)}
           </strong>
         </div>
 
@@ -1686,6 +1692,63 @@ export function SiteAuditDialog({
         onWithdrawSite={onWithdrawSite}
         onReverseMovement={onReverseMovement}
       />
+    </div>
+  );
+}
+
+/**
+ * The online manager home's «تسديد مستحقات الفروع» button and the popup it opens, for pages outside
+ * the workbench (#272 online returns). `receivables` uses the workbench shape (store_id, store_name,
+ * receivable_amount, available_amount, in_transit_amount, under_review_amount). `onSendSettlement`
+ * resolves when the settlement is sent; the popup closes then and stays open when it rejects.
+ */
+export function BranchReceivablesButton({ icons, receivables, language, theme, onSendSettlement }) {
+  const prefersDark = usePrefersDark();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lang = language === 'en' ? 'en' : 'ar';
+  const isEn = lang === 'en';
+  const { Send } = icons;
+  async function send(branchStoreId, amount) {
+    setBusy(true);
+    try {
+      await onSendSettlement(branchStoreId, amount);
+      setOpen(false);
+    } catch {
+      // The page reports the failure; keep the popup open so the amount can be corrected.
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div
+      className={`${styles.workbench} ${styles.workbenchInline}`}
+      data-theme={resolveEffectiveTheme(theme, prefersDark)}
+      lang={lang}
+      dir={isEn ? 'ltr' : 'rtl'}
+    >
+      <button type="button" className={styles.primaryBtn} onClick={() => setOpen(true)}>
+        <Send size={16} aria-hidden="true" />
+        <span>{isEn ? 'Settle Branch Receivables' : 'تسديد مستحقات الفروع'}</span>
+      </button>
+      {open ? (
+        <CenteredPopupModal
+          icons={icons}
+          modal={{ type: 'receivables' }}
+          onClose={() => setOpen(false)}
+          role="online"
+          lang={lang}
+          isEn={isEn}
+          businessDate=""
+          sites={[]}
+          siteMap={{}}
+          receivables={receivables}
+          busy={busy}
+          onSwitchSite={() => {}}
+          onSaveCashCount={() => {}}
+          onSendSettlement={send}
+        />
+      ) : null}
     </div>
   );
 }
@@ -2120,14 +2183,14 @@ export default function DailyWorkbench({
                     <div className={styles.railRow}>
                       <span>{isEn ? 'Direct Shipping Refunds' : 'مرتجعات الشحن المباشرة'}</span>
                       <strong className={onlineDirectRefunds > 0 ? styles.amountOut : ''}>
-                        {onlineDirectRefunds > 0 ? `-${formatMoney(onlineDirectRefunds, lang)}` : formatMoney(0, lang)}
+                        {onlineDirectRefunds > 0 ? `−${formatMoney(onlineDirectRefunds, lang)}` : formatMoney(0, lang)}
                       </strong>
                     </div>
                     <div className={styles.railRow}>
                       <span>{isEn ? 'Online Daily Expenses' : 'مصاريف الأونلاين اليوم'}</span>
                       <strong className={Number(primarySite.treasury?.operating_expenses || 0) > 0 ? styles.amountOut : ''}>
                         {Number(primarySite.treasury?.operating_expenses || 0) > 0
-                          ? `-${formatMoney(primarySite.treasury?.operating_expenses, lang)}`
+                          ? `−${formatMoney(primarySite.treasury?.operating_expenses, lang)}`
                           : formatMoney(0, lang)}
                       </strong>
                     </div>
@@ -2144,7 +2207,7 @@ export default function DailyWorkbench({
                       <span>{isEn ? 'Branch in-store returns' : 'مرتجعات الفرع الحضورية'}</span>
                       <strong className={Number(primarySite.treasury?.pos_returns || 0) > 0 ? styles.amountOut : ''}>
                         {Number(primarySite.treasury?.pos_returns || 0) > 0
-                          ? `-${formatMoney(primarySite.treasury?.pos_returns, lang)}`
+                          ? `−${formatMoney(primarySite.treasury?.pos_returns, lang)}`
                           : formatMoney(0, lang)}
                       </strong>
                     </div>
@@ -2192,7 +2255,7 @@ export default function DailyWorkbench({
                     <span>{isEn ? 'Online returns paid by branch' : 'مرتجعات الأونلاين المدفوعة'}</span>
                     <strong className={Number(primarySite.treasury?.online_returns_paid || 0) > 0 ? styles.amountOut : ''}>
                       {Number(primarySite.treasury?.online_returns_paid || 0) > 0
-                        ? `-${formatMoney(primarySite.treasury?.online_returns_paid, lang)}`
+                        ? `−${formatMoney(primarySite.treasury?.online_returns_paid, lang)}`
                         : formatMoney(0, lang)}
                     </strong>
                   </div>
@@ -2215,14 +2278,14 @@ export default function DailyWorkbench({
                   {(primarySite.treasury?.settlement_payments_today || []).map((p) => (
                     <div key={p.id} className={styles.railRow}>
                       <span><bdi>{p.branch_name}</bdi> · <bdi dir="ltr">{p.reference}</bdi></span>
-                      <strong className={styles.amountOut}>-{formatMoney(p.amount, lang)}</strong>
+                      <strong className={styles.amountOut}>−{formatMoney(p.amount, lang)}</strong>
                     </div>
                   ))}
                   <div className={styles.railRow}>
                     <span className={styles.textBold}>{isEn ? 'Total Paid Today' : 'إجمالي المدفوع للفروع اليوم'}</span>
                     <strong className={Number(primarySite.treasury?.paid_to_branches_today || 0) > 0 ? styles.amountOut : ''}>
                       {Number(primarySite.treasury?.paid_to_branches_today || 0) > 0
-                        ? `-${formatMoney(primarySite.treasury?.paid_to_branches_today, lang)}`
+                        ? `−${formatMoney(primarySite.treasury?.paid_to_branches_today, lang)}`
                         : formatMoney(0, lang)}
                     </strong>
                   </div>
@@ -2258,7 +2321,7 @@ export default function DailyWorkbench({
                     <div className={styles.railRow}>
                       <span className={styles.textMuted}>{isEn ? 'Inflows / Outflows' : 'الداخل / الخارج اليوم'}</span>
                       <span className={`${styles.num} ${styles.textSm}`}>
-                        +{formatMoney(primarySite.treasury?.total_inflows, lang)} / -{formatMoney(primarySite.treasury?.total_outflows, lang)}
+                        +{formatMoney(primarySite.treasury?.total_inflows, lang)} / −{formatMoney(primarySite.treasury?.total_outflows, lang)}
                       </span>
                     </div>
                     {primaryCashStatus ? (
@@ -2334,47 +2397,47 @@ export default function DailyWorkbench({
                   </span>
                   <strong className={styles.textMdStrong}>
                     {role === 'branch'
-                      ? formatMoney(primarySite?.receivables?.receivable_amount, lang)
-                      : formatMoney(
-                        role === 'admin'
-                          ? totals.total_receivables
-                          : receivables.reduce((sum, b) => sum + Number(b.receivable_amount || 0), 0),
-                        lang,
-                      )}
+                      ? <bdi dir="ltr">{formatMoney(branchDueAmount(primarySite?.receivables), lang)}</bdi>
+                      : <bdi dir="ltr">{formatMoney(receivables.reduce((sum, b) => sum + branchDueAmount(b), 0), lang)}</bdi>}
                   </strong>
                 </div>
                 {role === 'branch' && primarySite ? (
                   <>
                     <div className={styles.railRow}>
-                      <span>{isEn ? 'In Transit' : 'بالطريق'}</span>
-                      <span className={`${styles.pill} ${styles.pillInfo} ${styles.num}`}>
-                        {formatMoney(primarySite.receivables?.in_transit_amount, lang)}
-                      </span>
-                    </div>
-                    <div className={styles.railRow}>
                       <span>{isEn ? 'Available to Settle' : 'متاح للتسديد'}</span>
-                      <strong>{formatMoney(primarySite.receivables?.available_amount, lang)}</strong>
+                      <strong><bdi dir="ltr">{formatMoney(primarySite.receivables?.available_amount, lang)}</bdi></strong>
                     </div>
                     {Number(primarySite.receivables?.under_review_amount || 0) > 0 ? (
                       <div className={styles.railRow}>
                         <span>{isEn ? 'Under Verification' : 'قيد التحقق'}</span>
                         <span className={`${styles.pill} ${styles.pillWarning} ${styles.num}`}>
-                          {formatMoney(primarySite.receivables?.under_review_amount, lang)}
+                          <bdi dir="ltr">{formatMoney(primarySite.receivables?.under_review_amount, lang)}</bdi>
                         </span>
                       </div>
                     ) : null}
+                    <div className={styles.railRow}>
+                      <span>{isEn ? 'In Transit' : 'بالطريق'}</span>
+                      <span className={`${styles.pill} ${styles.pillInfo} ${styles.num}`}>
+                        <bdi dir="ltr">{formatMoney(primarySite.receivables?.in_transit_amount, lang)}</bdi>
+                      </span>
+                    </div>
                   </>
                 ) : (
                   receivables.map((b) => (
                     <div key={b.store_id} className={styles.railRow}>
                       <span><bdi>{b.store_name}</bdi></span>
                       <span className={styles.inlineCenter6}>
-                        {Number(b.under_review_amount || 0) > 0 ? (
-                          <span className={`${styles.pill} ${styles.pillWarning}`}>
-                            {isEn ? `Verify ${formatMoney(b.under_review_amount, lang)}` : `تحقق ${formatMoney(b.under_review_amount, lang)}`}
+                        {Number(b.in_transit_amount || 0) > 0 ? (
+                          <span className={`${styles.pill} ${styles.pillInfo}`}>
+                            {isEn ? 'Transit' : 'بالطريق'} <bdi dir="ltr">{formatMoney(b.in_transit_amount, lang)}</bdi>
                           </span>
                         ) : null}
-                        <strong>{formatMoney(b.receivable_amount, lang)}</strong>
+                        {Number(b.under_review_amount || 0) > 0 ? (
+                          <span className={`${styles.pill} ${styles.pillWarning}`}>
+                            {isEn ? 'Verify' : 'تحقق'} <bdi dir="ltr">{formatMoney(b.under_review_amount, lang)}</bdi>
+                          </span>
+                        ) : null}
+                        <strong><bdi dir="ltr">{formatMoney(branchDueAmount(b), lang)}</bdi></strong>
                       </span>
                     </div>
                   ))

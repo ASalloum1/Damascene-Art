@@ -1,3 +1,4 @@
+import { formatCurrency } from './staffCurrency.mjs';
 // Wording and state rules for the product-request surfaces approved in #86.
 const OPEN_LINE_STATUSES = new Set(['pending', 'processing', 'partially_fulfilled', 'awaiting_purchase']);
 const OPEN_REQUEST_STATUSES = new Set(['pending', 'processing']);
@@ -13,10 +14,7 @@ export const qtyText = (value, english) => {
   return english ? `${number} pcs` : `${number} قطعة`;
 };
 
-export const moneyText = (amount, english) => {
-  const number = Number(amount || 0).toLocaleString('en-US');
-  return english ? `$${number}` : `${number} $`;
-};
+export const moneyText = (amount) => formatCurrency(amount || 0);
 
 export function typeLabel(type, english) {
   if (type === 'restock') return english ? 'Restock' : 'طلب تعبئة';
