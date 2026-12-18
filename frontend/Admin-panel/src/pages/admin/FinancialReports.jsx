@@ -259,7 +259,7 @@ export default function FinancialReportsPage({ navigationOptions, onFilterChange
       {activeTab === 'returns' && report ? <section className={styles.section}>
         <h2>المبالغ المردودة في تاريخ دفعها</h2>
         <MoneyTable label="تفاصيل المبالغ المردودة" rows={report.returns} columns={[
-          { key: 'order_number', label: 'رقم الطلب', render: (value) => <bdi dir="ltr">{value ?? '—'}</bdi> },
+          { key: 'reference', label: 'المرجع', render: (value, row) => <bdi dir="ltr">{value ?? row.order_number ?? '—'}</bdi> },
           { key: 'store', label: 'موقع ردّ المبلغ', render: (value) => <bdi>{value?.name || '—'}</bdi> },
           { key: 'amount', label: 'المبلغ المردود', render: formatCurrency },
           { key: 'refunded_at', label: 'تاريخ ردّ المبلغ', render: (value) => `${formatDate(value)} · ${formatTime(value)}` },

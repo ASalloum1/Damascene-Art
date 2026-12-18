@@ -2229,8 +2229,8 @@ export default function DailyWorkbench({
                       <strong>{formatMoney(totals.online_direct_net_sales, lang)}</strong>
                     </div>
                     <div className={styles.railRow}>
-                      <span>{isEn ? 'Physical Branches' : 'الفروع الحضورية'} ({formatNum(branchCount)})</span>
-                      <strong>{formatMoney(totals.branch_pos_sales, lang)}</strong>
+                      <span>{isEn ? 'Net branch sales' : 'صافي مبيعات الفروع'} ({formatNum(branchCount)})</span>
+                      <strong>{formatMoney(totals.branch_pos_net_sales ?? totals.branch_pos_sales, lang)}</strong>
                     </div>
                     <div className={styles.railRow}>
                       <span>{isEn ? 'Paid by Online to Branches Today' : 'تسديدات الأونلاين للفروع اليوم'}</span>
