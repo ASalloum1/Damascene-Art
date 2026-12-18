@@ -76,7 +76,10 @@ test('registered customer submits Contact Us with private image, receives live S
     }, btnLabel);
     await btn.hover();
     await browser.evaluate(async () => {
-      document.getAnimations().forEach((anim) => anim.finish());
+      // Settle the hover transitions; a looping animation (a spinner or skeleton) cannot be finished.
+      document.getAnimations()
+        .filter((anim) => Number.isFinite(Number(anim.effect?.getComputedTiming().endTime)))
+        .forEach((anim) => anim.finish());
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     });
     const hovered = await browser.evaluate((label) => {
