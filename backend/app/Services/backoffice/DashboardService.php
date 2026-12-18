@@ -98,7 +98,7 @@ class DashboardService
             'receivable_amount' => $this->moneyString($this->cents($summary['receivable_amount'] ?? 0)),
             'available_amount' => $this->moneyString($this->cents($summary['available_amount'] ?? 0)),
             'in_transit_amount' => $this->moneyString($this->cents($summary['in_transit_amount'] ?? 0)),
-            'under_review_amount' => $this->moneyString($this->cents($summary['under_review_amount'] ?? 0)),
+            'under_review_amount' => $this->moneyString($this->cents($summary['shortage_amount'] ?? 0)),
         ];
 
         $workbenchTasks = [];
@@ -379,7 +379,7 @@ class DashboardService
             'receivable_amount' => $this->moneyString($this->cents($branch['receivable_amount'] ?? 0)),
             'available_amount' => $this->moneyString($this->cents($branch['available_amount'] ?? 0)),
             'in_transit_amount' => $this->moneyString($this->cents($branch['in_transit_amount'] ?? 0)),
-            'under_review_amount' => $this->moneyString($this->cents($branch['under_review_amount'] ?? 0)),
+            'under_review_amount' => $this->moneyString($this->cents($branch['shortage_amount'] ?? 0)),
         ])->values()->all();
         $branchReceivables = collect($settlementData['branches'])->sum('receivable_amount');
 
