@@ -1,0 +1,79 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+type Order = {
+  id: number;
+  order_number: string;
+  status: string;
+  items: Array<{ product_name: string }>;
+  refusal_destinations: Array<{ name: string; kind: string }>;
+};
+
+// #297 (#300, #301): the online manager ends each shipped parcel. E2EShippedOrdersSeeder ships one
+// «Delivery Test Lamp» order and one «Refusal Test Tray» order through checkout and «شحن».
+test('the online manager delivers one shipped order and refuses another to a branch', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/orders?tab=orders');
+  const main = screen.getByRole('main');
+  await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
+  const orders: Order[] = await browser.evaluate(async () =>
+    (await (await fetch('/api/online-manager/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
+  const byProduct = (name: string) => orders.find((order) => order.items.some((item) => item.product_name === name))!;
+  const lamp = byProduct('Delivery Test Lamp');
+  const tray = byProduct('Refusal Test Tray');
+  expect([lamp.status, tray.status]).toEqual(['shipped', 'shipped']);
+
+  // «تم التسليم»: confirm, then the order shows the dated result and no outcome buttons.
+  await app.open(`/store/orders?tab=orders&open=${lamp.id}`);
+  const delivered = main.getByRole('article', `تفاصيل الطلب ${lamp.order_number}`);
+  await expect(delivered.getByRole('heading', 'نتيجة التوصيل')).toBeVisible({ timeout: 15_000 });
+  await delivered.getByRole('button', 'تم التسليم').tap();
+  await expect(delivered.getByText('تأكيد استلام الزبون كامل الطلب اليوم؟', { exact: false })).toBeVisible();
+  const [deliver] = await Promise.all([
+    browser.waitForResponse(new RegExp(`/api/online-manager/orders/${lamp.id}/deliver$`)),
+    delivered.getByRole('button', 'تأكيد التسليم').tap(),
+  ]);
+  expect(deliver.status).toBe(200);
+  const deliveredResult = delivered.getByRole('status').filter({ hasText: 'تم التسليم ·' });
+  await expect(deliveredResult).toBeVisible({ timeout: 10_000 });
+  await expect(delivered.getByRole('button', 'تم التسليم')).toHaveCount(0);
+  await expect(delivered.getByRole('button', 'رفض عند الاستلام')).toHaveCount(0);
+
+  // «رفض عند الاستلام» through the prototype's link: it opens the first shipped order's refusal form.
+  await app.open('/store/orders?tab=orders&open=refuse');
+  const refused = main.getByRole('article', `تفاصيل الطلب ${tray.order_number}`);
+  await expect(refused.getByRole('group', 'سبب رفض الطرد كاملاً')).toBeVisible({ timeout: 15_000 });
+  await refused.getByRole('button', 'تسجيل الرفض').tap();
+  await expect(refused.getByRole('alert').filter({ hasText: 'اختر سبب الرفض' })).toBeVisible();
+  await expect(refused.getByRole('alert').filter({ hasText: 'حدّد مكان الاستلام' })).toBeVisible();
+  await refused.getByRole('radio', 'بلا عيب').tap();
+  await expect(refused.getByText('يدفع الزبون أجرة الشحن للمندوب', { exact: false })).toBeVisible();
+  const destination = refused.getByLabel('مكان استلام الطرد');
+  // The online store first, then each active branch; never the warehouse.
+  const branches = tray.refusal_destinations.filter((item) => item.kind === 'physical').map((item) => item.name);
+  expect(branches).toContain('Damascene Art Downtown');
+  await expect(destination.getByRole('option')).toHaveText(['اختر الموقع', 'المتجر الإلكتروني', ...branches]);
+  await expect(destination.getByRole('option', 'المستودع المركزي')).toHaveCount(0);
+  await destination.selectOption({ label: 'Damascene Art Downtown' });
+  await refused.getByLabel('ملاحظة اختيارية').fill('الزبون غيّر رأيه عند الباب');
+  const [refuse] = await Promise.all([
+    browser.waitForResponse(new RegExp(`/api/online-manager/orders/${tray.id}/refuse$`)),
+    refused.getByRole('button', 'تسجيل الرفض').tap(),
+  ]);
+  expect(refuse.status).toBe(200);
+  const refusedResult = refused.getByRole('status').filter({ hasText: 'مرفوض عند الاستلام ·' });
+  await expect(refusedResult).toBeVisible({ timeout: 10_000 });
+  await expect(refusedResult).toContainText('بلا عيب');
+  await expect(refusedResult).toContainText('Damascene Art Downtown');
+  await expect(refusedResult.getByText('الزبون غيّر رأيه عند الباب')).toHaveAttribute('dir', 'auto');
+  await expect(refused.getByRole('button', 'رفض عند الاستلام')).toHaveCount(0);
+  await app.screenshot('online-order-refused-desktop');
+
+  // Both outcomes are saved: a fresh load shows each result and each order's new status.
+  await app.open(`/store/orders?tab=orders&open=${lamp.id}`);
+  await expect(main.getByRole('article', `تفاصيل الطلب ${lamp.order_number}`).getByRole('status').filter({ hasText: 'تم التسليم ·' })).toBeVisible({ timeout: 15_000 });
+  const saved: Order[] = await browser.evaluate(async () =>
+    (await (await fetch('/api/online-manager/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
+  expect(saved.filter((order) => [lamp.id, tray.id].includes(order.id)).map((order) => [order.id, order.status]))
+    .toEqual(expect.arrayContaining([[lamp.id, 'completed'], [tray.id, 'refused']]));
+});
