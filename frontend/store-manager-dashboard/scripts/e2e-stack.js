@@ -66,6 +66,8 @@ await stack.startBackend({
     { seeder: 'E2EReturnWindowSeeder', env: { E2E_RETURN_WINDOW_ORDERS: 'expired' } },
     // Two shipped online orders for the delivery outcome test (#297), last so no pinned id moves.
     'E2EShippedOrdersSeeder',
+    // Refused parcels awaiting the online store and Downtown, plus one inspected (#302).
+    'E2ERefusedParcelsSeeder',
     // Owner comparison previews only: orders, returns, payouts and damage in every state. E2E runs leave it out.
     ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder'] : []),
   ],

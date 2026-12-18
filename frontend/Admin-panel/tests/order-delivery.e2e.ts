@@ -42,3 +42,28 @@ test('the admin records delivery of a shipped order from its order window', { se
   expect(saved.delivered_by?.name).toBeTruthy();
   expect(saved.delivered_at).toBeTruthy();
 });
+
+// #302: once the online manager receives a refused parcel, the Admin's order window shows who
+// received it, when, and each piece's result. E2ERefusedParcelsSeeder refuses the «Inspected Parcel
+// Plate» order and receives it at the online store with one intact and one damaged piece.
+test('the admin order window shows the inspection of a received refused parcel', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/orders?tab=all-orders');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const orders: Order[] = await browser.evaluate(async () =>
+    (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders);
+  const plate = orders.find((order) => order.items.some((item) => item.product_name === 'Inspected Parcel Plate'))!;
+  expect(plate.status).toBe('refused');
+
+  await app.open(`/orders?tab=all-orders&order=${plate.id}`);
+  const dialog = screen.getByRole('dialog', `الطلب ${plate.order_number}`);
+  await expect(dialog.getByRole('heading', `فحص الطرد ${plate.order_number}`)).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByText('تم استلام الطرد', { exact: true })).toBeVisible();
+  await expect(dialog).toContainText('استلمه Online Manager');
+  await expect(dialog.getByRole('group', 'Inspected Parcel Plate 1').getByRole('radio', 'سليمة')).toBeChecked();
+  await expect(dialog.getByRole('group', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeChecked();
+  await expect(dialog.getByRole('group', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeDisabled();
+  await expect(dialog.getByRole('button', 'تأكيد استلام الطرد')).toHaveCount(0);
+  await app.screenshot('admin-order-parcel-inspection');
+});
