@@ -39,6 +39,29 @@
   border-color: var(--accent);
 }
 
+.refusal-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--od-fs-micro);
+  color: var(--quiet);
+  background: var(--tint);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.refusal-count[data-flagged='true'] {
+  background: color-mix(in srgb, var(--danger) 14%, var(--paper));
+  color: var(--ink);
+}
+.refusal-count strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--ink);
+}
+.od:has(> .refusal-count) {
+  padding: 0;
+}
+
 .refusal-form {
   padding: 14px 16px;
   border-radius: 10px;
