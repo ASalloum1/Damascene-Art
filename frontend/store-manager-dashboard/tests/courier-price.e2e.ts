@@ -62,6 +62,11 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   const pay = refund.getByRole('button', 'ردّ المبلغ');
   await payment.fill('197.50');
   await expect(pay).toBeDisabled();
+  await browser.keyboard.press('Tab');
+  const overpayment = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'إجمالي الفاتورة' });
+  await expect(overpayment).toBeVisible();
+  await expect(refund.getByText(/يجب ألّا يتجاوز/)).toHaveCount(0);
+  await overpayment.getByRole('button', 'إغلاق الإشعار').tap();
   await refund.getByLabel('سبب الإرجاع').selectOption({ label: 'خطأ من المتجر' });
   const summary = refund.getByRole('region', 'ملخّص الصرف');
   await expect(summary.getByText('$7.50')).toHaveAttribute('dir', 'ltr');

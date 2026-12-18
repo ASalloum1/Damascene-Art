@@ -325,7 +325,7 @@ function InvoicePhoto({ item }) {
 }
 
 export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid, onActualPaid, changed, setChanged }) {
-  const { t, money, english, theme, confirming, confirmDiscard } = useDesk();
+  const { t, money, english, theme, confirming, confirmDiscard, showToast } = useDesk();
   const [reason, setReason] = useState(() =>
     new Set(visit.items.map((i) => i.reason)).size === 1 ? visit.items[0].reason : '',
   );
@@ -468,8 +468,11 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
                 inputMode="decimal"
                 dir="ltr"
                 placeholder={t('أدخل المبلغ', 'Enter the amount')}
-                aria-describedby="manual-error"
+                aria-describedby={!visit.preview_valid ? 'manual-error' : undefined}
                 aria-invalid={!paid && Boolean(error)}
+                onBlur={() => {
+                  if (!locked && visit.preview_valid && error) showToast({ type: 'error', message: error });
+                }}
                 disabled={locked}
                 value={paid ? String(visit.actual_paid ?? 0) : actualPaid}
                 // An Arabic keyboard types Arabic-Indic digits and the Arabic decimal sign; keep 0-9 and "." (ADR 0037).
@@ -479,7 +482,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
             </span>
           </label>
           <p className="refund-popup-error" id="manual-error" role="status">
-            {!paid && error}
+            {!paid && !visit.preview_valid && error}
           </p>
           <div className="refund-popup-cause">
             <label htmlFor="refund-reason">{t('سبب الإرجاع', 'Return reason')}</label>
