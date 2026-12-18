@@ -546,6 +546,7 @@ class CustomerPortalService
             'category' => $product->category ? [
                 'id' => $product->category->id,
                 'name' => $product->category->name,
+                'english_name' => $product->category->english_name,
             ] : null,
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,

@@ -56,6 +56,7 @@ class PortalController extends Controller
                     'category' => [
                         'id' => $category->id,
                         'name' => $category->name,
+                        'english_name' => $category->english_name,
                     ],
                     'products' => $this->customerPortalService->categoryProducts($category),
                 ],
