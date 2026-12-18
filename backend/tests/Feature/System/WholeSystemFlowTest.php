@@ -73,7 +73,7 @@ class WholeSystemFlowTest extends TestCase
             'phone' => '0999555555',
             'shipping_type' => 'express',
             'wrapping_type' => 'wooden_box',
-            'payment_method' => 'bank_transfer',
+            'payment_method' => 'cash_on_delivery',
             'note' => 'Handle with care',
             'status' => 'completed',
         ]);
@@ -83,7 +83,7 @@ class WholeSystemFlowTest extends TestCase
             ->assertJsonFragment([
                 'message' => 'Order placed successfully.',
                 'status' => 'new',
-                'payment_method' => 'bank_transfer',
+                'payment_method' => 'cash_on_delivery',
             ])
             ->assertJsonPath('data.order.shipping.shipping_type', 'express')
             ->assertJsonPath('data.order.total_price', 325);
@@ -196,7 +196,7 @@ class WholeSystemFlowTest extends TestCase
         $this->assertDatabaseHas('carts', [
             'id' => $orderId,
             'status' => 'new',
-            'payment_method' => 'bank_transfer',
+            'payment_method' => 'cash_on_delivery',
         ]);
 
         // The branch row holds the stock (ADR 0043); the order takes 2 of its 6.

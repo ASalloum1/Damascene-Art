@@ -236,7 +236,7 @@ class PortalController extends Controller
                 'address_id' => ['nullable', 'integer', 'exists:addresses,id'],
                 'shipping_type' => ['required', 'string', 'max:255'],
                 'wrapping_type' => ['nullable', 'string', 'max:255'],
-                'payment_method' => ['required', 'string', 'max:255'],
+                'payment_method' => ['required', 'string', 'in:cash_on_delivery'],
                 'note' => ['nullable', 'string'],
                 'price_review_token' => ['nullable', 'string', 'size:64'],
             ]);

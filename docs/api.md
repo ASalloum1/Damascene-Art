@@ -2010,7 +2010,7 @@ This section documents the newer portal APIs added to complete the full website 
 Common normalized values used in the portal APIs:
 
 - Order statuses: `new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`
-- Payment methods: `credit_card`, `paypal`, `bank_transfer`, `cash_on_delivery`
+- Checkout accepts only `cash_on_delivery`. The cart summary and customer, online manager and backoffice orders return `payment_method`, `payment_method_label` (Arabic) and `payment_method_label_en` (English). Use the server labels for display and the key for submission or filtering. Existing orders can still report `credit_card`, `paypal`, `bank_transfer` or `unknown`.
 - User/store statuses: `active`, `disabled`
 - Product statuses: `active`, `hidden`, `out_of_stock`
 - Message statuses: `new`, `in_progress`, `replied`, `closed`
@@ -2385,6 +2385,9 @@ Success `200`:
       "id": 5,
       "status": "in-progres"
     },
+    "payment_method": "cash_on_delivery",
+    "payment_method_label": "الدفع عند الاستلام",
+    "payment_method_label_en": "Cash on delivery",
     "count": 2,
     "items_count": 2,
     "products_count": 1,
@@ -2440,7 +2443,8 @@ Success `200`:
         "status": "completed",
         "status_label": "تم التسليم",
         "payment_method": "cash_on_delivery",
-        "payment_method_label": "دفع عند التسليم",
+        "payment_method_label": "الدفع عند الاستلام",
+        "payment_method_label_en": "Cash on delivery",
         "total_price": 215,
         "shipping": {
           "shipping_type": "express",
@@ -2547,6 +2551,8 @@ Convert the latest `in-progres` cart into an order and create/update shipping de
 
 Integration note: use on the checkout page submit button and final confirmation flow.
 
+Send the cart summary's `payment_method`. Omitting it or sending any value other than `cash_on_delivery` returns `422` with `errors.payment_method`.
+
 Auth: customer cookie session
 
 Body:
@@ -2563,7 +2569,7 @@ Body:
   "address_id": 1,
   "shipping_type": "standard",
   "wrapping_type": "gift",
-  "payment_method": "bank_transfer",
+  "payment_method": "cash_on_delivery",
   "price_review_token": "<64-character HMAC-SHA256 token>",
   "note": "Handle with care"
 }
@@ -2601,8 +2607,9 @@ Success `201`:
       "order_number": "ORD-20260505-0005",
       "status": "new",
       "status_label": "جديد",
-      "payment_method": "bank_transfer",
-      "payment_method_label": "تحويل بنكي",
+      "payment_method": "cash_on_delivery",
+      "payment_method_label": "الدفع عند الاستلام",
+      "payment_method_label_en": "Cash on delivery",
       "shipping_cost": 35,
       "wrapping_cost": 30,
       "total_price": 175,
@@ -3179,7 +3186,9 @@ Success shape:
         "items_count": 2,
         "amount": 175,
         "order_total": 175,
-        "payment_method": "bank_transfer",
+        "payment_method": "cash_on_delivery",
+        "payment_method_label": "الدفع عند الاستلام",
+        "payment_method_label_en": "Cash on delivery",
         "status": "processing",
         "status_label": "قيد التجهيز",
         "shipping": {

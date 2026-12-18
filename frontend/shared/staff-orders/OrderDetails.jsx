@@ -438,7 +438,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
       <div className="od-line">
         <span className="od-actions">
           <Wallet size={15} aria-hidden="true" />
-          {label(t, row.payment_method)}
+          <bdi>{t(row.payment_method_label, row.payment_method_label_en)}</bdi>
         </span>
         <strong>
           {t('الإجمالي', 'Total')} <bdi dir="ltr">{money(row.total)}</bdi>

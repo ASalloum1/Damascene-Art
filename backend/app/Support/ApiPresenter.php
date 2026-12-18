@@ -118,18 +118,33 @@ class ApiPresenter
             'credit_card' => ['credit_card', 'card', 'بطاقة ائتمان', 'visa', 'mastercard'],
             'paypal' => ['paypal', 'باي بال'],
             'bank_transfer' => ['bank_transfer', 'bank', 'تحويل بنكي'],
-            'cash_on_delivery' => ['cash_on_delivery', 'cod', 'دفع عند التسليم'],
-        ], 'credit_card');
+            'cash_on_delivery' => ['cash_on_delivery', 'cod', 'cash', 'دفع عند التسليم'],
+        ], 'unknown');
     }
 
     public static function paymentMethodLabel(?string $paymentMethod): string
     {
-        return match (self::normalizePaymentMethod($paymentMethod)) {
-            'paypal' => 'PayPal',
-            'bank_transfer' => 'تحويل بنكي',
-            'cash_on_delivery' => 'دفع عند التسليم',
-            default => 'بطاقة ائتمان',
+        return self::paymentMethod($paymentMethod)['payment_method_label'];
+    }
+
+    /** @return array{payment_method: string, payment_method_label: string, payment_method_label_en: string} */
+    public static function paymentMethod(?string $paymentMethod): array
+    {
+        $method = self::normalizePaymentMethod($paymentMethod);
+        [$ar, $en] = match ($method) {
+            'cash_on_delivery' => ['الدفع عند الاستلام', 'Cash on delivery'],
+            // Existing orders retain the payment method saved at checkout.
+            'paypal' => ['PayPal', 'PayPal'],
+            'bank_transfer' => ['تحويل بنكي', 'Bank transfer'],
+            'credit_card' => ['بطاقة ائتمان', 'Credit card'],
+            default => ['—', '—'],
         };
+
+        return [
+            'payment_method' => $method,
+            'payment_method_label' => $ar,
+            'payment_method_label_en' => $en,
+        ];
     }
 
     public static function normalizeShippingType(?string $shippingType): string

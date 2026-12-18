@@ -8,9 +8,9 @@ import { Button } from '../../../components/Button.jsx';
 import { EmptyState } from '../../../components/EmptyState.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.jsx';
-import { formatDate, formatMoney, formatNumber, useAccountLanguage } from '../format.js';
+import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
 import {
-  CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, paymentLabel, productCount, productName, receiptRows,
+  CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, productCount, productName, receiptRows,
   statusOf,
 } from './orderCopy.js';
 import { SplitReceipt } from './layouts/SplitReceipt.jsx';
@@ -327,7 +327,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
       <section className={styles.section} aria-labelledby="order-c-delivery">
         <h2 id="order-c-delivery" className={styles.sectionTitle}>{copy.delivery}</h2>
         <dl className={styles.facts}>
-          <div><dt>{copy.payment}</dt><dd>{paymentLabel(order, lang)}</dd></div>
+          <div><dt>{copy.payment}</dt><dd><bdi>{paymentLabel(order, lang)}</bdi></dd></div>
           {order.shipping ? (
             <div><dt>{copy.address}</dt><dd><bdi>{addressLine(order.shipping, lang)}</bdi></dd></div>
           ) : null}

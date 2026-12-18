@@ -83,6 +83,11 @@ class CustomerPortalTest extends TestCase
             ->assertJsonPath('data.stats.orders_count', 0)
             ->assertJsonPath('data.stats.addresses_count', 1);
 
+        $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.payment_method', 'cash_on_delivery')
+            ->assertJsonPath('data.payment_method_label', 'الدفع عند الاستلام')
+            ->assertJsonPath('data.payment_method_label_en', 'Cash on delivery');
+
         $checkoutResponse = $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama',
             'last_name' => 'Ali',
@@ -93,16 +98,18 @@ class CustomerPortalTest extends TestCase
             'phone' => '0999555555',
             'shipping_type' => 'standard',
             'wrapping_type' => 'gift',
-            'payment_method' => 'bank_transfer',
+            'payment_method' => 'cash_on_delivery',
             'note' => 'Handle with care',
         ]);
 
         $checkoutResponse
             ->assertCreated()
+            ->assertJsonPath('data.order.payment_method_label', 'الدفع عند الاستلام')
+            ->assertJsonPath('data.order.payment_method_label_en', 'Cash on delivery')
             ->assertJsonFragment([
                 'message' => 'Order placed successfully.',
                 'status' => 'new',
-                'payment_method' => 'bank_transfer',
+                'payment_method' => 'cash_on_delivery',
                 'wrapping_type' => 'gift',
             ])
             ->assertJsonPath('data.order.shipping.shipping_type', 'standard')
@@ -111,7 +118,7 @@ class CustomerPortalTest extends TestCase
         $this->assertDatabaseHas('carts', [
             'id' => $cart->id,
             'status' => 'new',
-            'payment_method' => 'bank_transfer',
+            'payment_method' => 'cash_on_delivery',
         ]);
 
         $this->assertDatabaseHas('shippings', [

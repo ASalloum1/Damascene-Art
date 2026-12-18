@@ -145,6 +145,7 @@ class CustomerPortalService
 
         return [
             'cart' => $cart,
+            ...ApiPresenter::paymentMethod('cash_on_delivery'),
             'count' => $itemsCount,
             'items_count' => $itemsCount,
             'products_count' => $productCarts->count(),
@@ -422,7 +423,7 @@ class CustomerPortalService
 
             $cart->forceFill([
                 'status' => 'new',
-                'payment_method' => ApiPresenter::normalizePaymentMethod((string) ($data['payment_method'] ?? 'credit_card')),
+                'payment_method' => $data['payment_method'],
                 'secondary_phone' => $data['phone'] ?? $user->phone,
                 'note' => $data['note'] ?? $cart->note,
                 'placed_at' => now(),
@@ -569,8 +570,7 @@ class CustomerPortalService
             'order_number' => ApiPresenter::orderNumber($cart),
             'status' => ApiPresenter::normalizeOrderStatus($cart->status),
             'status_label' => ApiPresenter::orderStatusLabel($cart->status),
-            'payment_method' => ApiPresenter::normalizePaymentMethod($cart->payment_method),
-            'payment_method_label' => ApiPresenter::paymentMethodLabel($cart->payment_method),
+            ...ApiPresenter::paymentMethod($cart->payment_method),
             'coupon_name' => $cart->coupon_name,
             'feedback' => $cart->feedback,
             'rate' => $cart->rate,

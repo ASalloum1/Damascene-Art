@@ -1,5 +1,5 @@
 // Copy and small helpers for the «طلباتي» list and order pages (#250 C).
-import { PAYMENT_METHOD, formatNumber, orderStatus } from '../format.js';
+import { formatNumber, orderStatus } from '../format.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 
 export const ORDERS_COPY = {
@@ -108,10 +108,6 @@ export function orderCount(count, lang) {
 export function statusOf(order, lang) {
   const status = orderStatus(order?.status);
   return { ...status, label: status[lang] };
-}
-
-export function paymentLabel(order, lang) {
-  return PAYMENT_METHOD[order?.payment_method]?.[lang] ?? order?.payment_method_label ?? '';
 }
 
 const ARABIC = /[\u0600-\u06FF]/;

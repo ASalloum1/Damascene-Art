@@ -2,11 +2,13 @@ import { formatPrice } from '../utils/currency.js';
 import { isolatedList } from '../../../shared/inlineValue.jsx';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '../components/Button.jsx';
+import { paymentLabel, useAccountLanguage } from './customerAccount/format.js';
 import styles from './ConfirmationPage.module.css';
 
 // Shows the order returned by POST /api/customers/checkout, which CheckoutPage
 // passes in as params.order.
 export function ConfirmationPage({ onNavigate, params }) {
+  const { lang, english } = useAccountLanguage();
   const order = params?.order ?? null;
 
   if (!order) {
@@ -72,8 +74,8 @@ export function ConfirmationPage({ onNavigate, params }) {
             <dd className={styles.detailValue}><bdi dir="ltr">{formatPrice(order.total_price)}</bdi></dd>
           </div>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>طريقة الدفع</dt>
-            <dd className={styles.detailValue}>{order.payment_method_label}</dd>
+            <dt className={styles.detailLabel}>{english ? 'Payment method' : 'طريقة الدفع'}</dt>
+            <dd className={styles.detailValue}><bdi>{paymentLabel(order, lang)}</bdi></dd>
           </div>
           {address.length ? (
             <div className={styles.detailRow}>

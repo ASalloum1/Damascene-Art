@@ -1,6 +1,7 @@
 import { formatPrice } from '../utils/currency.js';
 import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
 import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
@@ -13,6 +14,7 @@ import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { useToast } from '../components/toastContext.js';
+import { paymentLabel, useAccountLanguage } from './customerAccount/format.js';
 import styles from './CheckoutPage.module.css';
 
 const StripeCheckout = lazy(() => import('./StripeCheckout.jsx'));
@@ -21,7 +23,6 @@ const StripeCheckout = lazy(() => import('./StripeCheckout.jsx'));
 // orders are placed as cash on delivery and the Stripe step stays hidden.
 // Turn this on once a payments backend can hand the page a client secret.
 const PAYMENTS_ENABLED = false;
-const OFFLINE_PAYMENT_METHOD = 'cash_on_delivery';
 
 const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
 const formatQuantity = (value) => Number(value ?? 0).toLocaleString(AR_LOCALE);
@@ -39,7 +40,6 @@ const FIELD_ERROR_MESSAGES = {
   phone: 'يرجى إدخال رقم هاتف صحيح',
   address_id: 'يرجى اختيار عنوان توصيل صالح',
   shipping_type: 'يرجى اختيار طريقة الشحن',
-  payment_method: 'طريقة الدفع غير صالحة',
   note: 'الملاحظات غير صالحة',
 };
 const ADDRESS_ERROR_KEYS = ['address_id', 'country', 'street', 'city', 'zip_code'];
@@ -68,6 +68,7 @@ const PRICE_REVIEW_ERROR_MESSAGE = 'تغيّرت أسعار السلة. راجع
 const PRICE_REVIEW_CHECKBOX_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
 
 export function CheckoutPage({ onNavigate, onCartChange }) {
+  const { lang, english } = useAccountLanguage();
   const { baseUrl, buildRequestInit } = useApi();
   const { showToast } = useToast();
   const [addresses, setAddresses] = useState([]);
@@ -380,7 +381,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             phone: recipient.phone.trim(),
             address_id: selectedAddress.id,
             shipping_type: shippingSpeed,
-            payment_method: OFFLINE_PAYMENT_METHOD,
+            payment_method: cartSummary.payment_method,
             note: orderNotes.trim() || null,
             ...(priceReviewRequired && priceReviewAcknowledged
               ? { price_review_token: cartSummary?.price_review_token }
@@ -390,7 +391,19 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       );
       const data = await res.json().catch(() => ({}));
       if (res.status === 422 && data?.errors) {
-        setCheckoutErrors(mapCheckoutErrors(data.errors));
+        const { payment_method: paymentError, ...fields } = data.errors;
+        if (paymentError) {
+          const message = apiErrorMessage({ status: res.status, body: data }, {
+            lang,
+            byField: {
+              payment_method: english
+                ? 'This payment method is unavailable. Refresh the page and try again.'
+                : 'طريقة الدفع غير متاحة، حدّث الصفحة ثم أعد المحاولة.',
+            },
+          });
+          showToast({ message, type: 'error', lang, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
+        }
+        setCheckoutErrors(mapCheckoutErrors(fields));
         return;
       }
       if (data?.message === PRICE_REVIEW_REQUIRED_MESSAGE) {
@@ -639,7 +652,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           <section data-stripe-mount-target className={styles.card}>
             <h3 className={styles.cardHeading}>
               <CreditCard size={18} />
-              طريقة الدفع
+              {english ? 'Payment method' : 'طريقة الدفع'}
             </h3>
 
             {PAYMENTS_ENABLED && clientSecret ? (
@@ -649,11 +662,13 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             ) : (
               <>
                 <p className={styles.stateMsg}>
-                  الدفع عند الاستلام: تدفع ثمن طلبك نقداً عند وصوله إليك.
+                  {cartSummary && (
+                    <>
+                      <bdi>{paymentLabel(cartSummary, lang)}</bdi>
+                      {english ? '. Pay in cash when your order arrives.' : '، تدفع ثمن طلبك نقداً عند وصوله إليك.'}
+                    </>
+                  )}
                 </p>
-                {checkoutErrors.payment_method ? (
-                  <p className={styles.errorMsg} role="alert">{checkoutErrors.payment_method}</p>
-                ) : null}
                 <InputField
                   label="ملاحظات على الطلب (اختياري)"
                   textarea

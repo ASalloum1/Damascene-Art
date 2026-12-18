@@ -155,7 +155,7 @@ class LowStockAlertsTest extends TestCase
             'phone' => '0999555555',
             'shipping_type' => 'express',
             'wrapping_type' => 'wooden_box',
-            'payment_method' => 'bank_transfer',
+            'payment_method' => 'cash_on_delivery',
         ])->assertCreated();
 
         $this->assertSame([

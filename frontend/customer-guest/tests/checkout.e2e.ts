@@ -50,7 +50,12 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // The recipient is pre-filled from GET /api/customers/profile; the seeded address is selected.
   await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama', { timeout: 10_000 });
   await expect(main.getByLabel('عنوان التوصيل')).toHaveValue(SEEDED_ADDRESS, { timeout: 10_000 });
-  // The Stripe step is hidden until a payments backend exists.
+  await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByText('Cash on delivery')).toBeVisible();
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
   await expect(main.getByRole('button', 'متابعة إلى الدفع')).toHaveCount(0);
   const priceReviewCheckbox = main.getByRole('checkbox', PRICE_REVIEW_LABEL);
   await expect(priceReviewCheckbox).toBeVisible();
@@ -83,6 +88,20 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(summaryTotal).toHaveText('$95.00');
   const amount = (await summaryTotal.textContent())!.replace('$', '').trim();
 
+  // Send an unsupported method to the real checkout. There is no editable payment field.
+  const checkout = '**/api/customers/checkout';
+  await browser.route(checkout, (route) => route.continue({
+    postData: JSON.stringify({ ...JSON.parse(route.request.postData!), payment_method: 'credit_card' }),
+  }));
+  const refused = browser.waitForResponse(checkout);
+  await placeOrderButton.tap();
+  expect((await refused).status).toBe(422);
+  const paymentError = toast(screen, 'طريقة الدفع غير متاحة، حدّث الصفحة ثم أعد المحاولة.');
+  await expect(paymentError).toBeVisible();
+  await expect(paymentError.getByRole('button')).toHaveCount(1);
+  await paymentError.getByRole('button', 'إغلاق الإشعار').tap();
+  await browser.unroute(checkout);
+
   // POST /api/customers/checkout.
   await placeOrderButton.tap();
 
@@ -93,7 +112,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   const orderNumber = (await orderNumberText.textContent())!.trim();
   await expect(main.getByRole('list', 'منتجات الطلب').getByText(`${PRODUCT.name} × 1`)).toBeVisible();
   await expect(main.getByText(`$${amount}`, { exact: true })).toBeVisible();
-  await expect(main.getByText('دفع عند التسليم', { exact: true })).toBeVisible();
+  await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
 
   // The cart is now empty, and the header badge says so.
   await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
@@ -106,6 +125,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await viewOrder.tap();
   await expect(main.getByRole('heading', `الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('region', 'المنتجات').getByText(PRODUCT.name)).toBeVisible();
+  await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect(main.getByRole('list', 'مراحل الطلب: جديد').getByRole('listitem').first()).toHaveAttribute('aria-current', 'step');
 
   // «طلباتي» shows the total in dollars, like the cart, the checkout and the confirmation,
