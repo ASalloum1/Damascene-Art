@@ -39,15 +39,30 @@ export function moveItemByOffset(items, index, delta) {
   return copy;
 }
 
+/** The server's stable codes (`body.codes.<field>`); the English text is matched only when a code is missing. */
+const CATEGORY_ERROR_CODES = {
+  reserved: 'category_name_reserved',
+  taken: 'category_name_taken',
+  stale: 'category_order_stale',
+};
+
+function nameProblem(code, raw) {
+  if (code === CATEGORY_ERROR_CODES.reserved || (!code && /reserved/i.test(raw))) return 'reserved';
+  if (code === CATEGORY_ERROR_CODES.taken || (!code && /taken|unique/i.test(raw))) return 'taken';
+  return null;
+}
+
 export function extractCategoryFieldErrors(error, english) {
   const rawErrors = error?.status === 422 ? error.body?.errors : null;
   if (!rawErrors || typeof rawErrors !== 'object') return {};
+  const codes = error.body?.codes ?? {};
   const mapped = {};
   if (rawErrors.name) {
     const raw = Array.isArray(rawErrors.name) ? rawErrors.name.join(' ') : String(rawErrors.name);
-    if (/reserved/i.test(raw)) {
+    const problem = nameProblem(codes.name, raw);
+    if (problem === 'reserved') {
       mapped.name = reservedNameMessage(english);
-    } else if (/taken|unique/i.test(raw)) {
+    } else if (problem === 'taken') {
       mapped.name = english ? 'A category with this name already exists.' : 'يوجد تصنيف بهذا الاسم مسبقاً.';
     } else if (/min|at least/i.test(raw)) {
       mapped.name = english ? 'Enter at least 2 characters.' : 'أدخل حرفين على الأقل.';
@@ -56,16 +71,17 @@ export function extractCategoryFieldErrors(error, english) {
     }
   }
   if (rawErrors.name_en) {
-    const raw = String(rawErrors.name_en);
-    if (/reserved/i.test(raw)) {
+    const problem = nameProblem(codes.name_en, String(rawErrors.name_en));
+    if (problem === 'reserved') {
       mapped.name_en = reservedNameMessage(english);
     } else {
-      mapped.name_en = /taken|unique/i.test(raw)
+      mapped.name_en = problem === 'taken'
         ? (english ? 'A category with this English name already exists.' : 'يوجد تصنيف بهذا الاسم الإنجليزي مسبقاً.')
         : (english ? 'English name must be at most 100 characters.' : 'الاسم بالإنجليزية يجب ألا يتجاوز 100 حرف.');
     }
   }
-  if (rawErrors.category_ids) {
+  // The server sends a reorder error only for a stale order (CATEGORY_ERROR_CODES.stale).
+  if (codes.category_ids === CATEGORY_ERROR_CODES.stale || rawErrors.category_ids) {
     mapped.category_ids = english
       ? 'The categories changed since the page opened. They were reloaded; reorder them again.'
       : 'تغيّرت التصنيفات منذ فتح الصفحة. أعدنا تحميلها، فرتّبها من جديد.';
