@@ -51,6 +51,8 @@ export function mapCatalogProduct(product) {
     image: resolveImageUrl(product.image),
     rating: toNumber(product.average_rate) ?? 0,
     cat: product.category?.name ?? '',
+    // The category's name for the English interface, or null for the Arabic one (#327).
+    catEnglish: product.category?.english_name || null,
     categoryId: product.category?.id ?? null,
     inStock: Number(product.amount) > 0,
     createdAt: product.created_at ? Date.parse(product.created_at) || 0 : 0,
@@ -58,20 +60,31 @@ export function mapCatalogProduct(product) {
 }
 
 /**
- * Categories as { id, name, productCount }, in the saved order. The backend lists only
+ * A category's name in the interface language (#327): in English, the staff's English
+ * name or its translation (`englishName`), else the Arabic name.
+ */
+export function categoryLabel(category, english) {
+  return (english && category?.englishName) || category?.name || '';
+}
+
+function mapCategory(category) {
+  return { id: category.id, name: category.name, englishName: category.english_name || null };
+}
+
+/**
+ * Categories as { id, name, englishName, productCount }, in the saved order. The backend lists only
  * categories that hold a visible product and counts only visible products.
  */
 export async function fetchCategories(baseUrl, signal) {
   const data = await getJson(`${baseUrl}/api/customers/categories`, signal, 'fetchCategories');
   const categories = Array.isArray(data.categories) ? data.categories : [];
   return categories.map((category) => ({
-    id: category.id,
-    name: category.name,
+    ...mapCategory(category),
     productCount: toNumber(category.products_count) ?? 0,
   }));
 }
 
-/** One category ({ id, name }) and its products. A missing category throws with status 404. */
+/** One category ({ id, name, englishName }) and its products. A missing category throws with status 404. */
 export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
   const data = await getJson(
     `${baseUrl}/api/customers/categories/${encodeURIComponent(categoryId)}/products`,
@@ -79,7 +92,7 @@ export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
     'fetchCategoryProducts',
   );
   return {
-    category: data.category ?? null,
+    category: data.category ? mapCategory(data.category) : null,
     products: (Array.isArray(data.products) ? data.products : []).map(mapCatalogProduct),
   };
 }

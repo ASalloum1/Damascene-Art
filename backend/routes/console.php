@@ -20,3 +20,8 @@ Schedule::command('product-images:cleanup')
 Schedule::command('products:translate-names')
     ->hourly()
     ->when(fn (): bool => ProductNameTranslator::enabled());
+
+// The same for category names (#327).
+Schedule::command('categories:translate-names')
+    ->hourly()
+    ->when(fn (): bool => ProductNameTranslator::enabled());
