@@ -1,17 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isPublicationPending, marketingSceneCopy, productOptionMeta, sceneErrorMessage } from './marketingSceneCopy.mjs';
+import { isPublicationPending, marketingSceneCopy, sceneErrorMessage } from './marketingSceneCopy.mjs';
 
 const ARABIC_INDIC = /[٠-٩۰-۹]/;
 const apiError = (status, body = {}) => Object.assign(new Error(body.message ?? 'failed'), {
   name: 'SceneApiError', status, errorCode: body.error_code ?? null, errors: body.errors ?? null, body,
-});
-
-test('the product option shows the category name, whether the API sends an object or a string', () => {
-  assert.equal(productOptionMeta({ id: 7, category: { id: 3, name: 'Mirrors' } }), 'Mirrors · #7');
-  assert.equal(productOptionMeta({ id: 8, category: 'Boxes' }), 'Boxes · #8');
-  assert.equal(productOptionMeta({ id: 9, category: null }), '#9');
-  assert.equal(productOptionMeta({ id: 10, category: { id: 4 } }), '#10');
 });
 
 test('a 503 save answer flagged publication_pending is recognised, other failures are not', () => {

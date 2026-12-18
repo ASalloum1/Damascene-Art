@@ -1,6 +1,6 @@
 // Quick picker of the product photo a marketing scene is generated from (#97 §3), moved from the
-// approved «مشهد تسويقي» section (#98 prototype @ e13c4f18) so the product windows and the
-// «توليد المشهد التسويقي» pages share it: one thumb per photo, a crown on the primary, `#n` order.
+// approved «مشهد تسويقي» section (#98 prototype @ e13c4f18) for the product windows' scene section:
+// one thumb per photo, a crown on the primary, `#n` order.
 import { Crown } from 'lucide-react';
 import { imageDisplayLabel } from './productGallery.mjs';
 import styles from './SceneSourcePicker.module.css';
@@ -41,31 +41,6 @@ export default function SceneSourcePicker({ images, selectedId, onSelect, englis
           );
         })}
       </div>
-    </div>
-  );
-}
-
-/**
- * Step «صورة المصدر» of the «توليد المشهد التسويقي» pages: the chosen product's photos with the
- * primary preselected, or why there are none. The page keeps its upload zone after it as the fallback.
- * @param gallery `useProductGalleryImages` result
- * @param source the active gallery source (`activeSceneSource`), or null
- * @param uploaded true while an uploaded file overrides the gallery source
- * @param t the page copy (`marketingSceneCopy`)
- */
-export function SceneSourceStep({ productSelected, gallery, source, uploaded, onSelect, english, t }) {
-  if (!productSelected) return <p className={styles.sourceNote}>{t.sourcePickProduct}</p>;
-  if (gallery.images.length === 0) {
-    if (gallery.loading) return <p className={styles.sourceNote} aria-live="polite">{t.sourceLoading}</p>;
-    if (gallery.error) return <p className={styles.sourceNote} role="alert">{t.sourceLoadError}</p>;
-    return <p className={styles.sourceNote}>{uploaded ? t.sourceUploaded : t.sourceNoPhotos}</p>;
-  }
-  return (
-    <div className={styles.sourceStep}>
-      <SceneSourcePicker images={gallery.images} selectedId={uploaded ? null : source?.id ?? null} onSelect={onSelect} english={english} />
-      <p className={styles.sourceNote}>
-        {uploaded ? t.sourceUploaded : source?.isPrimary ? t.sourcePrimary : t.sourcePicked}
-      </p>
     </div>
   );
 }

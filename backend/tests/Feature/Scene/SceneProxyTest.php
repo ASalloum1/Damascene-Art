@@ -4,6 +4,8 @@ namespace Tests\Feature\Scene;
 
 use App\Http\Controllers\SceneController;
 use App\Models\CustomerSceneEdit;
+use App\Models\MarketingSceneDraft;
+use App\Models\ProductImage;
 use App\Services\shared\SceneGenerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -103,6 +105,61 @@ class SceneProxyTest extends TestCase
             ->getJson('/api/staff/scene/themes')->assertForbidden();
         // #131: a branch manager drafts only product-less add-window scenes, never one for a saved card.
         $this->signInPortal($manager)->postJson('/api/staff/scene/marketing', ['product_id' => 1])->assertForbidden();
+    }
+
+    /** #337: the staff marketing scene routes refuse a guest and a customer, and their refusal changes nothing. */
+    public function test_staff_marketing_scene_routes_refuse_guests_and_customers_without_side_effects(): void
+    {
+        Storage::fake('local');
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Guarded lamp');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        $this->signInPortal($this->createAdmin());
+        $draftId = $this->post('/api/staff/scene/marketing', $this->marketingPayload(['product_id' => $product->id]), ['Accept' => 'application/json'])
+            ->assertOk()->json('id');
+        [$customer] = $this->createCustomer();
+
+        foreach (['guest' => null, 'customer' => $customer] as $who => $user) {
+            if ($user) {
+                $this->signInPortal($user);
+            } else {
+                $this->defaultCookies = [];
+                $this->unencryptedCookies = [];
+                $this->withoutHeader('X-XSRF-TOKEN');
+                auth()->forgetGuards();
+            }
+            $this->getJson('/api/staff/scene/themes')->assertUnauthorized();
+            $this->post('/api/staff/scene/marketing', $this->marketingPayload(), ['Accept' => 'application/json'])->assertUnauthorized();
+            $this->post('/api/staff/scene/marketing', $this->marketingPayload(['product_id' => $product->id]), ['Accept' => 'application/json'])->assertUnauthorized();
+            $this->postJson('/api/staff/scene/marketing/'.$draftId.'/save')->assertUnauthorized();
+        }
+
+        $this->assertSame(1, MarketingSceneDraft::query()->count(), 'A refused request created a draft.');
+        $this->assertSame('pending', MarketingSceneDraft::query()->findOrFail($draftId)->status);
+        $this->assertSame(0, ProductImage::query()->where('product_id', $product->id)->count());
+        Http::assertSentCount(1);
+    }
+
+    /** #337: a branch manager cannot draft a scene for a saved card or save another staff member's scene. */
+    public function test_a_branch_manager_cannot_draft_or_save_a_scene_for_a_saved_card(): void
+    {
+        Storage::fake('local');
+        [$branchManager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, 'Branch lamp');
+        Http::fake(['*' => Http::response(['image_base64' => self::PNG_BASE64])]);
+        $this->signInPortal($this->createAdmin());
+        $draftId = $this->post('/api/staff/scene/marketing', $this->marketingPayload(['product_id' => $product->id]), ['Accept' => 'application/json'])
+            ->assertOk()->json('id');
+
+        $this->signInPortal($branchManager);
+        $this->post('/api/staff/scene/marketing', $this->marketingPayload(['product_id' => $product->id]), ['Accept' => 'application/json'])
+            ->assertForbidden();
+        $this->postJson('/api/staff/scene/marketing/'.$draftId.'/save')->assertForbidden();
+
+        $this->assertSame(1, MarketingSceneDraft::query()->count(), 'The refused generation created a draft.');
+        $this->assertSame('pending', MarketingSceneDraft::query()->findOrFail($draftId)->status);
+        $this->assertSame(0, ProductImage::query()->where('product_id', $product->id)->count());
+        Http::assertSentCount(1);
     }
 
     public function test_customer_session_can_submit_a_scoped_scene_edit(): void
@@ -501,6 +558,18 @@ class SceneProxyTest extends TestCase
             'prompt' => 'ضع الطاولة في صالون دمشقي',
             'source_type' => 'upload',
         ], $overrides);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function marketingPayload(array $overrides = []): array
+    {
+        return $overrides + [
+            'theme_id' => 'old_damascus_wall',
+            'image' => UploadedFile::fake()->createWithContent('source.png', base64_decode(self::PNG_BASE64)),
+        ];
     }
 
     /**
