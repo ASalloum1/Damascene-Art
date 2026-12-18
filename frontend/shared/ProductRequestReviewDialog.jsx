@@ -7,9 +7,8 @@ import { moneyText, qtyText, requestStatusLabel, requestTitle } from './productR
 import { impactRows } from './productImpact.mjs';
 import { productCode } from './productCode.mjs';
 import styles from './ProductRequestReviewDialog.module.css';
-import CategoryFieldSwitcher from './requestCategory/CategoryFieldSwitcher.jsx';
-import RequestCategoryField from './requestCategory/RequestCategoryField.jsx';
-import { categoryFieldVariant, requestCategoryPayload, requestCategoryStart } from './requestCategory/requestCategory.mjs';
+import RequestCategoryField, { RequestCategoryLine } from './requestCategory/RequestCategoryField.jsx';
+import { requestCategoryPayload, requestCategoryStart } from './requestCategory/requestCategory.mjs';
 
 // Addition and edit review, ported from prototype commit 24c50983
 // (ProductRequestCardsPrototype and ProductRequestReviewPrototype). With `galleryReview`, the
@@ -232,8 +231,6 @@ export default function ProductRequestReviewDialog({
   const [galleryImages, setGalleryImages] = useState(null);
   const [sceneAdding, setSceneAdding] = useState(false);
   const [sceneError, setSceneError] = useState('');
-  // #326 owner review: A is the approved dialog without the field; B to D are its candidate designs.
-  const [categoryField, setCategoryField] = useState(() => categoryFieldVariant(typeof window === 'undefined' ? '' : window.location.search));
   const [categoryId, setCategoryId] = useState(() => requestCategoryStart(item));
   const [draft, setDraft] = useState(() => ({
     name: item.proposal?.name || item.product?.name || '',
@@ -306,7 +303,7 @@ export default function ProductRequestReviewDialog({
       payload.name = draft.name.trim();
       payload.details = draft.details.trim();
       payload.price = Number(draft.price);
-      if (categoryField !== 'A') Object.assign(payload, requestCategoryPayload(item, categoryId));
+      Object.assign(payload, requestCategoryPayload(item, categoryId));
     }
     onDecide(payload);
   }
@@ -325,9 +322,6 @@ export default function ProductRequestReviewDialog({
       setSceneAdding(false);
     }
   }
-
-  // The category field only edits while the reviewer approves a new card or an edit.
-  const categoryProps = { variant: categoryField, reviewing, editable: showFields, item, categories, value: categoryId, onChange: setCategoryId, english, theme };
 
   const BackArrow = english ? ArrowLeft : ArrowRight;
   const rejectButton = <button type="button" className={styles.reject} disabled={busy} onClick={() => setRejecting(true)}><X size={17} aria-hidden="true" />{english ? 'Reject with Reason' : 'رفض مع السبب'}</button>;
@@ -374,7 +368,6 @@ export default function ProductRequestReviewDialog({
   return (
     <Modal isOpen onClose={onClose} title={<>{heading} <bdi dir="ltr">{item.number}</bdi></>} size="xl" variant="approved-restock" theme={theme} dir={english ? 'ltr' : 'rtl'} closeLabel={english ? 'Close' : 'إغلاق'} footer={footer}>
       <div className={styles.review} dir={english ? 'ltr' : 'rtl'} lang={english ? 'en' : 'ar'}>
-        {import.meta.env.DEV ? <CategoryFieldSwitcher value={categoryField} onChange={setCategoryField} /> : null}
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
         <div className={`${styles.summary} ${photoExpanded ? styles.summaryExpanded : ''}`}>
           <button type="button" className={styles.photoPreview} aria-expanded={photoExpanded} onClick={() => setPhotoExpanded((value) => !value)} aria-label={photoExpanded ? (english ? 'Shrink photo' : 'تصغير صورة المنتج') : (english ? 'Expand photo' : 'تكبير صورة المنتج')}>
@@ -386,7 +379,7 @@ export default function ProductRequestReviewDialog({
             <h3><bdi>{title}</bdi></h3>
             <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong><bdi>{item.store?.name}</bdi></strong></p>
             {addition ? <p>{english ? 'Quantity to add' : 'الكمية المطلوب إضافتها'}: {qtyText(item.quantity, english)}</p> : null}
-            <RequestCategoryField {...categoryProps} placement="summary" />
+            {reviewing ? null : <RequestCategoryLine item={item} english={english} />}
             {details ? <p dir="auto">{details}</p> : null}
           </div>
         </div>
@@ -526,10 +519,9 @@ export default function ProductRequestReviewDialog({
                 <span>{english ? 'Specifications' : 'المواصفات'}</span>
                 <textarea dir="auto" aria-label={english ? 'Specifications' : 'المواصفات'} rows="2" value={draft.details} onChange={(event) => setDraft((current) => ({ ...current, details: event.target.value }))} />
               </label>
-              <RequestCategoryField {...categoryProps} placement="fields" />
+              <RequestCategoryField item={item} categories={categories} value={categoryId} onChange={setCategoryId} english={english} theme={theme} />
             </div>
           </section>
-          <RequestCategoryField {...categoryProps} placement="section" />
           {liveImpact}
         </> : null}
 

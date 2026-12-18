@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { categoryFieldVariant, requestCategoryPayload, requestCategoryStart } from '../shared/requestCategory/requestCategory.mjs';
+import { requestCategoryPayload, requestCategoryStart } from '../shared/requestCategory/requestCategory.mjs';
 
 const lanterns = { id: 4, name: 'فوانيس', name_en: 'Lanterns', is_active: false };
 const mirrors = { id: 2, name: 'مرايا', name_en: null, is_active: true };
@@ -32,11 +32,4 @@ test('an edit request sends a category only when suggested or changed by the rev
   assert.deepEqual(requestCategoryPayload(unchanged, ''), { category_id: '' });
   const suggested = { type: 'modification', proposal: { category_id: 4 }, proposed_category: lanterns, product: { category: mirrors } };
   assert.deepEqual(requestCategoryPayload(suggested, '4'), { category_id: '4' });
-});
-
-test('the review variant comes from ?categoryField= and falls back to A', () => {
-  assert.equal(categoryFieldVariant('?categoryField=B'), 'B');
-  assert.equal(categoryFieldVariant('?tab=x&categoryField=d'), 'D');
-  assert.equal(categoryFieldVariant('?categoryField=Z'), 'A');
-  assert.equal(categoryFieldVariant(''), 'A');
 });

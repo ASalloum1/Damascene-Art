@@ -26,14 +26,6 @@ export function requestCategoryPayload(item, value) {
   return { category_id: value };
 }
 
-export const CATEGORY_FIELD_VARIANTS = ['A', 'B', 'C', 'D'];
-
-/** Owner review of the field's designs (#326): `?categoryField=B|C|D`; anything else is A, the approved dialog. */
-export function categoryFieldVariant(search) {
-  const value = new URLSearchParams(search || '').get('categoryField')?.toUpperCase();
-  return CATEGORY_FIELD_VARIANTS.includes(value) ? value : 'A';
-}
-
 /** A category as the picker names it, with «موقف» for an inactive one. */
 export function categoryLabel(category, english) {
   if (!category) return english ? 'Uncategorized' : 'غير مصنف';
