@@ -76,7 +76,11 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await intake.getByLabel('الموقع').selectOption({ label: 'المستودع المركزي · مستودع' });
   // The approved searchable category picker (#278) opens its list outside the window.
   await intake.getByLabel('التصنيف (اختياري)').tap();
-  await screen.getByRole('listbox').getByRole('option', new RegExp(`^${SEED.category}`)).tap();
+  const categoryList = screen.getByRole('listbox');
+  // It lists the staff categories (#325): «غير مصنف» first, and an inactive one marked «موقف», still selectable.
+  await expect(categoryList.getByRole('option').first()).toContainText('غير مصنف');
+  await expect(categoryList.getByRole('option', /^أقمشة دامسكو \(موقف\)/)).toBeEnabled();
+  await categoryList.getByRole('option', new RegExp(`^${SEED.category}`)).tap();
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(productRow()).toBeVisible({ timeout: 10_000 });
   await expect(productRow()).toContainText('150 $');
@@ -84,7 +88,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await expect(productRow()).toContainText(SEED.category);
 
   // Edit: the card's price, keeping its category. Categories are catalog-wide (ADR 0043), so there is
-  // no store field. The edit window's category picker comes with #325.
+  // no store field. The edit window's category picker waits for spec #157's #249 branch (owner, 2026-12-17).
   await productRow().getByRole('button', 'خيارات').tap();
   await screen.getByRole('menuitem', 'تعديل المنتج وصوره').tap();
   const edit = screen.getByRole('dialog', `تعديل المنتج وصوره: ${product}`);

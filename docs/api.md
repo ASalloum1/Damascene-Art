@@ -2943,6 +2943,7 @@ Notes:
 - Categories are catalog-wide: `category_id` picks one, otherwise `category_name` reuses the category of that name or creates it; with neither the product is uncategorized.
 - `store_id` is optional and never inferred from the category. With it, `quantity` becomes the product's balance at that store; without it, `quantity` is legacy stock (`products.amount`), which sells through the online store.
 - `PUT /admin/products/{product}` rejects `store_id` with `422`: stock moves through intake and transfers, not a card edit.
+- `PUT /admin/products/{product}` with `category_id` moves the card to that category, an inactive one included; an empty value or `null` leaves it uncategorized, and omitting the field keeps the current category.
 - Photos are sent as multipart `images[]` (1–5 JPEG, PNG or WebP files, max 5 MB each); the first becomes the primary.
 - `POST /admin/products` and `PUT /admin/products/{product}` both reject an `image` field with `422`. The primary image is managed through the gallery routes below; `image` in product responses is a read-only mirror of the gallery primary. The update still accepts `images[]` uploads, which are appended to the gallery.
 
@@ -3029,6 +3030,7 @@ Customer product responses (`images`) list the primary first, then the remaining
 | `product_id` | existing product id; adds stock only. Cannot be combined with `images`. |
 | `quantity` | required integer, at least 1 |
 | `name`, `details`, `price` | required without `product_id` |
+| `category_id` | optional catalog-wide category of a new card, chosen from the staff category list; an inactive category is accepted. Empty or missing leaves the card «غير مصنف». Unknown ids return `422`. Cannot be combined with `product_id` |
 | `name_en` | Admin only: optional English name of a new card, at most 70 characters. Cannot be combined with `product_id` ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)) |
 | `images[]` | new card gallery in display order: 1–5 JPEG/PNG/WebP files, max 5 MB each |
 | `primary_index` | optional 0-based gallery position; defaults to the first upload (`0`, or `1` when `scene_index` is `0`), never the scene. Without a scene it indexes `images[]`; with `scene_draft_id` it counts over the combined order (uploads plus the scene) and may point at the scene |
@@ -3966,7 +3968,7 @@ Return the signed-in online manager's profile and Online-store assignment.
 
 Return products with source availability and manager-editable visibility choices.
 
-Success `200` contains `sources` for global source status and `products` with a per-product `sources` array. `images` lists the product's gallery URLs, primary first, as in the other staff product lists:
+Success `200` contains `sources` for global source status, `products` with a per-product `sources` array and their `category` name (or `null`), and `categories`: the staff category list for the add window's category picker, every category in the saved order as `{ id, name, name_en, is_active }`, inactive ones included. `images` lists the product's gallery URLs, primary first, as in the other staff product lists:
 
 ```json
 {
