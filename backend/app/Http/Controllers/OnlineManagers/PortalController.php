@@ -274,6 +274,8 @@ class PortalController extends Controller
                 'name' => ['nullable', 'required_without:product_id', 'string', 'max:255'],
                 'details' => ['nullable', 'required_without:product_id', 'string', 'max:10000'],
                 'price' => ['nullable', 'required_without:product_id', 'numeric', 'min:0'],
+                // A new card's catalog-wide category from the staff list; inactive ones too (#325).
+                'category_id' => ['nullable', 'integer', 'exists:categories,id', 'prohibits:product_id'],
                 'qr_enabled' => ['nullable', 'boolean'],
             ] + ProductRequestService::directAddImageRules());
             $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
