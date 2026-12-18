@@ -1,10 +1,11 @@
 import React, { useCallback } from 'react';
 import { Star, ImageIcon } from 'lucide-react';
+import { categoryLabel } from '../../api/catalogApi.js';
 import { resolveImageUrl } from '../../utils/imageUrl.js';
 import { DEFAULT_VISUAL_SEARCH_COPY } from './visualSearchCopy.js';
 import styles from './ResultCard.module.css';
 
-function ResultCardImpl({ result, onProductClick, copy = DEFAULT_VISUAL_SEARCH_COPY }) {
+function ResultCardImpl({ result, onProductClick, copy = DEFAULT_VISUAL_SEARCH_COPY, english = false }) {
   const { product, matched_image_url, similarity_score, rank } = result;
 
   const showBadge = Number.isFinite(similarity_score) && similarity_score >= 0.5;
@@ -55,7 +56,7 @@ function ResultCardImpl({ result, onProductClick, copy = DEFAULT_VISUAL_SEARCH_C
 
       <div className={styles.body}>
         {product?.category?.name ? (
-          <p className={styles.category}><bdi>{product.category.name}</bdi></p>
+          <p className={styles.category}><bdi>{categoryLabel(product.category, english)}</bdi></p>
         ) : null}
         <h3 className={styles.name}><bdi>{product?.name}</bdi></h3>
         <p className={styles.price}>{product?.price} $</p>

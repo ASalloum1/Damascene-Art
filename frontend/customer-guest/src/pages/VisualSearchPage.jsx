@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
 import { ResultsPagination } from '../components/visualSearch/ResultsPagination.jsx';
+import { categoryLabel } from '../api/catalogApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useVisualSearchScreen } from '../components/visualSearch/useVisualSearchScreen.js';
 import { PhotoPicker } from '../components/visualSearch/PhotoPicker.jsx';
@@ -60,7 +61,7 @@ const RankedRow = memo(function RankedRow({ result, position, copy, extra, engli
       )}
       <button type="button" className={styles.rowOpen} onClick={open} aria-label={copy.viewProduct(name)}>
         <span className={styles.rowText}>
-          {product?.category?.name ? <span className={styles.rowCategory}><bdi>{product.category.name}</bdi></span> : null}
+          {product?.category?.name ? <span className={styles.rowCategory}><bdi>{categoryLabel(product.category, english)}</bdi></span> : null}
           <span className={styles.rowName}><TruncatedValue>{name}</TruncatedValue></span>
           {product?.in_stock === false ? <span className={styles.soldOut}>{copy.outOfStock}</span> : null}
         </span>
