@@ -1,6 +1,6 @@
 // Starts everything the admin panel's e2e tests need: the Laravel backend on
-// a freshly seeded SQLite database, then this app's Vite dev server pointed
-// at it. frontend/e2e-stack.mjs holds what the three apps' stacks share; this
+// a freshly seeded SQLite database, then the storefront and Admin Vite servers
+// pointed at it. frontend/e2e-stack.mjs holds what the three apps' stacks share; this
 // file keeps the admin panel's own seeders and Vite server. e2e.config.ts runs
 // this script as the target's app.command.
 //
@@ -10,10 +10,11 @@
 // start; your own backend/database/database.sqlite is never touched.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createE2EStack, startStaffSceneStandIn } from '../../e2e-stack.mjs';
+import { createE2EStack, prepareStaffStorefront, startStaffSceneStandIn } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const stack = await createE2EStack({ databaseName: 'e2e-admin.sqlite' });
+const storefront = await prepareStaffStorefront(stack, { standalone: true });
 
 // The card edit window's «مشهد تسويقي» runs against the scene-generation stand-in.
 const sceneServiceEnv = await startStaffSceneStandIn(stack, {
@@ -23,7 +24,7 @@ const sceneServiceEnv = await startStaffSceneStandIn(stack, {
 // Every run starts from the same data: admin@example.com, the catalog and the
 // isolated location-stock fixtures.
 await stack.startBackend({
-  env: sceneServiceEnv,
+  env: { ...storefront.env, ...sceneServiceEnv },
   seeders: [
     'E2EOnlineInventorySeeder',
     'E2EProductRequestSeeder',
@@ -40,6 +41,7 @@ await stack.startBackend({
 
 // Vite runs in this process, so ending this process always ends Vite.
 const { createServer } = await import('vite');
+await storefront.start(createServer);
 const vite = await createServer({
   root: appDir,
   server: { host: '127.0.0.1', port: stack.appPort, strictPort: true },

@@ -1362,7 +1362,7 @@ class BackofficeService
         return Cart::query()
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category', 'shipping', 'customer.user'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user'])
             ->when($store, fn ($query) => $query
                 ->whereDoesntHave('productCarts.allocations')
                 ->whereHas('productCarts', fn ($lineQuery) => $lineQuery->where(function ($paths) use ($store): void {
@@ -1494,6 +1494,7 @@ class BackofficeService
             'name' => $product->name,
             // What staff wrote; the form never shows the automatic translation as theirs.
             'name_en' => $product->name_en,
+            'english_name' => $product->english_name,
             'details' => $product->details,
             'image' => $product->image,
             'images' => $product->images,
@@ -1555,6 +1556,7 @@ class BackofficeService
             'products_count' => $items->count(),
             'items_count' => (int) $items->sum('count'),
             'amount' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
+            'wrapping_fee' => $wrappingCost,
             'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
             'subtotal' => round($subtotal, 2),
             'discount' => round($discount, 2),
@@ -1571,6 +1573,17 @@ class BackofficeService
                     'store' => $productCart->product_snapshot['store']['name'] ?? null,
                     'quantity' => (int) $productCart->count,
                     'price' => (float) ($productCart->sum_price ?? 0),
+                    // Where the line's pieces come from, so a split line names each source with its count.
+                    'sources' => $store ? [] : $productCart->allocations
+                        ->reject(fn ($allocation): bool => $allocation->fulfillment_status === 'replaced')
+                        ->sortBy('id')
+                        ->groupBy('store_id')
+                        ->map(fn ($group): array => [
+                            'name' => $group->first()->store?->name,
+                            'quantity' => (int) $group->sum('quantity'),
+                        ])
+                        ->values()
+                        ->all(),
                 ])
                 ->values()
                 ->all(),

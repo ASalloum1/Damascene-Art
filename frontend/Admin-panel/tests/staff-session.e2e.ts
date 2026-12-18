@@ -62,7 +62,8 @@ test('admin standalone staff session survives reload and ends on logout', async 
   await app.open('/');
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible();
   await expect(screen.getByRole('complementary').getByText('الفن الدمشقي')).toBeVisible();
-  await expect(screen.getByRole('link', 'العودة إلى المتجر')).toHaveCount(0);
+  const backToStore = screen.getByRole('link', 'العودة إلى المتجر');
+  await expect(backToStore).toBeVisible();
   await screen.getByRole('checkbox', 'تذكرني').check();
   await screen.getByLabel('البريد الإلكتروني').fill(admin.username);
   await screen.getByLabel('كلمة المرور').fill(admin.password);
@@ -79,6 +80,9 @@ test('admin standalone staff session survives reload and ends on logout', async 
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
   await browser.reload();
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
+  await backToStore.tap();
+  await expect(screen.getByRole('banner')).toBeVisible();
+  await expect(screen.getByRole('contentinfo')).toBeVisible();
 });
 
 test('standalone staff login returns an authenticated admin to a nested order link', { session: 'admin' }, async ({ app, browser, screen }) => {
@@ -90,7 +94,7 @@ test('standalone staff login returns an authenticated admin to a nested order li
   });
   await app.open(`/staff/login?${new URLSearchParams({ next: `/orders/${order.id}` })}`);
   await expect(browser).toHaveURL(`/orders?tab=all-orders&order=${order.id}`);
-  await expect(screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('dialog', `الطلب ${order.order_number}`)).toBeVisible({ timeout: 15_000 });
 });
 
 test('a staff member without admin access keeps their session on 403', async ({ app, browser, screen }) => {

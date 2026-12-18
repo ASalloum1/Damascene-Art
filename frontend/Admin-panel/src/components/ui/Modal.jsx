@@ -5,6 +5,8 @@ import styles from './Modal.module.css';
 
 const SIZE_MAP = {
   sm: '400px',
+  // The owner set the unsaved-changes question to 448px so it and its actions stay on two rows.
+  discard: '448px',
   md: '560px',
   lg: '720px',
   xl: '900px',
@@ -25,6 +27,7 @@ const SIZE_MAP = {
  */
 export default function Modal({
   isOpen,
+  suspended,
   onClose,
   title,
   closeLabel = 'إغلاق',
@@ -36,19 +39,25 @@ export default function Modal({
   footer,
   closeOnBackdrop = true,
   variant,
+  initialFocus,
+  describedBy,
 }) {
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const lastControl = useRef(null);
 
   function trapFocus(e) {
     if (!dialogRef.current) return;
     const focusable = dialogRef.current.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+      'button:enabled, [href], input:enabled, select:enabled, textarea:enabled, [tabindex]:not([tabindex="-1"])'
     );
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
-    if (e.shiftKey) {
+    if (!dialogRef.current.contains(document.activeElement) || document.activeElement === dialogRef.current) {
+      e.preventDefault();
+      (e.shiftKey ? last : first)?.focus();
+    } else if (e.shiftKey) {
       if (document.activeElement === first) {
         e.preventDefault();
         last?.focus();
@@ -66,6 +75,11 @@ export default function Modal({
     if (isOpen) {
       previousFocusRef.current = document.activeElement;
       document.body.style.overflow = 'hidden';
+      if (initialFocus) {
+        (initialFocus.current ?? dialogRef.current)?.focus();
+        // A conditional confirmation unmounts without an isOpen=false render.
+        return () => previousFocusRef.current?.focus();
+      }
       // Focus the dialog after render
       const timer = setTimeout(() => {
         dialogRef.current?.focus();
@@ -73,22 +87,39 @@ export default function Modal({
       return () => clearTimeout(timer);
     } else {
       document.body.style.overflow = '';
+      lastControl.current = null;
       previousFocusRef.current?.focus();
     }
-  }, [isOpen]);
+  }, [isOpen, initialFocus]);
+
+  // Keep the form mounted behind a draft decision, with just one active focus trap.
+  useEffect(() => {
+    if (!isOpen || suspended) return;
+    if (suspended === false) document.body.style.overflow = 'hidden';
+    if (lastControl.current) {
+      // Deleting a photo or the last phone can remove the opener.
+      const control = lastControl.current;
+      if (control.isConnected && !control.disabled) control.focus();
+      else dialogRef.current?.focus();
+    }
+  }, [isOpen, suspended]);
 
   // Escape key
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || suspended) return;
     const handleKeyDown = (e) => {
       // Escape belongs to the open select before it belongs to the dialog.
       if (e.target instanceof HTMLOptionElement) return;
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') {
+        // The same key must not also dismiss a draft decision opened by onClose.
+        if (suspended === false) e.preventDefault();
+        onClose?.();
+      }
       if (e.key === 'Tab') trapFocus(e);
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, suspended, onClose]);
 
   // Cleanup overflow on unmount
   useEffect(() => {
@@ -102,6 +133,8 @@ export default function Modal({
   const content = (
     <div
       className={styles.backdrop}
+      hidden={suspended}
+      onFocusCapture={suspended === false ? (event) => { lastControl.current = event.target; } : undefined}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}
     >
       <div
@@ -113,13 +146,14 @@ export default function Modal({
         data-variant={variant}
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         data-theme={theme}
         lang={lang}
         dir={dir}
         tabIndex={-1}
       >
         {/* Header */}
-        <div className={styles.header}>
+        <div className={styles.header} data-staff-dialog-header="">
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
@@ -129,7 +163,7 @@ export default function Modal({
             className={styles.closeBtn}
             aria-label={closeLabel}
           >
-            <X size={18} strokeWidth={1.8} />
+            <X size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
         </div>
 

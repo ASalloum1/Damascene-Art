@@ -28,10 +28,10 @@ import {
   formatDocumentTitle,
   normalizeBasePath,
   notificationLocation,
-  pushRoute,
   replaceRoute,
   resolveStaffRoute,
 } from '../../shared/staffRouter.mjs';
+import useDraftNavigation from '../../shared/staff-orders/useDraftNavigation.js';
 import styles from './App.module.css';
 
 function StaffNotificationSubscriber({ userId, broadcastChannelKey, onNotify }) {
@@ -126,13 +126,7 @@ function Dashboard() {
   }, [routeState]);
 
   // Subscribe to browser Back/Forward navigation.
-  useEffect(() => {
-    function handlePopState() {
-      setLocationTick((tick) => tick + 1);
-    }
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  const { draftGuard, revision, navigate, leave } = useDraftNavigation(routeState, setLocationTick);
 
   // Sync document language, direction, and title on every route/preference change.
   const portalTitle = isOnlineManager
@@ -173,9 +167,8 @@ function Dashboard() {
     const nextUrl = targetRoute
       ? buildRouteUrl(basePath, targetRoute.slug, query)
       : buildRouteUrl(basePath, String(targetId || ''), query);
-    pushRoute(nextUrl);
-    setLocationTick((tick) => tick + 1);
-  }, [basePath, isOnlineManager]);
+    navigate(nextUrl);
+  }, [navigate, basePath, isOnlineManager]);
 
   const replaceQuery = useCallback((nextQuery = {}) => {
     if (routeState.status !== 'ok') return;
@@ -186,9 +179,8 @@ function Dashboard() {
       }
     }
     const nextUrl = buildRouteUrl(basePath, routeState.route.slug, merged);
-    replaceRoute(nextUrl);
-    setLocationTick((tick) => tick + 1);
-  }, [basePath, routeState]);
+    navigate(nextUrl, { replace: true });
+  }, [navigate, basePath, routeState]);
 
   const handleTabChange = useCallback((tabId) => {
     replaceQuery({ tab: tabId });
@@ -275,10 +267,9 @@ function Dashboard() {
       console.error('Dashboard.handleSelectNotification: the link names no page', { notificationId: notification.id });
       return false;
     }
-    pushRoute(resolved.canonicalUrl);
-    setLocationTick((tick) => tick + 1);
+    navigate(resolved.canonicalUrl);
     return true;
-  }, [basePath, role, isOnlineManager]);
+  }, [navigate, basePath, role, isOnlineManager]);
 
   const loadNotifications = useCallback((signal) => request('notifications', signal), [request]);
   const markNotificationRead = useCallback((id) => request('markNotificationRead', id), [request]);
@@ -319,6 +310,8 @@ function Dashboard() {
     <div key={activePageId} className={styles.pageWrapper}>
       <Suspense fallback={<div className={styles.pageLoading} role="status">{english ? 'Loading page...' : 'جارٍ تحميل الصفحة...'}</div>}>
         <ActivePage
+          key={revision}
+          draftGuard={draftGuard}
           onNavigate={navigateToPage}
           navigationOptions={navigationOptions}
           onTabChange={handleTabChange}
@@ -359,7 +352,7 @@ function Dashboard() {
         MenuIcon={Icon}
         badges={{ messages: messagesUnreadCount }}
         identity={{ role, name: user?.fullName, store: user?.storeName }}
-        logout={logout}
+        logout={() => leave(logout)}
         formatNumber={formatNumber}
         showToast={showToast}
         feed={feed}

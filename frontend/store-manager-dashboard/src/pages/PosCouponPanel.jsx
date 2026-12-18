@@ -13,7 +13,7 @@ export default function PosCouponPanel({ english: isEn, appliedCoupon, onChange,
   const invalid = isEn ? 'Invalid or unavailable coupon.' : 'رمز الكوبون غير صالح أو غير متاح.';
   const amount = appliedCoupon?.type === 'percentage'
     ? toLatinNum(appliedCoupon.value) + '%'
-    : toLatinNum(appliedCoupon?.value) + ' $';
+    : '$' + toLatinNum(appliedCoupon?.value);
   const description = appliedCoupon?.type
     ? (isEn ? amount + ' off total' : 'حسم ' + amount + ' على الإجمالي')
     : (isEn ? 'Coupon applied' : 'تم تطبيق الكوبون');

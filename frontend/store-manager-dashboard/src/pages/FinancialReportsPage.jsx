@@ -1,3 +1,4 @@
+import { withDollarSign } from '../../../shared/staffCurrency.mjs';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, RefreshCw, WalletCards } from 'lucide-react';
 import Button from '../components/ui/Button.jsx';
@@ -37,7 +38,7 @@ function formatCents(cents) {
 function formatWithdrawalCurrency(value) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return '—';
-  return `${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)} $`;
+  return withDollarSign(amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 }
 
 function movementTypeLabel(type, english) {

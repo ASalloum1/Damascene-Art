@@ -218,7 +218,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
 
   // #243: deleting a saved photo asks first; «Cancel» keeps it and sends nothing.
   await card(count - 1).getByRole('button', `Delete photo ${count - 1}`).tap();
-  const confirmDelete = gallery.getByRole('group', `Confirm deleting photo ${count - 1}`);
+  const confirmDelete = screen.getByRole('dialog', `Confirm deleting photo ${count - 1}`);
   await expect(confirmDelete).toContainText('Delete this photo from the gallery for good?');
   await confirmDelete.getByRole('button', 'Cancel').tap();
   await expect(confirmDelete).toHaveCount(0);
@@ -227,6 +227,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   // Escape closes the confirmation, not the window around the gallery (the next steps use it).
   await card(count - 1).getByRole('button', `Delete photo ${count - 1}`).tap();
   await expect(confirmDelete).toBeVisible();
+  await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
   await browser.keyboard.press('Escape');
   await expect(confirmDelete).toHaveCount(0);
   await expect(dialog).toBeVisible();
@@ -286,7 +287,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   // #243 (16.16): once the scene's photo is deleted from the gallery, the scene no longer says
   // «Added to gallery», but it stays stored and viewable and can be added again.
   await card(count).getByRole('button', `Delete photo ${count}`).tap();
-  await gallery.getByRole('group', `Confirm deleting photo ${count}`).getByRole('button', 'Delete').tap();
+  await screen.getByRole('dialog', `Confirm deleting photo ${count}`).getByRole('button', 'Delete').tap();
   await expect(gallery.getByRole('article')).toHaveCount(count - 1, { timeout: 10_000 });
   expect((await savedGallery(browser, productId)).map((image) => image.source)).not.toContain('marketing_scene');
   await expect(scene.getByRole('button', 'Added to gallery')).toHaveCount(0);

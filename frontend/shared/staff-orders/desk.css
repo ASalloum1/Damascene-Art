@@ -1,0 +1,362 @@
+/* Scale of the merged staff home (#165, DailyWorkbench.module.css): page title 22px, section 16px,
+   body 13px, meta 12/11px, buttons 38px (0 14px, gap 7px, 13px/700), cards 16px 20px,
+   rows 15px 18px, section gap 20px. Inputs keep the app's 46px. */
+:is(.od, .od-portal) {
+  --od-fs-title: 22px;
+  --od-fs-section: 16px;
+  --od-fs-sub: 14px;
+  --od-fs-body: 13px;
+  --od-fs-meta: 12px;
+  --od-fs-micro: 11px;
+  --od-fs-stat: 20px;
+  --od-btn-h: 38px;
+  --od-btn-h-sm: var(--od-btn-h);
+  --od-input-h: 46px;
+  --od-pad-card: var(--space-4) var(--space-5);
+  --od-pad-row: 15px 18px;
+  --od-gap: var(--space-5);
+}
+.od {
+  --paper: var(--color-white);
+  --wash: color-mix(in srgb, var(--color-cream) 88%, var(--color-white));
+  --line: color-mix(in srgb, var(--color-navy) 13%, var(--color-cream-deep));
+  --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
+  --ink: var(--color-navy);
+  --muted: color-mix(in srgb, var(--color-navy) 62%, var(--color-cream));
+  /* gold-dark alone is 4.0:1 on white; a touch of navy keeps gold text at AA (≥4.5:1 on paper, wash and tint). */
+  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
+  --danger: var(--color-red);
+  --rule: var(--line);
+  --quiet: var(--muted);
+  --tint: color-mix(in srgb, var(--color-gold) 13%, var(--color-white));
+  --deep: var(--color-navy);
+  --on-deep: var(--color-cream);
+  color: var(--ink);
+  font-size: var(--od-fs-body);
+  line-height: 1.6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--od-gap);
+  padding-block-end: 88px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.od[data-dark='true'] {
+  --paper: var(--color-navy-light);
+  --wash: var(--color-navy);
+  --line: color-mix(in srgb, var(--color-cream) 18%, var(--paper));
+  --field-line: color-mix(in srgb, var(--color-cream) 46%, var(--paper));
+  --ink: var(--color-cream);
+  --muted: color-mix(in srgb, var(--color-cream) 72%, var(--paper));
+  --accent: var(--color-gold-light);
+  --danger: color-mix(in srgb, var(--color-red) 54%, var(--color-white));
+  --tint: color-mix(in srgb, var(--color-gold) 15%, var(--paper));
+  --deep: var(--color-navy-deepest, var(--wash));
+  --on-deep: var(--color-cream);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .od[data-appearance='system'] {
+    --paper: var(--color-navy-light);
+    --wash: var(--color-navy);
+    --line: color-mix(in srgb, var(--color-cream) 18%, var(--paper));
+  --field-line: color-mix(in srgb, var(--color-cream) 46%, var(--paper));
+    --ink: var(--color-cream);
+    --muted: color-mix(in srgb, var(--color-cream) 72%, var(--paper));
+    --accent: var(--color-gold-light);
+    --danger: color-mix(in srgb, var(--color-red) 54%, var(--color-white));
+    --tint: color-mix(in srgb, var(--color-gold) 15%, var(--paper));
+    --deep: var(--color-navy-deepest, var(--wash));
+    --on-deep: var(--color-cream);
+    color-scheme: dark;
+  }
+}
+.od :where(h1, h2, h3, h4, p, dl, dd, ul) {
+  margin: 0;
+  color: inherit;
+}
+.od :where(h1, h2, h3, h4) {
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.od h1 {
+  font-size: var(--od-fs-title);
+  font-weight: 700;
+}
+.od h1 small {
+  font-weight: 500;
+  font-size: var(--od-fs-meta);
+  color: var(--muted);
+}
+.od h2 {
+  font-size: var(--od-fs-section);
+}
+.od h3 {
+  font-size: var(--od-fs-sub);
+}
+.od :where(small, .od-muted) {
+  color: var(--muted);
+  font-size: var(--od-fs-meta);
+}
+.od :where(button, summary) {
+  cursor: pointer;
+  font: inherit;
+}
+.od :where(button:disabled) {
+  cursor: default;
+  opacity: 0.55;
+}
+.od :where(input:not([type='radio'], [type='checkbox']), textarea, select) {
+  font: inherit;
+  font-size: var(--od-fs-body);
+  color: var(--ink);
+  background: var(--paper);
+  min-width: 0;
+  max-width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  min-height: var(--od-input-h);
+  caret-color: var(--accent);
+}
+.od :where(input, textarea)::placeholder {
+  color: var(--muted);
+}
+.od :where(input[type='checkbox'], input[type='radio']) {
+  accent-color: var(--accent);
+  inline-size: 16px;
+  block-size: 16px;
+}
+.od :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.od :where(section, article, aside, form, div, label, fieldset) {
+  min-width: 0;
+}
+.od :where(input, textarea, select, button) {
+  touch-action: manipulation;
+}
+.od :where(button) {
+  white-space: normal;
+}
+.od :where(svg) {
+  flex-shrink: 0;
+}
+.od-stack,
+.od-field,
+.od-state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+.od-field {
+  gap: 7px;
+  font-size: var(--od-fs-body);
+  font-weight: 600;
+}
+.od-field :is(input, textarea, select) {
+  width: 100%;
+  font-weight: 400;
+}
+.od-line,
+.od-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+.od-line {
+  justify-content: space-between;
+}
+.od-surface,
+.od-state {
+  padding: var(--od-pad-card);
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.od-state {
+  padding-block: 44px;
+  justify-items: center;
+  text-align: center;
+}
+.od-control,
+.od-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--od-btn-h);
+  padding: 0 14px;
+  font-size: var(--od-fs-body);
+  line-height: 1.3;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.od-link {
+  padding-inline: 0;
+  color: inherit;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border: none;
+}
+.od-control:is(:hover, [aria-pressed='true']),
+.od-link:hover {
+  background: var(--color-gold-bg);
+  border-color: var(--accent);
+}
+.od-control[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.od-error {
+  color: var(--danger);
+  font-size: var(--od-fs-meta);
+}
+.od-dialog {
+  --dialog-inline-inset: var(--space-5);
+  color: var(--ink);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  width: min(680px, 94vw);
+  max-width: none;
+  margin: auto;
+  max-height: 88dvh;
+  padding: 0 var(--dialog-inline-inset) var(--space-5);
+  box-shadow: var(--shadow-modal);
+  overscroll-behavior: contain;
+  scrollbar-color: var(--accent) var(--wash);
+}
+.od-dialog.od-dialog-photo {
+  width: min(760px, 94vw);
+}
+.od-dialog.od-dialog-wide {
+  width: min(820px, 95vw);
+}
+.od-dialog::backdrop {
+  background: var(--color-navy-alpha-60, color-mix(in srgb, var(--color-navy) 65%, transparent));
+}
+.od-dialog > header {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--wash);
+  padding-block: 16px;
+  z-index: 3;
+}
+.od-dialog > header strong {
+  font-size: var(--od-fs-section);
+}
+.od-dialog-close {
+  min-height: 38px;
+  inline-size: 38px;
+  padding: 0;
+}
+.od-dialog-back {
+  min-height: var(--od-btn-h);
+  padding: 0 14px;
+  font-size: var(--od-fs-body);
+}
+.od-dialog-back svg:dir(ltr) {
+  transform: scaleX(-1);
+}
+@container (max-width: 600px) {
+  .od-dialog {
+    --dialog-inline-inset: 10px;
+  }
+  .od-actions > :where(button) {
+    max-width: 100%;
+  }
+}
+
+.od-record {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 64px;
+}
+.od :is(input, textarea, select, button, summary, a) {
+  scroll-margin-block: 72px;
+}
+.od:has(> .od-tally),
+.od:has(> span.od-actions) {
+  padding-block-end: 0;
+}
+
+.od .od-secondary,
+.od button[class*='variant-outline'] {
+  color: var(--ink);
+}
+.od button[class*='variant-primary']:hover:not(:disabled) {
+  background: var(--color-gold-light);
+  color: var(--color-text-on-gold);
+}
+.od button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.od .od-control,
+.od .od-record,
+.od .od-link {
+  -webkit-tap-highlight-color: var(--color-gold-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .od *,
+  .od *::before,
+  .od *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* The app Button inside #272 matches the home page buttons (#165 .primaryBtn / .secondaryBtn /
+   .smallBtn), the owner's reference «تسديد مستحقات الفروع». */
+:is(.od, .od-portal) button[class*='_btn_'] {
+  height: auto;
+  min-height: var(--od-btn-h);
+  padding: 0 14px;
+  gap: 7px;
+  border-radius: 10px;
+  font-size: var(--od-fs-body);
+  font-weight: 700;
+  line-height: 1.3;
+}
+:is(.od, .od-portal) button[class*='_btn_']:is([class*='_variant-outline_'], [class*='_variant-ghost_']) {
+  font-weight: 600;
+}
+:is(.od, .od-portal) button[class*='_btn_'][class*='_size-sm_'] {
+  min-height: var(--od-btn-h-sm);
+  padding: 0 12px;
+  font-size: var(--od-fs-meta);
+  border-radius: 8px;
+}
+
+/* Portalled dialogs (store Modal) sit outside .od: the backdrop's data-auth-theme swaps the
+   --color-* tokens, so text and field edges must read from those tokens, not inherited body colour.
+   navy 52% over white becomes cream 52% over the dark dialog surface under the swap. */
+.od-portal {
+  color: var(--color-text-primary);
+  --field-line: color-mix(in srgb, var(--color-navy) 52%, var(--color-white));
+  --accent: color-mix(in srgb, var(--color-gold-dark) 80%, var(--color-navy-deepest, var(--color-navy)));
+}
+[data-auth-theme='dark'] .od-portal {
+  --accent: var(--color-gold-light);
+}
+@media (prefers-color-scheme: dark) {
+  [data-auth-theme='system'] .od-portal {
+    --accent: var(--color-gold-light);
+  }
+}
+/* The app's outline Button draws gold (2.4:1) text on white; dialogs use ink text like .od pages do. */
+.od-portal button[class*='_btn_'][class*='_variant-outline_'] {
+  color: var(--color-navy);
+}
+.od [class*='_sectionTitle_'] > span {
+  color: var(--accent);
+}

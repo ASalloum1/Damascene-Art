@@ -1,8 +1,18 @@
-/* Shared token-only surface and light/dark/system palette for /staff/login (#276).
-   Works identically across Admin-panel, store-manager-dashboard, and customer-guest tokens.css
-   with zero hardcoded hex values and WCAG AA text contrast in both themes. */
-
+/* Keep the approved #293 storefront scale and palette local to staff login.
+   The standalone dashboards have denser type, smaller radii and different shadows. */
 .staff-login-surface {
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-base: 15px;
+  --font-size-md: 16px;
+  --font-size-xl: 22px;
+  --font-size-2xl: 28px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --transition-fast: 150ms ease;
+  --color-stone-mid: #6E6660;
+  --color-navy-deep: #111528;
+
   --sl-brand-navy: var(--color-navy);
   --sl-brand-navy-soft: var(--color-navy-light);
   --sl-brand-navy-mid: var(--color-navy-mid);
@@ -21,7 +31,7 @@
   --sl-border-subtle: var(--color-cream-mid);
 
   --sl-text: var(--color-navy);
-  --sl-text-muted: var(--color-text-secondary, var(--color-stone-mid));
+  --sl-text-muted: var(--color-stone-mid);
   --sl-link: color-mix(in srgb, var(--color-gold-dark), var(--color-navy) 28%);
   --sl-link-hover: var(--color-navy);
 
@@ -40,11 +50,13 @@
   --sl-btn-text: var(--color-navy);
   --sl-btn-text-hover: var(--color-white);
 
-  --sl-shadow: var(--shadow-md, var(--shadow-card));
+  --sl-shadow: 0 6px 24px color-mix(in srgb, var(--color-navy) 9%, transparent);
   --sl-focus: var(--color-gold-dark);
 
   color-scheme: light;
   font-family: var(--font-arabic);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
   background-color: var(--sl-page-bg);
   color: var(--sl-text);
   width: 100%;
@@ -62,7 +74,7 @@
 
 .staff-login-surface[data-auth-theme='dark'] {
   color-scheme: dark;
-  --sl-page-bg: var(--color-navy-deep, var(--color-navy-deepest, var(--color-navy)));
+  --sl-page-bg: var(--color-navy-deep);
   --sl-card-bg: var(--color-navy-light);
   --sl-subtle-bg: var(--color-navy-mid);
   --sl-input-bg: var(--color-navy);
@@ -94,7 +106,7 @@
 @media (prefers-color-scheme: dark) {
   .staff-login-surface[data-auth-theme='system'] {
     color-scheme: dark;
-    --sl-page-bg: var(--color-navy-deep, var(--color-navy-deepest, var(--color-navy)));
+    --sl-page-bg: var(--color-navy-deep);
     --sl-card-bg: var(--color-navy-light);
     --sl-subtle-bg: var(--color-navy-mid);
     --sl-input-bg: var(--color-navy);

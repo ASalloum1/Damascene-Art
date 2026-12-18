@@ -145,7 +145,8 @@ class RoleDashboardSystemTest extends TestCase
             ->assertJsonPath('data.metrics.2.key', 'current_treasury_balance')
             ->assertJsonPath('data.metrics.2.amount', 420)
             ->assertJsonPath('data.metrics.3.key', 'branch_receivable')
-            ->assertJsonPath('data.metrics.3.amount', 80)
+            // «المستحق»: $80 accrued less the $25 settlement still on its way.
+            ->assertJsonPath('data.metrics.3.amount', 55)
             ->assertJsonMissing(['reference' => $otherTransfer->reference()])
             ->assertJsonMissing(['amount' => 900])
             ->assertJsonMissing(['amount' => 3000]);
@@ -680,7 +681,7 @@ class RoleDashboardSystemTest extends TestCase
         $this->assertCount(1, $cashCountTasks);
         $this->assertSame($branch->id, $cashCountTasks[0]['site_id']);
         $this->assertSame('-10.00', $cashCountTasks[0]['action_payload']['diff']);
-        $this->assertStringStartsWith('نقص 10 $ في العدّ الفعلي', $cashCountTasks[0]['ar']['title']);
+        $this->assertStringStartsWith('نقص $10 في العدّ الفعلي', $cashCountTasks[0]['ar']['title']);
         $this->assertStringStartsWith('$10 shortage', $cashCountTasks[0]['en']['title']);
 
         $this->signInPortal($branchManager)->postJson('/api/store-manager/treasury/counts', [
@@ -690,7 +691,7 @@ class RoleDashboardSystemTest extends TestCase
         $updated = $this->signInPortal($admin)->getJson('/api/admin/dashboard')->assertOk();
         $surplus = collect($updated->json('data.workbench.tasks'))->firstWhere('sub_type', 'cash_count');
         $this->assertSame('1010.50', $surplus['action_payload']['diff']);
-        $this->assertStringStartsWith('زيادة 1,010.50 $ في العدّ الفعلي', $surplus['ar']['title']);
+        $this->assertStringStartsWith('زيادة $1,010.50 في العدّ الفعلي', $surplus['ar']['title']);
         $this->assertStringStartsWith('$1,010.50 surplus', $surplus['en']['title']);
 
         // Cross-role authorization checks

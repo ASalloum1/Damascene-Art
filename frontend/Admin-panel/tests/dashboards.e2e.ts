@@ -215,7 +215,37 @@ test('open admin workbench automatically reflects external financial movement wi
 
   // External movement arrives while workbench stays open; do NOT click Refresh.
   externalMovementPosted = true;
-  await expect(sitesTable).toContainText('تغيّر الرصيد (+25 $)', { timeout: 12_000 });
+  await expect(sitesTable).toContainText('تغيّر الرصيد (+$25)', { timeout: 12_000 });
+});
+
+// Owner 2026-12-18: «المستحق» is what the online store still owes a branch, the receivable less the money
+// already on its way; an under-review shortfall stays owed and keeps its «تحقق» pill. The seed has no
+// payout in transit, so the payload gives one branch $247 receivable with $50 in transit and $20 under review.
+test('the Admin stores table shows a branch as owed its receivable less the payout in transit', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  let branchId: number | null = null;
+  await browser.route(/\/api\/admin\/dashboard$/, async (route) => {
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    const branch = (payload?.data?.workbench?.sites || []).find((site) => site.kind === 'branch');
+    if (branch) {
+      branchId = branch.store_id;
+      branch.receivables = { ...branch.receivables, receivable_amount: '247.00', available_amount: '177.00', in_transit_amount: '50.00', under_review_amount: '20.00' };
+    }
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
+
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => branchId, { message: 'the dashboard lists a branch' }).not.toBeNull();
+  const owedCell = () => browser.evaluate((id) => {
+    const table = document.querySelector<HTMLTableElement>('[data-testid="admin-sites-table"]');
+    const column = [...(table?.tHead?.rows[0]?.cells || [])].findIndex((cell) => cell.textContent?.trim() === 'المستحق');
+    const cell = document.querySelector<HTMLTableRowElement>(`[data-testid="admin-site-row-${id}"]`)?.cells[column];
+    return { owed: cell?.querySelector('strong')?.textContent?.trim(), verify: cell?.querySelector('bdi')?.textContent?.trim() };
+  }, branchId);
+  await expect.poll(owedCell, { message: '«المستحق» is $247 less the $50 in transit, and the $20 stays under review' })
+    .toEqual({ owed: '$197', verify: '$20' });
 });
 
 // #243: a failed workbench action shows Arabic copy chosen by its status, never the server's English text.
@@ -262,15 +292,15 @@ test('admin home words a cash count difference as a shortage or a surplus', { se
 
   expect(await recordCount(Number(site.balance) - 10)).toBe(201);
   await app.open('/');
-  await expect(main.getByTestId('daily-workbench')).toContainText('نقص 10 $ في العدّ الفعلي', { timeout: 15_000 });
+  await expect(main.getByTestId('daily-workbench')).toContainText('نقص $10 في العدّ الفعلي', { timeout: 15_000 });
 
   expect(await recordCount(Number(site.balance) + 10)).toBe(201);
   await app.open('/');
-  await expect(main.getByTestId('daily-workbench')).toContainText('زيادة 10 $ في العدّ الفعلي', { timeout: 15_000 });
+  await expect(main.getByTestId('daily-workbench')).toContainText('زيادة $10 في العدّ الفعلي', { timeout: 15_000 });
 
   // A matching count closes the task, so later tests meet the seeded balances with no open difference.
   expect(await recordCount(Number(site.balance))).toBe(201);
   await app.open('/');
   await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByTestId('daily-workbench')).not.toContainText('10 $ في العدّ الفعلي');
+  await expect(main.getByTestId('daily-workbench')).not.toContainText('$10 في العدّ الفعلي');
 });

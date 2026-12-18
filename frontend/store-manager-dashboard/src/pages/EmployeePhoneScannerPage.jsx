@@ -6,6 +6,7 @@ import { staffSession } from '../../../shared/browserStaffSession.mjs';
 import { isOnlineManager, isStoreManager } from '../utils/storeApi.js';
 import { toLatinNum } from '../utils/formatters.js';
 import Button from '../components/ui/Button.jsx';
+import ConfirmModal from '../components/ui/ConfirmModal.jsx';
 import PosCouponPanel from './PosCouponPanel.jsx';
 import styles from './PhonePairing.module.css';
 import './EmployeePhoneScannerPage.css';
@@ -146,6 +147,7 @@ export default function EmployeePhoneScannerPage() {
   const [visible, setVisible] = useState(!document.hidden);
   const [sound, setSound] = useState(true);
   const [confirm, setConfirm] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [scanHistory, setScanHistory] = useState([]);
   const [scanFeedback, setFeedback] = useState(null);
   // Set while heartbeats fail and cleared by the next one that succeeds; shown instead of scan feedback.
@@ -333,8 +335,17 @@ export default function EmployeePhoneScannerPage() {
   }
 
   async function endPairing() {
+    setDisconnecting(true);
     try { await phoneRequest('phone', token, { method: 'DELETE' }); }
-    catch (error) { if (error.status !== 401) { setFeedback(note('error', english ? 'Could not end pairing.' : 'تعذّر إنهاء الربط.')); return; } }
+    catch (error) {
+      if (error.status !== 401) {
+        setConfirm(false);
+        setFeedback(note('error', english ? 'Could not end pairing.' : 'تعذّر إنهاء الربط.'));
+        return;
+      }
+    } finally {
+      setDisconnecting(false);
+    }
     localStorage.removeItem(TOKEN_KEY); setToken(null); setDevice(null); setScanHistory([]); setConfirm(false); setFeedback(null);
   }
 
@@ -399,6 +410,21 @@ export default function EmployeePhoneScannerPage() {
       ) : null}
       {device && scanHistory.length > 0 ? <RecentScans scanHistory={scanHistory} lang={preferences.language} /> : null}
     </div>
-    {device ? <footer className={styles.phoneFooter}>{confirm ? <div className={styles.phoneConfirmUnpair} role="alert"><span>{english ? 'End pairing for this phone? You will need a new QR from the laptop to reconnect.' : 'إنهاء الربط لهذا الهاتف؟ ستحتاج لمسح رمز QR جديد من اللابتوب لإعادة الربط.'}</span><div className={styles.phoneConfirmActions}><Button size="sm" variant="danger" icon={Unlink} onClick={endPairing}>{english ? 'Confirm end pairing' : 'تأكيد إنهاء الربط'}</Button><Button size="sm" variant="outline" onClick={() => setConfirm(false)}>{english ? 'Cancel' : 'تراجع'}</Button></div></div> : <div className={styles.phoneFooterButtons}><Button className={styles.phonePrimaryControl} size="sm" variant={paused ? 'primary' : 'outline'} icon={paused ? Play : Pause} onClick={() => { if (paused) resume(); else { setPauseReason('manual'); setPaused(true); } }}>{paused ? (english ? 'Resume scanning' : 'استئناف المسح') : (english ? 'Pause camera' : 'إيقاف الكاميرا مؤقتاً')}</Button><Button className={styles.disconnectBtn} size="sm" variant="outline" icon={Unlink} onClick={() => setConfirm(true)}>{english ? 'End pairing' : 'إنهاء الربط'}</Button></div>}</footer> : null}
+    {device ? <footer className={styles.phoneFooter}><div className={styles.phoneFooterButtons}><Button className={styles.phonePrimaryControl} size="sm" variant={paused ? 'primary' : 'outline'} icon={paused ? Play : Pause} onClick={() => { if (paused) resume(); else { setPauseReason('manual'); setPaused(true); } }}>{paused ? (english ? 'Resume scanning' : 'استئناف المسح') : (english ? 'Pause camera' : 'إيقاف الكاميرا مؤقتاً')}</Button><Button className={styles.disconnectBtn} size="sm" variant="outline" icon={Unlink} onClick={() => setConfirm(true)}>{english ? 'End pairing' : 'إنهاء الربط'}</Button></div></footer> : null}
+    {device && confirm && (
+      <ConfirmModal
+        isOpen
+        focusCancel
+        title={english ? 'End pairing' : 'إنهاء الربط'}
+        message={english
+          ? 'End pairing for this phone? You will need a new QR from the laptop to reconnect.'
+          : 'إنهاء الربط لهذا الهاتف؟ ستحتاج لمسح رمز QR جديد من اللابتوب لإعادة الربط.'}
+        confirmLabel={english ? 'Confirm end pairing' : 'تأكيد إنهاء الربط'}
+        cancelLabel={english ? 'Cancel' : 'تراجع'}
+        loading={disconnecting}
+        onClose={() => setConfirm(false)}
+        onConfirm={endPairing}
+      />
+    )}
   </section>;
 }

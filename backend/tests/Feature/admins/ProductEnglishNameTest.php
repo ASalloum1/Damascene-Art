@@ -7,6 +7,8 @@ use App\Jobs\TranslateProductName;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
+use App\Models\StoreManager;
+use App\Models\User;
 use App\Services\shared\ProductNameTranslator;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -359,6 +361,61 @@ class ProductEnglishNameTest extends TestCase
         $this->getJson('/api/admin/special-requests/'.$id)->assertOk()
             ->assertJsonPath('data.request.items.0.product.name', 'مرآة موزاييك خشبية، 60 سم')
             ->assertJsonPath('data.request.items.0.product.english_name', 'Wooden Mosaic Mirror, 60 cm');
+    }
+
+    /** #337: the staff marketing scene catalog shows each product's name in English from the admin list. */
+    public function test_the_admin_product_list_carries_the_english_name_to_show(): void
+    {
+        Queue::fake();
+        $written = $this->arabicProduct('صينية نحاس محفورة', ['name_en' => 'Engraved Copper Tray']);
+        $translated = $this->arabicProduct('فانوس دمشقي');
+        DB::table('products')->where('id', $translated->id)->update(['name_en_auto' => 'Damascene Lantern', 'name_en_auto_source' => 'فانوس دمشقي']);
+        $untranslated = $this->arabicProduct('مرآة موزاييك');
+        $this->signInPortal($this->createAdmin());
+
+        $products = collect($this->getJson('/api/admin/products')->assertOk()->json('data.products'))->keyBy('id');
+
+        $this->assertSame('Engraved Copper Tray', $products[$written->id]['english_name']);
+        $this->assertSame('Damascene Lantern', $products[$translated->id]['english_name']);
+        // The staff field stays what staff wrote: the automatic translation is never shown as theirs.
+        $this->assertNull($products[$translated->id]['name_en']);
+        $this->assertArrayHasKey('english_name', $products[$untranslated->id]);
+        $this->assertNull($products[$untranslated->id]['english_name']);
+    }
+
+    /** #337 / #347: the online manager's scene catalog shows each product's name in English from their own list. */
+    public function test_the_online_manager_product_list_carries_the_english_name_to_show(): void
+    {
+        Queue::fake();
+        $written = $this->arabicProduct('صينية نحاس محفورة', ['name_en' => 'Engraved Copper Tray']);
+        $translated = $this->arabicProduct('فانوس دمشقي');
+        DB::table('products')->where('id', $translated->id)->update(['name_en_auto' => 'Damascene Lantern', 'name_en_auto_source' => 'فانوس دمشقي']);
+        $untranslated = $this->arabicProduct('مرآة موزاييك');
+        $this->signInPortal($this->createOnlineManager());
+
+        $products = collect($this->getJson('/api/online-manager/products')->assertOk()->json('data.products'))->keyBy('id');
+
+        $this->assertSame('Engraved Copper Tray', $products[$written->id]['english_name']);
+        $this->assertSame('Damascene Lantern', $products[$translated->id]['english_name']);
+        $this->assertSame('فانوس دمشقي', $products[$translated->id]['name']);
+        $this->assertArrayHasKey('english_name', $products[$untranslated->id]);
+        $this->assertNull($products[$untranslated->id]['english_name']);
+    }
+
+    private function createOnlineManager(): User
+    {
+        $user = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Manager',
+            'email' => 'online-english-name@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $profile = StoreManager::query()->create(['user_id' => $user->id, 'status' => 'active']);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $profile->id]);
+
+        return $user;
     }
 
     /** @param  array<string, mixed>  $attributes */

@@ -98,7 +98,7 @@ class DashboardService
             'receivable_amount' => $this->moneyString($this->cents($summary['receivable_amount'] ?? 0)),
             'available_amount' => $this->moneyString($this->cents($summary['available_amount'] ?? 0)),
             'in_transit_amount' => $this->moneyString($this->cents($summary['in_transit_amount'] ?? 0)),
-            'under_review_amount' => $this->moneyString($this->cents($summary['under_review_amount'] ?? 0)),
+            'under_review_amount' => $this->moneyString($this->cents($summary['shortage_amount'] ?? 0)),
         ];
 
         $workbenchTasks = [];
@@ -128,7 +128,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'دفعة بانتظار الاستلام',
                     'title' => 'عدّ واستلام دفعة تسديد من الأونلاين',
-                    'subtitle' => "مرسلة بقيمة {$sentText} $ (المتبقي {$remainingText} $) لتسديد مستحق {$branch->name}",
+                    'subtitle' => "مرسلة بقيمة {$sentText} (المتبقي {$remainingText}) لتسديد مستحق {$branch->name}",
                     'counterparty' => 'المتجر الإلكتروني',
                     'cta' => 'عدّ وتأكيد الاستلام',
                     'destination' => 'التقارير والإحصائيات · مستحقات الأونلاين',
@@ -136,7 +136,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Settlement Awaiting Receipt',
                     'title' => 'Count & confirm settlement from Online',
-                    'subtitle' => "Dispatched \${$sentText} (\${$remainingText} remaining) toward {$branch->name} receivable",
+                    'subtitle' => "Dispatched {$sentText} ({$remainingText} remaining) toward {$branch->name} receivable",
                     'counterparty' => 'Online Store',
                     'cta' => 'Count & Confirm',
                     'destination' => 'Reports & Analytics · Online Receivables',
@@ -285,7 +285,7 @@ class DashboardService
                 $this->metric('today_pos_sales', $this->money($todayPosSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
                 $this->metric('today_return_refunds', $this->money($todayRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $day->date()]]),
                 $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $day->date()]]),
-                $this->metric('branch_receivable', (float) $summary['receivable_amount'], 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
+                $this->metric('branch_receivable', $this->money($this->dueCents($summary) / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
             ],
             'workbench' => [
                 'role' => 'branch',
@@ -379,9 +379,9 @@ class DashboardService
             'receivable_amount' => $this->moneyString($this->cents($branch['receivable_amount'] ?? 0)),
             'available_amount' => $this->moneyString($this->cents($branch['available_amount'] ?? 0)),
             'in_transit_amount' => $this->moneyString($this->cents($branch['in_transit_amount'] ?? 0)),
-            'under_review_amount' => $this->moneyString($this->cents($branch['under_review_amount'] ?? 0)),
+            'under_review_amount' => $this->moneyString($this->cents($branch['shortage_amount'] ?? 0)),
         ])->values()->all();
-        $branchReceivables = collect($settlementData['branches'])->sum('receivable_amount');
+        $branchDueCents = collect($settlementData['branches'])->sum(fn (array $branch): int => $this->dueCents($branch));
 
         $onlineOrdersToday = Cart::query()
             ->whereNotNull('status')
@@ -477,7 +477,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'جاهز للشحن',
                     'title' => "طلب زبون مكتمل التجميع · {$orderRef}",
-                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotalText} $ · جاهز لتأكيد الشحن",
+                    'subtitle' => "{$itemCount} صنف مستلم بالكامل · قيمة الطلب {$orderTotalText} · جاهز لتأكيد الشحن",
                     'counterparty' => $customerName,
                     'cta' => 'تأكيد الشحن',
                     'destination' => 'طلبات الزبائن · الطلبات',
@@ -485,7 +485,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Ready to Ship',
                     'title' => "Assembled Customer Order · {$orderRef}",
-                    'subtitle' => "{$itemCount} item(s) fully received · Order total \${$orderTotalText} · Ready to dispatch",
+                    'subtitle' => "{$itemCount} item(s) fully received · Order total {$orderTotalText} · Ready to dispatch",
                     'counterparty' => $customerName,
                     'cta' => 'Confirm Shipment',
                     'destination' => 'Customer Orders · Orders',
@@ -557,7 +557,7 @@ class DashboardService
                 'ar' => [
                     'type_label' => 'تسديد مستحق فرع',
                     'title' => "مستحق متاح للتسديد لـ {$rec['store_name']}",
-                    'subtitle' => "المتاح للتسديد {$availableText} $ · يُخصم من خزينة الأونلاين عند الدفع الفعلي فقط",
+                    'subtitle' => "المتاح للتسديد {$availableText} · يُخصم من خزينة الأونلاين عند الدفع الفعلي فقط",
                     'counterparty' => $rec['store_name'],
                     'cta' => 'إرسال دفعة تسديد',
                     'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
@@ -565,7 +565,7 @@ class DashboardService
                 'en' => [
                     'type_label' => 'Branch Settlement Due',
                     'title' => "Available receivable for {$rec['store_name']}",
-                    'subtitle' => "\${$availableText} available to settle · Deducts from Online treasury on actual payment only",
+                    'subtitle' => "{$availableText} available to settle · Deducts from Online treasury on actual payment only",
                     'counterparty' => $rec['store_name'],
                     'cta' => 'Send Settlement',
                     'destination' => 'Reports & Analytics · Branch Receivables',
@@ -585,7 +585,7 @@ class DashboardService
                 $this->metric('today_online_sales', $this->money($todayOnlineSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
                 $this->metric('today_return_refunds', $allRefundsToday, 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $day->date()]]),
                 $this->metric('current_treasury_balance', $this->money((float) $siteTreasury['treasury']['calculated_balance']), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $day->date()]]),
-                $this->metric('branch_receivables', $this->money($branchReceivables), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
+                $this->metric('branch_receivables', $this->money($branchDueCents / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
             ],
             'workbench' => [
                 'role' => 'online',
@@ -722,6 +722,7 @@ class DashboardService
 
         $receivablesList = [];
         $totalRecCents = 0;
+        $totalDueCents = 0;
         $totalRecAvailCents = 0;
         $totalRecTransitCents = 0;
         $totalRecVerifyCents = 0;
@@ -750,9 +751,10 @@ class DashboardService
             $recAmountCents = $this->cents($recRow['receivable_amount'] ?? 0);
             $recAvailCents = $this->cents($recRow['available_amount'] ?? 0);
             $recTransitCents = $this->cents($recRow['in_transit_amount'] ?? 0);
-            $recVerifyCents = $this->cents($recRow['under_review_amount'] ?? 0);
+            $recVerifyCents = $this->cents($recRow['shortage_amount'] ?? 0);
 
             $totalRecCents += $recAmountCents;
+            $totalDueCents += $this->dueCents($recRow);
             $totalRecAvailCents += $recAvailCents;
             $totalRecTransitCents += $recTransitCents;
             $totalRecVerifyCents += $recVerifyCents;
@@ -882,16 +884,16 @@ class DashboardService
                 ],
                 'ar' => [
                     'type_label' => 'نقص دفعة تسديد',
-                    'title' => "فرق {$remainingText} $ قيد التحقق في دفعة {$branchName}",
-                    'subtitle' => "أرسل الأونلاين {$sentText} $ واستلم الفرع {$receivedText} $ · المتبقي قيد التحقق {$remainingText} $",
+                    'title' => "فرق {$remainingText} قيد التحقق في دفعة {$branchName}",
+                    'subtitle' => "أرسل الأونلاين {$sentText} واستلم الفرع {$receivedText} · المتبقي قيد التحقق {$remainingText}",
                     'counterparty' => "الأونلاين · {$branchName}",
                     'cta' => 'تثبيت نتيجة التحقق',
                     'destination' => 'التقارير والإحصائيات · مستحقات الفروع',
                 ],
                 'en' => [
                     'type_label' => 'Settlement Shortfall',
-                    'title' => "\${$remainingText} under verification on {$branchName} settlement",
-                    'subtitle' => "Online sent \${$sentText}, branch counted \${$receivedText} · \${$remainingText} locked until verification",
+                    'title' => "{$remainingText} under verification on {$branchName} settlement",
+                    'subtitle' => "Online sent {$sentText}, branch counted {$receivedText} · {$remainingText} locked until verification",
                     'counterparty' => "Online · {$branchName}",
                     'cta' => 'Record Verification',
                     'destination' => 'Reports & Analytics · Branch Receivables',
@@ -1008,7 +1010,7 @@ class DashboardService
                 $this->metric('today_branch_pos_sales', $this->money($branchSalesCents / 100), 'financial-reports', ['tab' => 'sales', 'filters' => ['date' => $day->date()]]),
                 $this->metric('today_return_refunds', $this->money($totalRefundsCents / 100), 'financial-reports', ['tab' => 'returns', 'filters' => ['date' => $day->date()]]),
                 $this->metric('current_treasury_balance', $this->money($combinedTreasuryCents / 100), 'financial-reports', ['tab' => 'treasury', 'filters' => ['date' => $day->date()]]),
-                $this->metric('branch_receivables', $this->money($totalRecCents / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
+                $this->metric('branch_receivables', $this->money($totalDueCents / 100), 'financial-reports', ['tab' => 'settlements', 'filters' => ['date' => $day->date()]]),
             ],
             'sites' => $legacySites,
             'workbench' => [
@@ -1055,9 +1057,9 @@ class DashboardService
         $isStale = $status['state'] === 'stale';
         $amount = $this->taskAmount(ltrim($diff, '-'));
         $short = $this->cents($diff) < 0;
-        $varianceAr = $short ? "نقص {$amount} $" : "زيادة {$amount} $";
-        $varianceEn = $short ? "\${$amount} shortage" : "\${$amount} surplus";
-        $currentDiffEn = ($short ? '-' : '').'$'.$amount;
+        $varianceAr = $short ? "نقص {$amount}" : "زيادة {$amount}";
+        $varianceEn = $short ? "{$amount} shortage" : "{$amount} surplus";
+        $currentDiff = $this->taskAmount($diff);
         $calculated = $this->taskAmount($calculated);
         $counted = $this->taskAmount($counted);
 
@@ -1082,9 +1084,9 @@ class DashboardService
             'ar' => [
                 'type_label' => $isStale ? 'تغيّر رصيد بعد العدّ' : 'فرق عدّ خزينة',
                 'title' => $isStale
-                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$this->taskAmount($diff)} $)"
+                    ? "تغيّر الرصيد بعد العدّ في {$store->name} (فرق حالي {$currentDiff})"
                     : "{$varianceAr} في العدّ الفعلي لخزينة {$store->name}",
-                'subtitle' => "الرصيد المحسوب {$calculated} $ · المعدود فعلياً {$counted} $ · سجّله {$countedBy} الساعة {$time}",
+                'subtitle' => "الرصيد المحسوب {$calculated} · المعدود فعلياً {$counted} · سجّله {$countedBy} الساعة {$time}",
                 'counterparty' => $store->name,
                 'cta' => 'تدقيق كشف الخزينة',
                 'destination' => 'التقارير والإحصائيات · الخزينة',
@@ -1092,9 +1094,9 @@ class DashboardService
             'en' => [
                 'type_label' => $isStale ? 'Balance Changed After Count' : 'Cash Count Discrepancy',
                 'title' => $isStale
-                    ? "Balance changed after count at {$store->name} (current diff {$currentDiffEn})"
+                    ? "Balance changed after count at {$store->name} (current diff {$currentDiff})"
                     : "{$varianceEn} in {$store->name} physical cash count",
-                'subtitle' => "Calculated \${$calculated} · Counted \${$counted} · Recorded by {$countedBy} at {$time}",
+                'subtitle' => "Calculated {$calculated} · Counted {$counted} · Recorded by {$countedBy} at {$time}",
                 'counterparty' => $store->name,
                 'cta' => 'Audit Treasury Ledger',
                 'destination' => 'Reports & Analytics · Treasury',
@@ -1156,6 +1158,18 @@ class DashboardService
         return $values->sum(fn ($value): int => $this->cents($value));
     }
 
+    /**
+     * What the online store still owes a branch («المستحق»), as the frontends' branchDueCents shows it: the
+     * settlement receivable less the money already on its way, floored at zero. An under-review shortfall
+     * stays owed. The receivable fields themselves stay the raw ledger values.
+     *
+     * @param  array<string, mixed>  $balances
+     */
+    private function dueCents(array $balances): int
+    {
+        return max(0, $this->cents($balances['receivable_amount'] ?? 0) - $this->cents($balances['in_transit_amount'] ?? 0));
+    }
+
     private function cents(int|float|string|null $amount): int
     {
         $value = trim((string) ($amount ?? '0'));
@@ -1176,7 +1190,7 @@ class DashboardService
         [$whole, $fraction] = array_pad(explode('.', $decimal, 2), 2, '');
         $fraction = substr(str_pad($fraction, 2, '0'), 0, 2);
 
-        return (str_starts_with($whole, '-') ? '-' : '').number_format(abs((int) $whole))
+        return (str_starts_with($whole, '-') ? '−$' : '$').number_format(abs((int) $whole))
             .($fraction === '00' ? '' : '.'.$fraction);
     }
 

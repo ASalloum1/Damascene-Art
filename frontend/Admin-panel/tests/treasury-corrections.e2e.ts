@@ -252,7 +252,7 @@ test('admin closes a counted surplus with a reasoned adjustment and withdraws th
   const dialog = screen.getByRole('dialog');
   await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
   await dialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('120');
-  await expect(dialog.getByText('فرق زيادة 20 $ عن المحسوب (100 $).', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('فرق زيادة $20 عن المحسوب ($100).', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('alert')).toContainText('أغلق الفرق بتسوية');
   await expect(dialog.getByTestId('confirm-withdraw-btn')).toBeDisabled();
 
@@ -260,10 +260,10 @@ test('admin closes a counted surplus with a reasoned adjustment and withdraws th
   await expect(dialog.getByTestId('confirm-withdraw-btn')).toBeDisabled();
   await expect(dialog.getByText('اكتب سبب الفرق قبل التأكيد.', { exact: true })).toBeVisible();
   await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Unrecorded cash sale');
-  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('170 $');
+  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$170');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('116-withdrawal-variance-closure-arabic-light-1280');
-  await dialog.getByRole('button', 'تأكيد سحب 120 $').tap();
+  await dialog.getByRole('button', 'تأكيد سحب $120').tap();
 
   await expect(main.getByText('تم تسجيل تسوية فرق الجرد والسحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -274,15 +274,15 @@ test('admin closes a counted surplus with a reasoned adjustment and withdraws th
   ]);
   expect(double.state.posts[1].payload).toMatchObject({ count_id: 1, expected_balance: '100.00', reason: 'Unrecorded cash sale' });
   expect(double.state.posts[2].payload).toMatchObject({ store_id: 41, mode: 'full', expected_balance: '120.00', cash_count_id: 1 });
-  await expect(branchRow).toContainText('0.00 $');
+  await expect(branchRow).toContainText('$0.00');
   await expect(branchRow).toContainText(/مسوّى · \s*VA-00000001/);
-  await expect(main.getByRole('region', 'إدارة الخزائن')).toContainText('170.00 $');
+  await expect(main.getByRole('region', 'إدارة الخزائن')).toContainText('$170.00');
 
   // Reversing the +20 surplus adjustment would push the emptied store below zero: blocked before posting.
   await branchRow.getByRole('button', 'عكس التسوية').tap();
   const reverseDialog = screen.getByRole('dialog');
-  await expect(reverseDialog.getByTestId('reversal-store-effect')).toHaveText('-20.00 $ (0.00 $ → -20.00 $)');
-  await expect(reverseDialog.getByRole('alert')).toContainText('تعذّر العكس: رصيد Damascus branch (0.00 $) غير كافٍ لخصم 20.00 $');
+  await expect(reverseDialog.getByTestId('reversal-store-effect')).toHaveText('−$20.00 ($0.00 → −$20.00)');
+  await expect(reverseDialog.getByRole('alert')).toContainText('تعذّر العكس: رصيد Damascus branch ($0.00) غير كافٍ لخصم $20.00');
   await reverseDialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Surplus was a miscount');
   await expect(reverseDialog.getByRole('button', 'تثبيت القيد العكسي لـ VA-00000001')).toBeDisabled();
   await reverseDialog.getByRole('button', 'إلغاء').tap();
@@ -301,22 +301,22 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   let dialog = screen.getByRole('dialog');
   await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
   await dialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('70');
-  await expect(dialog.getByText('فرق نقص 30 $ عن المحسوب (100 $). يدخل خزينة الإدارة المبلغ المستلم فعلياً فقط.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('فرق نقص $30 عن المحسوب ($100). يدخل خزينة الإدارة المبلغ المستلم فعلياً فقط.', { exact: true })).toBeVisible();
   await expect(dialog.getByText('سيبقى فرق العدّ ظاهراً في الرصيد الدفتري حتى تُسجّل تسوية مسبّبة.', { exact: true })).toBeVisible();
-  await dialog.getByRole('button', 'تأكيد سحب 70 $').tap();
+  await dialog.getByRole('button', 'تأكيد سحب $70').tap();
   await expect(main.getByText('تم تسجيل السحب وتحديث رصيد الخزانتين.', { exact: true })).toBeVisible();
-  await expect(branchRow).toContainText('30.00 $');
-  await expect(branchRow).toContainText('فرق -30.00 $');
+  await expect(branchRow).toContainText('$30.00');
+  await expect(branchRow).toContainText('فرق −$30.00');
 
   await branchRow.getByRole('button', 'تسوية الفرق').tap();
   dialog = screen.getByRole('dialog');
   await expect(dialog).toContainText('تسوية فرق جرد: Damascus branch');
-  await expect(dialog.getByTestId('variance-balance-after')).toHaveText('0.00 $');
-  await expect(dialog.getByRole('button', 'تثبيت تسوية -30.00 $')).toBeDisabled();
+  await expect(dialog.getByTestId('variance-balance-after')).toHaveText('$0.00');
+  await expect(dialog.getByRole('button', 'تثبيت تسوية −$30.00')).toBeDisabled();
   await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Shortage approved after review');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('116-deferred-variance-adjustment-arabic-light-1280');
-  await dialog.getByRole('button', 'تثبيت تسوية -30.00 $').tap();
+  await dialog.getByRole('button', 'تثبيت تسوية −$30.00').tap();
   await expect(main.getByText('تم تسجيل تسوية فرق الجرد وإشعار مدير المتجر.', { exact: true })).toBeVisible();
   await expect(branchRow).toContainText(/مسوّى · \s*VA-00000001/);
   await expect(branchRow.getByRole('button', 'تسوية الفرق')).toHaveCount(0);
@@ -328,8 +328,8 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   dialog = screen.getByRole('dialog');
   await expect(dialog).toContainText('عكس حركة (TW-00000001)');
   await expect(dialog).toContainText('تبقى الحركة الأصلية محفوظة في السجل وتُضاف حركة عكسية جديدة تعدّل الرصيد.');
-  await expect(dialog.getByTestId('reversal-management-effect')).toHaveText('-70.00 $ (120.00 $ → 50.00 $)');
-  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+70.00 $ (0.00 $ → 70.00 $)');
+  await expect(dialog.getByTestId('reversal-management-effect')).toHaveText('−$70.00 ($120.00 → $50.00)');
+  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+$70.00 ($0.00 → $70.00)');
   await expect(dialog.getByRole('button', 'تثبيت القيد العكسي لـ TW-00000001')).toBeDisabled();
   await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Cash returned to the drawer');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
@@ -363,7 +363,7 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   await dialog.getByTestId('reverse-movement-VA-00000001').tap();
   dialog = screen.getByRole('dialog');
   await expect(dialog).toContainText('عكس حركة (VA-00000001)');
-  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+30.00 $ (70.00 $ → 100.00 $)');
+  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+$30.00 ($70.00 → $100.00)');
   await expect(dialog.getByTestId('reversal-management-effect')).toHaveCount(0);
   await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Missing cash found in the safe');
   await dialog.getByRole('button', 'تثبيت القيد العكسي لـ VA-00000001').tap();
@@ -378,7 +378,7 @@ test('admin reverses a withdrawal from the ledger and a variance adjustment from
   await expect(dialog.getByTestId('management-movement-TR-00000002')).toContainText('عكس حركة');
   await expect(dialog.getByTestId('management-movement-TR-00000002')).toContainText('عكس VA-00000001: Missing cash found in the safe');
   await dialog.getByRole('button', 'إغلاق النافذة المنبثقة').tap();
-  await expect(branchRow).toContainText('100.00 $');
+  await expect(branchRow).toContainText('$100.00');
   await expect(branchRow.getByRole('button', 'تسوية الفرق')).toBeVisible();
 });
 
@@ -415,7 +415,7 @@ test('treasury corrections stay localized, left-to-right and within a 390px dark
   await main.getByTestId('ledger-row-TW-00000001').getByRole('button', 'Reverse').tap();
   dialog = screen.getByRole('dialog');
   expect(await dialog.getAttribute('dir')).toBe('ltr');
-  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+90.00 $ (0.00 $ → 90.00 $)');
+  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+$90.00 ($0.00 → $90.00)');
   await expect.poll(noOverflow).toBe(true);
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('116-reverse-withdrawal-english-dark-390');
@@ -427,7 +427,7 @@ test('treasury corrections stay localized, left-to-right and within a 390px dark
   expect(await dialog.getAttribute('dir')).not.toBe('rtl');
   await expect(dialog).toContainText('Treasury & Audit: Damascus branch');
   await expect(dialog.getByTestId('management-movement-VA-00000001')).toContainText('Treasury Variance Adjustment');
-  await expect(dialog.getByTestId('management-movement-VA-00000001')).toContainText('-$10');
+  await expect(dialog.getByTestId('management-movement-VA-00000001')).toContainText('−$10');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).direction)).toBe('ltr');
   await expect.poll(noOverflow).toBe(true);
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
@@ -459,7 +459,7 @@ test('treasury variance closure stays right-to-left and within a 390px light Ara
   await dialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('120');
   await dialog.getByRole('checkbox', /إغلاق الفرق بتسوية رصيد المتجر/).tap();
   await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Unrecorded cash sale');
-  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('170 $');
+  await expect(dialog.getByTestId('withdraw-preview-mgmt')).toHaveText('$170');
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');
   await app.screenshot('116-withdrawal-variance-closure-arabic-light-390');
@@ -481,12 +481,12 @@ test('admin adjusts a count variance from the store row and reverses that adjust
   const main = await openTreasury(app, screen);
 
   const branchRow = main.getByRole('row').filter({ hasText: double.branch.name });
-  await expect(branchRow).toContainText('فرق -30.00 $');
+  await expect(branchRow).toContainText('فرق −$30.00');
   await expect(branchRow.getByRole('button', 'عكس التسوية')).toHaveCount(0);
   await branchRow.getByRole('button', 'تسوية الفرق').tap();
   let dialog = screen.getByRole('dialog');
   await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Shortage approved after review');
-  await dialog.getByRole('button', 'تثبيت تسوية -30.00 $').tap();
+  await dialog.getByRole('button', 'تثبيت تسوية −$30.00').tap();
   await expect(main.getByText('تم تسجيل تسوية فرق الجرد وإشعار مدير المتجر.', { exact: true })).toBeVisible();
   await expect(branchRow).toContainText(/مسوّى · \s*VA-00000001/);
   await expect(branchRow.getByRole('button', 'تسوية الفرق')).toHaveCount(0);
@@ -497,7 +497,7 @@ test('admin adjusts a count variance from the store row and reverses that adjust
   await expect(dialog).toContainText('تسوية فرق جرد');
   await expect(dialog).toContainText('Damascus branch');
   await expect(dialog).toContainText('Shortage approved after review');
-  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+30.00 $ (70.00 $ → 100.00 $)');
+  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+$30.00 ($70.00 → $100.00)');
   await expect(dialog.getByTestId('reversal-management-effect')).toHaveCount(0);
   await expect(dialog.getByRole('button', 'تثبيت القيد العكسي لـ VA-00000001')).toBeDisabled();
   await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Missing cash found in the safe');
@@ -512,7 +512,7 @@ test('admin adjusts a count variance from the store row and reverses that adjust
     movement_id: 101, store_expected_balance: '70.00', reason: 'Missing cash found in the safe',
   } });
   expect(reversal?.payload).not.toHaveProperty('management_expected_balance');
-  await expect(branchRow).toContainText('100.00 $');
+  await expect(branchRow).toContainText('$100.00');
   await expect(branchRow.getByRole('button', 'عكس التسوية')).toHaveCount(0);
   await expect(branchRow.getByRole('button', 'تسوية الفرق')).toBeVisible();
 });
@@ -552,7 +552,7 @@ test('the store row reverses an adjustment posted on an earlier day, in English'
   await expect(dialog).toContainText('Reverse Movement (VA-00000007)');
   await expect(dialog).toContainText('Nov 30, 2026');
   await expect(dialog).toContainText('Shortage approved last week');
-  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+30.00 $ (70.00 $ → 100.00 $)');
+  await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('+$30.00 ($70.00 → $100.00)');
   await expect(dialog.getByTestId('reversal-management-effect')).toHaveCount(0);
   await dialog.getByLabel('Reversal Reason (Required)').fill('Cash found during the weekly audit');
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('[role="dialog"]')).opacity)).toBe('1');

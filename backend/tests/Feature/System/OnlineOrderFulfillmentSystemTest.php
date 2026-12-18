@@ -19,6 +19,7 @@ use App\Services\customers\OrderStockAllocator;
 use App\Services\shared\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -26,6 +27,34 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 {
     use CreatesPortalFixtures;
     use RefreshDatabase;
+
+    public static function wrappingFees(): array
+    {
+        return [
+            'standard' => ['standard', 0],
+            'gift' => ['gift', 30],
+            'wooden box' => ['wooden_box', 20],
+        ];
+    }
+
+    #[DataProvider('wrappingFees')]
+    public function test_admin_order_list_and_detail_include_the_wrapping_fee(string $type, int $fee): void
+    {
+        $admin = $this->createAdmin();
+        [, $customer] = $this->createCustomer();
+        [, , $source] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($source);
+        [$order] = $this->createOrder($customer->id, [[$product, $source, 3, 'location', 'reserved']]);
+        $order->shipping()->update(['wrapping_type' => $type]);
+
+        $this->signInPortal($admin);
+        $list = $this->getJson('/api/admin/orders')->assertOk();
+        $detail = $this->getJson('/api/admin/orders/'.$order->id)->assertOk();
+        $this->assertSame([$fee, $fee], [
+            $list->json('data.orders.0.wrapping_fee'),
+            $detail->json('data.order.wrapping_fee'),
+        ]);
+    }
 
     public function test_allocated_order_notifications_are_limited_to_sources_and_admin_cannot_bypass_custody(): void
     {
@@ -54,6 +83,42 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         // 16.19: the Admin completing a shipped order updates the online order page without a refresh.
         Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 1);
         Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $order->id);
+    }
+
+    public function test_branch_and_warehouse_tasks_show_the_saved_unit_price_of_a_split_order_line(): void
+    {
+        $admin = $this->createAdmin();
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        [, $customer] = $this->createCustomer('split-task@example.com');
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        $product = $this->createProduct($branch, newPrice: 120);
+        [$order, $allocations] = $this->createOrder($customer->id, [
+            [$product, $branch, 3, 'location', 'reserved'],
+        ]);
+        $allocations[0]->update(['quantity' => 1]);
+        OrderItemAllocation::query()->create([
+            'product_cart_id' => $allocations[0]->product_cart_id,
+            'store_id' => $warehouse->id,
+            'quantity' => 2,
+            'stock_type' => 'location',
+            'fulfillment_status' => 'reserved',
+        ]);
+
+        $this->signInPortal($manager)->getJson('/api/store-manager/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonPath('data.tasks.0.quantity', 1)
+            ->assertJsonPath('data.tasks.0.unit_price', 100);
+        $this->signInPortal($admin)->getJson('/api/admin/order-fulfillment-tasks')
+            ->assertOk()
+            ->assertJsonPath('data.tasks.0.quantity', 2)
+            ->assertJsonPath('data.tasks.0.unit_price', 100);
+        // The Admin order details name every source of a split line with its own count.
+        $this->signInPortal($admin)->getJson('/api/admin/orders/'.$order->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.items.0.sources', [
+                ['name' => $branch->name, 'quantity' => 1],
+                ['name' => $warehouse->name, 'quantity' => 2],
+            ]);
     }
 
     public function test_sources_see_only_their_task_and_online_manager_receives_every_piece_before_shipping_one_parcel(): void

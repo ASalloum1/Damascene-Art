@@ -201,8 +201,8 @@ test('one name per status, the conversation button without its number, and butto
   await band.getByRole('button', 'فتح السجلّ').tap();
   const log = main.getByRole('region', 'السجلّ');
   const rows = log.getByRole('listitem').filter({ hasText: `#${id}` });
-  await expect(rows.filter({ hasText: 'قُبل الطلب' })).toContainText('320 $', { timeout: 15_000 });
-  await expect(rows.filter({ hasText: 'قُبض عند التسليم' })).toContainText('320 $');
+  await expect(rows.filter({ hasText: 'قُبل الطلب' })).toContainText('$320', { timeout: 15_000 });
+  await expect(rows.filter({ hasText: 'قُبض عند التسليم' })).toContainText('$320');
   // The API carries the agreed price on the acceptance row too.
   const amounts = await browser.evaluate(async (requestId: number) => {
     const response = await fetch('/api/admin/special-requests/log', { headers: { Accept: 'application/json' } });
@@ -451,7 +451,7 @@ async function logApi(browser, period?: string) {
   }, period ?? null);
 }
 
-const money = (value: number) => `${Number(value).toLocaleString('en-US')} $`;
+const money = (value: number) => `$${Number(value).toLocaleString('en-US')}`;
 
 test('the log shows what the period collected, what is still to collect as of today, and the period\'s counts', { session: 'admin' }, async ({ app, browser, screen }) => {
   if (!app.baseUrl) throw new Error('Admin app base URL is unavailable.');
@@ -489,9 +489,9 @@ test('the log shows what the period collected, what is still to collect as of to
 
   // Card rows: what happened, in L2's words, with the amount; a card opens its request.
   const rows = log.getByRole('listitem');
-  await expect(rows.filter({ hasText: `#${delivered}` }).filter({ hasText: 'قُبض عند التسليم' })).toContainText('280 $');
-  await expect(rows.filter({ hasText: `#${delivered}` }).filter({ hasText: 'قُبل الطلب' })).toContainText('300 $');
-  await expect(rows.filter({ hasText: `#${waiting}` }).filter({ hasText: 'قُبل الطلب' })).toContainText('500 $');
+  await expect(rows.filter({ hasText: `#${delivered}` }).filter({ hasText: 'قُبض عند التسليم' })).toContainText('$280');
+  await expect(rows.filter({ hasText: `#${delivered}` }).filter({ hasText: 'قُبل الطلب' })).toContainText('$300');
+  await expect(rows.filter({ hasText: `#${waiting}` }).filter({ hasText: 'قُبل الطلب' })).toContainText('$500');
   await expect(rows.filter({ hasText: `#${waiting}` }).filter({ hasText: 'قُبل الطلب' })).toContainText('A brass coffee grinder');
   await rows.filter({ hasText: `#${waiting}` }).getByRole('button', new RegExp(`#${waiting}`)).tap();
   await expect(main.getByRole('button', 'العودة إلى السجلّ')).toBeVisible({ timeout: 15_000 });

@@ -76,7 +76,7 @@ test('an admin adds a card with five photos at the size limit and replaces one i
   const gallery = await openEditWindow({ screen, main }, productName);
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES, { timeout: 10_000 });
   await gallery.getByRole('button', 'حذف الصورة 5').tap();
-  await gallery.getByRole('group', 'تأكيد حذف الصورة 5').getByRole('button', 'حذف').tap();
+  await screen.getByRole('dialog', 'تأكيد حذف الصورة 5').getByRole('button', 'حذف').tap();
   await expect(gallery.getByRole('article')).toHaveCount(MAX_IMAGES - 1, { timeout: 10_000 });
 
   const replacement = realSizePhoto(SOURCE, 'admin-edit-window.png', MAX_PHOTO_BYTES);
@@ -199,12 +199,11 @@ test('an admin generates a marketing scene from a photo at the size limit', { se
   await openArabic({ app, browser });
   const main = screen.getByRole('main');
   await screen.getByRole('navigation').getByRole('link', 'توليد المشهد التسويقي').tap();
-  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await main.getByLabel('ابحث عن منتج').fill('Copper Tray');
-  await main.getByRole('option', /Copper Tray/).tap();
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles(realSizePhoto(SOURCE, 'admin-scene-source.png', SCENE_PHOTO_BYTES));
-  await expect(main.getByText('سيُنشأ المشهد من الصورة المرفوعة.')).toBeVisible();
-  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).tap();
+  await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  // #345: the photo goes straight into the drop zone; no product is needed.
+  await main.getByRole('button', /اسحب صورة القطعة هنا/).setInputFiles(realSizePhoto(SOURCE, 'admin-scene-source.png', SCENE_PHOTO_BYTES));
+  await expect(main.getByRole('img', 'صورة المصدر الأصلية')).toBeVisible();
+  await main.getByRole('radio', new RegExp(THEME.name_ar)).tap();
 
   // Through the backend and the scene-service stand-in, no browser stub.
   const [generated] = await Promise.all([

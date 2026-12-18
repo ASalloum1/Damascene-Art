@@ -7,6 +7,7 @@ use App\Models\OnlineWarehouseAllowance;
 use App\Models\OrderFulfillmentMessage;
 use App\Models\OrderItemAllocation;
 use App\Models\Product;
+use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
@@ -629,12 +630,17 @@ class OnlineOrderFulfillmentService
                     'product_id' => $line->product_id,
                     'product_name' => $snapshot['name'] ?? $line->product?->name ?? 'منتج غير متاح',
                     'quantity' => (int) $line->count,
-                    'unit_price' => (int) $line->count > 0 ? round((float) $line->sum_price / (int) $line->count, 2) : 0,
+                    'unit_price' => $this->unitPrice($line),
                     'line_total' => (float) ($line->sum_price ?? 0),
                     'allocations' => $allocations,
                 ];
             })->values()->all(),
         ];
+    }
+
+    private function unitPrice(ProductCart $line): float
+    {
+        return (int) $line->count > 0 ? round((float) $line->sum_price / (int) $line->count, 2) : 0;
     }
 
     /** @return array<string, mixed> */
@@ -648,6 +654,7 @@ class OnlineOrderFulfillmentService
             'order_status' => ApiPresenter::normalizeOrderStatus($order->status),
             'order_cancelled' => ApiPresenter::normalizeOrderStatus($order->status) === 'cancelled',
             'product_name' => $allocation->productCart->product_snapshot['name'] ?? $allocation->productCart->product?->name ?? 'منتج غير متاح',
+            'unit_price' => $this->unitPrice($allocation->productCart),
             'quantity' => (int) $allocation->quantity,
             'source_name' => $allocation->store?->name,
             'destination' => ['name' => $destination->name],

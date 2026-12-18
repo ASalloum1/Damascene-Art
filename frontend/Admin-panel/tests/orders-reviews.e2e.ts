@@ -33,7 +33,7 @@ const SEED = {
   orderProduct: 'Damascus Lantern',
 };
 
-test('an admin changes an order status, reviews content, and keeps scene results with their product', { session: 'admin' }, async ({ app, screen, browser }) => {
+test('an admin filters and inspects orders, reviews content, and keeps scene results with their product', { session: 'admin' }, async ({ app, screen, browser }) => {
   const main = screen.getByRole('main');
 
   await app.open('/');
@@ -41,46 +41,41 @@ test('an admin changes an order status, reviews content, and keeps scene results
 
   // Orders list: GET /api/admin/orders.
   await openFromRail(screen, 'طلبات الزبائن');
-  await screen.getByRole('tab', 'كل الطلبات').tap();
-  await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible();
-  const orderRow = main.getByRole('row').filter({ hasText: SEED.orderCustomer });
+  await main.getByRole('button', 'كل الطلبات').tap();
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible();
+  await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
+  const orderRow = main.getByRole('button').filter({ hasText: SEED.orderCustomer }).filter({ hasText: SEED.orderProduct });
   await expect(orderRow).toBeVisible({ timeout: 10_000 });
   await expect(orderRow).toContainText('ORD-');
-  await expect(orderRow.getByText('جديد', { exact: true })).toBeVisible();
+  await expect(orderRow).toContainText('جديد');
 
-  const newTab = main.getByRole('tab', 'جديد', { exact: false });
-  const shippedTab = main.getByRole('tab', 'تم الشحن', { exact: false });
-  await newTab.tap();
-  await expect(newTab).toHaveAttribute('aria-selected', 'true');
-  await expect(shippedTab).toHaveAttribute('aria-selected', 'false');
+  await main.getByRole('button', 'فلاتر').tap();
+  const filters = main.getByRole('dialog', 'فلاتر الطلبات');
+  await expect(filters.getByLabel('المتجر')).toBeVisible();
+  await expect(filters.getByLabel('طريقة الدفع')).toBeVisible();
+  await filters.getByLabel('الحالة').selectOption({ value: 'new' });
   await expect(orderRow).toBeVisible();
-
-  await shippedTab.tap();
-  await expect(shippedTab).toHaveAttribute('aria-selected', 'true');
+  await filters.getByLabel('الحالة').selectOption({ value: 'processing' });
   await expect(orderRow).toHaveCount(0);
+  await filters.getByRole('button', 'مسح الكل').tap();
+  await browser.keyboard.press('Escape');
+  await expect(filters).toHaveCount(0);
 
-  const allTab = main.getByRole('tab', 'الكل', { exact: false });
-  await allTab.tap();
-  await expect(allTab).toHaveAttribute('aria-selected', 'true');
-  await expect(orderRow).toBeVisible();
-
-  // Details: GET /api/admin/orders/{order}; status: POST orders/{order}/status.
-  await orderRow.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'عرض التفاصيل').tap();
-  const orderDialog = screen.getByRole('dialog');
+  // #272 B is read-only. The customer profile replaces the order and returns to it.
+  await orderRow.tap();
+  const orderDialog = screen.getByRole('dialog', /^الطلب ORD-/);
   await expect(orderDialog.getByText(SEED.orderProduct)).toBeVisible({ timeout: 10_000 });
-  await orderDialog.getByLabel('حالة الطلب').selectOption('تم الشحن');
-  await orderDialog.getByRole('button', 'حفظ الحالة').tap();
-  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
-  await expect(orderRow.getByText('تم الشحن', { exact: true })).toBeVisible({ timeout: 10_000 });
-
-  // Put the seeded status back for the tests that read it.
-  await orderRow.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'عرض التفاصيل').tap();
-  await screen.getByRole('dialog').getByLabel('حالة الطلب').selectOption('جديد');
-  await screen.getByRole('dialog').getByRole('button', 'حفظ الحالة').tap();
-  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
-  await expect(orderRow.getByText('جديد', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(orderDialog.getByLabel('حالة الطلب')).toHaveCount(0);
+  await orderDialog.getByRole('button', SEED.orderCustomer).tap();
+  const customer = screen.getByRole('dialog', 'بيانات الزبون');
+  await expect(customer).toContainText(SEED.orderCustomer);
+  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  await customer.getByRole('button', 'رجوع للطلب').tap();
+  await expect(orderDialog.getByText(SEED.orderProduct)).toBeVisible();
+  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  await orderDialog.getByRole('button', 'إغلاق').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await expect(orderRow).toBeVisible();
 
   // Reviews list: GET /api/admin/reviews.
   await openFromRail(screen, 'التقييمات والمراجعات');
@@ -100,107 +95,147 @@ test('an admin changes an order status, reviews content, and keeps scene results
   await reviewPanel.getByRole('button', 'إخفاء التقييم').tap();
   await expect(reviewPanel.getByText('مخفي: تقييم مزيف', { exact: true })).toBeVisible({ timeout: 10_000 });
 
+  // The generation waits until the test lets it through to the scene-generation stand-in.
   const generationStarted = deferred();
   const releaseGeneration = deferred();
   const generationHandled = deferred();
   await browser.route('**/api/staff/scene/marketing', async (route) => {
     generationStarted.resolve();
     await releaseGeneration.promise;
-    await route.fulfill({
-      status: 200,
-      json: { id: 'e2e-stale-scene', image_url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/zX8AAAAASUVORK5CYII=' },
-    });
+    await route.continue();
     generationHandled.resolve();
   });
 
   await openFromRail(screen, 'توليد المشهد التسويقي');
-  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible();
-  const chooseProduct = async (name: string) => {
-    await main.getByLabel('ابحث عن منتج').fill(name);
-    await main.getByRole('option', new RegExp(name)).tap();
-  };
-  // A chosen product replaces the search with its card; "Change product" clears it and brings the search back.
-  const changeProduct = () => main.getByRole('button', 'تغيير المنتج').tap();
-  await chooseProduct('Mosaic Mirror');
-  const productSearch = main.getByLabel('ابحث عن منتج');
-  await expect(productSearch).toHaveCount(0);
-  await expect(main.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
-  expect(await browser.evaluate(() => document.activeElement?.textContent?.trim())).toBe('تغيير المنتج');
-  await changeProduct();
-  await expect(productSearch).toBeVisible();
-  expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'ابحث عن منتج')).toBe(true);
-  await productSearch.fill('Wooden Box');
-  const woodenBoxOption = main.getByRole('option', /Wooden Box/);
-  await expect(woodenBoxOption).toBeVisible();
-  await woodenBoxOption.tap();
-  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  await changeProduct();
-  await productSearch.fill('Mosaic Mirror');
-  await expect(main.getByRole('option', /Mosaic Mirror/)).toBeVisible();
-  await main.getByRole('option', /Mosaic Mirror/).tap();
-  await changeProduct();
-  await productSearch.fill('Wooden Box');
-  const keyboardOption = main.getByRole('option', /Wooden Box/);
-  await expect(keyboardOption).toBeVisible();
-  await productSearch.press('Tab');
-  expect(await browser.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('option');
+  await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible();
+  // The catalog window works from the keyboard: focus stays inside it, Esc closes it and returns
+  // focus to its button, and Enter picks a product.
+  const activeElement = () => browser.evaluate(() => ({
+    inDialog: Boolean(document.activeElement?.closest('[role="dialog"]')),
+    role: document.activeElement?.getAttribute('role') ?? null,
+    label: document.activeElement?.getAttribute('aria-label') ?? null,
+    text: document.activeElement?.textContent?.trim() ?? '',
+  }));
+  await main.getByRole('button', 'اختيار من الكتالوج').tap();
+  const catalog = screen.getByRole('dialog', 'اختيار صورة من الكتالوج');
+  await expect(catalog).toBeVisible();
+  await expect.poll(async () => (await activeElement()).inDialog).toBe(true);
+  const catalogSearch = catalog.getByLabel('البحث في الكتالوج');
+  await catalogSearch.fill('Wooden Box');
+  await expect(catalog.getByRole('option')).toHaveCount(1);
+  await catalog.getByRole('button', 'إغلاق').focus();
+  await browser.keyboard.press('Shift+Tab');
+  expect(await activeElement()).toMatchObject({ inDialog: true, role: 'option' });
+  await browser.keyboard.press('Tab');
+  expect(await activeElement()).toMatchObject({ inDialog: true, label: 'إغلاق' });
+  await browser.keyboard.press('Escape');
+  await expect(catalog).toHaveCount(0);
+  expect((await activeElement()).text).toBe('اختيار من الكتالوج');
   await browser.keyboard.press('Enter');
-  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  await changeProduct();
-  await productSearch.fill('Wooden Box');
-  await expect(keyboardOption).toBeVisible();
-  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).focus();
-  await expect(main.getByRole('listbox')).toHaveCount(0);
-  await chooseProduct('Mosaic Mirror');
-  // Choosing a product resets the source to its primary photo, so the upload comes after the last choice.
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
-  const theme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
-  await expect(theme).toBeVisible();
+  await expect(catalog).toBeVisible();
+  await catalogSearch.fill('Wooden Box');
+  await catalogSearch.press('Tab');
+  expect(await activeElement()).toMatchObject({ inDialog: true, role: 'option' });
+  await browser.keyboard.press('Enter');
+  await expect(catalog).toHaveCount(0);
+  const strip = main.getByRole('group', 'صور المنتج المختار');
+  await expect(strip.getByRole('button', /^#1/)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  expect((await activeElement()).text).toBe('تغيير من الكتالوج');
+  const theme = main.getByRole('radio', new RegExp(THEME.name_ar));
   await theme.tap();
-  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await expect(theme).toHaveAttribute('aria-checked', 'true');
 
-  const generate = main.getByRole('button', 'توليد المشهد');
-  await generate.tap();
+  // While the scene is generated, the source, the catalog, `×` and the photos are locked.
+  await main.getByRole('button', 'توليد المشهد').tap();
   await waitForDeferred(generationStarted, 'Admin scene generation request');
-  await changeProduct();
-  await chooseProduct('Wooden Box');
+  await expect(main.getByText('جارٍ إنشاء المشهد التسويقي…')).toBeVisible();
+  await expect(main.getByRole('button', 'تغيير من الكتالوج')).toBeDisabled();
+  await expect(main.getByRole('button', 'إزالة الصورة')).toBeDisabled();
+  await expect(strip.getByRole('button', /^#1/)).toBeDisabled();
+  await expect(strip.getByRole('button', 'رفع صورة جديدة للتوليد فقط')).toBeDisabled();
   releaseGeneration.resolve();
   await waitForDeferred(generationHandled, 'Admin scene response release');
-  await theme.tap();
-  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
+
+  // Choosing another product clears the unsaved scene of the first one.
+  await main.getByRole('button', 'تغيير من الكتالوج').tap();
+  await catalogSearch.fill('Copper Tray');
+  await catalog.getByRole('option', /Copper Tray DA-\d+/).tap();
+  await catalog.getByRole('listbox', 'Copper Tray').getByRole('option').nth(0).tap();
+  await expect(catalog).toHaveCount(0);
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
+  await browser.unroute('**/api/staff/scene/marketing');
 });
 
-// #243: an order opened from a link starts the status list at its real status, not at the first option.
-test('an order opened from a direct link shows its real status in the status list', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
-  const main = screen.getByRole('main');
+test('all order filters stay on screen as the date controls wrap', { session: 'admin' }, async ({ app, browser, screen }) => {
   await app.open('/orders?tab=all-orders');
-  await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const main = screen.getByRole('main');
+  const filters = main.getByRole('dialog', 'فلاتر الطلبات');
+  for (const width of [390, 820, 1024, 1440]) {
+    await browser.setViewport({ width, height: 844 });
+    for (const value of ['today', 'day', 'range']) {
+      await main.getByLabel('الفترة الزمنية').selectOption({ value });
+      await main.getByRole('button', 'فلاتر').tap();
+      await expect(filters).toBeVisible();
+      const box = await filters.boundingBox();
+      if (!box) throw new Error(`Missing filter bounds at ${width}px (${value})`);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      await browser.keyboard.press('Escape');
+    }
+  }
+});
+
+// #249: a line split between sources names each source with its own count, as the online view does.
+test('the order details name each source of a split line with its own count', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/orders?tab=all-orders');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const id = await browser.evaluate(async () => {
+    const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
+    return orders.find((item: { order_number: string }) => item.order_number === 'DA-E2E-70-001').id;
+  });
+  await app.open(`/orders?tab=all-orders&order=${id}`);
+  const dialog = screen.getByRole('dialog', 'الطلب DA-E2E-70-001');
+  await expect(dialog.getByText('2 × $95', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByText('المستودع المركزي · 1', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Damascene Art Downtown · 1', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('2 × $95 · Damascene Art Downtown', { exact: true })).toHaveCount(0);
+});
+
+// #243 and #249: detail status comes from the detail response. Closing refreshes the register.
+test('a linked order shows its current status and refreshes the list on close', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+  await app.open('/orders?tab=all-orders');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   const order = await browser.evaluate(async () => {
     const orders = (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json()).data.orders;
-    return orders.find((item: any) => item.status !== 'new') ?? orders[0];
+    return orders.find((item: { status: string }) => item.status === 'new');
   });
-  // The seeded orders are all new, the first option, so the details answer says shipped unless one is not.
-  const status = order.status === 'new' ? 'shipped' : order.status;
-  await browser.route(`**/api/admin/orders/${order.id}`, async (route) => {
-    if (route.request.method !== 'GET') {
-      await route.continue();
-      return;
-    }
+  let shipped = false;
+  await browser.route(/\/api\/admin\/orders(\?|$)/, async (route) => {
     const upstream = await route.fetch();
     const payload = await upstream.json();
-    payload.data.order = { ...payload.data.order, status };
+    if (shipped) payload.data.orders.find((item: { id: number }) => item.id === order.id).status = 'shipped';
     await route.fulfill({ status: upstream.status, json: payload });
   });
-
+  await browser.route(`**/api/admin/orders/${order.id}`, async (route) => {
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    payload.data.order.status = 'shipped';
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
   await app.open(`/orders?tab=all-orders&order=${order.id}`);
-  const dialog = screen.getByRole('dialog', `تفاصيل الطلب: ${order.order_number}`);
-  await expect(dialog).toBeVisible({ timeout: 15_000 });
-  await expect(dialog.getByLabel('حالة الطلب')).toHaveValue(status);
+  const dialog = screen.getByRole('dialog', `الطلب ${order.order_number}`);
+  await expect(dialog).toContainText('تم الشحن', { timeout: 15_000 });
+  shipped = true;
+  await dialog.getByRole('button', 'إغلاق').tap();
+  await expect(main.getByRole('button').filter({ hasText: order.order_number })).toContainText('تم الشحن');
+  await expect(browser).not.toHaveURL(/order=/);
 });
 
-// #243: the orders table has no selection boxes (there is no bulk action), and its sort icons sort.
-test('the orders table sorts by amount and date and shows no selection boxes', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
+// #243: the orders register has no selection boxes (there is no bulk action), and its sort icons sort.
+test('the orders register sorts by amount and date and shows no selection boxes', { session: 'admin', tags: ['issue-243'] }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   // The seeded orders are all placed today, so the list answer places them on shuffled days instead.
   const dayOffsets = [3, 0, 5, 1, 4, 2];
@@ -218,43 +253,33 @@ test('the orders table sorts by amount and date and shows no selection boxes', {
     await route.fulfill({ status: upstream.status, json: payload });
   });
   await app.open('/orders?tab=all-orders');
-  await expect(main.getByRole('heading', 'إدارة الطلبات', { level: 1 })).toBeVisible({ timeout: 15_000 });
-  await expect(main.getByRole('row').filter({ hasText: 'ORD-' }).first()).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('heading', /^كل الطلبات/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByLabel('الفترة الزمنية')).toHaveValue('today');
+  await main.getByLabel('الفترة الزمنية').selectOption({ value: 'all' });
+  await expect(main.getByRole('button').filter({ hasText: 'ORD-' }).first()).toBeVisible({ timeout: 10_000 });
   await expect.soft(main.getByRole('checkbox'), 'no selection boxes without a bulk action').toHaveCount(0);
 
-  const amounts = (await browser.evaluate(async () => (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json())
-    .data.orders.map((order: any) => Number(order.amount)))) as number[];
-  // Every number shown in one column of the visible page, Eastern Arabic digits read as Western ones.
-  const column = (label: string) => browser.evaluate((name: string) => {
-    const table = [...document.querySelectorAll('main table')].find((candidate) => [...candidate.querySelectorAll('th')].some((th) => th.textContent?.trim() === name));
-    if (!table) return [];
-    const index = [...table.querySelectorAll('thead th')].findIndex((th) => th.textContent?.trim() === name);
-    return [...table.querySelectorAll('tbody tr')].map((row) => row.children[index]?.textContent ?? '')
-      .map((text) => text.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit))));
-  }, label);
-  const money = (texts: string[]) => texts.map((text) => Number(text.replace(/[^0-9.]/g, '')));
-  const day = (texts: string[]) => texts.map((text) => text.split('/').reverse().join(''));
+  const amounts = await browser.evaluate(async () => (await (await fetch('/api/admin/orders', { headers: { Accept: 'application/json' } })).json())
+    .data.orders.map((order: { subtotal: number; discount: number; wrapping_fee: number }) =>
+      Math.round((order.subtotal - order.discount + order.wrapping_fee) * 100) / 100));
+  const values = () => browser.evaluate(() => Array.from(document.querySelectorAll('main .od-record'), (row) => ({
+    amount: Number(row.querySelector(':scope > strong')?.textContent?.replace(/[^0-9.]/g, '')),
+    day: row.querySelector('small')?.textContent?.split('/').reverse().join(''),
+  })));
 
-  const amountHeader = main.getByRole('columnheader', 'المبلغ');
-  await amountHeader.tap();
-  await expect(amountHeader).toHaveAttribute('aria-sort', 'ascending');
-  const ascending = money(await column('المبلغ'));
-  expect(ascending[0]).toBe(Math.min(...amounts));
-  expect(ascending).toEqual([...ascending].sort((a, b) => a - b));
-  await amountHeader.tap();
-  await expect(amountHeader).toHaveAttribute('aria-sort', 'descending');
-  const descending = money(await column('المبلغ'));
-  expect(descending[0]).toBe(Math.max(...amounts));
-  expect(descending).toEqual([...descending].sort((a, b) => b - a));
+  const amountButton = main.getByRole('button', 'المبلغ');
+  await amountButton.tap();
+  await expect(amountButton).toHaveAttribute('aria-pressed', 'true');
+  expect((await values()).map((row) => row.amount)).toEqual([...amounts].sort((a, b) => a - b));
+  await amountButton.tap();
+  expect((await values()).map((row) => row.amount)).toEqual([...amounts].sort((a, b) => b - a));
 
-  const dateHeader = main.getByRole('columnheader', 'تاريخ الطلب');
-  await dateHeader.tap();
-  await expect(dateHeader).toHaveAttribute('aria-sort', 'ascending');
-  const days = day(await column('تاريخ الطلب'));
+  const dateButton = main.getByRole('button', 'التاريخ');
+  await dateButton.tap();
+  await expect(dateButton).toHaveAttribute('aria-pressed', 'true');
+  const days = (await values()).map((row) => row.day);
   expect(new Set(days).size, 'the page spans more than one order day').toBeGreaterThan(1);
   expect(days).toEqual([...days].sort());
-  await dateHeader.tap();
-  await expect(dateHeader).toHaveAttribute('aria-sort', 'descending');
-  const latestFirst = day(await column('تاريخ الطلب'));
-  expect(latestFirst).toEqual([...latestFirst].sort().reverse());
+  await dateButton.tap();
+  expect((await values()).map((row) => row.day)).toEqual([...days].sort().reverse());
 });

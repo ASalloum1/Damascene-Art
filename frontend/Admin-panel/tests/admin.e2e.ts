@@ -3,7 +3,7 @@ import { credentials, expect } from 'e2e';
 
 // Seeded by backend/database/seeders plus the Admin E2E settlement fixtures.
 const SEED = {
-  todayOnlineSales: '907.49 $',
+  todayOnlineSales: '$907.49',
   bestSeller: 'Mosaic Mirror',
   category: 'ديكور يدوي',
 };
@@ -83,7 +83,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await categoryList.getByRole('option', new RegExp(`^${SEED.category}`)).tap();
   await intake.getByRole('button', 'إضافة واعتماد مباشرة').tap();
   await expect(productRow()).toBeVisible({ timeout: 10_000 });
-  await expect(productRow()).toContainText('150 $');
+  await expect(productRow()).toContainText('$150');
   await expect(productRow()).toContainText('4 قطعة');
   await expect(productRow()).toContainText(SEED.category);
 
@@ -96,7 +96,7 @@ test('an admin sees real dashboard data and manages a product', async ({ app, sc
   await edit.getByLabel('السعر').fill('175');
   await expect(edit.getByLabel('المتجر')).toHaveCount(0);
   await edit.getByRole('button', 'حفظ التعديلات').tap();
-  await expect(productRow()).toContainText('175 $', { timeout: 10_000 });
+  await expect(productRow()).toContainText('$175', { timeout: 10_000 });
   await expect(productRow()).toContainText(SEED.category);
 
   // More stock arrives as a batch for the existing card.

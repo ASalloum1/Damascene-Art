@@ -275,119 +275,89 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
   expect(customerProduct.image).toBe(customerProduct.images[0]);
   expect(customerProduct.images.some((image: string) => image.includes('/api/scene/product-requests/'))).toBe(false);
 
-  const directErrorStarted = deferred();
-  const releaseDirectError = deferred();
-  const directErrorHandled = deferred();
-  const directSuccessReady = deferred();
-  const releaseDirectSuccess = deferred();
-  const directSuccessHandled = deferred();
+  // The online manager's «توليد المشهد التسويقي» (#280 design A, ticket #347): the catalog window works
+  // from the keyboard, the source is locked while a scene is generated, another product clears an
+  // unsaved scene, and a product's primary photo is saved to its gallery through the real backend.
+  // The first generation waits until the test lets it through to the scene-generation stand-in.
+  const generationStarted = deferred();
+  const releaseGeneration = deferred();
+  const generationHandled = deferred();
   let directGenerationCount = 0;
   await browser.route('**/api/staff/scene/marketing', async (route) => {
     if (directGenerationCount++ === 0) {
-      directErrorStarted.resolve();
-      await releaseDirectError.promise;
-      await route.fulfill({ status: 422, json: { message: 'Invalid theme.' } });
-      directErrorHandled.resolve();
-      return;
-    }
-    if (directGenerationCount === 2) {
-      const response = await route.fetch();
-      directSuccessReady.resolve();
-      await releaseDirectSuccess.promise;
-      await route.fulfill({ status: response.status, json: await response.json() });
-      directSuccessHandled.resolve();
+      generationStarted.resolve();
+      await releaseGeneration.promise;
+      await route.continue();
+      generationHandled.resolve();
       return;
     }
     await route.continue();
   });
 
   await openFromRail(screen, 'توليد المشهد التسويقي');
-  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  const chooseProduct = async (name: string) => {
-    await main.getByLabel('ابحث عن منتج').fill(name);
-    await main.getByRole('option', new RegExp(name)).tap();
-  };
-  // A chosen product replaces the search with its card; "Change product" clears it and brings the search back.
-  const changeProduct = () => main.getByRole('button', 'تغيير المنتج').tap();
-  const chooseTheme = () => main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).tap();
-  await chooseProduct('Mosaic Mirror');
-  const productSearch = main.getByLabel('ابحث عن منتج');
-  await expect(productSearch).toHaveCount(0);
-  await expect(main.getByText('Mosaic Mirror', { exact: true })).toBeVisible();
-  expect(await browser.evaluate(() => document.activeElement?.textContent?.trim())).toBe('تغيير المنتج');
-  await changeProduct();
-  await expect(productSearch).toBeVisible();
-  expect(await browser.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'ابحث عن منتج')).toBe(true);
-  await productSearch.fill('Wooden Box');
-  const woodenBoxOption = main.getByRole('option', /Wooden Box/);
-  await expect(woodenBoxOption).toBeVisible();
-  await woodenBoxOption.tap();
-  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  await changeProduct();
-  await productSearch.fill('Mosaic Mirror');
-  await expect(main.getByRole('option', /Mosaic Mirror/)).toBeVisible();
-  await main.getByRole('option', /Mosaic Mirror/).tap();
-  await changeProduct();
-  await productSearch.fill('Wooden Box');
-  const keyboardOption = main.getByRole('option', /Wooden Box/);
-  await expect(keyboardOption).toBeVisible();
-  await productSearch.press('Tab');
-  expect(await browser.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('option');
+  await expect(main.getByRole('heading', 'توليد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  const activeElement = () => browser.evaluate(() => ({
+    inDialog: Boolean(document.activeElement?.closest('[role="dialog"]')),
+    role: document.activeElement?.getAttribute('role') ?? null,
+    label: document.activeElement?.getAttribute('aria-label') ?? null,
+    text: document.activeElement?.textContent?.trim() ?? '',
+  }));
+  // Focus stays inside the catalog window, Esc closes it and returns focus to its button, Enter picks.
+  await main.getByRole('button', 'اختيار من الكتالوج').tap();
+  const catalog = screen.getByRole('dialog', 'اختيار صورة من الكتالوج');
+  await expect(catalog).toBeVisible();
+  await expect.poll(async () => (await activeElement()).inDialog).toBe(true);
+  const catalogSearch = catalog.getByLabel('البحث في الكتالوج');
+  await catalogSearch.fill('Wooden Box');
+  await expect(catalog.getByRole('option')).toHaveCount(1);
+  await catalog.getByRole('button', 'إغلاق').focus();
+  await browser.keyboard.press('Shift+Tab');
+  expect(await activeElement()).toMatchObject({ inDialog: true, role: 'option' });
+  await browser.keyboard.press('Tab');
+  expect(await activeElement()).toMatchObject({ inDialog: true, label: 'إغلاق' });
+  await browser.keyboard.press('Escape');
+  await expect(catalog).toHaveCount(0);
+  expect((await activeElement()).text).toBe('اختيار من الكتالوج');
   await browser.keyboard.press('Enter');
-  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  await changeProduct();
-  await productSearch.fill('Mosaic Mirror');
-  await expect(main.getByRole('option', /Mosaic Mirror/)).toBeVisible();
-  await main.getByRole('option', /Mosaic Mirror/).tap();
-  await changeProduct();
-  await productSearch.fill('Wooden Box');
-  await expect(keyboardOption).toBeVisible();
-  await main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`).focus();
-  await expect(main.getByRole('listbox')).toHaveCount(0);
-  await chooseProduct('Mosaic Mirror');
-  // Choosing a product resets the source to its primary photo, so the upload comes after the last choice.
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
-  await chooseTheme();
-  await main.getByRole('button', 'توليد المشهد').tap();
-  await waitForDeferred(directErrorStarted, 'manager direct scene request');
-  await changeProduct();
-  await chooseProduct('Wooden Box');
-  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  await expect(main.getByRole('listbox')).toHaveCount(0);
-  releaseDirectError.resolve();
-  await waitForDeferred(directErrorHandled, 'manager direct stale-error response release');
-  await expect(main.getByText('Wooden Box', { exact: true })).toBeVisible();
-  const directTheme = main.getByRole('button', `اختيار النمط: ${THEME.name_ar}`);
-  await directTheme.tap();
-  await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByRole('alert')).toHaveCount(0);
+  await expect(catalog).toBeVisible();
+  await catalogSearch.fill('Wooden Box');
+  await catalogSearch.press('Tab');
+  expect(await activeElement()).toMatchObject({ inDialog: true, role: 'option' });
+  await browser.keyboard.press('Enter');
+  await expect(catalog).toHaveCount(0);
+  const strip = main.getByRole('group', 'صور المنتج المختار');
+  await expect(strip.getByRole('button', /^#1/)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  expect((await activeElement()).text).toBe('تغيير من الكتالوج');
+  const theme = main.getByRole('radio', new RegExp(THEME.name_ar));
+  await theme.tap();
+  await expect(theme).toHaveAttribute('aria-checked', 'true');
 
-  await openFromRail(screen, 'إدارة المنتجات');
-  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-  await openFromRail(screen, 'توليد المشهد التسويقي');
-  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await chooseProduct('Mosaic Mirror');
-  await main.getByRole('button', 'منطقة رفع الصورة').setInputFiles('tests/fixtures/product-request.png');
-  await chooseTheme();
+  // While the scene is generated, the source, the catalog, `×` and the photos are locked.
   await main.getByRole('button', 'توليد المشهد').tap();
-  await waitForDeferred(directSuccessReady, 'manager persisted direct scene response');
-  await changeProduct();
-  releaseDirectSuccess.resolve();
-  await waitForDeferred(directSuccessHandled, 'manager direct stale-success response release');
-  await directTheme.tap();
-  await expect(directTheme).toHaveAttribute('aria-pressed', 'true');
+  await waitForDeferred(generationStarted, 'manager direct scene request');
+  await expect(main.getByText('جارٍ إنشاء المشهد التسويقي…')).toBeVisible();
+  await expect(main.getByRole('button', 'تغيير من الكتالوج')).toBeDisabled();
+  await expect(main.getByRole('button', 'إزالة الصورة')).toBeDisabled();
+  await expect(strip.getByRole('button', /^#1/)).toBeDisabled();
+  await expect(strip.getByRole('button', 'رفع صورة جديدة للتوليد فقط')).toBeDisabled();
+  releaseGeneration.resolve();
+  await waitForDeferred(generationHandled, 'manager direct scene response release');
+  await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toBeVisible({ timeout: 15_000 });
+
+  // Choosing another product clears the unsaved scene of the first one; its primary photo is the source.
+  const mirrorListed = await browser.evaluate(async () => {
+    const products = (await (await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } })).json()).data.products;
+    return (products.find((item: { name: string }) => item.name === 'Mosaic Mirror').images ?? []).length as number;
+  });
+  await main.getByRole('button', 'تغيير من الكتالوج').tap();
+  await catalogSearch.fill('Mosaic Mirror');
+  await catalog.getByRole('option', /Mosaic Mirror/).tap();
+  if (mirrorListed > 1) await catalog.getByRole('listbox', 'Mosaic Mirror').getByRole('option').nth(0).tap();
+  await expect(catalog).toHaveCount(0);
   await expect(main.getByRole('img', 'المشهد التسويقي المُولَّد')).toHaveCount(0);
-
-  await openFromRail(screen, 'إدارة المنتجات');
-  await screen.getByRole('tab', 'مراجعة الطلبات').tap();
-  await expect(main.getByRole('tab', 'مراجعة الطلبات', { exact: true })).toHaveAttribute('aria-selected', 'true', { timeout: 10_000 });
-  await openFromRail(screen, 'توليد المشهد التسويقي');
-  await expect(main.getByRole('heading', 'مولّد المشهد التسويقي', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await chooseProduct('Mosaic Mirror');
-  // No upload: the product's primary photo is the default source, read through the real backend (#97 §3).
-  await expect(main.getByRole('group', 'اختيار صورة المصدر للمشهد التسويقي').getByRole('button', /^صورة 1/)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
-  await chooseTheme();
+  const primaryIndex = mirrorBefore.findIndex((image: { is_primary: boolean }) => image.is_primary);
+  await expect(strip.getByRole('button', /^#/).nth(primaryIndex)).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
+  await expect(main.getByRole('button', 'توليد المشهد')).toBeEnabled({ timeout: 10_000 });
   const [generatedResponse] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/marketing'),
     main.getByRole('button', 'توليد المشهد').tap(),
@@ -401,7 +371,11 @@ test('a branch attaches a marketing scene for central approval', async ({ app, s
     main.getByRole('button', 'حفظ في معرض المنتج').tap(),
   ]);
   expect(saveResponse.status).toBe(200);
-
+  await expect(main.getByRole('button', 'تم الحفظ في المعرض')).toBeDisabled({ timeout: 10_000 });
+  const mirrorAfter = await mirrorGallery();
+  expect(mirrorAfter).toHaveLength(mirrorBefore.length + 1);
+  expect(mirrorAfter.find((image: { is_primary: boolean }) => image.is_primary)?.id).toBe(mirrorBefore[primaryIndex].id);
+  await browser.unroute('**/api/staff/scene/marketing');
 });
 
 const ARABIC_INDIC_DIGITS = /[٠-٩۰-۹]/;
@@ -471,7 +445,8 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   await browser.evaluate(() => document.querySelector('img[alt="Marketing scene preview"]')?.scrollIntoView({ block: 'center' }));
   await app.screenshot('branch-scene-en-dark-390');
 
-  // Path A for the online manager: the picker names the category and a pending publication retries the same draft.
+  // The online manager's page (#280 design A, ticket #347): a pending publication keeps the scene,
+  // leaves the gallery as it was, and its retry publishes the same draft once.
   await browser.setViewport({ width: 1280, height: 800 });
   await browser.clearCookies();
   await signInStaff({ app, browser, screen }, onlineManager);
@@ -479,25 +454,38 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
     const products = (await (await fetch('/api/online-manager/products', { headers: { Accept: 'application/json' } })).json()).data.products;
     const box = products.find((item: { name: string }) => item.name === 'Wooden Box');
     const response = await fetch(`/api/online-manager/products/${box.id}/images`, { headers: { Accept: 'application/json' } });
-    return { id: box.id as number, images: (await response.json()).data.images as { source: string; is_primary: boolean }[] };
+    return { id: box.id as number, listed: (box.images ?? []).length as number, images: (await response.json()).data.images as { source: string; is_primary: boolean }[] };
   });
   const before = await gallery();
   await openFromRail(screen, 'Marketing Scene');
   await expect(main.getByRole('heading', 'Marketing Scene Generator', { level: 1 })).toBeVisible({ timeout: 10_000 });
   await browser.setViewport({ width: 390, height: 844 });
-  await main.getByLabel('Search for a product').fill('Wooden Box');
-  const option = main.getByRole('option', /Wooden Box/);
-  await expect(option).toContainText(`ديكور يدوي · #${before.id}`);
+  await main.getByRole('button', 'Choose from Catalog').tap();
+  const catalog = screen.getByRole('dialog', 'Choose a Photo from the Catalog');
+  await catalog.getByLabel('Search catalog').fill('Wooden Box');
+  const option = catalog.getByRole('option', /Wooden Box/);
+  await expect(option).toContainText('ديكور يدوي');
   await option.tap();
-  await main.getByRole('button', 'Photo upload area').setInputFiles('tests/fixtures/product-request.png');
-  await main.getByRole('button', `Choose theme: ${THEME.name_en}`).tap();
+  if (before.listed > 1) await catalog.getByRole('listbox', 'Wooden Box').getByRole('option').nth(0).tap();
+  await expect(catalog).toHaveCount(0);
+  await main.getByRole('group', 'Selected product photos').getByRole('button', 'Upload a new photo for generation only').setInputFiles('tests/fixtures/product-request.png');
+  const theme = main.getByRole('radio', new RegExp(THEME.name_en));
+  await theme.tap();
+  await expect(theme).toHaveAttribute('aria-checked', 'true');
   await main.getByRole('button', 'Generate Scene').tap();
   await expect(main.getByRole('img', 'Generated marketing scene')).toBeVisible({ timeout: 15_000 });
 
-  await browser.route('**/api/staff/scene/marketing/*/save', (route) => route.fulfill(PENDING_SAVE));
+  const pendingSaves: string[] = [];
+  await browser.route('**/api/staff/scene/marketing/*/save', (route) => {
+    pendingSaves.push(route.request.url);
+    return route.fulfill(PENDING_SAVE);
+  });
   await main.getByRole('button', 'Save to Product Gallery').tap();
-  const pending = main.getByRole('alert').filter({ hasText: 'waiting to publish' });
+  const pending = main.getByText('The scene is approved but waiting to publish to the product gallery. Its image is kept for a retry.').first();
   await expect(pending).toBeVisible();
+  await expect(main.getByRole('button', 'Clear preview')).toHaveCount(0);
+  await expect(main.getByRole('img', 'Generated marketing scene')).toBeVisible();
+  expect(pendingSaves).toHaveLength(1);
   expect((await gallery()).images).toHaveLength(before.images.length);
   expect(ARABIC_INDIC_DIGITS.test(await main.textContent() ?? '')).toBe(false);
   expect(await noHorizontalScroll(browser)).toBe(true);
@@ -505,10 +493,13 @@ test('the branch and direct scene pages work in English dark at 390×844 and ret
   await browser.unroute('**/api/staff/scene/marketing/*/save');
   const [retried] = await Promise.all([
     browser.waitForResponse('**/api/staff/scene/marketing/*/save'),
-    pending.getByRole('button', 'Retry scene publishing').tap(),
+    main.getByRole('button', 'Retry Scene Publishing').tap(),
   ]);
   expect(retried.status).toBe(200);
-  await expect(main.getByRole('status')).toContainText('The scene was saved to the product gallery');
+  // The retry publishes the same draft.
+  expect(retried.url).toBe(pendingSaves[0]);
+  await expect(main.getByRole('button', 'Saved to Gallery')).toBeDisabled({ timeout: 10_000 });
+  await expect(screen.getByRole('region', 'Notifications').getByRole('alert').filter({ hasText: 'The scene was saved to the product gallery.' })).toBeVisible();
   const after = await gallery();
   expect(after.images).toHaveLength(Math.max(before.images.length, 1) + 1);
   const scenes = after.images.filter((image) => image.source === 'marketing_scene');

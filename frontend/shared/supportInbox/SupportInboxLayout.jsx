@@ -197,7 +197,7 @@ function StartDialog({ inbox, photoInputRef }) {
       }}
     >
       <form className={s.dialogForm} onSubmit={start.submit}>
-        <div className={s.dialogHeader}>
+        <div className={s.dialogHeader} data-staff-dialog-header="accent">
           <h2 id="support-start-dialog-title" className={s.dialogTitle}>{english ? 'New support thread' : 'محادثة دعم جديدة'}</h2>
           <button type="button" className={s.close} onClick={start.cancel} aria-label={english ? 'Cancel' : 'إلغاء'} disabled={start.submitting}>
             <X size={18} aria-hidden="true" />

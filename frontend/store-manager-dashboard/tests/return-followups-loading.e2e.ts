@@ -32,6 +32,24 @@ function returnRequestResponse(referenceCode: string) {
   };
 }
 
+// Reads the totals section by its labels, so a column move does not change what is compared.
+function readTotals(branch: string) {
+  const amount = (text: string | null | undefined) => Number((text ?? '').replace(/[^0-9.]/g, ''));
+  const table = document.querySelector('main .od-profile-table');
+  const heads = Array.from(table?.querySelectorAll('thead th') ?? [], (th) => th.textContent?.trim() ?? '');
+  const row = Array.from(table?.querySelectorAll('tbody tr') ?? []).find((tr) => tr.textContent?.includes(branch));
+  const cell = (head: string) => amount(row?.querySelectorAll('td')[heads.indexOf(head)]?.textContent);
+  const card = (label: string) => amount(Array.from(document.querySelectorAll('main .ret-stat-box'))
+    .find((box) => box.querySelector('span')?.textContent?.trim() === label)?.querySelector('strong')?.textContent);
+  return {
+    owed: cell('المستحق المتبقي'),
+    inTransit: cell('بالطريق'),
+    settled: cell('تم تسويته'),
+    owedCard: card('إجمالي المستحق المتبقي للفروع'),
+    inTransitCard: card('دفعات بالطريق'),
+  };
+}
+
 test('online manager keeps return follow-up results loading while an older search is aborted', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const olderStarted = deferred();
@@ -42,9 +60,12 @@ test('online manager keeps return follow-up results loading while an older searc
 
   await app.open('/store/');
   await openFromRail(screen, 'طلبات الزبائن');
-  await screen.getByRole('tab', 'المرتجعات').tap();
-  await expect(main.getByRole('heading', 'متابعة الإرجاع والمستحقات', { level: 1 })).toBeVisible();
-  await expect(main.getByText('جارٍ تحميل المتابعات...')).toHaveCount(0);
+  await main.getByRole('button', 'المرتجعات').tap();
+  // The online returns tab opens on its return requests, with the courier parcels still listed.
+  await expect(main.getByRole('button', /طلبات الإرجاع/)).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('button', /طرود المندوب/)).toHaveAttribute('aria-pressed', 'false');
+  await expect(main.getByRole('heading', 'المرتجعات', { level: 1 })).toBeVisible();
+  await expect(main.getByText('جارٍ تحميل السجل…')).toHaveCount(0);
 
   await browser.route(endpoint, async (route) => {
     const url = new URL(route.request.url);
@@ -72,7 +93,7 @@ test('online manager keeps return follow-up results loading while an older searc
   });
 
   try {
-    const search = main.getByLabel('بحث عن طلب إرجاع');
+    const search = main.getByRole('searchbox', 'بحث');
     await search.fill('older');
     await main.getByRole('button', 'بحث').tap();
     await olderStarted.promise;
@@ -80,14 +101,110 @@ test('online manager keeps return follow-up results loading while an older searc
     await search.fill('current');
     await main.getByRole('button', 'بحث').tap();
     await currentStarted.promise;
-    await expect(main.getByText('جارٍ تحميل المتابعات...')).toBeVisible();
+    await expect(main.getByText('جارٍ تحميل السجل…')).toBeVisible();
 
     releaseCurrent.resolve();
     await expect(main.getByText('RET-CURRENT')).toBeVisible();
-    await expect(main.getByText('جارٍ تحميل المتابعات...')).toHaveCount(0);
+    await expect(main.getByText('جارٍ تحميل السجل…')).toHaveCount(0);
   } finally {
     releaseOlder.resolve();
     releaseCurrent.resolve();
     await browser.unroute(endpoint);
   }
+});
+
+test('online returns show branch receivables and retry a payment once using the same operation key', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/store/orders?tab=returns&section=totals');
+  await expect(main.getByRole('heading', 'مستحقات الإرجاع حسب الفرع')).toBeVisible();
+  const endpoint = /\/api\/online-manager\/settlements$/;
+  const keys: string[] = [];
+  await browser.route(endpoint, async (route) => {
+    if (route.request.method === 'POST') {
+      keys.push(JSON.parse(route.request.postData ?? '{}').idempotency_key);
+      if (keys.length === 1) {
+        await route.fulfill({ status: 503, json: {} });
+        return;
+      }
+    }
+    await route.continue();
+  });
+  const row = main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' });
+  await expect(row.getByRole('cell')).toHaveCount(5);
+  const before = await browser.evaluate(readTotals, 'Damascene Art Downtown');
+  await main.getByRole('button', 'تسديد مستحقات الفروع').tap();
+  const popup = screen.getByRole('dialog');
+  await expect(popup).toHaveCount(1);
+  expect(await browser.evaluate(() => Array.from(
+    document.querySelectorAll<HTMLButtonElement>('main [role="dialog"] button'),
+    (button) => button.offsetHeight,
+  ))).toEqual([38, 38]);
+  const amount = popup.getByLabel('قيمة الدفعة المدفوعة');
+  await amount.fill('25');
+  const pay = popup.getByRole('button', 'تأكيد الدفع والإرسال');
+  await pay.tap();
+  await expect(screen.getByRole('alert')).toBeVisible();
+  await expect(amount).toHaveValue('25');
+  await pay.tap();
+  await expect(popup).toHaveCount(0);
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
+  const totals = () => browser.evaluate(readTotals, 'Damascene Art Downtown');
+  await expect.poll(async () => (await totals()).inTransit).toBe(25);
+  // A sent payment leaves «المستحق المتبقي» and is counted once, under «بالطريق», until the branch confirms it (#76).
+  const after = await totals();
+  expect(after).toEqual({
+    owed: before.owed - 25,
+    inTransit: before.inTransit + 25,
+    settled: before.settled,
+    owedCard: before.owedCard - 25,
+    inTransitCard: before.inTransitCard + 25,
+  });
+  await app.open('/store/orders?tab=returns&section=totals');
+  await expect(row.getByRole('cell')).toHaveCount(5);
+  await expect.poll(totals).toEqual(after);
+  // The popup's owed total is the section's «المستحق المتبقي»; the money in transit stays outside it.
+  await main.getByRole('button', 'تسديد مستحقات الفروع').tap();
+  const popupTotal = () => browser.evaluate((branch: string) => {
+    const name = Array.from(document.querySelectorAll('[role="dialog"] bdi')).find((node) => node.textContent?.trim() === branch);
+    const row = name?.closest('strong')?.parentElement?.parentElement;
+    return Number(row?.querySelector(':scope > strong')?.textContent?.replace(/[^0-9.]/g, ''));
+  }, 'Damascene Art Downtown');
+  await expect.poll(popupTotal).toBe(after.owed);
+  // Each amount sits in its own left-to-right island, so Arabic text shows "$177", never "177$" (ADR 0037).
+  const isolatedAmounts = await browser.evaluate((branch: string) => {
+    const name = Array.from(document.querySelectorAll('[role="dialog"] bdi')).find((node) => node.textContent?.trim() === branch);
+    const row = name?.closest('strong')?.parentElement?.parentElement;
+    return Array.from(row?.querySelectorAll('bdi[dir="ltr"]') ?? [], (node) => node.textContent?.trim() ?? '');
+  }, 'Damascene Art Downtown');
+  expect(isolatedAmounts).toHaveLength(4);
+  for (const amount of isolatedAmounts) expect(amount).toMatch(/^\$[\d,]+(\.\d{2})?$/);
+  expect(isolatedAmounts[3]).toBe(`$${after.owed}`);
+});
+
+// Owner 2026-12-18 («خلي كل العناصر منصصة»): every heading and cell of the per-branch table is centred,
+// the «فرق قيد التحقق» line included. The seed has no shortfall, so the payload gives Downtown one of $20.
+test('online returns centre every cell of the per-branch receivables table', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.route(/\/api\/online-manager\/settlements$/, async (route) => {
+    const upstream = await route.fetch();
+    const payload = await upstream.json();
+    const branch = (payload?.data?.branches || []).find((item) => item.name === 'Damascene Art Downtown');
+    if (branch) branch.shortage_amount = '20.00';
+    await route.fulfill({ status: upstream.status, json: payload });
+  });
+  await app.open('/store/orders?tab=returns&section=totals');
+  await expect(main.getByRole('heading', 'مستحقات الإرجاع حسب الفرع')).toBeVisible();
+  const alignment = () => browser.evaluate(() => {
+    const table = Array.from(document.querySelectorAll('main table'))
+      .find((candidate) => candidate.querySelector('thead')?.textContent?.includes('المستحق المتبقي'));
+    const align = (node: Element | null | undefined) => (node ? getComputedStyle(node).textAlign : 'missing');
+    return {
+      headings: Array.from(table?.querySelectorAll('thead th') ?? [], align),
+      cells: Array.from(table?.querySelectorAll('tbody td') ?? [], align).every((value) => value === 'center'),
+      shortLine: table?.querySelector('tbody small')?.textContent?.includes('فرق قيد التحقق') ? align(table.querySelector('tbody small')) : 'missing',
+    };
+  });
+  await expect.poll(alignment).toEqual({ headings: ['center', 'center', 'center', 'center', 'center'], cells: true, shortLine: 'center' });
 });

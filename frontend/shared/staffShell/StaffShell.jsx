@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Bell, Box, Check, ChevronDown, ChevronLeft, Languages, LogOut, Menu, Monitor, Moon, Sun, UserRound, X } from 'lucide-react';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import { profileInitials } from '../staffProfile.mjs';
+import { hasDraft } from '../staff-orders/useDraftNavigation.js';
 import PageLink from './PageLink.jsx';
 import { NotificationPage, NotificationPreview } from './Notifications.jsx';
 import s from './StaffShell.module.css';
@@ -13,13 +14,19 @@ function Brand({ t }) {
 function Destinations({ ui }) {
   const { active, navigate, t, items, badges, formatNumber, MenuIcon } = ui;
   const prefix = useId();
+  function followDestination(id) {
+    // The section link omits the open task and its query. Keep both while editing.
+    if (id === active && hasDraft()) return;
+    navigate(id);
+  }
+
   return items.map(({ id, slug, label, labelEn, icon: Glyph, badge, badgeHint, badgeHintEn }) => {
     const name = t(label, labelEn);
     const count = badges[badge || id];
     const hint = count > 0 ? [t(badgeHint, badgeHintEn), formatNumber(count)].filter(Boolean).join(': ') : '';
     const hintId = hint ? `${prefix}-${id}-badge` : undefined;
     return (
-      <PageLink key={id} page={id} slug={slug} navigate={navigate} className={s.destination}
+      <PageLink key={id} page={id} slug={slug} navigate={followDestination} className={s.destination}
         aria-current={active === id ? 'page' : undefined} aria-label={name} aria-describedby={hintId}>
         {MenuIcon ? <MenuIcon name={Glyph} size={25} className={s.railIcon} /> : <Glyph size={22} aria-hidden="true" />}
         <span>{name}</span>

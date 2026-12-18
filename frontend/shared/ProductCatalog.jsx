@@ -1,3 +1,4 @@
+import { formatCurrency } from './staffCurrency.mjs';
 // R-IMG Hub (e13c4f18) with real site balances, product codes and shared role adapters.
 import { useMemo, useState } from 'react';
 import { Eye, Package, QrCode, RotateCcw } from 'lucide-react';
@@ -8,11 +9,6 @@ import catalog from './productCatalog.module.css';
 
 const LOW_PRICE = 200;
 
-const money = (value, english) => {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
-  const amount = Number(value).toLocaleString('en-US');
-  return english ? `$${amount}` : `${amount} $`;
-};
 const pieces = (count, english) => (english ? `${count} pcs` : `${count} قطعة`);
 
 function CatalogImage({ product, className, resolveImage }) {
@@ -180,7 +176,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
         : <SiteChips product={product} english={english} />),
     }] : []),
     { key: 'category', label: english ? 'Category' : 'التصنيف', render: (_, product) => <Badge text={product.categoryName ? <bdi>{product.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" /> },
-    { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => money(product.price, english) },
+    { key: 'price', label: english ? 'Price' : 'السعر', render: (_, product) => <bdi dir="ltr">{formatCurrency(product.price)}</bdi> },
     { key: 'stock', label: english ? 'Stock' : 'المخزون', render: (_, product) => pieces(stockAt(product, location), english) },
     { key: 'status', label: english ? 'Status' : 'الحالة', render: (_, product) => statusBadge(product) },
     ...(canPublish ? [{ key: 'publication', label: english ? 'Online' : 'الظهور أونلاين', render: (_, product) => productSwitch(product, true) }] : []),
@@ -238,8 +234,8 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
             value: price,
             onChange: filterChange(setPrice),
             options: [
-              { value: 'low', label: english ? 'Under $200' : 'أقل من 200 $' },
-              { value: 'high', label: english ? '$200+' : '200 $ وأكثر' },
+              { value: 'low', label: english ? 'Under $200' : 'أقل من $200' },
+              { value: 'high', label: english ? '$200+' : '$200 وأكثر' },
             ],
           },
         ]}
@@ -274,7 +270,7 @@ export default function ProductCatalog({ english, products, managesCardStatus = 
                   <h3 className={catalog.cardName}><bdi>{card.name}</bdi></h3>
                   <div className={catalog.cardMeta}>
                     <Badge text={card.categoryName ? <bdi>{card.categoryName}</bdi> : (english ? 'Uncategorized' : 'غير مصنف')} variant="gold" />
-                    <strong>{money(card.price, english)}</strong>
+                    <strong><bdi dir="ltr">{formatCurrency(card.price)}</bdi></strong>
                   </div>
                   <div className={catalog.cardFooter}>
                     <span>{english ? `Stock: ${stockAt(card, location)}` : `المخزون: ${pieces(stockAt(card, location), false)}`}</span>

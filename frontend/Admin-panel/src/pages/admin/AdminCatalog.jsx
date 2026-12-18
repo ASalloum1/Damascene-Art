@@ -261,6 +261,7 @@ export default function AdminCatalog({ onProductAction, productAction = null, in
         onClose={closeDelete}
         onConfirm={confirmDelete}
         title={english ? 'Delete card' : 'حذف البطاقة'}
+        icon={Trash2}
         message={deleting ? (english ? <>Delete <bdi>{deleting.name}</bdi>? This cannot be undone.</> : <>حذف <bdi>{deleting.name}</bdi>؟ لا يمكن التراجع.</>) : ''}
         confirmLabel={english ? 'Delete' : 'حذف'}
         cancelLabel={english ? 'Cancel' : 'إلغاء'}

@@ -12,6 +12,10 @@
   animation: backdropIn var(--transition-base) forwards;
 }
 
+.backdrop[hidden] {
+  display: none;
+}
+
 @keyframes backdropIn {
   from { opacity: 0; }
   to   { opacity: 1; }

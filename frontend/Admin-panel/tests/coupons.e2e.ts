@@ -32,7 +32,7 @@ test('an admin issues a VIP coupon to one customer, pauses it and deletes it', {
   await expect(dialog).toHaveCount(0);
   const ticket = main.getByRole('listitem').filter({ hasText: code });
   await expect(ticket).toContainText('VIP: Omar Khaled');
-  await expect(ticket).toContainText('30 $');
+  await expect(ticket).toContainText('$30');
   const status = ticket.getByRole('switch', `الكوبون ${code} فعّال`);
   await expect(status).toHaveAttribute('aria-checked', 'true');
 
