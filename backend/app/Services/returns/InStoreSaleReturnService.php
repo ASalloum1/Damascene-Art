@@ -1,0 +1,227 @@
+<?php
+
+namespace App\Services\returns;
+
+use App\Models\InStoreSale;
+use App\Models\InStoreSaleReturn;
+use App\Models\Store;
+use App\Models\StoreStockBalance;
+use App\Models\TreasuryMovement;
+use App\Models\User;
+use App\Services\shared\OrderRefundPriceAllocator;
+use App\Services\treasury\FinancialReportService;
+use App\Support\ReturnWindow;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+class InStoreSaleReturnService
+{
+    public function __construct(private readonly OrderRefundPriceAllocator $allocator, private readonly FinancialReportService $treasury) {}
+
+    public function lookup(Store $store, int $saleId): array
+    {
+        $sale = InStoreSale::findOrFail($saleId);
+        $this->ensureOpen($store, $sale);
+
+        return $this->summary($sale) + [
+            'items' => $this->lines($sale),
+            'treasury_balance' => $this->money($this->treasury->balanceCentsForStore($store->id)),
+        ];
+    }
+
+    public function recent(Store $store): array
+    {
+        $now = CarbonImmutable::now();
+
+        return InStoreSale::where('store_id', $store->id)
+            ->whereBetween('confirmed_at', [ReturnWindow::opensFrom($now), $now])
+            ->latest('confirmed_at')->latest('id')->get()->map($this->summary(...))->all();
+    }
+
+    private function ensureOpen(Store $store, InStoreSale $sale, ?CarbonImmutable $now = null): void
+    {
+        if ($sale->store_id !== $store->id) {
+            abort(response()->json(['code' => 'pos_wrong_store', 'message' => 'Return this sale at the selling branch.'], 403));
+        }
+        $now ??= CarbonImmutable::now();
+        if ($sale->confirmed_at->gt($now) || ! ReturnWindow::isOpen($sale->confirmed_at, $now)) {
+            abort(response()->json(['code' => 'pos_expired', 'message' => 'The return window for this sale is closed.'], 409));
+        }
+    }
+
+    private function summary(InStoreSale $sale): array
+    {
+        return [
+            'id' => $sale->id,
+            'sale_number' => $sale->invoiceNumber(),
+            'confirmed_at' => $sale->confirmed_at->toIso8601String(),
+            'total' => $sale->total,
+        ];
+    }
+
+    private function lines(InStoreSale $sale): array
+    {
+        $lines = $sale->items()->orderBy('id')->get();
+        $accepted = DB::table('in_store_sale_acceptances')->whereIn('sale_item_id', $lines->modelKeys())
+            ->get()->keyBy(fn ($row) => $row->sale_item_id.':'.$row->unit_ordinal);
+        $shares = $this->allocator->allocatePos($lines->map(fn ($line) => [
+            'line_id' => $line->id, 'quantity' => $line->quantity, 'unit_price' => $line->unit_price,
+        ])->all(), $sale->total);
+
+        return $lines->map(fn ($line) => [
+            'id' => $line->id, 'product_id' => $line->product_id, 'product_name' => $line->product_name,
+            'quantity' => $line->quantity, 'unit_price' => $line->unit_price,
+            'units' => collect($shares[$line->id])->map(fn ($share, $index) => [
+                'unit_ordinal' => $index + 1, 'share' => $share,
+                'returned' => $accepted->has($line->id.':'.($index + 1)),
+            ])->all(),
+        ])->all();
+    }
+
+    public function drafts(Store $store): array
+    {
+        return InStoreSaleReturn::where('store_id', $store->id)->where('status', 'draft')
+            ->with(['items', 'sale'])->latest('id')->get()->map($this->receipt(...))->all();
+    }
+
+    private function receipt(InStoreSaleReturn $return): array
+    {
+        return [
+            'id' => $return->id, 'revision' => $return->revision, 'status' => $return->status,
+            'sale_id' => $return->in_store_sale_id, 'sale_number' => $return->sale->invoiceNumber(),
+            'actual_paid' => $return->actual_paid, 'confirmed_at' => $return->confirmed_at?->toIso8601String(),
+            'items' => $return->items->map(fn ($item) => $item->only(['sale_item_id', 'unit_ordinal', 'outcome', 'share', 'amount']))->all(),
+        ];
+    }
+
+    private function lockStore(Store $store): void
+    {
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            DB::table('stores')->where('id', $store->id)->update(['id' => DB::raw('id')]);
+        }
+        Store::lockForUpdate()->findOrFail($store->id);
+    }
+
+    private function checkDraft(InStoreSaleReturn $return, int $revision): void
+    {
+        if ($return->status !== 'draft' || $return->revision !== $revision) {
+            abort(response()->json(['code' => 'pos_stale', 'message' => 'This draft has changed. Reopen it.'], 409));
+        }
+    }
+
+    public function discard(Store $store, int $id, int $revision): void
+    {
+        DB::transaction(function () use ($store, $id, $revision) {
+            $this->lockStore($store);
+            $return = InStoreSaleReturn::where('store_id', $store->id)->lockForUpdate()->findOrFail($id);
+            $this->checkDraft($return, $revision);
+            $return->delete();
+        });
+    }
+
+    public function save(Store $store, User $actor, array $data, ?int $id): array
+    {
+        return DB::transaction(function () use ($store, $actor, $data, $id) {
+            $this->lockStore($store);
+            $sale = InStoreSale::lockForUpdate()->findOrFail($data['sale_id']);
+            $this->ensureOpen($store, $sale);
+            if ($id) {
+                $return = InStoreSaleReturn::where('store_id', $store->id)->where('in_store_sale_id', $sale->id)
+                    ->lockForUpdate()->findOrFail($id);
+                $this->checkDraft($return, (int) $data['revision']);
+                $return->increment('revision');
+                $return->items()->delete();
+            } else {
+                $return = InStoreSaleReturn::create([
+                    'in_store_sale_id' => $sale->id, 'store_id' => $store->id, 'created_by_user_id' => $actor->id,
+                    'status' => 'draft', 'revision' => 1,
+                ]);
+            }
+            $lines = collect($this->lines($sale))->keyBy('id');
+            $seen = [];
+            foreach ($data['items'] as $item) {
+                $lineId = (int) $item['sale_item_id'];
+                $ordinal = (int) $item['unit_ordinal'];
+                $unit = $lines->get($lineId)['units'][$ordinal - 1] ?? null;
+                abort_if(! $unit || isset($seen[$lineId][$ordinal]), 422, 'Invalid sale unit.');
+                $this->ensureAvailable($unit, $lines->get($lineId));
+                $seen[$lineId][$ordinal] = true;
+                $return->items()->create($item + ['share' => $unit['share'], 'amount' => $unit['share']]);
+            }
+
+            return $this->receipt($return);
+        });
+    }
+
+    private function ensureAvailable(?array $unit, ?array $line): void
+    {
+        if (! $unit || $unit['returned'] || ! $line['product_id']) {
+            abort(response()->json(['code' => 'pos_unavailable', 'message' => 'This unit can no longer be returned.'], 409));
+        }
+    }
+
+    // Sale, return and movement decimal casts all have exactly two places.
+    private function cents(string $amount): int
+    {
+        return (int) str_replace('.', '', $amount);
+    }
+
+    private function money(int $cents): string
+    {
+        return ($cents < 0 ? '-' : '').intdiv(abs($cents), 100).'.'.str_pad((string) (abs($cents) % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    public function confirm(Store $store, User $actor, int $id, int $revision): array
+    {
+        $saleId = InStoreSaleReturn::where('store_id', $store->id)->findOrFail($id)->in_store_sale_id;
+
+        return DB::transaction(function () use ($store, $actor, $id, $revision, $saleId) {
+            $this->lockStore($store);
+            $sale = InStoreSale::where('store_id', $store->id)->lockForUpdate()->findOrFail($saleId);
+            $return = InStoreSaleReturn::where('store_id', $store->id)->where('in_store_sale_id', $saleId)
+                ->lockForUpdate()->findOrFail($id);
+            if ($return->status === 'confirmed') {
+                return $this->receipt($return);
+            }
+            $this->checkDraft($return, $revision);
+            $items = $return->items()->orderBy('id')->lockForUpdate()->get();
+            $now = CarbonImmutable::now();
+            $this->ensureOpen($store, $sale, $now);
+            $lines = collect($this->lines($sale))->keyBy('id');
+            $paid = 0;
+            $restock = [];
+            foreach ($items as $item) {
+                $line = $lines->get($item->sale_item_id);
+                $unit = $line['units'][$item->unit_ordinal - 1] ?? null;
+                $this->ensureAvailable($unit, $line);
+                abort_unless($item->outcome === 'sellable' && $item->amount === $unit['share'], 409);
+                $paid += $this->cents($item->amount);
+                $product = $line['product_id'];
+                $restock[$product] = ($restock[$product] ?? 0) + 1;
+            }
+
+            if ($paid > 0 && $paid > $this->treasury->balanceCentsForStore($store->id)) {
+                abort(response()->json(['code' => 'pos_cash', 'message' => 'The refund exceeds branch cash.'], 409));
+            }
+
+            DB::table('in_store_sale_acceptances')->insert($items->map(fn ($item) => [
+                'return_item_id' => $item->id, 'sale_item_id' => $item->sale_item_id, 'unit_ordinal' => $item->unit_ordinal,
+            ])->all());
+            ksort($restock);
+            foreach ($restock as $product => $quantity) {
+                StoreStockBalance::firstOrCreate(['store_id' => $store->id, 'product_id' => $product], ['quantity' => 0])
+                    ->increment('quantity', $quantity);
+            }
+            $return->update(['status' => 'confirmed', 'confirmed_at' => $now, 'confirmed_by_user_id' => $actor->id, 'actual_paid' => $this->money($paid)]);
+            if ($paid > 0) {
+                TreasuryMovement::create([
+                    'store_id' => $store->id, 'movement_type' => 'pos_return_refund',
+                    'source_type' => 'in_store_sale_return', 'source_id' => $return->id,
+                    'signed_amount' => $this->money(-$paid), 'recorded_by_user_id' => $actor->id, 'posted_at' => $now,
+                ]);
+            }
+
+            return $this->receipt($return->refresh());
+        });
+    }
+}

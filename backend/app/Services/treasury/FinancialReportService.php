@@ -1488,7 +1488,7 @@ class FinancialReportService
         ];
     }
 
-    private function balanceCentsForStore(int $storeId): int
+    public function balanceCentsForStore(int $storeId): int
     {
         return $this->movementCents(TreasuryMovement::query()->where('store_id', $storeId));
     }

@@ -1,0 +1,170 @@
+<?php
+
+namespace Tests\Feature\Pos;
+
+use App\Models\Coupon;
+use App\Models\TreasuryMovement;
+use App\Models\User;
+use App\Services\backoffice\PointOfSaleService;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CreatesPortalFixtures;
+use Tests\TestCase;
+
+class InStoreSaleReturnTest extends TestCase
+{
+    use CreatesPortalFixtures;
+    use RefreshDatabase;
+
+    private const SALES = '/api/store-manager/pos/return-sales';
+
+    private const RETURNS = '/api/store-manager/pos/returns';
+
+    private function sale(array $pricing = [], ?int $unitPrice = null): array
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store);
+        $sale = app(PointOfSaleService::class)->confirmSale($store, $manager, [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $product->id, 'quantity' => 3, 'unit_price' => $unitPrice]],
+        ] + $pricing);
+        $this->signInPortal($manager);
+
+        return $sale;
+    }
+
+    public function test_both_invoice_forms_show_the_saved_coupon_shares(): void
+    {
+        Coupon::create(['name' => 'Offer', 'code' => 'SAVE20', 'type' => 'percentage', 'value' => 20, 'is_active' => true]);
+        $sale = $this->sale(['coupon_code' => 'SAVE20']);
+        foreach ([$sale['sale_number'], ' pos-'.$sale['id'].' '] as $invoice) {
+            $this->getJson(self::SALES.'?invoice='.urlencode($invoice))->assertOk()
+                ->assertJsonPath('data.sale_number', $sale['sale_number'])
+                ->assertJsonPath('data.total', '288.00')
+                ->assertJsonPath('data.items.0.quantity', 3)
+                ->assertJsonPath('data.items.0.units.*.share', ['96.00', '96.00', '96.00']);
+        }
+    }
+
+    public function test_recent_list_and_lookup_respect_selling_branch_and_damascus_midnight(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 00:00:00', 'Asia/Damascus')->utc());
+        $sale = $this->sale();
+        [$other] = $this->createStoreManagerWithStore('other@example.com', 'Other');
+        $this->signInPortal($other);
+        $url = self::SALES.'?invoice='.$sale['sale_number'];
+        $this->getJson(self::SALES)->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($url)->assertForbidden()->assertJsonPath('code', 'pos_wrong_store');
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-13 23:59:59', 'Asia/Damascus')->utc());
+        $this->signInPortal(User::whereEmail('manager@example.com')->firstOrFail());
+        $this->getJson(self::SALES)->assertJsonPath('data.0.sale_number', $sale['sale_number']);
+        $this->getJson($url)->assertOk();
+        $this->travel(1)->second();
+        $this->getJson(self::SALES)->assertJsonCount(0, 'data');
+        $this->getJson($url)->assertConflict()->assertJsonPath('code', 'pos_expired');
+    }
+
+    #[DataProvider('manualPrices')]
+    public function test_manual_total_above_subtotal_preserves_every_cent(int $price): void
+    {
+        $sale = $this->sale(['final_total' => '10.01'], $price);
+        $this->getJson(self::SALES.'?invoice='.$sale['sale_number'])->assertOk()
+            ->assertJsonPath('data.items.0.units.*.share', ['3.34', '3.34', '3.33']);
+    }
+
+    public static function manualPrices(): array
+    {
+        return [[0], [1]];
+    }
+
+    private function selection(array $sale, int ...$ordinals): array
+    {
+        $line = $this->getJson(self::SALES.'?invoice='.$sale['sale_number'])->assertOk()->json('data.items.0.id');
+
+        return ['sale_id' => $sale['id'], 'items' => array_map(fn ($ordinal) => [
+            'sale_item_id' => $line, 'unit_ordinal' => $ordinal, 'outcome' => 'sellable',
+        ], $ordinals)];
+    }
+
+    public function test_draft_can_be_resumed_edited_and_discarded_without_moving_stock_or_cash(): void
+    {
+        $sale = $this->sale(['final_total' => '10.01']);
+        $selection = $this->selection($sale, 1);
+        $draft = $this->postJson(self::RETURNS, $selection)->assertCreated()->assertJsonPath('data.status', 'draft')
+            ->assertJsonPath('data.items.0.amount', '3.34')->json('data');
+        $url = self::RETURNS.'/'.$draft['id'];
+        $this->getJson(self::RETURNS)->assertJsonPath('data.0.sale_number', $sale['sale_number']);
+        $this->patchJson($url, $this->selection($sale, 3) + ['revision' => 1])->assertOk()->assertJsonPath('data.items.0.amount', '3.33');
+        $this->patchJson($url, $selection + ['revision' => 1])->assertConflict();
+        $this->deleteJson($url, ['revision' => 2])->assertOk();
+        $this->getJson(self::RETURNS)->assertJsonCount(0, 'data');
+        $this->assertDatabaseHas('store_stock_balances', ['quantity' => 3]);
+        $this->assertDatabaseCount('treasury_movements', 1);
+    }
+
+    private function confirm(int $id, int $revision = 1): TestResponse
+    {
+        return $this->postJson(self::RETURNS.'/'.$id.'/confirm', ['revision' => $revision]);
+    }
+
+    public function test_partial_refunds_keep_the_same_shares_and_accept_each_unit_once(): void
+    {
+        $sale = $this->sale(['final_total' => '10.01']);
+        $selection = $this->selection($sale, 2);
+        $first = $this->postJson(self::RETURNS, $selection)->assertCreated()->json('data.id');
+        $competing = $this->postJson(self::RETURNS, $this->selection($sale, 1, 2))->assertCreated()->json('data.id');
+        $this->confirm($first)->assertOk()->assertJsonPath('data.actual_paid', '3.34');
+        $this->confirm($first)->assertOk()->assertJsonPath('data.status', 'confirmed');
+        $this->confirm($competing)->assertConflict();
+        $this->postJson(self::RETURNS, $selection)->assertConflict();
+        $this->assertDatabaseHas('store_stock_balances', ['quantity' => 4]);
+        $this->assertDatabaseCount('treasury_movements', 2);
+        $this->assertDatabaseHas('treasury_movements', ['store_id' => $sale['store']['id'], 'source_type' => 'in_store_sale_return',
+            'source_id' => $first, 'movement_type' => 'pos_return_refund', 'signed_amount' => -3.34]);
+
+        $this->travel(1)->day();
+        $this->signInPortal(User::whereEmail('manager@example.com')->firstOrFail());
+        $this->getJson(self::SALES.'?invoice='.$sale['sale_number'])->assertJsonPath('data.items.0.units.*.returned', [false, true, false])
+            ->assertJsonPath('data.items.0.units.*.share', ['3.34', '3.34', '3.33']);
+        $last = $this->postJson(self::RETURNS, $this->selection($sale, 1, 3))->assertCreated()->json('data.id');
+        $this->confirm($last)->assertOk()->assertJsonPath('data.actual_paid', '6.67');
+        $this->assertDatabaseHas('store_stock_balances', ['quantity' => 6]);
+        $this->assertDatabaseCount('treasury_movements', 3);
+    }
+
+    public function test_negative_balance_blocks_cash_but_allows_a_zero_share_without_a_movement(): void
+    {
+        $sale = $this->sale(['final_total' => '0.01']);
+        $paid = $this->postJson(self::RETURNS, $this->selection($sale, 1))->json('data.id');
+        $free = $this->postJson(self::RETURNS, $this->selection($sale, 2))->json('data.id');
+        TreasuryMovement::create([
+            'store_id' => $sale['store']['id'], 'movement_type' => 'expense', 'source_type' => 'expense',
+            'source_id' => 1, 'signed_amount' => '-0.02', 'posted_at' => now(), 'recorded_by_user_id' => auth()->id(),
+        ]);
+        $this->confirm($paid)->assertConflict()->assertJsonPath('code', 'pos_cash');
+        $this->confirm($free)->assertOk()->assertJsonPath('data.actual_paid', '0.00');
+        $this->assertDatabaseCount('treasury_movements', 2);
+        $this->assertDatabaseHas('store_stock_balances', ['quantity' => 4]);
+    }
+
+    public function test_expiration_between_draft_and_confirmation_does_not_invalidate_a_retry(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00', 'Asia/Damascus')->utc());
+        $sale = $this->sale();
+        $this->travelTo(CarbonImmutable::parse('2026-12-13 23:59:59', 'Asia/Damascus')->utc());
+        $this->signInPortal(User::whereEmail('manager@example.com')->firstOrFail());
+        $selection = $this->selection($sale, 2);
+        $draft = $this->postJson(self::RETURNS, $selection)->assertCreated()->json('data.id');
+        $paid = $this->postJson(self::RETURNS, $this->selection($sale, 1))->assertCreated()->json('data.id');
+        $this->confirm($paid)->assertOk();
+        $this->travel(1)->second();
+        $this->confirm($draft)->assertConflict()->assertJsonPath('code', 'pos_expired');
+        $this->postJson(self::RETURNS, $selection)->assertConflict();
+        $this->confirm($paid)->assertOk()->assertJsonPath('data.actual_paid', '120.00');
+        $this->assertDatabaseCount('treasury_movements', 2);
+    }
+}

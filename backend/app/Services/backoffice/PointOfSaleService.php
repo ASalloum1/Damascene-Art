@@ -272,7 +272,7 @@ class PointOfSaleService
     {
         return [
             'id' => $sale->id,
-            'sale_number' => 'POS-'.str_pad((string) $sale->id, 6, '0', STR_PAD_LEFT),
+            'sale_number' => $sale->invoiceNumber(),
             'store' => [
                 'id' => $sale->store->id,
                 'name' => $sale->store->name,
