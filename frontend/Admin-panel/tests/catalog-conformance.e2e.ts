@@ -241,24 +241,34 @@ test('catalog and details show one product code, batch intake shows only the rea
 
 test('a product with a 0 stock row at a store stays in that store\'s list', { session: 'admin' }, async ({ app, screen, browser }) => {
   await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row-setup');
+  const token = await staffXsrfToken(browser);
   // A new card at a branch with quantity 0 gets a 0 balance row there (ADR 0043).
-  const created = await browser.evaluate(async (token: string) => {
+  const productId = await browser.evaluate(async (csrf: string) => {
     const list = await (await fetch('/api/admin/transfers', { headers: { Accept: 'application/json' } })).json();
     const branch = list.data.locations.find((location: any) => location.name === 'Damascene Art Downtown');
     const response = await fetch('/api/admin/products', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrf },
       body: JSON.stringify({ name: 'Zero Row Vase', store_id: branch.id, quantity: 0, price: 15 }),
     });
-    return response.status;
-  }, await staffXsrfToken(browser));
-  expect(created).toBe(201);
-
-  const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row');
-  await main.getByLabel('المتجر').selectOption({ label: 'Damascene Art Downtown' });
-  await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Zero Row Vase');
-  const row = main.getByRole('row').filter({ hasText: 'Zero Row Vase' });
-  await expect(row).toBeVisible();
-  await expect(row.getByText('نافد المخزون')).toBeVisible();
+    return response.status === 201 ? (await response.json()).data.product.id : null;
+  }, token);
+  expect(productId).not.toBeNull();
+  try {
+    const main = await openCatalog({ app, browser, screen }, 'ar', 'light', 'zero-row');
+    await main.getByLabel('المتجر').selectOption({ label: 'Damascene Art Downtown' });
+    await main.getByLabel('بحث عن منتج أو رمز QR...').fill('Zero Row Vase');
+    const row = main.getByRole('row').filter({ hasText: 'Zero Row Vase' });
+    await expect(row).toBeVisible();
+    await expect(row.getByText('نافد المخزون')).toBeVisible();
+  } finally {
+    // The stack seeds once per run: later files expect the seeded catalog.
+    const removed = await browser.evaluate(async ([id, csrf]: [number, string]) => (await fetch(`/api/admin/products/${id}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-XSRF-TOKEN': csrf },
+    })).status, [productId, token]);
+    expect(removed).toBe(200);
+  }
 });
