@@ -304,3 +304,47 @@ test('the returns page speaks Arabic about orders and damage and deletes a draft
   const remaining = await browserApi(browser, '/api/store-manager/return-visits');
   expect(remaining.payload.data.drafts.map((visit) => visit.id)).not.toContain(visitId);
 });
+
+// in-store-return prototype at phone width: only the «مراجعة الاختيارات» bar is fixed. The decision
+// panel sits in the flow after the pieces, so it never covers a piece's controls.
+test('at phone width only the review bar is fixed and the decision panel covers no piece', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  const main = screen.getByRole('main');
+  await app.open('/store/returns');
+  const orders = await browserApi(browser, '/api/store-manager/orders');
+  const orderNumber: string = orders.payload.data.orders.map((order) => order.order_number)
+    .find((number: string) => ORDER_NUMBER.test(number));
+  await main.getByLabel('رقم الطلب من إيصال الزبون').fill(orderNumber);
+  await main.getByRole('button', 'فتح الطلب').tap();
+  await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
+  const units: string[] = await browser.evaluate(() => [...document.querySelectorAll('.piece input[type="checkbox"]')]
+    .filter((box) => !(box as HTMLInputElement).disabled)
+    .map((box) => document.querySelector(`label[for="${box.id}"]`)?.textContent ?? ''));
+  expect(units.length).toBeGreaterThan(1);
+  for (const unit of units.slice(0, 2)) {
+    await main.getByRole('checkbox', unit).tap();
+    await main.getByRole('button', `سليمة ${unit}`).tap();
+    await main.getByRole('button', `قبول الإرجاع ${unit}`).tap();
+  }
+  const review = screen.getByRole('navigation', 'مراجعة الاختيارات');
+  await expect(review).toContainText('2 قطع مختارة، 2 جاهزة');
+
+  const layout = await browser.evaluate(() => {
+    document.querySelector('.piece')!.scrollIntoView({ block: 'start' });
+    const visible = (node: Element) => node.getClientRects().length > 0;
+    const pinned = [...document.querySelectorAll('.receipt63 *')]
+      .filter((node) => visible(node) && ['fixed', 'sticky'].includes(getComputedStyle(node).position))
+      .map((node) => node.className);
+    const panel = document.querySelector('.decision-bar')!.getBoundingClientRect();
+    const covered = [...document.querySelectorAll('.piece button, .piece input')].filter((control) => {
+      const box = control.getBoundingClientRect();
+      return box.height > 0 && box.bottom > panel.top && box.top < panel.bottom && box.right > panel.left && box.left < panel.right;
+    }).length;
+    return { pinned, covered };
+  });
+  expect(layout).toEqual({ pinned: ['mobile-review'], covered: 0 });
+
+  // The bar's button still brings «تأكيد القرار» into view and focuses it.
+  await review.getByRole('button', 'مراجعة الاختيارات').tap();
+  await expect(main.getByRole('button', 'تأكيد القرار')).toBeFocused();
+});
