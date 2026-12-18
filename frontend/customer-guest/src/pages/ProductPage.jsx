@@ -266,14 +266,15 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
     );
   }
 
+  const categoryName = categoryLabel({ name: productData.category, englishName: productData.categoryEnglish }, english);
   const breadcrumbItems = [
     { label: 'الرئيسية', pageId: 'home' },
     { label: 'المتجر', pageId: 'shop' },
     {
-      label: categoryLabel({ name: productData.category, englishName: productData.categoryEnglish }, english),
+      label: categoryName,
       isolate: true,
       pageId: 'category',
-      params: productData.categoryId ? { categoryId: productData.categoryId, categoryName: productData.category } : undefined,
+      params: productData.categoryId ? { categoryId: productData.categoryId, categoryName } : undefined,
     },
     { label: productData.name, pageId: null, isolate: true },
   ];
