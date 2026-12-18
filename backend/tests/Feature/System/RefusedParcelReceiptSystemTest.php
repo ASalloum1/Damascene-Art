@@ -182,12 +182,19 @@ class RefusedParcelReceiptSystemTest extends TestCase
         $this->assertNull($toBranch->refusal()->value('received_at'));
         $this->assertFalse(StoreStockBalance::query()->where('store_id', $this->branch->id)->exists());
 
+        $this->assertSame(4, $this->shopStock($this->legacyLamp));
+
         $this->receive($this->branchManager, 'store-manager', $toBranch, $units)
             ->assertOk()
             ->assertJsonPath('data.parcel.received_by.id', $this->branchManager->id);
         $this->assertSame(2, $this->balance($this->vase, $this->branch));
         $this->assertSame(5, $this->balance($this->vase, $this->onlineStore));
-        $this->assertSame(5, (int) $this->legacyLamp->fresh()->amount);
+        // #302: the intact legacy lamp lands at the branch that received it. Its legacy amount moves
+        // once into an online-store row, so the shop keeps selling the same 4 and nothing counts twice.
+        $this->assertSame(1, $this->balance($this->legacyLamp, $this->branch));
+        $this->assertSame(4, $this->balance($this->legacyLamp, $this->onlineStore));
+        $this->assertSame(0, (int) $this->legacyLamp->fresh()->amount);
+        $this->assertSame(4, $this->shopStock($this->legacyLamp));
         $damaged = DamagedInventoryUnit::query()->sole();
         $this->assertSame([$this->branch->id, $this->branch->id, $this->branchManager->id, 'refused_delivery'], [
             (int) $damaged->current_store_id, (int) $damaged->classified_store_id, (int) $damaged->classified_by_user_id, $damaged->classification_reason,
@@ -295,6 +302,12 @@ class RefusedParcelReceiptSystemTest extends TestCase
             '/api/'.$portal.'/refused-parcels/'.$order->refusal()->value('id').'/receive',
             ['units' => $units],
         );
+    }
+
+    /** What the shop offers a customer of $product. */
+    private function shopStock(Product $product): int
+    {
+        return (int) $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertOk()->json('data.product.amount');
     }
 
     private function balance(Product $product, Store $store): int
