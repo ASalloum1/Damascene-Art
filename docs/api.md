@@ -95,7 +95,7 @@ Every new message on a task, whichever route saved it (`/staff/fulfillment-messa
 
 The branch task cards, the Admin warehouse view and the online order page follow fulfillment status changes on the grant-scoped private channel `fulfillment-status.{channelKey}` (#243, owner decision 16.19). Authorization is the same as for `fulfillment-messages.{channelKey}`: an Admin, the Online store manager, or a branch manager with an assigned store, each with its own session's key (`403` otherwise).
 
-A hand-off or shortage report on a task, a receipt or replacement on the online order page, and cancelling or shipping the order each send `fulfillment.status.changed` after the change commits, to the sessions of every Admin, the Online store manager, and the managers of the branches with a task on the order. The payload carries the order id only, `{ "order_id": 42 }`; each page reloads its own list through the API, which applies its permissions, and also reloads whenever its channel subscription is (re)established. A failed broadcast is logged and never undoes the change.
+A hand-off or shortage report on a task, a receipt or replacement on the online order page, and cancelling, shipping, delivering or refusing the order (the Admin's «تم التسليم» included) each send `fulfillment.status.changed` after the change commits, to the sessions of every Admin, the Online store manager, and the managers of the branches with a task on the order. The payload carries the order id only, `{ "order_id": 42 }`; each page reloads its own list through the API, which applies its permissions, and also reloads whenever its channel subscription is (re)established. A failed broadcast is logged and never undoes the change.
 
 ## Quick Postman Flow
 
@@ -329,6 +329,11 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales, actual refunds, online store expenses and vendor payments, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
+| `GET` | `/online-manager/orders`, `/online-manager/orders/{order}` | Online orders with their items, allocations and outcome fields; see [Online order outcome](#online-order-outcome-deliver-and-refuse). |
+| `POST` | `/online-manager/orders/{order}/allocations/{allocation}/receive`, `…/replace`, `…/messages` | Confirm a counted receipt, approve a replacement source, or message a source about one allocation. |
+| `POST` | `/online-manager/orders/{order}/cancel`, `/online-manager/orders/{order}/ship` | Cancel before shipment, or hand the whole parcel to the carrier once every piece is received. |
+| `POST` | `/online-manager/orders/{order}/deliver` | Record «تم التسليم» on a shipped order (#297). |
+| `POST` | `/online-manager/orders/{order}/refuse` | Record that the customer refused the whole shipped parcel at the door (#297). |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
 | `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
 | `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
@@ -2009,7 +2014,7 @@ This section documents the newer portal APIs added to complete the full website 
 
 Common normalized values used in the portal APIs:
 
-- Order statuses: `new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`
+- Order statuses: `new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused` (refused at delivery, «مرفوض عند الاستلام»; its tracking ends with a `refused` step in place of `completed`)
 - Payment methods: `credit_card`, `paypal`, `bank_transfer`, `cash_on_delivery`
 - User/store statuses: `active`, `disabled`
 - Product statuses: `active`, `hidden`, `out_of_stock`
@@ -3164,6 +3169,10 @@ Status body for `POST /admin/orders/{order}/status`:
 }
 ```
 
+On an online order (one with allocations) the Admin records «تم التسليم» only (FR-014, #297): `{ "status": "completed" }` on a `shipped` order saves who delivered it and when, under the online manager's rule; any other change, a second delivery included, answers `409`. Refusing a parcel belongs to the online manager, so `refused` answers `409` for every order. Legacy branch orders keep their other status changes.
+
+Each order also carries `delivered_at` (the delivery date, `null` before delivery and on legacy orders), `delivered_by` (`{ "id", "name" }` or `null`), `refusal` (see [Online order outcome](#online-order-outcome-deliver-and-refuse)) and `can_deliver` (`true` on a shipped order the Admin can deliver).
+
 Success shape:
 
 ```json
@@ -3986,6 +3995,46 @@ The online manager can configure physical branches and warehouse as sales source
 `PUT /online-manager/products/{product}` edits a catalog card directly (#59: the Online Manager adds and edits cards directly): optional `name`, `details`, `price` and `category_id` (#325). `category_id` takes an existing category id, an inactive one included; `null` leaves the card «غير مصنف», and omitting it keeps the current category. Stock and status are not touched. Each row of `GET /online-manager/products` returns `category` (the category's name) and `category_id`.
 
 The stores manager has the same online-visibility actions in the Admin Products tab (#59 comment 7133954258), over the same preferences: `GET /admin/online-catalog` (the Online Manager's `sources` and `products`), `PUT /admin/online-sources/{store}/status` (`enabled`), `PUT /admin/online-sources/order` (`store_ids`), `PUT /admin/products/{product}/online-sources/{store}` (`visible`) and `PUT /admin/products/{product}/online-visibility` (`visible`). `PUT /admin/products/{product}` also accepts `details`.
+
+### Online order outcome: deliver and refuse
+
+A shipped parcel ends in one of two ways (#297). Both answer `409` unless the order is `shipped`, so a second delivery, a refusal after delivery, a delivery after refusal and a second refusal are all refused. Each sends `fulfillment.status.changed` after commit.
+
+- `POST /online-manager/orders/{order}/deliver`, no body: the order becomes `completed`, `delivered_at` is now and `delivered_by` the online manager. The 3-day return window starts on this date.
+- `POST /online-manager/orders/{order}/refuse`:
+
+```json
+{ "reason": "no_defect", "note": "optional, up to 1000 characters", "destination_store_id": 3 }
+```
+
+`reason` is `defect` or `no_defect`. `destination_store_id` is where the courier returns the parcel: the Online store or an active branch, never the warehouse (`422` with that field key otherwise). The order becomes `refused`; no stock moves until the parcel is received. A refused order can no longer be cancelled or prepared.
+
+Both answer `{ "message": "…", "data": { "order": { … } } }` with the online order. Online order rows carry:
+
+```json
+{
+  "delivered_at": "2026-12-19T10:00:00.000000Z",
+  "delivered_by": { "id": 5, "name": "Online Manager" },
+  "refusal": {
+    "id": 12,
+    "reason": "no_defect",
+    "note": "الزبون غيّر رأيه",
+    "destination": { "store_id": 2, "name": "Damascene Art Downtown", "kind": "physical" },
+    "refused_at": "…",
+    "refused_by": { "id": 5, "name": "Online Manager" },
+    "received_at": null,
+    "received_by": null
+  },
+  "can_deliver": false,
+  "can_refuse": false,
+  "refusal_destinations": [
+    { "store_id": 7, "name": "المتجر الإلكتروني", "kind": "online" },
+    { "store_id": 2, "name": "Damascene Art Downtown", "kind": "physical" }
+  ]
+}
+```
+
+`refusal` is `null` unless the order was refused. `refusal_destinations` lists the Online store first, then active branches by name. The customer's order shows only the `refused` status and its tracking step, never the reason or the note.
 
 ### GET `/online-manager/dashboard`
 
