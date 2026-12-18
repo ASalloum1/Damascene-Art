@@ -4,6 +4,8 @@ namespace App\Services\backoffice;
 
 use App\Models\Category;
 use App\Rules\NotUncategorizedName;
+use Illuminate\Contracts\Validation\Validator as ValidatorContract;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -15,6 +17,44 @@ use Illuminate\Validation\ValidationException;
  */
 class CategoryCreator
 {
+    /** The stable codes a 422 carries under `codes.<field>`, so the page never matches English text. */
+    public const NAME_RESERVED = 'category_name_reserved';
+
+    public const NAME_TAKEN = 'category_name_taken';
+
+    public const ORDER_STALE = 'category_order_stale';
+
+    /**
+     * The validated input, or a 422 with `errors` and, for a reserved or taken name, `codes`.
+     *
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $rules
+     * @return array<string, mixed>
+     */
+    public static function validate(array $input, array $rules): array
+    {
+        $validator = Validator::make($input, $rules);
+        if ($validator->fails()) {
+            throw self::invalid($validator, self::nameCodes($validator));
+        }
+
+        return $validator->validated();
+    }
+
+    /**
+     * The 422 the page reads; its message, for the owner-photo import, is the first error.
+     *
+     * @param  array<string, string>  $codes
+     */
+    public static function invalid(ValidatorContract $validator, array $codes): HttpResponseException
+    {
+        return new HttpResponseException(response()->json([
+            'message' => 'Validation failed.',
+            'errors' => $validator->errors(),
+            ...($codes === [] ? [] : ['codes' => $codes]),
+        ], 422), new ValidationException($validator));
+    }
+
     /**
      * The Arabic name: 2 to 100 characters, not «غير مصنف», unique.
      *
@@ -50,7 +90,7 @@ class CategoryCreator
      * The category with this Arabic name, created when there is none. A name the category
      * page would refuse fails under $field.
      *
-     * @throws ValidationException
+     * @throws HttpResponseException
      */
     public function findOrCreateByName(string $name, string $field = 'category_name'): Category
     {
@@ -59,11 +99,25 @@ class CategoryCreator
             return $existing;
         }
 
-        $validator = Validator::make([$field => $name], [$field => self::nameRules()]);
-        if ($validator->fails()) {
-            throw new ValidationException($validator);
-        }
+        self::validate([$field => $name], [$field => self::nameRules()]);
 
         return $this->create(['name' => $name]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function nameCodes(ValidatorContract $validator): array
+    {
+        $codes = [];
+        foreach ($validator->failed() as $field => $failedRules) {
+            if (isset($failedRules[NotUncategorizedName::class])) {
+                $codes[$field] = self::NAME_RESERVED;
+            } elseif (isset($failedRules['Unique'])) {
+                $codes[$field] = self::NAME_TAKEN;
+            }
+        }
+
+        return $codes;
     }
 }

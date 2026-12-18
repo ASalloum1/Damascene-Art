@@ -162,6 +162,12 @@ class AdminCategoryTest extends TestCase
         }
         $this->putJson("/api/admin/categories/{$existing->id}", ['name' => 'غير مصنف'])
             ->assertUnprocessable()->assertJsonValidationErrors(['name' => 'reserved']);
+        // The page picks its message by a stable code, not by the English text.
+        $this->postJson('/api/admin/categories', ['name' => 'نحاسيات', 'name_en' => 'Uncategorized'])
+            ->assertUnprocessable()
+            ->assertJsonPath('codes.name', 'category_name_taken')
+            ->assertJsonPath('codes.name_en', 'category_name_reserved');
+        $this->postJson('/api/admin/categories', ['name' => 'ن'])->assertUnprocessable()->assertJsonMissingPath('codes.name');
 
         $this->postJson('/api/admin/categories', ['name' => str_repeat('ن', 100)])->assertCreated()
             ->assertJsonPath('data.category.name_en', null);
@@ -179,6 +185,8 @@ class AdminCategoryTest extends TestCase
             $this->postJson('/api/admin/products', ['name' => 'صينية', 'category_name' => $name, 'price' => 10])
                 ->assertUnprocessable()->assertJsonValidationErrors('category_name');
         }
+        $this->postJson('/api/admin/products', ['name' => 'صينية', 'category_name' => 'غير مصنف', 'price' => 10])
+            ->assertJsonPath('codes.category_name', 'category_name_reserved');
         $product = Product::create(['name' => 'إبريق', 'new_price' => 10, 'amount' => 1]);
         $this->putJson("/api/admin/products/{$product->id}", ['category_name' => 'غير مصنف'])
             ->assertUnprocessable()->assertJsonValidationErrors('category_name');
@@ -208,6 +216,11 @@ class AdminCategoryTest extends TestCase
             [],
         ] as $order) {
             $this->putJson('/api/admin/categories/reorder', ['category_ids' => $order])->assertUnprocessable();
+        }
+        // A list from a stale page, a deleted category included, has one code the page can explain.
+        foreach ([[$silver, $copper], [$silver, $copper, $glass + 100], [$silver, $copper, $copper]] as $order) {
+            $this->putJson('/api/admin/categories/reorder', ['category_ids' => $order])
+                ->assertUnprocessable()->assertJsonPath('codes.category_ids', 'category_order_stale');
         }
         $this->assertSame($ids, Category::orderBy('position')->pluck('id')->all());
 

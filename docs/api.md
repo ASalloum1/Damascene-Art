@@ -2940,7 +2940,7 @@ Create body for `POST /admin/products`:
 
 Notes:
 
-- Categories are catalog-wide: `category_id` picks one, otherwise `category_name` reuses the category of that name or creates it; with neither the product is uncategorized.
+- Categories are catalog-wide: `category_id` picks one, otherwise `category_name` reuses the category of that name or creates it under the rules of `POST /admin/categories` (`422` on `category_name`, with `codes.category_name`, otherwise); with neither the product is uncategorized.
 - `store_id` is optional and never inferred from the category. With it, `quantity` becomes the product's balance at that store; without it, `quantity` is legacy stock (`products.amount`), which sells through the online store.
 - `PUT /admin/products/{product}` rejects `store_id` with `422`: stock moves through intake and transfers, not a card edit.
 - `PUT /admin/products/{product}` with `category_id` moves the card to that category, an inactive one included; an empty value or `null` leaves it uncategorized, and omitting the field keeps the current category.
@@ -2988,8 +2988,8 @@ Categories belong to the whole catalog ([ADR 0043](../decisions/0043-catalog-wid
 Routes:
 
 - `GET /admin/categories`: every category in the saved order with `products_count` (all its products, hidden ones included), up to four `preview_products`, plus `uncategorized_count`, `uncategorized_preview_products` and `total_products_count`. «غير مصنف» is not a stored category.
-- `POST /admin/categories` and `PUT /admin/categories/{category}`: `name` (Arabic, required, 2 to 100 characters, unique), `name_en` (optional, at most 100, unique, empty saves `null`) and `is_active` (optional boolean, default `true` on create). A new category goes last. Neither name may be «غير مصنف» or `Uncategorized` (`422` with a message containing `reserved`). Duplicates return `422` with Laravel's `has already been taken`.
-- `PUT /admin/categories/reorder`: `category_ids`, every category id exactly once, in the new order. Positions are saved in one transaction. A list that misses, repeats or adds an id returns `422` on `category_ids` and changes nothing.
+- `POST /admin/categories` and `PUT /admin/categories/{category}`: `name` (Arabic, required, 2 to 100 characters, unique), `name_en` (optional, at most 100, unique, empty saves `null`) and `is_active` (optional boolean, default `true` on create). A new category goes last. Neither name may be «غير مصنف» or `Uncategorized` (`422` with `codes.<field>: "category_name_reserved"`). Duplicates return `422` with `codes.<field>: "category_name_taken"`. `codes` is the stable key; `errors` keeps Laravel's messages.
+- `PUT /admin/categories/reorder`: `category_ids`, every category id exactly once, in the new order. Positions are saved in one transaction. A list that misses, repeats or adds an id returns `422` on `category_ids` with `codes.category_ids: "category_order_stale"` and changes nothing.
 - `DELETE /admin/categories/{category}`: optional `target_category_id`, another existing category; omitted or `null` leaves the products uncategorized. One transaction moves the products, then deletes the category. Returns `deleted_id`, `moved_products_count` and `target_category_id`. Deleting a category row by any other path also leaves its products uncategorized: the database never deletes a product with its category.
 
 ### Product image galleries

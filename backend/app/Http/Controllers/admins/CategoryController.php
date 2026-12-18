@@ -10,6 +10,7 @@ use App\Services\backoffice\CategoryCreator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -34,7 +35,7 @@ class CategoryController extends Controller
     public function store(Request $request): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
-            $data = $this->validateApiRequest($request, [
+            $data = CategoryCreator::validate($request->all(), [
                 'name' => CategoryCreator::nameRules(),
                 'name_en' => CategoryCreator::englishNameRules(),
                 'is_active' => ['sometimes', 'boolean'],
@@ -56,7 +57,7 @@ class CategoryController extends Controller
     public function update(Request $request, Category $category): JsonResponse
     {
         return $this->handleRequestFailure(function () use ($request, $category): JsonResponse {
-            $data = $this->validateApiRequest($request, [
+            $data = CategoryCreator::validate($request->all(), [
                 'name' => CategoryCreator::nameRules($category),
                 'name_en' => CategoryCreator::englishNameRules($category),
                 'is_active' => ['sometimes', 'boolean'],
@@ -82,7 +83,7 @@ class CategoryController extends Controller
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'category_ids' => ['required', 'array', 'min:1'],
-                'category_ids.*' => ['required', 'integer', 'distinct', 'exists:categories,id'],
+                'category_ids.*' => ['required', 'integer'],
             ]);
 
             $orderedIds = array_map('intval', $data['category_ids']);
@@ -93,11 +94,13 @@ class CategoryController extends Controller
                     ->map(fn ($id): int => (int) $id)
                     ->all();
 
-                // The whole order is saved at once: a list from a stale page changes nothing.
+                // The whole order is saved at once: a list from a stale page (a category added,
+                // deleted or listed twice) changes nothing.
                 if (count($orderedIds) !== count($existingIds) || array_diff($existingIds, $orderedIds) !== []) {
-                    throw ValidationException::withMessages([
-                        'category_ids' => 'The order must list every category exactly once. Reload the categories and try again.',
-                    ]);
+                    $validator = Validator::make([], []);
+                    $validator->errors()->add('category_ids', 'The order must list every category exactly once. Reload the categories and try again.');
+
+                    throw CategoryCreator::invalid($validator, ['category_ids' => CategoryCreator::ORDER_STALE]);
                 }
 
                 foreach ($orderedIds as $index => $categoryId) {
