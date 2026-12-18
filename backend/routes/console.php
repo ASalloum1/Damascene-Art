@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\shared\ProductNameTranslator;
+use App\Services\shared\ArabicNameTranslator;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,9 +19,9 @@ Schedule::command('product-images:cleanup')
 // was down (ADR 0038). Each queued job calls the model once.
 Schedule::command('products:translate-names')
     ->hourly()
-    ->when(fn (): bool => ProductNameTranslator::enabled());
+    ->when(fn (): bool => ArabicNameTranslator::enabled());
 
 // The same for category names (#327).
 Schedule::command('categories:translate-names')
     ->hourly()
-    ->when(fn (): bool => ProductNameTranslator::enabled());
+    ->when(fn (): bool => ArabicNameTranslator::enabled());

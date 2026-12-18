@@ -12,7 +12,7 @@ import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/Pro
 import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
+import { categoryLabel, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
@@ -101,6 +101,7 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
         ).map(resolveImageUrl).filter(Boolean),
         rating: card.rating,
         category: card.cat,
+        categoryEnglish: card.catEnglish,
         categoryId: card.categoryId,
         inStock: product.amount > 0,
         amount: product.amount,
@@ -265,14 +266,15 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
     );
   }
 
+  const categoryName = categoryLabel({ name: productData.category, englishName: productData.categoryEnglish }, english);
   const breadcrumbItems = [
     { label: 'الرئيسية', pageId: 'home' },
     { label: 'المتجر', pageId: 'shop' },
     {
-      label: productData.category,
+      label: categoryName,
       isolate: true,
       pageId: 'category',
-      params: productData.categoryId ? { categoryId: productData.categoryId, categoryName: productData.category } : undefined,
+      params: productData.categoryId ? { categoryId: productData.categoryId, categoryName } : undefined,
     },
     { label: productData.name, pageId: null, isolate: true },
   ];

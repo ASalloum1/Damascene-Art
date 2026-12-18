@@ -173,6 +173,18 @@ class ImportOwnerPhotosCommandTest extends TestCase
         $this->assertSame(1, Category::query()->where('name', 'صناديق')->count());
     }
 
+    public function test_a_category_folder_the_category_page_would_refuse_stops_the_import(): void
+    {
+        $this->putPhoto('غير مصنف/صندوق 1/a.png', self::PNG);
+
+        $this->artisan('products:import-owner-photos', ['directory' => $this->root])
+            ->expectsOutputToContain('reserved for products without a category')
+            ->assertExitCode(1);
+
+        $this->assertSame(0, Category::query()->count());
+        $this->assertSame(0, Product::query()->count());
+    }
+
     public function test_a_dry_run_reports_the_plan_without_creating_anything(): void
     {
         $this->putPhoto('صناديق/صندوق 1/a.png', self::PNG);

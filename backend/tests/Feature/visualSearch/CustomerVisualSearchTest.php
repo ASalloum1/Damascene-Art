@@ -40,6 +40,8 @@ class CustomerVisualSearchTest extends TestCase
         [, , $store] = $this->createStoreManagerWithStore();
         $firstProduct = $this->createProduct($store, 'Mosaic Mirror');
         $secondProduct = $this->createProduct($store, 'Cedar Box', 200, 175, 4, 'Boxes');
+        // The result shows the category in the interface language, like the catalog (#327).
+        $firstProduct->category->update(['name_en' => 'Mirrors']);
 
         $firstPrimary = $this->createGalleryImage($firstProduct->id, 'product-images/mirror-front.jpg', true, 0);
         $firstSecondary = $this->createGalleryImage($firstProduct->id, 'product-images/mirror-side.jpg', false, 1);
@@ -78,6 +80,7 @@ class CustomerVisualSearchTest extends TestCase
             ->assertJsonPath('results.0.product.currency', 'USD')
             ->assertJsonPath('results.0.product.in_stock', true)
             ->assertJsonPath('results.0.product.category.id', $firstProduct->category_id)
+            ->assertJsonPath('results.0.product.category.english_name', 'Mirrors')
             ->assertJsonPath('results.0.product_image_id', $firstSecondary->id)
             ->assertJsonPath('results.0.matched_image_url', ProductImagePath::url($firstSecondary->image_path))
             ->assertJsonPath('results.0.similarity_score', 0.96)

@@ -17,7 +17,7 @@ export const sourceName = (source, english) => (source.kind === 'warehouse' && !
 export function adminCatalogRows(products, stock, online) {
   const visibility = new Map((online?.products ?? []).map((product) => [product.id, product]));
   return products.map((product) => {
-    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: storeDisplayName(site, true), quantity: site.quantity }));
+    const allSites = adminLocationRows(stock ?? {}, product.id).map((site) => ({ key: site.id, name: site.name, nameEn: storeDisplayName(site, true), quantity: site.quantity, stocked: site.stocked }));
     return {
       ...product,
       categoryName: product.category?.name ?? '',

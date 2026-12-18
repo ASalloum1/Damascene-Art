@@ -61,10 +61,11 @@ export function mapCatalogProduct(product) {
 
 /**
  * A category's name in the interface language (#327): in English, the staff's English
- * name or its translation (`englishName`), else the Arabic name.
+ * name or its translation (`englishName`, or `english_name` as the API sends it), else the
+ * Arabic name.
  */
 export function categoryLabel(category, english) {
-  return (english && category?.englishName) || category?.name || '';
+  return (english && (category?.englishName || category?.english_name)) || category?.name || '';
 }
 
 function mapCategory(category) {

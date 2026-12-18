@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { extractCategoryFieldErrors, productCountLabel } from '../src/pages/admin/categories/categoryHelpers.js';
 
-const invalid = (errors) => ({ status: 422, body: { errors } });
+const invalid = (errors, codes) => ({ status: 422, body: { errors, ...(codes ? { codes } : {}) } });
 
 test('a count after a preposition uses the genitive dual «منتجين»', () => {
   assert.equal(productCountLabel(2, false, { afterPreposition: true }), 'منتجين');
@@ -29,4 +29,16 @@ test('an order that no longer lists every category asks for a reload', () => {
   const stale = invalid({ category_ids: ['The order must list every category exactly once. Reload the categories and try again.'] });
   assert.equal(extractCategoryFieldErrors(stale, false).category_ids, 'تغيّرت التصنيفات منذ فتح الصفحة. أعدنا تحميلها، فرتّبها من جديد.');
   assert.equal(extractCategoryFieldErrors(stale, true).category_ids, 'The categories changed since the page opened. They were reloaded; reorder them again.');
+});
+
+test('the server\'s stable codes pick the message whatever its text says', () => {
+  const text = ['قيمة غير صالحة.'];
+  const coded = invalid({ name: text, name_en: text }, { name: 'category_name_taken', name_en: 'category_name_reserved' });
+  assert.deepEqual(extractCategoryFieldErrors(coded, true), {
+    name: 'A category with this name already exists.',
+    name_en: 'Uncategorized is reserved for products without a category. Choose another name.',
+  });
+  assert.equal(extractCategoryFieldErrors(invalid({ name: text }, { name: 'category_name_reserved' }), false).name, 'الاسم «غير مصنف» محجوز للمنتجات بلا تصنيف. اختر اسماً آخر.');
+  assert.equal(extractCategoryFieldErrors(invalid({ name_en: text }, { name_en: 'category_name_taken' }), false).name_en, 'يوجد تصنيف بهذا الاسم الإنجليزي مسبقاً.');
+  assert.equal(extractCategoryFieldErrors(invalid({ category_ids: text }, { category_ids: 'category_order_stale' }), true).category_ids, 'The categories changed since the page opened. They were reloaded; reorder them again.');
 });

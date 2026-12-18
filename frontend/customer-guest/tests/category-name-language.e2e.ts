@@ -78,6 +78,11 @@ async function checkNames({ app, browser, screen }) {
   const product = main.getByRole('button', PRODUCTS[TRANSLATED], { exact: true });
   await expect(product).toContainText(ENGLISH);
   await expect(product).not.toContainText(TRANSLATED);
+  // The product page's breadcrumb names the category the same way.
+  await product.tap();
+  const trail = main.getByRole('navigation', 'مسار التنقل');
+  await expect(trail.getByRole('button', ENGLISH, { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(trail).not.toContainText(TRANSLATED);
 
   // Arabic: every place shows the Arabic name.
   await useLanguage({ app, browser }, 'ar', '/');

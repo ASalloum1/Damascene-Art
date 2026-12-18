@@ -2,6 +2,7 @@ import { Heart, Eye, ImageIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { categoryLabel } from '../api/catalogApi.js';
 import { Badge } from './Badge.jsx';
 import { StarRating } from './StarRating.jsx';
 import { Skeleton } from './Skeleton.jsx';
@@ -18,7 +19,7 @@ function getBadgeVariant(badgeText) {
 // for product detail pages exists. Tracks audit 2.4 row 4.
 export function ProductCard({ product, onNavigate, onQuickView }) {
   const { id, name, cat, category, price, oldPrice, originalPrice, rating, reviews, badge, image } = product;
-  const categoryName = (useAuthPreferences().preferences.language === 'en' && product.catEnglish) || cat || category; // #327
+  const categoryName = categoryLabel({ name: cat || category, englishName: product.catEnglish }, useAuthPreferences().preferences.language === 'en'); // #327
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   const wishlist = useWishlistToggle(id);
