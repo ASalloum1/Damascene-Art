@@ -1,11 +1,12 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
-// #326: the review dialog's category field (owner's pick, design B). Requests are seeded by
+// #326: the review dialog's category field, as the owner picked it. Requests are seeded by
 // backend/database/seeders/E2EProductRequestCategorySeeder.php:
-// PR-000007 suggests «أقمشة دامسكو» (inactive) for a new card, PR-000009 moves the mirror from
-// «تحف صدفية» to «إكسسوارات تراثية». The approval goes to «مجموعة موسمية», a catalog seed category
-// that no other Admin test counts.
+// PR-000007 suggests «أقمشة دامسكو» (inactive) for a new card, PR-000009 moves the mirror to
+// «إكسسوارات تراثية». categories.e2e.ts runs earlier on the same stack and deletes the mirror's
+// seeded category, so the current one is read from the server. The approval goes to
+// «مجموعة موسمية», a catalog seed category that no other Admin test counts.
 const SUGGESTED = 'أقمشة دامسكو';
 const CHOSEN = 'مجموعة موسمية';
 
@@ -23,9 +24,14 @@ test('an admin changes a branch request category during review and the new card 
   const picker = () => reviewDialog().getByLabel('التصنيف (اختياري)');
 
   // An edit request names the product's current category beside the branch suggestion.
+  const current = await browser.evaluate(async () => {
+    const reply = await fetch('/api/admin/product-requests', { headers: { Accept: 'application/json' } });
+    const request = (await reply.json()).data.requests.find((row) => row.number === 'PR-000009');
+    return request.product.category?.name ?? 'غير مصنف';
+  });
   await main.getByRole('article').filter({ hasText: 'PR-000009' }).getByRole('button', /مراجعة الطلب/).tap();
   await expect(picker()).toContainText('إكسسوارات تراثية');
-  await expect(reviewDialog()).toContainText('الحالي: تحف صدفية');
+  await expect(reviewDialog()).toContainText(`الحالي: ${current}`);
   await expect(reviewDialog()).toContainText('اقتراح الفرع: إكسسوارات تراثية');
   await reviewDialog().getByRole('button', 'إغلاق').tap();
 
