@@ -96,6 +96,23 @@ class RefusedOrderIsNotASaleSystemTest extends TestCase
         $this->assertSame(2, $online['sales_quantity']);
     }
 
+    /**
+     * The daily log lists stock movements, not sales: the units left with the parcel, and they come
+     * back only when the destination receives and inspects it (#302). Hiding the refused order's
+     * out-row, as a cancelled order's is hidden once its stock is restored, would leave that receipt
+     * with no matching departure.
+     */
+    public function test_the_daily_log_keeps_the_units_that_left_with_a_refused_parcel(): void
+    {
+        $product = $this->onlineStockProduct($this->branch, 'Log Vase');
+        $refused = $this->refusedOnlineOrder($this->onlineManager, $product);
+
+        $movements = collect($this->signInPortal($this->admin)->getJson('/api/admin/daily-log?date=2026-12-16')->assertOk()->json('data.movements'));
+        $row = $movements->firstWhere('reference', $refused->order_number);
+        $this->assertNotNull($row);
+        $this->assertSame(['online_order', 'out', -2], [$row['type'], $row['direction'], $row['quantity_delta']]);
+    }
+
     /** @param list<array<string, mixed>> $metrics */
     private function metric(array $metrics, string $key): int|float
     {
