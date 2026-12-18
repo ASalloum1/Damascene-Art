@@ -217,7 +217,7 @@
 .od-record {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(145px, 0.95fr) minmax(165px, 1.65fr) minmax(115px, 0.95fr) auto 20px;
+  grid-template-columns: minmax(145px, 0.95fr) minmax(165px, 1.65fr) minmax(115px, 0.95fr) auto;
   padding: var(--od-pad-row);
   background: transparent;
   color: var(--ink);
@@ -263,9 +263,6 @@
 .od-status:is([data-status='completed'], [data-status='received'])::before {
   background: var(--color-green);
 }
-.od-record[aria-expanded='true'] svg {
-  transform: rotate(180deg);
-}
 @container (max-width: 820px) {
   .od-register .od-record {
     grid-template-columns: 1fr auto;
@@ -283,9 +280,6 @@
   .od-register .od-record > strong {
     grid-row: 1;
     grid-column: 2;
-  }
-  .od-register .od-record > svg {
-    justify-self: end;
   }
 }
 

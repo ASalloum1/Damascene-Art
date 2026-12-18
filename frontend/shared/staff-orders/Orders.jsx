@@ -3,7 +3,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ChevronDown,
   Mail,
   Phone,
   Search,
@@ -67,7 +66,6 @@ function RecordButton({ row, select, task, expanded }) {
           <bdi dir="ltr">{money(row.total ?? row.amount)}</bdi>
         )}
       </strong>
-      <ChevronDown size={18} aria-hidden="true" />
     </button>
   );
 }
