@@ -87,6 +87,26 @@ class ProfilePhotoTest extends TestCase
         Storage::disk('public')->assertExists($second);
     }
 
+    /** The public disk does not throw on a failed write (filesystems.php 'throw' => false). */
+    public function test_a_photo_the_disk_cannot_store_fails_and_keeps_the_old_one(): void
+    {
+        $user = $this->signedInCustomer();
+        $first = $this->storedPath($this->post(self::PHOTO, ['photo' => UploadedFile::fake()->image('one.jpg')])->assertOk()->json('data.profile.profile_photo_url'));
+        $folder = Storage::disk('public')->path('profile-photos');
+        chmod($folder, 0555);
+
+        try {
+            $response = $this->post(self::PHOTO, ['photo' => UploadedFile::fake()->image('two.jpg')]);
+        } finally {
+            chmod($folder, 0755);
+        }
+
+        $response->assertStatus(503);
+        $this->assertSame($first, $user->fresh()->profile_photo_path);
+        Storage::disk('public')->assertExists($first);
+        $this->assertSame([$first], Storage::disk('public')->files('profile-photos'));
+    }
+
     public function test_removing_the_photo_deletes_the_file_and_clears_the_profile(): void
     {
         $user = $this->signedInCustomer();

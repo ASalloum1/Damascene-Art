@@ -5,6 +5,8 @@ namespace App\Services\customers;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 /**
  * The customer's profile photo on «حسابي» (#253). One limit serves the API rule and the form:
@@ -47,13 +49,25 @@ class ProfilePhotoService
         return $profile + ['profile_photo_url' => self::url($user)];
     }
 
-    /** Stores the new photo first, then deletes the one it replaces. */
+    /**
+     * Stores the new photo first, then deletes the one it replaces. The public disk returns
+     * false on a failed write instead of throwing, so that stops here and the old photo stays.
+     */
     public function replace(User $user, UploadedFile $photo): void
     {
         $previous = $user->profile_photo_path;
         $path = $photo->store(self::DIRECTORY, 'public');
+        if (! is_string($path) || $path === '') {
+            throw new HttpException(503, 'The profile photo could not be stored.');
+        }
 
-        $user->forceFill(['profile_photo_path' => $path])->save();
+        try {
+            $user->forceFill(['profile_photo_path' => $path])->save();
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($path);
+
+            throw $exception;
+        }
 
         if ($previous && $previous !== $path) {
             Storage::disk('public')->delete($previous);

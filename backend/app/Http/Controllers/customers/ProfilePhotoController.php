@@ -26,7 +26,7 @@ class ProfilePhotoController extends Controller
             $this->profilePhotoService->replace($request->user(), $request->file('photo'));
 
             return $this->profileResponse($request, 'Profile photo updated successfully.');
-        }, 'Unable to update your profile photo right now.', 'ProfilePhotoController.store');
+        }, 'Unable to update your profile photo right now.', 'ProfilePhotoController.store', translateHttpExceptions: true);
     }
 
     public function destroy(Request $request): JsonResponse
