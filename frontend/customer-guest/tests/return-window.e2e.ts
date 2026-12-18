@@ -77,3 +77,30 @@ test('a return the server refuses because the window just ended is a toast namin
   await expect(main.getByRole('button', RETURNS)).toHaveCount(0);
   await expect(screen.getByText(message)).toHaveCount(0);
 });
+
+// #297 owner decision 2 (2026-12-18): a partly returned order stays «تم التسليم» and shows its
+// returned units inside it; the return request no longer offers them. The order's payload is the
+// real one with a second unit that a branch already accepted (`returned_ordinals`, which PHPUnit's
+// OrderReturnedStatusSystemTest checks on the real API).
+test('a unit a branch accepted back shows inside the order and is not offered for return again', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/');
+  await signIn(screen);
+  await browser.route(/\/api\/customers\/orders\/\d+$/, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const line = body.data.order.product_carts[0];
+    line.count = 2;
+    line.returned_ordinals = [1];
+    await route.fulfill({ response, json: body });
+  });
+  await app.open('/orders');
+  await openOrder(screen, 'Ramadan Candle Set');
+
+  await expect(main.getByText('مرتجع: 1', { exact: true })).toBeVisible();
+  await main.getByRole('button', RETURNS).tap();
+  const returns = screen.getByRole('dialog', RETURNS);
+  await expect(returns.getByRole('checkbox')).toHaveCount(1);
+  await expect(returns.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 2')).toBeVisible();
+  await expect(returns.getByRole('combobox', 'سبب طلب الإرجاع للوحدة 1')).toHaveCount(0);
+});

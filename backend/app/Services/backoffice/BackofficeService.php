@@ -1380,7 +1380,7 @@ class BackofficeService
     private const SNAPSHOT_STORE_ID_PATHS = ['store_id', 'store.id'];
 
     /** Who delivered an order and its refusal at the door (#297). */
-    private const ORDER_OUTCOME_RELATIONS = ['deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units'];
+    private const ORDER_OUTCOME_RELATIONS = ['productCarts.returnAcceptances', 'deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units'];
 
     private function orderQuery(?Store $store = null)
     {
@@ -1611,6 +1611,7 @@ class BackofficeService
                     'product_name' => $productCart->product_snapshot['name'] ?? $productCart->product?->name,
                     'store' => $productCart->product_snapshot['store']['name'] ?? null,
                     'quantity' => (int) $productCart->count,
+                    'returned_ordinals' => $productCart->returnedOrdinals(),
                     'price' => (float) ($productCart->sum_price ?? 0),
                     // Where the line's pieces come from, so a split line names each source with its count.
                     'sources' => $store ? [] : $productCart->allocations

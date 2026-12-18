@@ -38,6 +38,7 @@ export const ORDERS_COPY = {
     payment: 'الدفع',
     address: 'العنوان',
     quantity: (n) => `الكمية: ${n}`,
+    returned: (n) => `مرتجع: ${n}`,
     unitPrice: 'للمنتج',
     stoppedTitle: (label) => `هذا الطلب ${label}`,
     stoppedText: 'لن تتقدم حالته بعد الآن.',
@@ -78,6 +79,7 @@ export const ORDERS_COPY = {
     payment: 'Payment',
     address: 'Address',
     quantity: (n) => `Quantity: ${n}`,
+    returned: (n) => `Returned: ${n}`,
     unitPrice: 'each',
     stoppedTitle: (label) => `This order is ${label.toLowerCase()}`,
     stoppedText: 'Its status will not change any further.',
@@ -141,6 +143,8 @@ export function orderLines(order, lang) {
       count,
       sum,
       unit: count > 0 ? sum / count : sum,
+      // Units a branch accepted back (#297): shown inside the order, never offered for return again.
+      returnedOrdinals: line.returned_ordinals ?? [],
     };
   });
 }

@@ -229,6 +229,7 @@ function OrderReceipt({ order, lang }) {
                 {copy.quantity(formatNumber(line.count, lang))}
                 {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi> {copy.unitPrice}</span></> : null}
               </p>
+              {line.returnedOrdinals.length ? <Badge text={copy.returned(formatNumber(line.returnedOrdinals.length, lang))} variant="neutral" /> : null}
             </div>
             <span className={styles.amount}><Money value={line.sum} lang={lang} /></span>
           </li>

@@ -495,7 +495,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', 'storeReview'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'productCarts.returnAcceptances', 'shipping', 'customer.user', 'storeReview'])
             ->latest('placed_at')
             ->latest('id');
     }
@@ -589,7 +589,10 @@ class CustomerPortalService
                 'status' => ReviewVisibility::customerStatus($cart->storeReview),
             ] : null,
             'product_carts' => $cart->productCarts
-                ->map(fn (ProductCart $productCart): array => $this->mapProductCart($productCart))
+                ->map(fn (ProductCart $productCart): array => [
+                    ...$this->mapProductCart($productCart),
+                    'returned_ordinals' => $productCart->returnedOrdinals(),
+                ])
                 ->values()
                 ->all(),
             'placed_at' => $cart->placed_at,
