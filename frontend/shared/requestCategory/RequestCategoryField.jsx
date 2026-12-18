@@ -1,20 +1,11 @@
-import { categoryLabel, requestSuggestsCategory, suggestedCategory } from './requestCategory.mjs';
+import CategoryName from './CategoryName.jsx';
+import { requestSuggestsCategory, suggestedCategory } from './requestCategory.mjs';
 import styles from './RequestCategoryField.module.css';
 
 // The #326 category field in the product request review. The dialog marks three places
 // (`summary`, `fields`, `section`); each candidate design fills the places it uses. A renders
 // nothing, so the approved dialog stays as it is.
 const DESIGNS = {};
-
-/** The suggested (pending, rejected) or approved category of a request, named as the picker names it. */
-export function CategoryName({ category, english }) {
-  return (
-    <span className={styles.name}>
-      <bdi>{categoryLabel(category, english)}</bdi>
-      {category?.is_active === false ? <span className={styles.inactive}>{english ? 'Inactive' : 'موقف'}</span> : null}
-    </span>
-  );
-}
 
 /** A resolved or read-only request shows the category it carries in its summary. */
 function CategoryReadLine({ item, english }) {
