@@ -14,6 +14,7 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
 use App\Models\User;
+use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
@@ -23,7 +24,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerReturnService
 {
-    public function __construct(private readonly OrderRefundPriceAllocator $priceAllocator) {}
+    public function __construct(
+        private readonly OrderRefundPriceAllocator $priceAllocator,
+        private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
+    ) {}
 
     /** @return array<string, mixed> */
     public function lookupOrder(string $orderNumber, Store $store): array
@@ -319,7 +323,8 @@ class CustomerReturnService
             throw new HttpException(404, 'The return draft was not found.');
         }
 
-        return DB::transaction(function () use ($store, $user, $visitId, $candidate, $data): array {
+        $orderReturned = false;
+        $confirmed = DB::transaction(function () use ($store, $user, $visitId, $candidate, $data, &$orderReturned): array {
             if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()) {
                 throw new HttpException(404, 'The receiving branch was not found.');
             }
@@ -569,6 +574,12 @@ class CustomerReturnService
                 'confirmed_at' => $now,
             ])->save();
 
+            // #297 owner decision 2: once every purchased unit is accepted, the order is «مرتجع».
+            if ($totalPurchasedUnits > 0 && $priorAcceptedCount + $acceptedItems->count() === $totalPurchasedUnits) {
+                $order->forceFill(['status' => 'returned'])->save();
+                $orderReturned = true;
+            }
+
             if ($actualPaidCents > 0) {
                 TreasuryMovement::query()->create([
                     'store_id' => $store->id,
@@ -583,6 +594,12 @@ class CustomerReturnService
 
             return $this->mapVisit($visit->fresh(['order', 'store', 'items']));
         });
+
+        if ($orderReturned) {
+            $this->statusAnnouncer->announce((int) $candidate->cart_id, 'CustomerReturnService.confirmVisit');
+        }
+
+        return $confirmed;
     }
 
     /**
