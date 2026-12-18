@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * #328: the branch E2E stack holds an inactive category whose product sits in a
- * branch's stock. The seed adds no product a customer can see, so the
+ * #328: an inactive category whose product sits in a branch's stock, ready for the
+ * branch E2E stack. The seed adds no product a customer can see, so the
  * shop pages the other journeys pin stay as they were.
  */
 class E2EInactiveCategorySeederTest extends TestCase
