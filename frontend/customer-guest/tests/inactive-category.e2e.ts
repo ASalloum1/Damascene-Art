@@ -10,8 +10,8 @@ import { createStaffJar } from './support/staff-jar.mjs';
 const CATEGORY = 'أقمشة موقوفة';
 const PRODUCT = 'E2E Paused Brocade Scarf';
 const NOT_FOUND = 'الصفحة غير موجودة';
-// CartPage's existing stock notice: the line is kept, with nothing left to order.
-const UNAVAILABLE = /والمتاح حالياً 0\./;
+// CartPage's notice for a kept line with nothing left to order (#320 story 25).
+const UNAVAILABLE = 'هذا المنتج غير متوفر الآن. احذفه من السلة لتأكيد الطلب.';
 const NOT_FOUND_TITLE = 'الصفحة غير موجودة (404) | متجر الزبائن: فن دمشقي';
 
 type Staff = ReturnType<typeof createStaffJar>;
