@@ -217,7 +217,8 @@ class PortalController extends Controller
     {
         return $this->respond($request, fn (Store $store): array => [
             'parcels' => $parcels->parcels($store, onlyOwn: true),
-        ], 'Refused parcels retrieved successfully.', 'Unable to retrieve refused parcels right now.');
+        ], 'Refused parcels retrieved successfully.', 'Unable to retrieve refused parcels right now.',
+            operation: 'StoreManagers\\PortalController.refusedParcels', context: ['user_id' => $request->user()?->id]);
     }
 
     public function receiveRefusedParcel(Request $request, RefusedParcelService $parcels, int $refusal): JsonResponse
@@ -226,7 +227,8 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, RefusedParcelService::receiveRules());
 
             return ['parcel' => $parcels->receive($store, $request->user(), $refusal, $data['units'])];
-        }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.');
+        }, 'Refused parcel received successfully.', 'Unable to receive the refused parcel right now.',
+            operation: 'StoreManagers\\PortalController.receiveRefusedParcel', context: ['refusal_id' => $refusal, 'user_id' => $request->user()?->id]);
     }
 
     public function storeProductRequest(Request $request): JsonResponse
@@ -494,7 +496,11 @@ class PortalController extends Controller
         string $errorMessage,
         int $status = 200,
         bool $needsStore = true,
+        ?string $operation = null,
+        array $context = [],
     ): JsonResponse {
+        // An action that names its $operation logs under it with the safe ids in $context, and a
+        // missing record it looks up answers 404 instead of a logged 500.
         return $this->handleRequestFailure(function () use ($request, $callback, $message, $status, $needsStore): JsonResponse {
             $store = $needsStore ? $this->resolveStore($request) : null;
 
@@ -502,7 +508,7 @@ class PortalController extends Controller
                 'message' => $message,
                 'data' => $needsStore ? $callback($store) : $callback(),
             ], $status);
-        }, $errorMessage, $errorMessage, translateHttpExceptions: true);
+        }, $errorMessage, $operation ?? $errorMessage, translateHttpExceptions: true, translateModelNotFound: $operation !== null, context: $context);
     }
 
     private function resolveStore(Request $request): Store
