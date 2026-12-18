@@ -39,8 +39,9 @@ class E2EShippedOrdersSeeder extends Seeder
         $customer = Customer::query()
             ->whereHas('user', fn ($query) => $query->where('email', 'customer3@example.com'))
             ->firstOrFail();
-        // A catalog-wide category; the online store's balance row places each product (ADR 0043).
-        $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار التسليم'], ['name_en' => 'Delivery Outcome E2E']);
+        // A catalog-wide category, after every other one (the Admin's categories test reads the first card);
+        // the online store's balance row places each product (ADR 0043).
+        $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار التسليم'], ['name_en' => 'Delivery Outcome E2E', 'position' => $this->lastCategoryPosition()]);
 
         $this->setClock(now()->subDays(400));
         try {
@@ -88,6 +89,12 @@ class E2EShippedOrdersSeeder extends Seeder
     private function ship(Cart $order, User $onlineManager): void
     {
         app(OnlineOrderFulfillmentService::class)->shipOrder($order->id, $onlineManager);
+    }
+
+    /** The next position, so the category sorts after E2ECategoriesSeeder's numbered ones. */
+    private function lastCategoryPosition(): int
+    {
+        return (int) Category::query()->max('position') + 1;
     }
 
     private function setClock(?Carbon $now): void

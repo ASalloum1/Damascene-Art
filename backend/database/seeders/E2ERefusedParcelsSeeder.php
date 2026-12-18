@@ -56,7 +56,7 @@ class E2ERefusedParcelsSeeder extends Seeder
     private function seedParcels(Store $onlineStore, Store $branch, User $onlineManager): void
     {
         $customer = $this->customer();
-        $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار الطرود المرفوضة'], ['name_en' => 'Refused Parcels E2E']);
+        $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار الطرود المرفوضة'], ['name_en' => 'Refused Parcels E2E', 'position' => $this->lastCategoryPosition()]);
 
         foreach (self::PRODUCTS as $name => [$units, $destination, $conditions]) {
             $product = Product::query()->updateOrCreate(
@@ -121,6 +121,12 @@ class E2ERefusedParcelsSeeder extends Seeder
         ]);
 
         return Cart::query()->findOrFail($order['id']);
+    }
+
+    /** The next position, so the category sorts after E2ECategoriesSeeder's numbered ones. */
+    private function lastCategoryPosition(): int
+    {
+        return (int) Category::query()->max('position') + 1;
     }
 
     private function setClock(?Carbon $now): void

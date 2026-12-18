@@ -44,8 +44,9 @@ class E2ERefusalCountSeeder extends Seeder
         $this->setClock(now()->subDays(400));
         try {
             $customer = $this->customer();
-            // A catalog-wide category; the online store's balance row places each product (ADR 0043).
-            $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار عداد الرفض'], ['name_en' => 'Refusal Count E2E']);
+            // A catalog-wide category, after every other one (the Admin's categories test reads the first card);
+            // the online store's balance row places each product (ADR 0043).
+            $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار عداد الرفض'], ['name_en' => 'Refusal Count E2E', 'position' => $this->lastCategoryPosition()]);
             foreach (self::REFUSALS as $name => $reason) {
                 $product = Product::query()->updateOrCreate(
                     ['category_id' => $category->id, 'name' => $name],
@@ -103,6 +104,12 @@ class E2ERefusalCountSeeder extends Seeder
         ]);
 
         return Cart::query()->findOrFail($order['id']);
+    }
+
+    /** The next position, so the category sorts after E2ECategoriesSeeder's numbered ones. */
+    private function lastCategoryPosition(): int
+    {
+        return (int) Category::query()->max('position') + 1;
     }
 
     private function setClock(?Carbon $now): void
