@@ -1,9 +1,10 @@
 import { formatPrice } from '../utils/currency.js';
+import { SHIPPING_COPY } from '../utils/shippingCopy.js';
+import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
-import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
-import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
-import { ADDRESS_SAVE_COPY } from '../utils/addressCopy.js';
+import { customerErrorMessage, refusedField } from '../utils/customerApi.js';
+import { ADDRESS_FIELDS, ADDRESS_FIELD_ERRORS, saveAddress } from './customerAccount/addresses/addressApi.js';
 import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { MapPin, Truck, CreditCard, Plus, Check, ShoppingBag } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
@@ -24,27 +25,21 @@ const StripeCheckout = lazy(() => import('./StripeCheckout.jsx'));
 // Turn this on once a payments backend can hand the page a client secret.
 const PAYMENTS_ENABLED = false;
 
+const ADD_NEW_OPTION = '+ إضافة عنوان جديد';
 const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
 const formatQuantity = (value) => Number(value ?? 0).toLocaleString(AR_LOCALE);
 
-const SHIPPING_OPTIONS = {
-  standard: { label: 'شحن عادي (7-12 يوم)' },
-  express: { label: 'شحن سريع (3-5 أيام)' },
-};
-
-// Arabic messages for the fields POST /api/customers/checkout validates.
-// The address fields all point at the address picker.
+const REQUIRED_FIELD = { ar: 'مطلوب', en: 'Required' };
 const FIELD_ERROR_MESSAGES = {
-  first_name: 'يرجى إدخال الاسم الأول',
-  last_name: 'يرجى إدخال اسم العائلة',
-  phone: 'يرجى إدخال رقم هاتف صحيح',
-  address_id: 'يرجى اختيار عنوان توصيل صالح',
-  shipping_type: 'يرجى اختيار طريقة الشحن',
-  note: 'الملاحظات غير صالحة',
+  first_name: { ar: 'يرجى إدخال الاسم الأول', en: 'Enter your first name.' },
+  last_name: { ar: 'يرجى إدخال اسم العائلة', en: 'Enter your last name.' },
+  phone: { ar: 'يرجى إدخال رقم هاتف صحيح', en: 'Enter a valid phone number.' },
+  address_id: { ar: 'يرجى اختيار عنوان توصيل صالح', en: 'Choose a valid delivery address.' },
+  note: { ar: 'الملاحظات غير صالحة', en: 'Check the order notes.' },
 };
-const ADDRESS_ERROR_KEYS = ['address_id', 'country', 'street', 'city', 'zip_code'];
+const ADDRESS_ERROR_KEYS = ['address_id', ...ADDRESS_FIELDS];
 
-// Turns a 422 `errors` object into one Arabic message per form field.
+// Turns a 422 response into one message per field.
 const mapCheckoutErrors = (errors) => {
   const mapped = {};
   Object.keys(errors ?? {}).forEach((key) => {
@@ -52,42 +47,33 @@ const mapCheckoutErrors = (errors) => {
       mapped.address_id = FIELD_ERROR_MESSAGES.address_id;
     } else if (FIELD_ERROR_MESSAGES[key]) {
       mapped[key] = FIELD_ERROR_MESSAGES[key];
-    } else {
-      mapped.general = 'تعذّر إتمام الطلب. يرجى مراجعة البيانات والمحاولة مرة أخرى.';
     }
   });
   return mapped;
 };
 
-const CHECKOUT_FAILURE_MESSAGES = {
-  'Your cart is empty.': 'سلتك فارغة، أضف منتجاً قبل إتمام الطلب.',
-  'No in progress cart found.': 'سلتك فارغة، أضف منتجاً قبل إتمام الطلب.',
-};
 const PRICE_REVIEW_REQUIRED_MESSAGE = 'Cart prices changed. Review the current prices before confirming.';
 const PRICE_REVIEW_ERROR_MESSAGE = 'تغيّرت أسعار السلة. راجع الأسعار الحالية ووافق عليها قبل إتمام الطلب.';
 const PRICE_REVIEW_CHECKBOX_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
 
 export function CheckoutPage({ onNavigate, onCartChange }) {
   const { lang, english } = useAccountLanguage();
+  const shipping = SHIPPING_COPY[lang];
   const { baseUrl, buildRequestInit } = useApi();
   const { showToast } = useToast();
+  const notifyFailure = (message) => showToast({ message, type: 'error', lang, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
   const [addresses, setAddresses] = useState([]);
   const [selectedValue, setSelectedValue] = useState('');
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
-  const ADD_NEW_OPTION = '+ إضافة عنوان جديد';
   const emptyAddressForm = { street: '', city: '', zip_code: '', country: '' };
   const [addressForm, setAddressForm] = useState(emptyAddressForm);
   const [isSubmittingAddress, setIsSubmittingAddress] = useState(false);
-  const [formError, setFormError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [recipient, setRecipient] = useState({ first_name: '', last_name: '', phone: '' });
-  const [shippingSpeed, setShippingSpeed] = useState('standard');
   const [orderNotes, setOrderNotes] = useState('');
   const [cartSummary, setCartSummary] = useState(null);
-  const [checkoutQuote, setCheckoutQuote] = useState(null);
-  const [quoteState, setQuoteState] = useState('idle');
   const [stockUnavailableItems, setStockUnavailableItems] = useState([]);
   const [priceReviewAcknowledged, setPriceReviewAcknowledged] = useState(false);
   const [reviewAfterConflict, setReviewAfterConflict] = useState(false);
@@ -130,54 +116,6 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     return () => controller.abort();
   }, [baseUrl, buildRequestInit]);
 
-  useEffect(() => {
-    if (!selectedAddress || summaryState !== 'ready') {
-      setCheckoutQuote(null);
-      setQuoteState('idle');
-      return undefined;
-    }
-
-    const controller = new AbortController();
-    setQuoteState('loading');
-    setCheckoutQuote(null);
-    (async () => {
-      try {
-        const response = await customerFetch(
-          `${baseUrl}/api/customers/checkout/quote`,
-          buildRequestInit({
-            method: 'POST',
-
-            signal: controller.signal,
-            body: JSON.stringify({
-              address_id: selectedAddress.id,
-              shipping_type: shippingSpeed,
-            }),
-          }),
-        );
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data?.message || `HTTP ${response.status}`);
-        setCheckoutQuote(data?.data ?? null);
-        setQuoteState('ready');
-      } catch (err) {
-        if (err.name === 'AbortError') return;
-        console.error('CheckoutPage: shipping quote request failed', err);
-        setQuoteState('error');
-      }
-    })();
-
-    return () => controller.abort();
-  }, [
-    baseUrl,
-    buildRequestInit,
-    selectedAddress,
-    shippingSpeed,
-    summaryState,
-    cartSummary?.price_review_token,
-    cartSummary?.items_count,
-    cartSummary?.subtotal,
-    cartSummary?.discount,
-  ]);
-
   // Pre-fill the recipient from GET /api/customers/profile.
   useEffect(() => {
     const controller = new AbortController();
@@ -205,7 +143,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
   const fetchAddresses = async (signal) => {
     setIsLoadingAddresses(true);
-    setLoadError('');
+    setLoadError(false);
     try {
       const response = await customerFetch(
         `${baseUrl}/api/customers/addresses`,
@@ -232,7 +170,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       if (err.name === 'AbortError') {
         return;
       }
-      setLoadError('تعذّر تحميل العناوين');
+      setLoadError(true);
     } finally {
       if (!signal?.aborted) {
         setIsLoadingAddresses(false);
@@ -242,10 +180,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
   const clearCheckoutError = (key) => {
     setCheckoutErrors((prev) => {
-      if (!prev[key] && !prev.general) return prev;
+      if (!prev[key]) return prev;
       const next = { ...prev };
       delete next[key];
-      delete next.general;
       return next;
     });
   };
@@ -254,7 +191,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     const v = e.target.value;
     setSelectedValue(v);
     setShowAddForm(v === ADD_NEW_OPTION);
-    if (v !== ADD_NEW_OPTION) setFormError('');
+    if (v !== ADD_NEW_OPTION) setFieldErrors({});
     clearCheckoutError('address_id');
   };
 
@@ -277,31 +214,18 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
   const handleAddAddress = async (e) => {
     e.preventDefault?.();
-    setFormError('');
-    const { street, city, zip_code, country } = addressForm;
     const next = {};
-    if (!street.trim()) next.street = 'مطلوب';
-    if (!city.trim()) next.city = 'مطلوب';
-    if (!zip_code.trim()) next.zip_code = 'مطلوب';
-    if (!country.trim()) next.country = 'مطلوب';
+    for (const field of ADDRESS_FIELDS) {
+      if (!addressForm[field].trim()) next[field] = REQUIRED_FIELD;
+    }
     if (Object.keys(next).length) {
       setFieldErrors(next);
-      setFormError('يرجى تعبئة الحقول المطلوبة');
       return;
     }
     setFieldErrors({});
     setIsSubmittingAddress(true);
     try {
-      const res = await customerFetch(
-        `${baseUrl}/api/customers/addresses`,
-        buildRequestInit({
-          method: 'POST',
-
-          body: JSON.stringify({ street, city, zip_code, country }),
-        }),
-      );
-      const data = await readCustomerResponse(res, ADDRESS_SAVE_COPY);
-      const created = data?.data?.address;
+      const created = await saveAddress({ baseUrl, buildRequestInit, customerFetch }, addressForm, null, lang);
       if (created) {
         setAddresses((prev) => [...prev, created]);
         setSelectedValue(formatAddressLabel(created));
@@ -324,12 +248,11 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       clearCheckoutError('address_id');
     } catch (err) {
       // #243 round 2: a refused field is named under it; any other failure is a Toast.
-      const message = customerErrorMessage(err, ADDRESS_SAVE_COPY);
-      const field = refusedField(err, Object.keys(ADDRESS_SAVE_COPY.byField));
+      const field = refusedField(err, ADDRESS_FIELDS);
       if (field) {
-        setFieldErrors((prev) => ({ ...prev, [field]: message }));
+        setFieldErrors({ [field]: ADDRESS_FIELD_ERRORS[field] });
       } else {
-        showToast({ message, type: 'error' });
+        notifyFailure(customerErrorMessage(err, { lang }));
       }
     } finally {
       setIsSubmittingAddress(false);
@@ -341,7 +264,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   const summaryItems = productCarts.map((item) => {
     const unitPrice = Number(item.current_unit_price ?? item.product?.price ?? item.sum_price / (item.count || 1)) || 0;
     return {
-      name: item.product?.name ?? `#${item.product_id}`,
+      name: (english && item.product?.english_name) || item.product?.name || `#${item.product_id}`,
       unitPrice: formatPrice(unitPrice),
       qty: item.count,
       subtotal: formatPrice(item.current_sum_price ?? item.sum_price),
@@ -349,9 +272,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   });
   const subtotal = Number(cartSummary?.subtotal) || 0;
   const discount = Number(cartSummary?.discount) || 0;
-  const wrappingCost = Number(checkoutQuote?.wrapping_cost ?? cartSummary?.wrapping_cost) || 0;
-  const shippingCost = Number(checkoutQuote?.shipping_cost) || 0;
-  const total = Number(checkoutQuote?.total) || 0;
+  const total = Number(cartSummary?.total) || 0;
   const priceReviewRequired = Boolean(cartSummary?.price_review_required || reviewAfterConflict);
 
   const handlePlaceOrder = async () => {
@@ -359,8 +280,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     if (!recipient.first_name.trim()) nextErrors.first_name = FIELD_ERROR_MESSAGES.first_name;
     if (!recipient.last_name.trim()) nextErrors.last_name = FIELD_ERROR_MESSAGES.last_name;
     if (!recipient.phone.trim()) nextErrors.phone = FIELD_ERROR_MESSAGES.phone;
-    if (!selectedAddress) nextErrors.address_id = 'يُرجى اختيار عنوان توصيل قبل المتابعة';
-    if (quoteState !== 'ready') nextErrors.general = 'انتظر تحميل تكلفة الشحن حسب عنوانك قبل تأكيد الطلب.';
+    if (!selectedAddress) nextErrors.address_id = FIELD_ERROR_MESSAGES.address_id;
     if (Object.keys(nextErrors).length) {
       setCheckoutErrors(nextErrors);
       return;
@@ -380,7 +300,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             last_name: recipient.last_name.trim(),
             phone: recipient.phone.trim(),
             address_id: selectedAddress.id,
-            shipping_type: shippingSpeed,
+            shipping_type: 'standard',
             payment_method: cartSummary.payment_method,
             note: orderNotes.trim() || null,
             ...(priceReviewRequired && priceReviewAcknowledged
@@ -391,25 +311,24 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       );
       const data = await res.json().catch(() => ({}));
       if (res.status === 422 && data?.errors) {
-        const { payment_method: paymentError, ...fields } = data.errors;
-        if (paymentError) {
-          const message = apiErrorMessage({ status: res.status, body: data }, {
+        const fields = mapCheckoutErrors(data.errors);
+        setCheckoutErrors(fields);
+        if (data.errors.payment_method || !Object.keys(fields).length) {
+          notifyFailure(apiErrorMessage({ status: res.status, body: data }, {
             lang,
             byField: {
               payment_method: english
                 ? 'This payment method is unavailable. Refresh the page and try again.'
                 : 'طريقة الدفع غير متاحة، حدّث الصفحة ثم أعد المحاولة.',
             },
-          });
-          showToast({ message, type: 'error', lang, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
+          }));
         }
-        setCheckoutErrors(mapCheckoutErrors(fields));
         return;
       }
       if (data?.message === PRICE_REVIEW_REQUIRED_MESSAGE) {
         setPriceReviewAcknowledged(false);
         setReviewAfterConflict(true);
-        setCheckoutErrors({ general: PRICE_REVIEW_ERROR_MESSAGE });
+        notifyFailure(english ? 'Cart prices have changed. Review and accept the current prices before checkout.' : PRICE_REVIEW_ERROR_MESSAGE);
         try {
           const summaryResponse = await customerFetch(
             `${baseUrl}/api/customers/cart-summary`,
@@ -427,7 +346,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       }
       if (res.status === 409 && Array.isArray(data?.data?.unavailable_items)) {
         setStockUnavailableItems(data.data.unavailable_items);
-        setCheckoutErrors({ general: 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة. راجع المتاح واختر الكمية بنفسك.' });
+        notifyFailure(english
+          ? 'Some quantities are no longer available. Review the stock and choose a new quantity.'
+          : 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة. راجع المتاح واختر الكمية بنفسك.');
         try {
           const summaryResponse = await customerFetch(
             `${baseUrl}/api/customers/cart-summary`,
@@ -445,9 +366,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
         return;
       }
       if (!res.ok) {
-        setCheckoutErrors({
-          general: CHECKOUT_FAILURE_MESSAGES[data?.message] ?? 'تعذّر إتمام الطلب. يرجى المحاولة لاحقاً.',
-        });
+        const emptyCart = data?.message === 'Your cart is empty.' || data?.message === 'No in progress cart found.';
+        notifyFailure(emptyCart
+          ? (english ? 'Your cart is empty. Add a product before checkout.' : 'سلتك فارغة، أضف منتجاً قبل إتمام الطلب.')
+          : apiErrorMessage({ status: res.status, body: data }, { lang }));
         return;
       }
       const order = data?.data?.order;
@@ -456,7 +378,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       onNavigate?.('confirmation', { order }, { replace: true });
     } catch (err) {
       console.error('CheckoutPage: checkout request failed', err);
-      setCheckoutErrors({ general: 'تعذّر الاتصال بالخادم. حاول مرة أخرى.' });
+      notifyFailure(customerErrorMessage(err, { lang }));
     } finally {
       setIsPlacingOrder(false);
     }
@@ -465,12 +387,12 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
   if (isCartEmpty) {
     return (
       <div className={styles.page}>
-        <SectionHeader title="إتمام الطلب" />
+        <SectionHeader title={english ? 'Checkout' : 'إتمام الطلب'} />
         <EmptyState
           icon={ShoppingBag}
-          title="سلتك فارغة"
-          description="أضف منتجاً إلى السلة قبل إتمام الطلب."
-          actionLabel="تصفّح المتجر"
+          title={english ? 'Your cart is empty' : 'سلتك فارغة'}
+          description={english ? 'Add a product to your cart before checkout.' : 'أضف منتجاً إلى السلة قبل إتمام الطلب.'}
+          actionLabel={english ? 'Browse the shop' : 'تصفّح المتجر'}
           onAction={() => onNavigate?.('shop')}
         />
       </div>
@@ -479,7 +401,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
   return (
     <div className={styles.page}>
-      <SectionHeader title="إتمام الطلب" />
+      <SectionHeader title={english ? 'Checkout' : 'إتمام الطلب'} />
 
       <div className={styles.grid}>
         {/* ── Left column ── */}
@@ -488,31 +410,31 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           <div className={styles.card}>
             <h3 className={styles.cardHeading}>
               <MapPin size={18} />
-              معلومات الشحن
+              {english ? 'Shipping information' : 'معلومات الشحن'}
             </h3>
 
             <div className={styles.twoCol}>
               <InputField
-                label="الاسم الأول"
+                label={english ? 'First name' : 'الاسم الأول'}
                 name="first_name"
                 autoComplete="given-name"
                 value={recipient.first_name}
                 onChange={handleRecipientChange}
                 required
-                error={checkoutErrors.first_name}
+                error={checkoutErrors.first_name?.[lang]}
               />
               <InputField
-                label="اسم العائلة"
+                label={english ? 'Last name' : 'اسم العائلة'}
                 name="last_name"
                 autoComplete="family-name"
                 value={recipient.last_name}
                 onChange={handleRecipientChange}
                 required
-                error={checkoutErrors.last_name}
+                error={checkoutErrors.last_name?.[lang]}
               />
             </div>
             <InputField
-              label="رقم الهاتف"
+              label={english ? 'Phone number' : 'رقم الهاتف'}
               name="phone"
               type="tel"
               autoComplete="tel"
@@ -520,17 +442,19 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               value={recipient.phone}
               onChange={handleRecipientChange}
               required
-              error={checkoutErrors.phone}
+              error={checkoutErrors.phone?.[lang]}
             />
 
             {isLoadingAddresses ? (
               <Skeleton variant="row" count={3} />
             ) : loadError ? (
-              <p className={styles.errorMsg} role="alert" aria-live="polite">{loadError}</p>
+              <p className={styles.errorMsg} role="alert" aria-live="polite">
+                {english ? 'Could not load delivery addresses.' : 'تعذّر تحميل العناوين'}
+              </p>
             ) : (
               <>
                 <InputField
-                  label="عنوان التوصيل"
+                  label={english ? 'Delivery address' : 'عنوان التوصيل'}
                   select
                   name="address_choice"
                   value={selectedValue}
@@ -538,58 +462,60 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   options={[...addresses.map((address) => {
                     const label = formatAddressLabel(address);
                     return { label, value: label };
-                  }), ADD_NEW_OPTION]}
+                  }), { label: english ? '+ Add a new address' : ADD_NEW_OPTION, value: ADD_NEW_OPTION }]}
                   required
-                  error={checkoutErrors.address_id}
+                  error={checkoutErrors.address_id?.[lang]}
                 />
 
                 {showAddForm ? (
                   <div className={styles.inlineForm}>
                     <div className={styles.twoCol}>
                       <InputField
-                        label="الشارع"
+                        label={english ? 'Street' : 'الشارع'}
                         name="street"
                         placeholder="Al Hamra Street"
                         value={addressForm.street}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
                         required
-                        error={fieldErrors.street}
+                        error={fieldErrors.street?.[lang]}
                       />
                       <InputField
-                        label="المدينة"
+                        label={english ? 'City' : 'المدينة'}
                         name="city"
                         placeholder="Damascus"
                         value={addressForm.city}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
                         required
-                        error={fieldErrors.city}
+                        error={fieldErrors.city?.[lang]}
                       />
                       <InputField
                         dir="ltr"
-                        label="الرمز البريدي"
+                        label={english ? 'Postal code' : 'الرمز البريدي'}
                         name="zip_code"
                         placeholder="12345"
                         value={addressForm.zip_code}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
                         required
-                        error={fieldErrors.zip_code}
+                        error={fieldErrors.zip_code?.[lang]}
                       />
                       <InputField
-                        label="البلد"
+                        label={english ? 'Country' : 'البلد'}
                         name="country"
                         placeholder="Syria"
                         value={addressForm.country}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
                         required
-                        error={fieldErrors.country}
+                        error={fieldErrors.country?.[lang]}
                       />
                     </div>
-                    {formError ? (
-                      <p className={styles.errorMsg} role="alert" aria-live="polite">{formError}</p>
+                    {Object.values(fieldErrors).includes(REQUIRED_FIELD) ? (
+                      <p className={styles.errorMsg} role="alert" aria-live="polite">
+                        {english ? 'Fill in the required fields.' : 'يرجى تعبئة الحقول المطلوبة'}
+                      </p>
                     ) : null}
                     <Button
                       variant="primary"
@@ -598,7 +524,9 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                       onClick={handleAddAddress}
                       disabled={isSubmittingAddress}
                     >
-                      {isSubmittingAddress ? 'جاري الحفظ...' : 'حفظ العنوان'}
+                      {isSubmittingAddress
+                        ? (english ? 'Saving…' : 'جاري الحفظ…')
+                        : (english ? 'Save address' : 'حفظ العنوان')}
                     </Button>
                   </div>
                 ) : null}
@@ -610,42 +538,14 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           <div className={styles.card}>
             <h3 className={styles.cardHeading}>
               <Truck size={18} />
-              طريقة الشحن
+              {shipping.method}
             </h3>
-            {Object.entries(SHIPPING_OPTIONS).map(([value, option]) => (
-              <label
-                key={value}
-                className={`${styles.radioCard} ${shippingSpeed === value ? styles.radioCardChecked : ''}`}
-              >
-                <input
-                  type="radio"
-                  name="shipping"
-                  value={value}
-                  checked={shippingSpeed === value}
-                  onChange={() => {
-                    setShippingSpeed(value);
-                    clearCheckoutError('shipping_type');
-                  }}
-                />
-                <span className={styles.radioCardLabel}>{option.label}</span>
-                {shippingSpeed === value ? (
-                  <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
-                ) : null}
-              </label>
-            ))}
-            {quoteState === 'loading' ? (
-              <p className={styles.quoteStatus} role="status">جارٍ احتساب الشحن حسب عنوان التوصيل…</p>
-            ) : quoteState === 'error' ? (
-              <p className={styles.errorMsg} role="alert">تعذّر احتساب الشحن. أعد اختيار عنوان التوصيل أو أعد تحميل الصفحة.</p>
-            ) : checkoutQuote ? (
-              <p className={styles.quoteStatus} role="status">
-                رسوم الشحن إلى <bdi>{checkoutQuote.destination.city}</bdi>، <bdi>{checkoutQuote.destination.country}</bdi>:
-                {' '}<bdi dir="ltr">{formatPrice(checkoutQuote.shipping_cost)}</bdi>
-              </p>
-            ) : null}
-            {checkoutErrors.shipping_type ? (
-              <p className={styles.errorMsg} role="alert">{checkoutErrors.shipping_type}</p>
-            ) : null}
+            <label className={`${styles.radioCard} ${styles.radioCardChecked}`}>
+              <input type="radio" name="shipping" value="standard" checked readOnly />
+              <span className={styles.radioCardLabel}>{shipping.standard}</span>
+              <Check size={14} className={styles.radioCheckGlyph} aria-hidden="true" />
+            </label>
+            <p className={styles.quoteStatus} dir="auto">{shipping.notice}</p>
           </div>
 
           {/* 3. Payment */}
@@ -670,7 +570,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   )}
                 </p>
                 <InputField
-                  label="ملاحظات على الطلب (اختياري)"
+                  label={english ? 'Order notes (optional)' : 'ملاحظات على الطلب (اختياري)'}
                   textarea
                   name="note"
                   value={orderNotes}
@@ -678,42 +578,40 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                     setOrderNotes(e.target.value);
                     clearCheckoutError('note');
                   }}
-                  placeholder="مثلاً: هدية، يرجى تغليفها بعناية..."
-                  error={checkoutErrors.note}
+                  placeholder={english ? 'For example, call before delivery…' : 'مثلاً، اتصل بي قبل التوصيل…'}
+                  error={checkoutErrors.note?.[lang]}
                 />
-                {checkoutErrors.general ? (
-                  <p className={styles.errorMsg} role="alert" aria-live="polite">{checkoutErrors.general}</p>
-                ) : null}
                 {stockUnavailableItems.length > 0 ? (
                   <div className={styles.stockConflict} role="alert">
-                    <h4>راجع الكميات المتاحة</h4>
+                    <h4>{english ? 'Review available quantities' : 'راجع الكميات المتاحة'}</h4>
                     <ul>
                       {stockUnavailableItems.map((item) => (
                         <li key={item.product_id ?? item.name}>
-                          <bdi>{item.name}</bdi>: طلبت {formatQuantity(item.requested_quantity)}، والمتاح الآن {formatQuantity(item.available_quantity)}.
+                          <bdi>{item.name}</bdi>: {english ? 'Requested' : 'طلبت'} <bdi dir="ltr">{formatQuantity(item.requested_quantity)}</bdi>
+                          {english ? ', available now ' : '، والمتاح الآن '}<bdi dir="ltr">{formatQuantity(item.available_quantity)}</bdi>.
                         </li>
                       ))}
                     </ul>
                     <div className={styles.stockActions}>
                       <Button variant="outline" onClick={() => onNavigate?.('cart')}>
-                        العودة للسلة واختيار الكمية
+                        {english ? 'Return to cart and choose a quantity' : 'العودة للسلة واختيار الكمية'}
                       </Button>
                       <Button variant="ghost" onClick={() => onNavigate?.('contact')}>
-                        التواصل مع دعم المتجر الإلكتروني
+                        {english ? 'Contact online store support' : 'التواصل مع دعم المتجر الإلكتروني'}
                       </Button>
                     </div>
                   </div>
                 ) : null}
                 {priceReviewRequired ? (
                   <div className={styles.priceReview}>
-                    <p>راجع السعر الحالي لكل منتج في الملخص قبل تأكيد الطلب.</p>
+                    <p>{english ? 'Review each product’s current price in the summary before confirming.' : 'راجع السعر الحالي لكل منتج في الملخص قبل تأكيد الطلب.'}</p>
                     <label>
                       <input
                         type="checkbox"
                         checked={priceReviewAcknowledged}
                         onChange={(event) => setPriceReviewAcknowledged(event.target.checked)}
                       />
-                      <span>{PRICE_REVIEW_CHECKBOX_LABEL}</span>
+                      <span>{english ? 'I accept the updated prices before confirming my order' : PRICE_REVIEW_CHECKBOX_LABEL}</span>
                     </label>
                   </div>
                 ) : null}
@@ -721,9 +619,11 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   variant="primary"
                   full
                   onClick={handlePlaceOrder}
-                  disabled={isPlacingOrder || summaryState !== 'ready' || quoteState !== 'ready' || (priceReviewRequired && !priceReviewAcknowledged)}
+                  disabled={isPlacingOrder || summaryState !== 'ready' || !selectedAddress || (priceReviewRequired && !priceReviewAcknowledged)}
                 >
-                  {isPlacingOrder ? 'جاري تأكيد الطلب…' : 'تأكيد الطلب'}
+                  {isPlacingOrder
+                    ? (english ? 'Confirming order…' : 'جاري تأكيد الطلب…')
+                    : (english ? 'Confirm order' : 'تأكيد الطلب')}
                 </Button>
               </>
             )}
@@ -737,7 +637,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           </aside>
         ) : summaryState === 'error' ? (
           <aside className={styles.card}>
-            <p className={styles.errorMsg} role="alert">تعذّر تحميل ملخص الطلب</p>
+            <p className={styles.errorMsg} role="alert">{english ? 'Could not load the order summary.' : 'تعذّر تحميل ملخص الطلب'}</p>
           </aside>
         ) : (
           <OrderSummary
@@ -745,8 +645,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             totalItems={cartSummary?.items_count}
             subtotal={formatPrice(subtotal)}
             discount={discount > 0 ? formatPrice(-discount) : undefined}
-            shipping={formatPrice(shippingCost)}
-            wrapping={formatPrice(wrappingCost)}
+            lang={lang}
+            shipping={shipping}
             total={formatPrice(total)}
           />
         )}

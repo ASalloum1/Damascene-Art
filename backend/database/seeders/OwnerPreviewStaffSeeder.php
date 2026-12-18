@@ -31,8 +31,8 @@ use RuntimeException;
  *
  * Orders, returns, payouts and damage go through the same services the dashboards call, so each
  * row is in a state the app itself can reach. Only the setup a manager does in other screens
- * (online sources, branch stock, Coast opening cash) is written directly. Courier parcels stay
- * empty until #297.
+ * (online sources, branch stock, Coast opening cash) and one historical checkout fee are
+ * written directly. Courier parcels stay empty until #297.
  */
 class OwnerPreviewStaffSeeder extends Seeder
 {
@@ -42,7 +42,6 @@ class OwnerPreviewStaffSeeder extends Seeder
         'street' => 'Bab Touma Street',
         'zip_code' => '10011',
         'shipping_type' => 'standard',
-        'wrapping_type' => 'standard',
         'payment_method' => 'cash_on_delivery',
     ];
 
@@ -169,8 +168,9 @@ class OwnerPreviewStaffSeeder extends Seeder
             [2, 'accepted_sellable', 'customer_preference', null],
         ]);
 
-        // A branch accepted a whole order back and paid the customer, shipping included: the request closes.
+        // This historical order included shipping at checkout. Return it in full at Coast.
         $refunded = $this->deliver($this->placeOrder($customers[0], [['Ceramic Vase', 1], ['Wall Hanging', 1]]));
+        $refunded->shipping()->update(['shipping_fee' => 35]);
         $request = $requests->submit($customers[0], $refunded->id, ['items' => [
             ['product_cart_id' => $refunded->productCarts[0]->id, 'unit_ordinal' => 1, 'reason' => 'store_error', 'note' => null],
             ['product_cart_id' => $refunded->productCarts[1]->id, 'unit_ordinal' => 1, 'reason' => 'arrival_damage', 'note' => null],

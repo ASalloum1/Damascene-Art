@@ -23,12 +23,18 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(seededOrder).toHaveCount(1, { timeout: 10_000 });
   await expect(seededOrder.getByText(ORDER_NUMBER)).toHaveCount(1);
   await expect(seededOrder.getByText('Mosaic Mirror')).toBeVisible();
+  // E2ECheckoutInventorySeeder adds the fees accepted with this older order.
+  await expect(seededOrder.getByText('$299.00')).toBeVisible();
   await expect(main.getByRole('heading', 'لا طلبات بعد')).toHaveCount(0);
   await expect(main.getByRole('button', /تتبّع الطلب/)).toHaveCount(0);
 
   await seededOrder.getByRole('button', VIEW).tap();
   await expect(main.getByRole('heading', /^الطلب ORD-\d{8}-\d{4}$/)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('region', 'المنتجات').getByText('Mosaic Mirror')).toBeVisible();
+  const receipt = main.getByRole('region', 'الملخص');
+  await expect(receipt).toContainText(/الشحن\s*\$12\.50/);
+  await expect(receipt).toContainText(/التغليف\s*\$30\.00/);
+  await expect(receipt.getByText('$299.00')).toBeVisible();
   const steps = main.getByRole('list', 'مراحل الطلب: تم التسليم').getByRole('listitem');
   await expect(steps).toHaveCount(4);
   await expect(steps.nth(3)).toContainText(DELIVERED);

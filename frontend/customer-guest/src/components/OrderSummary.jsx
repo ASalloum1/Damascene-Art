@@ -6,8 +6,8 @@ export function OrderSummary({
   items = [],
   subtotal,
   discount,
+  lang = 'ar',
   shipping,
-  wrapping,
   total,
   showCoupon = false,
   onAction,
@@ -24,9 +24,10 @@ export function OrderSummary({
   onRemoveCoupon,
   isRemovingCoupon = false,
 }) {
+  const english = lang === 'en';
   return (
     <aside className={styles.card}>
-      <h3 className={styles.heading}>ملخص الطلب</h3>
+      <h3 className={styles.heading}>{english ? 'Order summary' : 'ملخص الطلب'}</h3>
 
       {totalItems !== undefined && (
         <div style={{
@@ -36,7 +37,7 @@ export function OrderSummary({
           color: 'var(--color-stone)',
           borderBottom: '1px solid var(--color-cream-dark)',
         }}>
-          إجمالي العناصر: <strong>{totalItems}</strong>
+          {english ? 'Total products' : 'إجمالي العناصر'}: <strong>{totalItems}</strong>
         </div>
       )}
 
@@ -68,7 +69,7 @@ export function OrderSummary({
               alignItems: 'center',
             }}>
               <span style={{ fontSize: 'var(--font-size-lg)', fontWeight: '600', color: 'var(--color-navy)' }}>
-                الإجمالي
+                {english ? 'Total' : 'الإجمالي'}
               </span>
               <span style={{ fontSize: 'var(--font-size-xl)', fontWeight: '700', color: 'var(--color-navy)' }}>
                 <bdi dir="ltr">{total}</bdi>
@@ -130,33 +131,27 @@ export function OrderSummary({
       <div className={styles.lineItems}>
         {subtotal !== undefined ? (
           <div className={styles.lineItem}>
-            <span>المجموع الفرعي</span>
+            <span>{english ? 'Subtotal' : 'المجموع الفرعي'}</span>
             <span><bdi dir="ltr">{subtotal}</bdi></span>
           </div>
         ) : null}
         {discount !== undefined ? (
           <div className={styles.lineItem}>
-            <span>الخصم</span>
+            <span>{english ? 'Discount' : 'الخصم'}</span>
             <span className={styles.discount}><bdi dir="ltr">{discount}</bdi></span>
           </div>
         ) : null}
         {shipping !== undefined ? (
           <div className={styles.lineItem}>
-            <span>الشحن</span>
-            <span><bdi dir="ltr">{shipping}</bdi></span>
-          </div>
-        ) : null}
-        {wrapping !== undefined ? (
-          <div className={styles.lineItem}>
-            <span>التغليف</span>
-            <span><bdi dir="ltr">{wrapping}</bdi></span>
+            <span>{shipping.label}</span>
+            <span>{shipping.payment}</span>
           </div>
         ) : null}
       </div>
 
       {total !== undefined ? (
         <div className={styles.totalRow}>
-          <span>الإجمالي</span>
+          <span>{english ? 'Total' : 'الإجمالي'}</span>
           <span><bdi dir="ltr">{total}</bdi></span>
         </div>
       ) : null}

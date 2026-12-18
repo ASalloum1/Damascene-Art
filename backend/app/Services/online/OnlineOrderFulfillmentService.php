@@ -13,7 +13,7 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\customers\OrderStockAllocator;
-use App\Services\customers\ShippingQuoteService;
+use App\Services\customers\OrderTotals;
 use App\Services\messaging\FulfillmentMessageService;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
@@ -27,7 +27,6 @@ class OnlineOrderFulfillmentService
 {
     public function __construct(
         private readonly OrderStockAllocator $stockAllocator,
-        private readonly ShippingQuoteService $shippingQuoteService,
         private readonly FulfillmentMessageService $fulfillmentMessages,
         private readonly NotificationService $notifications,
         private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
@@ -316,7 +315,6 @@ class OnlineOrderFulfillmentService
             if (! $shipping) {
                 throw new HttpException(409, 'لا توجد بيانات شحن محفوظة لهذا الطلب.');
             }
-            $this->persistShippingFee($shipping);
 
             $cart->forceFill([
                 'status' => 'shipped',
@@ -561,42 +559,13 @@ class OnlineOrderFulfillmentService
         }
     }
 
-    private function persistShippingFee(Shipping $shipping): float
-    {
-        if ($shipping->shipping_fee !== null) {
-            return (float) $shipping->shipping_fee;
-        }
-
-        $fee = $this->shippingQuoteService->fee(
-            ApiPresenter::normalizeShippingType($shipping->shipping_type),
-            $shipping->country,
-            $shipping->city,
-        );
-        $shipping->forceFill(['shipping_fee' => $fee])->save();
-
-        return $fee;
-    }
-
     /** @return array<string, mixed> */
     private function mapOrder(Cart $cart): array
     {
-        $shippingFee = $cart->shipping?->shipping_fee !== null
-            ? (float) $cart->shipping->shipping_fee
-            : $this->shippingQuoteService->fee(
-                ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type),
-                $cart->shipping?->country,
-                $cart->shipping?->city,
-            );
+        $shippingFee = (float) ($cart->shipping?->shipping_fee ?? 0);
         $shipping = ApiPresenter::mapShipping($cart->shipping);
-        if ($shipping) {
-            $shipping['shipping_fee'] = $shippingFee;
-        }
         $itemsTotal = (float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? $cart->productCarts->sum('sum_price'));
-        $wrappingFee = match (ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)) {
-            'wooden_box' => 20.0,
-            'gift' => 30.0,
-            default => 0.0,
-        };
+        $wrappingFee = OrderTotals::legacyWrappingCost($cart->shipping?->wrapping_type);
 
         return [
             'id' => $cart->id,

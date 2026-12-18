@@ -17,6 +17,11 @@ class PortalController extends Controller
 {
     use ValidatesApiRequests;
 
+    private const SHIPPING_RULES = [
+        'shipping_type' => ['required', 'string', 'in:standard'],
+        'wrapping_type' => ['missing'],
+    ];
+
     public function __construct(
         private readonly CustomerPortalService $customerPortalService,
         private readonly CustomerReturnRequestService $returnRequestService,
@@ -152,8 +157,7 @@ class PortalController extends Controller
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
                 'address_id' => ['required', 'integer', 'exists:addresses,id'],
-                'shipping_type' => ['required', 'string', 'in:standard,express,economy,عادي,سريع'],
-                'wrapping_type' => ['nullable', 'string', 'in:standard,normal,wooden_box,wooden,gift,gift_wrap,عادي,صندوق خشبي فاخر,تغليف هدايا مزخرف'],
+                ...self::SHIPPING_RULES,
             ]);
 
             return response()->json([
@@ -234,8 +238,7 @@ class PortalController extends Controller
                 'zip_code' => ['nullable', 'string', 'max:255'],
                 'phone' => ['required', 'string', 'max:255'],
                 'address_id' => ['nullable', 'integer', 'exists:addresses,id'],
-                'shipping_type' => ['required', 'string', 'max:255'],
-                'wrapping_type' => ['nullable', 'string', 'max:255'],
+                ...self::SHIPPING_RULES,
                 'payment_method' => ['required', 'string', 'in:cash_on_delivery'],
                 'note' => ['nullable', 'string'],
                 'price_review_token' => ['nullable', 'string', 'size:64'],

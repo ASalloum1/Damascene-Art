@@ -8,6 +8,7 @@ import { toast } from './support/toast.ts';
 const PRODUCT = { name: 'Wooden Box' };
 const SEEDED_ADDRESS = 'Bab Touma Street, Damascus, Syria';
 const ORDER_NUMBER = /^ORD-\d{8}-\d{4}$/;
+const SHIPPING_NOTICE = 'تدفع تكلفة الشحن للمندوب عند الاستلام، منفصلة عن ثمن المنتجات.';
 const PRICE_REVIEW_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
 const PRICE_REVIEW_ERROR = 'تغيّرت أسعار السلة. راجع الأسعار الحالية ووافق عليها قبل إتمام الطلب.';
 
@@ -56,6 +57,10 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByText('Cash on delivery')).toBeVisible();
   await header.getByRole('radio', 'العربية').tap();
   await browser.keyboard.press('Escape');
+  await expect(main.getByText(SHIPPING_NOTICE)).toBeVisible();
+  await expect(main.getByRole('complementary')).toContainText('تُدفع للمندوب عند الاستلام');
+  await expect(main).not.toContainText(/سريع|تغليف|7-12|3-5|أيام|\$35\.00/);
+  await expect(main.getByRole('radio', 'شحن عادي')).toBeChecked();
   await expect(main.getByRole('button', 'متابعة إلى الدفع')).toHaveCount(0);
   const priceReviewCheckbox = main.getByRole('checkbox', PRICE_REVIEW_LABEL);
   await expect(priceReviewCheckbox).toBeVisible();
@@ -77,7 +82,11 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // refreshes the quote and asks the customer to review it again.
   await changeProductPrice(PRODUCT.name, 60);
   await placeOrderButton.tap();
-  await expect(main.getByRole('alert')).toHaveText(PRICE_REVIEW_ERROR, { timeout: 10_000 });
+  const priceError = toast(screen, PRICE_REVIEW_ERROR);
+  await expect(priceError).toBeVisible({ timeout: 10_000 });
+  await expect(priceError.getByRole('button')).toHaveCount(1);
+  await expect(priceError.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(main.getByText(PRICE_REVIEW_ERROR)).toHaveCount(0);
   await expect(priceReviewCheckbox).not.toBeChecked();
   await expect(main.getByText('$60.00 ×1 = $60.00')).toBeVisible();
   await priceReviewCheckbox.check();
@@ -85,7 +94,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // The first standalone amount in the summary is the large total, before the breakdown.
   const summaryTotal = main.getByRole('complementary').getByText(/^\$\d+\.\d{2}$/).first();
   await expect(summaryTotal).toBeVisible();
-  await expect(summaryTotal).toHaveText('$95.00');
+  await expect(summaryTotal).toHaveText('$60.00');
   const amount = (await summaryTotal.textContent())!.replace('$', '').trim();
 
   // Send an unsupported method to the real checkout. There is no editable payment field.
@@ -111,8 +120,9 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(orderNumberText).toBeVisible();
   const orderNumber = (await orderNumberText.textContent())!.trim();
   await expect(main.getByRole('list', 'منتجات الطلب').getByText(`${PRODUCT.name} × 1`)).toBeVisible();
-  await expect(main.getByText(`$${amount}`, { exact: true })).toBeVisible();
-  await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
+  await expect(main.getByRole('region', 'تفاصيل الطلب').getByText(`$${amount}`, { exact: true })).toHaveCount(2);
+  await expect(main.getByText('تُدفع للمندوب عند الاستلام')).toBeVisible();
+  await expect(main.getByText('الدفع عند الاستلام', { exact: true })).toBeVisible();
 
   // The cart is now empty, and the header badge says so.
   await expect(header.getByRole('button', 'السلة فارغة')).toBeVisible({ timeout: 10_000 });
@@ -131,11 +141,12 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   // «طلباتي» shows the total in dollars, like the cart, the checkout and the confirmation,
   // with 0-9 (ADR 0037): the same locale as src/utils/locale.js.
   const total = `$${Number(amount).toLocaleString('ar-EG-u-nu-latn', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  await expect(main.getByRole('region', 'الملخص').getByText(total, { exact: true })).toBeVisible();
+  const receipt = main.getByRole('region', 'الملخص');
+  await expect(receipt.getByText(total, { exact: true })).toHaveCount(2);
+  await expect(receipt.getByText(/^(الشحن|التغليف)$/)).toHaveCount(0);
   await expect(main.getByText('ل.س', { exact: false })).toHaveCount(0);
 
-  // The account page's latest orders name the order and total it as «طلباتي» does,
-  // shipping included.
+  // The account page's latest orders keep the same merchandise total.
   await header.getByRole('button', /^(?!الدخول ).+ قائمة الحساب$/).tap();
   await header.getByRole('button', 'حسابي').tap();
   const latest = main.getByRole('region', 'آخر الطلبات').getByRole('listitem').filter({ hasText: orderNumber });
@@ -143,7 +154,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(latest.getByText(total, { exact: true })).toBeVisible();
 });
 
-test('a customer reviews an inventory shortage, adjusts the quantity, and confirms the order', async ({ app, screen }) => {
+test('a customer reviews an inventory shortage, adjusts the quantity, and confirms the order', async ({ app, screen, browser }) => {
   const customer = credentials.user('stockCheckout');
   const header = screen.getByRole('banner');
   const main = screen.getByRole('main');
@@ -165,9 +176,13 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
 
   await main.getByRole('button', 'متابعة الشراء').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
-  await expect(main.getByRole('status')).toContainText('$35.00', { timeout: 10_000 });
+  await expect(main.getByText(SHIPPING_NOTICE)).toBeVisible();
+  await expect(main.getByRole('complementary').getByText('$475.00').first()).toBeVisible();
   await main.getByRole('button', 'تأكيد الطلب').tap();
   await expect(main.getByText(/طلبت 5، والمتاح الآن 2/)).toBeVisible({ timeout: 10_000 });
+  const shortage = toast(screen, 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة.');
+  await expect(shortage.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
+  await expect(shortage.getByRole('button')).toHaveCount(1);
   await expect(main.getByRole('button', 'التواصل مع دعم المتجر الإلكتروني')).toBeVisible();
 
   await main.getByRole('button', 'العودة للسلة واختيار الكمية').tap();
@@ -181,17 +196,25 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
 
   await main.getByRole('button', 'متابعة الشراء').tap();
   await expect(main.getByRole('heading', 'إتمام الطلب')).toBeVisible();
-  await expect(main.getByRole('status')).toContainText('$35.00', { timeout: 10_000 });
+  await header.getByRole('button', / قائمة الحساب$/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await browser.keyboard.press('Escape');
+  await expect(browser.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByRole('radio', 'Standard shipping')).toBeChecked();
+  await expect(main.getByText('Pay the courier for shipping on delivery, separately from the price of the products.')).toBeVisible();
+  await expect(main.getByRole('complementary')).toContainText('Pay the courier on delivery');
+  await expect(main).not.toContainText(/express|wrapping|packaging|days|تغليف|سريع|\$35\.00/i);
   await expect(main.getByText('$95.00 ×2 = $190.00')).toBeVisible();
 
   const summaryTotal = main.getByRole('complementary').getByText(/^\$\d+\.\d{2}$/).first();
-  await expect(summaryTotal).toBeVisible();
+  await expect(summaryTotal).toHaveText('$190.00');
   const amount = (await summaryTotal.textContent())!.replace('$', '').trim();
-  await main.getByRole('button', 'تأكيد الطلب').tap();
+  await main.getByRole('button', 'Confirm order').tap();
 
-  await expect(main.getByRole('heading', 'شكراً لك! تم تأكيد طلبك', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByRole('list', 'منتجات الطلب').getByText('Limited Quantity Bowl × 2')).toBeVisible();
-  await expect(main.getByText(`$${amount}`, { exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', 'Thank you! Your order is confirmed', { level: 1 })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('list', 'Order products').getByText('Limited Quantity Bowl × 2')).toBeVisible();
+  await expect(main.getByText('Pay the courier on delivery')).toBeVisible();
+  await expect(main.getByText(`$${amount}`, { exact: true })).toHaveCount(2);
 });
 
 // #243: the add-address form inside the checkout shows Arabic copy for the server's 422.
@@ -218,6 +241,14 @@ test('the checkout address form shows Arabic copy when the server refuses the ad
   await expect(main.getByLabel('الرمز البريدي')).toHaveAttribute('aria-invalid', 'true');
   await expect(main).not.toContainText('Validation failed');
 
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', / قائمة الحساب$/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByText('Shorten the postal code and try again.')).toBeVisible();
+  await expect(main.getByLabel('Postal code')).toHaveAttribute('aria-invalid', 'true');
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
+
   // Round 2: a save failure that names no field is an operation error, a Toast.
   await browser.route('**/api/customers/addresses', (route) => (route.request.method === 'POST'
     ? route.fulfill({ status: 500, json: { message: 'Unable to store address right now.' } })
@@ -228,4 +259,12 @@ test('the checkout address form shows Arabic copy when the server refuses the ad
   await expect(main.getByText('حدث خطأ في الخادم، أعد المحاولة بعد قليل.')).toHaveCount(0);
   await expect(main.getByText('الرمز البريدي طويل جداً، اختصره ثم أعد المحاولة.')).toHaveCount(0);
   await expect(screen.getByText('Unable to store')).toHaveCount(0);
+
+  await header.getByRole('button', / قائمة الحساب$/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await browser.keyboard.press('Escape');
+  await main.getByRole('button', 'Save address').tap();
+  const failure = toast(screen, 'Something went wrong on the server. Try again shortly.');
+  await expect(failure.getByRole('button', 'Close')).toBeVisible();
+  await expect(failure.getByRole('button')).toHaveCount(1);
 });

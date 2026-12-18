@@ -240,6 +240,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/customers/profile/photo` | Customer profile photo upload or replace on «حسابي». |
 | `DELETE` | `/customers/profile/photo` | Customer profile photo removal on «حسابي». |
 | `GET` | `/customers/cart-summary` | Cart badge, mini-cart, checkout totals, and order summary sidebar. |
+| `POST` | `/customers/checkout/quote` | Check a saved delivery address and retrieve the current merchandise total. |
 | `GET` | `/customers/orders` | Full order-history page. |
 | `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
 | `GET` | `/customers/orders/{cart}` | Order details page or order confirmation details lookup. |
@@ -1320,7 +1321,7 @@ Notes:
 - Orders are returned newest first
 - The response is scoped to the logged-in customer only
 - `order_number` preserves the stored number. New and fallback numbers use `ORD-YYYYMMDD-XXXX` with the business date of placement, or the business date of creation if placement is missing.
-- `total_price` is what the customer pays, as «طلباتي» shows it: the merchandise after the coupon, plus shipping and gift wrapping, rounded to the cent. `total_price_before_coupon` and `total_price_after_coupon` are the merchandise only
+- `total_price` matches «طلباتي». New orders charge only the merchandise after the coupon. Older orders include charges accepted at checkout, rounded to the cent (the example above includes a saved $35 shipping fee). `total_price_before_coupon` and `total_price_after_coupon` are merchandise only.
 - `status` and `shipping.shipping_type` are the stored values, without labels
 
 ### GET `/customers/carts/rate-feedbacks`
@@ -2366,8 +2367,9 @@ Possible errors:
 
 ### GET `/customers/cart-summary`
 
-Return a compact current-price cart summary with computed totals, shipping cost,
-wrapping cost, and a signed token for the exact quote.
+Return a current-price cart summary and a signed token for the exact quote.
+`total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
+remain zero for compatibility. The customer pays shipping separately to the courier.
 
 Integration note: use on the navbar cart badge, mini cart, checkout summary sidebar, and confirmation preview.
 
@@ -2395,9 +2397,9 @@ Success `200`:
     "discount": 10,
     "price_review_required": true,
     "price_review_token": "<64-character HMAC-SHA256 token>",
-    "shipping_cost": 35,
-    "wrapping_cost": 30,
-    "total": 175,
+    "shipping_cost": 0,
+    "wrapping_cost": 0,
+    "total": 110,
     "product_carts": [
       {
         "id": 9,
@@ -2420,9 +2422,21 @@ recorded `sum_price`. Refresh this endpoint when the customer needs to see the
 current quote. The token is bound to the cart, customer, item quantities and
 current effective prices, coupon totals, and cart pricing revision.
 
+### POST `/customers/checkout/quote`
+
+With the customer session, send `{"address_id": 1, "shipping_type": "standard"}`.
+The address must belong to the customer. On success (`200`), `data` contains
+`destination` (country and city), `shipping_type`, and the same subtotal, discount,
+zero charges, total and price review fields as the cart summary. An invalid
+address, any other shipping type or a supplied `wrapping_type` returns `422`.
+
 ### GET `/customers/orders`
 
 List all orders for the logged-in customer.
+
+The historical order below includes its saved shipping fee and the original
+charge for its saved gift wrapping option. Order lists and details never apply
+a current tariff to an order without a recorded fee.
 
 Integration note: use on the full order-history page.
 
@@ -2445,9 +2459,13 @@ Success `200`:
         "payment_method": "cash_on_delivery",
         "payment_method_label": "الدفع عند الاستلام",
         "payment_method_label_en": "Cash on delivery",
+        "total_price_after_coupon": "120.00",
+        "shipping_cost": 65,
+        "wrapping_cost": 30,
         "total_price": 215,
         "shipping": {
           "shipping_type": "express",
+          "shipping_fee": 65,
           "wrapping_type": "gift"
         },
         "store_review": { "rating": 4, "status": "pending" }
@@ -2570,7 +2588,6 @@ Body:
   "phone": "0999555555",
   "address_id": 1,
   "shipping_type": "standard",
-  "wrapping_type": "gift",
   "payment_method": "cash_on_delivery",
   "price_review_token": "<64-character HMAC-SHA256 token>",
   "note": "Handle with care"
@@ -2587,16 +2604,16 @@ to one cart revision and cannot be reused after a line edit or another price
 change, even if prices later return to their earlier values. When no price
 review is required, the token may be omitted.
 
-Until online stock allocation is available, checkout also returns `409` when
-any cart product has a location stock balance. The cart remains in progress;
-no profile, shipping, order, or stock changes are made.
+If the requested quantities are no longer available, checkout returns `409`
+with `data.unavailable_items`. The cart remains in progress and the transaction
+rolls back any stock changes.
 
 Notes:
 
 - `address_id` is optional. If omitted, the latest saved customer address is used when available.
-- `status` is optional and defaults to `new`.
-- Shipping totals are calculated in the backend: `standard = 35`, `express = 65`
-- Wrapping totals are calculated in the backend: `standard = 0`, `wooden_box = 20`, `gift = 30`
+- Checkout creates the order with status `new`.
+- `shipping_type` is required and must be `standard`. Omit `wrapping_type`, even when empty.
+- The order total includes only the merchandise after discounts. The store charges no wrapping fee and the courier collects shipping separately on delivery. A null `shipping.shipping_fee` means no fee was charged at checkout.
 
 Success `201`:
 
@@ -2612,16 +2629,21 @@ Success `201`:
       "payment_method": "cash_on_delivery",
       "payment_method_label": "الدفع عند الاستلام",
       "payment_method_label_en": "Cash on delivery",
-      "shipping_cost": 35,
-      "wrapping_cost": 30,
-      "total_price": 175,
+      "subtotal": 120,
+      "discount": 10,
+      "shipping_cost": 0,
+      "wrapping_cost": 0,
+      "total_price": 110,
       "shipping": {
         "recipient_name": "Rama Ali",
         "recipient_phone": "0999555555",
         "shipping_type": "standard",
-        "wrapping_type": "gift"
+        "shipping_fee": null,
+        "wrapping_type": null
       },
-      "product_carts": []
+      "product_carts": [
+        { "cart_id": 5, "product_id": 1, "count": 2, "sum_price": 120 }
+      ]
     }
   }
 }
@@ -2630,8 +2652,8 @@ Success `201`:
 Possible errors:
 
 - `404` no in-progress cart found
-- `422` your cart is empty
-- `409` the quote needs review or the supplied review token is stale
+- `422` your cart is empty, the shipping type is invalid or `wrapping_type` was supplied
+- `409` the quote needs review, the supplied review token is stale or stock is unavailable
 
 ### Customer reviews
 

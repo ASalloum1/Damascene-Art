@@ -145,6 +145,13 @@ class LatestOrdersTest extends TestCase
 
         $this->signInPortal($customerUser);
 
+        config(['shipping.default_rates.standard' => 999]);
+        $this->getJson('/api/customers/orders/'.$processingCart->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.shipping_cost', 12)
+            ->assertJsonPath('data.order.wrapping_cost', 30)
+            ->assertJsonPath('data.order.total_price', 128.02);
+
         $response = $this->getJson('/api/customers/orders/latest?limit=2');
 
         $response
@@ -219,6 +226,8 @@ class LatestOrdersTest extends TestCase
             $response->json('data.orders.0.order_number'),
         );
         $this->assertSame(128.02, $response->json('data.orders.0.total_price'));
+        // The second order has no recorded shipping fee.
+        $this->assertSame(142, $response->json('data.orders.1.total_price'));
         $this->assertSame('processing', $response->json('data.orders.0.status'));
         $this->assertSame(1, $response->json('data.orders.0.items_count'));
         $this->assertSame(1, $response->json('data.orders.0.products_count'));

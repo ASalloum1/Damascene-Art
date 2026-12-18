@@ -2,6 +2,12 @@ import { readCustomerResponse } from '../../../utils/customerApi.js';
 import { ADDRESS_SAVE_COPY } from '../../../utils/addressCopy.js';
 
 export const ADDRESS_FIELDS = ['country', 'city', 'street', 'zip_code'];
+export const ADDRESS_FIELD_ERRORS = {
+  country: { ar: ADDRESS_SAVE_COPY.byField.country, en: 'Shorten the country name and try again.' },
+  city: { ar: ADDRESS_SAVE_COPY.byField.city, en: 'Shorten the city name and try again.' },
+  street: { ar: ADDRESS_SAVE_COPY.byField.street, en: 'Shorten the street and building details and try again.' },
+  zip_code: { ar: ADDRESS_SAVE_COPY.byField.zip_code, en: 'Shorten the postal code and try again.' },
+};
 const gone = {
   ar: 'لم نجد هذا العنوان في حسابك، ربما حُذف من قبل. حدّث الصفحة.',
   en: 'This address is no longer in your account. Refresh the page.',
@@ -15,12 +21,7 @@ export async function saveAddress({ baseUrl, buildRequestInit, customerFetch }, 
   }));
   const data = await readCustomerResponse(response, {
     lang,
-    byField: {
-      country: { ar: ADDRESS_SAVE_COPY.byField.country, en: 'Shorten the country name and try again.' },
-      city: { ar: ADDRESS_SAVE_COPY.byField.city, en: 'Shorten the city name and try again.' },
-      street: { ar: ADDRESS_SAVE_COPY.byField.street, en: 'Shorten the street and building details and try again.' },
-      zip_code: { ar: ADDRESS_SAVE_COPY.byField.zip_code, en: 'Shorten the postal code and try again.' },
-    },
+    byField: ADDRESS_FIELD_ERRORS,
     byStatus: { 404: gone },
   });
   return data?.data?.address;

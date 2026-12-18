@@ -1,4 +1,5 @@
 import { formatPrice } from '../utils/currency.js';
+import { SHIPPING_COPY } from '../utils/shippingCopy.js';
 import { isolatedList } from '../../../shared/inlineValue.jsx';
 import { CheckCircle2 } from 'lucide-react';
 import { Button } from '../components/Button.jsx';
@@ -14,14 +15,14 @@ export function ConfirmationPage({ onNavigate, params }) {
   if (!order) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.title}>لا يوجد طلب لعرضه</h1>
-        <p className={styles.orderNum}>تجد كل طلباتك في صفحة طلباتي.</p>
+        <h1 className={styles.title}>{english ? 'No order to display' : 'لا يوجد طلب لعرضه'}</h1>
+        <p className={styles.orderNum}>{english ? 'You can find your orders in My orders.' : 'تجد كل طلباتك في صفحة طلباتي.'}</p>
         <div className={styles.ctaRow}>
           <Button variant="primary" onClick={() => onNavigate?.('my-orders')}>
-            طلباتي
+            {english ? 'My orders' : 'طلباتي'}
           </Button>
           <Button variant="outline" onClick={() => onNavigate?.('shop')}>
-            متابعة التسوق
+            {english ? 'Continue shopping' : 'متابعة التسوق'}
           </Button>
         </div>
       </div>
@@ -38,20 +39,20 @@ export function ConfirmationPage({ onNavigate, params }) {
     <div className={styles.page}>
       <CheckCircle2 size={64} className={styles.icon} />
 
-      <h1 className={styles.title}>شكراً لك! تم تأكيد طلبك</h1>
+      <h1 className={styles.title}>{english ? 'Thank you! Your order is confirmed' : 'شكراً لك! تم تأكيد طلبك'}</h1>
 
       <p className={styles.orderNum}>
-        رقم الطلب: <span><bdi dir="ltr">{order.order_number}</bdi></span>
+        {english ? 'Order number' : 'رقم الطلب'}: <span><bdi dir="ltr">{order.order_number}</bdi></span>
       </p>
 
       <section className={styles.detailsCard} aria-labelledby="confirmation-details-heading">
-        <h2 id="confirmation-details-heading" className={styles.detailsHeading}>تفاصيل الطلب</h2>
+        <h2 id="confirmation-details-heading" className={styles.detailsHeading}>{english ? 'Order details' : 'تفاصيل الطلب'}</h2>
 
-        <ul className={styles.itemList} aria-label="منتجات الطلب">
+        <ul className={styles.itemList} aria-label={english ? 'Order products' : 'منتجات الطلب'}>
           {items.map((item) => (
             <li key={item.id} className={styles.detailRow}>
               <span className={styles.detailLabel}>
-                <bdi>{item.product?.name ?? `#${item.product_id}`}</bdi> × {item.count}
+                <bdi>{(english && item.product?.english_name) || item.product?.name || `#${item.product_id}`}</bdi> × {item.count}
               </span>
               <span className={styles.detailValue}><bdi dir="ltr">{formatPrice(item.sum_price)}</bdi></span>
             </li>
@@ -60,17 +61,17 @@ export function ConfirmationPage({ onNavigate, params }) {
 
         <dl className={styles.detailList}>
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>الشحن</dt>
-            <dd className={styles.detailValue}><bdi dir="ltr">{formatPrice(order.shipping_cost)}</bdi></dd>
+            <dt className={styles.detailLabel}>{SHIPPING_COPY[lang].label}</dt>
+            <dd className={styles.detailValue}>{SHIPPING_COPY[lang].payment}</dd>
           </div>
           {Number(order.discount) > 0 ? (
             <div className={styles.detailRow}>
-              <dt className={styles.detailLabel}>الخصم</dt>
+              <dt className={styles.detailLabel}>{english ? 'Discount' : 'الخصم'}</dt>
               <dd className={styles.detailValue}><bdi dir="ltr">{formatPrice(-order.discount)}</bdi></dd>
             </div>
           ) : null}
           <div className={styles.detailRow}>
-            <dt className={styles.detailLabel}>الإجمالي</dt>
+            <dt className={styles.detailLabel}>{english ? 'Total' : 'الإجمالي'}</dt>
             <dd className={styles.detailValue}><bdi dir="ltr">{formatPrice(order.total_price)}</bdi></dd>
           </div>
           <div className={styles.detailRow}>
@@ -79,8 +80,8 @@ export function ConfirmationPage({ onNavigate, params }) {
           </div>
           {address.length ? (
             <div className={styles.detailRow}>
-              <dt className={styles.detailLabel}>عنوان التوصيل</dt>
-              <dd className={styles.detailValue}>{isolatedList(address, '، ')}</dd>
+              <dt className={styles.detailLabel}>{english ? 'Delivery address' : 'عنوان التوصيل'}</dt>
+              <dd className={styles.detailValue}>{isolatedList(address, english ? ', ' : '، ')}</dd>
             </div>
           ) : null}
         </dl>
@@ -89,13 +90,13 @@ export function ConfirmationPage({ onNavigate, params }) {
       <div className={styles.ctaRow}>
         {/* The order page holds the tracking stages; the separate tracking page is gone (#253). */}
         <Button variant="primary" onClick={() => onNavigate?.('my-orders', { orderId: order.id })}>
-          عرض الطلب
+          {english ? 'View order' : 'عرض الطلب'}
         </Button>
         <Button variant="outline" onClick={() => onNavigate?.('my-orders')}>
-          طلباتي
+          {english ? 'My orders' : 'طلباتي'}
         </Button>
         <Button variant="outline" onClick={() => onNavigate?.('shop')}>
-          متابعة التسوق
+          {english ? 'Continue shopping' : 'متابعة التسوق'}
         </Button>
       </div>
     </div>

@@ -97,7 +97,6 @@ class CustomerPortalTest extends TestCase
             'zip_code' => '10011',
             'phone' => '0999555555',
             'shipping_type' => 'standard',
-            'wrapping_type' => 'gift',
             'payment_method' => 'cash_on_delivery',
             'note' => 'Handle with care',
         ]);
@@ -110,10 +109,10 @@ class CustomerPortalTest extends TestCase
                 'message' => 'Order placed successfully.',
                 'status' => 'new',
                 'payment_method' => 'cash_on_delivery',
-                'wrapping_type' => 'gift',
             ])
             ->assertJsonPath('data.order.shipping.shipping_type', 'standard')
-            ->assertJsonPath('data.order.total_price', 175);
+            ->assertJsonPath('data.order.discount', 10)
+            ->assertJsonPath('data.order.total_price', 110);
 
         $this->assertDatabaseHas('carts', [
             'id' => $cart->id,
@@ -124,7 +123,7 @@ class CustomerPortalTest extends TestCase
         $this->assertDatabaseHas('shippings', [
             'cart_id' => $cart->id,
             'recipient_name' => 'Rama Ali',
-            'wrapping_type' => 'gift',
+            'wrapping_type' => null,
         ]);
 
         $this->assertDatabaseHas('products', [

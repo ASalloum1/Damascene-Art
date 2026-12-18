@@ -10,6 +10,7 @@ use App\Models\OnlineProductSourcePreference;
 use App\Models\OnlineSourcePreference;
 use App\Models\Product;
 use App\Models\ProductCart;
+use App\Models\Shipping;
 use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
@@ -23,6 +24,12 @@ class E2ECheckoutInventorySeeder extends Seeder
 {
     public function run(): void
     {
+        // Keep a receipt from before courier payments became separate from checkout.
+        Shipping::query()
+            ->whereHas('cart', fn ($cart) => $cart->where('status', 'completed')
+                ->whereHas('customer.user', fn ($user) => $user->where('email', 'customer1@example.com')))
+            ->update(['shipping_fee' => 12.50, 'wrapping_type' => 'gift']);
+
         $store = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         // A catalog-wide category; the balance rows below place the product (ADR 0043).
         $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار الدفع'], ['name_en' => 'Checkout E2E Fixtures']);

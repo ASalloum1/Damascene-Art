@@ -71,8 +71,7 @@ class WholeSystemFlowTest extends TestCase
             'city' => 'Damascus',
             'zip_code' => '10011',
             'phone' => '0999555555',
-            'shipping_type' => 'express',
-            'wrapping_type' => 'wooden_box',
+            'shipping_type' => 'standard',
             'payment_method' => 'cash_on_delivery',
             'note' => 'Handle with care',
             'status' => 'completed',
@@ -85,8 +84,8 @@ class WholeSystemFlowTest extends TestCase
                 'status' => 'new',
                 'payment_method' => 'cash_on_delivery',
             ])
-            ->assertJsonPath('data.order.shipping.shipping_type', 'express')
-            ->assertJsonPath('data.order.total_price', 325);
+            ->assertJsonPath('data.order.shipping.shipping_type', 'standard')
+            ->assertJsonPath('data.order.total_price', 240);
 
         $orderId = (int) $checkoutResponse->json('data.order.id');
         $orderNumber = (string) $checkoutResponse->json('data.order.order_number');
@@ -96,7 +95,7 @@ class WholeSystemFlowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.orders.0.id', $orderId)
             ->assertJsonPath('data.orders.0.order_number', $orderNumber)
-            ->assertJsonPath('data.orders.0.total_price', 325);
+            ->assertJsonPath('data.orders.0.total_price', 240);
 
         $this->postJson('/api/customers/contact-us', [
             'subject' => 'Question about my order',

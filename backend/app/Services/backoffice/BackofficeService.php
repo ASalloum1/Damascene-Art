@@ -24,6 +24,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
+use App\Services\customers\OrderTotals;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\messaging\SupportConversationService;
 use App\Services\shared\NotificationService;
@@ -1531,11 +1532,10 @@ class BackofficeService
     private function mapOrder(Cart $cart, ?Store $store = null): array
     {
         [$subtotal, $merchandiseTotal, $discount] = $this->calculateScopedMerchandiseTotal($cart, $store);
-        $customerShippingCost = $cart->shipping?->shipping_fee !== null
-            ? (float) $cart->shipping->shipping_fee
-            : $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type));
+        $customerShippingCost = (float) ($cart->shipping?->shipping_fee ?? 0);
+        $customerWrappingCost = OrderTotals::legacyWrappingCost($cart->shipping?->wrapping_type);
         $shippingCost = $store ? 0.0 : $customerShippingCost;
-        $wrappingCost = $store ? 0.0 : $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
+        $wrappingCost = $store ? 0.0 : $customerWrappingCost;
         $items = $cart->productCarts
             ->filter(fn (ProductCart $productCart) => ! $store || $this->productCartStoreId($productCart) === $store->id)
             ->values();
@@ -1561,7 +1561,7 @@ class BackofficeService
             'items_count' => (int) $items->sum('count'),
             'amount' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
             'wrapping_fee' => $wrappingCost,
-            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
+            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $customerWrappingCost, 2),
             'subtotal' => round($subtotal, 2),
             'discount' => round($discount, 2),
             ...ApiPresenter::paymentMethod($cart->payment_method),
@@ -2039,22 +2039,5 @@ class BackofficeService
             'date' => $cart->placed_at ?? $cart->created_at,
             'status' => $transactionStatus,
         ];
-    }
-
-    private function shippingCost(string $shippingType): float
-    {
-        return match ($shippingType) {
-            'express' => 65.0,
-            default => 35.0,
-        };
-    }
-
-    private function wrappingCost(string $wrappingType): float
-    {
-        return match ($wrappingType) {
-            'wooden_box' => 20.0,
-            'gift' => 30.0,
-            default => 0.0,
-        };
     }
 }

@@ -12,7 +12,6 @@ use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\returns\CustomerReturnRequestService;
 use App\Services\returns\CustomerReturnService;
 use App\Services\returns\DamagedInventoryService;
-use App\Services\treasury\BranchSettlementService;
 use App\Support\ProductImagePath;
 use Database\Seeders\E2EBranchSettlementSeeder;
 use Database\Seeders\E2EOnlineInventorySeeder;
@@ -68,12 +67,15 @@ class OwnerPreviewStaffSeederTest extends TestCase
         $coast = Store::query()->where('name', 'Damascene Art Coast')->firstOrFail();
         $onlineManager = User::query()->where('email', 'online.manager@example.com')->firstOrFail();
 
-        $branches = collect(app(BranchSettlementService::class)->onlineIndex($onlineManager)['branches'])->keyBy('id');
+        $branches = collect($this->signInPortal($onlineManager)->getJson('/api/online-manager/settlements')
+            ->assertOk()->json('data.branches'))->keyBy('id');
         // Downtown: paid 300 (E2E fixture) + 65 + 42 to customers; 100 settled, 60 of 80 received, 50 on its way.
         $this->assertEquals(
             ['accrued_amount' => 407.0, 'received_amount' => 160.0, 'in_transit_amount' => 50.0, 'shortage_amount' => 20.0, 'available_amount' => 177.0],
             collect($branches[$downtown->id])->only(['accrued_amount', 'received_amount', 'in_transit_amount', 'shortage_amount', 'available_amount'])->map(fn ($amount): float => (float) $amount)->all(),
         );
+        // Coast refunded the whole historical order, including its $35 shipping fee.
+        $this->assertSame(132.0, (float) $branches[$coast->id]['accrued_amount']);
         $this->assertGreaterThan(0, (float) $branches[$coast->id]['received_amount']);
         $this->assertSame(30.0, (float) $branches[$coast->id]['in_transit_amount']);
 
