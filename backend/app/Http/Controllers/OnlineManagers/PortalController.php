@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Models\OrderRefusal;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
@@ -13,10 +14,12 @@ use App\Services\backoffice\DashboardService;
 use App\Services\backoffice\ProductRequestService;
 use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\online\OrderRefusalService;
 use App\Services\returns\CustomerReturnRequestService;
 use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
@@ -33,6 +36,7 @@ class PortalController extends Controller
         private readonly OnlineOrderFulfillmentService $orderFulfillmentService,
         private readonly CustomerReturnRequestService $returnRequestService,
         private readonly BranchSettlementService $branchSettlementService,
+        private readonly OrderRefusalService $orderRefusalService,
     ) {}
 
     public function dashboard(Request $request): JsonResponse
@@ -416,6 +420,27 @@ class PortalController extends Controller
     {
         return $this->respond(fn (): array => $this->orderFulfillmentService->shipOrder($order, $request->user()),
             'Order shipped successfully.', 'Unable to ship order right now.');
+    }
+
+    public function deliverOrder(Request $request, int $order): JsonResponse
+    {
+        return $this->respond(fn (): array => [
+            'order' => $this->orderFulfillmentService->deliverOrder($order, $request->user()),
+        ], 'Order delivered successfully.', 'Unable to record the delivery right now.');
+    }
+
+    public function refuseOrder(Request $request, int $order): JsonResponse
+    {
+        return $this->respond(function () use ($request, $order): array {
+            $data = $this->validateApiRequest($request, [
+                'reason' => ['required', 'string', Rule::in(OrderRefusal::REASONS)],
+                'note' => ['nullable', 'string', 'max:1000'],
+                'destination_store_id' => ['required', 'integer'],
+            ]);
+            $this->orderRefusalService->refuse($order, $request->user(), $data);
+
+            return ['order' => $this->orderFulfillmentService->onlineOrder($order)];
+        }, 'Order refusal recorded successfully.', 'Unable to record the refusal right now.');
     }
 
     private function respond(callable $callback, string $message, string $errorMessage, int $status = 200): JsonResponse

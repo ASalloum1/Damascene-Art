@@ -46,6 +46,8 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::post('orders/{order}/allocations/{allocation}/messages', [PortalController::class, 'addOrderFulfillmentMessage']);
     Route::post('orders/{order}/cancel', [PortalController::class, 'cancelOrder']);
     Route::post('orders/{order}/ship', [PortalController::class, 'shipOrder']);
+    Route::post('orders/{order}/deliver', [PortalController::class, 'deliverOrder'])->whereNumber('order');
+    Route::post('orders/{order}/refuse', [PortalController::class, 'refuseOrder'])->whereNumber('order');
     Route::get('products', [PortalController::class, 'products']);
     Route::get('products/{product}/images', [ProductImageGalleryController::class, 'index'])->whereNumber('product');
     Route::post('products/{product}/images', [ProductImageGalleryController::class, 'store'])->whereNumber('product');

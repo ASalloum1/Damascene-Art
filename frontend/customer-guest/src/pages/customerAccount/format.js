@@ -34,6 +34,7 @@ export const ORDER_STATUS = {
   completed: { ar: 'تم التسليم', en: 'Delivered', tone: 'success', step: 3 },
   cancelled: { ar: 'ملغي', en: 'Cancelled', tone: 'error', step: -1 },
   returned: { ar: 'مرتجع', en: 'Returned', tone: 'error', step: -1 },
+  refused: { ar: 'مرفوض عند الاستلام', en: 'Refused at delivery', tone: 'error', step: -1 },
 };
 
 const RAW_STATUS = { pending: 'new', preparing: 'processing', delivered: 'completed', canceled: 'cancelled' };

@@ -26,6 +26,8 @@ use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\messaging\SupportConversationService;
+use App\Services\online\OnlineOrderFulfillmentService;
+use App\Services\online\OrderRefusalService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
@@ -46,6 +48,8 @@ class BackofficeService
         private readonly ProductImageGalleryService $galleryService,
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
         private readonly CategoryCreator $categoryCreator,
+        private readonly OnlineOrderFulfillmentService $onlineFulfillment,
+        private readonly OrderRefusalService $orderRefusals,
     ) {}
 
     /**
@@ -633,7 +637,7 @@ class BackofficeService
     /**
      * @return array<string, mixed>
      */
-    public function updateOrderStatus(int $orderId, string $status, ?Store $store = null): array
+    public function updateOrderStatus(int $orderId, string $status, ?Store $store = null, ?User $actor = null): array
     {
         $cart = $this->orderQuery($store)->whereKey($orderId)->first();
 
@@ -644,21 +648,28 @@ class BackofficeService
         $oldStatus = ApiPresenter::normalizeOrderStatus($cart->status);
         $newStatus = ApiPresenter::normalizeOrderStatus($status);
 
+        // Only the online manager records a parcel refused at the door (#297).
+        if ($newStatus === 'refused') {
+            throw new HttpException(409, 'Only the online manager records a refused delivery.');
+        }
+
         $completedAllocatedOrder = false;
-        DB::transaction(function () use ($cart, $oldStatus, $newStatus, &$completedAllocatedOrder): void {
+        DB::transaction(function () use ($cart, $oldStatus, $newStatus, $actor, &$completedAllocatedOrder): void {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
             if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
+                // The Admin records «تم التسليم» under the online manager's rule (#297, FR-014).
+                if ($newStatus === 'completed') {
+                    $this->onlineFulfillment->markDelivered($lockedCart, $actor);
+                    $completedAllocatedOrder = true;
+
+                    return;
+                }
                 if ($newStatus === $currentStatus) {
                     return;
                 }
-                if ($currentStatus !== 'shipped' || $newStatus !== 'completed' || ! $lockedCart->shipped_at) {
-                    throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
-                }
-                $lockedCart->update(['status' => 'completed']);
-                $completedAllocatedOrder = true;
 
-                return;
+                throw new HttpException(409, 'Allocated orders must follow the online fulfillment workflow.');
             }
             if (in_array($newStatus, ['cancelled', 'returned'], true) && ! in_array($oldStatus, ['cancelled', 'returned'], true)) {
                 foreach ($cart->productCarts as $productCart) {
@@ -696,6 +707,7 @@ class BackofficeService
 
             $cart->forceFill([
                 'status' => $newStatus,
+                ...($newStatus === 'completed' && $oldStatus !== 'completed' ? ['delivered_by_user_id' => $actor?->id] : []),
             ])->save();
         });
 
@@ -704,7 +716,7 @@ class BackofficeService
             $this->fulfillmentStatusAnnouncer->announce($cart->id, 'BackofficeService.updateOrderStatus');
         }
 
-        return $this->mapOrder($cart->fresh(['productCarts.product.category', 'shipping', 'customer.user']), $store);
+        return $this->mapOrder($cart->fresh(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', ...self::ORDER_OUTCOME_RELATIONS]), $store);
     }
 
     /**
@@ -1358,12 +1370,15 @@ class BackofficeService
     /** Where a line's snapshot keeps its store id: store_id, or store.id on older lines. */
     private const SNAPSHOT_STORE_ID_PATHS = ['store_id', 'store.id'];
 
+    /** Who delivered an order and its refusal at the door (#297). */
+    private const ORDER_OUTCOME_RELATIONS = ['deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy'];
+
     private function orderQuery(?Store $store = null)
     {
         return Cart::query()
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'shipping', 'customer.user', ...self::ORDER_OUTCOME_RELATIONS])
             ->when($store, fn ($query) => $query
                 ->whereDoesntHave('productCarts.allocations')
                 ->whereHas('productCarts', fn ($lineQuery) => $lineQuery->where(function ($paths) use ($store): void {
@@ -1566,6 +1581,12 @@ class BackofficeService
             'status' => ApiPresenter::normalizeOrderStatus($cart->status),
             'status_label' => ApiPresenter::orderStatusLabel($cart->status),
             'date' => $cart->placed_at ?? $cart->created_at,
+            'delivered_at' => $cart->completed_at,
+            'delivered_by' => OrderRefusalService::person($cart->deliveredBy),
+            'refusal' => $this->orderRefusals->mapRefusal($cart->refusal),
+            // «تم التسليم» follows the online rule on an online order; a legacy order has no shipped_at rule.
+            'can_deliver' => ApiPresenter::normalizeOrderStatus($cart->status) === 'shipped'
+                && ($cart->shipped_at !== null || $cart->productCarts->every(fn (ProductCart $line): bool => $line->allocations->isEmpty())),
             'shipping' => ApiPresenter::mapShipping($cart->shipping),
             'items' => $items
                 ->map(fn (ProductCart $productCart) => [
