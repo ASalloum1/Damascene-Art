@@ -295,6 +295,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
 
   const orderStatus = statusOf(order, lang);
   const delivered = order.status === 'completed';
+  const courierPrice = order.shipping?.agreed_shipping_price;
   const stopped = orderStatus.step < 0;
 
   return (
@@ -330,6 +331,9 @@ function OrderPage({ orderId, onNavigate, lang }) {
           <div><dt>{copy.payment}</dt><dd><bdi>{paymentLabel(order, lang)}</bdi></dd></div>
           {order.shipping ? (
             <div><dt>{copy.address}</dt><dd><bdi>{addressLine(order.shipping, lang)}</bdi></dd></div>
+          ) : null}
+          {courierPrice > 0 && order.shipping.shipping_fee == null && ['shipped', 'completed', 'returned'].includes(order.status) ? (
+            <div><dt>{copy.courier}</dt><dd><Money value={courierPrice} lang={lang} /></dd></div>
           ) : null}
         </dl>
       </section>

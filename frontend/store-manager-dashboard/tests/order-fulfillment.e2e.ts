@@ -126,6 +126,8 @@ test('branch and online managers move split stock through one customer order', a
   await screen.getByRole('banner').getByRole('radio', 'English').tap();
   await expect(main.getByRole('list', 'Order stages: Being prepared').getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
   await expect(main.getByText('Cash on delivery')).toBeVisible();
+  const customerOrderUrl = await browser.url();
+  await expect(main.getByText(/Pay the courier/)).toHaveCount(0);
 
   await app.open(staffOrderUrl);
   await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
@@ -135,6 +137,15 @@ test('branch and online managers move split stock through one customer order', a
   await expect(warehouseAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
   await expect(tally).toContainText('2 / 2');
   await expect(orderDetail.getByText('الطلب جاهز للشحن')).toBeVisible();
+  const price = orderDetail.getByLabel('سعر الشحن المتفق عليه بالدولار');
+  await expect(price).toHaveAttribute('dir', 'ltr');
+  await expect(ship).toBeDisabled();
+  for (const invalid of ['0', '-1', '1.234', '1e2', '10000']) {
+    await price.fill(invalid);
+    await expect(ship).toBeDisabled();
+  }
+  await price.fill('\u0661\u0662\u066B\u0665');
+  await expect(price).toHaveValue('12.5');
   await expect(ship).toBeEnabled();
 
   await browser.setViewport({ width: 390, height: 844 });
@@ -149,6 +160,25 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByText('تم الشحن')).toBeVisible();
   await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   await expectRtlViewport(browser, 390);
+
+  await app.open(customerOrderUrl);
+  const delivery = main.getByRole('region', 'Delivery and payment');
+  await expect(delivery.getByText('Pay the courier separately on delivery')).toBeVisible();
+  await expect(delivery.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByRole('region', 'Summary')).toContainText('$190.00');
+  await expect(main.getByRole('region', 'Summary').getByText('$12.50')).toHaveCount(0);
+  await browser.setViewport({ width: 1440, height: 900 });
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /Rama/).tap();
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
+  await browser.setViewport({ width: 390, height: 844 });
+  const arabic = main.getByRole('region', 'التوصيل والدفع');
+  await expect(arabic.getByText('تكلفة الشحن، تُدفع للمندوب عند الاستلام بشكل منفصل')).toBeVisible();
+  await expect(arabic.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByRole('region', 'الملخص')).toContainText('$190.00');
+  await expectRtlViewport(browser, 390);
+  await app.screenshot('customer-courier-price');
 });
 
 /** Waits in the page until it has joined a private channel whose name starts with `prefix`. */

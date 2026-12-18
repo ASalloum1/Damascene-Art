@@ -87,8 +87,8 @@ class E2EOrderFulfillmentSeeder extends Seeder
                 'city' => 'Damascus',
                 'zip_code' => '10011',
                 'shipping_type' => 'standard',
-                'wrapping_type' => 'standard',
-                'shipping_fee' => 38.5,
+                'wrapping_type' => null,
+                'shipping_fee' => null,
             ],
         );
         $line = ProductCart::query()->updateOrCreate(
@@ -98,6 +98,8 @@ class E2EOrderFulfillmentSeeder extends Seeder
                 'sum_price' => 190,
                 'product_snapshot' => [
                     'name' => $product->name,
+                    'price' => $product->new_price,
+                    'image' => $product->image,
                     'store' => ['id' => $branch->id, 'name' => $branch->name],
                 ],
             ],
