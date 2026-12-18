@@ -169,6 +169,30 @@ class AdminCategoryTest extends TestCase
         $this->assertSame(2, Category::count());
     }
 
+    public function test_product_forms_create_a_category_by_name_with_the_category_page_rules(): void
+    {
+        $this->signInPortal($this->createAdmin());
+        $copper = Category::create(['name' => 'نحاسيات', 'position' => 4]);
+
+        // A name the category page refuses is refused here too, and no category is created.
+        foreach (['غير مصنف', 'Uncategorized', 'ن', str_repeat('ن', 101)] as $name) {
+            $this->postJson('/api/admin/products', ['name' => 'صينية', 'category_name' => $name, 'price' => 10])
+                ->assertUnprocessable()->assertJsonValidationErrors('category_name');
+        }
+        $product = Product::create(['name' => 'إبريق', 'new_price' => 10, 'amount' => 1]);
+        $this->putJson("/api/admin/products/{$product->id}", ['category_name' => 'غير مصنف'])
+            ->assertUnprocessable()->assertJsonValidationErrors('category_name');
+        $this->assertSame(1, Category::count());
+
+        // An existing name is reused; a new one goes last, as the category page adds it.
+        $this->postJson('/api/admin/products', ['name' => 'صينية', 'category_name' => 'نحاسيات', 'price' => 10])
+            ->assertCreated()->assertJsonPath('data.product.category.id', $copper->id);
+        $this->putJson("/api/admin/products/{$product->id}", ['category_name' => 'زجاجيات'])
+            ->assertOk()->assertJsonPath('data.product.category.name', 'زجاجيات');
+        $this->assertSame(5, Category::query()->where('name', 'زجاجيات')->value('position'));
+        $this->assertSame(2, Category::count());
+    }
+
     public function test_reorder_saves_the_whole_order_or_nothing(): void
     {
         $this->signInPortal($this->createAdmin());

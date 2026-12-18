@@ -45,6 +45,7 @@ class BackofficeService
         private readonly NotificationService $notificationService,
         private readonly ProductImageGalleryService $galleryService,
         private readonly FulfillmentStatusAnnouncer $fulfillmentStatusAnnouncer,
+        private readonly CategoryCreator $categoryCreator,
     ) {}
 
     /**
@@ -1336,7 +1337,7 @@ class BackofficeService
 
     /**
      * The catalog-wide category a write names: by id (null clears it), else by
-     * name, else the product's current one. A category never carries a location (ADR 0043).
+     * name (created under the category page's rules), else the product's current one. A category never carries a location (ADR 0043).
      *
      * @param  array<string, mixed>  $data
      */
@@ -1347,7 +1348,7 @@ class BackofficeService
         }
 
         if (! empty($data['category_name'])) {
-            return (int) Category::query()->firstOrCreate(['name' => $data['category_name']])->id;
+            return (int) $this->categoryCreator->findOrCreateByName((string) $data['category_name'])->id;
         }
 
         return $product?->category_id;

@@ -6,11 +6,10 @@ use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
-use Closure;
+use App\Services\backoffice\CategoryCreator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -19,6 +18,10 @@ use Illuminate\Validation\ValidationException;
 class CategoryController extends Controller
 {
     use ValidatesApiRequests;
+
+    public function __construct(
+        private readonly CategoryCreator $categoryCreator,
+    ) {}
 
     public function index(): JsonResponse
     {
@@ -32,21 +35,12 @@ class CategoryController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'min:2', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name')],
-                'name_en' => ['nullable', 'string', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name_en')],
+                'name' => CategoryCreator::nameRules(),
+                'name_en' => CategoryCreator::englishNameRules(),
                 'is_active' => ['sometimes', 'boolean'],
             ]);
 
-            $category = DB::transaction(function () use ($data): Category {
-                $nextPosition = ((int) Category::query()->max('position')) + 1;
-
-                return Category::query()->create([
-                    'name' => $data['name'],
-                    'name_en' => $data['name_en'] ?? null,
-                    'is_active' => $data['is_active'] ?? true,
-                    'position' => $nextPosition,
-                ]);
-            });
+            $category = $this->categoryCreator->create($data);
 
             $category->loadCount('products');
 
@@ -63,8 +57,8 @@ class CategoryController extends Controller
     {
         return $this->handleRequestFailure(function () use ($request, $category): JsonResponse {
             $data = $this->validateApiRequest($request, [
-                'name' => ['required', 'string', 'min:2', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name')->ignore($category->id)],
-                'name_en' => ['nullable', 'string', 'max:100', $this->notUncategorized(), Rule::unique('categories', 'name_en')->ignore($category->id)],
+                'name' => CategoryCreator::nameRules($category),
+                'name_en' => CategoryCreator::englishNameRules($category),
                 'is_active' => ['sometimes', 'boolean'],
             ]);
 
@@ -161,19 +155,6 @@ class CategoryController extends Controller
                 ],
             ]);
         }, 'Unable to delete category right now.', 'Admin category deletion failed.');
-    }
-
-    /**
-     * «غير مصنف» is the fixed bucket for products without a category, never a stored category.
-     */
-    private function notUncategorized(): Closure
-    {
-        return function (string $attribute, mixed $value, Closure $fail): void {
-            $name = mb_strtolower(trim((string) $value));
-            if (in_array($name, ['غير مصنف', 'uncategorized'], true)) {
-                $fail('The :attribute is reserved for products without a category.');
-            }
-        };
     }
 
     /**
