@@ -111,6 +111,10 @@
   margin-inline-start: auto;
   flex-wrap: nowrap;
 }
+/* Sort buttons stand as tall as the search field and filters facing them (owner). */
+.od-filters-end > .od-control {
+  min-height: var(--od-input-h);
+}
 .od-filter-badge {
   display: inline-grid;
   place-items: center;
