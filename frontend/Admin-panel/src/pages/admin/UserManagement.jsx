@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, lazy, Suspense } from 'react';
 import {
   UserPlus,
   Users,
@@ -117,6 +117,7 @@ function toRow(user) {
     store: user.store?.name || '',
     registeredAt: user.registered_at,
     lastActive: user.last_active_at,
+    noDefectRefusals: user.no_defect_refusals,
   };
 }
 
@@ -148,6 +149,9 @@ function userFields(form) {
     ...(form.role === 'store-manager' ? { store_id: form.storeId ? Number(form.storeId) : null } : {}),
   };
 }
+
+// The staff desk styles load only when a customer's profile opens (#303).
+const CustomerRefusalCount = lazy(() => import('./CustomerRefusalCount.jsx'));
 
 export default function UserManagementPage() {
   const { showToast } = useToast();
@@ -703,6 +707,9 @@ export default function UserManagementPage() {
               </div>
             </div>
 
+            {viewUser.roleKey === 'customers' && <Suspense fallback={null}>
+              <CustomerRefusalCount count={viewUser.noDefectRefusals} />
+            </Suspense>}
             <div className={styles.viewUserGrid}>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>الدور</span>

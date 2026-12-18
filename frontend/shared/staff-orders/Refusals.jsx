@@ -7,6 +7,18 @@ import './refusals.css';
 // Ported from the approved #272 prototype (d247742b, frontend/shared/staff-orders/Refusals.jsx).
 // Only the data layer changed: orders carry their outcome (#297) and actions go through `run`.
 
+export function RefusalCount({ count }) {
+  const { t } = useDesk();
+  // Only the admin and the online manager get the count (#194); other payloads omit it.
+  if (count == null) return null;
+  return (
+    <span className="refusal-count" data-flagged={count > 0}>
+      <span>{t('مرات الرفض بلا عيب', 'Refusals without defect')}</span>
+      <strong>{count}</strong>
+    </span>
+  );
+}
+
 function destinationName(destination, t) {
   return destination?.kind === 'online' ? t('المتجر الإلكتروني', 'Online store') : destination?.name;
 }
