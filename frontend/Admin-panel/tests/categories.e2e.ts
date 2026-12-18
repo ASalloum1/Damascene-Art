@@ -147,26 +147,43 @@ test('an admin turns a category on and off from its card and its forms', { sessi
   // Contrast of the wide switch's title and of a card switch's icon against their own background,
   // read while the pointer rests elsewhere (no hover).
   const contrasts = () => browser.evaluate(() => {
-    // Chromium reports color-mix() results as color(srgb r g b) with 0-1 channels.
-    const rgb = (value: string) => value.match(/\d*\.?\d+/g)!.slice(0, 3)
-      .map((channel) => Number(channel) * (value.startsWith('color(') ? 255 : 1));
-    const luminance = (value: string) => {
-      const [r, g, b] = rgb(value).map((c) => {
+    // Chromium reports color-mix() results as color(srgb r g b / a) with 0-1 channels.
+    const parse = (value: string) => {
+      const numbers = value.match(/\d*\.?\d+/g)!.map(Number);
+      const scale = value.startsWith('color(') ? 255 : 1;
+      return { rgb: numbers.slice(0, 3).map((channel) => channel * scale), alpha: numbers[3] ?? 1 };
+    };
+    // The colour a translucent background shows: its layers composited over the first opaque ancestor.
+    const backdrop = (element: Element) => {
+      const layers: Array<{ rgb: number[]; alpha: number }> = [];
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const layer = parse(getComputedStyle(node).backgroundColor);
+        if (layer.alpha > 0) layers.push(layer);
+        if (layer.alpha >= 1) break;
+      }
+      return layers.reduceRight((under, layer) => under.map((c, i) => layer.rgb[i] * layer.alpha + c * (1 - layer.alpha)), [255, 255, 255]);
+    };
+    const luminance = (rgb: number[]) => {
+      const [r, g, b] = rgb.map((c) => {
         const s = c / 255;
         return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
       });
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
-    const ratio = (fg: string, bg: string) => {
-      const [a, b] = [luminance(fg), luminance(bg)].sort((x, y) => y - x);
+    const ratio = (part: Element, element: Element) => {
+      const [a, b] = [luminance(parse(getComputedStyle(part).color).rgb), luminance(backdrop(element))].sort((x, y) => y - x);
       return (a + 0.05) / (b + 0.05);
     };
     const switches = [...document.querySelectorAll<HTMLElement>('[role="switch"]')];
     const wide = switches.find((item) => item.getAttribute('aria-label') === 'مفعّل (يظهر هو ومنتجاته في المتجر)');
-    const icon = switches.find((item) => item.getAttribute('aria-label')?.startsWith('ظهور '));
-    const measure = (element: HTMLElement | undefined, part: Element | null | undefined) => (element && part
-      ? ratio(getComputedStyle(part).color, getComputedStyle(element).backgroundColor) : 0);
-    return { wide: measure(wide, wide?.querySelector('strong')), icon: measure(icon, icon?.querySelector('svg')) };
+    const icons = switches.filter((item) => item.getAttribute('aria-label')?.startsWith('ظهور '));
+    const measure = (element: HTMLElement | undefined, part: Element | null | undefined) => (element && part ? ratio(part, element) : 0);
+    // The weakest card switch, so an on and an off switch are both checked.
+    return {
+      wide: measure(wide, wide?.querySelector('strong')),
+      icon: Math.min(...icons.map((item) => measure(item, item.querySelector('svg')))),
+      iconStates: new Set(icons.map((item) => item.getAttribute('aria-checked'))).size,
+    };
   });
 
   await app.open('/categories');
@@ -245,6 +262,7 @@ test('an admin turns a category on and off from its card and its forms', { sessi
 
   // Dark: the wide switch and the card switches stay readable without hover, on and off.
   await choosePreference(screen, 'المظهر', 'داكن');
+  expect((await contrasts()).iconStates).toBe(2);
   await expect.poll(async () => (await contrasts()).icon, { message: 'a card switch icon should stand out in dark' }).toBeGreaterThanOrEqual(3);
   await glass.getByRole('button', 'تعديل').tap();
   await expect(editStatus).toHaveAttribute('aria-checked', 'true');
