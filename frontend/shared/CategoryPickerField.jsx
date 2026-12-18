@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { inactiveCategoryLabel } from './inactiveCategoryLabel.mjs';
 import styles from './CategoryPickerField.module.css';
 
 function displayCategoryName(category, english) {
@@ -187,7 +188,7 @@ function CategoryPickerSearchable({
   }
 
   const effectiveTheme = resolveTheme(theme);
-  const inactiveLabel = english ? '(Inactive)' : '(موقف)';
+  const inactiveLabel = inactiveCategoryLabel(english);
 
   return (
     <div className={styles.comboTriggerWrap}>
