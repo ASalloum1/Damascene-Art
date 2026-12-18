@@ -21,6 +21,7 @@ import Desk, { Resource, State } from '../../../shared/staff-orders/Desk.jsx';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
+import PosReturnReceipt from './PosReturnReceipt.jsx';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 
 function returnLabels(t) {
@@ -101,7 +102,7 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
       change={onFilterChange}
       kit={{ products: catalog.data?.products, showToast, Button, ConfirmModal, money: formatCurrency, date: formatDate }}
     >
-      <BranchReturns key={JSON.stringify([query.receipt, query.invoice])} catalog={catalog} />
+      <BranchReturns key={JSON.stringify([query.receipt, query.invoice, query.posDraft])} catalog={catalog} />
     </Desk>
   );
 }
@@ -115,6 +116,7 @@ function BranchReturns({ catalog }) {
     ['parcels', t('طرود المندوب', 'Courier parcels')],
     ['drafts', t('المسودات', 'Drafts')],
     ['damage', t('التالف', 'Damage')],
+    ['pos', t('بيع الفرع', 'In-store sale')],
   ];
   const section = sections.some(([key]) => key === query.section) ? query.section : 'receipt';
   const [loadError, setLoadError] = useState(false);
@@ -162,8 +164,8 @@ function BranchReturns({ catalog }) {
     || Boolean(actualPaid) || Object.keys(refundChanges).length > 0;
 
   const refreshOperations = useCallback(async () => {
-    const [draftData, damageData] = await Promise.all([request('returnVisits'), request('damagedInventory')]);
-    setDrafts(draftData?.drafts ?? []);
+    const [draftData, damageData, sales] = await Promise.all([request('returnVisits'), request('damagedInventory'), request('posReturns')]);
+    setDrafts([...(draftData?.drafts ?? []), ...sales]);
     setDamagedItems(damageData?.items ?? []);
   }, [request]);
   // A save that succeeded must never read as failed because the follow-up list refresh failed:
@@ -193,10 +195,10 @@ function BranchReturns({ catalog }) {
     Promise.all([
       request('returnVisits'),
       request('damagedInventory'),
-
+      request('posReturns'),
       query.receipt ? request('lookupReturnOrder', query.receipt) : null,
     ])
-      .then(async ([draftData, damageData, initial]) => {
+      .then(async ([draftData, damageData, sales, initial]) => {
         if (!active) return;
         const visit = draftData.drafts?.find((draft) => String(draft.id) === query.invoice);
         if (visit) {
@@ -210,7 +212,7 @@ function BranchReturns({ catalog }) {
           setOrderNumber(visit.order_number);
           setSelectedUnits(restoreSelection(visit));
         } else if (initial) setOrder(initial.order);
-        setDrafts(draftData?.drafts ?? []);
+        setDrafts([...(draftData?.drafts ?? []), ...sales]);
         setDamagedItems(damageData?.items ?? []);
       })
       .catch((loadError) => {
@@ -510,8 +512,9 @@ function BranchReturns({ catalog }) {
 
     setNotice('');
     try {
-      await request('deleteReturnVisit', visit.id);
-      if (currentVisit?.id === visit.id) {
+      if (visit.sale_number) await request('deletePosReturn', visit.id, visit.revision);
+      else await request('deleteReturnVisit', visit.id);
+      if (!visit.sale_number && currentVisit?.id === visit.id) {
         setCurrentVisit(null);
         setSelectedUnits({});
         setDraftDirty(false);
@@ -534,7 +537,7 @@ function BranchReturns({ catalog }) {
         type: 'error',
         message:
           deleteError?.status === 409
-            ? t(
+            ? visit.sale_number ? t('تغيّرت المسودة، راجع القائمة.', 'The draft changed. Review the list.') : t(
                 'تأكدت هذه الزيارة ولم تعد مسودة، فلا يمكن حذفها.',
                 'This receipt was confirmed and cannot be deleted.',
               )
@@ -626,6 +629,7 @@ function BranchReturns({ catalog }) {
     setDamageModalOpen(false);
   };
   const sectionMeta = {
+    pos: t('إرجاع بيع الفرع', 'In-store sale return'),
     receipt: t('فحص إيصال الزبون', 'Inspect customer receipt'),
     parcels: t('طرود مرفوضة', 'Refused parcels'),
     drafts: t(`${toLatinNum(drafts.length)} مسودة`, `${toLatinNum(drafts.length)} drafts`),
@@ -650,7 +654,7 @@ function BranchReturns({ catalog }) {
                 type="button"
                 aria-pressed={section === key}
                 disabled={Boolean(savingKey) || isSearching}
-                onClick={() => change({ section: key, open: null, invoice: key === 'receipt' ? query.invoice : null })}
+                onClick={() => change({ section: key, open: null, posDraft: null, invoice: key === 'receipt' ? query.invoice : null })}
               >
                 <span className="return-nav-top">
                   <strong>{title}</strong>
@@ -668,6 +672,10 @@ function BranchReturns({ catalog }) {
                 <Check size={18} />
                 {notice}
               </p>
+            )}
+            {section === 'pos' && (
+              <PosReturnReceipt store={user.storeName} refresh={refreshAfterSave} setSavingKey={setSavingKey}
+                initialDraft={drafts.find(draft => draft.sale_number && String(draft.id) === query.posDraft)} />
             )}
             {section === 'receipt' && (
               <ReturnReceipt
@@ -740,10 +748,10 @@ function BranchReturns({ catalog }) {
                 <span>{toLatinNum(drafts.length)}</span>
               </div>
               {drafts.map((draft) => (
-                <article className={styles.draftRow} key={draft.id}>
+                <article className={styles.draftRow} key={(draft.sale_number ? 'pos-' : 'online-') + draft.id}>
                   <div>
                     <strong>
-                      <bdi dir="ltr">{draft.order_number}</bdi>
+                      <bdi dir="ltr">{draft.sale_number ?? draft.order_number}</bdi>
                     </strong>
                     <span>
                       {toLatinNum(draft.items.length)} {t('وحدات ·', 'pieces ·')} {formatDate(draft.created_at)}
@@ -753,7 +761,10 @@ function BranchReturns({ catalog }) {
                     <Button
                       variant="outline"
                       disabled={savingKey !== ''}
-                      onClick={() => change({ section: 'receipt', invoice: String(draft.id), receipt: null })}
+                      aria-label={draft.sale_number ? t('فتح الفاتورة ', 'Open invoice ') + draft.sale_number : undefined}
+                      onClick={() => change(draft.sale_number
+                        ? { section: 'pos', posDraft: String(draft.id), invoice: null, receipt: null }
+                        : { section: 'receipt', invoice: String(draft.id), receipt: null, posDraft: null })}
                     >
                       {t('فتح الفاتورة', 'Open invoice')}
                     </Button>
@@ -1081,7 +1092,7 @@ function BranchReturns({ catalog }) {
           icon={Trash2}
           message={
             draftToDelete
-              ? `${t('ستُحذف مسودة فحص الطلب', 'Delete the inspection draft for order')} \u2066${draftToDelete.order_number}\u2069 ${t('وقراراتها. لا يتغير المخزون أو الخزينة، ويمكن فحص القطع من جديد.', 'and all decisions? Stock and cash stay unchanged. You can inspect the pieces again.')}`
+              ? `${draftToDelete.sale_number ? t('ستُحذف مسودة فحص الفاتورة', 'Delete the inspection draft for invoice') : t('ستُحذف مسودة فحص الطلب', 'Delete the inspection draft for order')} \u2066${draftToDelete.sale_number ?? draftToDelete.order_number}\u2069 ${t('وقراراتها. لا يتغير المخزون أو الخزينة، ويمكن فحص القطع من جديد.', 'and all decisions? Stock and cash stay unchanged. You can inspect the pieces again.')}`
               : ''
           }
           confirmLabel={t('حذف المسودة', 'Delete draft')}

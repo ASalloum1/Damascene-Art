@@ -97,7 +97,8 @@ class InStoreSaleReturnTest extends TestCase
         $draft = $this->postJson(self::RETURNS, $selection)->assertCreated()->assertJsonPath('data.status', 'draft')
             ->assertJsonPath('data.items.0.amount', '3.34')->json('data');
         $url = self::RETURNS.'/'.$draft['id'];
-        $this->getJson(self::RETURNS)->assertJsonPath('data.0.sale_number', $sale['sale_number']);
+        $this->getJson(self::RETURNS)->assertJsonPath('data.0.sale_number', $sale['sale_number'])
+            ->assertJsonStructure(['data' => [['created_at']]]);
         $this->patchJson($url, $this->selection($sale, 3) + ['revision' => 1])->assertOk()->assertJsonPath('data.items.0.amount', '3.33');
         $this->patchJson($url, $selection + ['revision' => 1])->assertConflict();
         $this->deleteJson($url, ['revision' => 2])->assertOk();

@@ -1,0 +1,48 @@
+.od .pos-recent {
+  min-inline-size: 0;
+  overflow-x: auto;
+  max-block-size: 22rem;
+  margin-block-start: 14px;
+}
+.od .pos-recent table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+.od .pos-recent caption {
+  font-size: 16px;
+  font-weight: 700;
+  text-align: start;
+}
+.od .pos-recent th {
+  text-align: start;
+  font-size: 12px;
+  padding: 12px 8px;
+}
+.od .pos-recent td {
+  border-block-start: 1px solid var(--line);
+  padding: 13px 8px;
+  font-size: 13px;
+}
+.od .pos-recent button.od-link {
+  min-height: 32px;
+  font-size: 12px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+}
+.od[data-layout='D'] .receipt63 .pos-search .lookup input {
+  min-height: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.od[data-layout='D'] .receipt63 .pos-search .lookup button.primary {
+  min-height: 38px;
+  padding: 0 14px;
+  align-self: center;
+}
+.od[data-layout='D'] .receipt63 .pos-search label {
+  font-size: 12px;
+}

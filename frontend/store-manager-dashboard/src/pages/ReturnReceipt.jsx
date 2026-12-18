@@ -29,8 +29,8 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
       t('حالة القطعة', 'Piece condition'),
       [
         ['good', t('سليمة', 'Sellable')],
-        ['damaged', t('تالفة', 'Damaged')],
-        ...(!unit.open_promise_item_id ? [['promise', t('إحضار لاحقاً', 'Bring later')]] : []),
+        ...(!line.sale ? [['damaged', t('تالفة', 'Damaged')]] : []),
+        ...(!line.sale && !unit.open_promise_item_id ? [['promise', t('إحضار لاحقاً', 'Bring later')]] : []),
       ],
     ],
   ];
@@ -40,7 +40,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
       t('قرارك', 'Your decision'),
       [
         ['accept', t('قبول الإرجاع', 'Accept return')],
-        ['reject', t('رفض الإرجاع', 'Reject return')],
+        ...(!line.sale ? [['reject', t('رفض الإرجاع', 'Reject return')]] : []),
       ],
     ]);
   }
@@ -86,6 +86,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
           <bdi dir="ltr">{money(unit.gross_unit_amount)}</bdi>
         </h3>
         <p className="muted">
+          {line.sale && <>{t('الكمية', 'Quantity')} <bdi>{line.quantity}</bdi> · {t('نصيب القطعة', 'Unit share')} <bdi dir="ltr">{money(unit.share)}</bdi></>}
           <bdi>
             {typeof product.specifications === 'string'
               ? product.specifications
@@ -131,6 +132,8 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
 }
 
 export default function ReturnReceipt({
+  search,
+  title,
   store,
   orderNumber,
   onNumber,
@@ -172,7 +175,7 @@ export default function ReturnReceipt({
       <div className="shell">
         <div className="heading">
           <div>
-            <h2>{t('استلام الإرجاع', 'Receive return')}</h2>
+            <h2>{title ?? t('استلام الإرجاع', 'Receive return')}</h2>
             <p>
               <bdi>{store}</bdi> ·{' '}
               {t(
@@ -183,7 +186,7 @@ export default function ReturnReceipt({
           </div>
         </div>
         <div className="workspace">
-          <section className="search">
+          {search ?? <section className="search">
             <form
               id="lookup"
               onSubmit={(event) => {
@@ -226,12 +229,12 @@ export default function ReturnReceipt({
                     )
                   : order && t('طلب مسلّم للزبون.', 'Order delivered to the customer.'))}
             </p>
-          </section>
+          </section>}
           <section id="order" hidden={!order}>
             <div className="order-title">
               <div>
                 <h3>
-                  {t('قطع الطلب', 'Order items')} <bdi dir="ltr">{order?.order_number}</bdi>
+                  {order?.sale_number ? t('قطع الفاتورة', 'Invoice items') : t('قطع الطلب', 'Order items')} <bdi dir="ltr">{order?.sale_number ?? order?.order_number}</bdi>
                 </h3>
                 {order?.return_request && (
                   <p className="muted">
@@ -251,12 +254,12 @@ export default function ReturnReceipt({
                 <Piece key={entry.key} {...{ entry, index, locked, toggle, update, requestReasons }} />
               ))}
             </div>
-            <p className="muted piece-note">
+            {!order?.sale_number && <p className="muted piece-note">
               {t(
                 'قارن الصور بقطع الزبون. عند قبول قطعة تالفة، تُعزل عن البيع.',
                 'Compare the photos with the pieces. Accepted damaged items stay out of saleable stock.',
               )}
-            </p>
+            </p>}
             <div className="decision-bar" ref={decisionBar}>
               <div className="decision-status">
                 <p>
@@ -339,7 +342,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
   const amount = accepted.reduce((sum, item) => sum + Math.round(item.refundable_amount * 100), 0) / 100;
   // Nothing accepted means nothing to refund: the decisions are recorded with a 0 payout, no typing.
   const noRefund = accepted.length === 0;
-  const entered = actualPaid.trim();
+  const entered = order.sale_number ? amount.toFixed(2) : actualPaid.trim();
   const value = Number(entered);
   const error = !visit.preview_valid
     ? t('تغيّرت حالة القطع. أغلق النافذة وراجع القطع.', 'The items changed. Close this window and review the pieces.')
@@ -349,7 +352,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
         ? t('أدخل مبلغًا صحيحًا يساوي صفرًا أو أكثر.', 'Enter a nonnegative amount with up to two decimals.')
         : value > amount
           ? t('يجب ألّا يتجاوز المبلغ قيمة القطع المقبولة.', 'The refund cannot exceed the accepted pieces.')
-          : value > order.treasury_balance
+          : value > (order.sale_number ? Math.max(0, order.treasury_balance) : order.treasury_balance)
             ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
             : '';
   const close = async () => {
@@ -401,14 +404,16 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
       >
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
           {paid
-            ? t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.')
+            ? order.sale_number && !amount
+              ? t('تم تسجيل الاستلام بلا صرف.', 'Receipt recorded without payment.')
+              : t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.')
             : t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.')}
         </p>
         <div className={pos.sectionHeading}>
           <div>
             <h3 className="refund-popup-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
             <p>
-              {accepted.length} {t('قطعة', 'pieces')} · <bdi dir="ltr">{order.order_number}</bdi>
+              {accepted.length} {t('قطعة', 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
             </p>
           </div>
           <strong className={pos.invoiceSubtotal}>
@@ -449,7 +454,9 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
             {others} {t('قطع خارج الفاتورة (مرفوضة أو للإحضار لاحقاً).', 'pieces left out (rejected or promised).')}
           </p>
         )}
-        <div className="refund-popup-fields">
+        {order.sale_number ? (
+          !paid && error ? <p className="refund-popup-error" role="status">{error}</p> : null
+        ) : <div className="refund-popup-fields">
           <label className={pos.moneyField} htmlFor="manual-amount">
             <span>{t('المبلغ المُعاد للزبون', 'Amount refunded to the customer')}</span>
             <span className={pos.moneyInputWrap}>
@@ -520,7 +527,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
               }}
             />
           </div>
-        </div>
+        </div>}
         <section className={pos.summaryRows} id="refund-ledger" aria-label={t('ملخّص الصرف', 'Payout summary')}>
           <div>
             <span>{t('قيمة القطع المقبولة', 'Accepted pieces value')}</span>

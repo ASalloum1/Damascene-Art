@@ -1,0 +1,53 @@
+import { openFromRail } from './support/staffShell.ts';
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+import { browserApi } from './support/staffSignIn';
+
+test('a sellable POS return pays one refund and records one restock at the selling branch', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/');
+  await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
+
+  // A real in-store sale through the POS draft endpoints, so the day has a row to show.
+  const tab = crypto.randomUUID();
+  expect((await browserApi(browser, '/api/store-manager/pos/draft/lease', 'POST', { tab_id: tab })).status).toBe(200);
+  const found = await browserApi(browser, '/api/store-manager/pos/products?search=Mosaic%20Mirror');
+  const product = found.payload.data.products[0];
+  expect((await browserApi(browser, '/api/store-manager/pos/draft/line', 'PUT', { tab_id: tab, revision: 0, product_id: product.id, quantity: 1 })).status).toBe(200);
+  expect((await browserApi(browser, '/api/store-manager/pos/draft/review', 'POST', { tab_id: tab, revision: 1 })).status).toBe(200);
+  const sold = await browserApi(browser, '/api/store-manager/pos/draft/sale', 'POST', { tab_id: tab, revision: 1, confirmation_key: crypto.randomUUID(), prices: [], final_total: '12.50' });
+  expect(sold.status).toBe(201);
+  const invoice = sold.payload.sale.sale_number;
+  await app.open('/store/returns');
+  await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^بيع الفرع/).tap();
+  await expect(main.getByRole('button', invoice)).toBeVisible();
+  await main.getByLabel('رقم فاتورة بيع الفرع').fill(invoice);
+  await main.getByRole('button', 'فتح الفاتورة').tap();
+  await main.getByRole('checkbox', 'Mosaic Mirror').tap();
+  await main.getByRole('button', 'سليمة Mosaic Mirror').tap();
+  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror').tap();
+  await main.getByRole('button', 'تأكيد القرار').tap();
+  const refund = screen.getByRole('dialog', 'ردّ المبلغ');
+  await expect(refund).toContainText('$12.50');
+  await refund.press('Escape');
+  await main.getByRole('button', /^المسودات/).tap();
+  await main.getByRole('button', new RegExp(invoice)).tap();
+  await main.getByRole('button', 'تأكيد القرار').tap();
+  await refund.getByRole('button', 'ردّ المبلغ').tap();
+  await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible();
+  await refund.press('Escape');
+  await openFromRail(screen, 'التقارير والإحصائيات');
+  await main.getByRole('tab', /^المبالغ المردودة/).tap();
+  await expect(main.getByRole('row').filter({ hasText: invoice })).toContainText('$12.50');
+  await main.getByRole('tab', 'الخزينة').tap();
+  const treasury = main.getByRole('region', 'حركات الخزينة').getByRole('row').filter({ hasText: 'ردّ بيع الفرع' });
+  await expect(treasury).toContainText('إرجاع بيع الفرع');
+  await expect(treasury).toContainText('−$12.50');
+  await openFromRail(screen, 'السجل اليومي');
+  const restock = main.getByRole('row').filter({ hasText: 'إرجاع بيع الفرع' });
+  await expect(restock.getByRole('cell').nth(3)).toHaveText('1');
+  await expect(restock).toContainText(invoice);
+  const payment = main.getByRole('row').filter({ hasText: 'ردّ بيع الفرع' });
+  await expect(payment.getByRole('cell').nth(5)).toHaveText(invoice + ' · −$12.50');
+});
