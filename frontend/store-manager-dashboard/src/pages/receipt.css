@@ -415,6 +415,13 @@
   border-radius: 12px;
   box-shadow: 0 -2px 14px color-mix(in srgb, var(--color-navy) 9%, transparent);
 }
+/* in-store-return prototype at phone width: only «مراجعة الاختيارات» is fixed; the panel stays after the pieces. */
+@media (max-width: 850px) {
+  .od[data-layout='D'] .receipt63 .decision-bar {
+    position: static;
+    box-shadow: none;
+  }
+}
 .od[data-layout='D'] .receipt63 .decision-status {
   display: grid;
   gap: 6px;
