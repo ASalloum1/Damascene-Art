@@ -93,7 +93,8 @@ class Cart extends Model
 
     public function refusal(): HasOne
     {
-        return $this->hasOne(OrderRefusal::class);
+        // The parcel's units (#302) read the order's lines through refusal->cart without a query.
+        return $this->hasOne(OrderRefusal::class)->chaperone();
     }
 
     public function productCarts(): HasMany

@@ -1371,7 +1371,7 @@ class BackofficeService
     private const SNAPSHOT_STORE_ID_PATHS = ['store_id', 'store.id'];
 
     /** Who delivered an order and its refusal at the door (#297). */
-    private const ORDER_OUTCOME_RELATIONS = ['deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy'];
+    private const ORDER_OUTCOME_RELATIONS = ['deliveredBy', 'refusal.destinationStore', 'refusal.refusedBy', 'refusal.receivedBy', 'refusal.units'];
 
     private function orderQuery(?Store $store = null)
     {

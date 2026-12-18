@@ -420,6 +420,7 @@ class OnlineOrderFulfillmentService
                 'refusal.destinationStore',
                 'refusal.refusedBy',
                 'refusal.receivedBy',
+                'refusal.units',
             ])
             ->orderByRaw('COALESCE(placed_at, created_at) DESC')
             ->latest('id');
