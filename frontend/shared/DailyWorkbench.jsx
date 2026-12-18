@@ -700,7 +700,8 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
           <tbody>
             {sites.map((site) => {
               const cashStatus = describeCashCountStatus(site, lang);
-              const rec = Number(site.receivables?.receivable_amount || 0);
+              // «المستحق» = receivable less the payout in transit (owner 2026-12-18); a shortfall under review stays in it.
+              const rec = branchDueAmount(site.receivables);
               const verify = Number(site.receivables?.under_review_amount || 0);
               const refunds = site.kind === 'online'
                 ? site.treasury?.direct_shipping_refunds
