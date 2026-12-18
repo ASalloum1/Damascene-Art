@@ -36,6 +36,8 @@ await stack.startBackend({
     'E2EDashboardSettlementSeeder',
     'E2ECategoriesSeeder',
     'E2EProductRequestCategorySeeder',
+    // Two shipped online orders for the Admin's «تم التسليم» test (#297), last so no pinned id moves.
+    'E2EShippedOrdersSeeder',
   ],
 });
 
