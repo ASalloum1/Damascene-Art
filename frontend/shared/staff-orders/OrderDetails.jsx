@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
 import { contact, label, locationLabel } from './labels.js';
-import { Delivery } from './Refusals.jsx';
+import { Delivery, RefusalInspection } from './Refusals.jsx';
 import './journey.css';
 import ProductLine from './ProductLine.jsx';
 
@@ -590,6 +590,8 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
       {/* The Admin records «تم التسليم» in its order window too (#297, owner 2026-12-18). */}
       {!splitLayout && !task && <Delivery order={row} run={run} pending={pending} />}
       {!splitLayout && shippingBlock}
+      {/* Who received a refused parcel, when, and each piece's result (#302). */}
+      {!task && <RefusalInspection order={row} />}
     </article>
   );
 }
