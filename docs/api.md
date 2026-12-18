@@ -332,6 +332,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
 | `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
+| `POST` | `/online-manager/orders/{order}/ship` | Dispatch one assembled order with its agreed shipping price. |
 | `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
 | `GET` | `/online-manager/product-requests` | Online review queue for addition and card-edit requests. Restock requests are excluded from this role's review queue. |
 | `POST` | `/online-manager/product-requests/restock` | Submit a multi-item restock request for the assigned Online store. |
@@ -393,6 +394,8 @@ Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `
 Sellable receipts increase physical stock while preserving reservations. Damaged receipts create a shared damaged-unit record and do not increase sellable stock. In-store damage classification takes only available quantity, so active transfer reservations remain held. Any branch manager can inspect the shared damaged-unit list; receiving a repaired item records the receiving branch, staff member, time, and note, then increases that branch's physical quantity once without changing reservations.
 
 For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. The claim is consumed on confirmation even if `actual_paid` is zero, and previous unit acceptances and shipping claims remain part of the eligibility check.
+
+The return lookup's `order.shipping_fee` is the potential shipping refund. It uses the original checkout fee when present, otherwise the agreed courier price. The draft's `merchandise_due_amount` and `shipping_due_amount` add up to `due_amount`. On a valid draft, `can_claim_shipping` means the order, prior visits and selected units qualify if all accepted items on this visit have qualifying reasons. Editing a reason can change the invoice. Confirmation rechecks eligibility under the order lock.
 
 Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up, confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
 
@@ -2520,6 +2523,10 @@ Return one order with its `tracking_steps`. The order list (`GET /customers/orde
 
 The first source receipt confirmed by the online manager (`POST /online-manager/orders/{order}/allocations/{allocation}/receive`) moves a `new` order to `processing` and records the receipt time as `processing_at`. A handoff alone does not start preparation. Repeating a receipt or receiving another source leaves the first date unchanged. A late receipt on a cancelled order leaves it cancelled.
 
+Once every allocation has been received or replaced, the online manager dispatches the order with `POST /online-manager/orders/{order}/ship` and a body such as `{"agreed_shipping_price":"12.50"}`. The price is required in USD, from 0.01 through 9999.99 with at most two decimal places. Invalid prices return `422`. Incomplete assembly or missing shipping details return `409`. The response includes `data.parcel_count` of 1 and `data.order.shipping.agreed_shipping_price`. Retrying while shipped returns the saved price without changing the parcel or sending another announcement.
+
+Customer order details expose `shipping.agreed_shipping_price` separately from the merchandise total. It is null before dispatch and on historical shipments without a recorded agreement. The customer pays this amount directly to the courier on delivery. It contributes nothing to order totals or store revenue. Historical `shipping.shipping_fee` and wrapping charges keep their original treatment.
+
 Each step's `date` is when the order reached that stage: `placed_at` for `new`, then the recorded `processing_at`, `shipped_at`, `completed_at`, `cancelled_at` or `returned_at`. An upcoming step, and a reached step the server holds no date for (a skipped stage, or an order placed before stage dates were recorded), has `date: null`.
 
 Auth: customer cookie session
@@ -3187,7 +3194,7 @@ Query params for `GET /admin/orders`:
 - `status` optional order status filter
 - `payment_method` optional payment filter
 
-Preparing an order manually returns `409`. For an allocated order that has shipped, the status body for `POST /admin/orders/{order}/status` is:
+Admin and store status updates return `409` when asked to start preparation, dispatch an order, or complete it before shipment, even without allocations. For an allocated order that has shipped, the status body for `POST /admin/orders/{order}/status` is:
 
 ```json
 {
