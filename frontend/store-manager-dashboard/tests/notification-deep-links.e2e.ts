@@ -273,9 +273,11 @@ test('#243 a settlement notification selects its settlement for the online manag
     return (await response.json()).data.settlements[0].id as number;
   });
 
+  // Stub before the page loads: its first notifications read would otherwise race the bell's
+  // read, and a slower real answer replaces the stubbed list.
+  await stubNotifications(browser, 'online-manager', [{ id: 990221, type: 'financial', title: 'تسوية فرع مؤكدة', link: `/store/?page=settlements&settlement=${settlementId}` }]);
   await app.open('/store/');
   await expect(screen.getByRole('navigation', 'القائمة الرئيسية')).toBeVisible({ timeout: 15_000 });
-  await stubNotifications(browser, 'online-manager', [{ id: 990221, type: 'financial', title: 'تسوية فرع مؤكدة', link: `/store/?page=settlements&settlement=${settlementId}` }]);
   await openNotification(screen, 'تسوية فرع مؤكدة');
   await expect(browser).toHaveURL(new RegExp(`/store/reports\\?(?=.*tab=settlements)(?=.*settlement=${settlementId}(?:&|$))`), { timeout: 10_000 });
   // The linked record opens in its dialog, and focus moves into it.
