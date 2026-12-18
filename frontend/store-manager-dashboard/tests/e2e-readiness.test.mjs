@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { prepareStaffStorefront } from '../../e2e-stack.mjs';
 import { ManagedProcess } from '../node_modules/e2e/dist/run/managed-process.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -83,6 +84,30 @@ test('failed database prerequisite never exposes a ready manager port', { timeou
   } finally {
     await managed.stop();
   }
+});
+
+test('a failed listen closes Vite only after its dependency scan settles', async () => {
+  const cleanups = [];
+  const storefront = await prepareStaffStorefront({
+    freePort: () => 5173,
+    onStop: (cleanup) => cleanups.push(cleanup),
+  }, { standalone: false });
+  const events = [];
+  const optimizer = {};
+  await assert.rejects(storefront.start(() => ({
+    environments: { client: { depsOptimizer: optimizer } },
+    async listen() {
+      optimizer.scanProcessing = new Promise((resolve) => setImmediate(() => {
+        events.push('scan finished');
+        resolve();
+      }));
+      throw new Error('Port 5173 is already in use');
+    },
+    close() { events.push('close'); },
+  })), /already in use/);
+  await Promise.all(cleanups.map((cleanup) => cleanup()));
+  await optimizer.scanProcessing;
+  assert.deepEqual(events, ['scan finished', 'close']);
 });
 
 test('a manager port that is already taken stops the whole stack', { timeout: 120_000 }, async () => {
