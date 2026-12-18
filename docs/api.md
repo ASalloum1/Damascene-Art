@@ -235,6 +235,8 @@ Each endpoint below includes the intended integration comment for the website or
 | `GET` | `/customers/profile` | Customer profile/settings page load. |
 | `PUT` | `/customers/profile` | Customer profile/settings form save. |
 | `PUT` | `/customers/profile/password` | Customer password change form submit. |
+| `POST` | `/customers/profile/photo` | Customer profile photo upload or replace on «حسابي». |
+| `DELETE` | `/customers/profile/photo` | Customer profile photo removal on «حسابي». |
 | `GET` | `/customers/cart-summary` | Cart badge, mini-cart, checkout totals, and order summary sidebar. |
 | `GET` | `/customers/orders` | Full order-history page. |
 | `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
@@ -425,8 +427,9 @@ Success `200`:
 }
 ```
 
-Staff identity responses also include server-derived `actor_profile_id` and
-`store_id` fields. The session cookie is scoped to the requested portal;
+Customer identity responses also include `profile_photo_url` (a relative
+`/storage/...` path, or `null` without a photo). Staff identity responses
+also include server-derived `actor_profile_id` and `store_id` fields. The session cookie is scoped to the requested portal;
 customer and staff cookies cannot be substituted for one another. Send the
 URL-decoded matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie in
 `X-XSRF-TOKEN` on mutations.
@@ -2224,11 +2227,20 @@ Success `200`:
       "address": "Damascus",
       "type": "customers",
       "status": "active",
-      "status_label": "نشط"
+      "status_label": "نشط",
+      "profile_photo_url": "/storage/profile-photos/abc123.jpg"
+    },
+    "profile_photo_limits": {
+      "max_bytes": 5242880,
+      "types": ["image/jpeg", "image/png", "image/webp"]
     }
   }
 }
 ```
+
+`profile_photo_url` is `null` when the customer has no photo.
+`profile_photo_limits` is the upload rule of `POST /customers/profile/photo`
+(`ProfilePhotoService` in the backend), so the form checks the same limit.
 
 ### PUT `/customers/profile`
 
@@ -2296,6 +2308,59 @@ Success `200`:
 Possible errors:
 
 - `422` current password is incorrect
+
+### POST `/customers/profile/photo`
+
+Upload the logged-in customer's profile photo, replacing any earlier one. The
+earlier file is deleted after the new one is stored.
+
+Auth: customer cookie session
+
+Body: `multipart/form-data` with one `photo` file: JPEG, PNG or WebP, at most
+`profile_photo_limits.max_bytes` (5 MB).
+
+Success `200`: the same `data.profile` and `data.profile_photo_limits` as
+`GET /customers/profile`, with the new `profile_photo_url`.
+
+```json
+{
+  "message": "Profile photo updated successfully.",
+  "data": {
+    "profile": {
+      "id": 1,
+      "full_name": "Rama Ali",
+      "profile_photo_url": "/storage/profile-photos/abc123.jpg"
+    },
+    "profile_photo_limits": {
+      "max_bytes": 5242880,
+      "types": ["image/jpeg", "image/png", "image/webp"]
+    }
+  }
+}
+```
+
+Possible errors:
+
+- `401` not signed in
+- `422` `photo` missing, not a JPEG, PNG or WebP image, or over the size limit
+- `429` more than 20 photo changes a minute
+
+### DELETE `/customers/profile/photo`
+
+Remove the logged-in customer's profile photo and delete its file.
+
+Auth: customer cookie session
+
+Body: none
+
+Success `200`: as `POST /customers/profile/photo`, with
+`"message": "Profile photo removed successfully."` and `profile_photo_url`
+set to `null`.
+
+Possible errors:
+
+- `401` not signed in
+- `429` more than 20 photo changes a minute
 
 ### GET `/customers/cart-summary`
 

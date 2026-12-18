@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
+use App\Services\customers\ProfilePhotoService;
 use App\Services\returns\CustomerReturnRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -86,7 +87,8 @@ class PortalController extends Controller
             return response()->json([
                 'message' => 'Profile retrieved successfully.',
                 'data' => [
-                    'profile' => $this->customerPortalService->profile($request->user()->customer),
+                    'profile' => ProfilePhotoService::withPhoto($this->customerPortalService->profile($request->user()->customer), $request->user()),
+                    'profile_photo_limits' => ProfilePhotoService::limits(),
                 ],
             ]);
         }, 'Unable to retrieve profile right now.', 'Customer profile retrieval failed.');
@@ -106,7 +108,7 @@ class PortalController extends Controller
             return response()->json([
                 'message' => 'Profile updated successfully.',
                 'data' => [
-                    'profile' => $this->customerPortalService->updateProfile($request->user()->customer, $data),
+                    'profile' => ProfilePhotoService::withPhoto($this->customerPortalService->updateProfile($request->user()->customer, $data), $request->user()),
                 ],
             ]);
         }, 'Unable to update profile right now.', 'Customer profile update failed.');

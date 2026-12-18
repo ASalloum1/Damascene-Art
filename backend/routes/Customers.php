@@ -7,6 +7,7 @@ use App\Http\Controllers\customers\ContactUsController;
 use App\Http\Controllers\customers\PortalController;
 use App\Http\Controllers\customers\ProductCartController;
 use App\Http\Controllers\customers\ProductController;
+use App\Http\Controllers\customers\ProfilePhotoController;
 use App\Http\Controllers\customers\ReviewController;
 use App\Http\Controllers\customers\SpecialOrderController;
 use App\Http\Controllers\customers\WishListController;
@@ -41,6 +42,8 @@ Route::middleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, 'po
     Route::get('profile', [PortalController::class, 'showProfile']);
     Route::put('profile', [PortalController::class, 'updateProfile']);
     Route::put('profile/password', [PortalController::class, 'updatePassword']);
+    Route::post('profile/photo', [ProfilePhotoController::class, 'store'])->middleware('throttle:20,1');
+    Route::delete('profile/photo', [ProfilePhotoController::class, 'destroy'])->middleware('throttle:20,1');
     Route::get('cart-summary', [PortalController::class, 'cartSummary']);
     Route::post('checkout/quote', [PortalController::class, 'checkoutQuote']);
     Route::get('orders', [PortalController::class, 'orders']);
