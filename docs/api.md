@@ -1016,7 +1016,9 @@ Success `200`:
     "categories": [
       {
         "id": 1,
-        "name": "Woodwork",
+        "name": "نحاسيات",
+        "name_en": null,
+        "english_name": "Copperware",
         "products_count": 4
       }
     ]
@@ -1025,6 +1027,8 @@ Success `200`:
 ```
 
 The supplying branch is not sent ([ADR 0041](../decisions/0041-shop-branch-visibility.md)).
+
+`english_name` is the name the English interface shows: the staff's `name_en`, else the queued translation of the current Arabic `name`, else `null` for `name` (#327, as for products in [ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)). The stored translation is not sent. The same `english_name` comes with the category of `/customers/categories/{category}/products` and of every catalog product.
 
 ### GET `/customers/products`
 
@@ -2126,7 +2130,8 @@ Success `200`:
   "data": {
     "category": {
       "id": 3,
-      "name": "Handmade Decor"
+      "name": "Handmade Decor",
+      "english_name": null
     },
     "products": [
       {
