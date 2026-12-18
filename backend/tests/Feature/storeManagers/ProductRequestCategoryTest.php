@@ -175,6 +175,28 @@ class ProductRequestCategoryTest extends TestCase
         $this->assertSame($lanterns->id, $product->fresh()->category_id);
     }
 
+    public function test_the_edit_request_form_suggests_uncategorized_with_an_empty_multipart_value(): void
+    {
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($branch, 'Mosaic mirror', categoryName: 'مرايا');
+        $current = $product->category_id;
+
+        // The branch edit form posts multipart, where «غير مصنف» is an empty string (#326).
+        $this->signInPortal($branchManager);
+        $this->post('/api/store-manager/product-requests', [
+            'type' => 'modification',
+            'product_id' => $product->id,
+            'name' => 'Mosaic mirror',
+            'details' => 'Walnut and mother of pearl',
+            'price' => 95,
+            'category_id' => '',
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('data.request.status', 'pending')
+            ->assertJsonPath('data.request.proposal.category_id', null);
+
+        $this->assertSame($current, $product->fresh()->category_id);
+    }
+
     public function test_an_edit_request_without_a_category_keeps_the_product_category(): void
     {
         [$branchManager, , $branch] = $this->createStoreManagerWithStore();
