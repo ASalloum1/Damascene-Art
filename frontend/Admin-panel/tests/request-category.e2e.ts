@@ -23,6 +23,15 @@ test('an admin changes a branch request category during review and the new card 
   const reviewDialog = () => screen.getByRole('dialog', /مراجعة الطلب/);
   const picker = () => reviewDialog().getByLabel('التصنيف (اختياري)');
 
+  // An addition sent before #326 has no category key (E2EOnlineManagerSeeder): it starts at
+  // «غير مصنف» and says the branch suggested none, with nothing to restore.
+  await main.getByRole('article').filter({ hasText: 'E2E Pending Online Brass Tray' }).getByRole('button', /مراجعة الطلب/).tap();
+  await expect(picker()).toContainText('غير مصنف');
+  await expect(reviewDialog()).toContainText('لم يقترح الفرع تصنيفاً');
+  await expect(reviewDialog()).not.toContainText('اقتراح الفرع:');
+  await expect(reviewDialog().getByRole('button', /^استعادة/)).toHaveCount(0);
+  await reviewDialog().getByRole('button', 'إغلاق').tap();
+
   // An edit request names the product's current category beside the branch suggestion.
   const current = await browser.evaluate(async () => {
     const reply = await fetch('/api/admin/product-requests', { headers: { Accept: 'application/json' } });
