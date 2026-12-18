@@ -652,6 +652,12 @@ class BackofficeService
             if ($newStatus === 'processing' && $currentStatus !== 'processing') {
                 throw new HttpException(409, 'Preparation starts when the online manager confirms a source receipt.');
             }
+            if ($newStatus === 'shipped' && $currentStatus !== 'shipped') {
+                throw new HttpException(409, 'Only the online manager can ship an order with an agreed shipping price.');
+            }
+            if ($newStatus === 'completed' && ! in_array($currentStatus, ['shipped', 'completed'], true)) {
+                throw new HttpException(409, 'Only shipped orders can be delivered.');
+            }
             if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
                 if ($newStatus === $currentStatus) {
                     return;

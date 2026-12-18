@@ -45,7 +45,8 @@ class OrderStageDatesTest extends TestCase
         $order = $this->orderInPreparation($customer);
         $admin = $this->createAdmin();
 
-        $this->moveOrder($admin, $order, 'shipped', self::SHIPPED);
+        $this->travelTo(CarbonImmutable::parse(self::SHIPPED));
+        $order->update(['status' => 'shipped']);
         $this->moveOrder($admin, $order, 'completed', self::DELIVERED);
         // A later change to the order must not move any stage's date.
         $this->travelTo(CarbonImmutable::parse('2026-12-09 08:00:00'));
@@ -87,10 +88,9 @@ class OrderStageDatesTest extends TestCase
     {
         [$customerUser, $customer] = $this->createCustomer();
         $order = $this->placeOrder($customer);
-        $admin = $this->createAdmin();
-
-        // Straight from new to shipped: nothing records when it was prepared.
-        $this->moveOrder($admin, $order, 'shipped', self::SHIPPED);
+        // Historical order without a recorded preparation stage.
+        $this->travelTo(CarbonImmutable::parse(self::SHIPPED));
+        $order->update(['status' => 'shipped']);
 
         $this->signInPortal($customerUser);
 

@@ -261,6 +261,28 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertJsonPath('data.order.total_price', 300);
     }
 
+    public function test_status_routes_cannot_bypass_shipping_on_an_unallocated_order(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        [$user, $customer] = $this->createCustomer();
+        [$order] = $this->createOrder($customer->id, []);
+        ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $this->createProduct($branch)->id,
+            'count' => 1,
+            'sum_price' => 300,
+            'product_snapshot' => ['store' => ['id' => $branch->id, 'name' => $branch->name]],
+        ]);
+        foreach (['admin' => $this->createAdmin(), 'store-manager' => $manager] as $portal => $actor) {
+            $this->signInPortal($actor);
+            foreach (['shipped', 'completed'] as $status) {
+                $this->postJson("/api/{$portal}/orders/{$order->id}/status", ['status' => $status])->assertConflict();
+            }
+        }
+        $this->signInPortal($user)->getJson('/api/customers/orders/'.$order->id)
+            ->assertOk()->assertJsonPath('data.order.status', 'new');
+    }
+
     public function test_customer_tracking_starts_preparation_once_on_the_first_source_receipt(): void
     {
         [$customerUser, $customer] = $this->createCustomer();
