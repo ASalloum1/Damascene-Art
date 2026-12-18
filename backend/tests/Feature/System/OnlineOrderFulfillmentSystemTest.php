@@ -259,6 +259,10 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertJsonPath('data.order.shipping.shipping_fee', null)
             ->assertJsonPath('data.order.shipping_cost', 0)
             ->assertJsonPath('data.order.total_price', 300);
+        $this->signInPortal($this->createAdmin())
+            ->postJson("/api/admin/orders/{$order->id}/status", ['status' => 'completed'])->assertOk();
+        $this->signInPortal($online)->getJson('/api/online-manager/reports/financial')->assertOk()
+            ->assertJsonPath('data.sales_by_channel.online.sales_amount', '300.00');
     }
 
     public function test_status_routes_cannot_bypass_shipping_on_an_unallocated_order(): void

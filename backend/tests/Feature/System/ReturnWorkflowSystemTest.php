@@ -402,12 +402,15 @@ class ReturnWorkflowSystemTest extends TestCase
             'legacy fee takes precedence on an order dispatched later' => [30, 12.50, 30, 130, 130],
             'courier payment' => [null, 12.50, 12.50, 112.50, 112.50],
             'zero payout consumes the claim' => [null, 12.50, 12.50, 112.50, 0],
+            'first visit was for customer preference' => [null, 12.50, 0, 100, 100, 'customer_preference'],
+            'historical non-COD order' => [30, null, 0, 100, 100, 'store_error', 'card'],
         ];
     }
 
     #[DataProvider('shippingRefunds')]
-    public function test_two_units_returned_at_different_branches_claim_cod_shipping_once_on_the_second_visit(
+    public function test_two_branches_refund_shipping_once_only_when_both_visits_and_payment_qualify(
         ?int $legacyFee, ?float $price, int|float $shipping, int|float $due, int|float $paid,
+        string $firstReason = 'store_error', string $paymentMethod = 'cash_on_delivery',
     ): void {
         [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('two-visits-one@example.com', 'First Return Branch');
         [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('two-visits-two@example.com', 'Second Return Branch');
@@ -429,7 +432,7 @@ class ReturnWorkflowSystemTest extends TestCase
             'customer_id' => $customer->id,
             'status' => 'completed',
             'order_number' => 'ORD-RET-TWO-VISITS',
-            'payment_method' => 'cash_on_delivery',
+            'payment_method' => $paymentMethod,
             'placed_at' => now(),
             'shipped_at' => now(),
             'total_price_before_coupon' => 200,
@@ -467,17 +470,18 @@ class ReturnWorkflowSystemTest extends TestCase
         }
 
         $this->signInPortal($firstManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
-            ->assertOk()->assertJsonPath('data.order.shipping_fee', $shipping);
+            ->assertOk()->assertJsonPath('data.order.shipping_fee', $legacyFee ?? $price);
         $firstDraft = $this->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
                 'unit_ordinal' => 1,
                 'decision' => 'accepted_sellable',
-                'reason' => 'store_error',
+                'reason' => $firstReason,
             ]],
         ])->assertCreated();
-        $firstDraft->assertJsonPath('data.visit.due_amount', 100);
+        $firstDraft->assertJsonPath('data.visit.due_amount', 100)
+            ->assertJsonPath('data.visit.can_claim_shipping', false);
         $firstVisitId = $firstDraft->json('data.visit.id');
         $this->postJson('/api/store-manager/return-visits/'.$firstVisitId.'/confirm', ['actual_paid' => 50])
             ->assertOk()
@@ -495,6 +499,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ]],
         ])->assertCreated();
         $secondDraft->assertJsonPath('data.visit.due_amount', $due)
+            ->assertJsonPath('data.visit.can_claim_shipping', $shipping > 0)
             ->assertJsonPath('data.visit.shipping_due_amount', $shipping);
         $secondVisitId = $secondDraft->json('data.visit.id');
         $this->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.due_amount', $due);
@@ -510,7 +515,7 @@ class ReturnWorkflowSystemTest extends TestCase
 
         $this->assertSame(1, (int) $firstBalance->fresh()->quantity);
         $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
-        $this->assertSame(1, DB::table('customer_return_visits')->where('id', $secondVisitId)->whereNotNull('shipping_claimed_at')->count());
+        $this->assertSame($shipping > 0, DB::table('customer_return_visits')->where('id', $secondVisitId)->whereNotNull('shipping_claimed_at')->exists());
         $this->assertSame(50.0 + $paid, (float) DB::table('customer_return_visits')->where('cart_id', $order->id)->where('status', 'confirmed')->sum('actual_paid'));
         $this->assertSame(2, DB::table('customer_return_unit_acceptances')->where('product_cart_id', $line->id)->count());
 
