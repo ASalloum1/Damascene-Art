@@ -43,24 +43,7 @@
   place-items: center;
 }
 
-/* The camera covers the photo on hover and keyboard focus; with the menu open the photo stays visible. */
-.scrim {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-navy-deep), transparent 45%);
-  color: var(--color-white);
-  opacity: 0;
-  transition: opacity var(--transition-fast);
-}
-
-.trigger:hover:not([aria-expanded='true'], [aria-disabled='true']) .scrim,
-.trigger:focus-visible:not([aria-expanded='true'], [aria-disabled='true']) .scrim {
-  opacity: 1;
-}
-
+/* With the menu open, a ring marks the photo it belongs to. */
 .trigger[aria-expanded='true'] .frame {
   box-shadow: 0 0 0 3px var(--color-gold-alpha-35);
 }

@@ -95,7 +95,6 @@ export function ProfilePhoto({ url, initials, t, busy, disabled, accept, onPick,
             <span className={styles.initials} aria-hidden="true">{initials || <UserRound size={28} />}</span>
           )}
         </span>
-        <span className={styles.scrim} aria-hidden="true"><Camera size={20} /></span>
         <span className={styles.badge} aria-hidden="true">
           {busy ? <LoaderCircle size={16} className={styles.spinner} /> : <Camera size={16} />}
         </span>
