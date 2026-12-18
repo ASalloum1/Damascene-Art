@@ -154,8 +154,9 @@ class InStoreSaleReturnService
                 abort_if(! $unit || isset($seen[$lineId][$ordinal]), 422, 'Invalid sale unit.');
                 $this->ensureAvailable($unit, $lines->get($lineId));
                 $seen[$lineId][$ordinal] = true;
-                $amount = $item['outcome'] === 'rejected' ? '0.00' : $unit['share'];
-                $return->items()->create($item + ['share' => $unit['share'], 'amount' => $amount]);
+                $limit = $item['outcome'] === 'rejected' ? '0.00' : $unit['share'];
+                $item['amount'] = $this->money($this->checkedAmount($item['amount'] ?? $limit, $limit));
+                $return->items()->create($item + ['share' => $unit['share']]);
             }
 
             return $this->receipt($return);
@@ -172,10 +173,21 @@ class InStoreSaleReturnService
         }
     }
 
-    // Sale, return and movement decimal casts all have exactly two places.
+    private function checkedAmount(string $amount, string $limit): int
+    {
+        $cents = $this->cents($amount);
+        if ($cents < 0 || $cents > $this->cents($limit)) {
+            abort(response()->json(['code' => 'pos_share', 'message' => 'The refund must be within the piece’s share.'], 422));
+        }
+
+        return $cents;
+    }
+
     private function cents(string $amount): int
     {
-        return (int) str_replace('.', '', $amount);
+        [$whole, $fraction] = array_pad(explode('.', $amount), 2, '');
+
+        return (int) ($whole.str_pad($fraction, 2, '0'));
     }
 
     private function money(int $cents): string
@@ -208,8 +220,8 @@ class InStoreSaleReturnService
                 $line = $lines->get($item->sale_item_id);
                 $unit = $line['units'][$item->unit_ordinal - 1] ?? null;
                 $this->ensureAvailable($unit, $line);
-                abort_unless($item->amount === $unit['share'], 409);
-                $paid += $this->cents($item->amount);
+                abort_if($item->share !== $unit['share'], 409);
+                $paid += $this->checkedAmount($item->amount, $unit['share']);
                 if ($item->outcome === 'damaged') {
                     $damaged[] = $line;
 

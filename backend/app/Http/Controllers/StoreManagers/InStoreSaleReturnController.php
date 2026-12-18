@@ -39,10 +39,11 @@ class InStoreSaleReturnController extends Controller
             'sale_id' => ['required', 'integer', 'min:1'],
             'revision' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*' => ['array:sale_item_id,unit_ordinal,outcome'],
+            'items.*' => ['array:sale_item_id,unit_ordinal,outcome,amount'],
             'items.*.sale_item_id' => ['required', 'integer', 'min:1'],
             'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
             'items.*.outcome' => ['required', 'in:sellable,damaged,rejected'],
+            'items.*.amount' => ['sometimes', 'required', 'regex:/^[0-9]{1,12}(?:\.[0-9]{1,2})?$/D'],
             'actual_paid' => ['prohibited'],
         ]);
 

@@ -221,6 +221,51 @@ class InStoreSaleReturnTest extends TestCase
         $this->confirm($next)->assertOk()->assertJsonPath('data.actual_paid', '120.00');
     }
 
+    public function test_mixed_return_reduces_each_piece_independently_and_pays_only_the_accepted_amounts_once(): void
+    {
+        $sale = $this->sale(['final_total' => '10.01']);
+        $selection = $this->selection($sale, 1, 2, 3);
+        $selection['items'][0]['amount'] = '1.2';
+        $selection['items'][1]['outcome'] = 'rejected';
+        $selection['items'][2]['outcome'] = 'damaged';
+        $selection['items'][2]['amount'] = '3.34';
+        $this->postJson(self::RETURNS, $selection)->assertUnprocessable()->assertJsonPath('code', 'pos_share');
+        $selection['items'][2]['amount'] = '2.05';
+        $draft = $this->postJson(self::RETURNS, $selection)->assertCreated()
+            ->assertJsonPath('data.items.*.amount', ['1.20', '0.00', '2.05'])->json('data.id');
+        $this->confirm($draft)->assertOk()->assertJsonPath('data.actual_paid', '3.25');
+        $this->confirm($draft)->assertOk()->assertJsonPath('data.actual_paid', '3.25');
+        $this->getJson(self::SALES.'?invoice='.$sale['sale_number'])->assertOk()
+            ->assertJsonPath('data.items.0.units.*.returned', [true, false, true])
+            ->assertJsonPath('data.items.0.units.*.share', ['3.34', '3.34', '3.33']);
+        $this->assertDatabaseCount('treasury_movements', 2);
+        $this->assertDatabaseHas('treasury_movements', ['movement_type' => 'pos_return_refund', 'signed_amount' => -3.25]);
+        $this->assertDatabaseHas('store_stock_balances', ['quantity' => 4]);
+        $this->assertDatabaseCount('damaged_inventory_units', 1);
+        $this->assertDatabaseHas('damaged_inventory_units', ['unit_amount' => 120]);
+    }
+
+    public function test_zero_reduction_after_a_cash_shortfall_confirms_receipt_without_payment(): void
+    {
+        $sale = $this->sale(['final_total' => '10.01']);
+        $selection = $this->selection($sale, 1, 2);
+        $selection['items'][1]['outcome'] = 'damaged';
+        $id = $this->postJson(self::RETURNS, $selection)->assertCreated()->json('data.id');
+        TreasuryMovement::create([
+            'store_id' => $sale['store']['id'], 'movement_type' => 'expense', 'source_type' => 'expense',
+            'source_id' => 1, 'signed_amount' => '-11.00', 'posted_at' => now(), 'recorded_by_user_id' => auth()->id(),
+        ]);
+        $this->confirm($id)->assertConflict()->assertJsonPath('code', 'pos_cash');
+        $this->assertDatabaseCount('damaged_inventory_units', 0);
+        $selection['items'][0]['amount'] = 0;
+        $selection['items'][1]['amount'] = '0.00';
+        $this->patchJson(self::RETURNS.'/'.$id, $selection + ['revision' => 1])->assertOk();
+        $this->confirm($id, 2)->assertOk()->assertJsonPath('data.status', 'confirmed')->assertJsonPath('data.actual_paid', '0.00');
+        $this->assertDatabaseCount('treasury_movements', 2);
+        $this->assertDatabaseHas('store_stock_balances', ['quantity' => 4]);
+        $this->assertDatabaseCount('damaged_inventory_units', 1);
+    }
+
     public function test_expiration_between_draft_and_confirmation_does_not_invalidate_a_retry(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-10 10:00', 'Asia/Damascus')->utc());
