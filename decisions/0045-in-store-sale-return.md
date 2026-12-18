@@ -1,0 +1,19 @@
+# 0045. Return an in-store purchase at the selling branch
+
+Accepted 2026-12-18 for [in-store sale returns](https://github.com/ASalloum1/Damascene-Art/issues/299).
+
+## Decision
+
+Only the selling branch can inspect and refund a POS invoice, through the end of the third Damascus calendar day after confirmation ([ADR 0040](0040-business-day.md)). The manager can find it by padded or short invoice number or from the branch’s recent sales. Check eligibility at draft save and confirmation.
+
+Online visits require an online order. Keep the sale, branch, actors, status, confirmation time and actual paid amount in `in_store_sale_returns`. Record the original line, one-based ordinal, decision, share and amount in `in_store_sale_return_items`. Drafts have no effect. Only accepted units consume the unique line and ordinal in `in_store_sale_acceptances`. Sellable units return to physical stock, damaged units belong in shared damaged inventory, and rejected units remain eligible.
+
+Apply [ADR 0011](0011-online-return-receipt-and-damaged-custody.md) to all saved units each time. Divide the paid total proportionally by gross unit price in cents, distributing spare cents by largest remainder, then line ID and ordinal. This preserves coupon and agreed totals across partial returns. [ADR 0007](0007-signed-treasury-movements.md) permits a total above subtotal. Keep proportional weights even then, using equal weights if every price is zero. Each accepted piece defaults to its full share and cannot exceed it.
+
+Lock the branch first (a write on SQLite), then sale, return and items. Recheck availability and available cash before posting stock and payment together. A repeated confirmation returns the recorded result. Insufficient cash rejects the entire payment. Zero records receipt even with a negative balance and creates no movement.
+
+Post one negative `pos_return_refund` for positive actual paid, with source `in_store_sale_return` and the return ID. Deduct it from branch net sales once at the paying branch on the posting day ([ADR 0013](0013-daily-financial-reports-and-cash-counts.md)). There is no online receivable. The daily log distinguishes each restock from the single cash payment, retaining the invoice reference for [return activity](https://github.com/ASalloum1/Damascene-Art/issues/350).
+
+## Alternative rejected
+
+Accepting a return at any branch would require inter-branch accounting to reimburse the branch that paid the customer. The selling branch already holds the original payment.

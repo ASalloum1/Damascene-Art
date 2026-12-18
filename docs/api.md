@@ -292,6 +292,12 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/store-manager/vendor-invoices/{invoice}/discounts` | Record a reasoned discount that reduces the invoice balance without recording cash. |
 | `PATCH` | `/store-manager/vendor-invoices/{invoice}/status` | Manually set invoice status to open, on hold, or closed; closed invoices must be reopened before adding a payment, note, or discount. |
 | `GET` | `/store-manager/return-orders?order_number=...` | Look up saved purchase facts, available units, customer request intent, and branch treasury balance without exposing customer identity. |
+| `GET` | `/store-manager/pos/return-sales` | List this branch's eligible invoices, newest first. With `?invoice=POS-123` or `POS-000123` (case insensitive), return one invoice and its lines, quantities, unit shares, returned flags and current treasury balance. |
+| `GET` | `/store-manager/pos/returns` | List branch sale return drafts including invoice number, items and revision. |
+| `POST` | `/store-manager/pos/returns` | Save a draft with `sale_id` and `items`, each with `sale_item_id`, one-based `unit_ordinal` and `outcome: "sellable"`. The server sets each amount to its share. |
+| `PATCH` | `/store-manager/pos/returns/{id}` | Replace the draft selection with the same payload plus its current `revision`. |
+| `DELETE` | `/store-manager/pos/returns/{id}` | Discard a draft with its current `revision`. |
+| `POST` | `/store-manager/pos/returns/{id}/confirm` | Submit the reviewed `revision`. Returns the confirmed receipt including `actual_paid`. Replays return the original result. See [ADR 0045](../decisions/0045-in-store-sale-return.md) for time, eligibility and cash limits. |
 | `GET` | `/store-manager/return-visits` | List this branch's inspection drafts. |
 | `POST` | `/store-manager/return-visits` | Start an inspection draft with one decision per purchased unit; has no stock or cash effect. |
 | `PATCH` | `/store-manager/return-visits/{visit}` | Replace the unit decisions in an unconfirmed draft and return the recalculated payable amount. |
