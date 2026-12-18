@@ -88,7 +88,9 @@ class OwnerPreviewCustomerSeederTest extends TestCase
                 0.001,
             );
 
-            // Every stage it reached has a date, each later than the one before.
+            // The cart opened on the day it was placed, and every stage it reached has a
+            // date, each later than the one before.
+            $this->assertTrue($cart->created_at->isSameDay($cart->placed_at), "{$final} order: opened the day it was placed");
             $previous = $cart->placed_at;
             foreach (array_slice(array_keys($order['stages']), 1) as $stage) {
                 $date = $cart->getAttribute(Cart::STAGE_DATE_COLUMNS[$stage]);

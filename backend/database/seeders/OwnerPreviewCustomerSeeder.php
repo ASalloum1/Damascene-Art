@@ -31,13 +31,16 @@ class OwnerPreviewCustomerSeeder extends Seeder
 {
     public const CUSTOMER_EMAIL = 'customer1@example.com';
 
-    /** Each order: its lines (product name => count), coupon, and the stage it reaches, days ago. */
+    /**
+     * Each order, oldest first so ids follow the dates: its lines (product name => count),
+     * coupon, and the days ago it reached each stage.
+     */
     public const ORDERS = [
-        ['lines' => ['Ceramic Vase' => 2, 'Ramadan Candle Set' => 1], 'coupon' => null, 'stages' => ['new' => 1]],
-        ['lines' => ['Wall Hanging' => 1], 'coupon' => null, 'stages' => ['new' => 4, 'processing' => 3]],
-        ['lines' => ['Damascus Lantern' => 1, 'Copper Tray' => 2], 'coupon' => 'SPRING15', 'stages' => ['new' => 8, 'processing' => 7, 'shipped' => 5]],
-        ['lines' => ['Gift Basket' => 1], 'coupon' => null, 'stages' => ['new' => 21, 'cancelled' => 20]],
         ['lines' => ['Wooden Box' => 2], 'coupon' => 'COAST5', 'stages' => ['new' => 35, 'processing' => 34, 'shipped' => 32, 'completed' => 30, 'returned' => 25]],
+        ['lines' => ['Gift Basket' => 1], 'coupon' => null, 'stages' => ['new' => 21, 'cancelled' => 20]],
+        ['lines' => ['Damascus Lantern' => 1, 'Copper Tray' => 2], 'coupon' => 'SPRING15', 'stages' => ['new' => 8, 'processing' => 7, 'shipped' => 5]],
+        ['lines' => ['Wall Hanging' => 1], 'coupon' => null, 'stages' => ['new' => 4, 'processing' => 3]],
+        ['lines' => ['Ceramic Vase' => 2, 'Ramadan Candle Set' => 1], 'coupon' => null, 'stages' => ['new' => 1]],
     ];
 
     public const ADDRESSES = [
@@ -83,7 +86,10 @@ class OwnerPreviewCustomerSeeder extends Seeder
         $coupon = $order['coupon'] ? Coupon::query()->where('code', $order['coupon'])->firstOrFail() : null;
         $placedAt = now()->subDays($order['stages']['new'])->setTime(11, 0);
 
-        $cart = Cart::query()->create([
+        // The cart was opened shortly before checkout, so its own dates sit on the order's day.
+        $cart = new Cart;
+        $cart->forceFill(['created_at' => $placedAt->copy()->subHour(), 'updated_at' => $placedAt]);
+        $cart->fill([
             'customer_id' => $customer->id,
             'status' => 'new',
             'payment_method' => 'cash_on_delivery',
@@ -93,6 +99,9 @@ class OwnerPreviewCustomerSeeder extends Seeder
             'total_price_before_coupon' => $subtotal,
             'total_price_after_coupon' => $pricing->calculateDiscountedTotalFromCoupon($subtotal, $coupon),
         ]);
+        $cart->timestamps = false;
+        $cart->save();
+        $cart->timestamps = true;
         $cart->forceFill(['order_number' => ApiPresenter::orderNumber($cart)])->save();
 
         foreach ($lines as $line) {
