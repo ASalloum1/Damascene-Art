@@ -12,14 +12,18 @@ use App\Models\User;
 use App\Services\customers\CustomerPortalService;
 use App\Services\customers\ProductCartService;
 use App\Services\online\OnlineOrderFulfillmentService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
  * Two shipped online orders for the delivery-outcome E2E tests (#297): customer3 buys one
  * «Delivery Test Lamp» and one «Refusal Test Tray» in separate orders from the online store's
  * own stock. Each goes through checkout and «شحن» like a real order, so its parcel is shipped
- * with nothing left at a branch. Never invoked by the normal DatabaseSeeder.
+ * with nothing left at a branch. The clock runs 400 days back while they are placed and shipped, so
+ * no stack's figures for today, this week or this year move; the tests deliver and refuse them at
+ * run time. Never invoked by the normal DatabaseSeeder.
  */
 class E2EShippedOrdersSeeder extends Seeder
 {
@@ -35,20 +39,26 @@ class E2EShippedOrdersSeeder extends Seeder
         $customer = Customer::query()
             ->whereHas('user', fn ($query) => $query->where('email', 'customer3@example.com'))
             ->firstOrFail();
-        // A catalog-wide category; the online store's balance row places each product (ADR 0043).
-        $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار التسليم'], ['name_en' => 'Delivery Outcome E2E']);
+        // A catalog-wide category, after every other one (the Admin's categories test reads the first card);
+        // the online store's balance row places each product (ADR 0043).
+        $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار التسليم'], ['name_en' => 'Delivery Outcome E2E', 'position' => $this->lastCategoryPosition()]);
 
-        foreach (self::PRODUCTS as $name) {
-            $product = Product::query()->updateOrCreate(
-                ['category_id' => $category->id, 'name' => $name],
-                ['old_price' => 60, 'new_price' => 60, 'amount' => 0, 'image' => '/storage/wooden-box.jpg', 'status' => 'active'],
-            );
-            StoreStockBalance::query()->updateOrCreate(
-                ['product_id' => $product->id, 'store_id' => $onlineStore->id],
-                ['quantity' => 1],
-            );
+        $this->setClock(now()->subDays(400));
+        try {
+            foreach (self::PRODUCTS as $name) {
+                $product = Product::query()->updateOrCreate(
+                    ['category_id' => $category->id, 'name' => $name],
+                    ['old_price' => 60, 'new_price' => 60, 'amount' => 0, 'image' => '/storage/wooden-box.jpg', 'status' => 'active'],
+                );
+                StoreStockBalance::query()->updateOrCreate(
+                    ['product_id' => $product->id, 'store_id' => $onlineStore->id],
+                    ['quantity' => 1],
+                );
 
-            $this->ship($this->placeOrder($customer, $product), $onlineManager);
+                $this->ship($this->placeOrder($customer, $product), $onlineManager);
+            }
+        } finally {
+            $this->setClock(null);
         }
     }
 
@@ -79,5 +89,17 @@ class E2EShippedOrdersSeeder extends Seeder
     private function ship(Cart $order, User $onlineManager): void
     {
         app(OnlineOrderFulfillmentService::class)->shipOrder($order->id, $onlineManager);
+    }
+
+    /** The next position, so the category sorts after E2ECategoriesSeeder's numbered ones. */
+    private function lastCategoryPosition(): int
+    {
+        return (int) Category::query()->max('position') + 1;
+    }
+
+    private function setClock(?Carbon $now): void
+    {
+        Carbon::setTestNow($now);
+        CarbonImmutable::setTestNow($now?->toImmutable());
     }
 }
