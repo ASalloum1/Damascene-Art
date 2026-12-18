@@ -270,7 +270,11 @@ export default function ReturnFollowupsPage() {
   const promises = data?.open_promises ?? [];
   const branches = settlementsData?.branches ?? [];
   const totalAccrued = branches.reduce((sum, branch) => sum + Number(branch.accrued_amount ?? 0), 0);
-  const totalReceivable = branches.reduce((sum, branch) => sum + Number(branch.receivable_amount ?? 0), 0);
+  // receivable_amount (paid out minus received) still holds payouts on their way; they show once, under «بالطريق»,
+  // and leave «المستحق المتبقي» until the branch confirms them (#76). A shortfall under review stays owed.
+  const stillOwed = (branch) =>
+    Math.max(0, Math.round((Number(branch.receivable_amount ?? 0) - Number(branch.in_transit_amount ?? 0)) * 100) / 100);
+  const totalOwed = branches.reduce((sum, branch) => sum + stillOwed(branch), 0);
   const totalInTransit = branches.reduce((sum, branch) => sum + Number(branch.in_transit_amount ?? 0), 0);
   const receivables = branches.map((branch) => ({
     store_id: branch.id,
@@ -294,7 +298,7 @@ export default function ReturnFollowupsPage() {
     promises: t(`${promises.length} مفتوحة`, `${promises.length} open`),
     totals: (
       <>
-        {t('مستحق', 'Owed')} <bdi dir="ltr">{money(totalReceivable)}</bdi>
+        {t('مستحق', 'Owed')} <bdi dir="ltr">{money(totalOwed)}</bdi>
       </>
     ),
   };
@@ -380,7 +384,7 @@ export default function ReturnFollowupsPage() {
             <div className="ret-stat-box" data-accent="true">
               <span>{t('إجمالي المستحق المتبقي للفروع', 'Total still owed to branches')}</span>
               <strong>
-                <bdi dir="ltr">{money(totalReceivable)}</bdi>
+                <bdi dir="ltr">{money(totalOwed)}</bdi>
               </strong>
             </div>
             <div className="ret-stat-box">
@@ -431,8 +435,8 @@ export default function ReturnFollowupsPage() {
                           <bdi dir="ltr">{money(branch.received_amount ?? 0)}</bdi>
                         </td>
                         <td className="od-col-end">
-                          <strong className={Number(branch.receivable_amount ?? 0) > 0 ? 'ret-owed-strong' : undefined}>
-                            <bdi dir="ltr">{money(branch.receivable_amount ?? 0)}</bdi>
+                          <strong className={stillOwed(branch) > 0 ? 'ret-owed-strong' : undefined}>
+                            <bdi dir="ltr">{money(stillOwed(branch))}</bdi>
                           </strong>
                         </td>
                         <td className="od-col-end">

@@ -32,6 +32,24 @@ function returnRequestResponse(referenceCode: string) {
   };
 }
 
+// Reads the totals section by its labels, so a column move does not change what is compared.
+function readTotals(branch: string) {
+  const amount = (text: string | null | undefined) => Number((text ?? '').replace(/[^0-9.]/g, ''));
+  const table = document.querySelector('main .od-profile-table');
+  const heads = Array.from(table?.querySelectorAll('thead th') ?? [], (th) => th.textContent?.trim() ?? '');
+  const row = Array.from(table?.querySelectorAll('tbody tr') ?? []).find((tr) => tr.textContent?.includes(branch));
+  const cell = (head: string) => amount(row?.querySelectorAll('td')[heads.indexOf(head)]?.textContent);
+  const card = (label: string) => amount(Array.from(document.querySelectorAll('main .ret-stat-box'))
+    .find((box) => box.querySelector('span')?.textContent?.trim() === label)?.querySelector('strong')?.textContent);
+  return {
+    owed: cell('المستحق المتبقي'),
+    inTransit: cell('بالطريق'),
+    settled: cell('تم تسويته'),
+    owedCard: card('إجمالي المستحق المتبقي للفروع'),
+    inTransitCard: card('دفعات بالطريق'),
+  };
+}
+
 test('online manager keeps return follow-up results loading while an older search is aborted', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const olderStarted = deferred();
@@ -113,6 +131,7 @@ test('online returns show branch receivables and retry a payment once using the 
   });
   const row = main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' });
   await expect(row.getByRole('cell')).toHaveCount(5);
+  const before = await browser.evaluate(readTotals, 'Damascene Art Downtown');
   await main.getByRole('button', 'تسديد مستحقات الفروع').tap();
   const popup = screen.getByRole('dialog');
   await expect(popup).toHaveCount(1);
@@ -132,6 +151,16 @@ test('online returns show branch receivables and retry a payment once using the 
   expect(keys[0]).toBeTruthy();
   expect(keys[1]).toBe(keys[0]);
   await expect(row.getByRole('cell').last()).toHaveText('$25');
+  // A sent payment leaves «المستحق المتبقي» and is counted once, under «بالطريق», until the branch confirms it (#76).
+  const after = await browser.evaluate(readTotals, 'Damascene Art Downtown');
+  expect(after).toEqual({
+    owed: before.owed - 25,
+    inTransit: before.inTransit + 25,
+    settled: before.settled,
+    owedCard: before.owedCard - 25,
+    inTransitCard: before.inTransitCard + 25,
+  });
   await app.open('/store/orders?tab=returns&section=totals');
   await expect(row.getByRole('cell').last()).toHaveText('$25');
+  expect(await browser.evaluate(readTotals, 'Damascene Art Downtown')).toEqual(after);
 });
