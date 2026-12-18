@@ -1,3 +1,4 @@
+import { formatCurrency } from '../utils/currency.js';
 import { Heart, Eye, ImageIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
@@ -113,9 +114,9 @@ export function ProductCard({ product, onNavigate, onQuickView }) {
 
         <div className={styles.priceRow}>
           <div className={styles.priceGroup}>
-            <span className={styles.price}>{price} $</span>
+            <span className={styles.price}><bdi dir="ltr">{formatCurrency(price)}</bdi></span>
             {oldPrice || originalPrice ? (
-              <span className={styles.oldPrice}>{oldPrice || originalPrice} $</span>
+              <span className={styles.oldPrice}><bdi dir="ltr">{formatCurrency(oldPrice || originalPrice)}</bdi></span>
             ) : null}
           </div>
         </div>

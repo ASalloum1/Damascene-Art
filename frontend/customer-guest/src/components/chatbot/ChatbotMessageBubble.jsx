@@ -34,6 +34,8 @@ const URL_RE = /https?:\/\/[^\s<]+/g;
 function renderInline(nodes) {
   return nodes.map((node, index) => {
     switch (node.type) {
+      case 'money':
+        return <bdi dir="ltr" key={index}>{node.value}</bdi>;
       case 'strong':
         return <strong key={index}>{renderInline(node.children)}</strong>;
       case 'em':

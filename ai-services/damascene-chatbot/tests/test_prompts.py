@@ -12,6 +12,13 @@ def test_prompts_understand_syrian_dialect_not_gulf():
     assert "Syrian" in get_system_prompt("en")
 
 
+def test_prompts_show_dollar_prefix_and_signs_in_both_languages():
+    for language in ("ar", "en"):
+        prompt = get_system_prompt(language)
+        for amount in ("$185.50", "−$10.00", "+$65"):
+            assert amount in prompt
+
+
 def test_prompts_carry_the_store_policies():
     assert "الدفع عند الاستلام" in get_system_prompt("ar")
     assert "cash on delivery" in get_system_prompt("en")

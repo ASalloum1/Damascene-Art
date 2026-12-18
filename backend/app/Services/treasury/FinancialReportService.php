@@ -262,7 +262,7 @@ class FinancialReportService
                     'store_id' => $lockedStore->id,
                     'type' => 'financial',
                     'title' => 'فرق في عدّ الخزينة',
-                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->money($varianceCents), $lockedStore->name),
+                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->dollars($varianceCents), $lockedStore->name),
                     'link' => '/admin/financial-reports?tab=treasury&countId='.$count->id,
                     'is_read' => false,
                 ]);
@@ -337,7 +337,7 @@ class FinancialReportService
                     'store_id' => $lockedStore->id,
                     'type' => 'financial',
                     'title' => 'فرق في عدّ الخزينة',
-                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->money($actualCents - $currentCents), $lockedStore->name),
+                    'description' => sprintf('سجّل العدّ رقم %s فرقاً قدره %s في %s.', $count->id, $this->dollars($actualCents - $currentCents), $lockedStore->name),
                     'link' => '/admin/financial-reports?tab=treasury&countId='.$count->id,
                     'is_read' => false,
                 ]);
@@ -462,8 +462,8 @@ class FinancialReportService
                     ApiPresenter::fullName($actor->first_name, $actor->last_name) ?: 'مدير المتاجر',
                     $adjustment->reference,
                     $lockedStore->name,
-                    ($varianceCents < 0 ? '-' : '+').$this->money(abs($varianceCents)),
-                    $this->money($balanceAfter),
+                    $this->dollars($varianceCents, explicitSign: true),
+                    $this->dollars($balanceAfter),
                     $reason,
                 ),
                 'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($postedAt)->date(),
@@ -645,8 +645,8 @@ class FinancialReportService
                         $reversal->reference,
                         $operation['reference'],
                         $store->name,
-                        ($storeSignedCents < 0 ? '-' : '+').$this->money(abs($storeSignedCents)),
-                        $this->money($storeAfter),
+                        $this->dollars($storeSignedCents, explicitSign: true),
+                        $this->dollars($storeAfter),
                         $reason,
                     ),
                     'link' => '/store/?page=financial-reports&tab=treasury&date='.BusinessDay::containing($postedAt)->date(),
@@ -1528,9 +1528,9 @@ class FinancialReportService
         $description = sprintf(
             'سجّل %s سحب %s من %s إلى خزينة الإدارة. الرصيد الدفتري المتبقي %s. المرجع %s.%s',
             $actorName,
-            $this->money($amountCents),
+            $this->dollars($amountCents),
             $store->name,
-            $this->money($remainingCents),
+            $this->dollars($remainingCents),
             $withdrawal->reference,
             $withdrawal->note ? ' '.$withdrawal->note : '',
         );
@@ -1552,9 +1552,9 @@ class FinancialReportService
         $description = sprintf(
             'سجّل %s تغذية بمبلغ %s من خزينة الإدارة إلى %s. الرصيد الدفتري بعد التغذية %s. المرجع %s.%s',
             $actorName,
-            $this->money($amountCents),
+            $this->dollars($amountCents),
             $store->name,
-            $this->money($remainingCents),
+            $this->dollars($remainingCents),
             $funding->reference,
             $funding->note ? ' '.$funding->note : '',
         );
@@ -2359,6 +2359,13 @@ class FinancialReportService
         $cents = ((int) $matches[2] * 100) + (int) str_pad($matches[3] ?? '', 2, '0');
 
         return ($matches[1] ?? '') === '-' ? -$cents : $cents;
+    }
+
+    private function dollars(int $cents, bool $explicitSign = false): string
+    {
+        $prefix = $cents < 0 ? '−$' : ($explicitSign ? '+$' : '$');
+
+        return $prefix.$this->money(abs($cents));
     }
 
     private function money(int $cents): string

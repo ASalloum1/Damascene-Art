@@ -229,9 +229,9 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(notifications).toContainText('تغذية من خزينة الإدارة');
     await expect(notifications).toContainText('Cross-panel E2E funding');
     await expect(notifications).toContainText(`تسوية فرق الجرد ${adjustmentReference}`);
-    await expect(notifications).toContainText('بمبلغ +5.00');
+    await expect(notifications).toContainText('بمبلغ +$5.00');
     await expect(notifications).toContainText(`القيد العكسي ${reversalReference} للحركة ${adjustmentReference}`);
-    await expect(notifications).toContainText('بمبلغ -5.00');
+    await expect(notifications).toContainText('بمبلغ −$5.00');
     await app.screenshot('manager-treasury-notifications');
   });
 }

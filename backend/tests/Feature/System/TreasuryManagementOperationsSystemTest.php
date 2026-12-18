@@ -173,7 +173,7 @@ class TreasuryManagementOperationsSystemTest extends TestCase
         $this->assertSame($branch->id, $notification->store_id);
         $this->assertSame('تغذية من خزينة الإدارة', $notification->title);
         $this->assertStringContainsString('/store/?page=financial-reports', $notification->link);
-        $this->assertStringContainsString('25.00', $notification->description);
+        $this->assertStringContainsString('$25.00', $notification->description);
 
         $movementCount = TreasuryMovement::query()->count();
         $notificationCount = SystemNotification::query()->count();

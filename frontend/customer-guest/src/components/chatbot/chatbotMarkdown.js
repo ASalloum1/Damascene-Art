@@ -11,6 +11,7 @@
 // typing, or a stray "**") are dropped instead of shown raw.
 
 import { toLatinDigits } from '../../utils/locale.js';
+import { formatCurrency } from '../../utils/currency.js';
 
 const HEADING_RE = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const BULLET_RE = /^\s*[-*•]\s+(.*)$/;
@@ -20,12 +21,25 @@ const QUOTE_RE = /^\s*>\s?(.*)$/;
 const INLINE_RE = /(\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)|\*([^*\s][^*\n]*?)\*)/g;
 const STRAY_MARKERS_RE = /\*\*|__|`|^#{1,6}(?=\s|$)/g;
 
-function cleanText(text) {
-  return text.replace(STRAY_MARKERS_RE, '');
+// Only prose gets dollar formatting. Keep URLs, inline code and user messages intact.
+// A sign marks a negative or added amount only when no amount comes right before it:
+// in "$50-$100" or "50-100 $" the hyphen joins a range and stays a hyphen.
+const PRICE_RE = /(?:(?<![0-9][\s$]*)([+−-]\s*))?(?:\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)|(\d+(?:,\d{3})*(?:\.\d+)?)\s*\$(?!\d))/g;
+
+function appendText(nodes, text) {
+  const clean = text.replace(STRAY_MARKERS_RE, '');
+  let start = 0;
+  for (const match of clean.matchAll(PRICE_RE)) {
+    if (match.index > start) nodes.push({ type: 'text', value: clean.slice(start, match.index) });
+    const [, sign = '', prefixAmount, suffixAmount] = match;
+    nodes.push({ type: 'money', value: formatCurrency(sign.trim() + (prefixAmount ?? suffixAmount)) });
+    start = match.index + match[0].length;
+  }
+  if (start < clean.length) nodes.push({ type: 'text', value: clean.slice(start) });
 }
 
 /**
- * Inline nodes: { type: 'text', value } | { type: 'strong'|'em', children }
+ * Inline nodes: { type: 'text'|'money', value } | { type: 'strong'|'em', children }
  * | { type: 'code', value } | { type: 'link', href, children }.
  */
 export function parseInline(text) {
@@ -35,7 +49,7 @@ export function parseInline(text) {
   // reset this loop's position.
   for (const match of text.matchAll(INLINE_RE)) {
     if (match.index > lastIndex) {
-      nodes.push({ type: 'text', value: cleanText(text.slice(lastIndex, match.index)) });
+      appendText(nodes, text.slice(lastIndex, match.index));
     }
     const [, , strongStars, strongUnderscores, code, label, labelHref, bareUrl, em] = match;
     if (strongStars !== undefined || strongUnderscores !== undefined) {
@@ -52,9 +66,9 @@ export function parseInline(text) {
     lastIndex = match.index + match[0].length;
   }
   if (lastIndex < text.length) {
-    nodes.push({ type: 'text', value: cleanText(text.slice(lastIndex)) });
+    appendText(nodes, text.slice(lastIndex));
   }
-  return nodes.filter((node) => node.type !== 'text' || node.value !== '');
+  return nodes;
 }
 
 const ARABIC_NUMBER_SEPARATOR = /(?<=[0-9])[٬٫](?=[0-9])/g;

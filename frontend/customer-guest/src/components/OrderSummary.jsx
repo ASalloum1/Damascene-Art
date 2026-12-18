@@ -50,7 +50,7 @@ export function OrderSummary({
                     <bdi>{item.name}</bdi>
                   </span>
                   <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-stone)' }}>
-                    {item.unitPrice} $ ×{item.qty} = {item.subtotal} $
+                    <bdi dir="ltr">{item.unitPrice} ×{item.qty} = {item.subtotal}</bdi>
                   </span>
                 </div>
               </li>
@@ -71,7 +71,7 @@ export function OrderSummary({
                 الإجمالي
               </span>
               <span style={{ fontSize: 'var(--font-size-xl)', fontWeight: '700', color: 'var(--color-navy)' }}>
-                $ {total}
+                <bdi dir="ltr">{total}</bdi>
               </span>
             </div>
           )}
@@ -131,25 +131,25 @@ export function OrderSummary({
         {subtotal !== undefined ? (
           <div className={styles.lineItem}>
             <span>المجموع الفرعي</span>
-            <span>{subtotal} $</span>
+            <span><bdi dir="ltr">{subtotal}</bdi></span>
           </div>
         ) : null}
         {discount !== undefined ? (
           <div className={styles.lineItem}>
             <span>الخصم</span>
-            <span className={styles.discount}>−{discount} $</span>
+            <span className={styles.discount}><bdi dir="ltr">{discount}</bdi></span>
           </div>
         ) : null}
         {shipping !== undefined ? (
           <div className={styles.lineItem}>
             <span>الشحن</span>
-            <span>{shipping} $</span>
+            <span><bdi dir="ltr">{shipping}</bdi></span>
           </div>
         ) : null}
         {wrapping !== undefined ? (
           <div className={styles.lineItem}>
             <span>التغليف</span>
-            <span>{wrapping} $</span>
+            <span><bdi dir="ltr">{wrapping}</bdi></span>
           </div>
         ) : null}
       </div>
@@ -157,7 +157,7 @@ export function OrderSummary({
       {total !== undefined ? (
         <div className={styles.totalRow}>
           <span>الإجمالي</span>
-          <span>{total} $</span>
+          <span><bdi dir="ltr">{total}</bdi></span>
         </div>
       ) : null}
 

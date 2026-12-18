@@ -1,3 +1,4 @@
+import { formatPrice } from '../utils/currency.js';
 import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
@@ -23,7 +24,6 @@ const PAYMENTS_ENABLED = false;
 const OFFLINE_PAYMENT_METHOD = 'cash_on_delivery';
 
 const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
-const formatPrice = (value) => (Number(value) || 0).toFixed(2);
 const formatQuantity = (value) => Number(value ?? 0).toLocaleString(AR_LOCALE);
 
 const SHIPPING_OPTIONS = {
@@ -627,7 +627,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             ) : checkoutQuote ? (
               <p className={styles.quoteStatus} role="status">
                 رسوم الشحن إلى <bdi>{checkoutQuote.destination.city}</bdi>، <bdi>{checkoutQuote.destination.country}</bdi>:
-                {' '}{formatPrice(checkoutQuote.shipping_cost)} $
+                {' '}<bdi dir="ltr">{formatPrice(checkoutQuote.shipping_cost)}</bdi>
               </p>
             ) : null}
             {checkoutErrors.shipping_type ? (
@@ -644,7 +644,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
             {PAYMENTS_ENABLED && clientSecret ? (
               <Suspense fallback={<p role="status">جارٍ إعداد الدفع…</p>}>
-                <StripeCheckout clientSecret={clientSecret} totalLabel={`$ ${formatPrice(total)}`} />
+                <StripeCheckout clientSecret={clientSecret} totalLabel={formatPrice(total)} />
               </Suspense>
             ) : (
               <>
@@ -729,7 +729,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             items={summaryItems}
             totalItems={cartSummary?.items_count}
             subtotal={formatPrice(subtotal)}
-            discount={discount > 0 ? formatPrice(discount) : undefined}
+            discount={discount > 0 ? formatPrice(-discount) : undefined}
             shipping={formatPrice(shippingCost)}
             wrapping={formatPrice(wrappingCost)}
             total={formatPrice(total)}

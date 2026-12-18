@@ -1,3 +1,42 @@
+:root {
+  /* Keep the solid action colours when the account palette remaps text and surfaces. */
+  --confirm-danger-fill: var(--color-error);
+  --confirm-danger-text: var(--color-white);
+}
+
+.surface[data-customer-private-modal] {
+  background-color: var(--color-navy-alpha-60);
+  min-block-size: 0;
+  z-index: 1600;
+}
+
+:global(html[dir="ltr"]) .surface {
+  direction: ltr;
+}
+
+.surface [role="dialog"],
+.surface :has(> .content) {
+  overscroll-behavior: contain;
+}
+
+.surface :has(> .cancel) {
+  flex-wrap: wrap;
+}
+
+.surface .cancel:hover:not(:disabled) {
+  background-color: var(--color-cream-dark);
+  color: var(--color-navy);
+}
+
+.surface .danger,
+.surface .danger:hover:not(:disabled) {
+  min-inline-size: 9.5rem;
+  background-color: var(--confirm-danger-fill);
+  border-color: var(--confirm-danger-fill);
+  color: var(--confirm-danger-text);
+  opacity: 1;
+}
+
 .content {
   display: flex;
   flex-direction: column;
@@ -11,8 +50,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
+  inline-size: 64px;
+  block-size: 64px;
   border-radius: var(--radius-full);
   animation: fadeInScale 0.3s ease-out both;
 }
@@ -20,7 +59,8 @@
 .iconDanger {
   background-color: var(--color-error-bg);
   color: var(--color-error);
-  box-shadow: 0 0 0 4px rgba(192, 57, 43, 0.08), 0 0 16px rgba(192, 57, 43, 0.12);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--confirm-danger-fill) 8%, transparent),
+    0 0 16px color-mix(in srgb, var(--confirm-danger-fill) 12%, transparent);
 }
 
 .iconWarning {
@@ -29,8 +69,17 @@
 }
 
 .message {
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   color: var(--color-stone-mid);
   line-height: 1.7;
-  max-width: 320px;
+  max-inline-size: 320px;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface,
+  .surface [role="dialog"],
+  .iconWrapper {
+    animation: none;
+  }
 }

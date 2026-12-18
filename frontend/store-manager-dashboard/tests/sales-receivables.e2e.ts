@@ -6,7 +6,12 @@ import { browserApi } from './support/staffSignIn';
 // #266: the «المبيعات» and payments tabs as approved on #265 (variant C), for both manager roles.
 
 // The same Arabic money run the reports print: sign, amount and currency kept left to right.
-const money = (value: number) => `\u2066${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('en-US', { maximumFractionDigits: 2 })}\u2069`;
+// ADR 0037: a whole amount stays whole, any other amount shows exactly two decimals.
+const money = (value: number) => {
+  const amount = Math.abs(value);
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return `\u2066${value < 0 ? '−' : ''}$${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u2069`;
+};
 
 // The server records sales on its own day, which is not the viewer's day around midnight.
 const serverDay = (browser, path: string) => browser.evaluate(async (url: string) => (await (await fetch(url, { headers: { accept: 'application/json' } })).json()).data.workbench.business_date as string, path);

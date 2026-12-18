@@ -23,6 +23,14 @@ import pytest
 KB_PATH = Path(__file__).resolve().parents[1] / "damascene_knowledge_base.json"
 KB = json.loads(KB_PATH.read_text(encoding="utf-8"))
 
+
+@pytest.mark.parametrize("entry_id", ["CAT-012", "ORD-011", "SVC-121"])
+def test_currency_answers_explain_the_dollar_prefix(entry_id):
+    entry = next(e for e in KB if e["id"] == entry_id)
+    assert "علامة $ قبل" in entry["answer_ar"]
+    assert "$ immediately before" in entry["answer_en"]
+
+
 # Facts #193 denies: these may appear only in a sentence that denies them.
 FORBIDDEN_EN = re.compile(
     r"bank transfer|wire transfer|instal+ments?|gift voucher|\bsms\b|text messages?|tracking number|tracking link|"

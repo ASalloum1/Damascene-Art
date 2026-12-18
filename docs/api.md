@@ -237,6 +237,8 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/customers/profile` | Customer profile/settings page load. |
 | `PUT` | `/customers/profile` | Customer profile/settings form save. |
 | `PUT` | `/customers/profile/password` | Customer password change form submit. |
+| `POST` | `/customers/profile/photo` | Customer profile photo upload or replace on «حسابي». |
+| `DELETE` | `/customers/profile/photo` | Customer profile photo removal on «حسابي». |
 | `GET` | `/customers/cart-summary` | Cart badge, mini-cart, checkout totals, and order summary sidebar. |
 | `GET` | `/customers/orders` | Full order-history page. |
 | `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
@@ -256,6 +258,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/customers/addresses` | Address book page and checkout saved-address selector. |
 | `POST` | `/customers/addresses` | Add-address modal or address book form. |
 | `POST` | `/customers/addresses/delete` | Delete-address action in account or checkout. |
+| `PUT` | `/customers/addresses/{address}` | «حفظ التعديل» in an open address card in «عناويني». |
 | `GET` | `/customers/wish-lists` | Wishlist page load, and once per signed-in customer for the saved state of every product card heart and the product page button. |
 | `POST` | `/customers/wish-lists` | Heart on product cards and the product page button, when the product is not saved. |
 | `DELETE` | `/customers/wish-lists/{wishList}` | Remove button on the wishlist page, and the heart or product page button of a saved product. |
@@ -428,8 +431,9 @@ Success `200`:
 }
 ```
 
-Staff identity responses also include server-derived `actor_profile_id` and
-`store_id` fields. The session cookie is scoped to the requested portal;
+Customer identity responses also include `profile_photo_url` (a relative
+`/storage/...` path, or `null` without a photo). Staff identity responses
+also include server-derived `actor_profile_id` and `store_id` fields. The session cookie is scoped to the requested portal;
 customer and staff cookies cannot be substituted for one another. Send the
 URL-decoded matching `XSRF-CUSTOMER` or `XSRF-STAFF` cookie in
 `X-XSRF-TOKEN` on mutations.
@@ -1503,6 +1507,18 @@ Success `201`:
 }
 ```
 
+### PUT `/customers/addresses/{address}`
+
+Change one address owned by the logged-in customer. Every field is sent again, with the rules of `POST /customers/addresses`. Orders keep their own copy of the delivery address, so an edit does not change a placed order.
+
+Auth: customer cookie session
+
+Body: as `POST /customers/addresses`.
+
+Success `200`: `{"message": "Address updated successfully.", "data": {"address": {…}}}` with the saved address.
+
+Errors: `404` `Address not found for your account.` when the address does not exist or belongs to another customer; `422` `Validation failed.` with `errors` per field.
+
 ### POST `/customers/addresses/delete`
 
 Delete one address owned by the logged-in customer.
@@ -1965,6 +1981,7 @@ Success `201`:
 The shape (`SpecialOrderPresenter`):
 
 - `status` (admin shape only; the customer never sees the internal stage) is one stage of `SpecialOrderStatus`: before the decision `new`, `in_progress`, `replied`, `awaiting_quote`, `awaiting_customer`; after acceptance `processing`, `shipped`, `completed`; or the ends `closed` («مغلق»: the inquiry ended, or the customer chose not to go on, before acceptance), `rejected` («مرفوض»: the store declined the order) and `cancelled`. A legacy row saved as `مغلق` reads as `closed`, an unknown or empty status as `new`
+- The customer response includes stage_dates with processing (acceptance), shipped and completed (delivery) timestamps. Unreached or unrecorded dates are null. The first stage uses created_at.
 - `customer_status` is what the customer sees: `pending` for every stage before the decision, else the stage
 - A wholesale request fills `budget_basis` (`total` or `unit`, `null` without a budget), `organization` `{ name, type }`, `contact` `{ name, phone }` (the name is the account's), `delivery` `{ date: "Y-m-d" | null, city }` , `customizations` and `notes` (the note of `other`, else `null`). A custom order has `null` in each, and `[]` in `customizations`
 - `rejection_reason` (customer shape only): the admin's reason on a `rejected` request, else `null` (owner, 12 Dec 2026). The closing note, the cancellation reason and the reply never reach the customer
@@ -2172,7 +2189,8 @@ Success `200`:
       "address": "Damascus",
       "type": "customers",
       "status": "active",
-      "status_label": "نشط"
+      "status_label": "نشط",
+      "profile_photo_url": null
     },
     "stats": {
       "orders_count": 5,
@@ -2211,11 +2229,20 @@ Success `200`:
       "address": "Damascus",
       "type": "customers",
       "status": "active",
-      "status_label": "نشط"
+      "status_label": "نشط",
+      "profile_photo_url": "/storage/profile-photos/abc123.jpg"
+    },
+    "profile_photo_limits": {
+      "max_bytes": 5242880,
+      "types": ["image/jpeg", "image/png", "image/webp"]
     }
   }
 }
 ```
+
+`profile_photo_url` is `null` when the customer has no photo.
+`profile_photo_limits` is the upload rule of `POST /customers/profile/photo`
+(`ProfilePhotoService` in the backend), so the form checks the same limit.
 
 ### PUT `/customers/profile`
 
@@ -2283,6 +2310,59 @@ Success `200`:
 Possible errors:
 
 - `422` current password is incorrect
+
+### POST `/customers/profile/photo`
+
+Upload the logged-in customer's profile photo, replacing any earlier one. The
+earlier file is deleted after the new one is stored.
+
+Auth: customer cookie session
+
+Body: `multipart/form-data` with one `photo` file: JPEG, PNG or WebP, at most
+`profile_photo_limits.max_bytes` (5 MB).
+
+Success `200`: the same `data.profile` and `data.profile_photo_limits` as
+`GET /customers/profile`, with the new `profile_photo_url`.
+
+```json
+{
+  "message": "Profile photo updated successfully.",
+  "data": {
+    "profile": {
+      "id": 1,
+      "full_name": "Rama Ali",
+      "profile_photo_url": "/storage/profile-photos/abc123.jpg"
+    },
+    "profile_photo_limits": {
+      "max_bytes": 5242880,
+      "types": ["image/jpeg", "image/png", "image/webp"]
+    }
+  }
+}
+```
+
+Possible errors:
+
+- `401` not signed in
+- `422` `photo` missing, not a JPEG, PNG or WebP image, or over the size limit
+- `429` more than 20 photo changes a minute
+
+### DELETE `/customers/profile/photo`
+
+Remove the logged-in customer's profile photo and delete its file.
+
+Auth: customer cookie session
+
+Body: none
+
+Success `200`: as `POST /customers/profile/photo`, with
+`"message": "Profile photo removed successfully."` and `profile_photo_url`
+set to `null`.
+
+Possible errors:
+
+- `401` not signed in
+- `429` more than 20 photo changes a minute
 
 ### GET `/customers/cart-summary`
 
@@ -2414,9 +2494,9 @@ Possible errors:
 
 ### GET `/customers/orders/{cart}/tracking`
 
-Return one order plus `tracking_steps`.
+Return one order with its `tracking_steps`. The order list (`GET /customers/orders`) and one order (`GET /customers/orders/{cart}`) carry the same `tracking_steps`, so «طلباتي» reads them from there; this route stays for older callers.
 
-Integration note: use on the dedicated tracking page and recent-order “track order” button.
+Each step's `date` is when the order reached that stage: `placed_at` for `new`, then the recorded `processing_at`, `shipped_at`, `completed_at`, `cancelled_at` or `returned_at`. An upcoming step, and a reached step the server holds no date for (a skipped stage, or an order placed before stage dates were recorded), has `date: null`.
 
 Auth: customer cookie session
 
@@ -2447,7 +2527,13 @@ Success `200`:
           "key": "processing",
           "label": "قيد التجهيز",
           "state": "current",
-          "date": "2026-05-05T12:00:00.000000Z"
+          "date": "2026-05-06T12:00:00.000000Z"
+        },
+        {
+          "key": "shipped",
+          "label": "تم الشحن",
+          "state": "upcoming",
+          "date": null
         }
       ]
     }
@@ -2585,7 +2671,7 @@ Body: `{ "rating": 1-5, "text": "optional, at most 2000 characters" }`. Limited 
 
 #### GET `/customers/store-feedback/pending`
 
-Returns `{ "order": { "id", "order_number", "delivered_at" } | null, "rules": … }`: the newest received order without a store rating, delivered in the last 30 days. Orders keep no delivery time, so `delivered_at` is the order's last update.
+Returns `{ "order": { "id", "order_number", "delivered_at" } | null, "rules": … }` for the most recently updated received order without a store rating in the last 30 days. The feedback prompt uses the order's last update for both the eligibility window and `delivered_at`. The delivery stage in `tracking_steps` uses `completed_at` when recorded.
 
 #### POST `/customers/store-feedback`
 
@@ -3256,7 +3342,7 @@ Stage moves (#260):
 
 Sending the price (#245, prototype round 4): `POST …/quote` with `{ "price", "message"? }`:
 
-- `price` is required, in USD, above 0, at most two decimals (`422` on `price`). `message` is optional, at most 5000 characters (`422` on `message`); without it the server writes `السعر المقترح لطلبك المخصص #{id}: {price} $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.` (`لطلب الجملة` for a wholesale request), with digits 0-9
+- `price` is required, in USD, above 0, at most two decimals (`422` on `price`). `message` is optional, at most 5000 characters (`422` on `message`); without it the server writes `السعر المقترح لطلبك المخصص #{id}: ${price}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.` (`لطلب الجملة` for a wholesale request), with digits 0-9
 - In one transaction: the message goes into the request's support conversation as the admin (the one `support_conversation` names; a new one starts when there is none or it is closed), the quote is stored with its time and admin, and the request moves to `awaiting_customer` and is read. A new price on a request already at `awaiting_customer` replaces the quote
 - `409` `request_decided` when the request is past the follow-up stages; nothing is sent. `422` when the request's customer has no account to message
 - The answer is the request, with `support_conversation` and `quote: { "price", "at", "by" }`. `quote` is admin only (the customer reads the price in the conversation) and stays apart from `agreed_price`, which only `accept` sets

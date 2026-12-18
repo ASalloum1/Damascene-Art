@@ -1,0 +1,76 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.products > section,
+.summary > section {
+  inline-size: 100%;
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.products {
+  padding-block-start: var(--space-5);
+}
+
+.products li {
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--color-cream-deep);
+}
+
+.products li > span:last-child {
+  grid-column: 3;
+}
+
+.products ul {
+  gap: 0;
+}
+
+/* Owner: the summary stays in view while the products scroll. It sticks within its own
+   column (so it stops before the footer) and scrolls inside itself when taller than the screen. */
+.summary {
+  position: sticky;
+  inset-block-start: calc(var(--navbar-height) + var(--space-4));
+  max-block-size: calc(100dvh - var(--navbar-height) - var(--space-4) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-white);
+  box-shadow: var(--shadow-sm);
+}
+
+.summary dl {
+  gap: var(--space-3);
+}
+
+.summary dl > div:last-child {
+  border-color: var(--color-gold-alpha-35);
+  font-size: var(--font-size-lg);
+}
+
+@media (max-width: 720px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .products {
+    padding-block-start: 0;
+  }
+
+  /* Stacked on phones: the summary follows the products in the page's flow. */
+  .summary {
+    position: static;
+    max-block-size: none;
+    overflow-y: visible;
+  }
+
+  .products li {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+}

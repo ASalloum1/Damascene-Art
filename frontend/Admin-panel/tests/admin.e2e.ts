@@ -3,7 +3,7 @@ import { credentials, expect } from 'e2e';
 
 // Seeded by backend/database/seeders plus the Admin E2E settlement fixtures.
 const SEED = {
-  todayOnlineSales: '$907.49',
+  todayOnlineSales: '$934.80',
   bestSeller: 'Mosaic Mirror',
   category: 'ديكور يدوي',
 };

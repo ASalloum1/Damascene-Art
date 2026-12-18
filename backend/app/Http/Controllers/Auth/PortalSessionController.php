@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
+use App\Services\customers\ProfilePhotoService;
 use App\Services\messaging\BroadcastChannelGrantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -92,6 +93,9 @@ class PortalSessionController extends Controller
     {
         $identity = $user->only(['id', 'type', 'first_name', 'last_name', 'email', 'phone', 'address']);
         $identity['broadcast_channel_key'] = app(BroadcastChannelGrantService::class)->keyForRequest($request, $user, $scope);
+        if ($scope === 'customer') {
+            $identity['profile_photo_url'] = ProfilePhotoService::url($user);
+        }
         if ($scope === 'staff') {
             $manager = in_array($user->type, ['store-manager', 'online-manager'], true)
                 ? $user->storeManager()->with('store')->first()

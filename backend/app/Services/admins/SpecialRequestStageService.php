@@ -86,11 +86,11 @@ class SpecialRequestStageService
             if ($next === 'completed' && $collected === null) {
                 throw new \InvalidArgumentException('Delivery needs the collected amount.');
             }
-            $order->forceFill(['status' => $next] + ($next === 'completed' ? [
+            $order->forceFill(['status' => $next] + ($next === 'shipped' ? ['shipped_at' => now()] : [
                 'collected_amount' => $collected,
                 'collected_at' => now(),
                 'collected_by' => $admin->id,
-            ] : []))->save();
+            ]))->save();
         });
     }
 

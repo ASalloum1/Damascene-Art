@@ -106,7 +106,7 @@ class SpecialRequestQuoteTest extends TestCase
         $bodies = $this->customerSees($existing);
         $this->assertCount(2, $bodies);
         // Without a message the server writes one that carries the price, in 0-9 digits.
-        $this->assertStringContainsString('320.50 $', $bodies[1]);
+        $this->assertStringContainsString('$320.50', $bodies[1]);
         $this->assertStringContainsString("#{$order->id}", $bodies[1]);
     }
 
@@ -119,8 +119,8 @@ class SpecialRequestQuoteTest extends TestCase
         $this->postJson("/api/admin/special-requests/{$wholesale->id}/quote", ['price' => 1250.5])->assertOk();
 
         $this->assertSame([
-            "السعر المقترح لطلبك المخصص #{$custom->id}: 450 $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.",
-            "السعر المقترح لطلب الجملة #{$wholesale->id}: 1,250.50 $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.",
+            "السعر المقترح لطلبك المخصص #{$custom->id}: $450. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.",
+            "السعر المقترح لطلب الجملة #{$wholesale->id}: $1,250.50. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.",
         ], ConversationMessage::query()->orderBy('id')->pluck('body')->all());
     }
 

@@ -1,3 +1,4 @@
+import { formatCurrency } from '../utils/currency.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ImageIcon, Heart, ShoppingCart, Check, AlertCircle } from 'lucide-react';
@@ -356,9 +357,9 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
           </div>
 
           <div className={styles.priceBlock}>
-            <span className={styles.price}>{productData.price} $</span>
+            <span className={styles.price}><bdi dir="ltr">{formatCurrency(productData.price)}</bdi></span>
             {productData.oldPrice != null ? (
-              <span className={styles.oldPrice}>{productData.oldPrice} $</span>
+              <span className={styles.oldPrice}><bdi dir="ltr">{formatCurrency(productData.oldPrice)}</bdi></span>
             ) : null}
           </div>
 

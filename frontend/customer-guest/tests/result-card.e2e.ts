@@ -47,9 +47,9 @@ test('design C result rows show the sold-out badge, show a new search\'s details
 
   const soldOutRow = others.getByRole('button', `عرض المنتج: ${soldOutName}`);
   await expect(soldOutRow.getByText(SOLD_OUT)).toBeVisible({ timeout: 10_000 });
-  await expect(soldOutRow.getByText(`${soldOutResult.product.price} $`)).toBeVisible();
+  await expect(soldOutRow.getByText(`$${soldOutResult.product.price}`)).toBeVisible();
   const renamedRow = others.getByRole('button', `عرض المنتج: ${renamedName}`);
-  await expect(renamedRow.getByText('125 $')).toBeVisible();
+  await expect(renamedRow.getByText('$125')).toBeVisible();
   await expect(renamedRow.getByText(SOLD_OUT)).toHaveCount(0);
   await expect(others.getByRole('button', `عرض المنتج: ${renamedResult.product.name}`)).toHaveCount(0);
 

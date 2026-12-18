@@ -61,7 +61,7 @@ class SpecialRequestQuoteService
 
     /**
      * The message when the admin leaves it empty, in Arabic, the storefront's first language:
-     * «السعر المقترح لطلبك المخصص #12: 450 $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.»
+     * «السعر المقترح لطلبك المخصص #12: $450. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.»
      * The board's dialog fills the same sentence in for the admin to edit.
      */
     public static function defaultMessage(SpecialOrder $order, float $price): string
@@ -70,6 +70,6 @@ class SpecialRequestQuoteService
         $reference = $order->isWholesale() ? 'طلب الجملة' : 'طلبك المخصص';
         $amount = number_format($price, floor($price) === $price ? 0 : 2, '.', ',');
 
-        return "السعر المقترح ل{$reference} #{$order->id}: {$amount} $. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.";
+        return "السعر المقترح ل{$reference} #{$order->id}: \${$amount}. إن كان مناسباً، ردّ علينا بموافقتك لنبدأ التجهيز.";
     }
 }
