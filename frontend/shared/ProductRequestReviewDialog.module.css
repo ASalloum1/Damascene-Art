@@ -106,6 +106,8 @@
 .footer, .decisionFooter, .linkingFooter, .modificationFooter { width: 100%; color: var(--color-navy); }
 .footer { display: flex; flex-direction: column; gap: 14px; }
 .decisionFooter, .linkingFooter { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
+/* An edit request's footer has no context beside the actions; keep them at the inline end like the other footers. */
+.modificationFooter { justify-content: flex-end; }
 .rejectFooter, .footer:not(.decisionFooter):not(.linkingFooter) { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .footerHint { display: flex; align-items: center; gap: 8px; color: var(--color-text-secondary); font-size: var(--font-size-xs); }
 .footerContext { display: flex; flex: 1; min-width: 0; align-items: center; flex-wrap: wrap; gap: 8px; }
