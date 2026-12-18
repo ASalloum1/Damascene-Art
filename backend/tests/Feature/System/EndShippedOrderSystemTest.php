@@ -5,6 +5,7 @@ namespace Tests\Feature\System;
 use App\Events\FulfillmentStatusChanged;
 use App\Models\Cart;
 use App\Models\OrderItemAllocation;
+use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\Store;
@@ -13,6 +14,7 @@ use App\Models\StoreStockBalance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -133,6 +135,132 @@ class EndShippedOrderSystemTest extends TestCase
             ->postJson('/api/admin/orders/'.$legacy->id.'/status', ['status' => 'refused'])
             ->assertStatus(409);
         $this->assertSame('shipped', $legacy->fresh()->status);
+    }
+
+    public function test_the_online_manager_refuses_a_shipped_order_to_a_branch_without_moving_stock(): void
+    {
+        $admin = $this->createAdmin();
+        $order = $this->shippedOrder();
+        $stock = $this->stockSnapshot();
+        $this->travel(3)->hours();
+
+        $this->signInPortal($this->onlineManager)
+            ->postJson('/api/online-manager/orders/'.$order->id.'/refuse', [
+                'reason' => 'no_defect',
+                'note' => '  الزبون غيّر رأيه  ',
+                'destination_store_id' => $this->branch->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.order.status', 'refused')
+            ->assertJsonPath('data.order.can_deliver', false)
+            ->assertJsonPath('data.order.can_refuse', false)
+            ->assertJsonPath('data.order.delivered_at', null)
+            ->assertJsonPath('data.order.refusal.reason', 'no_defect')
+            ->assertJsonPath('data.order.refusal.note', 'الزبون غيّر رأيه')
+            ->assertJsonPath('data.order.refusal.destination', ['store_id' => $this->branch->id, 'name' => 'Bab Touma', 'kind' => 'physical'])
+            ->assertJsonPath('data.order.refusal.refused_by', ['id' => $this->onlineManager->id, 'name' => 'Online Manager'])
+            ->assertJsonPath('data.order.refusal.received_at', null)
+            ->assertJsonPath('data.order.refusal.received_by', null);
+
+        $fresh = $order->fresh();
+        $this->assertSame('refused', $fresh->status);
+        $this->assertTrue($fresh->refused_at->equalTo(now()->startOfSecond()));
+        $this->assertTrue($fresh->refusal->refused_at->equalTo($fresh->refused_at));
+        // Stock moves only when the parcel is received and inspected (#302).
+        $this->assertSame($stock, $this->stockSnapshot());
+
+        $this->signInPortal($admin)->getJson('/api/admin/orders/'.$order->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.status', 'refused')
+            ->assertJsonPath('data.order.status_label', 'مرفوض عند الاستلام')
+            ->assertJsonPath('data.order.can_deliver', false)
+            ->assertJsonPath('data.order.refusal.reason', 'no_defect')
+            ->assertJsonPath('data.order.refusal.destination.name', 'Bab Touma');
+
+        $this->signInPortal($order->customer->user)->getJson('/api/customers/orders/'.$order->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.status', 'refused')
+            ->assertJsonPath('data.order.tracking_steps.3.key', 'refused')
+            ->assertJsonPath('data.order.tracking_steps.3.state', 'current')
+            ->assertJsonMissingPath('data.order.refusal');
+    }
+
+    public function test_a_refused_order_can_never_be_cancelled_delivered_or_refused_again(): void
+    {
+        $order = $this->shippedOrder();
+        $this->refuse($order, ['reason' => 'defect', 'destination_store_id' => $this->onlineStore->id])->assertOk()
+            ->assertJsonPath('data.order.refusal.note', null)
+            ->assertJsonPath('data.order.refusal.destination.kind', 'online');
+        $stock = $this->stockSnapshot();
+
+        $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$order->id.'/cancel')->assertStatus(409);
+        $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$order->id.'/deliver')->assertStatus(409);
+        $this->signInPortal($this->createAdmin())->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => 'completed'])->assertStatus(409);
+        $this->refuse($order, ['reason' => 'no_defect', 'destination_store_id' => $this->branch->id])->assertStatus(409);
+
+        $this->signInPortal($this->onlineManager)->getJson('/api/online-manager/orders/'.$order->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.status', 'refused')
+            ->assertJsonPath('data.order.can_cancel', false)
+            ->assertJsonPath('data.order.refusal.reason', 'defect');
+        $this->assertSame($stock, $this->stockSnapshot());
+    }
+
+    public function test_only_a_shipped_order_can_be_refused(): void
+    {
+        $new = $this->createOrder('received');
+        $this->refuse($new, ['reason' => 'defect', 'destination_store_id' => $this->branch->id])->assertStatus(409);
+
+        $delivered = $this->shippedOrder();
+        $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$delivered->id.'/deliver')->assertOk();
+        $this->refuse($delivered, ['reason' => 'defect', 'destination_store_id' => $this->branch->id])->assertStatus(409);
+
+        $cancelled = $this->createOrder('received');
+        $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$cancelled->id.'/cancel')->assertOk();
+        $this->refuse($cancelled, ['reason' => 'defect', 'destination_store_id' => $this->branch->id])->assertStatus(409);
+
+        $this->assertSame(['new', 'completed', 'cancelled'], [$new->fresh()->status, $delivered->fresh()->status, $cancelled->fresh()->status]);
+        $this->assertDatabaseCount('order_refusals', 0);
+    }
+
+    public function test_a_refusal_needs_a_reason_and_a_return_destination_that_is_the_online_store_or_an_active_branch(): void
+    {
+        $order = $this->shippedOrder();
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        [, , $closed] = $this->createStoreManagerWithStore('closed@example.com', 'Closed Branch');
+        $closed->update(['status' => 'disabled']);
+
+        $this->refuse($order, [])->assertStatus(422)->assertJsonValidationErrors(['reason', 'destination_store_id']);
+        $this->refuse($order, ['reason' => 'clear', 'destination_store_id' => $this->branch->id])->assertStatus(422)->assertJsonValidationErrors('reason');
+        $this->refuse($order, ['reason' => 'defect', 'destination_store_id' => $this->branch->id, 'note' => str_repeat('a', 1001)])
+            ->assertStatus(422)->assertJsonValidationErrors('note');
+        foreach ([$warehouse->id, $closed->id, 999999] as $storeId) {
+            $this->refuse($order, ['reason' => 'defect', 'destination_store_id' => $storeId])
+                ->assertStatus(422)->assertJsonValidationErrors('destination_store_id');
+        }
+        $this->assertSame('shipped', $order->fresh()->status);
+
+        $this->signInPortal($this->onlineManager)->getJson('/api/online-manager/orders/'.$order->id)
+            ->assertOk()
+            ->assertJsonPath('data.order.can_refuse', true)
+            ->assertJsonPath('data.order.refusal_destinations', [
+                ['store_id' => $this->onlineStore->id, 'name' => $this->onlineStore->name, 'kind' => 'online'],
+                ['store_id' => $this->branch->id, 'name' => 'Bab Touma', 'kind' => 'physical'],
+            ]);
+    }
+
+    private function refuse(Cart $order, array $body): TestResponse
+    {
+        return $this->signInPortal($this->onlineManager)->postJson('/api/online-manager/orders/'.$order->id.'/refuse', $body);
+    }
+
+    /** @return array<string, int> */
+    private function stockSnapshot(): array
+    {
+        return StoreStockBalance::query()->orderBy('id')->get()
+            ->mapWithKeys(fn (StoreStockBalance $row): array => [$row->product_id.'@'.$row->store_id => (int) $row->quantity])
+            ->merge(Product::query()->orderBy('id')->pluck('amount', 'id')->mapWithKeys(fn ($amount, $id): array => ['product-'.$id => (int) $amount]))
+            ->all();
     }
 
     private function shippedOrder(): Cart

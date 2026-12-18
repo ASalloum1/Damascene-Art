@@ -2,10 +2,15 @@
 
 namespace App\Services\online;
 
+use App\Models\Cart;
 use App\Models\OrderRefusal;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Support\ApiPresenter;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * A shipped online order refused at the door (#297, #301): the online manager records the reason,
@@ -16,6 +21,50 @@ class OrderRefusalService
 {
     /** @var list<array{store_id: int, name: string, kind: string}>|null */
     private ?array $destinations = null;
+
+    public function __construct(private readonly FulfillmentStatusAnnouncer $statusAnnouncer) {}
+
+    /**
+     * Records the refusal of a whole shipped parcel. Only a shipped order can be refused, once;
+     * no stock moves until the parcel is received and inspected (#302).
+     *
+     * @param  array{reason: string, note?: string|null, destination_store_id: int|string}  $data
+     */
+    public function refuse(int $orderId, User $actor, array $data): void
+    {
+        DB::transaction(function () use ($orderId, $actor, $data): void {
+            $cart = Cart::query()
+                ->whereKey($orderId)
+                ->whereNotNull('status')
+                ->where('status', '!=', 'in-progres')
+                ->whereHas('productCarts.allocations')
+                ->lockForUpdate()
+                ->firstOrFail();
+            if (ApiPresenter::normalizeOrderStatus($cart->status) !== 'shipped' || ! $cart->shipped_at) {
+                throw new HttpException(409, 'يُسجَّل الرفض عند الاستلام لطلب مشحون فقط.');
+            }
+            $destination = collect($this->destinations())->firstWhere('store_id', (int) $data['destination_store_id']);
+            if (! $destination) {
+                throw ValidationException::withMessages([
+                    'destination_store_id' => 'Choose the online store or an active branch.',
+                ]);
+            }
+
+            $refusedAt = now();
+            $cart->forceFill(['status' => 'refused', 'refused_at' => $refusedAt])->save();
+            $note = trim((string) ($data['note'] ?? ''));
+            OrderRefusal::query()->create([
+                'cart_id' => $cart->id,
+                'reason' => $data['reason'],
+                'note' => $note === '' ? null : $note,
+                'destination_store_id' => $destination['store_id'],
+                'refused_by_user_id' => $actor->id,
+                'refused_at' => $refusedAt,
+            ]);
+        }, attempts: 3);
+
+        $this->statusAnnouncer->announce($orderId, 'OrderRefusalService.refuse');
+    }
 
     /**
      * Where a refused parcel can go back: the online store, then each active branch by name.

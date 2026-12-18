@@ -254,7 +254,7 @@ class OnlineOrderFulfillmentService
             if ($status === 'cancelled') {
                 return $this->mapOrder($this->findOnlineOrder($orderId));
             }
-            if (in_array($status, ['shipped', 'completed', 'returned'], true)) {
+            if (in_array($status, ['shipped', 'completed', 'returned', 'refused'], true)) {
                 throw new HttpException(409, 'لا يمكن إلغاء الطلب بعد تسليمه للشحن.');
             }
 
@@ -480,7 +480,7 @@ class OnlineOrderFulfillmentService
 
     private function assertBeforeShipment(Cart $cart): void
     {
-        if (in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned'], true)) {
+        if (in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned', 'refused'], true)) {
             throw new HttpException(409, 'لم يعد هذا الطلب قابلاً للتجهيز.');
         }
     }
@@ -662,7 +662,7 @@ class OnlineOrderFulfillmentService
             'can_deliver' => $shippedParcel,
             'can_refuse' => $shippedParcel,
             'refusal_destinations' => $this->refusals->destinations(),
-            'can_cancel' => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned'], true),
+            'can_cancel' => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned', 'refused'], true),
             'can_ship' => ApiPresenter::normalizeOrderStatus($cart->status) !== 'cancelled'
                 && $cart->productCarts->flatMap->allocations->every(fn (OrderItemAllocation $allocation): bool => in_array($allocation->fulfillment_status, ['received', 'replaced'], true)),
             'items' => $cart->productCarts->map(function ($line) use ($cart): array {
