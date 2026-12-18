@@ -13,6 +13,7 @@ use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -142,6 +143,7 @@ class EndShippedOrderSystemTest extends TestCase
         $admin = $this->createAdmin();
         $order = $this->shippedOrder();
         $stock = $this->stockSnapshot();
+        $notifications = DB::table('system_notifications')->count();
         $this->travel(3)->hours();
 
         $this->signInPortal($this->onlineManager)
@@ -168,6 +170,8 @@ class EndShippedOrderSystemTest extends TestCase
         $this->assertTrue($fresh->refusal->refused_at->equalTo($fresh->refused_at));
         // Stock moves only when the parcel is received and inspected (#302).
         $this->assertSame($stock, $this->stockSnapshot());
+        // A refusal tells no one: neither the customer nor staff get a notification.
+        $this->assertSame($notifications, DB::table('system_notifications')->count());
 
         $this->signInPortal($admin)->getJson('/api/admin/orders/'.$order->id)
             ->assertOk()
