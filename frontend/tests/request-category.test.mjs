@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isEditRequest, requestCategoryPayload, requestCategoryStart, requestSuggestsCategory } from '../shared/requestCategory/requestCategory.mjs';
+import { isEditRequest, requestCategoryPayload, requestCategoryStart, requestChangesCategory, requestSuggestsCategory } from '../shared/requestCategory/requestCategory.mjs';
 
 const lanterns = { id: 4, name: 'فوانيس', name_en: 'Lanterns', is_active: false };
 const mirrors = { id: 2, name: 'مرايا', name_en: null, is_active: true };
@@ -60,4 +60,26 @@ test('an edit request sends a category only when suggested or changed by the rev
   assert.deepEqual(requestCategoryPayload(unchanged, ''), { category_id: '' });
   const suggested = { type: 'modification', proposal: { category_id: 4 }, proposed_category: lanterns, product: { category: mirrors } };
   assert.deepEqual(requestCategoryPayload(suggested, '4'), { category_id: '4' });
+});
+
+test('an edit request proposes a category change only when its suggestion differs from the current category', () => {
+  const moves = { type: 'modification', proposal: { category_id: 4 }, proposed_category: lanterns, product: { category: mirrors } };
+  assert.equal(requestChangesCategory(moves), true);
+  const clears = { type: 'modification', proposal: { category_id: null }, proposed_category: null, product: { category: mirrors } };
+  assert.equal(requestChangesCategory(clears), true);
+  // The same category as the card reads as «no change», and the review sends none unless the reviewer changes it.
+  const keeps = { type: 'modification', proposal: { category_id: 2 }, proposed_category: mirrors, product: { category: mirrors } };
+  assert.equal(requestChangesCategory(keeps), false);
+  assert.equal(requestCategoryStart(keeps), '2');
+  assert.deepEqual(requestCategoryPayload(keeps, '2'), {});
+  assert.deepEqual(requestCategoryPayload(keeps, '4'), { category_id: '4' });
+  const keepsUncategorized = { type: 'modification', proposal: { category_id: null }, proposed_category: null, product: { category: null } };
+  assert.equal(requestChangesCategory(keepsUncategorized), false);
+  assert.equal(requestChangesCategory({ type: 'modification', proposal: {}, proposed_category: null, product: { category: mirrors } }), false);
+});
+
+test('an addition with a suggestion always proposes it', () => {
+  assert.equal(requestChangesCategory({ type: 'addition', proposal: { category_id: 4 }, proposed_category: lanterns }), true);
+  assert.equal(requestChangesCategory({ type: 'addition', proposal: { category_id: null }, proposed_category: null }), true);
+  assert.equal(requestChangesCategory({ type: 'addition', proposal: {}, proposed_category: null }), false);
 });

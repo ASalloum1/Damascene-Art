@@ -135,6 +135,35 @@ class ProductCategoryPickerTest extends TestCase
         $this->assertNull($product->fresh()->category_id);
     }
 
+    public function test_the_online_manager_card_update_changes_or_clears_the_category_with_an_empty_value(): void
+    {
+        $category = Category::query()->create(['name' => 'نحاسيات', 'position' => 1]);
+        $inactive = Category::query()->create(['name' => 'أقمشة', 'is_active' => false, 'position' => 2]);
+        $product = $this->createProduct($this->createStoreManagerWithStore()[2], 'Online card to recategorize');
+        $this->signInPortal($this->createOnlineManager());
+        $listed = fn (): array => collect($this->getJson('/api/online-manager/products')->assertOk()->json('data.products'))
+            ->firstWhere('id', $product->id);
+
+        // The edit form opens on the card's current category, so the list carries its id.
+        $this->assertSame($product->category_id, $listed()['category_id']);
+
+        $this->putJson('/api/online-manager/products/'.$product->id, ['category_id' => $inactive->id])->assertOk();
+        $this->assertSame($inactive->id, $product->fresh()->category_id);
+        $this->putJson('/api/online-manager/products/'.$product->id, ['name' => 'Online card', 'category_id' => $category->id])->assertOk();
+        $this->assertSame($category->id, $product->fresh()->category_id);
+        $this->assertSame(['category' => 'نحاسيات', 'category_id' => $category->id], array_intersect_key($listed(), array_flip(['category', 'category_id'])));
+        // An update without the key keeps the category.
+        $this->putJson('/api/online-manager/products/'.$product->id, ['price' => 90])->assertOk();
+        $this->assertSame($category->id, $product->fresh()->category_id);
+        // «غير مصنف» clears it.
+        $this->putJson('/api/online-manager/products/'.$product->id, ['category_id' => null])->assertOk();
+        $this->assertNull($product->fresh()->category_id);
+        $this->assertNull($listed()['category_id']);
+
+        $this->putJson('/api/online-manager/products/'.$product->id, ['category_id' => 999999])
+            ->assertUnprocessable()->assertJsonValidationErrors('category_id');
+    }
+
     /** @param array<string, mixed> $fields */
     private function onlineDirectAdd(string $name, array $fields): TestResponse
     {
