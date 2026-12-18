@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Cart;
+use App\Models\Coupon;
 use App\Models\Customer;
 use App\Models\CustomerReturnRequest;
 use App\Models\OnlineProductSourcePreference;
@@ -14,6 +15,7 @@ use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use App\Services\backoffice\BackofficeService;
+use App\Services\backoffice\PointOfSaleService;
 use App\Services\customers\CustomerPortalService;
 use App\Services\customers\ProductCartService;
 use App\Services\online\OnlineOrderFulfillmentService;
@@ -21,8 +23,12 @@ use App\Services\returns\CustomerReturnRequestService;
 use App\Services\returns\CustomerReturnService;
 use App\Services\returns\DamagedInventoryService;
 use App\Services\treasury\BranchSettlementService;
+use App\Support\BusinessDay;
+use App\Support\ReturnWindow;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -73,8 +79,8 @@ class OwnerPreviewStaffSeeder extends Seeder
 
         $this->offerOnline([
             [$this->downtown, 'Wooden Box', 12],
-            [$this->downtown, 'Copper Tray', 12],
-            [$this->downtown, 'Damascus Lantern', 10],
+            [$this->downtown, 'Copper Tray', 14],
+            [$this->downtown, 'Damascus Lantern', 17],
             [$this->coast, 'Ceramic Vase', 12],
             [$this->coast, 'Wall Hanging', 10],
         ]);
@@ -91,8 +97,36 @@ class OwnerPreviewStaffSeeder extends Seeder
         $this->seedFulfillmentTasks($customers);
         $this->seedDamage();
         $this->seedPayouts();
+        $this->seedSales();
 
         $this->command?->info("Owner preview: delivered order ready for the in-store return receipt: {$receiptOrder->order_number}");
+    }
+
+    private function seedSales(): void
+    {
+        Coupon::create(['name' => 'Preview', 'code' => 'PREVIEW20', 'type' => 'percentage', 'value' => 20, 'is_active' => true]);
+        $today = now(BusinessDay::timezone());
+        $previous = Carbon::getTestNow();
+        try {
+            foreach ([...range(0, ReturnWindow::DAYS + 1), -1] as $age) {
+                $store = $age === -1 ? $this->coast : $this->downtown;
+                $product = Product::where('name', $age === -1 ? 'Wall Hanging' : 'Damascus Lantern')->firstOrFail();
+                $date = $today->copy()->subDays(max(0, $age));
+                Carbon::setTestNow($date->copy()->utc());
+                $items = [['product_id' => $product->id, 'quantity' => $age === 1 ? 3 : 1]];
+                if ($age === 0) {
+                    $items[] = ['product_id' => Product::where('name', 'Copper Tray')->firstOrFail()->id, 'quantity' => 2];
+                }
+                $sale = app(PointOfSaleService::class)->confirmSale($store, $this->managerOf($store), [
+                    'confirmation_key' => (string) Str::uuid(), 'items' => $items,
+                    'coupon_code' => $age === 0 ? 'PREVIEW20' : null,
+                    'final_total' => $age === 1 ? '91.01' : null,
+                ]);
+                $this->command?->info("{$sale['sale_number']} {$store->name} {$date->toDateString()}");
+            }
+        } finally {
+            Carbon::setTestNow($previous);
+        }
     }
 
     /** @param array<int, array{0: Store, 1: string, 2: int}> $offers */

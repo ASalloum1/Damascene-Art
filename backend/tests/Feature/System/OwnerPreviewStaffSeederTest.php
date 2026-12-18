@@ -52,6 +52,11 @@ class OwnerPreviewStaffSeederTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
+        $this->assertDatabaseCount('in_store_sales', 6);
+        $this->assertDatabaseHas('in_store_sales', ['coupon_code' => 'PREVIEW20']);
+        $this->assertDatabaseHas('in_store_sales', ['total' => '91.01']);
+        $this->signInPortal(User::whereEmail('manager1@example.com')->firstOrFail())
+            ->getJson('/api/store-manager/pos/return-sales')->assertOk()->assertJsonCount(4, 'data');
 
         $lines = ProductCart::query()->with('product')->whereHas('cart', fn ($query) => $query->where('id', '>', $before))->get();
         $this->assertNotEmpty($lines);
