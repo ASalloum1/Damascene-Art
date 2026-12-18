@@ -34,6 +34,7 @@ await stack.startBackend({
     'E2EBranchSettlementReviewSeeder',
     'E2EDashboardSettlementSeeder',
     'E2ECategoriesSeeder',
+    'E2EProductRequestCategorySeeder',
   ],
 });
 
