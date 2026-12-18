@@ -506,7 +506,8 @@ class BackofficeService
         $product->forceFill(array_filter([
             'name' => $data['name'] ?? null,
             'new_price' => isset($data['price']) ? (float) $data['price'] : null,
-        ], fn ($value): bool => $value !== null) + (array_key_exists('details', $data) ? ['details' => $data['details']] : []))->save();
+        ], fn ($value): bool => $value !== null) + (array_key_exists('details', $data) ? ['details' => $data['details']] : [])
+            + (array_key_exists('category_id', $data) ? ['category_id' => $this->resolveCategoryId($data)] : []))->save();
 
         return $this->mapProduct($product->fresh('category'));
     }

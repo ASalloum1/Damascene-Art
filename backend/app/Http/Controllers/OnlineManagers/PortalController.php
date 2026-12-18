@@ -324,6 +324,8 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'details' => ['sometimes', 'nullable', 'string', 'max:10000'],
                 'price' => ['sometimes', 'numeric', 'min:0'],
+                // The same picker as the add form (#325): an inactive category is allowed, null is «غير مصنف».
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             return ['product' => $this->backofficeService->updateCard($product, $data)];
