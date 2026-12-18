@@ -155,6 +155,16 @@ class CategoryEnglishNameTest extends TestCase
         $this->assertSame('Lanterns', $this->customerCategory($category)['english_name']);
     }
 
+    public function test_an_english_name_that_reads_like_the_failure_marker_is_kept(): void
+    {
+        Http::fake([self::ROUTE => Http::response(['name' => 'unusable'])]);
+
+        $category = $this->arabicCategory('غير قابل للاستعمال');
+
+        $this->assertSame('unusable', $this->customerCategory($category)['english_name']);
+        $this->assertNull(DB::table('categories')->where('id', $category->id)->value('name_en_auto_failed_source'));
+    }
+
     public function test_without_the_chatbot_service_or_its_key_customers_see_the_arabic_name(): void
     {
         Queue::fake();
