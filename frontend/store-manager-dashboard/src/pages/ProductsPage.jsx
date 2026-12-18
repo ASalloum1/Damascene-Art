@@ -326,6 +326,8 @@ export default function ProductsPage({ navigationOptions = {}, embedded = false,
       // Online direct-add sends the draft gallery in order with its primary; branch requests send the proposal manifest.
       if (onlineManager) {
         if (kind === 'new') {
+          // The picker's empty value is «غير مصنف» (#325).
+          if (form.category_id) body.append('category_id', form.category_id);
           directAddGalleryFields(draftGallerySubmission(draftImages)).forEach(([key, value]) => body.append(key, value));
         }
       } else if (galleryDraft) {
