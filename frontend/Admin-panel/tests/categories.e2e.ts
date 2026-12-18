@@ -189,6 +189,14 @@ test('an admin turns a category on and off from its card and its forms', { sessi
   await app.open('/categories');
   await expect(main.getByRole('heading', 'إدارة التصنيفات', { level: 1 })).toBeVisible({ timeout: 15_000 });
 
+  // The card switch is the shared switch at 32px.
+  const cardSwitchBox = () => browser.evaluate(() => {
+    const item = [...document.querySelectorAll('[role="switch"]')].find((node) => node.getAttribute('aria-label')?.startsWith('ظهور '))!;
+    const { width, height } = item.getBoundingClientRect();
+    return [Math.round(width), Math.round(height)];
+  });
+  expect(await cardSwitchBox()).toEqual([32, 32]);
+
   // Staff pickers keep an inactive category selectable and mark it «موقف»: the delete dialog's move list.
   await card('شناتي جلد').getByRole('button', 'حذف').tap();
   const remove = screen.getByRole('dialog', 'حذف التصنيف');
@@ -261,7 +269,9 @@ test('an admin turns a category on and off from its card and its forms', { sessi
   await expect(cardSwitch('زجاجيات معشّقة')).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 });
 
   // Dark: the wide switch and the card switches stay readable without hover, on and off.
+  const pageTheme = () => browser.evaluate(() => document.querySelector('main [data-theme]')?.getAttribute('data-theme'));
   await choosePreference(screen, 'المظهر', 'داكن');
+  await expect.poll(pageTheme).toBe('dark');
   expect((await contrasts()).iconStates).toBe(2);
   await expect.poll(async () => (await contrasts()).icon, { message: 'a card switch icon should stand out in dark' }).toBeGreaterThanOrEqual(3);
   await glass.getByRole('button', 'تعديل').tap();
@@ -272,6 +282,7 @@ test('an admin turns a category on and off from its card and its forms', { sessi
   expect((await contrasts()).wide).toBeGreaterThanOrEqual(4.5);
   await glass.getByRole('button', 'إلغاء').tap();
   await choosePreference(screen, 'المظهر', 'فاتح');
+  await expect.poll(pageTheme).toBe('light');
   expect((await contrasts()).icon).toBeGreaterThanOrEqual(3);
 
   // Leave the seed as it was.
