@@ -686,7 +686,12 @@ function BranchReturns({ catalog }) {
                 <Parcels
                   location={user.storeName}
                   parcels={refused.parcels}
-                  receive={refused.receive}
+                  receive={async (id, units) => {
+                    const done = await refused.receive(id, units);
+                    // A damaged piece joins the damage register below.
+                    if (done) refreshOperations().catch(() => {});
+                    return done;
+                  }}
                   pending={refused.pending}
                 />
               </Resource>
