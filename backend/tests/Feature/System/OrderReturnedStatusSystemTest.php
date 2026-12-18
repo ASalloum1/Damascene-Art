@@ -68,6 +68,39 @@ class OrderReturnedStatusSystemTest extends TestCase
             ->assertJsonPath('data.order.return_window', null);
     }
 
+    public function test_a_stale_draft_on_an_order_that_just_became_returned_accepts_nothing_more(): void
+    {
+        [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('flip-stale-first@example.com', 'Flip Stale First');
+        [$secondManager] = $this->createStoreManagerWithStore('flip-stale-second@example.com', 'Flip Stale Second');
+        [, $customer] = $this->createCustomer('flip-stale-customer@example.com');
+        $product = $this->createLegacyProduct($firstBranch, 'Flip Bowl', oldPrice: 100, newPrice: 100, amount: 0);
+        $order = Cart::query()->create([
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+            'order_number' => 'ORD-FLIP-001',
+            'payment_method' => 'cash_on_delivery',
+            'placed_at' => now(),
+            'total_price_before_coupon' => 100,
+            'total_price_after_coupon' => 100,
+        ]);
+        $line = $order->productCarts()->create([
+            'product_id' => $product->id,
+            'count' => 1,
+            'sum_price' => 100,
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Bowl', 'image' => 'flip.jpg', 'price' => 100],
+        ]);
+        $unit = [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']];
+        $stale = $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits', ['order_number' => 'ORD-FLIP-001', 'items' => $unit])->assertCreated();
+
+        $this->confirmVisit($firstManager, $unit);
+        $this->assertSame('returned', $order->fresh()->status);
+
+        // The order is no longer delivered, so the other branch's draft is refused before any check on its units.
+        $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits/'.$stale->json('data.visit.id').'/confirm', ['actual_paid' => 0])
+            ->assertStatus(422)->assertJsonValidationErrors('order');
+        $this->assertDatabaseCount('customer_return_unit_acceptances', 1);
+    }
+
     /** @param array<int, array<string, mixed>> $items */
     private function confirmVisit($manager, array $items, ?int $requestId = null): void
     {
