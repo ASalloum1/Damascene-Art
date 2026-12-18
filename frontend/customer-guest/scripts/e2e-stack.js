@@ -104,6 +104,8 @@ await stack.startBackend({
     'E2ECustomerInactiveCategorySeeder',
     // #297: delivered orders inside and past the 3-day return window, through the real services.
     'E2EReturnWindowSeeder',
+    // #301: an order refused at delivery, through the real checkout, shipping and refusal services.
+    'E2ERefusedOrderSeeder',
     // Owner preview only: customer1's orders in every stage, saved products and addresses.
     // E2E runs never set the flag, so their data stays as above.
     ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewCustomerSeeder'] : []),
