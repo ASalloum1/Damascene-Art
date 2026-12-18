@@ -3,7 +3,7 @@
 // orders, the personal details (read first, edited in place) and the password.
 import { useState } from 'react';
 import {
-  ChevronLeft, ChevronRight, Heart, KeyRound, LogOut, Mail, MapPin, Package, Pencil, Phone, Star, UserRound,
+  ChevronLeft, ChevronRight, Heart, KeyRound, LogOut, Mail, MapPin, Package, Pencil, Phone, Star,
 } from 'lucide-react';
 import { Badge } from '../../../components/Badge.jsx';
 import { Button } from '../../../components/Button.jsx';
@@ -11,6 +11,8 @@ import { InputField } from '../../../components/InputField.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { formatDate, formatMoney, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
 import { ACCOUNT_COPY, PROFILE_AUTOCOMPLETE, PROFILE_FIELDS } from './accountCopy.js';
+import { BadgePhoto, MenuPhoto, PhotoTextActions, PlainPhoto, TextActionsPhoto } from './ProfilePhoto.jsx';
+import { readPhotoVariant, useLocalPhoto } from './profilePhotoState.js';
 import {
   initialsOf, useAccountCounts, useLatestOrders, usePasswordChange, useProfile,
 } from './useAccountData.js';
@@ -24,6 +26,7 @@ const SHORTCUTS = [
   { key: 'addresses', page: 'addresses', icon: MapPin },
 ];
 const LTR_FIELDS = new Set(['email', 'phone']);
+const PHOTO_VARIANTS = { A: BadgePhoto, B: TextActionsPhoto, C: MenuPhoto };
 
 function StatusLine({ status, t }) {
   if (!status) return null;
@@ -43,12 +46,16 @@ export default function AccountB({ onNavigate, onLogout }) {
   const password = usePasswordChange();
   const [editing, setEditing] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [photoVariant] = useState(() => readPhotoVariant(window.location.search));
+  const photo = useLocalPhoto();
 
   const countsLoading = !settled;
   const profileLoad = profile.load;
   const person = profileLoad === 'ready' ? profile.profile : null;
   const fullName = [person?.first_name, person?.last_name].filter(Boolean).join(' ');
   const Forward = english ? ChevronRight : ChevronLeft;
+  const initials = person ? initialsOf(person) : '';
+  const Photo = PHOTO_VARIANTS[photoVariant];
 
   const startEdit = () => {
     profile.reset();
@@ -78,10 +85,8 @@ export default function AccountB({ onNavigate, onLogout }) {
 
         <div className={styles.layout}>
           <aside className={styles.identity} aria-label={t.profile}>
-            <div className={styles.person}>
-              <div className={styles.monogram} aria-hidden="true">
-                {person ? initialsOf(person) || <UserRound size={28} /> : <UserRound size={28} />}
-              </div>
+            <div className={styles.person} data-photo-variant={photoVariant ?? undefined}>
+              {Photo && person ? <Photo photo={photo} initials={initials} t={t} /> : <PlainPhoto initials={initials} />}
               {profileLoad === 'loading' ? (
                 <div className={styles.personSkeleton} aria-label={t.loading}>
                   <Skeleton width="70%" height={18} />
@@ -90,17 +95,22 @@ export default function AccountB({ onNavigate, onLogout }) {
               ) : (
                 <>
                   <p className={styles.name}><bdi>{fullName || t.greeting('')}</bdi></p>
-                  {person?.email ? (
-                    <p className={styles.contact}>
-                      <Mail size={15} aria-hidden="true" />
-                      <bdi dir="ltr">{person.email}</bdi>
-                    </p>
-                  ) : null}
-                  {person?.phone ? (
-                    <p className={styles.contact}>
-                      <Phone size={15} aria-hidden="true" />
-                      <bdi dir="ltr" className="tabular">{person.phone}</bdi>
-                    </p>
+                  {photoVariant === 'B' && person ? <PhotoTextActions photo={photo} t={t} /> : null}
+                  {person?.email || person?.phone ? (
+                    <div className={styles.contacts}>
+                      {person.email ? (
+                        <p className={styles.contact}>
+                          <Mail size={15} aria-hidden="true" />
+                          <bdi dir="ltr">{person.email}</bdi>
+                        </p>
+                      ) : null}
+                      {person.phone ? (
+                        <p className={styles.contact}>
+                          <Phone size={15} aria-hidden="true" />
+                          <bdi dir="ltr" className="tabular">{person.phone}</bdi>
+                        </p>
+                      ) : null}
+                    </div>
                   ) : null}
                 </>
               )}

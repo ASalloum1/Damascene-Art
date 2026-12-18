@@ -42,17 +42,13 @@
   column-gap: var(--space-4);
 }
 
-.monogram {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-full);
-  background: var(--color-gold-alpha-15);
-  color: var(--color-gold-dark);
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-black);
-  letter-spacing: 0.04em;
+/* Variant B keeps its photo beside both the name and the buttons under it. */
+.person[data-photo-variant='B'] > :first-child {
+  grid-row: span 2;
+}
+
+.person[data-photo-variant='B'] .name {
+  align-self: end;
 }
 
 .personSkeleton {
@@ -70,7 +66,6 @@
 }
 
 .contact {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -81,7 +76,10 @@
 }
 
 /* The email and phone sit under the photo-and-name row as one group, apart from it. */
-.name + .contact {
+.contacts {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-1);
   margin-block-start: var(--space-3);
 }
 
@@ -415,12 +413,6 @@
 
   .identity {
     padding: var(--space-5);
-  }
-
-  .monogram {
-    width: 52px;
-    height: 52px;
-    font-size: var(--font-size-lg);
   }
 
   .main {
