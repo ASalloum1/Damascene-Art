@@ -86,6 +86,16 @@ class Cart extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    public function deliveredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'delivered_by_user_id');
+    }
+
+    public function refusal(): HasOne
+    {
+        return $this->hasOne(OrderRefusal::class);
+    }
+
     public function productCarts(): HasMany
     {
         return $this->hasMany(ProductCart::class);
