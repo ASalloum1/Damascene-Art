@@ -2,7 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import CategoryPickerField from '../CategoryPickerField.jsx';
 import CategoryName from './CategoryName.jsx';
 import { requestCategoryStart, requestSuggestsCategory, suggestedCategory } from './requestCategory.mjs';
-import styles from './CategoryFieldB.module.css';
+import styles from './RequestCategoryField.module.css';
 
 /**
  * The review's category field (#326, the owner's pick): one more editable field of the card,
