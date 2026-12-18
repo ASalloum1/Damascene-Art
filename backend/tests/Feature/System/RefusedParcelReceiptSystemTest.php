@@ -234,6 +234,24 @@ class RefusedParcelReceiptSystemTest extends TestCase
         $this->assertSame(5, $this->balance($this->vase, $this->onlineStore));
     }
 
+    public function test_a_piece_whose_product_card_is_gone_can_only_be_recorded_missing(): void
+    {
+        $order = $this->refusedOrder($this->onlineStore);
+        ProductCart::query()->where('cart_id', $order->id)->where('product_id', $this->vase->id)->update(['product_id' => null]);
+
+        $this->receive($this->onlineManager, 'online-manager', $order, $this->allUnits($order, 'intact'))->assertStatus(409);
+        $this->assertNull($order->refusal()->value('received_at'));
+        $this->assertSame(4, (int) $this->legacyLamp->fresh()->amount);
+
+        $missing = array_map(fn (array $unit): array => ['condition' => 'missing', 'note' => 'لم تصل'] + $unit, $this->allUnits($order, 'missing'));
+        $this->receive($this->onlineManager, 'online-manager', $order, $missing)
+            ->assertOk()
+            ->assertJsonPath('data.parcel.units.0.product_id', null)
+            ->assertJsonPath('data.parcel.units.0.condition', 'missing');
+        $this->assertSame(5, $this->balance($this->vase, $this->onlineStore));
+        $this->assertSame(0, DamagedInventoryUnit::query()->count());
+    }
+
     public function test_intact_units_appear_in_the_receivers_daily_log_on_the_day_of_receipt(): void
     {
         $order = $this->refusedOrder($this->onlineStore);

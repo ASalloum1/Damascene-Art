@@ -80,7 +80,7 @@ class RefusedParcelService
         $applied = false;
         // ADR 0011 lock order: the receiving store row, then the order, then the refusal.
         DB::transaction(function () use ($location, $actor, $refusalId, $candidate, $units, &$applied): void {
-            if (! Store::query()->whereKey($location->id)->lockForUpdate()->exists()) {
+            if (! Store::query()->whereKey($location->id)->lockForUpdate()->first()) {
                 throw new HttpException(404, 'The receiving location was not found.');
             }
             $order = Cart::query()->with('productCarts')->whereKey($candidate->cart_id)->lockForUpdate()->first();
