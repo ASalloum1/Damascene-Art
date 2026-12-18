@@ -1,0 +1,5 @@
+# 0046. Record the courier price when the online manager ships the order
+
+Under the [approved policy](https://github.com/ASalloum1/Damascene-Art/issues/193#issuecomment-7487932981) and [shipping specification](https://github.com/ASalloum1/Damascene-Art/issues/298), the customer pays the courier separately on delivery. The store knows the price only at dispatch. New orders therefore keep their merchandise total after discounts, with no packaging charge or shipping estimate. The online manager records a positive US dollar amount on the shipment when marking it shipped. The customer sees that amount separately after shipment.
+
+The [in-person return](0011-online-return-receipt-and-damaged-custody.md) uses the agreed shipping price for its one-time refund when the whole order qualifies. Older orders retain their [saved fees and totals](0009-persist-accepted-order-facts.md), including the original shipping fee for a qualifying refund. Repricing those orders would change accepted purchases. Adding a courier payment to new order totals would count money the store never collects.
