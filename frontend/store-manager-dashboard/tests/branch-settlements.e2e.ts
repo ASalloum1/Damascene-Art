@@ -9,6 +9,17 @@ async function signOut(app, screen, main) {
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 }
 
+// Reads a branch-balances row by its column headings, so a column move does not change what is compared.
+function readBalances(rowName: string) {
+  const amount = (text: string | null | undefined) => Number((text ?? '').replace(/[^0-9.]/g, ''));
+  const table = document.querySelector('main [aria-label="أرصدة الفروع"] table');
+  const heads = Array.from(table?.querySelectorAll('thead th') ?? [], (th) => th.textContent?.trim() ?? '');
+  const row = Array.from(table?.querySelectorAll('tbody tr, tfoot tr') ?? [])
+    .find((tr) => tr.querySelector('th')?.textContent?.trim() === rowName);
+  const cell = (head: string) => amount(row?.children[heads.indexOf(head)]?.textContent);
+  return { owed: cell('المتبقي له'), inTransit: cell('بالطريق') };
+}
+
 test('online manager sends and branch manager confirms actual cash with a later receipt on the same settlement', async ({ app, browser, screen }) => {
   const onlineManager = credentials.user('online');
   const branchManager = credentials.user('manager');
@@ -78,6 +89,8 @@ test('online manager sends and branch manager confirms actual cash with a later 
   failures.onlineSettlementLoad = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('table').getByRole('rowheader', 'Damascene Art Downtown')).toBeVisible();
+  const branchBefore = await browser.evaluate(readBalances, 'Damascene Art Downtown');
+  const allBefore = await browser.evaluate(readBalances, 'الكل');
   const newPayment = main.getByRole('region', 'دفعة جديدة');
   const sendAmount = newPayment.getByLabel('مبلغ الدفعة إلى Damascene Art Downtown');
   await sendAmount.fill('200');
@@ -88,6 +101,10 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await expect(sendAmount).toHaveValue('200');
   await newPayment.getByRole('button', 'إرسال الدفعة').tap();
   await expect(card('بالطريق')).toBeVisible({ timeout: 10_000 });
+  // The sent 200 leaves «المتبقي له» and is counted once, under «بالطريق», until the branch confirms it (#76).
+  await expect.poll(() => browser.evaluate(readBalances, 'Damascene Art Downtown'))
+    .toEqual({ owed: branchBefore.owed - 200, inTransit: branchBefore.inTransit + 200 });
+  expect(await browser.evaluate(readBalances, 'الكل')).toEqual({ owed: allBefore.owed - 200, inTransit: allBefore.inTransit + 200 });
   // The retried send is the same operation, so the server cannot send it twice.
   expect(sendKeys).toHaveLength(2);
   expect(sendKeys[1]).toBe(sendKeys[0]);

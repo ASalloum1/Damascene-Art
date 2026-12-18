@@ -7,6 +7,7 @@ import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Resource, State } from '../../../shared/staff-orders/Desk.jsx';
 import { locationLabel } from '../../../shared/staff-orders/labels.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
+import { branchDueAmount } from '../../../shared/reports/receivablesModel.js';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
@@ -270,11 +271,7 @@ export default function ReturnFollowupsPage() {
   const promises = data?.open_promises ?? [];
   const branches = settlementsData?.branches ?? [];
   const totalAccrued = branches.reduce((sum, branch) => sum + Number(branch.accrued_amount ?? 0), 0);
-  // receivable_amount (paid out minus received) still holds payouts on their way; they show once, under «بالطريق»,
-  // and leave «المستحق المتبقي» until the branch confirms them (#76). A shortfall under review stays owed.
-  const stillOwed = (branch) =>
-    Math.max(0, Math.round((Number(branch.receivable_amount ?? 0) - Number(branch.in_transit_amount ?? 0)) * 100) / 100);
-  const totalOwed = branches.reduce((sum, branch) => sum + stillOwed(branch), 0);
+  const totalOwed = branches.reduce((sum, branch) => sum + branchDueAmount(branch), 0);
   const totalInTransit = branches.reduce((sum, branch) => sum + Number(branch.in_transit_amount ?? 0), 0);
   const receivables = branches.map((branch) => ({
     store_id: branch.id,
@@ -432,8 +429,8 @@ export default function ReturnFollowupsPage() {
                           <bdi dir="ltr">{money(branch.accrued_amount ?? 0)}</bdi>
                         </td>
                         <td className="od-col-end">
-                          <strong className={stillOwed(branch) > 0 ? 'ret-owed-strong' : undefined}>
-                            <bdi dir="ltr">{money(stillOwed(branch))}</bdi>
+                          <strong className={branchDueAmount(branch) > 0 ? 'ret-owed-strong' : undefined}>
+                            <bdi dir="ltr">{money(branchDueAmount(branch))}</bdi>
                           </strong>
                         </td>
                         <td className="od-col-end">

@@ -30,7 +30,7 @@ function BalancesTable({ model, role, english }) {
               <td className={parts.num}>{money(branch.received)}</td>
               <td className={parts.num}>{money(branch.inTransit)}</td>
               <td className={parts.num}>{branch.shortage ? <strong className={styles.short}>{money(branch.shortage)}</strong> : money(0)}</td>
-              <td className={parts.num}><strong>{money(branch.receivable)}</strong></td>
+              <td className={parts.num}><strong>{money(branch.due)}</strong></td>
               {role === 'branch' ? null : <td className={parts.num}>{money(branch.available)}</td>}
             </tr>
           ))}
@@ -42,7 +42,7 @@ function BalancesTable({ model, role, english }) {
             <td className={parts.num}>{money(model.totals.received)}</td>
             <td className={parts.num}>{money(model.totals.inTransit)}</td>
             <td className={parts.num}>{money(model.totals.shortage)}</td>
-            <td className={parts.num}>{money(model.totals.receivable)}</td>
+            <td className={parts.num}>{money(model.totals.due)}</td>
             {role === 'branch' ? null : <td className={parts.num}>{money(model.totals.available)}</td>}
           </tr></tfoot>
         ) : null}

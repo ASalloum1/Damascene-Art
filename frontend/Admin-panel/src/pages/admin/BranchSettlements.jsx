@@ -5,6 +5,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import { describeApiError, fetchBranchSettlements, receiveBranchSettlement, releaseBranchSettlementShortfall } from '../../api/adminApi.js';
 import { formatCurrency, formatDate } from '../../utils/formatters.js';
+import { branchDueAmount } from '../../../../shared/reports/receivablesModel.js';
 import { focusDashboardRecord } from '../../utils/dashboardNavigation.js';
 import styles from './BranchSettlements.module.css';
 
@@ -161,7 +162,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
               <article className={styles.branch} key={branch.id}>
                 <h3><bdi>{branch.name}</bdi></h3>
                 <dl>
-                  <div><dt>مستحق الفرع</dt><dd>{formatCurrency(branch.receivable_amount)}</dd></div>
+                  <div><dt>مستحق الفرع</dt><dd>{formatCurrency(branchDueAmount(branch))}</dd></div>
                   <div><dt>بالطريق</dt><dd>{formatCurrency(branch.in_transit_amount)}</dd></div>
                   <div><dt>فرق قيد التحقق</dt><dd>{formatCurrency(branch.shortage_amount)}</dd></div>
                   <div><dt>متاح للإرسال</dt><dd>{formatCurrency(branch.available_amount)}</dd></div>

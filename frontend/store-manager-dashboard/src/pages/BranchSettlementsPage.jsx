@@ -6,6 +6,7 @@ import { useToast } from '../components/ui/toastContext.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { formatCurrency, formatDate } from '../utils/formatters.js';
+import { branchDueAmount } from '../../../shared/reports/receivablesModel.js';
 import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 import styles from './BranchSettlementsPage.module.css';
 
@@ -22,7 +23,7 @@ function makeKey() {
 
 function SummaryFacts({ summary }) {
   const facts = [
-    ['مستحق الفرع', summary?.receivable_amount],
+    ['مستحق الفرع', branchDueAmount(summary)],
     ['بالطريق', summary?.in_transit_amount],
     ['فرق قيد التحقق', summary?.shortage_amount],
     ['متاح للإرسال', summary?.available_amount],
@@ -223,7 +224,7 @@ export default function BranchSettlementsPage({ navigationOptions = {} }) {
                   <article className={styles.branch} key={branch.id}>
                     <header><h3><bdi>{branch.name}</bdi></h3><span>متاح للإرسال <strong>{formatCurrency(branch.available_amount)}</strong></span></header>
                     <dl className={styles.branchFacts}>
-                      <div><dt>مستحق الفرع</dt><dd>{formatCurrency(branch.receivable_amount)}</dd></div>
+                      <div><dt>مستحق الفرع</dt><dd>{formatCurrency(branchDueAmount(branch))}</dd></div>
                       <div><dt>بالطريق</dt><dd>{formatCurrency(branch.in_transit_amount)}</dd></div>
                       <div><dt>فرق قيد التحقق</dt><dd>{formatCurrency(branch.shortage_amount)}</dd></div>
                     </dl>
