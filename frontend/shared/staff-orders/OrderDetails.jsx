@@ -239,11 +239,11 @@ export function PieceActions({ piece, order, run, pending }) {
 
         {!online && status === 'reserved' && !piece.order_cancelled && (
           <div className="od-actions piece-cta">
-            <Button disabled={pending} onClick={() => runWithFlip('handoffFulfillmentTask', id)}>
-              {t('تأكيد التسليم للنقل', 'Confirm handoff')}
-            </Button>
             <Button variant="outline" disabled={pending} onClick={() => setShortage(!shortage)}>
               {t('تبليغ نقص', 'Report shortage')}
+            </Button>
+            <Button disabled={pending} onClick={() => runWithFlip('handoffFulfillmentTask', id)}>
+              {t('تأكيد التسليم للنقل', 'Confirm handoff')}
             </Button>
           </div>
         )}
