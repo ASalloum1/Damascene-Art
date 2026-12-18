@@ -3,7 +3,7 @@ import test from 'node:test';
 
 globalThis.window = { location: { origin: 'https://store.test' } };
 globalThis.document = { cookie: 'XSRF-CUSTOMER=test' };
-const { loadOrders, progressSteps, stepDates, submitReturnRequest } = await import('../src/pages/customerAccount/orders/useOrders.js');
+const { loadOrders, progressSteps, returnWindowEndedText, stepDates, submitReturnRequest } = await import('../src/pages/customerAccount/orders/useOrders.js');
 const { loadLatestOrders } = await import('../src/pages/customerAccount/account/useAccountData.js');
 const { orderStatus } = await import('../src/pages/customerAccount/format.js');
 
@@ -54,6 +54,23 @@ test('a refused return posts the chosen unit and reports the conflict in the pag
   });
   const result = await submitReturnRequest({ baseUrl: '', buildRequestInit: (init) => init }, 12, items);
   assert.deepEqual(result, { ok: false, message: 'لهذا الطلب طلب إرجاع مفتوح بالفعل، حدّث الصفحة لمتابعته.' });
+});
+
+test('a return refused after the 3-day window names its last day and closes the window', async (t) => {
+  const message = 'The 3-day return period for this order ended on 2026-12-19.';
+  t.mock.method(globalThis, 'fetch', async () => Response.json(
+    { message, errors: { return_window: [message] }, return_window: { ends_at: '2026-12-19T20:59:59Z', ends_on: '2026-12-19' } },
+    { status: 422 },
+  ));
+  const result = await submitReturnRequest({ baseUrl: '', buildRequestInit: (init) => init }, 12, [
+    { product_cart_id: 24, unit_ordinal: 1, reason: 'customer_preference' },
+  ]);
+  assert.deepEqual(result, {
+    ok: false,
+    message: 'انتهت مهلة الإرجاع (3 أيام) يوم 19 ديسمبر 2026.',
+    returnWindow: { ends_at: '2026-12-19T20:59:59Z', ends_on: '2026-12-19', open: false },
+  });
+  assert.equal(returnWindowEndedText('2026-12-19', 'en'), 'The 3-day return period ended on December 19, 2026.');
 });
 
 test('a successful HTTP response without a return reference cannot confirm a submission', async (t) => {

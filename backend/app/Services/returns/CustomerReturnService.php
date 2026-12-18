@@ -14,6 +14,7 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
 use App\Models\User;
+use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
@@ -23,7 +24,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerReturnService
 {
-    public function __construct(private readonly OrderRefundPriceAllocator $priceAllocator) {}
+    public function __construct(
+        private readonly OrderRefundPriceAllocator $priceAllocator,
+        private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
+    ) {}
 
     /** @return array<string, mixed> */
     public function lookupOrder(string $orderNumber, Store $store): array
@@ -40,6 +44,7 @@ class CustomerReturnService
                     'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
+            $this->assertReturnWindowOpen($order);
 
             $lines = $order->productCarts->sortBy('id')->values();
             $this->ensureRefundableUnitPrices($order, $lines);
@@ -94,6 +99,7 @@ class CustomerReturnService
                     'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
+            $this->assertReturnWindowOpen($order, $data['items']);
 
             $productCarts = $order->productCarts->sortBy('id')->keyBy('id');
             $this->ensureRefundableUnitPrices($order, $productCarts->values());
@@ -298,6 +304,7 @@ class CustomerReturnService
             if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed') {
                 throw ValidationException::withMessages(['order' => 'Only delivered orders can be returned.']);
             }
+            $this->assertReturnWindowOpen($order, $data['items']);
             $this->assertReviewedDraft($visit, $data);
             $this->reconcileDraftItems($visit, $order, $data['items']);
 
@@ -316,7 +323,8 @@ class CustomerReturnService
             throw new HttpException(404, 'The return draft was not found.');
         }
 
-        return DB::transaction(function () use ($store, $user, $visitId, $candidate, $data): array {
+        $orderReturned = false;
+        $confirmed = DB::transaction(function () use ($store, $user, $visitId, $candidate, $data, &$orderReturned): array {
             if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()) {
                 throw new HttpException(404, 'The receiving branch was not found.');
             }
@@ -355,6 +363,7 @@ class CustomerReturnService
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
+            $this->assertReturnWindowOpen($order, $items);
             if ($items->isEmpty()) {
                 throw ValidationException::withMessages([
                     'items' => 'Add at least one inspected unit before confirming the return.',
@@ -565,6 +574,12 @@ class CustomerReturnService
                 'confirmed_at' => $now,
             ])->save();
 
+            // #297 owner decision 2: once every purchased unit is accepted, the order is «مرتجع».
+            if ($totalPurchasedUnits > 0 && $priorAcceptedCount + $acceptedItems->count() === $totalPurchasedUnits) {
+                $order->forceFill(['status' => 'returned'])->save();
+                $orderReturned = true;
+            }
+
             if ($actualPaidCents > 0) {
                 TreasuryMovement::query()->create([
                     'store_id' => $store->id,
@@ -579,6 +594,43 @@ class CustomerReturnService
 
             return $this->mapVisit($visit->fresh(['order', 'store', 'items']));
         });
+
+        if ($orderReturned) {
+            $this->statusAnnouncer->announce((int) $candidate->cart_id, 'CustomerReturnService.confirmVisit');
+        }
+
+        return $confirmed;
+    }
+
+    /**
+     * The 3-day window (#297) closes new returns only. After it, the branch may still open the order
+     * and receive, reject or inspect units it promised inside the window ("bring it later", ADR 0011);
+     * a visit that touches any other unit is refused. Without units (the lookup), any open promise
+     * on the order exempts it.
+     *
+     * @param  iterable<int, array<string, mixed>|CustomerReturnVisitItem>|null  $units
+     */
+    private function assertReturnWindowOpen(Cart $order, ?iterable $units = null): void
+    {
+        if (OrderReturnWindow::isOpen($order)) {
+            return;
+        }
+
+        $promised = CustomerReturnVisitItem::query()
+            ->whereIn('product_cart_id', $order->productCarts->pluck('id'))
+            ->where('decision', 'promised')
+            ->whereNull('promise_resolution')
+            ->whereHas('visit', fn ($query) => $query->where('status', 'confirmed'))
+            ->get(['product_cart_id', 'unit_ordinal'])
+            ->map(fn (CustomerReturnVisitItem $item): string => $item->product_cart_id.':'.$item->unit_ordinal);
+        $requested = collect($units ?? [])->map(fn ($unit): string => (int) data_get($unit, 'product_cart_id').':'.(int) data_get($unit, 'unit_ordinal'));
+        $onlyPromises = $units === null
+            ? $promised->isNotEmpty()
+            : $requested->isNotEmpty() && $requested->diff($promised)->isEmpty();
+
+        if (! $onlyPromises) {
+            OrderReturnWindow::assertOpen($order);
+        }
     }
 
     /**
@@ -711,7 +763,8 @@ class CustomerReturnService
             return null;
         }
 
-        $legacyOrder->forceFill(['order_number' => $orderNumber])->save();
+        // Saving the number is not an update of the order: it keeps the legacy return-window start.
+        Cart::withoutTimestamps(fn () => $legacyOrder->forceFill(['order_number' => $orderNumber])->save());
 
         return $legacyOrder;
     }

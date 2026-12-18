@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Auth\RevokeUserCredentials;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\online\OnlineInventoryService;
+use App\Services\returns\OrderReturnWindow;
 use App\Services\shared\NotificationService;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
@@ -593,6 +594,9 @@ class CustomerPortalService
                 ->all(),
             'placed_at' => $cart->placed_at,
             'shipped_at' => $cart->shipped_at,
+            // #297: legacy deliveries keep no date for the customer; their window still runs from the last update.
+            'delivered_at' => $cart->completed_at,
+            'return_window' => OrderReturnWindow::summary($cart),
             'tracking_steps' => ApiPresenter::trackingSteps($cart),
             'created_at' => $cart->created_at,
             'updated_at' => $cart->updated_at,
