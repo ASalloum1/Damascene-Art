@@ -17,6 +17,8 @@
 
 .replaced {
   display: inline-flex;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--color-cream-deep);
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;

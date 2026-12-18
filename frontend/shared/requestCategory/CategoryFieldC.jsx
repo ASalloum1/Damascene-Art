@@ -17,19 +17,21 @@ export default function CategoryFieldC({ item, categories, value, onChange, engl
   const editRequest = item.type === 'modification';
   const chosen = categories.find((category) => String(category.id) === value) ?? null;
   const replaced = suggests ? suggestedCategory(item) : item.product?.category ?? null;
+  const changed = value !== start;
   const Arrow = english ? ArrowRight : ArrowLeft;
 
   return (
     <div className={styles.block}>
       <div className={styles.line}>
-        <span>{suggests ? (english ? 'Suggested category' : 'التصنيف المقترح') : (english ? 'Category' : 'التصنيف')}:</span>
+        <span>{suggests && !changed ? (english ? 'Suggested category' : 'التصنيف المقترح') : (english ? 'Category' : 'التصنيف')}:</span>
         {editRequest && suggests ? <>
           <CategoryName category={item.product?.category ?? null} english={english} />
           <Arrow size={14} aria-label={english ? 'becomes' : 'يصبح'} />
         </> : null}
         <CategoryName category={chosen} english={english} />
-        {value !== start ? <span className={styles.replaced}>
-          ({suggests ? (english ? 'instead of the branch suggestion' : 'بدل اقتراح الفرع') : (english ? 'instead of' : 'بدل')} <CategoryName category={replaced} english={english} />)
+        {changed ? <span className={styles.replaced}>
+          {suggests ? (english ? 'instead of the branch suggestion:' : 'بدل اقتراح الفرع:') : (english ? 'instead of:' : 'بدل:')}
+          <CategoryName category={replaced} english={english} />
         </span> : null}
         {editing ? null : <button type="button" className={styles.change} aria-expanded="false" onClick={() => setEditing(true)}>
           <Pencil size={13} aria-hidden="true" />{english ? 'Change' : 'تغيير'}
