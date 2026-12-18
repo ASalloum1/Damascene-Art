@@ -186,7 +186,7 @@ class ReturnWindowSystemTest extends TestCase
             'product_id' => $productId,
             'count' => $quantity,
             'sum_price' => 100 * $quantity,
-            'product_snapshot' => ['product_id' => $productId, 'name' => 'Window Vase', 'image' => 'window.jpg', 'price' => 100],
+            'product_snapshot' => ['product_id' => $productId, 'name' => 'Window Vase', 'price' => 100],
         ]);
 
         return $order;

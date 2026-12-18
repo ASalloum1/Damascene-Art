@@ -272,7 +272,7 @@ class EndShippedOrderSystemTest extends TestCase
         $this->refuse($order, ['reason' => 'clear', 'destination_store_id' => $this->branch->id])->assertStatus(422)->assertJsonValidationErrors('reason');
         $this->refuse($order, ['reason' => 'defect', 'destination_store_id' => $this->branch->id, 'note' => str_repeat('a', 1001)])
             ->assertStatus(422)->assertJsonValidationErrors('note');
-        foreach ([$warehouse->id, $closed->id, 999999] as $storeId) {
+        foreach ([$warehouse->id, $closed->id, (int) Store::query()->max('id') + 1] as $storeId) {
             $this->refuse($order, ['reason' => 'defect', 'destination_store_id' => $storeId])
                 ->assertStatus(422)->assertJsonValidationErrors('destination_store_id');
         }

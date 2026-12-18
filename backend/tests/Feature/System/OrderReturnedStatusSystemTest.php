@@ -38,7 +38,7 @@ class OrderReturnedStatusSystemTest extends TestCase
             'product_id' => $product->id,
             'count' => 2,
             'sum_price' => 200,
-            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Vase', 'image' => 'flip.jpg', 'price' => 100],
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Vase', 'price' => 100],
         ]);
         $request = $this->signInPortal($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'reason' => 'customer_preference']],
@@ -87,7 +87,7 @@ class OrderReturnedStatusSystemTest extends TestCase
             'product_id' => $product->id,
             'count' => 1,
             'sum_price' => 100,
-            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Bowl', 'image' => 'flip.jpg', 'price' => 100],
+            'product_snapshot' => ['product_id' => $product->id, 'name' => 'Flip Bowl', 'price' => 100],
         ]);
         $unit = [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']];
         $stale = $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits', ['order_number' => 'ORD-FLIP-001', 'items' => $unit])->assertCreated();
