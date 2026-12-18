@@ -71,7 +71,7 @@ class AdminOnlineVisibilityTest extends TestCase
         $this->putJson($url, ['category_id' => $catalogWide->id])
             ->assertOk()
             ->assertJsonPath('data.product.category.id', $catalogWide->id)
-            ->assertJsonPath('data.product.store', null)
+            ->assertJsonMissingPath('data.product.store')
             ->assertJsonPath('data.product.status', 'active');
 
         $this->putJson($url, ['price' => 235])
@@ -96,7 +96,7 @@ class AdminOnlineVisibilityTest extends TestCase
         $legacyId = $this->postJson('/api/admin/products', ['name' => 'Legacy Bowl', 'category_id' => $linked->id, 'price' => 20, 'quantity' => 4])
             ->assertCreated()
             ->assertJsonPath('data.product.category.id', $linked->id)
-            ->assertJsonPath('data.product.store', null)
+            ->assertJsonMissingPath('data.product.store')
             ->json('data.product.id');
         $this->assertSame(4, (int) Product::query()->whereKey($legacyId)->value('amount'));
         $this->assertSame(0, StoreStockBalance::query()->where('product_id', $legacyId)->count());

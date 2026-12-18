@@ -1510,7 +1510,6 @@ class BackofficeService
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'rating' => (float) ($product->average_rate ?? 0),
             'review_count' => $product->rateFeedbackProducts()->count(),
-            'store' => null,
             'category' => $product->category ? [
                 'id' => $product->category->id,
                 'name' => $product->category->name,

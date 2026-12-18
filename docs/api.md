@@ -2970,7 +2970,6 @@ Success shape:
         "status": "active",
         "status_label": "نشط",
         "rating": 4.7,
-        "store": null,
         "category": {
           "id": 3,
           "name": "Handmade Decor"
@@ -3650,8 +3649,7 @@ Success shape:
         "price": 90,
         "stock": 8,
         "has_site_balance": true,
-        "status": "active",
-        "store": null
+        "status": "active"
       }
     ]
   }
