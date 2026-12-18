@@ -80,10 +80,13 @@
   flex: 1;
 }
 
+/* The ellipsis needs overflow: hidden, so the line box must be tall enough for Arabic
+   marks above the letters (the three dots of «ث»); `normal` clips them in Tajawal. */
 .comboValueText {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.6;
   color: var(--color-text-primary);
   font-weight: 600;
 }
