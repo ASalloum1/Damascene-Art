@@ -65,5 +65,6 @@ test('the admin order window shows the inspection of a received refused parcel',
   await expect(dialog.getByRole('group', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeChecked();
   await expect(dialog.getByRole('group', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeDisabled();
   await expect(dialog.getByRole('button', 'تأكيد استلام الطرد')).toHaveCount(0);
+  await browser.evaluate(() => document.querySelector('.parcel-exam')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await app.screenshot('admin-order-parcel-inspection');
 });

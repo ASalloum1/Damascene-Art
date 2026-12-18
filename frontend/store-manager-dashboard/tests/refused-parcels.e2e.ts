@@ -86,6 +86,7 @@ test('the online manager receives a parcel sent to the online store and marks ea
   await expect(result.getByRole('group', 'Online Parcel Vase 3').getByRole('radio', 'ناقصة')).toBeChecked();
   await expect(result.getByRole('button', 'تأكيد استلام الطرد')).toHaveCount(0);
   await expect(result).toContainText('استلمه Online Manager');
+  await app.screenshot('online-order-parcel-inspection');
 });
 
 test('a branch manager receives the parcel sent to the branch and sees the results', { session: 'store-manager' }, async ({ app, browser, screen }) => {

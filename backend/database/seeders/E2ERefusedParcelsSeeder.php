@@ -15,6 +15,8 @@ use App\Services\customers\ProductCartService;
 use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\online\OrderRefusalService;
 use App\Services\online\RefusedParcelService;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -22,8 +24,9 @@ use RuntimeException;
  * Refused parcels for the #302 E2E tests, each through checkout, «شحن» and «رفض عند الاستلام»
  * (reason «فيه عيب», so no customer's no-defect count moves): one awaiting the online store,
  * one awaiting «Damascene Art Downtown», and one the online manager already received with an
- * intact and a damaged piece. The buyer is a customer of its own. Never invoked by the normal
- * DatabaseSeeder.
+ * intact and a damaged piece. The buyer is a customer of its own, and the clock is 400 days back
+ * (as in E2ERefusalCountSeeder) so no stack's figures for today, this week or this year move.
+ * Never invoked by the normal DatabaseSeeder.
  */
 class E2ERefusedParcelsSeeder extends Seeder
 {
@@ -42,6 +45,16 @@ class E2ERefusedParcelsSeeder extends Seeder
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
         $branch = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         $onlineManager = User::query()->where('email', 'online.manager@example.com')->firstOrFail();
+        $this->setClock(now()->subDays(400));
+        try {
+            $this->seedParcels($onlineStore, $branch, $onlineManager);
+        } finally {
+            $this->setClock(null);
+        }
+    }
+
+    private function seedParcels(Store $onlineStore, Store $branch, User $onlineManager): void
+    {
         $customer = $this->customer();
         $category = Category::query()->firstOrCreate(['name' => 'منتجات اختبار الطرود المرفوضة'], ['name_en' => 'Refused Parcels E2E']);
 
@@ -75,8 +88,8 @@ class E2ERefusedParcelsSeeder extends Seeder
     private function customer(): Customer
     {
         $user = User::query()->updateOrCreate(['email' => 'refused-parcels@example.com'], [
-            'first_name' => 'Nour',
-            'last_name' => 'Haddad',
+            'first_name' => 'Lina',
+            'last_name' => 'Darwish',
             'phone' => '0999777782',
             'password' => 'password123',
             'address' => 'Damascus',
@@ -108,5 +121,11 @@ class E2ERefusedParcelsSeeder extends Seeder
         ]);
 
         return Cart::query()->findOrFail($order['id']);
+    }
+
+    private function setClock(?Carbon $now): void
+    {
+        Carbon::setTestNow($now);
+        CarbonImmutable::setTestNow($now?->toImmutable());
     }
 }
