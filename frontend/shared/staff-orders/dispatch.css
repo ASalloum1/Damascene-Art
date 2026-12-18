@@ -184,6 +184,9 @@
 }
 .queue-entry:has(.queue-select[aria-current='true']) {
   border-color: var(--color-gold);
+  /* inset outline paints above the selected row's dark fill, so the gold frame shows on all four sides */
+  outline: 2px solid var(--color-gold);
+  outline-offset: -2px;
 }
 .dispatch-queue .queue-select {
   inline-size: 100%;
