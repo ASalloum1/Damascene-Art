@@ -7,6 +7,8 @@ import { moneyText, qtyText, requestStatusLabel, requestTitle } from './productR
 import { impactRows } from './productImpact.mjs';
 import { productCode } from './productCode.mjs';
 import styles from './ProductRequestReviewDialog.module.css';
+import RequestCategoryField, { RequestCategoryLine } from './requestCategory/RequestCategoryField.jsx';
+import { requestCategoryPayload, requestCategoryStart } from './requestCategory/requestCategory.mjs';
 
 // Addition and edit review, ported from prototype commit 24c50983
 // (ProductRequestCardsPrototype and ProductRequestReviewPrototype). With `galleryReview`, the
@@ -210,6 +212,8 @@ export default function ProductRequestReviewDialog({
   onClose,
   galleryReview = false,
   onAddSceneToGallery,
+  // Staff category options for the #326 category field ({ id, name, name_en, is_active }).
+  categories = [],
 }) {
   const pending = item.status === 'pending';
   const reviewing = pending && !readOnly;
@@ -227,6 +231,7 @@ export default function ProductRequestReviewDialog({
   const [galleryImages, setGalleryImages] = useState(null);
   const [sceneAdding, setSceneAdding] = useState(false);
   const [sceneError, setSceneError] = useState('');
+  const [categoryId, setCategoryId] = useState(() => requestCategoryStart(item));
   const [draft, setDraft] = useState(() => ({
     name: item.proposal?.name || item.product?.name || '',
     details: item.proposal?.details || item.product?.details || '',
@@ -298,6 +303,7 @@ export default function ProductRequestReviewDialog({
       payload.name = draft.name.trim();
       payload.details = draft.details.trim();
       payload.price = Number(draft.price);
+      Object.assign(payload, requestCategoryPayload(item, categoryId));
     }
     onDecide(payload);
   }
@@ -373,6 +379,7 @@ export default function ProductRequestReviewDialog({
             <h3><bdi>{title}</bdi></h3>
             <p>{english ? 'Submitted by' : 'المتجر المقدّم'}: <strong><bdi>{item.store?.name}</bdi></strong></p>
             {addition ? <p>{english ? 'Quantity to add' : 'الكمية المطلوب إضافتها'}: {qtyText(item.quantity, english)}</p> : null}
+            {reviewing ? null : <RequestCategoryLine item={item} english={english} />}
             {details ? <p dir="auto">{details}</p> : null}
           </div>
         </div>
@@ -512,6 +519,7 @@ export default function ProductRequestReviewDialog({
                 <span>{english ? 'Specifications' : 'المواصفات'}</span>
                 <textarea dir="auto" aria-label={english ? 'Specifications' : 'المواصفات'} rows="2" value={draft.details} onChange={(event) => setDraft((current) => ({ ...current, details: event.target.value }))} />
               </label>
+              <RequestCategoryField item={item} categories={categories} value={categoryId} onChange={setCategoryId} english={english} theme={theme} />
             </div>
           </section>
           {liveImpact}

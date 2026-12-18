@@ -252,6 +252,7 @@ class PortalController extends Controller
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'image' => ['prohibited'],
                 'approve_scene' => ['sometimes', 'boolean'],
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             $images = $request->file('images', []);

@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { displayCategoryName } from './displayCategoryName.mjs';
 import { inactiveCategoryLabel } from './inactiveCategoryLabel.mjs';
 import styles from './CategoryPickerField.module.css';
-
-function displayCategoryName(category, english) {
-  if (!category) return english ? 'Uncategorized' : 'غير مصنف';
-  if (english && category.name_en && category.name_en.trim()) {
-    return category.name_en.trim();
-  }
-  return category.name;
-}
 
 function formatLatinCount(count) {
   return Number(count || 0).toLocaleString('en-US');
@@ -328,9 +321,14 @@ export default function CategoryPickerField({
   theme,
   disabled = false,
   error = null,
+  // Optional content on the hint's row, before it; the hint then sits at the row's end.
+  hintAside = null,
 }) {
   const fieldId = useId();
   const hintId = useId();
+  const hint = english
+    ? 'Leave as Uncategorized if this product does not belong to a category yet.'
+    : 'اتركه «غير مصنف» إذا لم يُحدّد لهذا المنتج تصنيف بعد.';
 
   return (
     <div className={styles.wrapper} data-testid="category-picker-field">
@@ -349,11 +347,12 @@ export default function CategoryPickerField({
         hintId={hintId}
       />
 
-      <p id={hintId} className={styles.hint}>
-        {english
-          ? 'Leave as Uncategorized if this product does not belong to a category yet.'
-          : 'اتركه «غير مصنف» إذا لم يُحدّد لهذا المنتج تصنيف بعد.'}
-      </p>
+      {hintAside ? (
+        <div className={styles.hintRow}>
+          {hintAside}
+          <p id={hintId} className={`${styles.hint} ${styles.hintEnd}`}>{hint}</p>
+        </div>
+      ) : <p id={hintId} className={styles.hint}>{hint}</p>}
 
       {error ? <span role="alert" className={styles.error}>{error}</span> : null}
     </div>
