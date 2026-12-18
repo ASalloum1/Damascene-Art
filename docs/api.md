@@ -3042,6 +3042,12 @@ Branch submissions (`POST /store-manager/product-requests`) and reviews (`POST /
 
 On review, `approve_scene: true` approves a pending marketing scene. With `decision: approve` and no `gallery` manifest, the scene joins the proposed gallery as a non-primary entry before publication. With `decision: link`, it is appended to the linked card's gallery without changing that card's primary (ADR 0008); the call fails with `422` if that gallery is full. `POST /{role}/product-requests/{productRequest}/gallery/scene` adds the generated scene to the proposed gallery before review.
 
+#### Suggested category in product requests
+
+A branch addition or card-edit request (`POST /store-manager/product-requests`) may send `category_id`: nullable, an existing category id, inactive ones included. It is a suggestion stored in `proposal.category_id`; the product's category does not change while the request is pending. `null` suggests «غير مصنف»; leaving the key out on a card edit suggests no category change. Each request in the lists and responses returns `proposed_category` (`{ id, name, name_en, is_active }`, or `null` for «غير مصنف» or a category deleted since) and, when it names a product, `product.category` with the product's current category in the same shape.
+
+Both reviews (`POST /admin/product-requests/{productRequest}/review` and `POST /online-manager/product-requests/{productRequest}/review`) accept the same optional `category_id` with `decision: approve` or `edit`. It replaces the suggestion; an explicit `null`, or `''` in a multipart body, approves the product as «غير مصنف». Approval gives a new product the final category; a card edit applies it only when the request or the reviewer named one. `decision: link` keeps the linked product's category and ignores the suggestion. A suggested category deleted before the review leaves the product «غير مصنف».
+
 ### Admin order management
 
 Routes:
