@@ -268,6 +268,8 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
   }
 
   const categoryName = categoryLabel({ name: productData.category, englishName: productData.categoryEnglish }, english);
+  const inStockLabel = english ? 'In stock' : 'متوفر';
+  const unavailableLabel = english ? 'Currently unavailable' : 'غير متوفر حالياً';
   const breadcrumbItems = [
     { label: 'الرئيسية', pageId: 'home' },
     { label: 'المتجر', pageId: 'shop' },
@@ -342,11 +344,11 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
 
         {/* ── Details ── */}
         <div>
-          <div className={styles.badgeWrap}>
+          <div className={styles.badgeWrap} dir={english ? 'ltr' : 'rtl'}>
             {productData.inStock ? (
-              <Badge text="متوفر" variant="primary" />
+              <Badge text={inStockLabel} variant="primary" />
             ) : (
-              <Badge text="غير متوفر" variant="sale" />
+              <Badge text={english ? 'Out of stock' : 'غير متوفر'} variant="sale" />
             )}
           </div>
 
@@ -398,9 +400,9 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
             </p>
           )}
 
-          <p className={styles.availability}>
+          <p className={styles.availability} dir={english ? 'ltr' : 'rtl'}>
             <Check size={16} />
-            {productData.inStock ? 'متوفر، يُشحن خلال 3-5 أيام عمل' : 'غير متوفر حالياً'}
+            {productData.inStock ? inStockLabel : unavailableLabel}
           </p>
         </div>
       </div>
