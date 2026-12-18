@@ -2938,6 +2938,7 @@ Notes:
 - Categories are catalog-wide: `category_id` picks one, otherwise `category_name` reuses the category of that name or creates it; with neither the product is uncategorized.
 - `store_id` is optional and never inferred from the category. With it, `quantity` becomes the product's balance at that store; without it, `quantity` is legacy stock (`products.amount`), which sells through the online store.
 - `PUT /admin/products/{product}` rejects `store_id` with `422`: stock moves through intake and transfers, not a card edit.
+- `PUT /admin/products/{product}` with `category_id` moves the card to that category, an inactive one included; an empty value or `null` leaves it uncategorized, and omitting the field keeps the current category.
 - Photos are sent as multipart `images[]` (1–5 JPEG, PNG or WebP files, max 5 MB each); the first becomes the primary.
 - `POST /admin/products` and `PUT /admin/products/{product}` both reject an `image` field with `422`. The primary image is managed through the gallery routes below; `image` in product responses is a read-only mirror of the gallery primary. The update still accepts `images[]` uploads, which are appended to the gallery.
 
