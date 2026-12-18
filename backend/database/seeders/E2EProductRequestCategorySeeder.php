@@ -37,7 +37,7 @@ class E2EProductRequestCategorySeeder extends Seeder
                 'name' => 'مفرش طاولة دامسكو مطرّز، 180 سم',
                 'details' => 'بروكار دمشقي بخيوط ذهبية، حواف مطرّزة يدوياً.',
                 'price' => 140,
-                'category_id' => Category::query()->where('name', 'أقمشة دامسكو')->value('id'),
+                'category_id' => Category::query()->where('name', 'أقمشة دامسكو')->firstOrFail()->id,
             ],
         ]);
 
@@ -62,7 +62,7 @@ class E2EProductRequestCategorySeeder extends Seeder
                 'name' => $product->name,
                 'details' => $product->details,
                 'price' => (float) $product->new_price,
-                'category_id' => Category::query()->where('name', 'إكسسوارات تراثية')->value('id'),
+                'category_id' => Category::query()->where('name', 'إكسسوارات تراثية')->firstOrFail()->id,
             ],
         ]);
     }
