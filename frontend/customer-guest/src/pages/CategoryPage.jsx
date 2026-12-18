@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Layers, PackageOpen, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { PageHero } from '../components/PageHero.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { CategoryCard } from '../components/CategoryCard.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
-import { fetchCategories, fetchCategoryProducts } from '../api/catalogApi.js';
+import { categoryLabel, fetchCategories, fetchCategoryProducts } from '../api/catalogApi.js';
 import styles from './CategoryPage.module.css';
 
 /**
@@ -16,6 +17,7 @@ import styles from './CategoryPage.module.css';
  */
 export function CategoryPage({ onNavigate, onTitleChange, params }) {
   const { baseUrl, setSelectedProductId } = useApi();
+  const english = useAuthPreferences().preferences.language === 'en';
   const categoryId = params?.categoryId ?? null;
   // The last finished request: { key, status, category, products, categories }.
   const [loaded, setLoaded] = useState({ key: null });
@@ -42,10 +44,7 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
         }));
 
     request
-      .then((next) => {
-        setLoaded(next);
-        onTitleChange?.(next.category?.name ?? '');
-      })
+      .then(setLoaded)
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('CategoryPage: request failed', { categoryId, err });
@@ -58,7 +57,7 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
         });
       });
     return () => controller.abort();
-  }, [baseUrl, categoryId, onTitleChange, requestKey]);
+  }, [baseUrl, categoryId, requestKey]);
 
   const retry = useCallback(() => setReloadKey((key) => key + 1), []);
 
@@ -72,8 +71,15 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
   const category = current ? loaded.category : null;
   const products = current ? loaded.products : [];
   const categories = current ? loaded.categories : [];
+
+  // The page title follows the interface language without loading the category again (#327).
+  const loadedTitle = current && status === 'ready' ? categoryLabel(category, english) : null;
+  useEffect(() => {
+    if (loadedTitle !== null) onTitleChange?.(loadedTitle);
+  }, [loadedTitle, onTitleChange]);
+
   const title = categoryId
-    ? category?.name ?? params?.categoryName ?? 'التصنيف'
+    ? (category ? categoryLabel(category, english) : null) ?? params?.categoryName ?? 'التصنيف'
     : 'التصنيفات';
   // No supplying branch for customers (ADR 0041).
   const subtitle = categoryId ? null : 'اختر تصنيفًا لتتصفّح منتجاته';
@@ -113,9 +119,9 @@ export function CategoryPage({ onNavigate, onTitleChange, params }) {
         {categories.map((cat) => (
           <CategoryCard
             key={cat.id}
-            name={cat.name}
+            name={categoryLabel(cat, english)}
             icon={Layers}
-            onClick={() => onNavigate?.('category', { categoryId: cat.id, categoryName: cat.name })}
+            onClick={() => onNavigate?.('category', { categoryId: cat.id, categoryName: categoryLabel(cat, english) })}
           />
         ))}
       </div>
