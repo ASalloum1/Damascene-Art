@@ -7,7 +7,9 @@ test('staff labels translate custody and named locations without replacing branc
   const ar = (arabic) => arabic;
   assert.equal(label(en, 'in_transit'), 'In transit');
   assert.equal(label(ar, 'shortage'), 'نقص قيد التحقق');
-  assert.equal(label(en, 'refused'), '—');
+  assert.equal(label(en, 'refused'), 'Refused at delivery');
+  assert.equal(label(ar, 'refused'), 'مرفوض عند الاستلام');
+  assert.equal(label(en, 'unknown'), '—');
   assert.equal(locationLabel(en, 'المستودع المركزي'), 'Central warehouse');
   assert.equal(locationLabel(ar, 'دمشق'), 'دمشق');
 });
@@ -56,4 +58,11 @@ test('allocation links select the owning online order or the source task, even w
   assert.equal(selectedRecord([order], { orderId: '8' }, 'admin'), order);
   assert.equal(selectedRecord([order], { open: 'first' }, 'online'), undefined);
   assert.equal(selectedRecord([order], { open: '9', allocationId: '42' }, 'online'), undefined);
+});
+
+test('the refuse link opens the first shipped online order, as the approved prototype did', () => {
+  const rows = [{ id: 1, status: 'completed' }, { id: 2, status: 'shipped' }, { id: 3, status: 'shipped' }];
+  assert.equal(selectedRecord(rows, { open: 'refuse' }, 'online'), rows[1]);
+  assert.equal(selectedRecord(rows, { open: 'delivery' }, 'online'), rows[1]);
+  assert.equal(selectedRecord(rows.slice(0, 1), { open: 'refuse' }, 'online'), undefined);
 });

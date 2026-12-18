@@ -5,6 +5,12 @@ globalThis.window = { location: { origin: 'https://store.test' } };
 globalThis.document = { cookie: 'XSRF-CUSTOMER=test' };
 const { loadOrders, progressSteps, stepDates, submitReturnRequest } = await import('../src/pages/customerAccount/orders/useOrders.js');
 const { loadLatestOrders } = await import('../src/pages/customerAccount/account/useAccountData.js');
+const { orderStatus } = await import('../src/pages/customerAccount/format.js');
+
+// An unknown status falls back to «جديد», so every status the API sends needs an entry (#297).
+test('a refused order reads as refused and stopped, never as a new order', () => {
+  assert.deepEqual(orderStatus('refused'), { ar: 'مرفوض عند الاستلام', en: 'Refused at delivery', tone: 'error', step: -1 });
+});
 
 test('delivery completes every step with its recorded date for orders and special requests', () => {
   const date = '2026-12-10T18:00:00Z';
