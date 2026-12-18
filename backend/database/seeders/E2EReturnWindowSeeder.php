@@ -25,6 +25,8 @@ use RuntimeException;
  * - a Ramadan Candle Set delivered today, whose window is open.
  * Both orders go through checkout, fulfillment and delivery in the same services the apps call;
  * the first one runs with the clock set 5 days back, so the delivery date is a real one.
+ * E2E_RETURN_WINDOW_ORDERS=expired seeds only the first, so a stack's figures for today stay as its
+ * other tests expect (the store-manager stack).
  */
 class E2EReturnWindowSeeder extends Seeder
 {
@@ -51,7 +53,9 @@ class E2EReturnWindowSeeder extends Seeder
         } finally {
             $this->setClock(null);
         }
-        $this->deliver($this->placeOrder($customer, 'Ramadan Candle Set'), $onlineManager);
+        if (env('E2E_RETURN_WINDOW_ORDERS', 'both') !== 'expired') {
+            $this->deliver($this->placeOrder($customer, 'Ramadan Candle Set'), $onlineManager);
+        }
     }
 
     private function customer(): Customer
