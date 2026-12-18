@@ -50,7 +50,7 @@ class CustomerReturnService
                 'status' => $order->status,
                 'status_label' => ApiPresenter::orderStatusLabel($order->status),
                 'payment_method' => $order->payment_method,
-                'shipping_fee' => $order->shipping?->shipping_fee === null ? null : (float) $order->shipping->shipping_fee,
+                'shipping_fee' => $this->shippingPrice($order),
                 'return_request' => $this->mapBranchRequest(CustomerReturnRequest::query()
                     ->with('items.productCart')
                     ->where('cart_id', $order->id)
@@ -429,23 +429,9 @@ class CustomerReturnService
                 }
             }
 
-            $priorAcceptedCount = $existingAcceptances->count();
-            $totalPurchasedUnits = (int) $order->productCarts->sum('count');
-            $allCurrentReasonsQualify = $acceptedItems->every(fn (CustomerReturnVisitItem $item): bool => in_array($item->reason, ['store_error', 'arrival_damage'], true));
-            $allPriorReasonsQualify = $existingAcceptances->every(fn (CustomerReturnUnitAcceptance $acceptance): bool => in_array($acceptance->visitItem?->reason, ['store_error', 'arrival_damage'], true));
-            $hasPriorShippingClaim = CustomerReturnVisit::query()
-                ->where('cart_id', $order->id)
-                ->whereNotNull('shipping_claimed_at')
-                ->exists();
-            $isCashOnDelivery = in_array(strtolower((string) $order->payment_method), ['cash_on_delivery', 'cash', 'cod'], true);
-            $shippingFeeCents = $this->toCents($order->shipping?->shipping_fee ?? 0);
-            $isFullQualifyingReturn = $isCashOnDelivery
-                && $totalPurchasedUnits > 0
-                && $priorAcceptedCount + $acceptedItems->count() === $totalPurchasedUnits
-                && $allCurrentReasonsQualify
-                && $allPriorReasonsQualify
-                && ! $hasPriorShippingClaim;
-            $shippingDueCents = $isFullQualifyingReturn ? $shippingFeeCents : 0;
+            $isFullQualifyingReturn = $this->canClaimShipping($order, $existingAcceptances, $acceptedItems->count())
+                && $this->qualifyingReasons($acceptedItems);
+            $shippingDueCents = $isFullQualifyingReturn ? $this->toCents($this->shippingPrice($order) ?? 0) : 0;
             $merchandiseDueCents = $acceptedItems->sum(fn (CustomerReturnVisitItem $item): int => $this->toCents($item->refundable_amount));
             $dueCents = $merchandiseDueCents + $shippingDueCents;
             $actualPaidCents = array_key_exists('actual_paid', $data) && $data['actual_paid'] !== null
@@ -792,11 +778,35 @@ class CustomerReturnService
         return ($cents < 0 ? '-' : '').$whole.'.'.$fraction;
     }
 
+    private function shippingPrice(Cart $order): ?float
+    {
+        // A checkout fee remains authoritative even if the order was dispatched after the policy changed.
+        $price = $order->shipping?->shipping_fee ?? $order->shipping?->agreed_shipping_price;
+
+        return $price === null ? null : (float) $price;
+    }
+
+    private function qualifyingReasons(Collection $items): bool
+    {
+        return $items->every(fn ($item): bool => in_array($item?->reason, ['store_error', 'arrival_damage'], true));
+    }
+
+    private function canClaimShipping(Cart $order, Collection $prior, int $acceptedCount): bool
+    {
+        return $acceptedCount > 0
+            && in_array(strtolower((string) $order->payment_method), ['cash_on_delivery', 'cash', 'cod'], true)
+            && $prior->count() + $acceptedCount === (int) $order->productCarts->sum('count')
+            && $this->qualifyingReasons($prior->pluck('visitItem'))
+            && ! CustomerReturnVisit::query()->where('cart_id', $order->id)->whereNotNull('shipping_claimed_at')->exists();
+    }
+
     /** @return array<string, mixed> */
     private function mapVisit(CustomerReturnVisit $visit): array
     {
         $visit->loadMissing(['order.productCarts', 'order.shipping', 'items']);
         $due = (float) $visit->due_amount;
+        $merchandiseDue = (float) $visit->merchandise_due_amount;
+        $shippingDue = (float) $visit->shipping_due_amount;
         $previewValid = true;
         $priorKeys = [];
         if ($visit->status === 'draft') {
@@ -805,13 +815,10 @@ class CustomerReturnService
             $priorKeys = $prior->map(fn ($item) => $item->product_cart_id.':'.$item->unit_ordinal)->sort()->values()->all();
             $previewValid = ! $accepted->contains(fn ($item) => in_array($item->product_cart_id.':'.$item->unit_ordinal, $priorKeys, true));
             $merchandise = $accepted->sum(fn ($item) => $this->toCents($item->refundable_amount));
-            $qualifies = in_array(strtolower((string) $visit->order->payment_method), ['cash_on_delivery', 'cash', 'cod'], true)
-                && $visit->order->productCarts->sum('count') > 0
-                && $prior->count() + $accepted->count() === (int) $visit->order->productCarts->sum('count')
-                && $accepted->every(fn ($item) => in_array($item->reason, ['store_error', 'arrival_damage'], true))
-                && $prior->every(fn ($acceptance) => in_array($acceptance->visitItem?->reason, ['store_error', 'arrival_damage'], true))
-                && ! CustomerReturnVisit::query()->where('cart_id', $visit->cart_id)->whereNotNull('shipping_claimed_at')->exists();
-            $due = ($merchandise + ($qualifies ? $this->toCents($visit->order->shipping?->shipping_fee ?? 0) : 0)) / 100;
+            $canClaimShipping = $previewValid && $this->canClaimShipping($visit->order, $prior, $accepted->count());
+            $shippingDue = $canClaimShipping && $this->qualifyingReasons($accepted) ? ($this->shippingPrice($visit->order) ?? 0) : 0;
+            $merchandiseDue = $merchandise / 100;
+            $due = ($merchandise + $this->toCents($shippingDue)) / 100;
         }
 
         $result = [
@@ -827,8 +834,9 @@ class CustomerReturnService
                 'id' => (int) $visit->returnRequest->id,
                 'reference_code' => $visit->returnRequest->reference_code,
             ] : null,
-            'merchandise_due_amount' => (float) $visit->merchandise_due_amount,
-            'shipping_due_amount' => (float) $visit->shipping_due_amount,
+            'merchandise_due_amount' => $merchandiseDue,
+            'shipping_due_amount' => $shippingDue,
+            'can_claim_shipping' => $canClaimShipping ?? false,
             'due_amount' => $due,
             'preview_valid' => $previewValid,
             'actual_paid' => $visit->actual_paid === null ? null : (float) $visit->actual_paid,

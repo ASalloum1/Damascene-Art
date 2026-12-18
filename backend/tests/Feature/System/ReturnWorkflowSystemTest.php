@@ -9,6 +9,7 @@ use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -394,8 +395,20 @@ class ReturnWorkflowSystemTest extends TestCase
         $this->assertSame(1, TreasuryMovement::query()->where('store_id', $branch->id)->count());
     }
 
-    public function test_two_units_returned_at_different_branches_claim_cod_shipping_once_on_the_second_visit(): void
+    public static function shippingRefunds(): array
     {
+        return [
+            'legacy fee' => [30, null, 30, 130, 130],
+            'legacy fee takes precedence on an order dispatched later' => [30, 12.50, 30, 130, 130],
+            'courier payment' => [null, 12.50, 12.50, 112.50, 112.50],
+            'zero payout consumes the claim' => [null, 12.50, 12.50, 112.50, 0],
+        ];
+    }
+
+    #[DataProvider('shippingRefunds')]
+    public function test_two_units_returned_at_different_branches_claim_cod_shipping_once_on_the_second_visit(
+        ?int $legacyFee, ?float $price, int|float $shipping, int|float $due, int|float $paid,
+    ): void {
         [$firstManager, , $firstBranch] = $this->createStoreManagerWithStore('two-visits-one@example.com', 'First Return Branch');
         [$secondManager, , $secondBranch] = $this->createStoreManagerWithStore('two-visits-two@example.com', 'Second Return Branch');
         [, $customer] = $this->createCustomer('two-visits-customer@example.com');
@@ -438,7 +451,8 @@ class ReturnWorkflowSystemTest extends TestCase
             'city' => 'Damascus',
             'shipping_type' => 'standard',
             'wrapping_type' => 'standard',
-            'shipping_fee' => 30,
+            'shipping_fee' => $legacyFee,
+            'agreed_shipping_price' => $price,
         ]);
         foreach ([[$firstManager, $firstBranch], [$secondManager, $secondBranch]] as [$manager, $branch]) {
             TreasuryMovement::query()->create([
@@ -452,7 +466,9 @@ class ReturnWorkflowSystemTest extends TestCase
             ]);
         }
 
-        $firstDraft = $this->signInPortal($firstManager)->postJson('/api/store-manager/return-visits', [
+        $this->signInPortal($firstManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
+            ->assertOk()->assertJsonPath('data.order.shipping_fee', $shipping);
+        $firstDraft = $this->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
                 'product_cart_id' => $line->id,
@@ -461,6 +477,7 @@ class ReturnWorkflowSystemTest extends TestCase
                 'reason' => 'store_error',
             ]],
         ])->assertCreated();
+        $firstDraft->assertJsonPath('data.visit.due_amount', 100);
         $firstVisitId = $firstDraft->json('data.visit.id');
         $this->postJson('/api/store-manager/return-visits/'.$firstVisitId.'/confirm', ['actual_paid' => 50])
             ->assertOk()
@@ -477,25 +494,31 @@ class ReturnWorkflowSystemTest extends TestCase
                 'reason' => 'arrival_damage',
             ]],
         ])->assertCreated();
+        $secondDraft->assertJsonPath('data.visit.due_amount', $due)
+            ->assertJsonPath('data.visit.shipping_due_amount', $shipping);
         $secondVisitId = $secondDraft->json('data.visit.id');
-        $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm')
+        $this->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.due_amount', $due);
+        $this->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm', [
+            'preview_fingerprint' => $secondDraft->json('data.visit.preview_fingerprint'),
+            ...($paid === 0 ? ['actual_paid' => 0] : []),
+        ])
             ->assertOk()
             ->assertJsonPath('data.visit.merchandise_due_amount', 100)
-            ->assertJsonPath('data.visit.shipping_due_amount', 30)
-            ->assertJsonPath('data.visit.due_amount', 130)
-            ->assertJsonPath('data.visit.actual_paid', 130);
+            ->assertJsonPath('data.visit.shipping_due_amount', $shipping)
+            ->assertJsonPath('data.visit.due_amount', $due)
+            ->assertJsonPath('data.visit.actual_paid', $paid);
 
         $this->assertSame(1, (int) $firstBalance->fresh()->quantity);
         $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
         $this->assertSame(1, DB::table('customer_return_visits')->where('id', $secondVisitId)->whereNotNull('shipping_claimed_at')->count());
-        $this->assertSame(180.0, (float) DB::table('customer_return_visits')->where('cart_id', $order->id)->where('status', 'confirmed')->sum('actual_paid'));
+        $this->assertSame(50.0 + $paid, (float) DB::table('customer_return_visits')->where('cart_id', $order->id)->where('status', 'confirmed')->sum('actual_paid'));
         $this->assertSame(2, DB::table('customer_return_unit_acceptances')->where('product_cart_id', $line->id)->count());
 
-        $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm', ['actual_paid' => 0])
+        $this->signInPortal($secondManager)->postJson('/api/store-manager/return-visits/'.$secondVisitId.'/confirm', ['actual_paid' => $paid === 0 ? 50 : 0])
             ->assertOk()
-            ->assertJsonPath('data.visit.actual_paid', 130);
+            ->assertJsonPath('data.visit.actual_paid', $paid);
         $this->assertSame(1, (int) $secondBalance->fresh()->quantity);
-        $this->assertSame(1, TreasuryMovement::query()->where('store_id', $secondBranch->id)->where('source_type', 'customer_return')->count());
+        $this->assertSame($paid === 0 ? 0 : 1, TreasuryMovement::query()->where('store_id', $secondBranch->id)->where('source_type', 'customer_return')->count());
     }
 
     public function test_discounted_unit_refunds_conserve_saved_cents_across_visits_and_branches(): void
