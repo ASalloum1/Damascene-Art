@@ -4,7 +4,9 @@ import { BranchReceivablesButton } from '../../../shared/DailyWorkbench.jsx';
 import { generateIdempotencyKey } from '../../../shared/dailyWorkbenchHelpers.mjs';
 import { useStoreManager } from '../context/StoreManagerContext.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
-import { Resource, State } from '../../../shared/staff-orders/Desk.jsx';
+import { Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { Parcels } from '../../../shared/staff-orders/Refusals.jsx';
+import useRefusedParcels from './useRefusedParcels.js';
 import { locationLabel } from '../../../shared/staff-orders/labels.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { branchDueAmount } from '../../../shared/reports/receivablesModel.js';
@@ -194,6 +196,8 @@ export default function ReturnFollowupsPage() {
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
   const settlementKey = useRef(null);
+  const refused = useRefusedParcels();
+  const pendingParcels = refused.parcels.filter((parcel) => !parcel.received_at).length;
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
@@ -290,7 +294,9 @@ export default function ReturnFollowupsPage() {
   // Owner 2026-12-18: the online returns tab opens on its return requests; the parcels section stays one tap away.
   const section = Object.hasOwn(pages, query.section) ? query.section : 'requests';
   const sectionMeta = {
-    parcels: t('لا طرود هنا.', 'No parcels here.'),
+    parcels: pendingParcels
+      ? t(`${pendingParcels} بانتظار الاستلام`, `${pendingParcels} awaiting`)
+      : t(`${refused.parcels.length} طرود`, `${refused.parcels.length} parcels`),
     requests: t(`${requests.length} طلب`, `${requests.length} requests`),
     promises: t(`${promises.length} مفتوحة`, `${promises.length} open`),
     totals: (
@@ -301,7 +307,17 @@ export default function ReturnFollowupsPage() {
   };
 
   const panels = {
-    parcels: <State empty={t('لا طرود هنا.', 'No parcels here.')} />,
+    parcels: (
+      <Resource loading={refused.loading} error={refused.error} retry={refused.reload}>
+        <Parcels
+          location="online"
+          parcels={refused.parcels}
+          search={query.find ?? ''}
+          receive={refused.receive}
+          pending={refused.pending}
+        />
+      </Resource>
+    ),
     requests: (
       <section className="od-section-card ret-panel">
         <header className="od-card-head">

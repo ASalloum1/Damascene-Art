@@ -118,6 +118,8 @@ export const storeApi = {
   damagedInventory: (token, signal) => apiFetch(`${BASE}/damaged-inventory`, { token, signal }),
   classifyDamagedInventory: (token, body) => apiFetch(`${BASE}/damaged-inventory`, { method: 'POST', body, token }),
   receiveDamagedRepair: (token, unitId, body = {}) => apiFetch(`${BASE}/damaged-inventory/${unitId}/repair-receipt`, { method: 'POST', body, token }),
+  refusedParcels: (token, signal) => apiFetch(`${BASE}/refused-parcels`, { token, signal }),
+  receiveRefusedParcel: (token, refusalId, units) => apiFetch(`${BASE}/refused-parcels/${refusalId}/receive`, { method: 'POST', body: { units }, token }),
   orders: (token, signal) => apiFetch(`${BASE}/orders`, { token, signal }),
   orderFulfillmentTasks: (token, signal) => apiFetch(`${BASE}/order-fulfillment-tasks`, { token, signal }),
   handoffFulfillmentTask: (token, allocationId) => apiFetch(`${BASE}/order-fulfillment-tasks/${allocationId}/handoff`, { method: 'POST', token }),
@@ -187,6 +189,9 @@ export const onlineManagerApi = {
   deliverOrder: (token, orderId) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/deliver`, { method: 'POST', token }),
   // body: { reason: 'defect' | 'no_defect', destination_store_id, note }
   refuseOrder: (token, orderId, body) => apiFetch(`${ONLINE_BASE}/orders/${orderId}/refuse`, { method: 'POST', body, token }),
+  refusedParcels: (token, signal) => apiFetch(`${ONLINE_BASE}/refused-parcels`, { token, signal }),
+  // units: [{ product_cart_id, unit_ordinal, condition: 'intact' | 'damaged' | 'missing', note }]
+  receiveRefusedParcel: (token, refusalId, units) => apiFetch(`${ONLINE_BASE}/refused-parcels/${refusalId}/receive`, { method: 'POST', body: { units }, token }),
   products: (token, signal) => apiFetch(`${ONLINE_BASE}/products`, { token, signal }),
   productImages: (token, productId, signal) => apiFetch(`${ONLINE_BASE}/products/${productId}/images`, { token, signal }),
   productRequests: (token, signal) => apiFetch(`${ONLINE_BASE}/product-requests`, { token, signal }),
