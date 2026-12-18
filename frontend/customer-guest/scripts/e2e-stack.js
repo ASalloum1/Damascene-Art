@@ -98,8 +98,8 @@ await stack.startBackend({
     'E2ESpecialOrderStatesSeeder',
     // #323: a saved category order, an empty category and a hidden-only one.
     'E2ECustomerCategoryOrderSeeder',
-    // #328: an inactive category and an uncategorized product, both in a branch's stock.
-    'E2ECategoryStatesSeeder',
+    // #328: an inactive category whose product a branch holds; it adds no visible product.
+    'E2EInactiveCategorySeeder',
   ],
   afterSeed: indexGalleryImages,
 });

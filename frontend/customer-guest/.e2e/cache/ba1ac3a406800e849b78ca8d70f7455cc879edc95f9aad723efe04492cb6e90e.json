@@ -1,15 +1,15 @@
 {
   "schemaVersion": "trace-1",
-  "createdAt": "2026-12-12T22:04:15.081Z",
+  "createdAt": "2026-12-18T01:14:12.250Z",
   "payload": {
     "actions": [
       {
         "name": "tap",
-        "summary": "tap button \"Mosaic Mirror\" in \"Handmade Decor\"",
+        "summary": "tap button \"Mosaic Mirror\" in \"ديكور يدوي\"",
         "target": {
           "role": "button",
           "name": "Mosaic Mirror",
-          "within": "Handmade Decor"
+          "within": "ديكور يدوي"
         }
       }
     ],
@@ -29,17 +29,10 @@
       "provider": "chatgpt.responses",
       "model": "gpt-6-luna"
     },
-    "summary": "Opened the Mosaic Mirror product details page; the page title and product information are visible at /products/1.",
+    "summary": "Opened Mosaic Mirror from the shop. The product details page is displayed at /products/1 with the Mosaic Mirror title and product information.",
     "startPath": "/shop?page=2",
     "endPath": "/products/1",
     "endAnchors": [
-      {
-        "role": "button",
-        "name": "Handmade Decor"
-      },
-      {
-        "text": "Mosaic Mirror"
-      },
       {
         "text": "متوفر"
       },
@@ -61,43 +54,50 @@
       {
         "role": "button",
         "name": "تقليل الكمية"
+      },
+      {
+        "role": "button",
+        "name": "زيادة الكمية"
+      },
+      {
+        "text": "أضف للسلة"
       }
     ],
     "goneAnchors": [
       {
         "role": "status",
-        "name": "عرض 10–10 من 10 منتج"
+        "name": "عرض 10–11 من 11 منتج"
       },
       {
         "role": "heading",
         "name": "المتجر"
       },
       {
-        "text": "اكتشف كل قطع الفن الدمشقي الأصيل"
+        "text": "اكتشف كل منتجات الفن الدمشقي الأصيل"
       },
       {
         "role": "heading",
         "name": "الفلاتر"
       },
       {
-        "text": "المتجر"
+        "text": "التصنيف"
       },
       {
         "role": "radio",
-        "name": "كل المتاجر",
+        "name": "كل التصنيفات",
         "states": [
           "checked"
         ]
       },
       {
-        "text": "كل المتاجر"
+        "text": "كل التصنيفات"
       },
       {
         "role": "radio",
-        "name": "Damascene Art Downtown"
+        "name": "مجموعة موسمية"
       }
     ],
-    "endWaitMs": 12903,
+    "endWaitMs": 12849,
     "keyedBy": {
       "cacheSchema": "trace-1",
       "policyVersion": "conservative/6",
