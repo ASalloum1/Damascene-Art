@@ -189,7 +189,8 @@ test('an admin turns a category on and off from its card and its forms', { sessi
   await app.open('/categories');
   await expect(main.getByRole('heading', 'إدارة التصنيفات', { level: 1 })).toBeVisible({ timeout: 15_000 });
 
-  // The card switch is the shared switch at 32px.
+  // The card switch is the shared switch at 32px. The heading shows before the cards load, so wait for one.
+  await expect(cardSwitch('أقمشة دامسكو')).toBeVisible({ timeout: 15_000 });
   const cardSwitchBox = () => browser.evaluate(() => {
     const item = [...document.querySelectorAll('[role="switch"]')].find((node) => node.getAttribute('aria-label')?.startsWith('ظهور '))!;
     const { width, height } = item.getBoundingClientRect();
