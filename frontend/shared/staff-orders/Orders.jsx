@@ -13,6 +13,7 @@ import { useDesk } from './deskContext.js';
 import { Dialog, State } from './Desk.jsx';
 import { contact, label, locationLabel, matchesDateFilter, merchandiseOrder, selectedRecord } from './labels.js';
 import OrderDetails from './OrderDetails.jsx';
+import { RefusalCount } from './Refusals.jsx';
 import { apiErrorMessage } from '../apiErrorMessages.mjs';
 import './orders.css';
 import './variants.css';
@@ -124,6 +125,7 @@ function CustomerRecord({ row, rows, close, backToOrder = false }) {
           <h2>
             <bdi>{customer.name}</bdi>
           </h2>
+          <RefusalCount count={row.customer_no_defect_refusals} />
         </div>
         <ul className="slip-contact-meta">
           {customer.email ? (
