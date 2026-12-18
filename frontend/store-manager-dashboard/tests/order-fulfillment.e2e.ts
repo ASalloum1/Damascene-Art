@@ -144,6 +144,10 @@ test('branch and online managers move split stock through one customer order', a
     await price.fill(invalid);
     await expect(ship).toBeDisabled();
   }
+  await browser.keyboard.press('Tab');
+  const error = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'سعر الشحن' });
+  await expect(error).toBeVisible();
+  await error.getByRole('button', 'إغلاق الإشعار').tap();
   await price.fill('\u0661\u0662\u066B\u0665');
   await expect(price).toHaveValue('12.5');
   await expect(ship).toBeEnabled();

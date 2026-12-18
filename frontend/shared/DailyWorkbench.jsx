@@ -787,7 +787,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
 
 // SplitWorkbenchHome (R-HOME, fd5a5ef1). The page closes the active task after a successful operation.
 function WorkbenchTasks({
-  icons, role, lang, allTasks, expandedTaskId, setExpandedTaskId, busy, onAction, onNavigate, onAuditSite,
+  icons, role, lang, allTasks, expandedTaskId, setExpandedTaskId, busy, onAction, onNavigate, onAuditSite, showToast,
 }) {
   const { ChevronDown, ChevronUp } = icons;
   const isEn = lang === 'en';
@@ -869,6 +869,7 @@ function WorkbenchTasks({
               icons={icons}
               busy={busy}
               onAction={onAction}
+              showToast={showToast}
               onNavigate={onNavigate}
               onAuditSite={onAuditSite}
             />
@@ -936,7 +937,7 @@ function WorkbenchTasks({
   );
 }
 
-function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavigate, onAuditSite }) {
+function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavigate, onAuditSite, showToast }) {
   const { Send, Eye } = icons;
   const payload = task.action_payload || {};
   const [shippingPrice, setShippingPrice] = useState(null);
@@ -1160,6 +1161,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
     );
   }
 
+  const isShipping = task.action_type === 'ship_order';
   const isInlineSimpleAction = [
     'ship_transfer',
     'handoff_allocation',
@@ -1173,16 +1175,16 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
       <span className={styles.textSmMuted}>
         {isEn ? `Target screen: ${task.en.destination}` : `السجل المرتبط: ${task.ar.destination}`}
       </span>
-      {task.action_type === 'ship_order' && (
-        <ShippingPriceField english={isEn} disabled={busy} onPrice={setShippingPrice} />
+      {isShipping && (
+        <ShippingPriceField english={isEn} disabled={busy} onPrice={setShippingPrice} showToast={showToast} />
       )}
       <div className={styles.rowWrap8}>
         {isInlineSimpleAction ? (
           <button
             type="button"
             className={styles.primaryBtn}
-            disabled={busy || (task.action_type === 'ship_order' && !shippingPrice)}
-            onClick={() => onAction(task.action_type, task.action_type === 'ship_order' ? { ...payload, shippingPrice } : payload)}
+            disabled={busy || (isShipping && !shippingPrice)}
+            onClick={() => onAction(task.action_type, isShipping ? { ...payload, shippingPrice } : payload)}
           >
             {task[lang].cta}
           </button>
@@ -2109,6 +2111,7 @@ export default function DailyWorkbench({
               setExpandedTaskId={setExpandedTaskId}
               busy={busy}
               onAction={handleTaskAction}
+              showToast={actions.showToast}
               onNavigate={onNavigate}
               onAuditSite={(siteId) => setModal({ type: 'site', siteId })}
             />

@@ -403,7 +403,7 @@ export function Customer({ order, open }) {
 }
 
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, Button, money, date, variant, english } = useDesk();
+  const { t, Button, money, date, variant, english, showToast } = useDesk();
   const [shippingPrice, setShippingPrice] = useState(null);
   const task = role === 'task',
     online = role === 'online';
@@ -452,7 +452,9 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
   const shippingBlock =
     online && row.can_cancel ? (
       <section className="od-stack op-shipping">
-        {row.can_ship && <ShippingPriceField english={english} disabled={pending} onPrice={setShippingPrice} />}
+        {row.can_ship && (
+          <ShippingPriceField english={english} disabled={pending} onPrice={setShippingPrice} showToast={showToast} />
+        )}
         <div className="od-line">
           <strong>
             {row.can_ship

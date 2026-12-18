@@ -27,6 +27,11 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   const price = ready.getByLabel('Agreed shipping price in USD');
   await price.fill('0.001');
   await expect(ship).toBeDisabled();
+  await browser.keyboard.press('Tab');
+  const error = screen.getByRole('region', 'Notifications').getByRole('alert').filter({ hasText: 'shipping price' });
+  await expect(error).toBeVisible();
+  await expect(error.getByRole('button')).toHaveCount(1);
+  await error.getByRole('button', 'Dismiss notification').tap();
   await price.fill('7.50');
   await expect(ship).toBeEnabled();
   await app.screenshot('inline-courier-price');
