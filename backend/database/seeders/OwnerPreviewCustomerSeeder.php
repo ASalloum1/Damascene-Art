@@ -32,6 +32,15 @@ class OwnerPreviewCustomerSeeder extends Seeder
     public const CUSTOMER_EMAIL = 'customer1@example.com';
 
     /**
+     * The newest order holds every catalog product, so the order page shows a long product
+     * list beside its summary card, which stays in view while the list scrolls.
+     */
+    public const LONG_ORDER_LINES = [
+        'Ceramic Vase' => 2, 'Ramadan Candle Set' => 1, 'Mosaic Mirror' => 1, 'Wooden Box' => 1,
+        'Copper Tray' => 1, 'Damascus Lantern' => 1, 'Wall Hanging' => 1, 'Gift Basket' => 1,
+    ];
+
+    /**
      * Each order, oldest first so ids follow the dates: its lines (product name => count),
      * coupon, and the days ago it reached each stage.
      */
@@ -40,7 +49,7 @@ class OwnerPreviewCustomerSeeder extends Seeder
         ['lines' => ['Gift Basket' => 1], 'coupon' => null, 'stages' => ['new' => 21, 'cancelled' => 20]],
         ['lines' => ['Damascus Lantern' => 1, 'Copper Tray' => 2], 'coupon' => 'SPRING15', 'stages' => ['new' => 8, 'processing' => 7, 'shipped' => 5]],
         ['lines' => ['Wall Hanging' => 1], 'coupon' => null, 'stages' => ['new' => 4, 'processing' => 3]],
-        ['lines' => ['Ceramic Vase' => 2, 'Ramadan Candle Set' => 1], 'coupon' => null, 'stages' => ['new' => 1]],
+        ['lines' => self::LONG_ORDER_LINES, 'coupon' => null, 'stages' => ['new' => 1]],
     ];
 
     public const ADDRESSES = [

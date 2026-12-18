@@ -135,4 +135,21 @@ class OwnerPreviewCustomerSeederTest extends TestCase
         $detail = $this->getJson("/api/customers/orders/{$returned['id']}")->assertOk()->json('data.order');
         $this->assertNotNull(collect($detail['tracking_steps'])->firstWhere('key', 'returned')['date'] ?? null);
     }
+
+    /** The order page keeps its summary in view while a long product list scrolls; one order shows it. */
+    public function test_one_order_lists_every_catalog_product_for_the_long_order_page(): void
+    {
+        $user = $this->seedPreview();
+        $user->forceFill(['password' => Hash::make('password123')])->save();
+        $this->signInPortal($user);
+
+        $catalog = Product::query()->whereIn('name', array_keys(OwnerPreviewCustomerSeeder::LONG_ORDER_LINES))->pluck('name');
+        $this->assertGreaterThanOrEqual(8, $catalog->count());
+
+        $long = Cart::query()->where('customer_id', $user->customer->id)->withCount('productCarts')->orderByDesc('product_carts_count')->firstOrFail();
+        $this->assertSame($catalog->count(), $long->product_carts_count);
+
+        $lines = $this->getJson("/api/customers/orders/{$long->id}")->assertOk()->json('data.order.product_carts');
+        $this->assertCount($catalog->count(), $lines);
+    }
 }
