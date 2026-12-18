@@ -256,6 +256,9 @@ function BranchReturns({ catalog }) {
       ),
     [order?.return_request?.items],
   );
+  // #297: after the 3-day window only units promised inside it stay redeemable.
+  const windowClosed = order?.return_window?.open === false;
+  const redeemable = (unit) => Boolean(unit.open_promise_item_id) || (unit.available_for_return && !windowClosed);
   const units = (order?.items ?? []).flatMap((line) =>
     line.units.map((unit) => {
       const key = unitKey(line.product_cart_id, unit.unit_ordinal);
@@ -266,6 +269,7 @@ function BranchReturns({ catalog }) {
         request: requestItemsByUnit.get(key),
         value: selectedUnits[key] ?? {},
         complete: !unit.available_for_return && !unit.open_promise_item_id,
+        closed: unit.available_for_return && !redeemable(unit),
       };
     }),
   );
@@ -285,6 +289,35 @@ function BranchReturns({ catalog }) {
         : {}),
       ...(value.return_request_item_id ? { return_request_item_id: value.return_request_item_id } : {}),
     });
+  }
+
+  // A rejected lookup closes the order it replaces, so no stale units stay selectable, and says why.
+  function closeOrder(lookupError) {
+    setOrder(null);
+    setCurrentVisit(null);
+    setSelectedUnits({});
+    setOrderNumberError(
+      windowEnded(lookupError) ?? apiErrorMessage(lookupError, {
+        lang: english ? 'en' : 'ar',
+        byField: {
+          order_status: NOT_DELIVERED,
+          order_number: t(
+            'لا يمكن إرجاع هذا الطلب من هنا لأن مبالغ الشراء المحفوظة تحتاج مراجعة.',
+            'The saved purchase amounts need review before a return.',
+          ),
+        },
+        byStatus: {
+          404: t(
+            'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.',
+            'Order not found. Check the number and try again.',
+          ),
+        },
+        fallback: t(
+          'تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.',
+          'Could not open this order. Check the number and try again.',
+        ),
+      }),
+    );
   }
 
   async function lookup(event) {
@@ -315,28 +348,7 @@ function BranchReturns({ catalog }) {
       setSelectedUnits({});
     } catch (lookupError) {
       console.error('ReturnsPage.lookup: failed to open the order', { status: lookupError?.status });
-      setOrderNumberError(
-        windowEnded(lookupError) ?? apiErrorMessage(lookupError, {
-          lang: english ? 'en' : 'ar',
-          byField: {
-            order_status: NOT_DELIVERED,
-            order_number: t(
-              'لا يمكن إرجاع هذا الطلب من هنا لأن مبالغ الشراء المحفوظة تحتاج مراجعة.',
-              'The saved purchase amounts need review before a return.',
-            ),
-          },
-          byStatus: {
-            404: t(
-              'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.',
-              'Order not found. Check the number and try again.',
-            ),
-          },
-          fallback: t(
-            'تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.',
-            'Could not open this order. Check the number and try again.',
-          ),
-        }),
-      );
+      closeOrder(lookupError);
     } finally {
       setIsSearching(false);
     }
@@ -370,7 +382,7 @@ function BranchReturns({ catalog }) {
   function toggleAllUnits() {
     const available = order.items.flatMap((line) =>
       line.units
-        .filter((unit) => unit.available_for_return || unit.open_promise_item_id)
+        .filter(redeemable)
         .map((unit) => ({ line, unit })),
     );
     const select = available.some(
@@ -499,8 +511,17 @@ function BranchReturns({ catalog }) {
         `${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(confirmed?.actual_paid ?? 0)}.`,
       );
       if (order) {
-        const refreshed = await request('lookupReturnOrder', order.order_number).catch(() => null);
-        if (refreshed?.order) setOrder(refreshed.order);
+        // The order may now be «مرتجع» (#297): every unit accepted, so the desk can no longer open it.
+        try {
+          const refreshed = await request('lookupReturnOrder', order.order_number);
+          if (refreshed?.order) setOrder(refreshed.order);
+        } catch (lookupError) {
+          console.error('ReturnsPage.confirmVisit: confirmed, but the order did not reopen', {
+            visitId: invoice.id,
+            status: lookupError?.status,
+          });
+          closeOrder(lookupError);
+        }
       }
       await refreshAfterSave('confirmVisit');
     } catch (confirmError) {
@@ -689,7 +710,7 @@ function BranchReturns({ catalog }) {
                   receive={async (id, units) => {
                     const done = await refused.receive(id, units);
                     // A damaged piece joins the damage register below.
-                    if (done) refreshOperations().catch(() => {});
+                    if (done) await refreshAfterSave('receiveRefusedParcel');
                     return done;
                   }}
                   pending={refused.pending}

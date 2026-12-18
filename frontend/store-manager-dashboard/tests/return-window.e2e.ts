@@ -19,11 +19,17 @@ test('the branch desk refuses an order past its 3-day return window and names th
   const expired = orders.payload.data.orders.find((order) => order.customer?.email === 'return-window@example.com');
   expect(expired?.status).toBe('completed');
   const orderNumber: string = expired.order_number;
+  // Another delivered order whose window is still open: its units must not outlive a refused lookup.
+  const open = orders.payload.data.orders.find((order) => order.status === 'completed' && order.customer?.email !== 'return-window@example.com');
+  expect(open?.order_number, 'the stack seeds another delivered order').toBeTruthy();
 
   await switchStaff({ app, browser, screen }, credentials.user('manager'));
   await app.open('/store/returns');
   await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible({ timeout: 15_000 });
   const orderField = main.getByLabel('رقم الطلب من إيصال الزبون');
+  await orderField.fill(open.order_number);
+  await main.getByRole('button', 'فتح الطلب').tap();
+  await expect(main.getByRole('heading', `قطع الطلب ${open.order_number}`)).toBeVisible({ timeout: 10_000 });
   await orderField.fill(orderNumber);
   await main.getByRole('button', 'فتح الطلب').tap();
 
@@ -35,4 +41,7 @@ test('the branch desk refuses an order past its 3-day return window and names th
   });
   expect(fieldError).toMatch(ENDED);
   await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toHaveCount(0);
+  // The order opened before is closed too, so none of its pieces stays selectable.
+  await expect(main.getByRole('heading', `قطع الطلب ${open.order_number}`)).toHaveCount(0);
+  await expect(main.getByRole('checkbox')).toHaveCount(0);
 });

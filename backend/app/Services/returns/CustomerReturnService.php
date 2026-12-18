@@ -56,6 +56,8 @@ class CustomerReturnService
                 'status_label' => ApiPresenter::orderStatusLabel($order->status),
                 'payment_method' => $order->payment_method,
                 'shipping_fee' => $order->shipping?->shipping_fee === null ? null : (float) $order->shipping->shipping_fee,
+                // #297: after the window only the units promised inside it stay redeemable.
+                'return_window' => OrderReturnWindow::summary($order),
                 'return_request' => $this->mapBranchRequest(CustomerReturnRequest::query()
                     ->with('items.productCart')
                     ->where('cart_id', $order->id)

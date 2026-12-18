@@ -124,7 +124,11 @@ class ReturnWindowSystemTest extends TestCase
         $promiseItemId = $promise->json('data.visit.items.0.id');
 
         $this->travelTo('2026-12-22 09:00:00');
-        $this->signInPortal($manager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)->assertOk();
+        // The desk offers only the promised unit: the lookup says the window ended.
+        $this->signInPortal($manager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)->assertOk()
+            ->assertJsonPath('data.order.return_window.open', false)
+            ->assertJsonPath('data.order.items.0.units.0.open_promise_item_id', $promiseItemId)
+            ->assertJsonPath('data.order.items.0.units.1.open_promise_item_id', null);
         $this->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [
