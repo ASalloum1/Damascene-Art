@@ -98,6 +98,8 @@ await stack.startBackend({
     'E2ESpecialOrderStatesSeeder',
     // #323: a saved category order, an empty category and a hidden-only one.
     'E2ECustomerCategoryOrderSeeder',
+    // #327: an Arabic category with a stored English translation and one without.
+    'E2ECustomerCategoryNamesSeeder',
   ],
   afterSeed: indexGalleryImages,
 });
