@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
+import { displayCategoryName } from './displayCategoryName.mjs';
 import { inactiveCategoryLabel } from './inactiveCategoryLabel.mjs';
 import styles from './CategoryPickerField.module.css';
-
-function displayCategoryName(category, english) {
-  if (!category) return english ? 'Uncategorized' : 'غير مصنف';
-  if (english && category.name_en && category.name_en.trim()) {
-    return category.name_en.trim();
-  }
-  return category.name;
-}
 
 function formatLatinCount(count) {
   return Number(count || 0).toLocaleString('en-US');

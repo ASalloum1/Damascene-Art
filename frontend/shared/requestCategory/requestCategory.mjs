@@ -35,9 +35,3 @@ export function requestCategoryPayload(item, value) {
   if (isEditRequest(item) && !requestSuggestsCategory(item) && value === requestCategoryStart(item)) return {};
   return { category_id: value };
 }
-
-/** A category as the picker names it, with «موقف» for an inactive one. */
-export function categoryLabel(category, english) {
-  if (!category) return english ? 'Uncategorized' : 'غير مصنف';
-  return english && category.name_en?.trim() ? category.name_en.trim() : category.name;
-}
