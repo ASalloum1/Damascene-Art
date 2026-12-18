@@ -842,7 +842,7 @@ The system shall provide a comprehensive product management interface for admins
     - Story (rich text editor)
     - Price
     - SKU
-    - Category (dropdown)
+    - Category (searchable list from the staff category list, inactive categories marked and still selectable; empty means «غير مصنف»)
     - Dimensions (L, W, H)
     - Materials (wood type, inlay type)
     - Crafting time
