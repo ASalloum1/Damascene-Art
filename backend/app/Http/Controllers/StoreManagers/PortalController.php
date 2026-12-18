@@ -243,6 +243,7 @@ class PortalController extends Controller
                 'images.*' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
                 'image' => ['prohibited'],
                 'qr_enabled' => ['sometimes', 'boolean'],
+                'category_id' => ['sometimes', 'nullable', 'integer', 'exists:categories,id'],
             ]);
 
             if ($data['type'] === 'modification' && ! isset($data['product_id'])) {
