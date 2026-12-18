@@ -69,7 +69,7 @@ class ProductRequestService
         $proposal = array_intersect_key($data, array_flip(['name', 'details', 'price', 'qr_enabled']));
         // A suggestion only (#326): the product's category changes when a reviewer approves.
         if (array_key_exists('category_id', $data)) {
-            $proposal['category_id'] = $data['category_id'] === null ? null : (int) $data['category_id'];
+            $proposal['category_id'] = $this->categoryIdValue($data['category_id']);
         }
         $storedPaths = [];
 
@@ -786,7 +786,7 @@ class ProductRequestService
         $final = array_replace($base, array_intersect_key($overrides, array_flip(['name', 'details', 'price'])));
         // The reviewer's category replaces the suggestion; an explicit null is «غير مصنف» (#326).
         if (array_key_exists('category_id', $overrides)) {
-            $final['category_id'] = $overrides['category_id'] === null ? null : (int) $overrides['category_id'];
+            $final['category_id'] = $this->categoryIdValue($overrides['category_id']);
         }
 
         return $final;
@@ -823,6 +823,12 @@ class ProductRequestService
         }
 
         return $product->fresh();
+    }
+
+    /** A category id as a request carries it; null is «غير مصنف» (#326). */
+    private function categoryIdValue(mixed $categoryId): ?int
+    {
+        return $categoryId === null ? null : (int) $categoryId;
     }
 
     /** A category deleted while the request waited leaves the product «غير مصنف». */
