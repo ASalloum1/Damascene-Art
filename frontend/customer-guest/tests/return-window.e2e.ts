@@ -88,11 +88,11 @@ test('a unit a branch accepted back shows inside the order and is not offered fo
   await signIn(screen);
   await browser.route(/\/api\/customers\/orders\/\d+$/, async (route) => {
     const response = await route.fetch();
-    const body = await response.json();
+    const body = await response.json<{ data: { order: { product_carts: Array<{ count: number; returned_ordinals: number[] }> } } }>();
     const line = body.data.order.product_carts[0];
     line.count = 2;
     line.returned_ordinals = [1];
-    await route.fulfill({ response, json: body });
+    await route.fulfill({ status: response.status, json: body });
   });
   await app.open('/orders');
   await openOrder(screen, 'Ramadan Candle Set');
