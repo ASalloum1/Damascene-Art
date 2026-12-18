@@ -145,11 +145,13 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         $this->assertDatabaseHas('customer_return_request_items', ['id' => $requestItemId, 'status' => 'promised']);
         $this->assertSame(0, TreasuryMovement::query()->count());
 
+        $product->update(['new_price' => 60]);
         $this->signInPortal($onlineManager)->getJson('/api/online-manager/return-requests?q='.$order->order_number)
             ->assertOk()
             ->assertJsonPath('data.requests.0.reference_code', $draft->json('data.visit.return_request.reference_code'))
             ->assertJsonPath('data.requests.0.order.order_number', $order->order_number)
             ->assertJsonPath('data.open_promises.0.id', $promiseItemId)
+            ->assertJsonPath('data.open_promises.0.gross_unit_amount', 80)
             ->assertJsonPath('data.total_actual_paid', 0);
 
         $this->postJson('/api/online-manager/return-followups/'.$promiseItemId.'/close', ['note' => 'Customer confirmed they are keeping it.'])

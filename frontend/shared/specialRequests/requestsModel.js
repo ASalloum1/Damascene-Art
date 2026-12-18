@@ -1,3 +1,4 @@
+import { formatCurrency } from '../staffCurrency.mjs';
 // The admin's board of custom («طلب مخصص») and wholesale («طلب جملة») requests (spec #245).
 // The stage list mirrors backend/app/Support/SpecialOrderStatus.php; `fromApi` maps the admin
 // API's request (SpecialOrderPresenter::forAdmin) to the shape the board's components read.
@@ -126,10 +127,7 @@ export function customerStatusLabel(request, english) {
 /** The amount received at «تم التسليم» (#263), or null before delivery. */
 export const collectedAmount = (request) => request.collection?.amount ?? null;
 
-/**
- * The message «أرسل السعر للزبون» fills in, in Arabic (the storefront's first language). The server
- * writes the same sentence when the message is left empty (SpecialRequestQuoteService::defaultMessage).
- */
+// The Arabic quote the staff editor proposes before sending a message.
 export function quoteMessage(request, price) {
   const reference = request.type === 'wholesale' ? 'طلب الجملة' : 'طلبك المخصص';
   const amount = price === null || price === undefined ? '…' : formatMoney(price, false);
@@ -317,11 +315,9 @@ export function formatAge(iso, english, now = Date.now()) {
   return formatDate(iso, english);
 }
 
-export function formatMoney(amount, english) {
+export function formatMoney(amount) {
   if (amount === null || amount === undefined || amount === '') return null;
-  // Matches the staff apps' formatCurrency: "6,000 $" in Arabic, "$6,000" in English.
-  const number = Number(amount).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  return english ? `$${number}` : `${number} $`;
+  return formatCurrency(amount);
 }
 
 export const formatNumber = (value, english) => new Intl.NumberFormat(english ? 'en-US' : 'ar-SY-u-nu-latn').format(value);

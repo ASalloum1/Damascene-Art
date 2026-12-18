@@ -345,4 +345,6 @@
 .table thead th { color: var(--r-muted); font-size: var(--font-size-xs); font-weight: var(--font-weight-bold); }
 .table tbody th { color: var(--r-ink); font-weight: var(--font-weight-semibold); }
 .table td.num, .table th.num { text-align: end; }
+/* Owner 2026-12-18: the «مستحقّات الفروع» balances table centres every cell; other report tables keep start/end. */
+.table.centered th, .table.centered td { text-align: center; }
 .table tfoot td, .table tfoot th { color: var(--r-ink); font-weight: var(--font-weight-bold); border-block-end: 0; }

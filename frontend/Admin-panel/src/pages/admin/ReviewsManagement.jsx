@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Modal from '../../components/ui/Modal.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import InputField from '../../components/ui/InputField.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
@@ -27,7 +28,7 @@ import ReviewsPageHeader from '../../../../shared/reviewModeration/ReviewsPageHe
 import '../../../../shared/reviewModeration/reviewModerationTheme.css';
 import styles from './ReviewsManagement.module.css';
 
-const MODERATION_UI = { Button, Badge, Modal, TextArea, EmptyState, InputField };
+const MODERATION_UI = { Button, Badge, ConfirmModal, Modal, TextArea, EmptyState, InputField };
 
 const MODERATION_API = createReviewModerationApi({
   updateStatus: updateReviewStatus,

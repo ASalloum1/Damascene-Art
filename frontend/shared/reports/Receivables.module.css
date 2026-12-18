@@ -140,6 +140,9 @@
 
 
 .detail {
+  --dialog-inline-inset: var(--space-5);
+  --dialog-start-inset: var(--space-4);
+  --dialog-end-inset: var(--space-2);
   position: fixed;
   inset: 0;
   margin: auto;
@@ -149,7 +152,7 @@
   color: var(--r-text);
   border: 1px solid var(--r-line-soft);
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--dialog-start-inset) var(--dialog-inline-inset);
   border-radius: var(--radius-lg);
   background: var(--r-card);
   box-shadow: var(--shadow-modal);

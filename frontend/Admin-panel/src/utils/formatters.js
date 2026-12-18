@@ -20,15 +20,7 @@ export function formatNumber(num) {
   return Number(num).toLocaleString('en-US');
 }
 
-/**
- * Formats currency in 0-9 with a $ suffix
- * @param {number} amount
- * @returns {string}  e.g. 125,430 $
- */
-export function formatCurrency(amount) {
-  if (amount === null || amount === undefined || isNaN(amount)) return '—';
-  return `${Number(amount).toLocaleString('en-US')} $`;
-}
+export { formatCurrency } from '../../../shared/staffCurrency.mjs';
 
 /**
  * Formats a date string as DD/MM/YYYY

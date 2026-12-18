@@ -9,6 +9,32 @@ async function signOut(app, screen, main) {
   await expect(screen.getByRole('heading', 'دخول المدراء')).toBeVisible({ timeout: 10_000 });
 }
 
+// Reads a branch-balances row by its column headings, so a column move does not change what is compared.
+function readBalances(rowName: string) {
+  const amount = (text: string | null | undefined) => Number((text ?? '').replace(/[^0-9.]/g, ''));
+  const table = document.querySelector('main [aria-label="أرصدة الفروع"] table');
+  const heads = Array.from(table?.querySelectorAll('thead th') ?? [], (th) => th.textContent?.trim() ?? '');
+  const row = Array.from(table?.querySelectorAll('tbody tr, tfoot tr') ?? [])
+    .find((tr) => tr.querySelector('th')?.textContent?.trim() === rowName);
+  const cell = (head: string) => amount(row?.children[heads.indexOf(head)]?.textContent);
+  return { owed: cell('المتبقي له'), inTransit: cell('بالطريق') };
+}
+
+// Owner 2026-12-18: the balances table reads in workflow order, and the «الكل» row follows the same columns.
+const BALANCE_HEADINGS = ['الفرع', 'دفعه عن مرتجعات', 'المتبقي له', 'متاح للإرسال', 'نقص', 'بالطريق', 'وصله'];
+function readBalanceColumns() {
+  const amount = (text: string | null | undefined) => Math.round(Number((text ?? '').replace(/[^0-9.]/g, '')) * 100);
+  const table = document.querySelector('main [aria-label="أرصدة الفروع"] table');
+  const heads = Array.from(table?.querySelectorAll('thead th') ?? [], (th) => th.textContent?.trim() ?? '');
+  const rows = Array.from(table?.querySelectorAll('tbody tr') ?? []);
+  const totals = table?.querySelector('tfoot tr');
+  const totalsMatchColumns = heads.slice(1).every((_, index) => amount(totals?.children[index + 1]?.textContent)
+    === rows.reduce((sum, row) => sum + amount(row.children[index + 1]?.textContent), 0));
+  // Owner 2026-12-18 («بدي ينصصوا العناصر»): every heading, branch name, amount and «الكل» cell is centred.
+  const centred = Array.from(table?.querySelectorAll('th, td') ?? []).every((cell) => getComputedStyle(cell).textAlign === 'center');
+  return { heads, totalsMatchColumns, centred: Boolean(totals) && centred };
+}
+
 test('online manager sends and branch manager confirms actual cash with a later receipt on the same settlement', async ({ app, browser, screen }) => {
   const onlineManager = credentials.user('online');
   const branchManager = credentials.user('manager');
@@ -78,6 +104,9 @@ test('online manager sends and branch manager confirms actual cash with a later 
   failures.onlineSettlementLoad = false;
   await main.getByRole('button', 'إعادة المحاولة').tap();
   await expect(main.getByRole('table').getByRole('rowheader', 'Damascene Art Downtown')).toBeVisible();
+  expect(await browser.evaluate(readBalanceColumns)).toEqual({ heads: BALANCE_HEADINGS, totalsMatchColumns: true, centred: true });
+  const branchBefore = await browser.evaluate(readBalances, 'Damascene Art Downtown');
+  const allBefore = await browser.evaluate(readBalances, 'الكل');
   const newPayment = main.getByRole('region', 'دفعة جديدة');
   const sendAmount = newPayment.getByLabel('مبلغ الدفعة إلى Damascene Art Downtown');
   await sendAmount.fill('200');
@@ -88,6 +117,10 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await expect(sendAmount).toHaveValue('200');
   await newPayment.getByRole('button', 'إرسال الدفعة').tap();
   await expect(card('بالطريق')).toBeVisible({ timeout: 10_000 });
+  // The sent 200 leaves «المتبقي له» and is counted once, under «بالطريق», until the branch confirms it (#76).
+  await expect.poll(() => browser.evaluate(readBalances, 'Damascene Art Downtown'))
+    .toEqual({ owed: branchBefore.owed - 200, inTransit: branchBefore.inTransit + 200 });
+  expect(await browser.evaluate(readBalances, 'الكل')).toEqual({ owed: allBefore.owed - 200, inTransit: allBefore.inTransit + 200 });
   // The retried send is the same operation, so the server cannot send it twice.
   expect(sendKeys).toHaveLength(2);
   expect(sendKeys[1]).toBe(sendKeys[0]);
@@ -134,11 +167,11 @@ test('online manager sends and branch manager confirms actual cash with a later 
   await counted.fill('180');
   await confirm.tap();
   await expect(detail).toHaveCount(0);
-  await expect(card('نقص قيد المتابعة')).toContainText(/ناقص من \u2066?200 \$/, { timeout: 10_000 });
+  await expect(card('نقص قيد المتابعة')).toContainText(/ناقص من \u2066?\$200/, { timeout: 10_000 });
   await card('نقص قيد المتابعة').tap();
   // Each receipt names who counted it and where.
   const movement = detail.getByRole('list', 'حركة الدفعة BS-0001');
-  await expect(movement).toContainText(/استُلم \u2066?180 \$\u2069? بعد العدّ/);
+  await expect(movement).toContainText(/استُلم \u2066?\$180\u2069? بعد العدّ/);
   await expect(movement).toContainText('Store Manager One');
   await expect(movement).toContainText('Damascene Art Downtown');
   // Only Admin may release a shortfall.

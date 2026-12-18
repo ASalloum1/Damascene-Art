@@ -25,7 +25,14 @@
   .dialog[open] { animation: none; }
 }
 
-.body { display: grid; gap: 14px; padding: 18px; }
+.body {
+  --dialog-inline-inset: 18px;
+  --dialog-start-inset: 18px;
+  --dialog-end-inset: 7px;
+  display: grid;
+  gap: 14px;
+  padding: var(--dialog-start-inset) var(--dialog-inline-inset);
+}
 
 .head { display: flex; align-items: flex-start; gap: 10px; }
 .head > div { flex: 1; min-inline-size: 0; }

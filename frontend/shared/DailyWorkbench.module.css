@@ -71,6 +71,11 @@
   text-wrap: balance;
 }
 
+/* Hosts the workbench tokens around one control placed on another page (BranchReceivablesButton). */
+.workbenchInline {
+  display: contents;
+}
+
 .workbench[data-theme="dark"] {
   color-scheme: dark;
   --wb-bg: #121628;
@@ -990,8 +995,8 @@
 }
 
 .modalClose {
-  width: 34px;
-  height: 34px;
+  inline-size: var(--od-btn-h, 34px);
+  block-size: var(--od-btn-h, 34px);
   border-radius: 9px;
   border: 1px solid rgba(212, 176, 98, 0.34);
   background: rgba(255, 255, 255, 0.08);
@@ -1374,6 +1379,10 @@
   gap: 12px;
   padding-block-start: 8px;
   border-block-start: 1px solid var(--wb-border);
+}
+
+.sectionDividerStack :is(.input, .selectInput) {
+  border-color: color-mix(in srgb, var(--wb-ink-muted) 60%, var(--wb-border-strong));
 }
 
 .subSectionHeading {

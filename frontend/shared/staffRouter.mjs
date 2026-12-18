@@ -126,13 +126,15 @@ export function notificationLocation(link, { origin, basePath = '/', portalPrefi
 export function pushRoute(url) {
   const current = `${window.location.pathname}${window.location.search}`;
   if (current === url) return;
-  window.history.pushState({ staffRoute: url }, '', url);
+  const staffIndex = (window.history.state?.staffIndex ?? 0) + 1;
+  window.history.pushState({ staffRoute: url, staffIndex }, '', url);
 }
 
 export function replaceRoute(url) {
   const current = `${window.location.pathname}${window.location.search}`;
   if (current === url) return;
-  window.history.replaceState({ staffRoute: url }, '', url);
+  const staffIndex = window.history.state?.staffIndex ?? 0;
+  window.history.replaceState({ staffRoute: url, staffIndex }, '', url);
 }
 
 function stripBase(pathname, basePath) {

@@ -32,7 +32,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await dialog.getByRole('button', 'تأكيد الإيداع').tap();
     expect((await depositResponse).status).toBe(201);
     await expect(main.getByText('تم تسجيل الإيداع في خزينة الإدارة.', { exact: true })).toBeVisible();
-    await expect(treasuryCard).toContainText('100.00 $');
+    await expect(treasuryCard).toContainText('$100.00');
     await expect(main.getByRole('row').filter({ hasText: 'Damascene Art Downtown' })).toBeVisible();
 
     await main.getByRole('button', 'تغذية متجر').tap();
@@ -68,12 +68,12 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await dialog.getByLabel(/المبلغ المسحوب/).fill('10');
     await dialog.getByText('+ تسجيل عدّ فعلي أو فرق جرد', { exact: true }).tap();
     await dialog.getByLabel('المبلغ المعدود فعلياً في الصندوق').fill('230');
-    await expect(dialog.getByText('فرق زيادة 5 $ عن المحسوب (225 $).', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('فرق زيادة $5 عن المحسوب ($225).', { exact: true })).toBeVisible();
     await dialog.getByRole('checkbox', /إغلاق الفرق بتسوية رصيد المتجر/).tap();
     await dialog.getByLabel('سبب الفرق (إلزامي)').fill('Cross-panel E2E unrecorded sale');
     const adjustmentResponse = browser.waitForResponse('**/api/admin/treasury/variance-adjustments');
     const withdrawalResponse = browser.waitForResponse('**/api/admin/treasury/withdrawals');
-    await dialog.getByRole('button', 'تأكيد سحب 10 $').tap();
+    await dialog.getByRole('button', 'تأكيد سحب $10').tap();
     const adjustment = await adjustmentResponse;
     expect(adjustment.status).toBe(201);
     const adjustmentReference = (await adjustment.json<{ data: { adjustment: { reference: string } } }>()).data.adjustment.reference;
@@ -88,7 +88,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await dialog.getByTestId('cash-movements-toggle').tap();
     await dialog.getByTestId(`reverse-movement-${adjustmentReference}`).tap();
     dialog = screen.getByRole('dialog');
-    await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('-5.00 $ (220.00 $ → 215.00 $)');
+    await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('−$5.00 ($220.00 → $215.00)');
     await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Cross-panel E2E sale was already recorded');
     const reversalResponse = browser.waitForResponse('**/api/admin/treasury/reversals');
     await dialog.getByRole('button', `تثبيت القيد العكسي لـ ${adjustmentReference}`).tap();
@@ -112,7 +112,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await branchRow.getByRole('button', 'عكس التسوية').tap();
     dialog = screen.getByRole('dialog');
     await expect(dialog).toContainText(`عكس حركة (${rowAdjustmentReference})`);
-    await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('-5.00 $ (220.00 $ → 215.00 $)');
+    await expect(dialog.getByTestId('reversal-store-effect')).toHaveText('−$5.00 ($220.00 → $215.00)');
     await expect(dialog.getByTestId('reversal-management-effect')).toHaveCount(0);
     await dialog.getByLabel('سبب القيد العكسي (إلزامي)').fill('Cross-panel E2E row reversal');
     const rowReversalResponse = browser.waitForResponse('**/api/admin/treasury/reversals');
@@ -129,8 +129,8 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const managementCard = main.getByTestId('management-treasury-rail-card');
     await expect(managementCard).toContainText('خزينة الإدارة');
     await expect(managementCard).toContainText('للمدير حصراً');
-    await expect(managementCard.getByTestId('mgmt-treasury-balance')).toHaveText('85 $');
-    await expect(managementCard.getByTestId('mgmt-treasury-out')).toHaveText('-25 $');
+    await expect(managementCard.getByTestId('mgmt-treasury-balance')).toHaveText('$85');
+    await expect(managementCard.getByTestId('mgmt-treasury-out')).toHaveText('−$25');
     await browser.evaluate(() => document.querySelector('[data-testid="management-treasury-rail-card"]')?.scrollIntoView({ block: 'center' }));
     await app.screenshot('admin-home-management-card');
 
@@ -152,12 +152,12 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(managementSection).toContainText('حركات الإدارة على الخزينة اليوم');
     await expect(managementSection).toContainText('تغذية من خزينة الإدارة');
     await expect(managementSection).toContainText(reference);
-    await expect(managementSection).toContainText('+25 $');
+    await expect(managementSection).toContainText('+$25');
     await expect(managementSection).toContainText(adjustmentReference);
     await expect(managementSection).toContainText(reversalReference);
-    await expect(statement.getByTestId('branch-treasury-section-3')).toContainText('صافي حركات الإدارة (+15 $)');
+    await expect(statement.getByTestId('branch-treasury-section-3')).toContainText('صافي حركات الإدارة (+$15)');
     // Reversing the adjustment reopens the counted surplus: 230 counted - 10 withdrawn vs 215 on the books.
-    await expect(statement.getByTestId('popup-cash-count-status')).toHaveText('220 $ (فرق +5 $ عن المحسوب 215 $)');
+    await expect(statement.getByTestId('popup-cash-count-status')).toHaveText('$220 (فرق +$5 عن المحسوب $215)');
     await browser.evaluate(() => document.querySelector('[data-testid="conditional-admin-section"]')?.scrollIntoView({ block: 'center' }));
     await app.screenshot('manager-home-management-section');
     await statement.getByTestId('cash-movements-toggle').tap();
@@ -206,7 +206,7 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     await expect(main.getByRole('heading', 'تقارير المبيعات والخزينة', { level: 1 })).toBeVisible();
     const movements = main.getByRole('region', 'حركات إدارية على الخزينة');
     const fundingRow = movements.getByRole('row').filter({ hasText: reference });
-    await expect(fundingRow).toContainText('25.00 $');
+    await expect(fundingRow).toContainText('$25.00');
     await expect(fundingRow).toContainText('Admin User');
     await expect(fundingRow).toContainText('Cross-panel E2E funding');
     const adjustmentRow = movements.getByRole('row').filter({ hasText: 'Cross-panel E2E unrecorded sale' });
@@ -215,12 +215,12 @@ if (process.env.E2E_TREASURY_CROSS_PANEL === 'true') {
     const reversalRow = movements.getByRole('row').filter({ hasText: 'Cross-panel E2E sale was already recorded' });
     await expect(reversalRow).toContainText(reversalReference);
     await expect(reversalRow).toContainText(new RegExp(`يعكس\\s*${adjustmentReference}`));
-    await expect(main.getByText('215 $', { exact: true })).toBeVisible();
+    await expect(main.getByText('$215', { exact: true })).toBeVisible();
     await app.screenshot('manager-financial-report-management-movements');
 
     await browser.reload();
     await expect(main.getByRole('region', 'حركات إدارية على الخزينة').getByText(reference)).toBeVisible();
-    await expect(main.getByText('215 $', { exact: true })).toBeVisible();
+    await expect(main.getByText('$215', { exact: true })).toBeVisible();
 
     await screen.getByRole('button', /^الإشعارات/).tap();
     const notifications = screen.getByRole('dialog', 'لوحة الإشعارات');

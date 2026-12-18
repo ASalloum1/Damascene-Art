@@ -1,3 +1,4 @@
+import { formatCurrency } from './staffCurrency.mjs';
 // R-QR fc183b12, renderLabelPages. Scale the design coordinates to PDF points
 // before drawing text and real QR images. Paper colors stay fixed across UI themes.
 import { pdfTextStyle } from './textDirection.js';
@@ -164,10 +165,8 @@ export function createQrLabelsDocument(props) {
     },
   });
 
-  function formatPrice(price, language) {
-    const amount = Number(price || 0);
-    const formatted = amount.toLocaleString('en-US', { maximumFractionDigits: 2 });
-    return language === 'en' ? `$${formatted}` : `${formatted} $`;
+  function formatPrice(price) {
+    return formatCurrency(Number(price || 0));
   }
 
   function A4Header({ labelCount, pageNumber, pageCount, language, scaleX, scaleY }) {
@@ -210,7 +209,7 @@ export function createQrLabelsDocument(props) {
     const pricePaddingX = (isThermal ? 28 : 22) * scaleX;
     const priceHeight = (isThermal ? 86 : 64) * scaleY;
     const category = item.categoryName || item.category?.name || (typeof item.category === 'string' ? item.category : '');
-    const priceText = formatPrice(item.price, language);
+    const priceText = formatPrice(item.price);
     const priceWidth = Math.min(maxTextWidth, priceText.length * priceFontSize * 0.58 + pricePaddingX * 2);
     const qrCodeFontSize = Math.min((isThermal ? 28 : 22) * scaleX, qrAreaSize / Math.max(String(item.qr_code).length * 0.62, 1));
     const priceLeft = isEnglish ? textLeft : textLeft + maxTextWidth - priceWidth;

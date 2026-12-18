@@ -40,6 +40,7 @@
   /* At least 4.5:1 on white and on the cream page and card backgrounds (owner, #96). */
   --color-text-secondary: #6A625C;
   --color-text-on-navy:   #FFFFFF;
+  --color-on-media:       var(--color-text-on-navy);
   --color-text-on-gold:   #1A1F3A;
 
   /* ── Alpha colors (Transparency) ── */

@@ -21,10 +21,9 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createE2EStack, startStaffSceneStandIn } from '../../e2e-stack.mjs';
+import { createE2EStack, prepareStaffStorefront, startStaffSceneStandIn } from '../../e2e-stack.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const customerDir = path.resolve(appDir, '../customer-guest');
 const adminDir = path.resolve(appDir, '../Admin-panel');
 const standalone = process.env.E2E_STANDALONE === 'true';
 // Opt-in Admin-to-store treasury check; it reaches Admin through this stack's /admin/ route.
@@ -33,9 +32,6 @@ const APP_BASE = standalone ? '/' : '/store/';
 
 const stack = await createE2EStack({ databaseName: 'e2e-store.sqlite' });
 const { appPort, fail } = stack;
-if (!existsSync(path.join(customerDir, 'node_modules', 'vite'))) {
-  fail('main', `the customer site serves the login page; run "npm ci" in ${customerDir}`);
-}
 if (!standalone && !existsSync(path.join(adminDir, 'node_modules', 'vite'))) {
   fail('main', `the admin reviewer portal serves /admin/ in this stack; run "npm ci" in ${adminDir}`);
 }
@@ -43,9 +39,8 @@ if (crossPanelTreasury && standalone) {
   fail('main', 'the cross-panel treasury check needs the shared /admin/ route; unset E2E_STANDALONE');
 }
 
-const customerPort = await stack.freePort();
+const storefront = await prepareStaffStorefront(stack, { standalone });
 const adminPort = standalone ? null : await stack.freePort();
-const customerUrl = `http://127.0.0.1:${customerPort}`;
 const adminUrl = adminPort ? `http://127.0.0.1:${adminPort}` : null;
 
 const sceneServiceEnv = await startStaffSceneStandIn(stack, {
@@ -56,8 +51,7 @@ const sceneServiceEnv = await startStaffSceneStandIn(stack, {
 // the isolated location-stock fixtures.
 await stack.startBackend({
   env: {
-    CORS_ALLOWED_ORIGINS: `http://127.0.0.1:${appPort},${customerUrl}`,
-    SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${appPort},127.0.0.1:${customerPort}`,
+    ...storefront.env,
     ...sceneServiceEnv,
   },
   seeders: [
@@ -68,25 +62,19 @@ await stack.startBackend({
     { seeder: 'E2EOrderFulfillmentSeeder', env: { E2E_FULFILLMENT_WAREHOUSE_STATUS: 'in_transit' } },
     // Seed the gallery fixture product last so it does not shift the QR-DA codes or catalog page the manager suite pins.
     'E2EProductGallerySeeder',
+    // Owner comparison previews only: orders, returns, payouts and damage in every state. E2E runs leave it out.
+    ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder'] : []),
   ],
 });
 
 // The Vite servers run in this process, so ending this process ends them.
 // HMR is off and tests never edit source files.
 if (standalone) {
-  process.env.VITE_STANDALONE_CUSTOMER_PORT = String(customerPort);
   process.env.VITE_STANDALONE_STORE_PORT = String(appPort);
 }
 const { createServer } = await import('vite');
 
-// The customer site, with its own vite.config.js and node_modules.
-const customer = await createServer({
-  root: customerDir,
-  server: { host: '127.0.0.1', port: customerPort, strictPort: true, hmr: false },
-});
-stack.onStop(() => customer.close());
-await customer.listen();
-console.log(`[e2e-stack] customer site ready at ${customerUrl}`);
+await storefront.start(createServer);
 
 if (adminUrl) {
   const admin = await createServer({
@@ -130,7 +118,7 @@ const store = await createServer({
       : {
           '^/app(?:/|$)': { target: stack.reverbUrl, changeOrigin: false, ws: true },
           '^/admin(?:/|$)': { target: adminUrl, changeOrigin: false },
-          '^/(?!store(/|$))': { target: customerUrl },
+          '^/(?!store(/|$))': { target: storefront.url },
         },
   },
 });

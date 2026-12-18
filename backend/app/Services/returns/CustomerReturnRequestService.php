@@ -273,6 +273,7 @@ class CustomerReturnRequestService
             'store' => $visit?->store ? ['id' => (int) $visit->store->id, 'name' => $visit->store->name] : null,
             'product_cart_id' => (int) $item->product_cart_id,
             'unit_ordinal' => (int) $item->unit_ordinal,
+            'gross_unit_amount' => (float) $item->gross_unit_amount,
             'product' => [
                 'name' => $item->product_snapshot['name'] ?? $item->productCart?->product_snapshot['name'] ?? null,
                 'image' => $item->product_snapshot['image'] ?? $item->productCart?->product_snapshot['image'] ?? null,
