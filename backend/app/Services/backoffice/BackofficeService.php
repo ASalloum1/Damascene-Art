@@ -2055,10 +2055,11 @@ class BackofficeService
     private function mapTransaction(Cart $cart): array
     {
         $status = ApiPresenter::normalizeOrderStatus($cart->status);
-        $type = in_array($status, ['cancelled', 'returned'], true) ? 'استرداد' : 'دفعة';
+        // A refused parcel is not a sale, like a cancelled order (#194).
+        $type = in_array($status, ['cancelled', 'returned', 'refused'], true) ? 'استرداد' : 'دفعة';
         $transactionStatus = match ($status) {
             'completed', 'shipped' => 'مكتملة',
-            'cancelled', 'returned' => 'فاشلة',
+            'cancelled', 'returned', 'refused' => 'فاشلة',
             default => 'معلقة',
         };
 
