@@ -360,7 +360,19 @@ Partial receipt moves only the counted quantity to the recipient. The remaining 
 
 ### Returns, refunds, and damaged inventory
 
-Customer return intent is optional and separate from a physical branch visit. A customer can submit a request only for a delivered order they own. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference and request-item statuses. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
+Customer return intent is optional and separate from a physical branch visit. A customer can submit a request only for a delivered order they own, inside its return window.
+
+**Return window (#297).** A delivered online order can be returned until the end of the 3rd day after its delivery day on the site calendar (Damascus time). The window starts at `completed_at`; an order delivered before delivery dates were recorded starts at its last update. The customer request, the branch lookup, draft creation and edits, and visit confirmation all check it, and answer a closed window with `422` on `return_window`:
+
+```json
+{
+  "message": "The 3-day return period for this order ended on 2026-12-19.",
+  "errors": { "return_window": ["The 3-day return period for this order ended on 2026-12-19."] },
+  "return_window": { "ends_at": "2026-12-19T20:59:59Z", "ends_on": "2026-12-19" }
+}
+```
+
+A unit a branch promised inside the window ("bring it later", [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md)) can still be received after it: the lookup opens an order with an open promise, and a draft or confirmation passes when every unit in it has an open promise. Any other unit in the same visit is refused. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference and request-item statuses. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
 
 `GET /store-manager/return-orders?order_number=...` returns the order's `status` and its Arabic `status_label`, saved product snapshots, per-unit refundable amounts, which units remain available, open promises, any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
 
@@ -387,7 +399,7 @@ Start a branch inspection with `POST /store-manager/return-visits`:
 
 `return_request_id`, `return_request_item_id`, and `note` are optional. Decisions are `accepted_sellable`, `accepted_damaged`, `rejected`, or `promised`. A later visit can fulfill a promise by sending its `fulfills_visit_item_id`. Creating or updating a draft has no stock or cash effect. Use `PATCH /store-manager/return-visits/{visit}` with a complete nonempty `items` array and the last `preview_fingerprint` to save revisions; the response's `due_amount` previews the current invoice and is recalculated at confirmation. Pass the reviewed `preview_fingerprint` on confirmation to reject stale reviews with `409`; tokenless legacy confirmation settles the latest saved draft. Only delivered orders are eligible; any other order answers the lookup and draft creation with `422` on `order_status` (a `422` on `order_number` means its saved purchase amounts need review). `DELETE /store-manager/return-visits/{visit}` removes a draft and its unit decisions and answers `200` with `data.visit_id`; a confirmed visit returns `409`, and another branch's visit returns `404`. Rolling back the concurrent-draft migration requires resolving duplicate promise links first; the rollback refuses to alter them.
 
-Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `actual_paid` amount is in the currency's major unit and may be less than or equal to the visit due amount. If omitted, the due amount is paid; an explicit `0` records physical receipt without cash movement or receivable accrual. Confirmation is idempotent: retrying a confirmed visit returns the original totals and does not accept stock or post cash twice. Refunds are limited to the current assigned-branch treasury balance under the shared Store lock. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
+Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `actual_paid` amount is in the currency's major unit and may be less than or equal to the visit due amount. If omitted, the due amount is paid; an explicit `0` records physical receipt without cash movement or receivable accrual. Confirmation is idempotent: retrying a confirmed visit returns the original totals and does not accept stock or post cash twice. When the confirmed visit brings the accepted units of the order to every purchased unit, across all its confirmed visits, the order becomes `returned` («مرتجع», `returned_at` recorded) and `fulfillment.status.changed` is announced; a partial return leaves it `completed`. The customer still sees the return request on a `returned` order, with `return_window: null`. Refunds are limited to the current assigned-branch treasury balance under the shared Store lock. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
 
 Sellable receipts increase physical stock while preserving reservations. Damaged receipts create a shared damaged-unit record and do not increase sellable stock. In-store damage classification takes only available quantity, so active transfer reservations remain held. Any branch manager can inspect the shared damaged-unit list; receiving a repaired item records the receiving branch, staff member, time, and note, then increases that branch's physical quantity once without changing reservations.
 
@@ -2446,7 +2458,9 @@ Success `200`:
           "shipping_type": "express",
           "wrapping_type": "gift"
         },
-        "store_review": { "rating": 4, "status": "pending" }
+        "store_review": { "rating": 4, "status": "pending" },
+        "delivered_at": "2026-12-15T21:30:00.000000Z",
+        "return_window": { "ends_at": "2026-12-19T20:59:59Z", "ends_on": "2026-12-19", "open": true }
       }
     ]
   }
@@ -2454,6 +2468,8 @@ Success `200`:
 ```
 
 `store_review` is the customer's store rating for that order, or `null`. Its `status` is `published`, `pending` or `hidden`, as in [Customer reviews](#customer-reviews).
+
+`delivered_at` is the recorded delivery (`completed_at`), or `null` for an order delivered before delivery dates were recorded. `return_window` is set only for a `completed` order and is `null` otherwise: `ends_at` is the last instant (UTC) a return can start, `ends_on` the same last day on the site calendar ([ADR 0040](../decisions/0040-business-day.md)), and `open` whether it has not passed yet. See [Returns, refunds, and damaged inventory](#returns-refunds-and-damaged-inventory) for the window. One order (`GET /customers/orders/{cart}`) carries the same two fields.
 
 ### GET `/customers/orders/{cart}`
 
