@@ -6,7 +6,8 @@ import { expect } from 'e2e';
 // (feat/278-categories @ 11af3815, frontend/shared/CategoryPickerField.jsx). The list is the staff
 // category list, and the chosen category is saved on the new card and shown in the staff catalog.
 const PHOTO = 'tests/fixtures/product-request.png';
-const CATEGORY = 'Traditional Gifts';
+// The search matches the English name too (CategoryPickerField).
+const CATEGORY = 'هدايا تقليدية';
 
 test('an online manager adds a card in a category chosen from the searchable list', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
