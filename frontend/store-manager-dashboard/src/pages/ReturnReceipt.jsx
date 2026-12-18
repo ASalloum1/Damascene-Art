@@ -336,7 +336,14 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
   const locked = paid || busy;
   const accepted = visit.items.filter((i) => i.decision.startsWith('accepted'));
   const others = visit.items.length - accepted.length;
-  const amount = accepted.reduce((sum, item) => sum + Math.round(item.refundable_amount * 100), 0) / 100;
+  const amount = visit.merchandise_due_amount;
+  // The invoice allows one reason change for all pieces before the draft is saved again.
+  let shipping = visit.shipping_due_amount;
+  if (!paid && changed.reason) {
+    const qualifies = visit.can_claim_shipping && ['store_error', 'arrival_damage'].includes(changed.reason);
+    shipping = qualifies ? order.shipping_fee ?? 0 : 0;
+  }
+  const due = (Math.round(amount * 100) + Math.round(shipping * 100)) / 100;
   // Nothing accepted means nothing to refund: the decisions are recorded with a 0 payout, no typing.
   const noRefund = accepted.length === 0;
   const entered = actualPaid.trim();
@@ -347,8 +354,8 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
       ? ''
       : !/^\d+(?:\.\d{1,2})?$/.test(entered) || !Number.isFinite(value)
         ? t('أدخل مبلغًا صحيحًا يساوي صفرًا أو أكثر.', 'Enter a nonnegative amount with up to two decimals.')
-        : value > amount
-          ? t('يجب ألّا يتجاوز المبلغ قيمة القطع المقبولة.', 'The refund cannot exceed the accepted pieces.')
+        : value > due
+          ? t('يجب ألّا يتجاوز المبلغ إجمالي الفاتورة.', 'The refund cannot exceed the invoice total.')
           : value > order.treasury_balance
             ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
             : '';
@@ -528,6 +535,18 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
               <bdi dir="ltr">{money(amount)}</bdi>
             </strong>
           </div>
+          {shipping > 0 && (
+            <>
+              <div>
+                <span>{t('ردّ تكلفة الشحن', 'Shipping refund')}</span>
+                <strong><bdi dir="ltr">{money(shipping)}</bdi></strong>
+              </div>
+              <div>
+                <span>{t('إجمالي الفاتورة', 'Invoice total')}</span>
+                <strong><bdi dir="ltr">{money(due)}</bdi></strong>
+              </div>
+            </>
+          )}
           <div>
             <span>{t('رصيد الخزينة الحالي', 'Current cash balance')}</span>
             <strong id="cashbox-balance">
