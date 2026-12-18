@@ -30,9 +30,9 @@ test('a guest browses from an old branch link to a product and never sees a bran
   await expectNoBranch();
 
   // A branch name alone matches no product; a product name still does.
-  await header.getByRole('button', 'البحث').tap();
-  await main.getByLabel('ابحث عن منتج').fill(BRANCHES[1]);
-  await main.getByRole('button', 'بحث').tap();
+  const search = header.getByRole('searchbox', 'البحث');
+  await search.fill(BRANCHES[1]);
+  await search.press('Enter');
   await expect(main.getByRole('heading', 'لا توجد نتائج')).toBeVisible({ timeout: 10_000 });
 
   await main.getByLabel('ابحث عن منتج').fill('Ceramic Vase');

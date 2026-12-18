@@ -125,7 +125,7 @@ test('a saved product of a paused category is unavailable in the cart and back i
     await expect(main.getByText(PRODUCT).first()).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText(UNAVAILABLE)).toBeVisible();
     await app.open('/wishlist');
-    await expect(main.getByRole('heading', 'قائمة المفضلة')).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByRole('heading', 'المفضلة', { level: 1 })).toBeVisible({ timeout: 10_000 });
     await expect(main.getByText(PRODUCT)).toHaveCount(0);
 
     // Reactivated: the saved wishlist item is back and the cart line can be ordered again.
