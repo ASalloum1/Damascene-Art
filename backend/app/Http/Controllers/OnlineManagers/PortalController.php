@@ -414,8 +414,13 @@ class PortalController extends Controller
 
     public function shipOrder(Request $request, int $order): JsonResponse
     {
-        return $this->respond(fn (): array => $this->orderFulfillmentService->shipOrder($order, $request->user()),
-            'Order shipped successfully.', 'Unable to ship order right now.');
+        return $this->respond(function () use ($request, $order): array {
+            $data = $this->validateApiRequest($request, [
+                'agreed_shipping_price' => ['bail', 'required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999.99'],
+            ]);
+
+            return $this->orderFulfillmentService->shipOrder($order, $request->user(), (float) $data['agreed_shipping_price']);
+        }, 'Order shipped successfully.', 'Unable to ship order right now.');
     }
 
     private function respond(callable $callback, string $message, string $errorMessage, int $status = 200): JsonResponse

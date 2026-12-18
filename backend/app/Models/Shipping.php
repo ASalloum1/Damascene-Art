@@ -21,6 +21,7 @@ class Shipping extends Model
         'shipping_type',
         'wrapping_type',
         'shipping_fee',
+        'agreed_shipping_price',
     ];
 
     public function cart(): BelongsTo

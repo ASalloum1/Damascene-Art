@@ -292,9 +292,9 @@ class OnlineOrderFulfillmentService
     }
 
     /** @return array<string, mixed> */
-    public function shipOrder(int $orderId, User $actor): array
+    public function shipOrder(int $orderId, User $actor, float $agreedShippingPrice): array
     {
-        $result = DB::transaction(function () use ($orderId, $actor): array {
+        return DB::transaction(function () use ($orderId, $actor, $agreedShippingPrice): array {
             $cart = $this->findOnlineOrder($orderId, lock: true);
             $status = ApiPresenter::normalizeOrderStatus($cart->status);
             if ($status === 'shipped') {
@@ -316,18 +316,16 @@ class OnlineOrderFulfillmentService
                 throw new HttpException(409, 'لا توجد بيانات شحن محفوظة لهذا الطلب.');
             }
 
+            $shipping->update(['agreed_shipping_price' => $agreedShippingPrice]);
             $cart->forceFill([
                 'status' => 'shipped',
                 'shipped_by_user_id' => $actor->id,
                 'shipped_at' => now(),
             ])->save();
+            DB::afterCommit(fn () => $this->announceStatus($orderId));
 
             return ['order' => $this->mapOrder($this->findOnlineOrder($orderId)), 'parcel_count' => 1];
         }, attempts: 3);
-
-        $this->announceStatus($orderId);
-
-        return $result;
     }
 
     private function announceStatus(int $orderId): void
@@ -588,7 +586,7 @@ class OnlineOrderFulfillmentService
             'cancelled_at' => $cart->cancelled_at,
             'parcel_count' => $cart->shipped_at ? 1 : 0,
             'can_cancel' => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned'], true),
-            'can_ship' => ApiPresenter::normalizeOrderStatus($cart->status) !== 'cancelled'
+            'can_ship' => in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['new', 'processing'], true)
                 && $cart->productCarts->flatMap->allocations->every(fn (OrderItemAllocation $allocation): bool => in_array($allocation->fulfillment_status, ['received', 'replaced'], true)),
             'items' => $cart->productCarts->map(function ($line) use ($cart): array {
                 $snapshot = $line->product_snapshot ?? [];

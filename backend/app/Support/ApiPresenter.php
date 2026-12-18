@@ -286,6 +286,7 @@ class ApiPresenter
             'wrapping_type' => $shipping->wrapping_type === null ? null : self::normalizeWrappingType($shipping->wrapping_type),
             'wrapping_type_label' => $shipping->wrapping_type === null ? null : self::wrappingTypeLabel($shipping->wrapping_type),
             'shipping_fee' => $shipping->shipping_fee === null ? null : (float) $shipping->shipping_fee,
+            'agreed_shipping_price' => $shipping->agreed_shipping_price === null ? null : (float) $shipping->agreed_shipping_price,
             'created_at' => $shipping->created_at,
             'updated_at' => $shipping->updated_at,
         ];

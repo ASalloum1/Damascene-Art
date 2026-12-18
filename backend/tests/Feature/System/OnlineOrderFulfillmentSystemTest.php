@@ -193,7 +193,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 
         $orderPath = '/api/online-manager/orders/'.$order->id;
         $this->signInPortal($onlineManager)
-            ->postJson($orderPath.'/ship')
+            ->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])
             ->assertStatus(409);
 
         $this->signInPortal($onlineManager)
@@ -211,18 +211,54 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         }
 
         $this->signInPortal($onlineManager)
-            ->postJson($orderPath.'/ship')
+            ->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])
             ->assertOk()
             ->assertJsonPath('data.order.status', 'shipped')
             ->assertJsonPath('data.parcel_count', 1)
             ->assertJsonPath('data.order.shipping_fee', 38.5);
 
         $this->signInPortal($onlineManager)
-            ->postJson($orderPath.'/ship')
+            ->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])
             ->assertOk()
             ->assertJsonPath('data.parcel_count', 1);
 
         $this->assertNotNull($order->fresh()->shipped_at);
+    }
+
+    public function test_shipping_requires_a_positive_courier_price_and_keeps_it_out_of_the_order_total(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        $online = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        [$order] = $this->createOrder($customer->id, [[$this->createProduct($branch), $branch, 3, 'location', 'received']]);
+        $order->shipping()->update(['shipping_fee' => null, 'wrapping_type' => null]);
+        $path = "/api/online-manager/orders/{$order->id}";
+        $detail = "/api/customers/orders/{$order->id}";
+
+        $this->signInPortal($online);
+        $this->postJson($path.'/ship')->assertUnprocessable()->assertJsonValidationErrors('agreed_shipping_price');
+        foreach ([null, '', 0, -1, '1.001', '1e2', 'abc', 10000] as $price) {
+            $this->postJson($path.'/ship', ['agreed_shipping_price' => $price])
+                ->assertUnprocessable()->assertJsonValidationErrors('agreed_shipping_price');
+        }
+        $this->signInPortal($user)->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', null);
+
+        $this->signInPortal($online);
+        foreach (['12.50', '12.50', '9.99'] as $price) {
+            $this->postJson($path.'/ship', ['agreed_shipping_price' => $price])->assertOk()
+                ->assertJsonPath('data.order.status', 'shipped')
+                ->assertJsonPath('data.order.can_ship', false)
+                ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12.5)
+                ->assertJsonPath('data.order.total', 300)
+                ->assertJsonPath('data.parcel_count', 1);
+        }
+        $this->signInPortal($user)->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12.5)
+            ->assertJsonPath('data.order.shipping.shipping_fee', null)
+            ->assertJsonPath('data.order.shipping_cost', 0)
+            ->assertJsonPath('data.order.total_price', 300);
     }
 
     public function test_customer_tracking_starts_preparation_once_on_the_first_source_receipt(): void

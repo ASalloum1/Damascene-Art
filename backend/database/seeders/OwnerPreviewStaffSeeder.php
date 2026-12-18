@@ -139,7 +139,7 @@ class OwnerPreviewStaffSeeder extends Seeder
             $fulfillment->handoff($allocation->store, $allocation->id, $this->managerOf($allocation->store));
             $fulfillment->receive($order->id, $allocation->id, $this->onlineManager);
         }
-        $fulfillment->shipOrder($order->id, $this->onlineManager);
+        $fulfillment->shipOrder($order->id, $this->onlineManager, 12.50);
         app(BackofficeService::class)->updateOrderStatus($order->id, 'completed');
 
         return $order->fresh(['productCarts']);
@@ -170,7 +170,7 @@ class OwnerPreviewStaffSeeder extends Seeder
 
         // This historical order included shipping at checkout. Return it in full at Coast.
         $refunded = $this->deliver($this->placeOrder($customers[0], [['Ceramic Vase', 1], ['Wall Hanging', 1]]));
-        $refunded->shipping()->update(['shipping_fee' => 35]);
+        $refunded->shipping()->update(['shipping_fee' => 35, 'agreed_shipping_price' => null]);
         $request = $requests->submit($customers[0], $refunded->id, ['items' => [
             ['product_cart_id' => $refunded->productCarts[0]->id, 'unit_ordinal' => 1, 'reason' => 'store_error', 'note' => null],
             ['product_cart_id' => $refunded->productCarts[1]->id, 'unit_ordinal' => 1, 'reason' => 'arrival_damage', 'note' => null],
