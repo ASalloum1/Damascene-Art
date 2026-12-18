@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SlidersHorizontal, X, Star, ShoppingBag, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
+import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { ProductCard } from '../components/ProductCard.jsx';
 import { Button } from '../components/Button.jsx';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
-import { fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
+import { categoryLabel, fetchCategories, formatCount, searchProducts } from '../api/catalogApi.js';
 import {
   DEFAULT_SHOP_FILTERS,
   hasRetiredShopParams,
@@ -39,6 +40,7 @@ function parsePrice(value) {
 
 export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
   const { baseUrl, setSelectedProductId } = useApi();
+  const english = useAuthPreferences().preferences.language === 'en';
   const [filterOpen, setFilterOpen] = useState(false);
   const { filters, page } = useMemo(() => parseShopQuery(routeQuery), [routeQuery]);
   const [categories, setCategories] = useState([]);
@@ -147,7 +149,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
               checked={categoryId === String(cat.id)}
               onChange={() => updateFilters({ categoryId: String(cat.id) })}
             />
-            <span><bdi>{cat.name}</bdi></span>
+            <span><bdi>{categoryLabel(cat, english)}</bdi></span>
           </label>
         ))}
       </fieldset>

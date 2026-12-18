@@ -286,7 +286,8 @@ class CustomerPortalService
             ->where(function ($query) use ($product, $low, $high, $shapeRanks): void {
                 $query
                     ->whereIn('id', array_keys($shapeRanks))
-                    ->orWhere('category_id', $product->category_id)
+                    // A product with no category shares none, so it skips this step (ADR 0032).
+                    ->when($product->category_id !== null, fn ($query) => $query->orWhere('category_id', $product->category_id))
                     // Connection::bindValues binds floats as PDO::PARAM_STR, and in SQLite a COALESCE() result has no
                     // affinity to turn that text back into a number before comparing (sqlite.org/datatype3.html, 4.2).
                     ->orWhereRaw('COALESCE(new_price, old_price, 0) BETWEEN CAST(? AS DECIMAL(12, 2)) AND CAST(? AS DECIMAL(12, 2))', [$low, $high]);
@@ -299,7 +300,7 @@ class CustomerPortalService
             ->filter(fn (Product $candidate): bool => ($availability[$candidate->id] ?? 0) > 0)
             ->sortBy([
                 fn (Product $a, Product $b): int => ($shapeRanks[$a->id] ?? PHP_INT_MAX) <=> ($shapeRanks[$b->id] ?? PHP_INT_MAX),
-                fn (Product $a, Product $b): int => ($b->category_id === $product->category_id) <=> ($a->category_id === $product->category_id),
+                fn (Product $a, Product $b): int => $this->sharesCategory($b, $product) <=> $this->sharesCategory($a, $product),
                 fn (Product $a, Product $b): int => abs($this->catalogPrice($a) - $price) <=> abs($this->catalogPrice($b) - $price),
                 fn (Product $a, Product $b): int => $a->id <=> $b->id,
             ])
@@ -307,6 +308,11 @@ class CustomerPortalService
             ->map(fn (Product $candidate): array => $this->mapCatalogProduct($candidate, $availability[$candidate->id]))
             ->values()
             ->all();
+    }
+
+    private function sharesCategory(Product $candidate, Product $product): bool
+    {
+        return $product->category_id !== null && $candidate->category_id === $product->category_id;
     }
 
     /**
@@ -546,6 +552,7 @@ class CustomerPortalService
             'category' => $product->category ? [
                 'id' => $product->category->id,
                 'name' => $product->category->name,
+                'english_name' => $product->category->english_name,
             ] : null,
             'created_at' => $product->created_at,
             'updated_at' => $product->updated_at,

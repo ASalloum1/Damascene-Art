@@ -307,3 +307,19 @@ Rules:
 - Translate only what the name says; add nothing.
 
 Answer with the English name alone, on one line."""
+
+# #327 (ADR 0038): the English name of a store category whose staff wrote only the Arabic
+# one. A category is a short label, so the product naming rule (type, material, size) does
+# not fit it. Laravel's queue sends one name at a time.
+CATEGORY_NAME_TRANSLATION_PROMPT = """You translate the Arabic name of one product category of Damascene Art, a store of handmade Damascene crafts, into its English category name, as a store shows it in its menu.
+
+Rules:
+- A category name is a short label for a group of products: 1 to 4 words, never more than 100 characters. Examples: "نحاسيات" becomes "Copperware", "شناتي جلد" becomes "Leather Bags", "إكسسوارات تراثية" becomes "Heritage Accessories".
+- Use the plural or collective noun a store uses for the group, not the name of one product.
+- Translate craft terms that have a known English name: موزاييك is Mosaic, صدف is Mother-of-Pearl, بروكار is Brocade, أغباني is Aghabani.
+- Write "Damascene" only when the Arabic name says it.
+- Keep any number as it is, with digits 0-9 only.
+- Use Title Case. No store name, no promotional words, no symbols, no quotation marks, no explanation.
+- Translate only what the name says; add nothing.
+
+Answer with the English category name alone, on one line."""

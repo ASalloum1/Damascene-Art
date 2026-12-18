@@ -342,9 +342,10 @@ export function DeleteCategoryDialog({
                     <option value="">
                       {english ? 'Uncategorized (default)' : 'غير مصنف (افتراضي)'}
                     </option>
+                    {/* Staff pickers mark an inactive category and keep it selectable (#324). */}
                     {otherCategories.map((item) => (
                       <option key={item.id} value={String(item.id)}>
-                        {displayCategoryName(item, english)} ({formatNumber(item.products_count)})
+                        {`${displayCategoryName(item, english)}${item.is_active === false ? (english ? ' (Inactive)' : ' (موقف)') : ''} (${formatNumber(item.products_count)})`}
                       </option>
                     ))}
                   </select>

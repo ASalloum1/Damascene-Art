@@ -228,6 +228,27 @@ class SceneProxyTest extends TestCase
         $this->assertStringEndsWith('.png', $scene->image_path);
     }
 
+    public function test_catalog_source_refuses_a_product_customers_cannot_see(): void
+    {
+        [$user] = $this->createCustomer();
+        [, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store);
+        $product->category->update(['is_active' => false]);
+        $this->signInPortal($user);
+        Http::fake();
+
+        $this->post('/api/customers/scene/customer-edit', $this->validPayload([
+            'source_type' => 'catalog',
+            'source_product_id' => (string) $product->id,
+        ]), ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('source_product_id')
+            ->assertJsonPath('message', 'المنتج المختار غير موجود.');
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('customer_scene_edits', 0);
+    }
+
     public function test_service_down_returns_arabic_503_without_leaking_details(): void
     {
         [$user] = $this->createCustomer();

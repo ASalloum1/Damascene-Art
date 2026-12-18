@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\customers;
 
+use App\Models\Product;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,7 +33,7 @@ class StoreCustomerSceneEditRequest extends FormRequest
             'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:10240'],
             'prompt' => ['required', 'string', 'max:1000'],
             'source_type' => ['required', 'string', 'in:upload,catalog'],
-            'source_product_id' => ['nullable', 'required_if:source_type,catalog', 'integer', 'exists:products,id'],
+            'source_product_id' => ['nullable', 'required_if:source_type,catalog', 'integer', $this->visibleProduct()],
         ];
     }
 
@@ -55,8 +57,17 @@ class StoreCustomerSceneEditRequest extends FormRequest
             'source_type.in' => 'مصدر الصورة غير صالح.',
             'source_product_id.required_if' => 'يرجى اختيار منتج من المتجر.',
             'source_product_id.integer' => 'المنتج المختار غير موجود.',
-            'source_product_id.exists' => 'المنتج المختار غير موجود.',
         ];
+    }
+
+    /** Only a product the catalog picker can show: the same rule as every customer surface. */
+    private function visibleProduct(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! Product::query()->customerVisible()->whereKey($value)->exists()) {
+                $fail('المنتج المختار غير موجود.');
+            }
+        };
     }
 
     /**
