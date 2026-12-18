@@ -30,7 +30,14 @@
   gap: 0;
 }
 
+/* Owner: the summary stays in view while the products scroll. It sticks within its own
+   column (so it stops before the footer) and scrolls inside itself when taller than the screen. */
 .summary {
+  position: sticky;
+  inset-block-start: calc(var(--navbar-height) + var(--space-4));
+  max-block-size: calc(100dvh - var(--navbar-height) - var(--space-4) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--color-white);
@@ -54,6 +61,13 @@
 
   .products {
     padding-block-start: 0;
+  }
+
+  /* Stacked on phones: the summary follows the products in the page's flow. */
+  .summary {
+    position: static;
+    max-block-size: none;
+    overflow-y: visible;
   }
 
   .products li {
