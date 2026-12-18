@@ -9,6 +9,7 @@ use Database\Seeders\E2EOnlineInventorySeeder;
 use Database\Seeders\E2EOnlineManagerSeeder;
 use Database\Seeders\E2EShippedOrdersSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -35,6 +36,9 @@ class E2EShippedOrdersSeederTest extends TestCase
             $this->assertSame(['received'], OrderItemAllocation::query()
                 ->whereHas('productCart', fn ($query) => $query->where('cart_id', $order->id))
                 ->pluck('fulfillment_status')->unique()->values()->all());
+            // Placed and shipped long ago, so no stack's figures for today or this year move.
+            $this->assertTrue($order->placed_at->lt(now()->subYear()), $name);
         }
+        $this->assertFalse(Carbon::hasTestNow(), 'the seeder resets the clock');
     }
 }
