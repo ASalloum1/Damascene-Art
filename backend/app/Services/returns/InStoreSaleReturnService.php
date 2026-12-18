@@ -62,6 +62,12 @@ class InStoreSaleReturnService
     private function lines(InStoreSale $sale): array
     {
         $lines = $sale->items()->orderBy('id')->get();
+        $subtotal = $lines->sum(fn ($line) => $this->cents($line->line_total));
+        if ($lines->isEmpty() || $this->cents($sale->total) < 0 || $subtotal !== $this->cents($sale->subtotal)
+            || $lines->contains(fn ($line) => $line->quantity < 1 || $this->cents($line->unit_price) < 0
+                || $this->cents($line->unit_price) * $line->quantity !== $this->cents($line->line_total))) {
+            abort(response()->json(['code' => 'pos_amounts', 'message' => 'The saved invoice amounts need review.'], 422));
+        }
         $accepted = DB::table('in_store_sale_acceptances')->whereIn('sale_item_id', $lines->modelKeys())
             ->get()->keyBy(fn ($row) => $row->sale_item_id.':'.$row->unit_ordinal);
         $shares = $this->allocator->allocatePos($lines->map(fn ($line) => [

@@ -121,6 +121,7 @@ export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) 
 function message(error, t) {
   return apiErrorMessage(error, {
     byCode: {
+      pos_amounts: t('مبالغ الفاتورة المحفوظة بحاجة لمراجعة.', 'The saved invoice amounts need review.'),
       pos_wrong_store: t('يمكن إرجاع هذه الفاتورة في الفرع الذي باع فقط.', 'Return this invoice at the selling branch only.'),
       pos_expired: t('انتهت مهلة الإرجاع لهذه الفاتورة.', 'The return window for this invoice has closed.'),
       pos_stale: t('تغيّرت المسودة. افتحها من جديد.', 'The draft changed. Reopen it.'),

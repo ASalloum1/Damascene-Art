@@ -3,6 +3,7 @@
 namespace Tests\Feature\Pos;
 
 use App\Models\Coupon;
+use App\Models\InStoreSale;
 use App\Models\TreasuryMovement;
 use App\Models\User;
 use App\Services\backoffice\PointOfSaleService;
@@ -47,6 +48,21 @@ class InStoreSaleReturnTest extends TestCase
                 ->assertJsonPath('data.items.0.quantity', 3)
                 ->assertJsonPath('data.items.0.units.*.share', ['96.00', '96.00', '96.00']);
         }
+    }
+
+    public function test_inconsistent_saved_sale_amounts_block_lookup_and_confirmation(): void
+    {
+        $sale = $this->sale();
+        $selection = $this->selection($sale, 1);
+        $draft = $this->postJson(self::RETURNS, $selection)->assertCreated()->json('data.id');
+        $saved = InStoreSale::findOrFail($sale['id']);
+        $saved->update(['subtotal' => '359.99']);
+        $this->getJson(self::SALES.'?invoice='.$sale['sale_number'])->assertUnprocessable()->assertJsonPath('code', 'pos_amounts');
+        $saved->items()->update(['line_total' => '359.99']);
+        $this->postJson(self::RETURNS, $selection)->assertUnprocessable()->assertJsonPath('code', 'pos_amounts');
+        $this->confirm($draft)->assertUnprocessable()->assertJsonPath('code', 'pos_amounts');
+        $this->assertDatabaseCount('in_store_sale_acceptances', 0);
+        $this->assertDatabaseCount('treasury_movements', 1);
     }
 
     public function test_recent_list_and_lookup_respect_selling_branch_and_damascus_midnight(): void
