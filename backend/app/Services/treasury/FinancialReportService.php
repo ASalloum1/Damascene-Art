@@ -8,6 +8,7 @@ use App\Models\Cart;
 use App\Models\CustomerReturnVisit;
 use App\Models\InStoreSale;
 use App\Models\InStoreSaleItem;
+use App\Models\InStoreSaleReturn;
 use App\Models\ManagementTreasury;
 use App\Models\ManagementTreasuryDeposit;
 use App\Models\ManagementTreasurySpending;
@@ -106,7 +107,7 @@ class FinancialReportService
 
         $refundQuery = TreasuryMovement::query()
             ->with(['store:id,name', 'recordedBy:id,first_name,last_name'])
-            ->where('movement_type', 'customer_return_refund')
+            ->whereIn('movement_type', $includePosSales ? ['customer_return_refund', 'pos_return_refund'] : ['customer_return_refund'])
             ->where('posted_at', '>=', $start->format('Y-m-d H:i:s'))
             ->where('posted_at', '<', $endExclusive->format('Y-m-d H:i:s'));
         if ($refundStoreId !== null) {
@@ -118,10 +119,16 @@ class FinancialReportService
             ->get()->keyBy('id');
         $onlineSalesCents = $onlineOrders->sum(fn (Cart $cart): int => $this->cents($cart->total_price_after_coupon));
         $posSalesCents = $posSales->sum(fn (InStoreSale $sale): int => $this->cents($sale->total));
-        $refundCents = $refundMovements->sum(fn (TreasuryMovement $movement): int => abs($this->cents($movement->signed_amount)));
+        $posReturns = InStoreSaleReturn::with('sale:id')
+            ->whereIn('id', $refundMovements->where('source_type', 'in_store_sale_return')->pluck('source_id'))->get()->keyBy('id');
+        $outflow = fn (TreasuryMovement $movement): int => abs($this->cents($movement->signed_amount));
+        $refundCents = $refundMovements->where('movement_type', 'customer_return_refund')->sum($outflow);
+        $posRefundCents = $refundMovements->where('movement_type', 'pos_return_refund')->sum($outflow);
         $refunds = $refundMovements->map(fn (TreasuryMovement $movement): array => [
             'id' => $movement->source_id,
-            'order_number' => $returnVisits->get($movement->source_id)?->order?->order_number,
+            'channel' => $movement->movement_type === 'pos_return_refund' ? 'in_store' : 'online',
+            'order_number' => $movement->source_type === 'customer_return' ? $returnVisits->get($movement->source_id)?->order?->order_number : null,
+            'reference' => $movement->source_type === 'in_store_sale_return' ? $posReturns->get($movement->source_id)?->sale?->invoiceNumber() : null,
             'amount' => $this->money(abs($this->cents($movement->signed_amount))),
             'business_date' => BusinessDay::containing($movement->posted_at)->date(),
             'refunded_at' => $movement->posted_at?->toIso8601String(),
@@ -165,8 +172,8 @@ class FinancialReportService
                 ],
                 'in_store' => [
                     'sales_amount' => $includePosSales ? $this->money($posSalesCents) : null,
-                    'refunds_amount' => '0.00',
-                    'net_amount' => $includePosSales ? $this->money($posSalesCents) : null,
+                    'refunds_amount' => $this->money($posRefundCents),
+                    'net_amount' => $includePosSales ? $this->money($posSalesCents - $posRefundCents) : null,
                 ],
             ],
             'sales' => $sales->sortBy('sold_at')->values()->all(),
@@ -2044,6 +2051,7 @@ class FinancialReportService
 
         $ref = match ($type) {
             'pos_sale' => 'POS-'.$movement->source_id,
+            'pos_return_refund' => 'POS-RET-'.$movement->source_id,
             'store_expense' => 'EXP-'.$movement->source_id,
             'vendor_invoice_payment' => 'VND-'.$movement->source_id,
             'customer_return_refund' => 'RET-'.$movement->source_id,
@@ -2055,6 +2063,7 @@ class FinancialReportService
 
         [$descAr, $descEn] = match ($type) {
             'pos_sale' => ['فاتورة بيع حضوري مؤكدة', 'Confirmed in-store POS invoice'],
+            'pos_return_refund' => ['ردّ بيع الفرع', 'In-store sale refund'],
             'store_expense' => ['مصروف تشغيلي للمتجر', 'Store operating expense'],
             'vendor_invoice_payment' => ['دفعة فاتورة مورّد', 'Vendor invoice payment'],
             'customer_return_refund' => ['دفع مرتجع طلب أونلاين', 'Online order return refund'],

@@ -167,4 +167,28 @@ class InStoreSaleReturnTest extends TestCase
         $this->confirm($paid)->assertOk()->assertJsonPath('data.actual_paid', '120.00');
         $this->assertDatabaseCount('treasury_movements', 2);
     }
+
+    public function test_refund_day_net_and_log_count_the_payout_once_and_each_restock_separately(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 20:59:59 UTC'));
+        $sale = $this->sale(['final_total' => '10.01']);
+        $id = $this->postJson(self::RETURNS, $this->selection($sale, 1, 3))->json('data.id');
+        $this->travel(1)->second();
+        $this->confirm($id)->assertOk();
+        $this->getJson('/api/store-manager/reports/financial')->assertOk()
+            ->assertJsonPath('data.sales_by_channel.in_store.net_amount', '-6.67')
+            ->assertJsonPath('data.sales_by_channel.in_store.refunds_amount', '6.67')
+            ->assertJsonPath('data.sales_by_channel.online.refunds_amount', '0.00')
+            ->assertJsonPath('data.returns.0.channel', 'in_store')
+            ->assertJsonPath('data.returns.0.reference', $sale['sale_number']);
+        $rows = collect($this->getJson('/api/store-manager/daily-log')->assertOk()->json('data.movements'));
+        $this->assertCount(3, $rows);
+        $this->assertSame([1, 1], $rows->where('type', 'pos_return_restock')->pluck('quantity_delta')->all());
+        $refund = $rows->sole('type', 'pos_return_refund');
+        $this->assertNull($refund['quantity_delta']);
+        $this->assertSame($sale['sale_number'].' · −$6.67', $refund['reference']);
+        $this->getJson('/api/store-manager/dashboard')->assertJsonPath('data.workbench.site.movements.0.description_en', 'In-store sale refund');
+        $this->signInPortal($this->createAdmin())->getJson('/api/admin/dashboard')->assertOk()
+            ->assertJsonPath('data.workbench.totals.combined_sales', '-6.67');
+    }
 }
