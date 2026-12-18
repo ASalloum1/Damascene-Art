@@ -134,7 +134,7 @@ export function PieceRoute({ piece }) {
 }
 
 export function PieceActions({ piece, order, run, pending }) {
-  const { t, Button } = useDesk();
+  const { t, Button, shortageFirst = false } = useDesk();
   const [shortage, setShortage] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [source, setSource] = useState('');
@@ -148,6 +148,11 @@ export function PieceActions({ piece, order, run, pending }) {
     captureRouteFlip();
     return run(endpoint, ...args);
   }
+  const handoffButton = (
+    <Button disabled={pending} onClick={() => runWithFlip('handoffFulfillmentTask', id)}>
+      {t('تأكيد التسليم للنقل', 'Confirm handoff')}
+    </Button>
+  );
 
   async function send(event) {
     event.preventDefault();
@@ -239,12 +244,12 @@ export function PieceActions({ piece, order, run, pending }) {
 
         {!online && status === 'reserved' && !piece.order_cancelled && (
           <div className="od-actions piece-cta">
+            {/* The branch desk puts «تبليغ نقص» first (owner); the Admin warehouse desk keeps handoff first. */}
+            {shortageFirst ? null : handoffButton}
             <Button variant="outline" disabled={pending} onClick={() => setShortage(!shortage)}>
               {t('تبليغ نقص', 'Report shortage')}
             </Button>
-            <Button disabled={pending} onClick={() => runWithFlip('handoffFulfillmentTask', id)}>
-              {t('تأكيد التسليم للنقل', 'Confirm handoff')}
-            </Button>
+            {shortageFirst ? handoffButton : null}
           </div>
         )}
 

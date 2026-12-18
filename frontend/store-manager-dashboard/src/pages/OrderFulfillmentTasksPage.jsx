@@ -63,7 +63,7 @@ export default function OrderFulfillmentTasksPage({ navigationOptions: query, on
       query={query}
       variant="D"
       change={onFilterChange}
-      kit={{ products: catalog.data?.products, showToast, Button, ConfirmModal, money, date }}
+      kit={{ products: catalog.data?.products, showToast, Button, ConfirmModal, money, date, shortageFirst: true }}
     >
       <ManagerOrders user={user} />
     </Desk>
