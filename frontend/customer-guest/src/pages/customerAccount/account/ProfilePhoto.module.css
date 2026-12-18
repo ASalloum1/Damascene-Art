@@ -1,4 +1,23 @@
-/* «حسابي» profile photo and its three change controls (?avatar=A|B|C). */
+/* «حسابي» profile photo: the photo button with its camera badge, and the menu it opens. */
+.root {
+  position: relative;
+  width: fit-content;
+}
+
+.trigger {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+}
+
+.trigger[aria-disabled='true'] {
+  cursor: progress;
+}
+
 .frame {
   display: grid;
   place-items: center;
@@ -24,87 +43,7 @@
   place-items: center;
 }
 
-/* A: camera badge on the edge of the photo. */
-.badgeRoot {
-  position: relative;
-  width: fit-content;
-}
-
-.badge {
-  position: absolute;
-  inset-block-end: -4px;
-  inset-inline-end: -6px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 2px solid var(--color-white);
-  border-radius: var(--radius-full);
-  background: var(--color-navy);
-  color: var(--color-gold);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.badge:hover {
-  background: var(--color-gold-dark);
-  color: var(--color-white);
-}
-
-/* B: text buttons under the name. */
-.textActions {
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--space-4);
-}
-
-.textAction {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: 36px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-gold-dark);
-  font: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-}
-
-.textAction:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.removeAction {
-  color: var(--color-stone-mid);
-}
-
-.removeAction:hover {
-  color: var(--color-error);
-}
-
-/* C: the photo opens a small list. */
-.menuRoot {
-  position: relative;
-  width: fit-content;
-}
-
-.menuTrigger {
-  position: relative;
-  display: block;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  cursor: pointer;
-}
-
+/* The camera covers the photo on hover and keyboard focus; with the menu open the photo stays visible. */
 .scrim {
   position: absolute;
   inset: 0;
@@ -117,14 +56,47 @@
   transition: opacity var(--transition-fast);
 }
 
-/* The camera shows on hover and keyboard focus; with the list open the photo stays visible. */
-.menuTrigger:hover:not([aria-expanded='true']) .scrim,
-.menuTrigger:focus-visible:not([aria-expanded='true']) .scrim {
+.trigger:hover:not([aria-expanded='true'], [aria-disabled='true']) .scrim,
+.trigger:focus-visible:not([aria-expanded='true'], [aria-disabled='true']) .scrim {
   opacity: 1;
 }
 
-.menuTrigger[aria-expanded='true'] .frame {
+.trigger[aria-expanded='true'] .frame {
   box-shadow: 0 0 0 3px var(--color-gold-alpha-35);
+}
+
+/* Always visible, so the customer sees the photo can change. */
+.badge {
+  position: absolute;
+  inset-block-end: -4px;
+  inset-inline-end: -6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--color-white);
+  border-radius: var(--radius-full);
+  background: var(--color-navy);
+  color: var(--color-gold);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.trigger:hover:not([aria-disabled='true']) .badge {
+  background: var(--color-gold-dark);
+  color: var(--color-white);
+}
+
+.spinner {
+  animation: photo-spin 900ms linear infinite;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .menuPanel {
@@ -135,7 +107,6 @@
   display: grid;
   min-width: 220px;
   padding: var(--space-2);
-  list-style: none;
   border: 1px solid var(--color-cream-mid);
   border-radius: var(--radius-md);
   background: var(--color-white);
@@ -161,7 +132,8 @@
   cursor: pointer;
 }
 
-.menuItem:hover {
+.menuItem:hover,
+.menuItem:focus-visible {
   background: var(--color-gold-alpha-10);
 }
 
@@ -170,7 +142,16 @@
   color: var(--color-gold-dark);
 }
 
-.menuItem.removeAction svg {
+.removeItem {
+  color: var(--color-stone-mid);
+}
+
+.removeItem:hover,
+.removeItem:focus-visible {
+  color: var(--color-error);
+}
+
+.removeItem svg {
   color: currentColor;
 }
 
@@ -181,9 +162,19 @@
   }
 }
 
+@keyframes photo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .menuPanel {
     animation: none;
+  }
+
+  .spinner {
+    animation-duration: 2.4s;
   }
 }
 

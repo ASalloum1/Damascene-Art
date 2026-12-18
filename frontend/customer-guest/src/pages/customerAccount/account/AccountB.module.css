@@ -42,15 +42,6 @@
   column-gap: var(--space-4);
 }
 
-/* Variant B keeps its photo beside both the name and the buttons under it. */
-.person[data-photo-variant='B'] > :first-child {
-  grid-row: span 2;
-}
-
-.person[data-photo-variant='B'] .name {
-  align-self: end;
-}
-
 .personSkeleton {
   display: grid;
   gap: var(--space-1);

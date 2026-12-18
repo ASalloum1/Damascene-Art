@@ -3,6 +3,7 @@ import { ChevronDown, Heart, LogIn, LogOut, MapPin, Menu, Package, Search, User,
 import { HeaderDrawer } from './HeaderDrawer.jsx';
 import { CartButton, Logo, NavLinks, PreferenceChoices, SearchField } from './HeaderParts.jsx';
 import { firstName, useDismiss, useHeaderPreferences } from './headerHooks.js';
+import { resolveImageUrl } from '../../utils/imageUrl.js';
 import styles from './Header.module.css';
 
 function AccountMenu({ isLoggedIn, user, onNavigate, onLogout, isLoggingOut }) {
@@ -44,7 +45,9 @@ function AccountMenu({ isLoggedIn, user, onNavigate, onLogout, isLoggingOut }) {
         onClick={() => setOpen((value) => !value)}
       >
         <span className={styles.avatar} aria-hidden="true">
-          {isLoggedIn && name ? name.slice(0, 1) : <User size={16} />}
+          {isLoggedIn && user?.profile_photo_url ? (
+            <img className={styles.avatarImage} src={resolveImageUrl(user.profile_photo_url)} alt="" width={30} height={30} />
+          ) : isLoggedIn && name ? name.slice(0, 1) : <User size={16} />}
         </span>
         <span className={styles.triggerText}>{isLoggedIn ? (<bdi>{name || t.account}</bdi>) : t.signIn}</span>
         <ChevronDown size={15} aria-hidden="true" className={styles.chevron} />

@@ -260,6 +260,13 @@
   color: var(--color-navy-deep);
   font-weight: var(--font-weight-black);
   text-transform: uppercase;
+  overflow: hidden;
+}
+
+.avatarImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .triggerText {

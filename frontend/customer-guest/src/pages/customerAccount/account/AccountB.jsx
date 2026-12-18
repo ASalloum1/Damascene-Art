@@ -11,10 +11,9 @@ import { InputField } from '../../../components/InputField.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { formatDate, formatMoney, formatNumber, orderStatus, useAccountLanguage } from '../format.js';
 import { ACCOUNT_COPY, PROFILE_AUTOCOMPLETE, PROFILE_FIELDS } from './accountCopy.js';
-import { BadgePhoto, MenuPhoto, PhotoTextActions, PlainPhoto, TextActionsPhoto } from './ProfilePhoto.jsx';
-import { readPhotoVariant, useLocalPhoto } from './profilePhotoState.js';
+import { ProfilePhoto } from './ProfilePhoto.jsx';
 import {
-  initialsOf, useAccountCounts, useLatestOrders, usePasswordChange, useProfile,
+  initialsOf, useAccountCounts, useLatestOrders, usePasswordChange, useProfile, useProfilePhoto,
 } from './useAccountData.js';
 import '../accountSurface.css';
 import styles from './AccountB.module.css';
@@ -26,7 +25,6 @@ const SHORTCUTS = [
   { key: 'addresses', page: 'addresses', icon: MapPin },
 ];
 const LTR_FIELDS = new Set(['email', 'phone']);
-const PHOTO_VARIANTS = { A: BadgePhoto, B: TextActionsPhoto, C: MenuPhoto };
 
 function StatusLine({ status, t }) {
   if (!status) return null;
@@ -46,8 +44,7 @@ export default function AccountB({ onNavigate, onLogout }) {
   const password = usePasswordChange();
   const [editing, setEditing] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
-  const [photoVariant] = useState(() => readPhotoVariant(window.location.search));
-  const photo = useLocalPhoto();
+  const photo = useProfilePhoto({ limits: profile.photoLimits, copy: t.photo, onChange: profile.setPhotoUrl });
 
   const countsLoading = !settled;
   const profileLoad = profile.load;
@@ -55,7 +52,6 @@ export default function AccountB({ onNavigate, onLogout }) {
   const fullName = [person?.first_name, person?.last_name].filter(Boolean).join(' ');
   const Forward = english ? ChevronRight : ChevronLeft;
   const initials = person ? initialsOf(person) : '';
-  const Photo = PHOTO_VARIANTS[photoVariant];
 
   const startEdit = () => {
     profile.reset();
@@ -85,8 +81,17 @@ export default function AccountB({ onNavigate, onLogout }) {
 
         <div className={styles.layout}>
           <aside className={styles.identity} aria-label={t.profile}>
-            <div className={styles.person} data-photo-variant={photoVariant ?? undefined}>
-              {Photo && person ? <Photo photo={photo} initials={initials} t={t} /> : <PlainPhoto initials={initials} />}
+            <div className={styles.person}>
+              <ProfilePhoto
+                url={person?.profile_photo_url ?? null}
+                initials={initials}
+                t={t}
+                busy={photo.busy}
+                disabled={!person}
+                accept={photo.accept}
+                onPick={photo.upload}
+                onRemove={photo.remove}
+              />
               {profileLoad === 'loading' ? (
                 <div className={styles.personSkeleton} aria-label={t.loading}>
                   <Skeleton width="70%" height={18} />
@@ -95,7 +100,6 @@ export default function AccountB({ onNavigate, onLogout }) {
               ) : (
                 <>
                   <p className={styles.name}><bdi>{fullName || t.greeting('')}</bdi></p>
-                  {photoVariant === 'B' && person ? <PhotoTextActions photo={photo} t={t} /> : null}
                   {person?.email || person?.phone ? (
                     <div className={styles.contacts}>
                       {person.email ? (
