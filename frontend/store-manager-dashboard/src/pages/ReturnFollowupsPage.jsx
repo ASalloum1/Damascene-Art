@@ -407,9 +407,9 @@ export default function ReturnFollowupsPage() {
                     <tr>
                       <th>{t('الفرع', 'Branch')}</th>
                       <th className="od-col-end">{t('المدفوع للزبائن', 'Paid to customers')}</th>
-                      <th className="od-col-end">{t('تم تسويته', 'Already settled')}</th>
                       <th className="od-col-end">{t('المستحق المتبقي', 'Still owed')}</th>
                       <th className="od-col-end">{t('بالطريق', 'In transit')}</th>
+                      <th className="od-col-end">{t('تم تسويته', 'Already settled')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -432,15 +432,15 @@ export default function ReturnFollowupsPage() {
                           <bdi dir="ltr">{money(branch.accrued_amount ?? 0)}</bdi>
                         </td>
                         <td className="od-col-end">
-                          <bdi dir="ltr">{money(branch.received_amount ?? 0)}</bdi>
-                        </td>
-                        <td className="od-col-end">
                           <strong className={stillOwed(branch) > 0 ? 'ret-owed-strong' : undefined}>
                             <bdi dir="ltr">{money(stillOwed(branch))}</bdi>
                           </strong>
                         </td>
                         <td className="od-col-end">
                           <bdi dir="ltr">{money(branch.in_transit_amount ?? 0)}</bdi>
+                        </td>
+                        <td className="od-col-end">
+                          <bdi dir="ltr">{money(branch.received_amount ?? 0)}</bdi>
                         </td>
                       </tr>
                     ))}

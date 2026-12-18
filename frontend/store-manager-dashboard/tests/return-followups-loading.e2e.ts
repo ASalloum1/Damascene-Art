@@ -150,9 +150,10 @@ test('online returns show branch receivables and retry a payment once using the 
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBeTruthy();
   expect(keys[1]).toBe(keys[0]);
-  await expect(row.getByRole('cell').last()).toHaveText('$25');
+  const totals = () => browser.evaluate(readTotals, 'Damascene Art Downtown');
+  await expect.poll(async () => (await totals()).inTransit).toBe(25);
   // A sent payment leaves «المستحق المتبقي» and is counted once, under «بالطريق», until the branch confirms it (#76).
-  const after = await browser.evaluate(readTotals, 'Damascene Art Downtown');
+  const after = await totals();
   expect(after).toEqual({
     owed: before.owed - 25,
     inTransit: before.inTransit + 25,
@@ -161,6 +162,6 @@ test('online returns show branch receivables and retry a payment once using the 
     inTransitCard: before.inTransitCard + 25,
   });
   await app.open('/store/orders?tab=returns&section=totals');
-  await expect(row.getByRole('cell').last()).toHaveText('$25');
-  expect(await browser.evaluate(readTotals, 'Damascene Art Downtown')).toEqual(after);
+  await expect(row.getByRole('cell')).toHaveCount(5);
+  await expect.poll(totals).toEqual(after);
 });
