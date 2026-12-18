@@ -648,6 +648,9 @@ class BackofficeService
         DB::transaction(function () use ($cart, $oldStatus, $newStatus, &$completedAllocatedOrder): void {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
+            if ($newStatus === 'processing' && $currentStatus !== 'processing') {
+                throw new HttpException(409, 'Preparation starts when the online manager confirms a source receipt.');
+            }
             if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
                 if ($newStatus === $currentStatus) {
                     return;

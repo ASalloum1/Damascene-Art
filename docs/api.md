@@ -244,7 +244,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
 | `GET` | `/customers/orders/{cart}` | Order details page or order confirmation details lookup. |
 | `POST` | `/customers/orders/{cart}/return-requests` | Optional customer request for selected units of a delivered order; records intent only. |
-| `GET` | `/customers/orders/{cart}/tracking` | Customer order tracking page and status timeline. |
+| `GET` | `/customers/orders/{cart}/tracking` | Legacy access to the timeline shown on the order card and in order details. |
 | `POST` | `/customers/checkout` | Checkout page submit action that converts the in-progress cart into an order. |
 | `GET` | `/customers/carts/in-progres` | Cart page initial load. |
 | `GET` | `/customers/carts/rate-feedbacks` | The signed-in customer's own order ratings (legacy columns on the order). |
@@ -2500,6 +2500,8 @@ Possible errors:
 
 Return one order with its `tracking_steps`. The order list (`GET /customers/orders`) and one order (`GET /customers/orders/{cart}`) carry the same `tracking_steps`, so «طلباتي» reads them from there; this route stays for older callers.
 
+The first source receipt confirmed by the online manager (`POST /online-manager/orders/{order}/allocations/{allocation}/receive`) moves a `new` order to `processing` and records the receipt time as `processing_at`. A handoff alone does not start preparation. Repeating a receipt or receiving another source leaves the first date unchanged. A late receipt on a cancelled order leaves it cancelled.
+
 Each step's `date` is when the order reached that stage: `placed_at` for `new`, then the recorded `processing_at`, `shipped_at`, `completed_at`, `cancelled_at` or `returned_at`. An upcoming step, and a reached step the server holds no date for (a skipped stage, or an order placed before stage dates were recorded), has `date: null`.
 
 Auth: customer cookie session
@@ -3163,11 +3165,11 @@ Query params for `GET /admin/orders`:
 - `status` optional order status filter
 - `payment_method` optional payment filter
 
-Status body for `POST /admin/orders/{order}/status`:
+Preparing an order manually returns `409`. For an allocated order that has shipped, the status body for `POST /admin/orders/{order}/status` is:
 
 ```json
 {
-  "status": "processing"
+  "status": "completed"
 }
 ```
 

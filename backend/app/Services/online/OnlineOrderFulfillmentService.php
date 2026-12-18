@@ -164,6 +164,9 @@ class OnlineOrderFulfillmentService
                     'received_by_user_id' => $actor->id,
                     'received_at' => now(),
                 ])->save();
+                if (ApiPresenter::normalizeOrderStatus($cart->status) === 'new') {
+                    $cart->update(['status' => 'processing', 'processing_at' => $allocation->received_at]);
+                }
             }
 
             return $this->mapAllocation($allocation->fresh(['store', 'messages', 'replacedBy.store']));

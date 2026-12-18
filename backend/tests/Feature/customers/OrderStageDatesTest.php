@@ -27,13 +27,24 @@ class OrderStageDatesTest extends TestCase
 
     private const DELIVERED = '2026-12-07 12:00:00';
 
-    public function test_each_reached_stage_shows_the_date_the_order_reached_it(): void
+    public function test_an_admin_cannot_manually_start_preparation_even_on_an_order_without_allocations(): void
     {
         [$customerUser, $customer] = $this->createCustomer();
         $order = $this->placeOrder($customer);
+        $this->signInPortal($this->createAdmin())
+            ->postJson('/api/admin/orders/'.$order->id.'/status', ['status' => 'processing'])
+            ->assertConflict();
+
+        $this->signInPortal($customerUser);
+        $this->assertSame('upcoming', $this->trackingSteps($order)[1]['state']);
+    }
+
+    public function test_each_reached_stage_shows_the_date_the_order_reached_it(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        $order = $this->orderInPreparation($customer);
         $admin = $this->createAdmin();
 
-        $this->moveOrder($admin, $order, 'processing', self::PROCESSING);
         $this->moveOrder($admin, $order, 'shipped', self::SHIPPED);
         $this->moveOrder($admin, $order, 'completed', self::DELIVERED);
         // A later change to the order must not move any stage's date.
@@ -53,9 +64,7 @@ class OrderStageDatesTest extends TestCase
     public function test_the_order_list_and_the_order_carry_the_same_stage_dates(): void
     {
         [$customerUser, $customer] = $this->createCustomer();
-        $order = $this->placeOrder($customer);
-        $admin = $this->createAdmin();
-        $this->moveOrder($admin, $order, 'processing', self::PROCESSING);
+        $order = $this->orderInPreparation($customer);
 
         $this->signInPortal($customerUser);
 
@@ -127,6 +136,15 @@ class OrderStageDatesTest extends TestCase
         $cart->forceFill(['order_number' => 'ORD-STAGES-'.$cart->id])->save();
 
         return $cart;
+    }
+
+    private function orderInPreparation(Customer $customer): Cart
+    {
+        $order = $this->placeOrder($customer);
+        $this->travelTo(CarbonImmutable::parse(self::PROCESSING));
+        $order->update(['status' => 'processing']);
+
+        return $order;
     }
 
     private function moveOrder(User $admin, Cart $order, string $status, string $at): void

@@ -225,6 +225,39 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->assertNotNull($order->fresh()->shipped_at);
     }
 
+    public function test_customer_tracking_starts_preparation_once_on_the_first_source_receipt(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        [$order, [$first, $second]] = $this->createOrder($customer->id, [
+            [$this->createProduct($branch, 'Bowl'), $branch, 1, 'location', 'in_transit'],
+            [$this->createProduct($branch, 'Tray'), $warehouse, 1, 'location', 'in_transit'],
+        ]);
+        $tracking = "/api/customers/orders/{$order->id}/tracking";
+        $allocations = "/api/online-manager/orders/{$order->id}/allocations";
+
+        $this->signInPortal($customerUser)->getJson($tracking)->assertOk()
+            ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.tracking_steps.1.state', 'upcoming')
+            ->assertJsonPath('data.order.tracking_steps.1.date', null);
+
+        $this->freezeSecond();
+        $receivedAt = now()->toISOString();
+        foreach ([$first, $first, $second] as $allocation) {
+            $this->signInPortal($onlineManager)->postJson("{$allocations}/{$allocation->id}/receive")
+                ->assertOk()->assertJsonPath('data.allocation.status', 'received');
+            $this->signInPortal($customerUser)->getJson($tracking)->assertOk()
+                ->assertJsonPath('data.order.status', 'processing')
+                ->assertJsonPath('data.order.tracking_steps.1.key', 'processing')
+                ->assertJsonPath('data.order.tracking_steps.1.label', 'قيد التجهيز')
+                ->assertJsonPath('data.order.tracking_steps.1.state', 'current')
+                ->assertJsonPath('data.order.tracking_steps.1.date', $receivedAt);
+            $this->travel(1)->hour();
+        }
+    }
+
     public function test_cancellation_returns_reserved_stock_once_and_late_receipt_credits_online_stock_once(): void
     {
         $onlineManager = $this->createOnlineManager();

@@ -48,6 +48,7 @@ test('branch and online managers move split stock through one customer order', a
   expect(detail.status).toBe(200);
   const orderDetail = main.getByRole('article', 'تفاصيل الطلب DA-E2E-70-001');
   await expect(orderDetail.getByText('customer1@example.com')).toBeVisible();
+  await expect(orderDetail.getByText('جديد')).toBeVisible();
   await browser.evaluate(() => { (window as unknown as { __noReload?: boolean }).__noReload = true; });
   expect(await waitForChannel(browser, 'private-fulfillment-status.')).toBe(true);
 
@@ -98,11 +99,36 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   const tally = orderDetail.getByRole('status').filter({ hasText: 'المستلم بعد العدّ' });
   await expect(tally).toContainText('1 / 2');
+  await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
+  await expect(orderDetail.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect(orderDetail.getByText('بانتظار اكتمال التجميع')).toBeVisible();
   const ship = orderDetail.getByRole('button', 'تأكيد تسليم الطرد لشركة الشحن');
   await expect(ship).toBeDisabled();
   await expectRtlViewport(browser, 1440);
   await app.screenshot('online-order-fulfillment-desktop');
+
+  // The customer sees the first receipt before the warehouse share arrives.
+  const staffOrderUrl = await browser.url();
+  const customer = credentials.user('customer');
+  await app.open('/login');
+  await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+  await main.getByLabel('كلمة المرور').fill(customer.password);
+  await main.getByRole('button', 'تسجيل الدخول').tap();
+  await expect(screen.getByRole('banner').getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
+  await app.open('/orders');
+  const card = main.getByRole('listitem').filter({ hasText: 'DA-E2E-70-001' });
+  const stages = main.getByRole('list', 'مراحل الطلب: قيد التجهيز');
+  await expect(card.getByRole('list', 'مراحل الطلب: قيد التجهيز').getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
+  await card.getByRole('button', 'عرض الطلب DA-E2E-70-001').tap();
+  await expect(main.getByRole('heading', 'الطلب DA-E2E-70-001')).toBeVisible();
+  await expect(stages.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
+  await screen.getByRole('banner').getByRole('button', 'Rama قائمة الحساب').tap();
+  await screen.getByRole('banner').getByRole('radio', 'English').tap();
+  await expect(main.getByRole('list', 'Order stages: Being prepared').getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
+  await expect(main.getByText('Cash on delivery')).toBeVisible();
+
+  await app.open(staffOrderUrl);
+  await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
 
   const warehouseAllocation = main.getByRole('region', 'Fulfillment Test Bowl من المستودع المركزي');
   await warehouseAllocation.getByRole('button', 'تأكيد الاستلام بعد العدّ').tap();
