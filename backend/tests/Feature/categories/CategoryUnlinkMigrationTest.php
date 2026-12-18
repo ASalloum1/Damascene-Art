@@ -102,6 +102,12 @@ class CategoryUnlinkMigrationTest extends TestCase
         $this->assertSame('Copperware', DB::table('categories')->where('id', $copperA)->value('name_en'));
         $this->assertTrue((bool) DB::table('categories')->where('id', $glassA)->value('is_active'));
 
+        // The saved order closes its gaps, as deleting a category does.
+        $this->assertSame(
+            [$copperA => 1, $copperB => 2, $glassA => 3, $mirrors => 4],
+            DB::table('categories')->orderBy('position')->pluck('position', 'id')->map(fn ($position): int => (int) $position)->all(),
+        );
+
         // The link is gone, and the Arabic name is now unique in the database.
         $this->assertFalse(Schema::hasColumn('categories', 'store_id'));
         try {
@@ -150,7 +156,7 @@ class CategoryUnlinkMigrationTest extends TestCase
     {
         return DB::table('categories')->insertGetId([
             'store_id' => $store->id, 'name' => $name, 'name_en' => $nameEn, 'is_active' => $active,
-            'created_at' => now(), 'updated_at' => now(),
+            'position' => DB::table('categories')->count() + 1, 'created_at' => now(), 'updated_at' => now(),
         ]);
     }
 

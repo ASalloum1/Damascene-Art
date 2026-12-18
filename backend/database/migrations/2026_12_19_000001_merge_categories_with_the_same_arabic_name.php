@@ -34,6 +34,12 @@ return new class extends Migration
             foreach ($names as $name) {
                 $this->mergeGroup($name);
             }
+
+            // Close the gaps in the saved order, as deleting a category does.
+            $ids = DB::table('categories')->orderBy('position')->orderBy('id')->pluck('id');
+            foreach ($ids as $index => $id) {
+                DB::table('categories')->where('id', $id)->update(['position' => $index + 1]);
+            }
         });
 
         Schema::table('categories', function (Blueprint $table): void {
