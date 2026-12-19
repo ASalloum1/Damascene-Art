@@ -430,7 +430,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
           <div>
             <h3 className="refund-popup-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
             <p>
-              {accepted.length} {t('قطعة', accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
+              {accepted.length} {t('قطعة', order.sale_number && accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
             </p>
           </div>
           <strong className={pos.invoiceSubtotal}>

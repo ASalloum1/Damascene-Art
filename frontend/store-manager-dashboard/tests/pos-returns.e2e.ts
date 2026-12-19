@@ -1,4 +1,4 @@
-import { openFromRail } from './support/staffShell.ts';
+import { choosePreference, openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { browserApi } from './support/staffSignIn';
@@ -166,4 +166,19 @@ test('a stale refund shows the pieces and amount confirmed on another screen', {
   await expect(refund.getByRole('list', 'بنود فاتورة الإرجاع')).toHaveText(/القطعة 2 · تالفة/);
   await expect(refund.getByRole('listitem')).toHaveCount(1);
   await expect(screen.getByText('سُجّل هذا الإرجاع مسبقاً. نعرض النتيجة المحفوظة.')).toBeVisible();
+});
+
+test('one accepted online piece keeps the approved English receipt wording', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/returns');
+  await choosePreference(screen, 'اللغة', 'English');
+  const main = screen.getByRole('main');
+  const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
+  const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
+  await main.getByLabel('Order number on the customer receipt').fill(number);
+  await main.getByRole('button', 'Open order').tap();
+  await main.getByRole('checkbox', 'Mosaic Mirror, piece 1').tap();
+  await main.getByRole('button', 'Sellable Mosaic Mirror, piece 1').tap();
+  await main.getByRole('button', 'Accept return Mosaic Mirror, piece 1').tap();
+  await main.getByRole('button', 'Confirm decision').tap();
+  await expect(screen.getByRole('dialog', 'Refund')).toContainText('1 pieces · ' + number);
 });
