@@ -270,7 +270,6 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       subtotal: formatPrice(item.current_sum_price ?? item.sum_price),
     };
   });
-  const subtotal = Number(cartSummary?.subtotal) || 0;
   const discount = Number(cartSummary?.discount) || 0;
   const total = Number(cartSummary?.total) || 0;
   const priceReviewRequired = Boolean(cartSummary?.price_review_required || reviewAfterConflict);
@@ -643,10 +642,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           <OrderSummary
             items={summaryItems}
             totalItems={cartSummary?.items_count}
-            subtotal={formatPrice(subtotal)}
             discount={discount > 0 ? formatPrice(-discount) : undefined}
             lang={lang}
-            shipping={shipping}
             total={formatPrice(total)}
           />
         )}

@@ -7,7 +7,6 @@ export function OrderSummary({
   subtotal,
   discount,
   lang = 'ar',
-  shipping,
   total,
   showCoupon = false,
   onAction,
@@ -58,7 +57,7 @@ export function OrderSummary({
             ))}
           </ul>
 
-          {total !== undefined && (
+          {showCoupon && total !== undefined && (
             <div style={{
               padding: 'var(--space-3) 0',
               marginBottom: 'var(--space-3)',
@@ -139,12 +138,6 @@ export function OrderSummary({
           <div className={styles.lineItem}>
             <span>{english ? 'Discount' : 'الخصم'}</span>
             <span className={styles.discount}><bdi dir="ltr">{discount}</bdi></span>
-          </div>
-        ) : null}
-        {shipping !== undefined ? (
-          <div className={styles.lineItem}>
-            <span>{shipping.label}</span>
-            <span>{shipping.payment}</span>
           </div>
         ) : null}
       </div>
