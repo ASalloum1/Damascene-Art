@@ -275,6 +275,24 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertJsonPath('data.sales_by_channel.online.sales_amount', '300.00');
     }
 
+    public function test_a_customer_sees_the_agreed_shipping_price_only_after_dispatch(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        [$order] = $this->createOrder($customer->id, []);
+        $order->shipping()->update(['shipping_fee' => null, 'agreed_shipping_price' => 12.5]);
+        $detail = '/api/customers/orders/'.$order->id;
+
+        $this->signInPortal($user)->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', null)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', false);
+
+        $order->update(['status' => 'shipped', 'shipped_at' => now()]);
+        $this->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12.5)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', true);
+    }
+
     public function test_a_historical_order_with_an_unknown_payment_method_has_labels_in_both_languages(): void
     {
         [$user, $customer] = $this->createCustomer();
