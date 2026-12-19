@@ -119,8 +119,7 @@ class FinancialReportService
             ->get()->keyBy('id');
         $onlineSalesCents = $onlineOrders->sum(fn (Cart $cart): int => $this->cents($cart->total_price_after_coupon));
         $posSalesCents = $posSales->sum(fn (InStoreSale $sale): int => $this->cents($sale->total));
-        $posReturns = InStoreSaleReturn::with('sale:id')
-            ->whereIn('id', $refundMovements->where('source_type', 'in_store_sale_return')->pluck('source_id'))->get()->keyBy('id');
+        $invoices = InStoreSaleReturn::invoicesForRefunds($refundMovements);
         $outflow = fn (TreasuryMovement $movement): int => abs($this->cents($movement->signed_amount));
         $refundCents = $refundMovements->where('movement_type', 'customer_return_refund')->sum($outflow);
         $posRefundCents = $refundMovements->where('movement_type', 'pos_return_refund')->sum($outflow);
@@ -128,7 +127,7 @@ class FinancialReportService
             'id' => $movement->source_id,
             'channel' => $movement->movement_type === 'pos_return_refund' ? 'in_store' : 'online',
             'order_number' => $movement->source_type === 'customer_return' ? $returnVisits->get($movement->source_id)?->order?->order_number : null,
-            'reference' => $movement->source_type === 'in_store_sale_return' ? $posReturns->get($movement->source_id)?->sale?->invoiceNumber() : null,
+            'reference' => $invoices->get($movement->id),
             'amount' => $this->money(abs($this->cents($movement->signed_amount))),
             'business_date' => BusinessDay::containing($movement->posted_at)->date(),
             'refunded_at' => $movement->posted_at?->toIso8601String(),

@@ -276,11 +276,9 @@ class DailyStockLogService
         $refunds = TreasuryMovement::with(['store', 'recordedBy'])->where('movement_type', 'pos_return_refund')
             ->where('posted_at', '>=', $start)->where('posted_at', '<', $end)
             ->when($storeIds !== null, fn ($query) => $query->whereIn('store_id', $storeIds))->get();
-        $sources = InStoreSaleReturn::with('sale:id')->whereIn('id', $refunds->where('source_type', 'in_store_sale_return')->pluck('source_id'))
-            ->get()->keyBy('id');
+        $invoices = InStoreSaleReturn::invoicesForRefunds($refunds);
         foreach ($refunds as $movement) {
-            $source = $movement->source_type === 'in_store_sale_return' ? $sources->get($movement->source_id) : null;
-            $invoice = $source?->store_id === $movement->store_id ? $source->sale->invoiceNumber() : 'POS-RET-'.$movement->source_id;
+            $invoice = $invoices->get($movement->id) ?? 'POS-RET-'.$movement->source_id;
             $rows->push([
                 'id' => 'pos-refund-'.$movement->id, 'occurred_at' => $movement->posted_at->toIso8601String(),
                 'type' => 'pos_return_refund', 'direction' => 'out', 'quantity_delta' => null,

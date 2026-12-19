@@ -341,6 +341,19 @@ class InStoreSaleReturnTest extends TestCase
         $this->assertDatabaseCount('treasury_movements', 2);
     }
 
+    public function test_a_mismatched_refund_source_never_discloses_another_branch_invoice(): void
+    {
+        $sale = $this->sale();
+        $id = $this->postJson(self::RETURNS, $this->selection($sale, 1))->assertCreated()->json('data.id');
+        $this->confirm($id)->assertOk();
+        [$manager, , $store] = $this->createStoreManagerWithStore('other@example.com', 'Other');
+        TreasuryMovement::where('movement_type', 'pos_return_refund')->update(['store_id' => $store->id]);
+        $this->signInPortal($manager)->getJson('/api/store-manager/reports/financial')->assertOk()
+            ->assertJsonCount(1, 'data.returns')->assertJsonPath('data.returns.0.reference', null);
+        $this->getJson('/api/store-manager/daily-log')->assertOk()
+            ->assertJsonPath('data.movements.0.reference', 'POS-RET-'.$id.' · −$120.00');
+    }
+
     public function test_refund_day_net_and_log_count_the_payout_once_and_each_restock_separately(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-10 20:59:59 UTC'));
