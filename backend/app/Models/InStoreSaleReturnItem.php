@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class InStoreSaleReturnItem extends Model
 {
-    protected $fillable = ['sale_item_id', 'unit_ordinal', 'outcome', 'share', 'amount'];
+    protected $fillable = ['sale_item_id', 'unit_ordinal', 'outcome', 'rejected_condition', 'share', 'amount'];
 
     protected function casts(): array
     {

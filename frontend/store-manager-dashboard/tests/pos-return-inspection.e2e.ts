@@ -16,7 +16,7 @@ test('a reduced damaged return and a rejection leave saleable stock unchanged an
   await review.getByRole('button', 'تثبيت البيع').tap();
   const receipt = main.getByRole('article', 'فاتورة البيع المؤكد');
   await expect(receipt).toContainText('2 × $95');
-  const invoice = (await receipt.textContent()).match(/POS-\d+/)?.[0];
+  const invoice = (await receipt.textContent()).match(/POS-\d+/)?.[0] ?? '';
   expect(invoice).toBeTruthy();
   const stock = async () => (await browserApi(browser, '/api/store-manager/pos/products?search=Mosaic%20Mirror')).payload.data.products[0].available_quantity;
   expect(await stock()).toBe(1);
@@ -32,6 +32,15 @@ test('a reduced damaged return and a rejection leave saleable stock unchanged an
   await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 2').tap();
   await main.getByRole('button', 'رفض الإرجاع Mosaic Mirror، القطعة 2').tap();
   const commit = main.getByRole('button', 'تأكيد القرار');
+  const refund = screen.getByRole('dialog', 'ردّ المبلغ');
+  await commit.tap();
+  await expect(refund).toBeVisible();
+  await refund.press('Escape');
+  await sections.getByRole('button', /^المسودات/).tap();
+  await main.getByRole('button', new RegExp(invoice)).tap();
+  await expect(main.getByRole('button', 'تالفة Mosaic Mirror، القطعة 1')).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 2')).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('button', 'رفض الإرجاع Mosaic Mirror، القطعة 2')).toHaveAttribute('aria-pressed', 'true');
   const amount = screen.getByRole('textbox', /مبلغ الردّ/);
   const onCard = await amount.isVisible();
   if (!onCard) await commit.tap();
@@ -39,7 +48,6 @@ test('a reduced damaged return and a rejection leave saleable stock unchanged an
   await expect(amount).toHaveValue('20.00');
   await amount.fill('20.01');
   await expect(amount).toHaveAttribute('aria-invalid', 'true');
-  const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   const pay = refund.getByRole('button', 'ردّ المبلغ');
   await expect(onCard ? commit : pay).toBeDisabled();
   await amount.fill('7.25');

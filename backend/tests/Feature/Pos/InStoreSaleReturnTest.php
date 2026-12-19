@@ -210,7 +210,9 @@ class InStoreSaleReturnTest extends TestCase
         $sale = $this->sale();
         $selection = $this->selection($sale, 2);
         $selection['items'][0]['outcome'] = 'rejected';
+        $selection['items'][0]['rejected_condition'] = 'damaged';
         $id = $this->postJson(self::RETURNS, $selection)->assertCreated()->assertJsonPath('data.items.0.amount', '0.00')->json('data.id');
+        $this->getJson(self::RETURNS)->assertOk()->assertJsonPath('data.0.items.0.rejected_condition', 'damaged');
         $this->confirm($id)->assertOk()->assertJsonPath('data.actual_paid', '0.00');
         $this->assertDatabaseHas('store_stock_balances', ['quantity' => 3]);
         $this->assertDatabaseCount('damaged_inventory_units', 0);

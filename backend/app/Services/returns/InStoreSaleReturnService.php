@@ -98,7 +98,7 @@ class InStoreSaleReturnService
             'sale_id' => $return->in_store_sale_id, 'sale_number' => $return->sale->invoiceNumber(),
             'created_at' => $return->created_at->toIso8601String(),
             'actual_paid' => $return->actual_paid, 'confirmed_at' => $return->confirmed_at?->toIso8601String(),
-            'items' => $return->items->map(fn ($item) => $item->only(['sale_item_id', 'unit_ordinal', 'outcome', 'share', 'amount']))->all(),
+            'items' => $return->items->map(fn ($item) => $item->only(['sale_item_id', 'unit_ordinal', 'outcome', 'rejected_condition', 'share', 'amount']))->all(),
         ];
     }
 

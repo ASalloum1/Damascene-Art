@@ -146,13 +146,13 @@ function message(error, t) {
 
 const outcomes = { accepted_sellable: 'sellable', accepted_damaged: 'damaged', rejected: 'rejected' };
 
-function restore(draft, previous = {}) {
+function restore(draft) {
   return Object.fromEntries((draft?.items ?? []).map(item => {
     const key = item.sale_item_id + ':' + item.unit_ordinal;
     const rejected = item.outcome === 'rejected';
     return [key, {
       selected: true,
-      condition: rejected ? previous[key]?.condition ?? '' : item.outcome === 'damaged' ? 'damaged' : 'good',
+      condition: rejected ? item.rejected_condition ?? '' : item.outcome === 'damaged' ? 'damaged' : 'good',
       choice: rejected ? 'reject' : 'accept',
       decision: rejected ? 'rejected' : 'accepted_' + item.outcome,
       amount: rejected ? undefined : item.amount,
@@ -250,6 +250,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
   async function saveDraft() {
     const items = selected.map(({ line, unit, value, amount }) => ({
       sale_item_id: line.id, unit_ordinal: unit.unit_ordinal, outcome: outcomes[value.decision], amount,
+      rejected_condition: value.decision === 'rejected' ? value.condition : undefined,
     }));
     const saved = await request('savePosReturn', draft?.id, { sale_id: sale.id, revision: draft?.revision, items });
     setDraft(saved);
@@ -282,7 +283,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
       setSale(null);
       setSelection({});
     } else if (dirty) {
-      setSelection(restore(draft, selection));
+      setSelection(restore(draft));
       setDirty(false);
     }
   }
