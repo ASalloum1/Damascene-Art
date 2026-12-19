@@ -32,7 +32,8 @@ export function keepToastsAboveModalDialogs(host, region) {
   function place(raise = false) {
     const dialog = active ? topmostModal() : null;
     const target = dialog ?? doc.body;
-    // Moving a shown popover hides it (HTML "popover removing steps"), so it is shown again below.
+    // Moving a shown popover hides it (HTML infrastructure, "removing steps": an element with a
+    // popover attribute runs "hide popover"; seen in both browsers), so it is shown again below.
     const moved = host.parentNode !== target;
     if (moved) target.append(host);
     if (!dialog) {
