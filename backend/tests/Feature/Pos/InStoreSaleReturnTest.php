@@ -120,6 +120,21 @@ class InStoreSaleReturnTest extends TestCase
         ], $ordinals)];
     }
 
+    public function test_a_draft_can_include_every_unit_on_a_101_piece_invoice_only_once(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store, amount: 101);
+        $sale = app(PointOfSaleService::class)->confirmSale($store, $manager, [
+            'confirmation_key' => (string) Str::uuid(),
+            'items' => [['product_id' => $product->id, 'quantity' => 101]],
+        ]);
+        $this->signInPortal($manager);
+        $this->postJson(self::RETURNS, $this->selection($sale, 1, 1))->assertUnprocessable();
+        $this->postJson(self::RETURNS, $this->selection($sale, 102))->assertUnprocessable();
+        $this->postJson(self::RETURNS, $this->selection($sale, ...range(1, 101)))->assertCreated()
+            ->assertJsonPath('data.items.*.unit_ordinal', range(1, 101));
+    }
+
     public function test_draft_can_be_resumed_edited_and_discarded_without_moving_stock_or_cash(): void
     {
         $sale = $this->sale(['final_total' => '10.01']);

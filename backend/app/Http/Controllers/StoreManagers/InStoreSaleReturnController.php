@@ -38,7 +38,7 @@ class InStoreSaleReturnController extends Controller
         $data = $request->validate([
             'sale_id' => ['required', 'integer', 'min:1'],
             'revision' => [$id ? 'required' : 'prohibited', 'integer', 'min:1'],
-            'items' => ['required', 'array', 'min:1', 'max:100'],
+            'items' => ['required', 'array', 'min:1'],
             'items.*' => ['array:sale_item_id,unit_ordinal,outcome,amount,rejected_condition'],
             'items.*.sale_item_id' => ['required', 'integer', 'min:1'],
             'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
