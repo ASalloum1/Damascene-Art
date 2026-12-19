@@ -24,9 +24,9 @@ class InStoreSaleReturnTest extends TestCase
 
     private const RETURNS = '/api/store-manager/pos/returns';
 
-    private function sale(array $pricing = [], ?int $unitPrice = null): array
+    private function sale(array $pricing = [], ?int $unitPrice = null, string $email = 'manager@example.com'): array
     {
-        [$manager, , $store] = $this->createStoreManagerWithStore();
+        [$manager, , $store] = $this->createStoreManagerWithStore($email);
         $product = $this->createProduct($store);
         $sale = app(PointOfSaleService::class)->confirmSale($store, $manager, [
             'confirmation_key' => (string) Str::uuid(),
@@ -274,6 +274,33 @@ class InStoreSaleReturnTest extends TestCase
         $this->assertDatabaseHas('store_stock_balances', ['quantity' => 4]);
         $this->assertDatabaseCount('damaged_inventory_units', 1);
         $this->assertDatabaseHas('damaged_inventory_units', ['unit_amount' => 120]);
+        $rows = collect($this->getJson('/api/store-manager/daily-log')->assertOk()->json('data.movements'));
+        $this->assertSame(1, $rows->sole('type', 'pos_return_restock')['quantity_delta']);
+    }
+
+    public function test_draft_list_excludes_confirmed_returns_and_other_branches_drafts(): void
+    {
+        $other = $this->sale(email: 'other@example.com');
+        $this->postJson(self::RETURNS, $this->selection($other, 1))->assertCreated();
+        $sale = $this->sale();
+        $confirmed = $this->postJson(self::RETURNS, $this->selection($sale, 1))->assertCreated()->json('data.id');
+        $this->confirm($confirmed)->assertOk();
+        $draft = $this->postJson(self::RETURNS, $this->selection($sale, 2))->assertCreated()->json('data.id');
+        $this->getJson(self::RETURNS)->assertOk()->assertJsonPath('data.*.id', [$draft]);
+    }
+
+    public function test_branch_reports_and_daily_log_exclude_other_branch_and_prior_day_refunds(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 20:59:59 UTC'));
+        $sale = $this->sale();
+        $this->confirm($this->postJson(self::RETURNS, $this->selection($sale, 1))->assertCreated()->json('data.id'))->assertOk();
+        $this->travel(1)->second();
+        $other = $this->sale(email: 'other@example.com');
+        $this->confirm($this->postJson(self::RETURNS, $this->selection($other, 2))->assertCreated()->json('data.id'))->assertOk();
+        $this->signInPortal(User::whereEmail('manager@example.com')->firstOrFail());
+        $this->getJson('/api/store-manager/reports/financial')->assertOk()
+            ->assertJsonPath('data.sales_by_channel.in_store.refunds_amount', '0.00')->assertJsonCount(0, 'data.returns');
+        $this->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonCount(0, 'data.movements');
     }
 
     public function test_zero_reduction_after_a_cash_shortfall_confirms_receipt_without_payment(): void
