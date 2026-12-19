@@ -213,7 +213,8 @@ export default function StoresManagementPage() {
         `StoresManagementPage.handleSaveStore: ${isNew ? 'create' : `update ${editingStore.id}`} failed`,
         error,
       );
-      setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
+      // ADR 0034: only a 422 answers for the fields; another failure leaves their lines as they were.
+      if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
       showToast({
         message: apiErrorMessage(error, { lang }),
         type: 'error',

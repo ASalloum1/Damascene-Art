@@ -353,7 +353,8 @@ export default function UserManagementPage() {
         `UserManagementPage.handleSaveUser: ${isNew ? 'create' : `update ${editingUser.id}`} failed`,
         error,
       );
-      setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
+      // ADR 0034: only a 422 answers for the fields; another failure leaves their lines as they were.
+      if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
       showToast({
         message: roleRefusal(error, en) ?? apiErrorMessage(error, { lang }),
         type: 'error',
@@ -419,7 +420,7 @@ export default function UserManagementPage() {
       setResetUser(null);
     } catch (error) {
       console.error(`UserManagementPage.handleResetPassword: user ${resetUser.id}`, error);
-      setResetErrors(serverFieldErrors(error, { password: 'password' }, serverMessages(en)));
+      if (error?.status === 422) setResetErrors(serverFieldErrors(error, { password: 'password' }, serverMessages(en)));
       showToast({ message: apiErrorMessage(error, { lang }), type: 'error' });
     } finally {
       setIsResetting(false);
