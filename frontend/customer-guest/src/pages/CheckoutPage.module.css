@@ -18,6 +18,29 @@
   }
 }
 
+.productCount {
+  padding-block: var(--space-2);
+  margin-block-end: var(--space-4);
+  border-block-end: 1px solid var(--color-cream-deep);
+  color: var(--color-stone);
+  font-size: var(--font-size-sm);
+}
+
+.products {
+  margin-block-end: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.products :global(.tabular) {
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .products > li {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+}
+
 /* ── Section cards ───────────────────────────────────── */
 .card {
   background: var(--color-white);

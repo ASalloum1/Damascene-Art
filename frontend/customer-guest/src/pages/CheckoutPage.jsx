@@ -1,4 +1,5 @@
 import { formatPrice } from '../utils/currency.js';
+import { resolveImageUrl } from '../utils/imageUrl.js';
 import { SHIPPING_COPY } from '../utils/shippingCopy.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { AR_LOCALE } from '../utils/locale.js';
@@ -15,7 +16,9 @@ import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { useToast } from '../components/toastContext.js';
-import { paymentLabel, useAccountLanguage } from './customerAccount/format.js';
+import { formatNumber, paymentLabel, useAccountLanguage } from './customerAccount/format.js';
+import { ORDERS_COPY, productName } from './customerAccount/orders/orderCopy.js';
+import receipt from './customerAccount/orders/OrdersC.module.css';
 import styles from './CheckoutPage.module.css';
 
 const StripeCheckout = lazy(() => import('./StripeCheckout.jsx'));
@@ -55,6 +58,31 @@ const mapCheckoutErrors = (errors) => {
 const PRICE_REVIEW_REQUIRED_MESSAGE = 'Cart prices changed. Review the current prices before confirming.';
 const PRICE_REVIEW_ERROR_MESSAGE = 'تغيّرت أسعار السلة. راجع الأسعار الحالية ووافق عليها قبل إتمام الطلب.';
 const PRICE_REVIEW_CHECKBOX_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
+
+function CheckoutProducts({ items, lang }) {
+  const copy = ORDERS_COPY[lang];
+  return (
+    <ul className={`${receipt.lines} ${styles.products}`}>
+      {items.map((item) => {
+        const image = resolveImageUrl(item.product?.image);
+        const unit = item.current_unit_price ?? item.product?.price ?? item.sum_price / (item.count || 1);
+        return (
+          <li key={item.id} className={receipt.line}>
+            {image ? <img className={receipt.thumb} width="72" height="72" src={image} alt="" loading="lazy" /> : <span className={receipt.thumb} aria-hidden="true" />}
+            <div className={receipt.lineInfo}>
+              <p className={receipt.lineName}><bdi>{productName(item, lang) || `#${item.product_id}`}</bdi></p>
+              <p className={receipt.meta}>
+                {copy.quantity('')}<bdi dir="ltr">{formatNumber(item.count, lang)}</bdi>
+                {' · '}<span className="tabular"><bdi dir="ltr">{formatPrice(unit)}</bdi> {copy.unitPrice}</span>
+              </p>
+            </div>
+            <span className={receipt.amount}><bdi dir="ltr" className="tabular">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi></span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function CheckoutPage({ onNavigate, onCartChange }) {
   const { lang, english } = useAccountLanguage();
@@ -261,15 +289,6 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
   const productCarts = cartSummary?.product_carts ?? [];
   const isCartEmpty = summaryState === 'ready' && productCarts.length === 0;
-  const summaryItems = productCarts.map((item) => {
-    const unitPrice = Number(item.current_unit_price ?? item.product?.price ?? item.sum_price / (item.count || 1)) || 0;
-    return {
-      name: (english && item.product?.english_name) || item.product?.name || `#${item.product_id}`,
-      unitPrice: formatPrice(unitPrice),
-      qty: item.count,
-      subtotal: formatPrice(item.current_sum_price ?? item.sum_price),
-    };
-  });
   const discount = Number(cartSummary?.discount) || 0;
   const total = Number(cartSummary?.total) || 0;
   const priceReviewRequired = Boolean(cartSummary?.price_review_required || reviewAfterConflict);
@@ -640,12 +659,15 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           </aside>
         ) : (
           <OrderSummary
-            items={summaryItems}
-            totalItems={cartSummary?.items_count}
             discount={discount > 0 ? formatPrice(-discount) : undefined}
             lang={lang}
             total={formatPrice(total)}
-          />
+          >
+            <p className={styles.productCount}>
+              {english ? 'Total products' : 'إجمالي المنتجات'}: <strong><bdi dir="ltr">{formatNumber(cartSummary.items_count, lang)}</bdi></strong>
+            </p>
+            <CheckoutProducts items={productCarts} lang={lang} />
+          </OrderSummary>
         )}
       </div>
     </div>

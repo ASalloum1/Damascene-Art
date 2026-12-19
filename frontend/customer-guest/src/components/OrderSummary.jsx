@@ -3,6 +3,7 @@ import { InputField } from './InputField.jsx';
 import styles from './OrderSummary.module.css';
 
 export function OrderSummary({
+  children,
   items = [],
   subtotal,
   discount,
@@ -40,6 +41,7 @@ export function OrderSummary({
         </div>
       )}
 
+      {children}
       {items.length > 0 ? (
         <>
           <ul className={styles.itemsList}>
@@ -57,7 +59,7 @@ export function OrderSummary({
             ))}
           </ul>
 
-          {showCoupon && total !== undefined && (
+          {total !== undefined && (
             <div style={{
               padding: 'var(--space-3) 0',
               marginBottom: 'var(--space-3)',
