@@ -165,7 +165,7 @@ function userFields(form) {
 
 export default function UserManagementPage() {
   const { showToast } = useToast();
-  const { en, lang, pageProps, dialogProps } = useManagementPrototype(styles.page, 'c');
+  const { en, lang, pageProps, dialogProps } = useManagementPrototype(undefined, 'c');
   const statuses = [
     { value: 'active', label: en ? 'Active' : 'نشط' },
     { value: 'disabled', label: en ? 'Disabled' : 'معطّل' },

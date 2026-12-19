@@ -30,21 +30,6 @@ export function DirectoryHead({ lang, title, search, placeholder, onSearch, chil
   );
 }
 
-export function FilterChips({ label, options, value, onChange }) {
-  return (
-    <div role="group" aria-label={label} className={wb.filterChips}>
-      {options.map(option => (
-        <button key={option.value} type="button" aria-pressed={option.value === value}
-          className={[wb.chip, option.value === value ? wb.chipActive : ''].join(' ')}
-          onClick={() => onChange(option.value)}>
-          {option.label}
-          <span className={wb.chipCount}>{option.count}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function RecordLink({ active, onSelect, children }) {
   return (
     <button className={styles.record} type="button" aria-current={active ? 'true' : undefined}
