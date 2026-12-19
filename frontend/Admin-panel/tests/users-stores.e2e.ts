@@ -116,9 +116,10 @@ test('an admin lists and creates users, then changes a store status', { session:
   const duplicateManagerResponse = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
   await onlineManagerDialog.getByRole('button', 'إنشاء المستخدم').tap();
   expect((await duplicateManagerResponse).status).toBe(422);
-  // ADR 0034: the Toast takes the staff-language copy for the refusal, never the server text.
-  await expect(screen.getByRole('alert').filter({ hasText: 'بعض الحقول غير صالحة' }))
-    .toContainText('بعض الحقول غير صالحة، راجعها ثم أعد المحاولة.');
+  // ADR 0034 (#335 Q2): the refusal names the role in the staff language, under the field and in a Toast.
+  // Two alerts carry the text: the field error inside the dialog and the Toast.
+  await expect(onlineManagerDialog.getByRole('alert').filter({ hasText: 'يوجد مدير للمتجر الإلكتروني بالفعل' })).toHaveCount(1);
+  await expect(screen.getByRole('alert').filter({ hasText: 'يوجد مدير للمتجر الإلكتروني بالفعل' })).toHaveCount(2);
   await expect(onlineManagerDialog).toBeVisible();
   await expect(main.getByRole('row').filter({ hasText: attemptedOnlineManagerEmail })).toHaveCount(0);
   await expect(onlineManagerRow).toContainText('مدير المتجر الإلكتروني');
@@ -1101,4 +1102,160 @@ test('only a store manager picks a branch, the online manager sees the automatic
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   await browser.unroute(putPattern);
   await expect.poll(() => readDetails(browser)).toMatchObject({ facts: { 'الدور': 'مدير المتجر الإلكتروني', 'المتجر': 'المتجر الإلكتروني' } });
+});
+
+// #335: creates this test's branch managers through the admin API, then frees the spare one's branch, so the
+// seeded managers keep theirs. Returns each branch id by name.
+async function seedTwoBranches(browser, stamp, { oldEmail, spareEmail, taken, free }) {
+  return browser.evaluate(async ([stampValue, emails, names]) => {
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const send = async (method, url, body) => {
+      const response = await fetch(url, {
+        method,
+        credentials: 'include',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`${method} ${url} ${response.status}`);
+      return (await response.json()).data;
+    };
+    const ids = {};
+    for (const [index, email] of emails.entries()) {
+      const { user } = await send('POST', '/api/admin/users', {
+        first_name: index === 0 ? 'Old' : 'Spare',
+        last_name: `Manager ${stampValue}`,
+        email,
+        password: 'password123',
+        password_confirmation: 'password123',
+        role: 'store-manager',
+        status: 'active',
+      });
+      const { store } = await send('POST', '/api/admin/stores', { name: names[index], manager_id: user.store_manager_id, status: 'active' });
+      ids[names[index]] = store.id;
+      if (index === 1) await send('PUT', `/api/admin/users/${user.id}`, { store_id: null });
+    }
+    return ids;
+  }, [stamp, [oldEmail, spareEmail], [taken, free]]);
+}
+
+// #335: the users form alone assigns a branch. A new manager replaces a branch's manager, then moves to a free
+// branch; after each save a fresh read shows the branch in the right manager's details and the right name on
+// each card. The store form never offers the online manager, and the second online manager is refused in English.
+test('an admin replaces a branch manager and moves a manager from the users page, and both pages agree after a reload', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const oldEmail = `e2e-old-manager-${stamp}@example.com`;
+  const freshEmail = `e2e-fresh-manager-${stamp}@example.com`;
+  const taken = `E2E Taken Branch ${stamp}`;
+  const free = `E2E Free Branch ${stamp}`;
+  const main = screen.getByRole('main');
+  const search = main.getByRole('searchbox', 'بحث بالاسم أو البريد…');
+  const takenCard = main.getByRole('article', taken);
+  const freeCard = main.getByRole('article', free);
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const branchIds = await seedTwoBranches(browser, stamp, { oldEmail, spareEmail: `e2e-spare-manager-${stamp}@example.com`, taken, free });
+
+  const openUsers = async () => {
+    await app.open('/users');
+    await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  };
+  const expectStore = async (email, store) => {
+    await search.fill(email);
+    await chooseAccount(main, browser, email);
+    await expect.poll(() => readDetails(browser)).toMatchObject({ facts: { 'البريد الإلكتروني': email, 'المتجر': store } });
+  };
+  const expectCards = async (takenManager, freeManager) => {
+    await app.open('/stores');
+    await expect(takenCard.getByRole('heading', taken)).toBeVisible({ timeout: 15_000 });
+    await expect(takenCard).toContainText(`المدير: ${takenManager}`);
+    await expect(freeCard).toContainText(`المدير: ${freeManager}`);
+  };
+
+  // Replacement: a new store manager created for a branch that already has one.
+  await openUsers();
+  await main.getByRole('button', 'إضافة مستخدم جديد').tap();
+  const addDialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
+  await addDialog.getByLabel('الاسم الأول').fill('Fresh');
+  await addDialog.getByLabel('اسم العائلة').fill(`Manager ${stamp}`);
+  await addDialog.getByLabel('البريد الإلكتروني').fill(freshEmail);
+  await addDialog.getByLabel('كلمة المرور').fill('password123');
+  await addDialog.getByLabel('تأكيد كلمة المرور').fill('password123');
+  await addDialog.getByLabel('الدور').selectOption('مدير متجر');
+  await addDialog.getByLabel('المتجر').selectOption(taken);
+  const created = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
+  await addDialog.getByRole('button', 'إنشاء المستخدم').tap();
+  expect((await created).status).toBe(201);
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+
+  await openUsers();
+  await expectStore(freshEmail, taken);
+  await expectStore(oldEmail, '—');
+  await expectCards(`Fresh Manager ${stamp}`, '—');
+
+  // The store form lists store managers only: the new one, never the online manager.
+  await takenCard.getByRole('button', `تعديل بيانات متجر ${taken}`).tap();
+  const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${taken}`);
+  const managerSelect = storeDialog.getByLabel('مدير المتجر');
+  await expect(managerSelect.getByRole('option', `Fresh Manager ${stamp}`)).toHaveCount(1);
+  await expect(managerSelect.getByRole('option', 'Online Manager', { exact: true })).toHaveCount(0);
+  await storeDialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+
+  // Move: the same manager to the free branch, which frees the branch it left.
+  await openUsers();
+  await search.fill(freshEmail);
+  await chooseAccount(main, browser, freshEmail);
+  await main.getByRole('button', 'تعديل بيانات المستخدم').tap();
+  const editDialog = screen.getByRole('dialog', 'تعديل بيانات المستخدم');
+  await expect(editDialog.getByLabel('المتجر')).toHaveValue(String(branchIds[taken]));
+  await editDialog.getByLabel('المتجر').selectOption(free);
+  const moved = browser.waitForResponse(/\/api\/admin\/users\/\d+(?:\?|$)/);
+  await editDialog.getByRole('button', 'حفظ التعديلات').tap();
+  expect((await moved).status).toBe(200);
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+
+  await openUsers();
+  await expectStore(freshEmail, free);
+  await expectStore(oldEmail, '—');
+  await expectCards('—', `Fresh Manager ${stamp}`);
+
+  // A second online manager, refused in the staff language (English here), with no account left behind.
+  const refusedEmail = `e2e-second-online-${stamp}@example.com`;
+  await openUsers();
+  await choosePreference(screen, 'اللغة', 'English');
+  try {
+    await main.getByRole('button', 'Add user').tap();
+    const english = screen.getByRole('dialog', 'Add user');
+    await english.getByLabel('First name').fill('Second');
+    await english.getByLabel('Last name').fill(`Online ${stamp}`);
+    await english.getByLabel('Email').fill(refusedEmail);
+    await english.getByLabel('Password').fill('password123');
+    await english.getByLabel('Confirm password').fill('password123');
+    await english.getByLabel('Role').selectOption('Online manager');
+    const refused = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
+    await english.getByRole('button', 'Create user').tap();
+    expect((await refused).status).toBe(422);
+    await expect(english.getByRole('alert').filter({ hasText: 'The online store already has a manager' })).toHaveCount(1);
+    await expect(screen.getByRole('alert').filter({ hasText: 'The online store already has a manager' })).toHaveCount(2);
+    await english.getByRole('button', 'Cancel').tap();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+    await main.getByRole('searchbox', 'Search by name or email…').fill(refusedEmail);
+    await expect(main.getByRole('row').filter({ hasText: refusedEmail })).toHaveCount(0);
+  } finally {
+    await choosePreference(screen, 'Language', 'العربية');
+  }
+  await search.fill(SEED.onlineManagerEmail);
+  await expect.poll(() => readDetails(browser), { timeout: 10_000 })
+    .toMatchObject({ facts: { 'البريد الإلكتروني': SEED.onlineManagerEmail, 'المتجر': 'المتجر الإلكتروني' } });
+
+  // Disable both branches so later tests see only the seeded active locations.
+  await app.open('/stores');
+  for (const [card, name] of [[takenCard, taken], [freeCard, free]]) {
+    await expect(card.getByRole('heading', name)).toBeVisible({ timeout: 15_000 });
+    await card.getByRole('button', `تعطيل المتجر ${name}`).tap();
+    await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
+    await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+  }
 });
