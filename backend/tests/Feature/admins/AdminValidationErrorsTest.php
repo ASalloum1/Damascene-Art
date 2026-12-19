@@ -111,6 +111,29 @@ class AdminValidationErrorsTest extends TestCase
      * #331, ADR 0014: only the stores manager (admin) with a staff session and CSRF reaches
      * the store routes; every refusal leaves the branch as it was.
      */
+    /**
+     * #334: the power button's route takes only `active` or `disabled`. Before the rule an
+     * unknown value was saved as `active`, so a disabled branch came back on.
+     */
+    public function test_store_status_route_refuses_values_other_than_active_or_disabled(): void
+    {
+        $adminUser = $this->createAdmin();
+        [, , $store] = $this->createStoreManagerWithStore('manager@example.com', 'Disabled Branch');
+        $store->forceFill(['status' => 'disabled'])->save();
+        $this->signInPortal($adminUser);
+        $before = $this->getJson('/api/admin/stores/'.$store->id)->assertOk()->json('data.store');
+
+        foreach ([['status' => 'archived'], ['status' => 'Active'], ['status' => ''], ['status' => null], []] as $payload) {
+            $this->postJson('/api/admin/stores/'.$store->id.'/status', $payload)
+                ->assertStatus(422)
+                ->assertJsonValidationErrors(['status']);
+        }
+
+        $this->assertSame($before, $this->getJson('/api/admin/stores/'.$store->id)->assertOk()->json('data.store'));
+        $listed = collect($this->getJson('/api/admin/stores')->assertOk()->json('data.stores'))->firstWhere('id', $store->id);
+        $this->assertSame('disabled', $listed['status']);
+    }
+
     public function test_store_routes_refuse_guests_customers_other_managers_and_missing_csrf(): void
     {
         $adminUser = $this->createAdmin();
@@ -297,5 +320,58 @@ class AdminValidationErrorsTest extends TestCase
         ]);
 
         return $adminUser;
+    }
+
+    /**
+     * #334: only an admin with a valid session and CSRF token changes a branch's status. The
+     * refusals run in the enable direction on a disabled branch (including the branch's own
+     * manager), and an admin read afterwards shows the branch and its manager unchanged.
+     */
+    public function test_store_status_route_refuses_non_admins_and_missing_csrf_and_changes_nothing(): void
+    {
+        $adminUser = $this->createAdmin();
+        [$branchManager, , $store] = $this->createStoreManagerWithStore('manager@example.com', 'Paused Branch');
+        $store->forceFill(['status' => 'disabled'])->save();
+        [$customer] = $this->createCustomer();
+        $onlineUser = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Manager',
+            'email' => 'online@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $onlineProfile = StoreManager::query()->create(['user_id' => $onlineUser->id, 'status' => 'active']);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $onlineProfile->id]);
+
+        $adminReads = function () use ($adminUser, $store, $branchManager): array {
+            $this->signInPortal($adminUser);
+
+            return [
+                $this->getJson('/api/admin/stores/'.$store->id)->assertOk()->json('data.store'),
+                collect($this->getJson('/api/admin/stores')->assertOk()->json('data.stores'))->firstWhere('id', $store->id),
+                $this->getJson('/api/admin/users/'.$branchManager->id)->assertOk()->json('data.user.status'),
+            ];
+        };
+        $before = $adminReads();
+        $this->assertSame('disabled', $before[0]['status']);
+
+        // A guest: no session cookie and no CSRF header.
+        $this->defaultCookies = [];
+        $this->unencryptedCookies = [];
+        $this->withoutHeader('X-XSRF-TOKEN');
+        auth()->forgetGuards();
+        $this->postJson('/api/admin/stores/'.$store->id.'/status', ['status' => 'active'])->assertUnauthorized();
+        foreach (['customer' => [$customer, 401], 'branch manager' => [$branchManager, 403], 'online manager' => [$onlineUser, 403]] as $who => [$user, $status]) {
+            $this->signInPortal($user);
+            $this->postJson('/api/admin/stores/'.$store->id.'/status', ['status' => 'active'])->assertStatus($status);
+            $this->assertSame('disabled', $store->fresh()->status, $who);
+        }
+
+        $this->signInPortal($adminUser);
+        $this->withoutHeader('X-XSRF-TOKEN');
+        $this->postJson('/api/admin/stores/'.$store->id.'/status', ['status' => 'active'])->assertStatus(419);
+
+        $this->assertSame($before, $adminReads());
     }
 }

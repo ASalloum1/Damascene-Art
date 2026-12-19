@@ -706,6 +706,272 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
 
+// #334: the power button's status requests to /api/admin/stores/{id}/status, as `POST <url> <body>`.
+async function countStatusRequests(browser) {
+  const requests = [];
+  await browser.route('**/api/admin/stores/*/status', async (route) => {
+    if (route.request.method === 'POST') requests.push(`${route.request.url} ${route.request.postData}`);
+    await route.continue();
+  });
+  return requests;
+}
+
+// Two clicks in one task, before the page can re-render: the fastest repeated press a person can make.
+async function clickTwiceAtOnce(browser, buttonName) {
+  await browser.evaluate((name) => {
+    const button = [...document.querySelectorAll('[role="dialog"] button')].find((item) => item.textContent.trim() === name);
+    if (!button) throw new Error(`no dialog button ${name}`);
+    button.click();
+    button.click();
+  }, buttonName);
+}
+
+// #334: cancel, close and Escape send nothing; each confirm sends one request for the right branch,
+// even on repeated clicks; the badge and the next action follow, and stay after a reload.
+test('an admin disables and re-enables a branch from its power button, once per confirm', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const storeName = `E2E Power Branch ${stamp}`;
+  const otherName = `E2E Power Neighbour ${stamp}`;
+  const main = screen.getByRole('main');
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const { storeId } = await seedBranch(browser, {
+    managerEmail: `e2e-power-manager-${stamp}@example.com`,
+    managerLastName: `Power ${stamp}`,
+    branchName: storeName,
+    branch: { description: 'Inlaid boxes', phone: '0112223333' },
+  });
+  await seedBranch(browser, {
+    managerEmail: `e2e-power-neighbour-${stamp}@example.com`,
+    managerLastName: `Neighbour ${stamp}`,
+    branchName: otherName,
+    branch: {},
+  });
+  const requests = await countStatusRequests(browser);
+  const statusUrl = new RegExp(`/api/admin/stores/${storeId}/status `);
+
+  await app.open('/stores');
+  const storeCard = main.getByRole('article', storeName);
+  const otherCard = main.getByRole('article', otherName);
+  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard).toContainText('نشط');
+  const disableButton = storeCard.getByRole('button', `تعطيل المتجر ${storeName}`);
+  const powerBox = await disableButton.boundingBox();
+  expect([Math.round(powerBox.width), Math.round(powerBox.height)]).toEqual([32, 32]);
+
+  const editDialog = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
+  const disableDialog = screen.getByRole('dialog', 'تعطيل المتجر');
+  const expectOnlyConfirm = async (confirm) => {
+    await expect(screen.getByRole('dialog')).toHaveCount(1);
+    await expect(confirm).toContainText(storeName);
+    await expect(editDialog).toHaveCount(0);
+  };
+
+  // Cancel, the X and Escape each close the confirmation without a request.
+  await disableButton.tap();
+  await expectOnlyConfirm(disableDialog);
+  await disableDialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await disableButton.tap();
+  await expectOnlyConfirm(disableDialog);
+  await disableDialog.getByRole('button', 'إغلاق').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+
+  // Keyboard: Tab from the card's edit control reaches the power button with a visible focus ring.
+  await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).focus();
+  await browser.keyboard.press('Tab');
+  const focused = await browser.evaluate(() => {
+    const element = document.activeElement;
+    const style = getComputedStyle(element);
+    return { name: element.getAttribute('aria-label'), outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+  });
+  expect(focused.name).toBe(`تعطيل المتجر ${storeName}`);
+  expect(focused.outline).not.toBe('none');
+  expect(focused.width).toBeGreaterThan(0);
+  // Shift+Tab goes back to the card's edit control, which shows its own focus ring.
+  await browser.keyboard.press('Shift+Tab');
+  const editFocus = await browser.evaluate(() => {
+    const style = getComputedStyle(document.activeElement);
+    return { name: document.activeElement.getAttribute('aria-label'), outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+  });
+  expect(editFocus.name).toBe(`تعديل بيانات متجر ${storeName}`);
+  expect(editFocus.outline).not.toBe('none');
+  expect(editFocus.width).toBeGreaterThan(0);
+  await browser.keyboard.press('Tab');
+  await browser.keyboard.press('Enter');
+  await expectOnlyConfirm(disableDialog);
+  await browser.keyboard.press('Escape');
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  expect(requests).toEqual([]);
+  await expect(storeCard).toContainText('نشط');
+
+  // Disable: two clicks on «تعطيل» still send one request, for this branch only.
+  await disableButton.tap();
+  await expectOnlyConfirm(disableDialog);
+  await Promise.all([
+    browser.waitForResponse(/\/api\/admin\/stores\/\d+\/status$/),
+    clickTwiceAtOnce(browser, 'تعطيل'),
+  ]);
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+  const enableButton = storeCard.getByRole('button', `تشغيل المتجر ${storeName}`);
+  await expect(enableButton).toBeVisible();
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatch(statusUrl);
+  expect(JSON.parse(requests[0].split(' ').slice(1).join(' '))).toEqual({ status: 'disabled' });
+  await expect(otherCard).toContainText('نشط');
+
+  await app.open('/stores');
+  await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 15_000 });
+  await expect(enableButton).toBeVisible();
+
+  // Re-enable through «تشغيل المتجر»: again one request, and the result survives a reload.
+  await enableButton.tap();
+  const enableDialog = screen.getByRole('dialog', 'تشغيل المتجر');
+  await expectOnlyConfirm(enableDialog);
+  await Promise.all([
+    browser.waitForResponse(/\/api\/admin\/stores\/\d+\/status$/),
+    clickTwiceAtOnce(browser, 'تشغيل'),
+  ]);
+  await expect(storeCard.getByRole('button', `تعطيل المتجر ${storeName}`)).toBeVisible({ timeout: 10_000 });
+  expect(requests).toHaveLength(2);
+  expect(requests[1]).toMatch(statusUrl);
+  expect(JSON.parse(requests[1].split(' ').slice(1).join(' '))).toEqual({ status: 'active' });
+
+  await app.open('/stores');
+  await expect(storeCard.getByRole('button', `تعطيل المتجر ${storeName}`)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard).toContainText('نشط');
+  await expect(otherCard).toContainText('نشط');
+  expect(requests).toHaveLength(2);
+  await browser.unroute('**/api/admin/stores/*/status');
+
+  // Leave only the seeded branches active for later tests.
+  for (const name of [storeName, otherName]) {
+    await main.getByRole('article', name).getByRole('button', `تعطيل المتجر ${name}`).tap();
+    await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
+    await expect(main.getByRole('article', name).getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+  }
+});
+
+// #334, ADR 0034: a failed status save keeps the real status, says so in the staff language with no
+// false success, and the same confirmation can try again.
+test('a failed branch status save keeps the badge, shows an error and can be retried', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const storeName = `E2E Power Failure ${stamp}`;
+  const main = screen.getByRole('main');
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await seedBranch(browser, {
+    managerEmail: `e2e-power-failure-${stamp}@example.com`,
+    managerLastName: `Failure ${stamp}`,
+    branchName: storeName,
+    branch: {},
+  });
+
+  const requests = [];
+  let failNext = true;
+  await browser.route('**/api/admin/stores/*/status', async (route) => {
+    if (route.request.method !== 'POST') {
+      await route.continue();
+      return;
+    }
+    requests.push(route.request.postData);
+    if (failNext) {
+      failNext = false;
+      await route.fulfill({ status: 500, json: { message: 'Unable to update store status right now.' } });
+      return;
+    }
+    await route.continue();
+  });
+
+  await app.open('/stores');
+  const storeCard = main.getByRole('article', storeName);
+  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
+  const confirm = screen.getByRole('dialog', 'تعطيل المتجر');
+  await confirm.getByRole('button', 'تعطيل').tap();
+
+  const failure = screen.getByRole('alert').filter({ hasText: 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.' });
+  await expect(failure).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByText('Unable to update store status right now.')).toHaveCount(0);
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم تعطيل المتجر' })).toHaveCount(0);
+  await expect(storeCard).toContainText('نشط');
+  await expect(storeCard.getByText('معطّل')).toHaveCount(0);
+  expect(requests).toHaveLength(1);
+
+  // The confirmation stays open for this branch, and confirming again saves.
+  await expect(confirm).toContainText(storeName);
+  await confirm.getByRole('button', 'تعطيل').tap();
+  await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  expect(requests).toHaveLength(2);
+  await browser.unroute('**/api/admin/stores/*/status');
+
+  await app.open('/stores');
+  await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard.getByRole('button', `تشغيل المتجر ${storeName}`)).toBeVisible();
+});
+
+// #334: in English, dark mode and on a phone the power button names the action and the branch,
+// opens only its confirmation, and the page has no sideways scroll.
+test('the branch power button speaks English in dark mode on a phone', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const storeName = `E2E Power English ${stamp}`;
+  const main = screen.getByRole('main');
+
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await seedBranch(browser, {
+    managerEmail: `e2e-power-english-${stamp}@example.com`,
+    managerLastName: `English ${stamp}`,
+    branchName: storeName,
+    branch: {},
+  });
+  await app.open('/stores');
+  await expect(main.getByRole('article', storeName).getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await choosePreference(screen, 'اللغة', 'English');
+  try {
+    await choosePreference(screen, 'Appearance', 'Dark');
+    const storeCard = main.getByRole('article', storeName);
+    await expect(main.getByRole('heading', 'Store management', { level: 1 })).toBeVisible();
+    await expect(storeCard).toContainText('Active');
+
+    const page = await browser.evaluate(() => ({
+      dir: document.documentElement.dir,
+      lang: document.documentElement.lang,
+      theme: document.querySelector('main [data-theme]')?.getAttribute('data-theme'),
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(page).toMatchObject({ dir: 'ltr', lang: 'en', theme: 'dark' });
+    expect(page.scrollWidth).toBeLessThanOrEqual(page.innerWidth);
+
+    const disableButton = storeCard.getByRole('button', `Disable store ${storeName}`);
+    const box = await disableButton.boundingBox();
+    expect([Math.round(box.width), Math.round(box.height)]).toEqual([32, 32]);
+    await disableButton.tap();
+    const confirm = screen.getByRole('dialog', 'Disable store');
+    await expect(screen.getByRole('dialog')).toHaveCount(1);
+    await expect(confirm).toContainText(storeName);
+    await confirm.getByRole('button', 'Disable').tap();
+    await expect(storeCard.getByText('Disabled')).toBeVisible({ timeout: 10_000 });
+    await expect(storeCard.getByRole('button', `Enable store ${storeName}`)).toBeVisible();
+    await storeCard.getByRole('button', `Enable store ${storeName}`).tap();
+    await expect(screen.getByRole('dialog', 'Enable store').getByRole('button', 'Enable')).toBeVisible();
+    await screen.getByRole('dialog', 'Enable store').getByRole('button', 'Cancel').tap();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+    await expect(storeCard.getByText('Disabled')).toBeVisible();
+  } finally {
+    await choosePreference(screen, 'Language', 'العربية');
+    await choosePreference(screen, 'المظهر', 'النظام');
+  }
+});
+
 // #331, ADR 0034: a load failure shows a retry card, a refused save keeps the typed values with the
 // field error and sends once, and with no store managers the form says where to add one.
 test('the stores page retries a failed load, keeps a refused save, and points to users when no manager exists', { session: 'admin' }, async ({ app, browser, screen }) => {
