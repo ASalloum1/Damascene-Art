@@ -787,7 +787,7 @@ function SitesAuditTable({ icons, sites, lang, isEn, onAuditSite, onWithdrawSite
 
 // SplitWorkbenchHome (R-HOME, fd5a5ef1). The page closes the active task after a successful operation.
 function WorkbenchTasks({
-  icons, role, lang, allTasks, expandedTaskId, setExpandedTaskId, busy, onAction, onNavigate, onAuditSite, showToast,
+  icons, role, lang, allTasks, expandedTaskId, setExpandedTaskId, busy, onAction, onNavigate, onAuditSite,
 }) {
   const { ChevronDown, ChevronUp } = icons;
   const isEn = lang === 'en';
@@ -869,7 +869,6 @@ function WorkbenchTasks({
               icons={icons}
               busy={busy}
               onAction={onAction}
-              showToast={showToast}
               onNavigate={onNavigate}
               onAuditSite={onAuditSite}
             />
@@ -937,10 +936,10 @@ function WorkbenchTasks({
   );
 }
 
-function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavigate, onAuditSite, showToast }) {
+function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavigate, onAuditSite }) {
   const { Send, Eye } = icons;
   const payload = task.action_payload || {};
-  const [shippingPrice, setShippingPrice] = useState(null);
+  const [agreedShippingPrice, setAgreedShippingPrice] = useState(null);
   const [countedCash, setCountedCash] = useState(String(payload.outstanding_amount || payload.available_amount || payload.sent_amount || '0'));
   const [countedQty, setCountedQty] = useState(String(payload.sent_quantity || payload.quantity || '1'));
   const [reason, setReason] = useState('');
@@ -1176,15 +1175,15 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
         {isEn ? `Target screen: ${task.en.destination}` : `السجل المرتبط: ${task.ar.destination}`}
       </span>
       {isShipping && (
-        <ShippingPriceField english={isEn} disabled={busy} onPrice={setShippingPrice} showToast={showToast} />
+        <ShippingPriceField english={isEn} disabled={busy} maximum={payload.max_agreed_shipping_price} onPrice={setAgreedShippingPrice} />
       )}
       <div className={styles.rowWrap8}>
         {isInlineSimpleAction ? (
           <button
             type="button"
             className={styles.primaryBtn}
-            disabled={busy || (isShipping && !shippingPrice)}
-            onClick={() => onAction(task.action_type, isShipping ? { ...payload, shippingPrice } : payload)}
+            disabled={busy || (isShipping && !agreedShippingPrice)}
+            onClick={() => onAction(task.action_type, isShipping ? { ...payload, agreedShippingPrice } : payload)}
           >
             {task[lang].cta}
           </button>
@@ -1781,6 +1780,7 @@ export default function DailyWorkbench({
   onRefresh,
   onNavigate = () => {},
   actions = {},
+  notify,
   managementTreasury = null,
   managementTreasuryError = '',
   onRetryManagementTreasury,
@@ -1831,7 +1831,7 @@ export default function DailyWorkbench({
     [primarySite, lang],
   );
 
-  async function runMutation(fn, successAr, successEn, { closeModal = false, errorToast } = {}) {
+  async function runMutation(fn, successAr, successEn, { closeModal = false, onError } = {}) {
     if (typeof fn !== 'function') return;
     setBusy(true);
     setFeedback(null);
@@ -1843,8 +1843,8 @@ export default function DailyWorkbench({
       await onRefresh?.();
       setFeedback({ type: 'success', text: isEn ? successEn : successAr });
     } catch (err) {
-      if (errorToast) {
-        errorToast({ type: 'error', message: actionErrorText(err, isEn) });
+      if (onError) {
+        onError({ type: 'error', message: actionErrorText(err, isEn) });
         if (err?.status === 409) await onRefresh?.();
       } else if (err?.status === 409) {
         await onRefresh?.();
@@ -1920,10 +1920,10 @@ export default function DailyWorkbench({
     }
     if (actionType === 'ship_order') {
       return runMutation(
-        () => actions.shipOrder?.(payload.order_id, payload.shippingPrice),
+        () => actions.shipOrder?.(payload.order_id, payload.agreedShippingPrice),
         'تم تأكيد شحن الطلب للزبون.',
         'Customer order shipment confirmed.',
-        { errorToast: actions.showToast },
+        { onError: notify },
       );
     }
     if (actionType === 'send_settlement') {
@@ -2111,7 +2111,6 @@ export default function DailyWorkbench({
               setExpandedTaskId={setExpandedTaskId}
               busy={busy}
               onAction={handleTaskAction}
-              showToast={actions.showToast}
               onNavigate={onNavigate}
               onAuditSite={(siteId) => setModal({ type: 'site', siteId })}
             />

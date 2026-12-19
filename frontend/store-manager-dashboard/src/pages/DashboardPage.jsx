@@ -80,18 +80,18 @@ export default function DashboardPage({ onNavigate = () => {} }) {
     ),
     handoffAllocation: (allocationId) => request('handoffFulfillmentTask', allocationId),
     receiveAllocation: (orderId, allocationId) => request('receiveOrderAllocation', orderId, allocationId),
-    showToast,
     shipOrder: (orderId, price) => request('shipOrder', orderId, price),
     sendSettlement: (branchStoreId, amount) => request('sendSettlement', {
       branch_store_id: branchStoreId,
       amount: String(amount),
       idempotency_key: generateIdempotencyKey('wb-send'),
     }),
-  }), [request, showToast]);
+  }), [request]);
 
   return (
     <DailyWorkbench
       icons={WORKBENCH_ICONS}
+      notify={showToast}
       role={role}
       data={data}
       isLoading={isLoading}

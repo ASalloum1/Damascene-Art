@@ -18,7 +18,7 @@ import Orders from '../../../shared/staff-orders/Orders.jsx';
 function ManagerOrders({ user }) {
   const { request } = useStoreManager();
   const { data, isLoading, error, refresh } = useStoreResource('orderFulfillmentTasks');
-  const { query } = useDesk();
+  const { query, showToast } = useDesk();
   const tasks = data?.tasks ?? [];
   const target = !query.open && !isLoading && !error && selectedRecord(tasks, query, 'task')?.id;
   useEffect(() => {
@@ -44,6 +44,7 @@ function ManagerOrders({ user }) {
         <Orders
           records={tasks}
           role="task"
+          notify={showToast}
           titleInHeader
           request={request}
           refresh={refresh}

@@ -12,7 +12,7 @@ import { focusDashboardRecord } from '../utils/dashboardNavigation.js';
 export default function OnlineOrdersPage({ user }) {
   const { request } = useStoreManager();
   const { data, isLoading, error, refresh } = useStoreResource('orders');
-  const { query } = useDesk();
+  const { query, showToast } = useDesk();
   const records = data?.orders ?? [];
   const selected = selectedRecord(records, query, 'online');
   const [detail, setDetail] = useState(null);
@@ -58,6 +58,7 @@ export default function OnlineOrdersPage({ user }) {
         <Orders
           records={current?.order ? records.map((row) => row === selected ? current.order : row) : records}
           role="online"
+          notify={showToast}
           titleInHeader
           request={request}
           refresh={refresh}

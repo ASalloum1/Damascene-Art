@@ -140,15 +140,19 @@ test('branch and online managers move split stock through one customer order', a
   const price = orderDetail.getByLabel('سعر الشحن المتفق عليه بالدولار');
   await expect(price).toHaveAttribute('dir', 'ltr');
   await expect(ship).toBeDisabled();
-  for (const invalid of ['0', '-1', '1.234', '1e2', '10000']) {
+  for (const invalid of ['0', '-1', '1.234', '1e2']) {
     await price.fill(invalid);
     await expect(ship).toBeDisabled();
   }
   await browser.keyboard.press('Tab');
-  const error = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'سعر الشحن' });
+  const error = orderDetail.getByRole('status').filter({ hasText: 'سعر الشحن' });
   await expect(error).toBeVisible();
-  await error.getByRole('button', 'إغلاق الإشعار').tap();
+  await expect(price).toHaveAttribute('aria-describedby', await error.getAttribute('id'));
+  await expect(price).toHaveAttribute('aria-invalid', 'true');
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'سعر الشحن' })).toHaveCount(0);
   await price.fill('\u0661\u0662\u066B\u0665');
+  await expect(error).toHaveCount(0);
+  await expect(price).not.toHaveAttribute('aria-describedby');
   await expect(price).toHaveValue('12.5');
   await expect(ship).toBeEnabled();
 

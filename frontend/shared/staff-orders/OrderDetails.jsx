@@ -403,8 +403,8 @@ export function Customer({ order, open }) {
 }
 
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, Button, money, date, variant, english, showToast } = useDesk();
-  const [shippingPrice, setShippingPrice] = useState(null);
+  const { t, Button, money, date, variant, english } = useDesk();
+  const [agreedShippingPrice, setAgreedShippingPrice] = useState(null);
   const task = role === 'task',
     online = role === 'online';
   const items = task ? [row] : row.items;
@@ -453,7 +453,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
     online && row.can_cancel ? (
       <section className="od-stack op-shipping">
         {row.can_ship && (
-          <ShippingPriceField english={english} disabled={pending} onPrice={setShippingPrice} showToast={showToast} />
+          <ShippingPriceField english={english} disabled={pending} maximum={row.max_agreed_shipping_price} onPrice={setAgreedShippingPrice} />
         )}
         <div className="od-line">
           <strong>
@@ -461,7 +461,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
               ? t('الطلب جاهز للشحن', 'Ready for shipment')
               : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
           </strong>
-          <Button icon={Truck} disabled={!row.can_ship || pending || !shippingPrice} onClick={() => run('shipOrder', row.id, shippingPrice)}>
+          <Button icon={Truck} disabled={!row.can_ship || pending || !agreedShippingPrice} onClick={() => run('shipOrder', row.id, agreedShippingPrice)}>
             {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
           </Button>
         </div>

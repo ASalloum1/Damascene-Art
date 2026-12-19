@@ -352,8 +352,8 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
 }
 
 // titleInHeader: the app header already names this list (store app), so the list drops its h1.
-export default function Orders({ records, role, request, refresh, titleInHeader = false }) {
-  const { query, change, t, variant, english, showToast, lightbox, activeTab, setTabCount } = useDesk();
+export default function Orders({ records, role, request, refresh, notify, titleInHeader = false }) {
+  const { query, change, t, variant, english, lightbox, activeTab, setTabCount } = useDesk();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
   const admin = role === 'admin';
@@ -434,7 +434,7 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
       return true;
     } catch (error) {
       console.error('Orders.run', { endpoint, status: error.status });
-      showToast({
+      notify({
         type: 'error',
         message: apiErrorMessage(error, { lang: english ? 'en' : 'ar' }),
       });
