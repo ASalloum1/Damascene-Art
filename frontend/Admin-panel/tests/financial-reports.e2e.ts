@@ -326,10 +326,11 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   });
   const dayTreasury = {
     store, date: '2026-11-18', timezone: 'Asia/Damascus', as_of: '2026-11-18T12:00:00+03:00',
-    opening_balance: '100.00', incoming_amount: '25.00', outgoing_amount: '25.00', calculated_balance: '100.00',
+    opening_balance: '100.00', incoming_amount: '25.00', outgoing_amount: '50.00', calculated_balance: '75.00',
     movements: [
       movement(1, 'treasury_withdrawal', 'outgoing', 'treasury_withdrawal'),
       movement(2, 'site_cash_funding', 'incoming', 'site_cash_funding'),
+      { ...movement(3, 'pos_return_refund', 'outgoing', 'in_store_sale_return'), signed_amount: '-25.00' },
     ],
     counts: [], latest_count: null,
   };
@@ -366,4 +367,11 @@ test('the treasury report shows Arabic movement names and no raw timezone', { se
   await expect(movements).toContainText('خزينة الإدارة');
   await expect(site).not.toContainText(/treasury_withdrawal|site_cash_funding/);
   await expect(site).not.toContainText('Asia/Damascus');
+  await expect(movements).toContainText('ردّ بيع الفرع');
+  await expect(movements).toContainText('إرجاع بيع الفرع');
+  await choosePreference(screen, 'اللغة', 'English');
+  const refund = main.getByRole('row').filter({ hasText: 'In-store sale refund' });
+  await expect(refund).toContainText('In-store sale return');
+  await expect(refund).toContainText('−$25');
+  await choosePreference(screen, 'Language', 'العربية');
 });
