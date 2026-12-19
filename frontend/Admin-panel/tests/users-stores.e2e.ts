@@ -1746,6 +1746,9 @@ test('an admin replaces a branch manager and moves a manager from the users page
   await openUsers();
   await choosePreference(screen, 'اللغة', 'English');
   try {
+    await expect(main.getByRole('heading', 'User management', { level: 1 })).toBeVisible();
+    // The language menu leaves the pointer on the page header, whose hover lift then flickers; move it off.
+    await main.getByRole('searchbox', 'Search by name or email…').hover();
     await main.getByRole('button', 'Add user').tap();
     const english = screen.getByRole('dialog', 'Add user');
     await english.getByLabel('First name').fill('Second');
