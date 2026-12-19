@@ -97,7 +97,7 @@ function CheckoutProducts({ items, lang }) {
   );
 }
 
-export function CheckoutPage({ onNavigate, onCartChange }) {
+export function CheckoutPage({ onNavigate, onCartChange, routeQuery }) {
   const { lang, english } = useAccountLanguage();
   const shipping = SHIPPING_COPY[lang];
   const { baseUrl, buildRequestInit } = useApi();
@@ -429,9 +429,31 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
     );
   }
 
+  const reviewFirst = routeQuery?.variant === 'review';
+  const summary = summaryState === 'loading' ? (
+    <aside className={styles.card}>
+      <Skeleton variant="row" count={4} />
+    </aside>
+  ) : summaryState === 'error' ? (
+    <aside className={styles.card}>
+      <p className={styles.errorMsg} role="alert">{english ? 'Could not load the order summary.' : 'تعذّر تحميل ملخص الطلب'}</p>
+    </aside>
+  ) : (
+    <OrderSummary
+      discount={discount > 0 ? formatPrice(-discount) : undefined}
+      lang={lang}
+      total={formatPrice(total)}
+    >
+      <p className={styles.productCount}>
+        {english ? 'Total products' : 'إجمالي المنتجات'}: <strong><bdi dir="ltr">{formatNumber(cartSummary.items_count, lang)}</bdi></strong>
+      </p>
+      <CheckoutProducts items={productCarts} lang={lang} />
+    </OrderSummary>
+  );
+
   return (
     <CheckoutLayout>
-      <div className={styles.grid}>
+      <div className={reviewFirst ? styles.review : styles.grid}>
         <div>
           {/* 1. Shipping info */}
           <div className={`${styles.card} ${styles.shippingInfo}`}>
@@ -575,6 +597,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
             <p className={styles.quoteStatus} dir="auto">{shipping.notice}</p>
           </div>
 
+          {reviewFirst ? summary : null}
+
           {/* 3. Payment */}
           <section data-stripe-mount-target className={styles.card}>
             <h3 className={styles.cardHeading}>
@@ -657,26 +681,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           </section>
         </div>
 
-        {summaryState === 'loading' ? (
-          <aside className={styles.card}>
-            <Skeleton variant="row" count={4} />
-          </aside>
-        ) : summaryState === 'error' ? (
-          <aside className={styles.card}>
-            <p className={styles.errorMsg} role="alert">{english ? 'Could not load the order summary.' : 'تعذّر تحميل ملخص الطلب'}</p>
-          </aside>
-        ) : (
-          <OrderSummary
-            discount={discount > 0 ? formatPrice(-discount) : undefined}
-            lang={lang}
-            total={formatPrice(total)}
-          >
-            <p className={styles.productCount}>
-              {english ? 'Total products' : 'إجمالي المنتجات'}: <strong><bdi dir="ltr">{formatNumber(cartSummary.items_count, lang)}</bdi></strong>
-            </p>
-            <CheckoutProducts items={productCarts} lang={lang} />
-          </OrderSummary>
-        )}
+        {reviewFirst ? null : summary}
       </div>
     </CheckoutLayout>
   );

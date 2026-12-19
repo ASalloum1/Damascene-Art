@@ -18,12 +18,17 @@
   }
 }
 
-.grid > aside {
+.review aside {
+  position: static;
+  margin-block-end: var(--space-5);
+}
+
+.page aside {
   min-inline-size: 0;
   font-variant-numeric: tabular-nums;
 }
 
-.grid > aside h3 {
+.page aside h3 {
   margin-block-end: var(--space-5);
 }
 
