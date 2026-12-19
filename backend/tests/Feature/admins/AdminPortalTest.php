@@ -211,6 +211,112 @@ class AdminPortalTest extends TestCase
             ->assertExactJson(['message' => 'User not found.']);
     }
 
+    // #332: the stores manager creates each allowed role, then edits it; the list and the details read the saved values,
+    // a cleared phone stays empty, an omitted optional field keeps its value, and no secret is sent back.
+    public function test_admin_creates_and_edits_each_allowed_role_and_reads_them_back(): void
+    {
+        $admin = $this->createStaffUser('Lina', 'Haddad', 'lina.admin@example.com', 'admin');
+        Admin::query()->create(['user_id' => $admin->id]);
+        $branch = Store::query()->create(['name' => 'Free Branch', 'status' => 'active']);
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $this->signInPortal($admin);
+
+        $expectedStore = [
+            'admin' => null,
+            'store-manager' => ['id' => $branch->id, 'name' => 'Free Branch'],
+            'online-manager' => ['id' => $onlineStore->id, 'name' => $onlineStore->name],
+            'customers' => null,
+        ];
+        $ids = [];
+        foreach (array_keys($expectedStore) as $role) {
+            $response = $this->postJson('/api/admin/users', [
+                'first_name' => 'New',
+                'last_name' => $role,
+                'email' => "new.{$role}@example.com",
+                'phone' => '0933000'.strlen($role),
+                'address' => "Address of {$role}",
+                'password' => 'created-pass-332',
+                'password_confirmation' => 'created-pass-332',
+                'role' => $role,
+                'status' => 'active',
+                ...($role === 'store-manager' ? ['store_id' => $branch->id] : []),
+            ])->assertCreated()
+                ->assertJsonPath('data.user.role', $role)
+                ->assertJsonPath('data.user.store', $expectedStore[$role]);
+            $this->assertStringNotContainsString('created-pass-332', $response->getContent());
+            $ids[$role] = $response->json('data.user.id');
+        }
+
+        // Each account is edited on its own: name, email, a cleared phone and a status; the address is left out.
+        foreach ($ids as $role => $id) {
+            $this->putJson("/api/admin/users/{$id}", [
+                'first_name' => 'Edited',
+                'last_name' => $role,
+                'email' => "edited.{$role}@example.com",
+                'phone' => null,
+                'role' => $role,
+                'status' => $role === 'customers' ? 'disabled' : 'active',
+            ])->assertOk()->assertJsonPath('data.user.email', "edited.{$role}@example.com");
+        }
+
+        $list = $this->getJson('/api/admin/users')->assertOk();
+        $rows = collect($list->json('data.users'))->keyBy('id');
+        foreach ($ids as $role => $id) {
+            $details = $this->getJson("/api/admin/users/{$id}")->assertOk();
+            $user = $details->json('data.user');
+            $this->assertSame($user, $rows[$id], "{$role}: the list row matches the details");
+            $this->assertSame('Edited', $user['first_name'], $role);
+            $this->assertSame("Edited {$role}", $user['full_name'], $role);
+            $this->assertSame("edited.{$role}@example.com", $user['email'], $role);
+            $this->assertNull($user['phone'], $role);
+            $this->assertSame("Address of {$role}", $user['address'], $role);
+            $this->assertSame($role, $user['role'], $role);
+            $this->assertSame($role === 'customers' ? 'disabled' : 'active', $user['status'], $role);
+            $this->assertSame($expectedStore[$role], $user['store'], $role);
+            foreach (['"password"', 'remember_token', 'session_version'] as $secret) {
+                $this->assertStringNotContainsString($secret, $details->getContent(), $role);
+            }
+        }
+        foreach (['"password"', 'remember_token', 'session_version'] as $secret) {
+            $this->assertStringNotContainsString($secret, $list->getContent());
+        }
+
+        // The edited email signs in with the password chosen at creation; the old email no longer exists.
+        $this->assertSame(0, User::query()->where('email', 'new.admin@example.com')->count());
+        $this->signInPortal(User::query()->findOrFail($ids['admin']), 'created-pass-332');
+    }
+
+    // #332: a refusal raised after the edit started saving (a second online manager) keeps nothing of the request.
+    public function test_a_refused_edit_saves_none_of_its_fields(): void
+    {
+        $admin = $this->createStaffUser('Lina', 'Haddad', 'lina.admin@example.com', 'admin');
+        Admin::query()->create(['user_id' => $admin->id]);
+        [$customer] = $this->createCustomer();
+        $this->signInPortal($admin);
+        $onlineId = $this->postJson('/api/admin/users', [
+            'first_name' => 'Maya',
+            'last_name' => 'Online',
+            'email' => 'maya.online@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'online-manager',
+            'status' => 'active',
+        ])->assertCreated()->json('data.user.id');
+        $before = $this->getJson("/api/admin/users/{$customer->id}")->assertOk()->json('data.user');
+
+        $this->putJson("/api/admin/users/{$customer->id}", [
+            'first_name' => 'Changed',
+            'phone' => null,
+            'role' => 'online-manager',
+        ])->assertStatus(422);
+
+        $this->assertSame($before, $this->getJson("/api/admin/users/{$customer->id}")->assertOk()->json('data.user'));
+        $this->assertSame($before, collect($this->getJson('/api/admin/users')->json('data.users'))->firstWhere('id', $customer->id));
+        $this->getJson("/api/admin/users/{$onlineId}")->assertOk()
+            ->assertJsonPath('data.user.role', 'online-manager')
+            ->assertJsonPath('data.user.store.name', 'المتجر الإلكتروني');
+    }
+
     private function createStaffUser(string $first, string $last, string $email, string $type, ?string $phone = null, string $status = 'active'): User
     {
         return User::query()->create([

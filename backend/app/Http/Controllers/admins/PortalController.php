@@ -121,7 +121,7 @@ class PortalController extends Controller
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
                 'role' => ['required', 'string', 'in:admin,store-manager,online-manager,customers'],
-                'status' => ['required', 'string', 'max:255'],
+                'status' => ['required', 'string', 'in:active,disabled'],
                 'store_id' => ['nullable', 'integer', 'exists:stores,id'],
             ]);
 
@@ -148,7 +148,7 @@ class PortalController extends Controller
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
                 'role' => ['sometimes', 'string', 'in:admin,store-manager,online-manager,customers'],
-                'status' => ['sometimes', 'string', 'max:255'],
+                'status' => ['sometimes', 'string', 'in:active,disabled'],
                 'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
             ]);
 
