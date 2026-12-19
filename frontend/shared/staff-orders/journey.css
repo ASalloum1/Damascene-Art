@@ -527,8 +527,11 @@
 .op-shipping > h3 {
   font-size: var(--od-fs-body);
 }
-.op-handoff {
+.op-shipping form {
   gap: var(--space-3);
+}
+.op-shipping > .op-handoff button {
+  flex: 1;
 }
 .op-shipping input[name='agreed_shipping_price'] {
   min-height: 40px;
@@ -536,9 +539,14 @@
   font-size: 14px;
   font-weight: 600;
 }
+.op-shipping .od-dialog-form > header > .od-actions:first-child {
+  flex: 1;
+}
+.op-shipping .od-dialog-form > header bdi {
+  display: inline-block;
+}
 .op-shipping .od-dialog-form > form {
   padding: 12px 0 0;
-  gap: var(--space-3);
 }
 .op-cancel {
   display: flex;

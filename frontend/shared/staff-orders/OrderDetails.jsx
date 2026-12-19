@@ -403,14 +403,14 @@ export function Customer({ order, open }) {
   );
 }
 
-function ShippingForm({ row, run, pending }) {
+function ShippingForm({ row, run, pending, close }) {
   const { t, Button, english } = useDesk();
   const [price, setPrice] = useState(null);
   const canSubmit = row.can_ship && !pending && Boolean(price);
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
-    if (canSubmit) run('shipOrder', row.id, price);
+    if (canSubmit && (await run('shipOrder', row.id, price))) close?.();
   }
 
   return (
@@ -423,19 +423,22 @@ function ShippingForm({ row, run, pending }) {
           onPrice={setPrice}
         />
       ) : null}
-      <Button type="submit" icon={Truck} disabled={!canSubmit}>
-        {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
-      </Button>
+      <div className="od-actions">
+        <Button type="submit" icon={Truck} disabled={!canSubmit}>
+          {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
+        </Button>
+        {close ? (
+          <Button variant="outline" onClick={close}>
+            {t('تراجع', 'Back')}
+          </Button>
+        ) : null}
+      </div>
     </form>
   );
 }
 
-function CancelBeforeShipping({ row, active, run, pending }) {
+function CancellationForm({ row, active, run, pending, close }) {
   const { t, Button } = useDesk();
-  const [open, setOpen] = useState(false);
-  const trigger = useRef(null);
-  const title = t('إلغاء الطلب قبل الشحن', 'Cancel before shipping');
-  const close = () => setOpen(false);
 
   async function submit(event) {
     event.preventDefault();
@@ -443,44 +446,93 @@ function CancelBeforeShipping({ row, active, run, pending }) {
   }
 
   return (
-    <div className="op-cancel">
-      <Button ref={trigger} variant="danger" disabled={pending} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        {title}
-      </Button>
-      {open ? (
+    <form className="od-stack" onSubmit={submit}>
+      {active.map((item) => (
+        <ProductLine key={item.id} item={item}>
+          <small>
+            {item.status === 'received'
+              ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
+              : item.status === 'in_transit'
+                ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
+                : item.status === 'shortage'
+                  ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
+                  : t('تعود إلى المصدر', 'Release at source')}
+          </small>
+        </ProductLine>
+      ))}
+      <div className="od-actions">
+        <Button type="submit" variant="danger" disabled={pending}>
+          {t('تأكيد الإلغاء', 'Confirm cancellation')}
+        </Button>
+        <Button variant="outline" onClick={close}>
+          {t('تراجع', 'Back')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ShippingActions({ row, active, run, pending }) {
+  const { t, Button, query } = useDesk();
+  const [mode, setMode] = useState(null);
+  const shipButton = useRef(null);
+  const cancelButton = useRef(null);
+  const ship = t('شحن الطلب', 'Ship order');
+  const cancel = t('إلغاء الطلب قبل الشحن', 'Cancel before shipping');
+  const title = mode === 'ship' ? ship : cancel;
+  const close = () => setMode(null);
+
+  return (
+    <section className="od-stack op-shipping">
+      <h3>
+        {row.can_ship
+          ? t('الطلب جاهز للشحن', 'Ready for shipment')
+          : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
+      </h3>
+      {query.variant === 'B' ? (
+        <Button
+          ref={shipButton}
+          icon={Truck}
+          disabled={!row.can_ship || pending}
+          aria-haspopup="dialog"
+          onClick={() => setMode('ship')}
+        >
+          {ship}
+        </Button>
+      ) : (
+        <ShippingForm row={row} run={run} pending={pending} />
+      )}
+      <div className="op-cancel">
+        <Button
+          ref={cancelButton}
+          variant="danger"
+          disabled={pending}
+          aria-haspopup="dialog"
+          onClick={() => setMode('cancel')}
+        >
+          {cancel}
+        </Button>
+      </div>
+      {mode ? (
         <Dialog
-          title={<>{title} <bdi dir="ltr">{row.order_number}</bdi></>}
+          title={
+            <>
+              {title} <bdi dir="ltr">{row.order_number}</bdi>
+            </>
+          }
           label={`${title} ${row.order_number}`}
           className="od-dialog-form"
-          returnFocus={trigger}
+          returnFocus={mode === 'ship' ? shipButton : cancelButton}
           close={close}
         >
-          <form className="od-stack" onSubmit={submit}>
-            {active.map((item) => (
-              <ProductLine key={item.id} item={item}>
-                <small>
-                  {item.status === 'received'
-                    ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
-                    : item.status === 'in_transit'
-                      ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
-                      : item.status === 'shortage'
-                        ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
-                        : t('تعود إلى المصدر', 'Release at source')}
-                </small>
-              </ProductLine>
-            ))}
-            <div className="od-actions">
-              <Button type="submit" variant="danger" disabled={pending}>
-                {t('تأكيد الإلغاء', 'Confirm cancellation')}
-              </Button>
-              <Button variant="outline" onClick={close}>
-                {t('تراجع', 'Back')}
-              </Button>
-            </div>
-          </form>
+          {mode === 'ship' ? (
+            <ShippingForm row={row} run={run} pending={pending} close={close} />
+          ) : (
+            <CancellationForm row={row} active={active} run={run} pending={pending} close={close} />
+          )}
         </Dialog>
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -532,15 +584,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
 
   const shippingBlock =
     online && row.can_cancel ? (
-      <section className="od-stack op-shipping">
-        <h3>
-          {row.can_ship
-            ? t('الطلب جاهز للشحن', 'Ready for shipment')
-            : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
-        </h3>
-        <ShippingForm row={row} run={run} pending={pending} />
-        <CancelBeforeShipping row={row} active={active} run={run} pending={pending} />
-      </section>
+      <ShippingActions row={row} active={active} run={run} pending={pending} />
     ) : null;
 
   return (
