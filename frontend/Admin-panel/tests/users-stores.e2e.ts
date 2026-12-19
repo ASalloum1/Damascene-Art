@@ -1,4 +1,5 @@
 import { choosePreference } from './support/account.ts';
+import { signInCustomer } from './support/customerApi.ts';
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
@@ -784,4 +785,257 @@ test('the stores page retries a failed load, keeps a refused save, and points to
   const addBox = await main.getByRole('button', 'إضافة متجر جديد').boundingBox();
   const cardBox = await storeCard.boundingBox();
   expect(addBox.width).toBeGreaterThan(cardBox.width * 0.8);
+});
+
+// #333: reads each account's saved status through GET /api/admin/users/{id}.
+async function savedStatuses(browser, ids) {
+  return browser.evaluate(async (list) => Object.fromEntries(await Promise.all(list.map(async (id) => {
+    const response = await fetch(`/api/admin/users/${id}`, { credentials: 'include', headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error(`GET /api/admin/users/${id} ${response.status}`);
+    return [id, (await response.json()).data.user.status];
+  }))), ids);
+}
+
+// #333: records every POST /api/admin/users/{id}/status. `hold` keeps the requests waiting until it resolves;
+// ids in `fail` get a 500 and never reach the server.
+async function routeStatusWrites(browser) {
+  const control = { posts: [], hold: null, fail: new Set() };
+  await browser.route(/\/api\/admin\/users\/\d+\/status$/, async (route) => {
+    const id = Number(route.request.url.match(/users\/(\d+)\/status$/)?.[1]);
+    control.posts.push({ id, status: JSON.parse(route.request.postData || '{}').status });
+    if (control.hold) await control.hold;
+    if (control.fail.has(id)) return route.fulfill({ status: 500, json: { message: 'Server error.' } });
+    return route.continue();
+  });
+  return control;
+}
+
+// #333: the number the bulk bar shows, or null when the bar is hidden.
+async function selectedCount(browser) {
+  return browser.evaluate(() => {
+    const text = document.querySelector('[data-bulk]')?.firstElementChild?.textContent ?? null;
+    return text === null ? null : Number(text.match(/^\s*(\d+)/)?.[1]);
+  });
+}
+
+function held() {
+  let release = () => {};
+  const promise = new Promise((resolve) => { release = resolve; });
+  return { promise, release };
+}
+
+// #333: the details panel changes the chosen account only; a failure shows no success and no unsaved status;
+// a second click while the change runs sends nothing more.
+test('an admin disables and enables one account from its details, and a failed or repeated change saves nothing extra', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const tag = `Single${stamp}`;
+  const main = screen.getByRole('main');
+  const nameOf = (n) => `Nour ${tag} ${n}`;
+  const rowOf = (n) => main.getByRole('row').filter({ hasText: `e2e-single-${stamp}-${n}@example.com` });
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const [first, second] = await createAccounts(browser, [1, 2].map((n) => ({
+    first_name: 'Nour', last_name: `${tag} ${n}`, email: `e2e-single-${stamp}-${n}@example.com`, role: 'customers',
+  })));
+  const writes = await routeStatusWrites(browser);
+  const openUsers = async () => {
+    await app.open('/users');
+    await main.getByRole('searchbox', 'بحث بالاسم أو البريد…').fill(tag);
+    await expect(main.getByRole('row').filter({ hasText: tag })).toHaveCount(2, { timeout: 15_000 });
+    await rowOf(1).getByRole('button').tap();
+    await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(1) });
+  };
+  const menuItem = async (label) => {
+    await main.getByRole('button', `خيارات ${nameOf(1)}`).tap();
+    return screen.getByRole('menuitem', label);
+  };
+
+  // Disable from the details: only this account's status is sent and saved.
+  await openUsers();
+  await (await menuItem('تعطيل الحساب')).tap();
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم تعطيل حساب' })).toContainText(nameOf(1));
+  await expect(rowOf(1)).toContainText('معطّل', { timeout: 10_000 });
+  await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(1), head: expect.stringContaining('معطّل') });
+  await expect(rowOf(2)).toContainText('نشط');
+  expect(writes.posts).toEqual([{ id: first.id, status: 'disabled' }]);
+  expect(await savedStatuses(browser, [first.id, second.id])).toEqual({ [first.id]: 'disabled', [second.id]: 'active' });
+
+  // The badge and the details match a fresh read after a reload.
+  await openUsers();
+  await expect(rowOf(1)).toContainText('معطّل');
+  await expect.poll(() => readDetails(browser)).toMatchObject({ head: expect.stringContaining('معطّل') });
+
+  // A refused change shows its error, no success, and keeps the saved status on screen and after a reload.
+  writes.fail.add(first.id);
+  await (await menuItem('تفعيل الحساب')).tap();
+  await expect(screen.getByRole('alert').filter({ hasText: 'حدث خطأ في الخادم' })).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم تفعيل حساب' })).toHaveCount(0);
+  await expect(rowOf(1)).toContainText('معطّل');
+  await expect.poll(() => readDetails(browser)).toMatchObject({ title: nameOf(1), head: expect.stringContaining('معطّل') });
+  await openUsers();
+  await expect(rowOf(1)).toContainText('معطّل');
+  expect(await savedStatuses(browser, [first.id])).toEqual({ [first.id]: 'disabled' });
+  writes.fail.clear();
+
+  // While the change runs, the status action is disabled, so a second click sends nothing.
+  const gate = held();
+  writes.hold = gate.promise;
+  writes.posts.length = 0;
+  await (await menuItem('تفعيل الحساب')).tap();
+  await expect(await menuItem('تفعيل الحساب')).toBeDisabled();
+  await main.getByRole('button', `خيارات ${nameOf(1)}`).tap();
+  gate.release();
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم تفعيل حساب' })).toContainText(nameOf(1), { timeout: 10_000 });
+  await expect(rowOf(1)).toContainText('نشط', { timeout: 10_000 });
+  expect(writes.posts).toEqual([{ id: first.id, status: 'active' }]);
+  expect(await savedStatuses(browser, [first.id, second.id])).toEqual({ [first.id]: 'active', [second.id]: 'active' });
+  await browser.unroute(/\/api\/admin\/users\/\d+\/status$/);
+});
+
+// #333: the bulk bar counts the selection and clears it; a bulk change goes only to selected accounts in the
+// results whose status differs, reports failures out of the real attempts, re-reads and clears the selection,
+// and repeated clicks while it runs send nothing more.
+test('an admin enables and disables selected accounts, with a partial failure summary and no repeated sends', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const tag = `Bulk${stamp}`;
+  const main = screen.getByRole('main');
+  const emailOf = (n) => `e2e-bulk-${stamp}-${n}@example.com`;
+  const rowOf = (n) => main.getByRole('row').filter({ hasText: emailOf(n) });
+  const bulkCount = main.getByText('مستخدمين مختارين');
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  // 1, 2 and 4 start disabled. The outsider has another name, so the search leaves it out.
+  const accounts = await createAccounts(browser, [1, 2, 3, 4, 5, 6].map((n) => ({
+    first_name: 'Lama', last_name: `${tag} ${n}`, email: emailOf(n), role: 'customers',
+    status: [1, 2, 4].includes(n) ? 'disabled' : 'active',
+  })));
+  const [outsider] = await createAccounts(browser, [{
+    first_name: 'Lama', last_name: `Outside ${stamp}`, email: `e2e-bulk-outside-${stamp}@example.com`, role: 'customers',
+  }]);
+  const id = (n) => accounts[n - 1].id;
+  const writes = await routeStatusWrites(browser);
+
+  await app.open('/users');
+  await main.getByRole('searchbox', 'بحث بالاسم أو البريد…').fill(tag);
+  await expect(main.getByRole('row').filter({ hasText: tag })).toHaveCount(6, { timeout: 15_000 });
+
+  // The bar shows the count and clears the selection without sending anything.
+  await rowOf(1).getByRole('checkbox').check();
+  await rowOf(2).getByRole('checkbox').check();
+  await expect(bulkCount).toBeVisible();
+  await expect.poll(() => selectedCount(browser)).toBe(2);
+  await main.getByRole('button', 'إلغاء التحديد').tap();
+  await expect(bulkCount).toHaveCount(0);
+  await expect(rowOf(1).getByRole('checkbox')).not.toBeChecked();
+  await expect(rowOf(2).getByRole('checkbox')).not.toBeChecked();
+  expect(writes.posts).toEqual([]);
+
+  // Full success: enable 1, 2 and 3; only 1 and 2 differ from the target, so only they are sent.
+  for (const n of [1, 2, 3]) await rowOf(n).getByRole('checkbox').check();
+  await expect.poll(() => selectedCount(browser)).toBe(3);
+  await main.getByRole('button', 'تفعيل').tap();
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم تحديث' })).toContainText('تم تحديث 2 حسابات', { timeout: 10_000 });
+  await expect(bulkCount).toHaveCount(0);
+  for (const n of [1, 2, 3]) await expect(rowOf(n)).toContainText('نشط');
+  await expect(rowOf(4)).toContainText('معطّل');
+  expect(writes.posts.map((post) => post.id).sort()).toEqual([id(1), id(2)].sort());
+  expect(writes.posts.every((post) => post.status === 'active')).toBe(true);
+
+  // Partial failure: disable 1, 2, 4 and 5 (4 is already disabled), with 2 refused by the server. The
+  // requests wait until a second click has been tried; 6 is not selected and the outsider is outside the search.
+  writes.posts.length = 0;
+  writes.fail.add(id(2));
+  const gate = held();
+  writes.hold = gate.promise;
+  for (const n of [1, 2, 4, 5]) await rowOf(n).getByRole('checkbox').check();
+  await expect.poll(() => selectedCount(browser)).toBe(4);
+  const disable = main.getByRole('button', 'تعطيل');
+  await disable.doubleTap();
+  await expect(disable).toBeDisabled();
+  await expect(main.getByRole('button', 'تفعيل')).toBeDisabled();
+  gate.release();
+  await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تحديث' })).toContainText('تعذّر تحديث 1 من 3 حسابات', { timeout: 10_000 });
+  expect(writes.posts.map((post) => post.id).sort()).toEqual([id(1), id(2), id(5)].sort());
+  expect(writes.posts.every((post) => post.status === 'disabled')).toBe(true);
+  // The saved statuses are read again and the selection is gone.
+  await expect(bulkCount).toHaveCount(0);
+  for (const n of [1, 4, 5]) await expect(rowOf(n)).toContainText('معطّل');
+  for (const n of [2, 3, 6]) await expect(rowOf(n)).toContainText('نشط');
+  for (const n of [1, 2, 4, 5]) await expect(rowOf(n).getByRole('checkbox')).not.toBeChecked();
+  expect(await savedStatuses(browser, [...accounts.map((account) => account.id), outsider.id])).toEqual({
+    [id(1)]: 'disabled', [id(2)]: 'active', [id(3)]: 'active', [id(4)]: 'disabled', [id(5)]: 'disabled', [id(6)]: 'active',
+    [outsider.id]: 'active',
+  });
+  await browser.unroute(/\/api\/admin\/users\/\d+\/status$/);
+});
+
+// #333: reset password opens for the chosen account; cancel and a mismatched confirmation send nothing; after
+// a reset the new password signs in, the old one is refused, and no response carries the password.
+test('an admin resets a customer password: cancel and a mismatch change nothing, then only the new password works', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const email = `e2e-reset-${stamp}@example.com`;
+  const fullName = `Reem Reset ${stamp}`;
+  const newPassword = `Fresh-${stamp}`;
+  const main = screen.getByRole('main');
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await createAccounts(browser, [{ first_name: 'Reem', last_name: `Reset ${stamp}`, email, role: 'customers' }]);
+  const resets = [];
+  await browser.route(/\/api\/admin\/users\/\d+\/reset-password$/, async (route) => {
+    resets.push(route.request.url);
+    await route.continue();
+  });
+
+  await app.open('/users');
+  await main.getByRole('searchbox', 'بحث بالاسم أو البريد…').fill(email);
+  await expect.poll(() => readDetails(browser), { timeout: 15_000 }).toMatchObject({ title: fullName });
+  const openReset = async () => {
+    await main.getByRole('button', `خيارات ${fullName}`).tap();
+    await screen.getByRole('menuitem', 'إعادة تعيين كلمة المرور').tap();
+    const dialog = screen.getByRole('dialog', 'إعادة تعيين كلمة المرور');
+    await expect(dialog).toContainText(fullName);
+    await expect(dialog).toContainText(email);
+    return dialog;
+  };
+
+  // Cancel sends nothing.
+  let dialog = await openReset();
+  await dialog.getByLabel('كلمة المرور الجديدة').fill(newPassword);
+  await dialog.getByLabel('تأكيد كلمة المرور').fill(newPassword);
+  await dialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+
+  // A mismatched confirmation is refused under its field and sends nothing.
+  dialog = await openReset();
+  await dialog.getByLabel('كلمة المرور الجديدة').fill(newPassword);
+  await dialog.getByLabel('تأكيد كلمة المرور').fill(`${newPassword}-typo`);
+  await dialog.getByRole('button', 'إعادة التعيين').tap();
+  await expect(dialog.getByText('كلمتا المرور غير متطابقتين')).toBeVisible();
+  await expect(dialog).toBeVisible();
+  expect(resets).toEqual([]);
+  // The old password still signs in.
+  await signInCustomer(app.baseUrl, email, 'password123');
+
+  // The reset itself: one request, and its response never holds the password.
+  await dialog.getByLabel('تأكيد كلمة المرور').fill(newPassword);
+  const [response] = await Promise.all([
+    browser.waitForResponse(/\/api\/admin\/users\/\d+\/reset-password$/),
+    dialog.getByRole('button', 'إعادة التعيين').tap(),
+  ]);
+  expect(response.status).toBe(200);
+  expect(await response.text()).not.toContain(newPassword);
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  await expect(screen.getByRole('alert').filter({ hasText: 'تم تعيين كلمة مرور جديدة' })).toContainText(fullName);
+  expect(resets).toHaveLength(1);
+  await browser.unroute(/\/api\/admin\/users\/\d+\/reset-password$/);
+
+  await signInCustomer(app.baseUrl, email, newPassword);
+  const oldPassword = await signInCustomer(app.baseUrl, email, 'password123').then(() => 'signed in', (error) => error.message);
+  expect(oldPassword).toContain('(401)');
 });
