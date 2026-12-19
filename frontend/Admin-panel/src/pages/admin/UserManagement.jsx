@@ -283,7 +283,8 @@ export default function UserManagementPage() {
       email: user.email,
       phone: user.phone,
       role: user.roleKey,
-      storeId: user.storeId ? String(user.storeId) : '',
+      // Only a store manager's branch is a choice here; an online manager's Online store is not (#332).
+      storeId: user.roleKey === 'store-manager' && user.storeId ? String(user.storeId) : '',
       status: user.statusKey,
     });
     setFormErrors({});
