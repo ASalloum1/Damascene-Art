@@ -15,6 +15,11 @@
 @media (max-width: 768px) {
   .grid {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-5);
+  }
+
+  .grid section:last-child {
+    margin-block-end: 0;
   }
 }
 
@@ -45,8 +50,10 @@
   overflow-wrap: anywhere;
 }
 
-.products :global(.tabular) {
-  white-space: nowrap;
+.products p > span {
+  display: inline-block;
+  max-inline-size: 100%;
+  vertical-align: top;
 }
 
 @media (max-width: 720px) {
