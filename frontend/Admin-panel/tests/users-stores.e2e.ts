@@ -789,6 +789,16 @@ test('an admin disables and re-enables a branch from its power button, once per 
   expect(focused.name).toBe(`تعطيل المتجر ${storeName}`);
   expect(focused.outline).not.toBe('none');
   expect(focused.width).toBeGreaterThan(0);
+  // Shift+Tab goes back to the card's edit control, which shows its own focus ring.
+  await browser.keyboard.press('Shift+Tab');
+  const editFocus = await browser.evaluate(() => {
+    const style = getComputedStyle(document.activeElement);
+    return { name: document.activeElement.getAttribute('aria-label'), outline: style.outlineStyle, width: parseFloat(style.outlineWidth) };
+  });
+  expect(editFocus.name).toBe(`تعديل بيانات متجر ${storeName}`);
+  expect(editFocus.outline).not.toBe('none');
+  expect(editFocus.width).toBeGreaterThan(0);
+  await browser.keyboard.press('Tab');
   await browser.keyboard.press('Enter');
   await expectOnlyConfirm(disableDialog);
   await browser.keyboard.press('Escape');
