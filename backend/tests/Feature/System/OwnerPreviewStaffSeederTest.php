@@ -48,6 +48,7 @@ class OwnerPreviewStaffSeederTest extends TestCase
 
         $this->artisan('db:seed', ['--class' => OwnerPreviewStaffSeeder::class])
             ->expectsOutputToContain('Owner preview: delivered order ready for the in-store return receipt: ORD-')
+            ->expectsOutputToContain('Owner preview: order ready to ship: ORD-')
             ->assertSuccessful();
 
         $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
@@ -66,6 +67,12 @@ class OwnerPreviewStaffSeederTest extends TestCase
         $downtown = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         $coast = Store::query()->where('name', 'Damascene Art Coast')->firstOrFail();
         $onlineManager = User::query()->where('email', 'online.manager@example.com')->firstOrFail();
+
+        $ready = collect(app(OnlineOrderFulfillmentService::class)->onlineOrders())
+            ->where('id', '>', $before)->where('can_ship', true)->sole();
+        $this->assertSame('processing', $ready['status']);
+        $this->assertNull($ready['shipping']['agreed_shipping_price']);
+        $this->assertSame(['received'], collect($ready['items'])->pluck('allocations')->flatten(1)->pluck('status')->unique()->all());
 
         $branches = collect($this->signInPortal($onlineManager)->getJson('/api/online-manager/settlements')
             ->assertOk()->json('data.branches'))->keyBy('id');

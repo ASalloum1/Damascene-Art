@@ -91,7 +91,11 @@ class OwnerPreviewStaffSeeder extends Seeder
         $this->seedDamage();
         $this->seedPayouts();
 
+        $readyOrder = $this->placeOrder($customers[0], [['Copper Tray', 1]]);
+        $this->prepareForShipment($readyOrder);
+
         $this->command?->info("Owner preview: delivered order ready for the in-store return receipt: {$receiptOrder->order_number}");
+        $this->command?->info("Owner preview: order ready to ship: {$readyOrder->order_number}");
     }
 
     /** @param array<int, array{0: Store, 1: string, 2: int}> $offers */
@@ -131,15 +135,19 @@ class OwnerPreviewStaffSeeder extends Seeder
         return Cart::query()->findOrFail($order['id']);
     }
 
-    /** Hands every piece to the online store, receives it, ships the parcel and marks it delivered. */
-    private function deliver(Cart $order): Cart
+    private function prepareForShipment(Cart $order): void
     {
         $fulfillment = app(OnlineOrderFulfillmentService::class);
         foreach ($this->allocations($order) as $allocation) {
             $fulfillment->handoff($allocation->store, $allocation->id, $this->managerOf($allocation->store));
             $fulfillment->receive($order->id, $allocation->id, $this->onlineManager);
         }
-        $fulfillment->shipOrder($order->id, $this->onlineManager, 12.50);
+    }
+
+    private function deliver(Cart $order): Cart
+    {
+        $this->prepareForShipment($order);
+        app(OnlineOrderFulfillmentService::class)->shipOrder($order->id, $this->onlineManager, 12.50);
         app(BackofficeService::class)->updateOrderStatus($order->id, 'completed');
 
         return $order->fresh(['productCarts']);
