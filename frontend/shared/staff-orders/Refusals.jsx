@@ -177,7 +177,7 @@ export function Delivery({ order, run, pending }) {
               autoComplete="off"
               name="note"
               dir="auto"
-              rows={2}
+              rows={1}
               maxLength={1000}
               value={note}
               onChange={(event) => setNote(event.target.value)}

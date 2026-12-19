@@ -96,6 +96,14 @@
     --dialog-inline-inset: 10px;
   }
 }
+/* One line that grows with the note (owner review, 2026-12-19). `field-sizing` ships in Chrome 123,
+   Firefox 152 and Safari 26.2 (MDN browser-compat-data); the 46px input height is the one line. */
+.refusal-form textarea {
+  field-sizing: content;
+  resize: none;
+  max-block-size: 40dvh;
+  overflow-y: auto;
+}
 
 /* ── Unified Returns Section Card & Internal Heading ─────────────────────── */
 .od-section-card {
