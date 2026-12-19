@@ -24,11 +24,11 @@ class E2ECheckoutInventorySeeder extends Seeder
 {
     public function run(): void
     {
-        // Keep a receipt from before courier payments became separate from checkout.
+        // The shipping fee was accepted at checkout before the price was agreed at dispatch.
         Shipping::query()
             ->whereHas('cart', fn ($cart) => $cart->where('status', 'completed')
                 ->whereHas('customer.user', fn ($user) => $user->where('email', 'customer1@example.com')))
-            ->update(['shipping_fee' => 12.50, 'wrapping_type' => 'gift']);
+            ->update(['shipping_fee' => 12.50, 'agreed_shipping_price' => 8.25, 'wrapping_type' => 'gift']);
 
         $store = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         // A catalog-wide category; the balance rows below place the product (ADR 0043).

@@ -1,6 +1,7 @@
 // Copy and small helpers for the «طلباتي» list and order pages (#250 C).
 import { formatNumber, orderStatus } from '../format.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
+import { SHIPPING_COPY } from '../../../utils/shippingCopy.js';
 
 export const ORDERS_COPY = {
   ar: {
@@ -35,7 +36,8 @@ export const ORDERS_COPY = {
     shipping: 'الشحن',
     wrapping: 'التغليف',
     delivery: 'التوصيل والدفع',
-    courier: 'تكلفة الشحن، تُدفع للمندوب عند الاستلام بشكل منفصل',
+    agreedShippingPrice: `${SHIPPING_COPY.ar.label}، ${SHIPPING_COPY.ar.payment} بشكل منفصل`,
+    shippingIncluded: 'سعر الشحن المتفق عليه مع المندوب، رسم الشحن الأصلي مشمول في الإجمالي',
     payment: 'الدفع',
     address: 'العنوان',
     quantity: (n) => `الكمية: ${n}`,
@@ -76,7 +78,8 @@ export const ORDERS_COPY = {
     shipping: 'Shipping',
     wrapping: 'Gift wrapping',
     delivery: 'Delivery and payment',
-    courier: 'Pay the courier separately on delivery',
+    agreedShippingPrice: 'Pay the courier separately on delivery',
+    shippingIncluded: 'Agreed shipping price. The original shipping fee is already included in the total.',
     payment: 'Payment',
     address: 'Address',
     quantity: (n) => `Quantity: ${n}`,
@@ -143,7 +146,7 @@ export function orderLines(order, lang) {
   });
 }
 
-/** The receipt rows: subtotal, discount and wrapping only when there are any. */
+/** Show only the fees accepted at checkout on the receipt. */
 export function receiptRows(order, lang) {
   const copy = ORDERS_COPY[lang];
   return [

@@ -126,7 +126,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $admin = $this->createAdmin();
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('branch@example.com', 'Bab Touma');
         $onlineManager = $this->createOnlineManager();
-        [, $customer] = $this->createCustomer('fulfillment-customer@example.com');
+        [$customerUser, $customer] = $this->createCustomer('fulfillment-customer@example.com');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
@@ -223,6 +223,11 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertJsonPath('data.parcel_count', 1);
 
         $this->assertNotNull($order->fresh()->shipped_at);
+        $this->signInPortal($customerUser)->getJson('/api/customers/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', false)
+            ->assertJsonPath('data.order.shipping_cost', 38.5)
+            ->assertJsonPath('data.order.total_price', 338.5);
     }
 
     public function test_shipping_requires_a_positive_agreed_shipping_price_and_keeps_it_out_of_the_order_total(): void
@@ -246,6 +251,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         }
         $this->signInPortal($user)->getJson($detail)->assertOk()
             ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', false)
             ->assertJsonPath('data.order.shipping.agreed_shipping_price', null);
 
         $this->signInPortal($online);
@@ -259,6 +265,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         }
         $this->signInPortal($user)->getJson($detail)->assertOk()
             ->assertJsonPath('data.order.shipping.agreed_shipping_price', (float) $maximum)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', true)
             ->assertJsonPath('data.order.shipping.shipping_fee', null)
             ->assertJsonPath('data.order.shipping_cost', 0)
             ->assertJsonPath('data.order.total_price', 300);

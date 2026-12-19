@@ -546,11 +546,19 @@ class CustomerPortalService
     private function mapOrder(Cart $cart): array
     {
         $totals = $this->orderTotals->forCart($cart);
+        $status = ApiPresenter::normalizeOrderStatus($cart->status);
+        $shipping = ApiPresenter::mapShipping($cart->shipping);
+        if ($shipping !== null) {
+            if (! in_array($status, ['shipped', 'completed', 'returned'], true)) {
+                $shipping['agreed_shipping_price'] = null;
+            }
+            $shipping['pay_courier_separately'] = $shipping['agreed_shipping_price'] !== null && $shipping['shipping_fee'] === null;
+        }
 
         return [
             'id' => $cart->id,
             'order_number' => ApiPresenter::orderNumber($cart),
-            'status' => ApiPresenter::normalizeOrderStatus($cart->status),
+            'status' => $status,
             'status_label' => ApiPresenter::orderStatusLabel($cart->status),
             ...ApiPresenter::paymentMethod($cart->payment_method),
             'coupon_name' => $cart->coupon_name,
@@ -564,7 +572,7 @@ class CustomerPortalService
             'total_price_before_coupon' => $cart->total_price_before_coupon,
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
-            'shipping' => ApiPresenter::mapShipping($cart->shipping),
+            'shipping' => $shipping,
             'store_review' => $cart->storeReview ? [
                 'rating' => (int) $cart->storeReview->rate,
                 'status' => ReviewVisibility::customerStatus($cart->storeReview),
