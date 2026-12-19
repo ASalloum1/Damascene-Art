@@ -42,6 +42,27 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(deliverButton).toBeFocused();
   await deliverButton.tap();
   await expect(deliverDialog.getByText('تأكيد استلام الزبون كامل الطلب اليوم؟', { exact: false })).toBeVisible();
+  // A failed save keeps the popup open, and its error Toast shows above the popup and its backdrop,
+  // not dimmed and inert behind them (ADR 0034): the topmost element at its close X is that X.
+  const deliverUrl = new RegExp(`/api/online-manager/orders/${lamp.id}/deliver$`);
+  await browser.route(deliverUrl, (route) => route.fulfill({ status: 500, json: { message: 'Server Error' } }));
+  const [failed] = await Promise.all([
+    browser.waitForResponse(deliverUrl),
+    deliverDialog.getByRole('button', 'تأكيد التسليم').tap(),
+  ]);
+  expect(failed.status).toBe(500);
+  await browser.unroute(deliverUrl);
+  const errorToast = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  await expect(errorToast).toBeVisible();
+  await expect(deliverDialog).toBeVisible();
+  expect(await browser.evaluate(() => {
+    const close = document.querySelector('[role="region"] [role="alert"] button[aria-label="إغلاق الإشعار"]')!;
+    const box = close.getBoundingClientRect();
+    return close.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+  })).toBe(true);
+  await errorToast.getByRole('button', 'إغلاق الإشعار').tap();
+  await expect(errorToast).toHaveCount(0);
+  await expect(deliverDialog).toBeVisible();
   const [deliver] = await Promise.all([
     browser.waitForResponse(new RegExp(`/api/online-manager/orders/${lamp.id}/deliver$`)),
     deliverDialog.getByRole('button', 'تأكيد التسليم').tap(),
@@ -50,6 +71,8 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(deliverDialog).toHaveCount(0);
   const deliveredResult = delivered.getByRole('status').filter({ hasText: 'تم التسليم ·' });
   await expect(deliveredResult).toBeVisible({ timeout: 10_000 });
+  // The popup and its opener are gone, so focus moves to the result rather than falling to <body>.
+  await expect(deliveredResult).toBeFocused();
   await expect(delivered.getByRole('button', 'تم التسليم')).toHaveCount(0);
   await expect(delivered.getByRole('button', 'رفض عند الاستلام')).toHaveCount(0);
 
@@ -83,6 +106,7 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(refuseDialog).toHaveCount(0);
   const refusedResult = refused.getByRole('status').filter({ hasText: 'مرفوض عند الاستلام ·' });
   await expect(refusedResult).toBeVisible({ timeout: 10_000 });
+  await expect(refusedResult).toBeFocused();
   await expect(refusedResult).toContainText('بلا عيب');
   await expect(refusedResult).toContainText('Damascene Art Downtown');
   await expect(refusedResult.getByText('الزبون غيّر رأيه عند الباب')).toHaveAttribute('dir', 'auto');
