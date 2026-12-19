@@ -50,6 +50,20 @@ class InStoreSaleReturnTest extends TestCase
         }
     }
 
+    public function test_inconsistent_coupon_net_blocks_lookup_draft_and_confirmation(): void
+    {
+        Coupon::create(['name' => 'Offer', 'code' => 'SAVE20', 'type' => 'percentage', 'value' => 20, 'is_active' => true]);
+        $sale = $this->sale(['coupon_code' => 'SAVE20']);
+        $selection = $this->selection($sale, 1);
+        $id = $this->postJson(self::RETURNS, $selection)->assertCreated()->assertJsonPath('data.items.0.share', '96.00')->json('data.id');
+        InStoreSale::findOrFail($sale['id'])->update(['total' => '360.00']);
+
+        $this->confirm($id)->assertUnprocessable()->assertJsonPath('code', 'pos_amounts');
+        $this->getJson(self::SALES.'?invoice='.$sale['sale_number'])->assertUnprocessable()->assertJsonPath('code', 'pos_amounts');
+        $this->postJson(self::RETURNS, $selection)->assertUnprocessable()->assertJsonPath('code', 'pos_amounts');
+        $this->getJson(self::RETURNS)->assertJsonPath('data.0.status', 'draft');
+    }
+
     public function test_inconsistent_saved_sale_amounts_block_lookup_and_confirmation(): void
     {
         $sale = $this->sale();

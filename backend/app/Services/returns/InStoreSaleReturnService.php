@@ -64,7 +64,11 @@ class InStoreSaleReturnService
     {
         $lines = $sale->items()->orderBy('id')->get();
         $subtotal = $lines->sum(fn ($line) => $this->cents($line->line_total));
-        if ($lines->isEmpty() || $this->cents($sale->total) < 0 || $subtotal !== $this->cents($sale->subtotal)
+        $total = $this->cents($sale->total);
+        $discount = $this->cents($sale->coupon_discount);
+        $hasCoupon = $sale->coupon_id !== null || $sale->coupon_code !== null || $discount !== 0;
+        if ($lines->isEmpty() || $total < 0 || $subtotal !== $this->cents($sale->subtotal)
+            || ($hasCoupon && ($discount < 0 || $subtotal - $discount !== $total))
             || $lines->contains(fn ($line) => $line->quantity < 1 || $this->cents($line->unit_price) < 0
                 || $this->cents($line->unit_price) * $line->quantity !== $this->cents($line->line_total))) {
             abort(response()->json(['code' => 'pos_amounts', 'message' => 'The saved invoice amounts need review.'], 422));
