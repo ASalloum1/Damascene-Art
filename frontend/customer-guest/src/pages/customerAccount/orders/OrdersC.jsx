@@ -100,6 +100,9 @@ function CurrentOrder({ order, lang, onNavigate }) {
   const copy = ORDERS_COPY[lang];
   const status = statusOf(order, lang);
   const dates = stepDates(order);
+  const courierPrice = order.status === 'shipped' && order.shipping?.pay_courier_separately
+    ? order.shipping.agreed_shipping_price
+    : null;
   return (
     <li className={styles.current}>
       <div className={styles.currentTop}>
@@ -111,7 +114,14 @@ function CurrentOrder({ order, lang, onNavigate }) {
           </p>
         </div>
         <div className={styles.actions}>
-          <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
+          <div className={styles.total}>
+            <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
+            {courierPrice != null ? (
+              <p className={styles.courierPrice}>
+                <Money value={courierPrice} lang={lang} /> {copy.toCourierOnDelivery}
+              </p>
+            ) : null}
+          </div>
           <Button
             variant="outline"
             size="sm"
