@@ -34,7 +34,7 @@ class OwnerPreviewAdminUsersStoresSeeder extends Seeder
 {
     private const PASSWORD = 'password123';
 
-    private const MARKER_EMAIL = 'leila.halabi@example.com';
+    private const MARKER_EMAIL = 'ahmad.shami@example.com';
 
     /** Customers: first name, last name, email, phone, status, minutes since last activity (null: never). */
     private const CUSTOMERS = [
@@ -60,6 +60,14 @@ class OwnerPreviewAdminUsersStoresSeeder extends Seeder
     {
         if (User::query()->where('email', self::MARKER_EMAIL)->exists()) {
             throw new RuntimeException('OwnerPreviewAdminUsersStoresSeeder.run: the preview users already exist; start from a fresh database.');
+        }
+
+        // Customers first: the list is newest first, so page 1 shows the staff accounts too.
+        foreach (self::CUSTOMERS as [$firstName, $lastName, $email, $phone, $status, $minutes]) {
+            $customer = $this->create(['first_name' => $firstName, 'last_name' => $lastName, 'email' => $email, 'phone' => $phone, 'role' => 'customers'], $minutes);
+            if ($status === 'disabled') {
+                $this->backoffice->updateUserStatus($customer['id'], 'disabled');
+            }
         }
 
         // A branch with a manager, filled the way the store form saves it.
@@ -97,13 +105,6 @@ class OwnerPreviewAdminUsersStoresSeeder extends Seeder
         $this->backoffice->updateUserStatus($hadi['id'], 'disabled');
 
         $this->create(['first_name' => 'هبة', 'last_name' => 'العطار', 'email' => 'admin2@example.com', 'phone' => '0944100301', 'role' => 'admin'], 60);
-
-        foreach (self::CUSTOMERS as [$firstName, $lastName, $email, $phone, $status, $minutes]) {
-            $customer = $this->create(['first_name' => $firstName, 'last_name' => $lastName, 'email' => $email, 'phone' => $phone, 'role' => 'customers'], $minutes);
-            if ($status === 'disabled') {
-                $this->backoffice->updateUserStatus($customer['id'], 'disabled');
-            }
-        }
 
         $store = Store::query()->findOrFail($salihiyeh['id']);
         $buyer = Customer::query()->whereHas('user', fn ($query) => $query->where('email', 'ahmad.shami@example.com'))->with('user')->firstOrFail();
