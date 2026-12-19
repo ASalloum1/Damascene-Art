@@ -499,6 +499,20 @@
   flex: 1 1 190px;
 }
 
+/* #297 has the same .od-dialog.od-dialog-form rules in refusals.css. */
+.od-dialog.od-dialog-form {
+  --dialog-inline-inset: 22px;
+  width: min(680px, calc(100vw - 24px));
+}
+.od-dialog.od-dialog-form > header strong {
+  font-size: 17px;
+}
+@media (max-width: 600px) {
+  .od-dialog.od-dialog-form {
+    --dialog-inline-inset: 10px;
+  }
+}
+
 .op-shipping,
 .op-main > .od-stack {
   border-block-start: 1px solid var(--rule);
@@ -508,6 +522,16 @@
   --wb-border-strong: var(--field-line);
   --wb-surface: var(--paper);
   --wb-ink: var(--ink);
+  gap: var(--space-3);
+}
+.op-shipping > h3 {
+  font-size: var(--od-fs-body);
+}
+.op-shipping form {
+  gap: var(--space-3);
+}
+.op-shipping > .op-handoff button {
+  flex: 1;
 }
 .op-shipping input[name='agreed_shipping_price'] {
   min-height: 40px;
@@ -515,11 +539,20 @@
   font-size: 14px;
   font-weight: 600;
 }
-.op-shipping details .slip-product {
-  margin-block: 8px;
+.op-shipping .od-dialog-form > header > .od-actions:first-child {
+  flex: 1;
 }
-.op-shipping details > .od-actions {
+.op-shipping .od-dialog-form > header bdi {
+  display: inline-block;
+}
+.op-shipping .od-dialog-form > form {
+  padding: 12px 0 0;
+}
+.op-cancel {
+  display: flex;
   justify-content: flex-end;
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: var(--space-3);
 }
 
 @container (max-width: 480px) {

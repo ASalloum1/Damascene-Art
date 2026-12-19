@@ -17,6 +17,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
+import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
 import { contact, label, locationLabel } from './labels.js';
 import './journey.css';
@@ -402,9 +403,141 @@ export function Customer({ order, open }) {
   );
 }
 
+function ShippingForm({ row, run, pending, close }) {
+  const { t, Button, english } = useDesk();
+  const [price, setPrice] = useState(null);
+  const canSubmit = row.can_ship && !pending && Boolean(price);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (canSubmit && (await run('shipOrder', row.id, price))) close?.();
+  }
+
+  return (
+    <form className="od-stack op-handoff" onSubmit={submit}>
+      {row.can_ship ? (
+        <ShippingPriceField
+          english={english}
+          disabled={pending}
+          maximum={row.max_agreed_shipping_price}
+          onPrice={setPrice}
+        />
+      ) : null}
+      <div className="od-actions">
+        <Button type="submit" icon={Truck} disabled={!canSubmit}>
+          {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
+        </Button>
+        {close ? (
+          <Button variant="outline" onClick={close}>
+            {t('تراجع', 'Back')}
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+function CancellationForm({ row, active, run, pending, close }) {
+  const { t, Button } = useDesk();
+
+  async function submit(event) {
+    event.preventDefault();
+    if (await run('cancelOrder', row.id)) close();
+  }
+
+  return (
+    <form className="od-stack" onSubmit={submit}>
+      {active.map((item) => (
+        <ProductLine key={item.id} item={item}>
+          <small>
+            {item.status === 'received'
+              ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
+              : item.status === 'in_transit'
+                ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
+                : item.status === 'shortage'
+                  ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
+                  : t('تعود إلى المصدر', 'Release at source')}
+          </small>
+        </ProductLine>
+      ))}
+      <div className="od-actions">
+        <Button type="submit" variant="danger" disabled={pending}>
+          {t('تأكيد الإلغاء', 'Confirm cancellation')}
+        </Button>
+        <Button variant="outline" onClick={close}>
+          {t('تراجع', 'Back')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function ShippingActions({ row, active, run, pending }) {
+  const { t, Button, query } = useDesk();
+  const [mode, setMode] = useState(null);
+  const shipButton = useRef(null);
+  const cancelButton = useRef(null);
+  const ship = t('شحن الطلب', 'Ship order');
+  const cancel = t('إلغاء الطلب قبل الشحن', 'Cancel before shipping');
+  const title = mode === 'ship' ? ship : cancel;
+  const close = () => setMode(null);
+
+  return (
+    <section className="od-stack op-shipping">
+      <h3>
+        {row.can_ship
+          ? t('الطلب جاهز للشحن', 'Ready for shipment')
+          : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
+      </h3>
+      {query.variant === 'B' ? (
+        <Button
+          ref={shipButton}
+          icon={Truck}
+          disabled={!row.can_ship || pending}
+          aria-haspopup="dialog"
+          onClick={() => setMode('ship')}
+        >
+          {ship}
+        </Button>
+      ) : (
+        <ShippingForm row={row} run={run} pending={pending} />
+      )}
+      <div className="op-cancel">
+        <Button
+          ref={cancelButton}
+          variant="danger"
+          disabled={pending}
+          aria-haspopup="dialog"
+          onClick={() => setMode('cancel')}
+        >
+          {cancel}
+        </Button>
+      </div>
+      {mode ? (
+        <Dialog
+          title={
+            <>
+              {title} <bdi dir="ltr">{row.order_number}</bdi>
+            </>
+          }
+          label={`${title} ${row.order_number}`}
+          className="od-dialog-form"
+          returnFocus={mode === 'ship' ? shipButton : cancelButton}
+          close={close}
+        >
+          {mode === 'ship' ? (
+            <ShippingForm row={row} run={run} pending={pending} close={close} />
+          ) : (
+            <CancellationForm row={row} active={active} run={run} pending={pending} close={close} />
+          )}
+        </Dialog>
+      ) : null}
+    </section>
+  );
+}
+
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, Button, money, date, variant, english } = useDesk();
-  const [agreedShippingPrice, setAgreedShippingPrice] = useState(null);
+  const { t, money, date, variant } = useDesk();
   const task = role === 'task',
     online = role === 'online';
   const items = task ? [row] : row.items;
@@ -451,53 +584,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
 
   const shippingBlock =
     online && row.can_cancel ? (
-      <section className="od-stack op-shipping">
-        {row.can_ship && (
-          <ShippingPriceField english={english} disabled={pending} maximum={row.max_agreed_shipping_price} onPrice={setAgreedShippingPrice} />
-        )}
-        <div className="od-line">
-          <strong>
-            {row.can_ship
-              ? t('الطلب جاهز للشحن', 'Ready for shipment')
-              : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
-          </strong>
-          <Button icon={Truck} disabled={!row.can_ship || pending || !agreedShippingPrice} onClick={() => run('shipOrder', row.id, agreedShippingPrice)}>
-            {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
-          </Button>
-        </div>
-        <details>
-          <summary>{t('إلغاء الطلب قبل الشحن', 'Cancel before shipping')}</summary>
-          {active.map((item) => (
-            <ProductLine key={item.id} item={item}>
-              <small>
-                {item.status === 'received'
-                  ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
-                  : item.status === 'in_transit'
-                    ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
-                    : item.status === 'shortage'
-                      ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
-                      : t('تعود إلى المصدر', 'Release at source')}
-              </small>
-            </ProductLine>
-          ))}
-          <div className="od-actions">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={(event) => {
-                const details = event.currentTarget.closest('details');
-                details.open = false;
-                details.querySelector('summary')?.focus();
-              }}
-            >
-              {t('تراجع', 'Back')}
-            </Button>
-            <Button variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
-              {t('تأكيد الإلغاء', 'Confirm cancellation')}
-            </Button>
-          </div>
-        </details>
-      </section>
+      <ShippingActions row={row} active={active} run={run} pending={pending} />
     ) : null;
 
   return (
