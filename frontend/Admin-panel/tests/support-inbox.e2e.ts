@@ -78,7 +78,8 @@ test('admin uses shared customer support inbox proactively, switches fulfillment
   await startDialog.getByRole('button', 'بدء المحادثة').tap();
   const toast = screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'تعذّر بدء محادثة الدعم.' });
   await expect.soft(toast).toBeVisible({ timeout: 10_000 });
-  await expect.soft(startDialog.getByRole('alert')).toHaveCount(0);
+  // The toast shows inside the open dialog, above it (toastTopLayer.mjs); no inline alert besides it.
+  await expect.soft(startDialog.getByRole('alert').filter({ hasNot: screen.getByRole('button', 'إغلاق الإشعار') })).toHaveCount(0);
   await expect(screen.getByText('Support is unavailable right now.')).toHaveCount(0);
   await expect(startDialog).toBeVisible();
   await expect(startDialog.getByLabel('موضوع الدعم')).toHaveValue('Proactive Order Check 2026');
