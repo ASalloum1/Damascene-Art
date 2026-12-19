@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding-bottom: var(--space-10);
+  padding-block-end: var(--space-10);
 }
 
 .pageHeader {
@@ -51,7 +51,7 @@
 .pageTitle {
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-black);
-  color: var(--color-navy);
+  color: var(--wb-ink);
   margin: 0;
   line-height: 1.2;
 }
@@ -73,7 +73,7 @@
   transition: width var(--transition-base);
 }
 
-/* Stats Row — staggered entrance */
+/* Stats Row */
 .statsRow {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -81,13 +81,16 @@
 }
 
 .statsRow > * {
-  animation: fadeInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  box-shadow: var(--wb-shadow-sm);
+  outline: 1px solid var(--wb-border);
+  outline-offset: -1px;
 }
 
-.statsRow > *:nth-child(1) { animation-delay: 0.1s; }
-.statsRow > *:nth-child(2) { animation-delay: 0.2s; }
-.statsRow > *:nth-child(3) { animation-delay: 0.3s; }
-.statsRow > *:nth-child(4) { animation-delay: 0.4s; }
+.statsRow > *:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: var(--wb-shadow-sm);
+}
 
 /* Bulk Actions Bar */
 .bulkActions {
@@ -95,8 +98,8 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) var(--space-5);
-  background: var(--color-navy);
-  color: var(--color-white);
+  background: var(--wb-header-bg);
+  color: var(--color-text-on-navy);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-elevated);
   animation: slideInDown 0.4s cubic-bezier(0.22, 1, 0.36, 1);
@@ -132,7 +135,7 @@
   height: 24px;
   padding: 0 var(--space-1);
   background: var(--color-gold);
-  color: var(--color-navy);
+  color: var(--wb-on-gold);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
@@ -142,6 +145,11 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex-wrap: wrap;
+  --color-text-secondary: var(--color-text-on-navy);
+  --color-text-primary: var(--color-text-on-navy);
+  --color-cream-dark: var(--wb-header-icon-bg);
+  --color-navy: var(--color-text-on-navy);
 }
 
 .bulkDivider {
@@ -151,20 +159,18 @@
   margin: 0 var(--space-2);
 }
 
+.page .filters {
+  background: var(--wb-surface);
+  box-shadow: var(--wb-shadow-sm);
+}
+
 /* Table Card — gold top border */
 .tableCard {
   background: var(--color-white);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   overflow: visible; /* Allow dropdowns to show */
-  border-block-start: 3px solid transparent;
-  transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
-}
-
-.tableCard:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-card-hover);
-  border-block-start-color: var(--color-gold);
+  border-block-start: 3px solid var(--wb-gold);
 }
 
 /* User Cell */
@@ -179,7 +185,7 @@
   height: 40px;
   border-radius: var(--radius-full);
   background: var(--color-gold-bg);
-  color: var(--color-gold);
+  color: var(--wb-gold-text);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-bold);
   display: flex;
@@ -188,6 +194,10 @@
   flex-shrink: 0;
   border: 2px solid var(--glass-border);
   box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.userName, .userEmail {
+  display: block;
 }
 
 .userName {
@@ -261,7 +271,7 @@
   margin: 0;
   padding: var(--space-3) var(--space-4);
   background: var(--color-cream);
-  border-right: 3px solid var(--color-gold);
+  box-shadow: inset 0 0 0 1px var(--wb-gold-border);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
   color: var(--color-navy);
@@ -275,22 +285,14 @@
   line-height: 1.6;
 }
 
-.resetCheckbox {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-sm);
-  color: var(--color-navy);
-  cursor: pointer;
-  user-select: none;
+.viewUserHeader, .userCell {
+  overflow-wrap: anywhere;
 }
 
-.resetCheckbox input[type="checkbox"] {
-  width: 16px;
-  height: 16px;
-  accent-color: var(--color-gold);
-  cursor: pointer;
+.userCell > span:last-child {
+  min-inline-size: 140px;
 }
+
 
 /* Responsive */
 @media (max-width: 1200px) {
