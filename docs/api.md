@@ -2888,7 +2888,7 @@ Update body for `PUT /admin/users/{user}`:
 }
 ```
 
-Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store.
+Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. On create and update, `status` is `active` or `disabled`; any other value returns `422` with `errors.status`. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store.
 
 Status body for `POST /admin/users/{user}/status`:
 
