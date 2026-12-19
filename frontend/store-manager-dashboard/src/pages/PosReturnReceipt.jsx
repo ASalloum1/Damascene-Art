@@ -8,7 +8,7 @@ import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
 import './pos-return.css';
 
 export function ReturnVariants({ variant, busy }) {
-  const { t, change } = useDesk();
+  const { t, change, query } = useDesk();
   return (
     <div className="od-actions" role="group" aria-label={t('خيارات عرض الإرجاع', 'Return entry variants')}>
       {['A', 'B', 'C'].map(key => (
@@ -18,6 +18,15 @@ export function ReturnVariants({ variant, busy }) {
           <bdi>{key}</bdi>
         </button>
       ))}
+      <div className="od-actions" role="group" aria-label={t('موضع مبلغ الردّ', 'Refund amount placement')}>
+        {['A', 'B'].map(key => (
+          <button key={key} type="button" className="od-control" disabled={busy}
+            aria-pressed={(query.amountVariant === 'B' ? 'B' : 'A') === key}
+            onClick={() => change({ amountVariant: key })}>
+            <bdi>{key}</bdi> · {key === 'A' ? t('نافذة الردّ', 'Refund dialog') : t('بطاقة القطعة', 'Piece card')}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -172,7 +181,8 @@ function PieceAmount({ entry, busy, update }) {
 }
 
 export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, beforeSearch, combined }) {
-  const { t, showToast } = useDesk();
+  const { t, showToast, query } = useDesk();
+  const onCard = import.meta.env.DEV && query.amountVariant === 'B';
   const { request } = useStoreManager();
   const [sale, setSale] = useState(combined?.sale ?? null);
   const [draft, setDraft] = useState(initialDraft);
@@ -201,7 +211,11 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
       const value = selection[key] ?? {};
       const amount = value.decision === 'rejected' ? '0.00' : value.amount ?? unit.share;
       const invalid = !/^\d{1,12}(?:\.\d{1,2})?$/.test(amount) || Number(amount) > Number(unit.share);
-      return { key, line, unit: { ...unit, gross_unit_amount: item.unit_price }, complete: unit.returned, value, amount, invalid };
+      const entry = { key, line, unit: { ...unit, gross_unit_amount: item.unit_price }, complete: unit.returned, value, amount, invalid };
+      if (onCard && value.selected && value.choice === 'accept' && !unit.returned && !review) {
+        return { ...entry, amountControl: <PieceAmount entry={entry} busy={busy} update={update} /> };
+      }
+      return entry;
     });
   });
   const selected = units.filter(unit => !unit.complete && unit.value.selected);
@@ -296,7 +310,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
           items: selected.map(entry => ({
             id: entry.key, decision: entry.value.decision, unit_ordinal: entry.unit.unit_ordinal,
             refundable_amount: entry.unit.share, snapshot: entry.line.snapshot,
-            amountControl: draft.status === 'draft' && <PieceAmount entry={entry} busy={busy} update={update} />,
+            amountControl: !onCard && draft.status === 'draft' && <PieceAmount entry={entry} busy={busy} update={update} />,
           })),
         }} actualPaid={payout} changed={{}} busy={busy} onClose={close} onPay={pay} />}
       </ReturnReceipt>

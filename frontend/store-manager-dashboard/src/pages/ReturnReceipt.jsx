@@ -124,6 +124,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
               </div>
             </div>
           ))}
+          {entry.amountControl}
         </div>
         {complete && <p className="status">{t('تم استلامها', 'Received')}</p>}
       </div>
@@ -158,7 +159,7 @@ export default function ReturnReceipt({
   const decisionBar = useRef(null);
   const commitButton = useRef(null);
   const chosen = units.filter((u) => u.value.selected && !u.complete && !locked);
-  const incomplete = chosen.filter(({ value }) => !value.condition || !value.decision);
+  const incomplete = chosen.filter(({ value, invalid }) => !value.condition || !value.decision || invalid);
   const ready = chosen.length > 0 && !incomplete.length;
   const remaining = units.filter((u) => !u.complete);
   const hint = locked
