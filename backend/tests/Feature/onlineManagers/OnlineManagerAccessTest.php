@@ -156,7 +156,8 @@ class OnlineManagerAccessTest extends TestCase
         $unchanged();
 
         $this->putJson("/api/admin/users/{$branchManager->id}", ['role' => 'online-manager'])
-            ->assertUnprocessable()->assertJsonPath('message', 'An online manager cannot also manage a physical store.');
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['role' => "Clear this manager's branch before making them the online manager."]);
         $this->getJson("/api/admin/users/{$branchManager->id}")->assertOk()->assertJsonPath('data.user.role', 'store-manager');
         $unchanged();
 

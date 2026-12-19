@@ -1322,7 +1322,7 @@ class BackofficeService
             ->exists();
 
         if ($otherAssignment) {
-            throw new HttpException(422, 'An online manager cannot also manage a physical store.');
+            throw ValidationException::withMessages(['role' => "Clear this manager's branch before making them the online manager."]);
         }
 
         if ($onlineStore->store_manager_id && $onlineStore->store_manager_id !== $manager->id) {

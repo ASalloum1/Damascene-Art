@@ -2857,7 +2857,7 @@ Query params for `GET /admin/users`:
 - `role` optional role filter, for example `admin`, `customers`, `store-manager`, or `online-manager`
 - `status` optional status filter
 
-Accepted roles are `admin`, `store-manager`, `online-manager`, and `customers`. Creating an `online-manager` automatically assigns its manager profile to the unique Online store; do not supply `store_id` for this role. When the Online store already has a manager, creating a second one, or changing another account's role to `online-manager`, returns `422` with `errors.role` (`An online manager is already assigned.`) and saves nothing of the request. A store manager who still runs a branch cannot become the online manager (`422`, `An online manager cannot also manage a physical store.`); clear its store first. Admin store lists contain physical branches only.
+Accepted roles are `admin`, `store-manager`, `online-manager`, and `customers`. Creating an `online-manager` automatically assigns its manager profile to the unique Online store; do not supply `store_id` for this role. When the Online store already has a manager, creating a second one, or changing another account's role to `online-manager`, returns `422` with `errors.role` (`An online manager is already assigned.`) and saves nothing of the request. A store manager who still runs a branch cannot become the online manager: `422` with `errors.role` (`Clear this manager's branch before making them the online manager.`); clear its store first. Admin store lists contain physical branches only.
 
 Create body for `POST /admin/users`:
 
