@@ -94,8 +94,13 @@ const SERVER_FIELD = {
   store_id: 'storeId',
 };
 
+// #335 (Q2): the backend refuses a second online manager on `role`.
+const onlineManagerTaken = (error) => error?.status === 422 && /already assigned/i.test(String(error.body?.errors?.role ?? ''));
+const onlineManagerTakenText = (en) => (en ? 'The online store already has a manager' : 'يوجد مدير للمتجر الإلكتروني بالفعل');
+
 const serverMessages = (en) => ({
   ...Object.fromEntries(Object.keys(SERVER_FIELD).map(key => [key, en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'])),
+  role: (text) => (/already assigned/i.test(text) ? onlineManagerTakenText(en) : (en ? 'Check this value' : 'القيمة غير مقبولة، راجعها')),
   email: (text) =>
     /taken/i.test(text) ? (en ? 'This email is already in use' : 'هذا البريد مستخدم لحساب آخر') : (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا'),
   password: (text) =>
@@ -337,7 +342,7 @@ export default function UserManagementPage() {
       );
       setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
       showToast({
-        message: apiErrorMessage(error, { lang }),
+        message: onlineManagerTaken(error) ? onlineManagerTakenText(en) : apiErrorMessage(error, { lang }),
         type: 'error',
       });
     } finally {
