@@ -3,11 +3,11 @@ import { InputField } from './InputField.jsx';
 import styles from './OrderSummary.module.css';
 
 export function OrderSummary({
+  children,
   items = [],
   subtotal,
   discount,
   lang = 'ar',
-  shipping,
   total,
   showCoupon = false,
   onAction,
@@ -41,6 +41,7 @@ export function OrderSummary({
         </div>
       )}
 
+      {children}
       {items.length > 0 ? (
         <>
           <ul className={styles.itemsList}>
@@ -139,12 +140,6 @@ export function OrderSummary({
           <div className={styles.lineItem}>
             <span>{english ? 'Discount' : 'الخصم'}</span>
             <span className={styles.discount}><bdi dir="ltr">{discount}</bdi></span>
-          </div>
-        ) : null}
-        {shipping !== undefined ? (
-          <div className={styles.lineItem}>
-            <span>{shipping.label}</span>
-            <span>{shipping.payment}</span>
           </div>
         ) : null}
       </div>
