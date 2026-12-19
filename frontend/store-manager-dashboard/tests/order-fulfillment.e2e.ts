@@ -127,7 +127,7 @@ test('branch and online managers move split stock through one customer order', a
   await expect(main.getByRole('list', 'Order stages: Being prepared').getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
   await expect(main.getByText('Cash on delivery')).toBeVisible();
   const customerOrderUrl = await browser.url();
-  await expect(main.getByText(/Pay the courier/)).toHaveCount(0);
+  await expect(main.getByText(/Pay the (?:courier|shipping cost)/)).toHaveCount(0);
 
   await app.open(staffOrderUrl);
   await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
@@ -200,7 +200,7 @@ test('branch and online managers move split stock through one customer order', a
 
   await app.open(customerOrderUrl);
   const delivery = main.getByRole('region', 'Delivery and payment');
-  await expect(delivery.getByText('Pay the courier separately on delivery')).toBeVisible();
+  await expect(delivery.getByText('Pay the shipping cost separately to the courier on delivery')).toBeVisible();
   await expect(delivery.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('region', 'Summary')).toContainText('$190.00');
   await expect(main.getByRole('region', 'Summary').getByText('$12.50')).toHaveCount(0);

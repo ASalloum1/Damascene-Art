@@ -78,7 +78,7 @@ export const ORDERS_COPY = {
     shipping: 'Shipping',
     wrapping: 'Gift wrapping',
     delivery: 'Delivery and payment',
-    agreedShippingPrice: 'Pay the courier separately on delivery',
+    agreedShippingPrice: 'Pay the shipping cost separately to the courier on delivery',
     shippingIncluded: 'Agreed shipping price. The original shipping fee is already included in the total.',
     payment: 'Payment',
     address: 'Address',

@@ -45,7 +45,7 @@ test('a customer opens a regular order with its products, return form and inline
   const englishDelivery = main.getByRole('region', 'Delivery and payment');
   await expect(englishDelivery.getByText('$8.25')).toHaveAttribute('dir', 'ltr');
   await expect(englishDelivery).toContainText('original shipping fee is already included in the total');
-  await expect(englishDelivery).not.toContainText('Pay the courier');
+  await expect(englishDelivery).not.toContainText(/Pay the (?:courier|shipping cost)/);
   const summary = main.getByRole('region', 'Summary');
   await expect(summary.getByText('$299.00')).toBeVisible();
   await expect(summary.getByText('$12.50')).toBeVisible();
