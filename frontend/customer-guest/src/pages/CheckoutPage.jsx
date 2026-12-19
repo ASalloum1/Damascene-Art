@@ -18,6 +18,7 @@ import { OrderSummary } from '../components/OrderSummary.jsx';
 import { useToast } from '../components/toastContext.js';
 import { formatNumber, paymentLabel, useAccountLanguage } from './customerAccount/format.js';
 import { ORDERS_COPY, productName } from './customerAccount/orders/orderCopy.js';
+import './customerAccount/accountSurface.css';
 import receipt from './customerAccount/orders/OrdersC.module.css';
 import styles from './CheckoutPage.module.css';
 
@@ -58,6 +59,18 @@ const mapCheckoutErrors = (errors) => {
 const PRICE_REVIEW_REQUIRED_MESSAGE = 'Cart prices changed. Review the current prices before confirming.';
 const PRICE_REVIEW_ERROR_MESSAGE = 'تغيّرت أسعار السلة. راجع الأسعار الحالية ووافق عليها قبل إتمام الطلب.';
 const PRICE_REVIEW_CHECKBOX_LABEL = 'أوافق على الأسعار المحدثة قبل تأكيد الطلب';
+
+function CheckoutLayout({ children }) {
+  const { lang, dir, theme, english } = useAccountLanguage();
+  return (
+    <div className="account-surface" lang={lang} dir={dir} data-auth-theme={theme}>
+      <div className={styles.page}>
+        <SectionHeader title={english ? 'Checkout' : 'إتمام الطلب'} />
+        {children}
+      </div>
+    </div>
+  );
+}
 
 function CheckoutProducts({ items, lang }) {
   const copy = ORDERS_COPY[lang];
@@ -404,8 +417,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
 
   if (isCartEmpty) {
     return (
-      <div className={styles.page}>
-        <SectionHeader title={english ? 'Checkout' : 'إتمام الطلب'} />
+      <CheckoutLayout>
         <EmptyState
           icon={ShoppingBag}
           title={english ? 'Your cart is empty' : 'سلتك فارغة'}
@@ -413,21 +425,18 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           actionLabel={english ? 'Browse the shop' : 'تصفّح المتجر'}
           onAction={() => onNavigate?.('shop')}
         />
-      </div>
+      </CheckoutLayout>
     );
   }
 
   return (
-    <div className={styles.page}>
-      <SectionHeader title={english ? 'Checkout' : 'إتمام الطلب'} />
-
+    <CheckoutLayout>
       <div className={styles.grid}>
-        {/* ── Left column ── */}
         <div>
           {/* 1. Shipping info */}
-          <div className={styles.card}>
+          <div className={`${styles.card} ${styles.shippingInfo}`}>
             <h3 className={styles.cardHeading}>
-              <MapPin size={18} />
+              <MapPin size={18} aria-hidden="true" />
               {english ? 'Shipping information' : 'معلومات الشحن'}
             </h3>
 
@@ -491,7 +500,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                       <InputField
                         label={english ? 'Street' : 'الشارع'}
                         name="street"
-                        placeholder="Al Hamra Street"
+                        placeholder={english ? 'Al Hamra Street' : 'شارع الحمراء'}
                         value={addressForm.street}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
@@ -501,7 +510,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                       <InputField
                         label={english ? 'City' : 'المدينة'}
                         name="city"
-                        placeholder="Damascus"
+                        placeholder={english ? 'Damascus' : 'دمشق'}
                         value={addressForm.city}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
@@ -522,7 +531,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                       <InputField
                         label={english ? 'Country' : 'البلد'}
                         name="country"
-                        placeholder="Syria"
+                        placeholder={english ? 'Syria' : 'سوريا'}
                         value={addressForm.country}
                         onChange={handleFieldChange}
                         disabled={isSubmittingAddress}
@@ -538,7 +547,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                     <Button
                       variant="primary"
                       type="button"
-                      icon={<Plus size={16} />}
+                      icon={<Plus size={16} aria-hidden="true" />}
                       onClick={handleAddAddress}
                       disabled={isSubmittingAddress}
                     >
@@ -555,7 +564,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           {/* 2. Shipping method */}
           <div className={styles.card}>
             <h3 className={styles.cardHeading}>
-              <Truck size={18} />
+              <Truck size={18} aria-hidden="true" />
               {shipping.method}
             </h3>
             <label className={`${styles.radioCard} ${styles.radioCardChecked}`}>
@@ -569,7 +578,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           {/* 3. Payment */}
           <section data-stripe-mount-target className={styles.card}>
             <h3 className={styles.cardHeading}>
-              <CreditCard size={18} />
+              <CreditCard size={18} aria-hidden="true" />
               {english ? 'Payment method' : 'طريقة الدفع'}
             </h3>
 
@@ -579,10 +588,10 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
               </Suspense>
             ) : (
               <>
-                <p className={styles.stateMsg}>
+                <p className={styles.stateMsg} dir="auto">
                   {cartSummary && (
                     <>
-                      <bdi>{paymentLabel(cartSummary, lang)}</bdi>
+                      <strong><bdi>{paymentLabel(cartSummary, lang)}</bdi></strong>
                       {english ? '. Pay in cash when your order arrives.' : ': تدفع ثمن طلبك نقداً عند وصوله إليك.'}
                     </>
                   )}
@@ -648,7 +657,6 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           </section>
         </div>
 
-        {/* ── Right column ── */}
         {summaryState === 'loading' ? (
           <aside className={styles.card}>
             <Skeleton variant="row" count={4} />
@@ -670,7 +678,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
           </OrderSummary>
         )}
       </div>
-    </div>
+    </CheckoutLayout>
   );
 }
 
