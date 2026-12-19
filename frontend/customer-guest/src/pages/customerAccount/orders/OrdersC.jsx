@@ -1,5 +1,4 @@
 // #250 C, round 1 (f1d4ba25) with the owner's round 3 changes.
-import { useState } from 'react';
 import { RequestNotes } from '../../myOrders/SentRequests.jsx';
 import { useSentRequests } from '../../myOrders/useSentRequests.js';
 import { requestStatus, sentRequestsCopyFor } from '../../myOrders/sentRequestsModel.js';
@@ -18,8 +17,7 @@ import { SplitReceipt } from './layouts/SplitReceipt.jsx';
 import { ReturnRequest } from './ReturnRequest.jsx';
 import { StatusProgress } from './StatusProgress.jsx';
 import { orderDate, useOrder, useOrders, stepDates } from './useOrders.js';
-import { pastRowDate, pastRowVariant } from './pastRowVariant.mjs';
-import PastRowSwitcher from './PastRowSwitcher.jsx';
+import { pastRowDate } from './pastRowDate.mjs';
 import '../accountSurface.css';
 import styles from './OrdersC.module.css';
 
@@ -90,10 +88,7 @@ function RequestsGroup({ lang, onNavigate, live }) {
           ))}
         </ul>
       ) : (
-        <>
-          <p className={styles.none}>{t.empty}</p>
-          <Button variant="outline" size="sm" className="account-outline" onClick={() => onNavigate?.('custom')}>{t.sendRequest}</Button>
-        </>
+        <p className={styles.none}>{t.empty}</p>
       )}
     </section>
   );
@@ -132,15 +127,16 @@ function CurrentOrder({ order, lang, onNavigate }) {
   );
 }
 
-function PastOrder({ order, lang, onNavigate, variant }) {
+function PastOrder({ order, lang, onNavigate }) {
   const copy = ORDERS_COPY[lang];
   const status = statusOf(order, lang);
+  const shown = pastRowDate(order);
   return (
     <li className={styles.past}>
       <div className={styles.pastMain}>
         <p className={styles.number}><bdi dir="ltr">{order.order_number}</bdi></p>
         <ProductNames lines={order.product_carts} lang={lang} />
-        <p className={styles.meta}>{formatDate(pastRowDate(order, variant), lang)} · {productCount(order.items_count, lang)}</p>
+        <p className={styles.meta}>{copy[shown.kind === 'delivered' ? 'deliveredOn' : 'placedOn']}: {formatDate(shown.date, lang)} · {productCount(order.items_count, lang)}</p>
       </div>
       <Badge text={status.label} variant={status.tone} />
       <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
@@ -164,7 +160,6 @@ function OrdersGroups({ onNavigate, lang }) {
   const { status, orders } = live;
   const current = orders.filter((order) => CURRENT_STATUSES.has(order.status));
   const past = orders.filter((order) => !CURRENT_STATUSES.has(order.status));
-  const [pastVariant, setPastVariant] = useState(() => pastRowVariant(typeof window === 'undefined' ? '' : window.location.search));
 
   return (
     <>
@@ -173,7 +168,6 @@ function OrdersGroups({ onNavigate, lang }) {
         <p className={styles.subtitle}>
           {status === 'ready' && orders.length > 0 ? `${orderCount(orders.length, lang)} · ${copy.subtitle}` : copy.subtitle}
         </p>
-        {import.meta.env.DEV ? <PastRowSwitcher value={pastVariant} onChange={setPastVariant} /> : null}
       </header>
 
       {status === 'loading' ? (
@@ -207,7 +201,7 @@ function OrdersGroups({ onNavigate, lang }) {
                 {copy.past} <span className={styles.groupCount}>{formatNumber(past.length, lang)}</span>
               </h2>
               <ul className={styles.pastList}>
-                {past.map((order) => <PastOrder key={order.id} order={order} lang={lang} onNavigate={onNavigate} variant={pastVariant} />)}
+                {past.map((order) => <PastOrder key={order.id} order={order} lang={lang} onNavigate={onNavigate} />)}
               </ul>
             </section>
           ) : null}
