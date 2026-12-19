@@ -66,19 +66,22 @@ class AdminValidationErrorsTest extends TestCase
         $valid = ['name' => 'Refused Branch', 'manager_id' => $storeManager->id, 'status' => 'active'];
 
         foreach ([
-            'manager_id' => [...$valid, 'manager_id' => null],
-            'manager_id ' => [...$valid, 'manager_id' => StoreManager::query()->max('id') + 100],
-            'email' => [...$valid, 'email' => 'not-an-email'],
-            'status' => [...$valid, 'status' => 'archived'],
-        ] as $field => $payload) {
+            'missing manager' => ['manager_id', [...$valid, 'manager_id' => null]],
+            'unknown manager' => ['manager_id', [...$valid, 'manager_id' => StoreManager::query()->max('id') + 100]],
+            'bad email' => ['email', [...$valid, 'email' => 'not-an-email']],
+            'unknown status' => ['status', [...$valid, 'status' => 'archived']],
+        ] as $case => [$field, $payload]) {
             $this->postJson('/api/admin/stores', $payload)
                 ->assertStatus(422)
                 ->assertJsonPath('message', 'Validation failed.')
-                ->assertJsonValidationErrors([trim($field)]);
+                ->assertJsonValidationErrors([$field]);
+            $this->assertSame($before, Store::query()->count(), $case);
         }
 
         $this->assertSame($before, Store::query()->count());
-        $this->assertNotContains('Refused Branch', collect($this->getJson('/api/admin/stores')->json('data.stores'))->pluck('name'));
+        $names = collect($this->getJson('/api/admin/stores')->assertOk()->json('data.stores'))->pluck('name');
+        $this->assertContains('Existing Branch', $names);
+        $this->assertNotContains('Refused Branch', $names);
     }
 
     /**
@@ -201,21 +204,23 @@ class AdminValidationErrorsTest extends TestCase
         ];
 
         foreach ([
-            'email' => [...$valid, 'email' => 'admin@example.com'],
-            'role' => [...$valid, 'role' => 'owner'],
-            'password' => [...$valid, 'password' => 'short7!', 'password_confirmation' => 'short7!'],
-            'password ' => [...$valid, 'password_confirmation' => 'secret-pass-333'],
-            'status' => [...$valid, 'status' => 'archived'],
-        ] as $field => $payload) {
+            'taken email' => ['email', [...$valid, 'email' => 'admin@example.com']],
+            'unknown role' => ['role', [...$valid, 'role' => 'owner']],
+            'short password' => ['password', [...$valid, 'password' => 'short7!', 'password_confirmation' => 'short7!']],
+            'mismatched confirmation' => ['password', [...$valid, 'password_confirmation' => 'secret-pass-333']],
+            'unknown status' => ['status', [...$valid, 'status' => 'archived']],
+        ] as $case => [$field, $payload]) {
             $response = $this->postJson('/api/admin/users', $payload)
                 ->assertStatus(422)
                 ->assertJsonPath('message', 'Validation failed.')
-                ->assertJsonValidationErrors([trim($field)]);
-            $this->assertStringNotContainsString($payload['password'], $response->getContent(), $field);
+                ->assertJsonValidationErrors([$field]);
+            $this->assertStringNotContainsString($payload['password'], $response->getContent(), $case);
         }
 
         $this->assertSame($before, User::query()->count());
-        $this->assertNotContains('refused@example.com', collect($this->getJson('/api/admin/users')->json('data.users'))->pluck('email'));
+        $emails = collect($this->getJson('/api/admin/users')->assertOk()->json('data.users'))->pluck('email');
+        $this->assertContains('admin@example.com', $emails);
+        $this->assertNotContains('refused@example.com', $emails);
     }
 
     /**

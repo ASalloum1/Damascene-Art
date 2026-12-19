@@ -94,13 +94,18 @@ const SERVER_FIELD = {
   store_id: 'storeId',
 };
 
-// #335 (Q2): the backend refuses a second online manager on `role`.
-const onlineManagerTaken = (error) => error?.status === 422 && /already assigned/i.test(String(error.body?.errors?.role ?? ''));
-const onlineManagerTakenText = (en) => (en ? 'The online store already has a manager' : 'يوجد مدير للمتجر الإلكتروني بالفعل');
+// #335: the backend refuses a role change on `role` when the Online store already has a manager (Q2) or when
+// a store manager still runs a branch (review S4). Returns the page's own text, or null for another refusal.
+function roleRefusalText(text, en) {
+  if (/already assigned/i.test(text)) return en ? 'The online store already has a manager' : 'يوجد مدير للمتجر الإلكتروني بالفعل';
+  if (/branch before/i.test(text)) return en ? "Remove the manager's branch first, then change the role" : 'أزِل ربط المدير بالفرع أولاً ثم غيّر دوره';
+  return null;
+}
+const roleRefusal = (error, en) => (error?.status === 422 ? roleRefusalText(String(error.body?.errors?.role ?? ''), en) : null);
 
 const serverMessages = (en) => ({
   ...Object.fromEntries(Object.keys(SERVER_FIELD).map(key => [key, en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'])),
-  role: (text) => (/already assigned/i.test(text) ? onlineManagerTakenText(en) : (en ? 'Check this value' : 'القيمة غير مقبولة، راجعها')),
+  role: (text) => roleRefusalText(text, en) ?? (en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'),
   email: (text) =>
     /taken/i.test(text) ? (en ? 'This email is already in use' : 'هذا البريد مستخدم لحساب آخر') : (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا'),
   password: (text) =>
@@ -160,7 +165,7 @@ function userFields(form) {
 
 export default function UserManagementPage() {
   const { showToast } = useToast();
-  const { en, lang, pageProps, dialogProps } = useManagementPrototype(styles.page, 'c');
+  const { en, lang, pageProps, dialogProps } = useManagementPrototype(undefined, 'c');
   const statuses = [
     { value: 'active', label: en ? 'Active' : 'نشط' },
     { value: 'disabled', label: en ? 'Disabled' : 'معطّل' },
@@ -273,7 +278,14 @@ export default function UserManagementPage() {
       [field]: value,
       ...(field === 'role' && value !== 'store-manager' ? { storeId: '' } : null),
     }));
-    setFormErrors((errors) => ({ ...errors, [field]: undefined }));
+    // ADR 0034: a field's error goes when that field's value changes; leaving the store manager role empties the
+    // store, and the mismatch error belongs to both password fields.
+    setFormErrors((errors) => ({
+      ...errors,
+      [field]: undefined,
+      ...(field === 'role' && value !== 'store-manager' ? { storeId: undefined } : null),
+      ...(field === 'password' ? { passwordConfirmation: undefined } : null),
+    }));
   }
 
   const openAddModal = useCallback(() => {
@@ -311,7 +323,8 @@ export default function UserManagementPage() {
     event?.preventDefault();
     const isNew = editingUser === null;
     const errors = validateUserForm(form, { withPassword: isNew }, en);
-    setFormErrors(errors);
+    // ADR 0034: errors on unchanged fields stay until the server's answer replaces them.
+    setFormErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
       const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
       field?.focus();
@@ -340,9 +353,10 @@ export default function UserManagementPage() {
         `UserManagementPage.handleSaveUser: ${isNew ? 'create' : `update ${editingUser.id}`} failed`,
         error,
       );
-      setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
+      // ADR 0034: only a 422 answers for the fields; another failure leaves their lines as they were.
+      if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
       showToast({
-        message: onlineManagerTaken(error) ? onlineManagerTakenText(en) : apiErrorMessage(error, { lang }),
+        message: roleRefusal(error, en) ?? apiErrorMessage(error, { lang }),
         type: 'error',
       });
     } finally {
@@ -379,6 +393,12 @@ export default function UserManagementPage() {
     setResetErrors({});
   }, []);
 
+  function updateResetField(field, value) {
+    setResetForm((f) => ({ ...f, [field]: value }));
+    // ADR 0034: as in the user form, the mismatch error belongs to both password fields.
+    setResetErrors((errors) => ({ ...errors, [field]: undefined, ...(field === 'password' ? { passwordConfirmation: undefined } : null) }));
+  }
+
   async function handleResetPassword(event) {
     event?.preventDefault();
     const errors = {};
@@ -386,7 +406,7 @@ export default function UserManagementPage() {
     if (resetForm.password !== resetForm.passwordConfirmation) {
       errors.passwordConfirmation = (en ? 'Passwords do not match' : 'كلمتا المرور غير متطابقتين');
     }
-    setResetErrors(errors);
+    setResetErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
       const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
       field?.focus();
@@ -400,7 +420,7 @@ export default function UserManagementPage() {
       setResetUser(null);
     } catch (error) {
       console.error(`UserManagementPage.handleResetPassword: user ${resetUser.id}`, error);
-      setResetErrors(serverFieldErrors(error, { password: 'password' }, serverMessages(en)));
+      if (error?.status === 422) setResetErrors(serverFieldErrors(error, { password: 'password' }, serverMessages(en)));
       showToast({ message: apiErrorMessage(error, { lang }), type: 'error' });
     } finally {
       setIsResetting(false);
@@ -613,7 +633,8 @@ export default function UserManagementPage() {
                   [lastActive.label, activity(current.lastActive, en)],
                   [en ? 'User ID' : 'معرف المستخدم', toLatinNum(current.id)],
                 ]}>
-                <button className={wb.secondaryBtn} onClick={() => openEditModal(current)}>
+                {/* Review S2: no edit while a status change runs, so the form opens from the re-read account. */}
+                <button className={wb.secondaryBtn} disabled={statusBusy !== null} onClick={() => openEditModal(current)}>
                   <Pencil size={16} />{en ? 'Edit user' : 'تعديل بيانات المستخدم'}
                 </button>
                 {actions.render(null, current)}
@@ -826,7 +847,7 @@ export default function UserManagementPage() {
                 placeholder={en ? 'At least 8 characters' : '8 أحرف على الأقل'}
                 name="password"
                 value={resetForm.password}
-                onChange={(e) => setResetForm((f) => ({ ...f, password: e.target.value }))}
+                onChange={(e) => updateResetField('password', e.target.value)}
                 error={resetErrors.password}
                 autoComplete="new-password"
                 required
@@ -839,7 +860,7 @@ export default function UserManagementPage() {
                 placeholder={en ? 'Repeat password' : 'أعد إدخال كلمة المرور'}
                 name="passwordConfirmation"
                 value={resetForm.passwordConfirmation}
-                onChange={(e) => setResetForm((f) => ({ ...f, passwordConfirmation: e.target.value }))}
+                onChange={(e) => updateResetField('passwordConfirmation', e.target.value)}
                 error={resetErrors.passwordConfirmation}
                 autoComplete="new-password"
                 required

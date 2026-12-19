@@ -8,8 +8,10 @@ use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
+use App\Services\backoffice\BackofficeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\Concerns\ReadsManagerAssignments;
 use Tests\TestCase;
@@ -303,5 +305,54 @@ class AdminStoreManagerIdTest extends TestCase
         $disabled = $this->createUserThroughApi('disabled@example.com', 'store-manager', ['status' => 'disabled']);
         $this->putJson("/api/admin/stores/{$branch->id}", ['manager_id' => $disabled['store_manager_id']])->assertOk();
         $this->assertAssignments([$disabled['id'] => $branch->id, $branchManager->id => null], [$branch->id => $disabled['id']]);
+    }
+
+    /**
+     * Review S1: the store form checks the manager's role inside its write, under a lock on the manager's account.
+     * Another admin's role change that lands after the request arrived (here, as the store write begins) makes the
+     * chosen manager the online manager; the store form must then refuse on `manager_id` instead of binding that
+     * account to a branch and freeing the Online store.
+     */
+    public function test_store_form_rechecks_the_managers_role_inside_its_write(): void
+    {
+        $admin = $this->createAdmin();
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('branch@example.com', 'Kept Branch');
+        $this->signInPortal($admin);
+        $racing = $this->createUserThroughApi('racing@example.com', 'store-manager');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $stores = Store::query()->count();
+
+        // Another admin's role change commits just before the store service opens its write (not before the
+        // session middleware's own transactions), so the write must see it.
+        $pending = null;
+        DB::connection()->beforeStartingTransaction(function () use (&$pending): void {
+            $inStoreWrite = collect(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS))
+                ->contains(fn (array $frame): bool => ($frame['class'] ?? null) === BackofficeService::class
+                    && in_array($frame['function'], ['createStore', 'updateStore'], true));
+            if ($pending !== null && $inStoreWrite) {
+                $userId = $pending;
+                $pending = null;
+                app(BackofficeService::class)->updateUser($userId, ['role' => 'online-manager']);
+            }
+        });
+        $unchanged = fn () => $this->assertAssignments(
+            [$racing['id'] => $onlineStore->id, $branchManager->id => $branch->id],
+            [$branch->id => $branchManager->id],
+        );
+
+        $pending = $racing['id'];
+        $this->postJson('/api/admin/stores', ['name' => 'Raced Branch', 'manager_id' => $racing['store_manager_id'], 'status' => 'active'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['manager_id']);
+        $this->assertNull($pending, 'the role change ran');
+        $this->assertSame($stores, Store::query()->count());
+        $unchanged();
+
+        $this->putJson("/api/admin/users/{$racing['id']}", ['role' => 'store-manager'])->assertOk();
+        $pending = $racing['id'];
+        $this->putJson("/api/admin/stores/{$branch->id}", ['name' => 'Renamed', 'manager_id' => $racing['store_manager_id']])
+            ->assertUnprocessable()->assertJsonValidationErrors(['manager_id']);
+        $this->assertNull($pending, 'the role change ran');
+        $this->getJson("/api/admin/stores/{$branch->id}")->assertOk()->assertJsonPath('data.store.name', 'Kept Branch');
+        $unchanged();
     }
 }

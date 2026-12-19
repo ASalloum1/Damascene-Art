@@ -187,7 +187,8 @@ export default function StoresManagementPage() {
     event?.preventDefault();
     const isNew = editingStore === null;
     const errors = validateStoreForm(form, en);
-    setFormErrors(errors);
+    // ADR 0034: errors on unchanged fields stay until the server's answer replaces them.
+    setFormErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
       const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
       field?.focus();
@@ -212,7 +213,8 @@ export default function StoresManagementPage() {
         `StoresManagementPage.handleSaveStore: ${isNew ? 'create' : `update ${editingStore.id}`} failed`,
         error,
       );
-      setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
+      // ADR 0034: only a 422 answers for the fields; another failure leaves their lines as they were.
+      if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
       showToast({
         message: apiErrorMessage(error, { lang }),
         type: 'error',
@@ -290,6 +292,9 @@ export default function StoresManagementPage() {
               className={styles.editCard}
               aria-label={en ? `Edit store ${store.name}` : `تعديل بيانات متجر ${store.name}`}
               aria-haspopup="dialog"
+              // Review S3: no edit while a status change or the re-read after a save runs, so the form opens
+              // from the refreshed branch.
+              disabled={isLoading || isTogglingStatus}
               onClick={() => openEditModal(store)}
             />
             {/* Card Header */}
