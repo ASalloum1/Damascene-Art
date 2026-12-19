@@ -1832,9 +1832,11 @@ test('field errors stay until their value changes in the user form, the reset di
   const taken = 'هذا البريد مستخدم لحساب آخر';
 
   await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await createAccounts(browser, [{ first_name: 'Rasha', last_name: `Errors ${stamp}`, email, role: 'customers' }]);
   await app.open('/users');
   await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
-  await createAccounts(browser, [{ first_name: 'Rasha', last_name: `Errors ${stamp}`, email, role: 'customers' }]);
 
   // User form: the taken email stays under its field while an unchanged resubmit runs.
   const writes = await recordUserWrites(browser);
