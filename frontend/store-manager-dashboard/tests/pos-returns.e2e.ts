@@ -3,6 +3,27 @@ import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 import { browserApi } from './support/staffSignIn';
 
+test('invoice errors stay under the input and failed invoice loads can be retried', { session: 'store-manager' }, async ({ app, screen }) => {
+  await app.open('/store/returns?section=pos');
+  const main = screen.getByRole('main');
+  const field = main.getByLabel('رقم فاتورة بيع الفرع');
+  await main.getByRole('button', 'فتح الفاتورة').tap();
+  await expect.soft(field).toHaveAttribute('aria-invalid', 'true');
+  await expect.soft(main.getByRole('alert')).toHaveText('أدخل رقم فاتورة بيع الفرع.');
+  await field.fill('POS-XYZ');
+  await expect(field).toHaveAttribute('aria-invalid', 'false');
+  await field.press('Enter');
+  await expect.soft(field).toHaveAttribute('aria-describedby', 'lookup-status');
+  await expect.soft(main.getByRole('alert')).toContainText('POS-123');
+  await field.fill('POS-999999');
+  await expect(main.getByRole('alert')).toHaveCount(0);
+  await field.press('Enter');
+  await expect(main.getByText('لم نجد الفاتورة أو المسودة.')).toBeVisible();
+  await main.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByText('لم نجد الفاتورة أو المسودة.')).toBeVisible();
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert')).toHaveCount(0);
+});
+
 test('receipt variant B switches between order and branch invoice lookup', { session: 'store-manager' }, async ({ app, screen }) => {
   await app.open('/store/returns?variant=B&section=receipt');
   const main = screen.getByRole('main');
@@ -58,7 +79,15 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await expect(refund).toContainText('$12.50');
   await refund.press('Escape');
   await main.getByRole('button', /^المسودات/).tap();
+  let unavailable = true;
+  await browser.route('**/api/store-manager/pos/return-sales?*', async route => {
+    if (!unavailable) return route.continue();
+    await route.fulfill({ status: 503, json: {} });
+  });
   await main.getByRole('button', new RegExp(invoice)).tap();
+  await expect(main.getByText('تعذّر تحميل السجل')).toBeVisible();
+  unavailable = false;
+  await main.getByRole('button', 'إعادة المحاولة').tap();
   await main.getByRole('button', 'تأكيد القرار').tap();
   await refund.getByRole('button', 'ردّ المبلغ').tap();
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible();

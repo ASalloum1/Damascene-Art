@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
 import { Dialog, Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
@@ -79,25 +79,40 @@ function RecentSales({ open, busy, inDialog }) {
 }
 
 export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) {
-  const { t, confirmDiscard, showToast } = useDesk();
+  const { t, confirmDiscard } = useDesk();
   const { request } = useStoreManager();
+  const field = useRef(null);
+  const [invalid, setInvalid] = useState(false);
+  const [failure, setFailure] = useState(null);
   const [number, setNumber] = useState(sale?.sale_number ?? combined?.orderNumber ?? '');
   const [recent, setRecent] = useState(false);
   const recentTitle = t('مبيعات آخر 3 أيام', 'Sales in the last 3 days');
   const label = combined ? t('رقم الطلب أو فاتورة بيع الفرع', 'Order or in-store invoice number')
     : t('رقم فاتورة بيع الفرع', 'In-store invoice number');
+  const error = invalid
+    ? number.trim()
+      ? t('أدخل رقم فاتورة مثل POS-123.', 'Enter an invoice number such as POS-123.')
+      : combined ? t('أدخل الرقم.', 'Enter a number.') : t('أدخل رقم فاتورة بيع الفرع.', 'Enter the in-store invoice number.')
+    : combined?.error;
 
   async function open(value) {
     setRecent(false);
-    if (!value) return showToast({ type: 'error', message: t('أدخل الرقم.', 'Enter a number.') });
-    if (dirty && !await confirmDiscard()) return;
+    setFailure(null);
     combined?.clearError();
-    if (combined && !/^pos-/i.test(value)) return combined.lookup(value);
+    const online = combined && !/^pos/i.test(value);
+    if (!value || (!online && !/^POS-[0-9]{1,19}$/i.test(value))) {
+      setInvalid(true);
+      field.current?.focus();
+      return;
+    }
+    setInvalid(false);
+    if (dirty && !await confirmDiscard()) return;
+    if (online) return combined.lookup(value);
     setBusy(true);
     try {
       onSale(await request('returnSale', value));
     } catch (error) {
-      showToast({ type: 'error', message: message(error, t) });
+      setFailure({ value, error });
     } finally {
       setBusy(false);
     }
@@ -108,9 +123,14 @@ export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) 
       <form id="lookup" onSubmit={event => { event.preventDefault(); open(toLatinNum(number.trim())); }}>
         <label htmlFor="number">{label}</label>
         <div className="lookup">
-          <input id="number" dir="ltr" name="invoice" autoComplete="off" spellCheck={false}
-            aria-invalid={Boolean(combined?.error)} aria-describedby={combined?.error ? 'lookup-status' : undefined}
-            value={number} onChange={event => { setNumber(event.target.value); combined?.clearError(); }} />
+          <input ref={field} id="number" dir="ltr" name="invoice" autoComplete="off" spellCheck={false}
+            aria-invalid={Boolean(error)} aria-describedby={error ? 'lookup-status' : undefined}
+            value={number} onChange={event => {
+              setNumber(event.target.value);
+              setInvalid(false);
+              setFailure(null);
+              combined?.clearError();
+            }} />
           <button type="submit" className="primary" disabled={busy}>
             {busy ? t('جارٍ البحث…', 'Looking up…') : combined ? t('بحث', 'Search') : t('فتح الفاتورة', 'Open invoice')}
           </button>
@@ -118,13 +138,22 @@ export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) 
             onClick={() => setRecent(true)}>{recentTitle}</button>}
         </div>
       </form>
-      {combined?.error && <p id="lookup-status" role="alert">{combined.error}</p>}
+      {error && <p id="lookup-status" role="alert">{error}</p>}
+      {failure && <SaleLoadError error={failure.error} retry={() => open(failure.value)} />}
       {!combined && !sale && <RecentSales open={open} busy={busy} />}
       {recent && <Dialog title={recentTitle} close={() => setRecent(false)} className="pos-sales-dialog">
         <div className="pos-dialog-body"><RecentSales open={open} busy={busy} inDialog /></div>
       </Dialog>}
     </section>
   );
+}
+
+function SaleLoadError({ error, retry }) {
+  const { t } = useDesk();
+  return <>
+    <p role="alert">{message(error, t)}</p>
+    <Resource error={error} retry={retry} />
+  </>;
 }
 
 function message(error, t) {
@@ -191,7 +220,8 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(Boolean(initialDraft));
   const [initialNumber] = useState(initialDraft?.sale_number);
-  const loadFailure = useEffectEvent(error => showToast({ type: 'error', message: message(error, t) }));
+  const [loadError, setLoadError] = useState(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     if (!initialNumber) return;
@@ -199,10 +229,16 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
     request('returnSale', initialNumber).then(result => {
       if (active) setSale(result);
     }).catch(error => {
-      if (active) loadFailure(error);
+      if (active) setLoadError(error);
     }).finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [initialNumber, request]);
+  }, [initialNumber, request, reload]);
+
+  if (loadError) return <SaleLoadError error={loadError} retry={() => {
+    setLoadError(null);
+    setBusy(true);
+    setReload(current => current + 1);
+  }} />;
 
   const units = (sale?.items ?? []).flatMap(item => {
     const line = { ...item, sale: true, snapshot: { product_id: item.product_id, name: item.product_name } };
