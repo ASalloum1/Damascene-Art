@@ -76,3 +76,38 @@
 .od[data-layout='D'] .receipt63 .pos-search label {
   font-size: 12px;
 }
+.pos-piece-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.pos-piece-amount label {
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+.pos-piece-amount input {
+  box-sizing: border-box;
+  inline-size: 10rem;
+  max-inline-size: 100%;
+  block-size: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-stone-mid);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  color: var(--color-navy);
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.pos-piece-amount input:focus-visible {
+  outline: 2px solid var(--color-gold-dark);
+  outline-offset: 2px;
+}
+.pos-piece-amount input[aria-invalid='true'] {
+  border-color: var(--color-red);
+}
+.pos-piece-amount .refund-popup-error {
+  flex-basis: 100%;
+}

@@ -49,6 +49,7 @@ function returnLabels(t) {
   // A damaged unit keeps the reason it was classified with: an in-store damage reason, or the
   // return reason of the visit that received it.
   const DAMAGE_REASONS = {
+    in_store_sale_return: t('إرجاع بيع الفرع', 'In-store sale return'),
     in_store_damage: t('تلف داخل الفرع', 'In-store damage'),
     handling_damage: t('تلف أثناء المناولة', 'Handling damage'),
     ...Object.fromEntries(REASONS),

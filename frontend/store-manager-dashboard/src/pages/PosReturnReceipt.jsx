@@ -126,6 +126,8 @@ function message(error, t) {
       pos_expired: t('انتهت مهلة الإرجاع لهذه الفاتورة.', 'The return window for this invoice has closed.'),
       pos_stale: t('تغيّرت المسودة. افتحها من جديد.', 'The draft changed. Reopen it.'),
       pos_cash: t('المبلغ أكبر من رصيد خزينة الفرع.', 'The refund exceeds the branch cash balance.'),
+      pos_product_deleted: t('حُذف المنتج ولا يمكن إرجاعه.', 'This product was deleted and cannot be returned.'),
+      pos_share: t('يجب أن يكون مبلغ الردّ ضمن نصيب القطعة.', 'The refund must be within the piece’s share.'),
       pos_unavailable: t('لم تعد القطعة متاحة للإرجاع. راجع الفاتورة.', 'This piece is no longer available. Review the invoice.'),
     },
     byStatus: { 404: t('لم نجد الفاتورة أو المسودة.', 'Invoice or draft not found.') },
@@ -133,11 +135,40 @@ function message(error, t) {
   });
 }
 
-function restore(draft) {
-  return Object.fromEntries((draft?.items ?? []).map(item => [
-    item.sale_item_id + ':' + item.unit_ordinal,
-    { selected: true, condition: 'good', choice: 'accept', decision: 'accepted_sellable' },
-  ]));
+const outcomes = { accepted_sellable: 'sellable', accepted_damaged: 'damaged', rejected: 'rejected' };
+
+function restore(draft, previous = {}) {
+  return Object.fromEntries((draft?.items ?? []).map(item => {
+    const key = item.sale_item_id + ':' + item.unit_ordinal;
+    const rejected = item.outcome === 'rejected';
+    return [key, {
+      selected: true,
+      condition: rejected ? previous[key]?.condition ?? '' : item.outcome === 'damaged' ? 'damaged' : 'good',
+      choice: rejected ? 'reject' : 'accept',
+      decision: rejected ? 'rejected' : 'accepted_' + item.outcome,
+      amount: rejected ? undefined : item.amount,
+    }];
+  }));
+}
+
+function PieceAmount({ entry, busy, update }) {
+  const { t, money } = useDesk();
+  const { key, line, unit, amount, invalid } = entry;
+  const id = 'refund-' + key;
+  const label = t('مبلغ الردّ', 'Refund amount');
+  return (
+    <div className="pos-piece-amount">
+      <label htmlFor={id}>{label} · {t('نصيب القطعة', 'Unit share')} <bdi dir="ltr">{money(unit.share)}</bdi></label>
+      <input id={id} name={id} type="text" inputMode="decimal" dir="ltr" autoComplete="off"
+        aria-label={label + ' ' + line.product_name + t('، القطعة ', ', piece ') + unit.unit_ordinal}
+        aria-invalid={invalid} aria-describedby={invalid ? id + '-error' : undefined}
+        disabled={busy} value={amount}
+        onChange={event => update(key, { amount: toLatinNum(event.target.value).replace(/\u066B/g, '.') })} />
+      {invalid && <span className="refund-popup-error" role="status" id={id + '-error'}>
+        {t('أدخل مبلغاً بين 0 ونصيب القطعة بمنزلتين عشريتين كحد أقصى.', 'Enter 0 through the unit share, with up to two decimals.')}
+      </span>}
+    </div>
+  );
 }
 
 export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, beforeSearch, combined }) {
@@ -167,10 +198,15 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
     const line = { ...item, sale: true, snapshot: { product_id: item.product_id, name: item.product_name } };
     return item.units.map(unit => {
       const key = item.id + ':' + unit.unit_ordinal;
-      return { key, line, unit: { ...unit, gross_unit_amount: item.unit_price }, complete: unit.returned, value: selection[key] ?? {} };
+      const value = selection[key] ?? {};
+      const amount = value.decision === 'rejected' ? '0.00' : value.amount ?? unit.share;
+      const invalid = !/^\d{1,12}(?:\.\d{1,2})?$/.test(amount) || Number(amount) > Number(unit.share);
+      return { key, line, unit: { ...unit, gross_unit_amount: item.unit_price }, complete: unit.returned, value, amount, invalid };
     });
   });
   const selected = units.filter(unit => !unit.complete && unit.value.selected);
+  const payout = selected.some(entry => entry.invalid) ? ''
+    : (selected.reduce((sum, entry) => sum + Math.round(Number(entry.amount) * 100), 0) / 100).toFixed(2);
 
   function update(key, fields) {
     setDirty(true);
@@ -197,14 +233,19 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
     setDirty(false);
   }
 
+  async function saveDraft() {
+    const items = selected.map(({ line, unit, value, amount }) => ({
+      sale_item_id: line.id, unit_ordinal: unit.unit_ordinal, outcome: outcomes[value.decision], amount,
+    }));
+    const saved = await request('savePosReturn', draft?.id, { sale_id: sale.id, revision: draft?.revision, items });
+    setDraft(saved);
+    setDirty(false);
+    return saved;
+  }
+
   function save() {
     return perform(async () => {
-      const items = selected.map(({ line, unit }) => ({
-        sale_item_id: line.id, unit_ordinal: unit.unit_ordinal, outcome: 'sellable',
-      }));
-      const saved = await request('savePosReturn', draft?.id, { sale_id: sale.id, revision: draft?.revision, items });
-      setDraft(saved);
-      setDirty(false);
+      await saveDraft();
       await refresh('savePosReturn');
       setReview(true);
     });
@@ -212,7 +253,8 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
 
   function pay() {
     return perform(async () => {
-      const paid = await request('confirmPosReturn', draft.id, draft.revision);
+      const reviewed = dirty ? await saveDraft() : draft;
+      const paid = await request('confirmPosReturn', reviewed.id, reviewed.revision);
       setDraft(paid);
       await refresh('confirmPosReturn');
     });
@@ -225,10 +267,12 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
       setDraft(null);
       setSale(null);
       setSelection({});
+    } else if (dirty) {
+      setSelection(restore(draft, selection));
+      setDirty(false);
     }
   }
 
-  const lines = new Map(sale?.items.map(line => [line.id, line]));
   return (
     <div data-edited={dirty}>
       <ReturnReceipt
@@ -248,13 +292,13 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
         update={update} commit={save}
       >
         {review && draft && <Refund order={sale} visit={{
-          ...draft, preview_valid: true,
-          items: draft.items.map(item => ({
-            ...item, id: item.sale_item_id + ':' + item.unit_ordinal, decision: 'accepted_sellable',
-            refundable_amount: item.amount,
-            snapshot: { product_id: lines.get(item.sale_item_id).product_id, name: lines.get(item.sale_item_id).product_name },
+          ...draft, preview_valid: true, amountsEdited: dirty,
+          items: selected.map(entry => ({
+            id: entry.key, decision: entry.value.decision, unit_ordinal: entry.unit.unit_ordinal,
+            refundable_amount: entry.unit.share, snapshot: entry.line.snapshot,
+            amountControl: draft.status === 'draft' && <PieceAmount entry={entry} busy={busy} update={update} />,
           })),
-        }} actualPaid="" changed={{}} busy={busy} onClose={close} onPay={pay} />}
+        }} actualPaid={payout} changed={{}} busy={busy} onClose={close} onPay={pay} />}
       </ReturnReceipt>
     </div>
   );

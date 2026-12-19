@@ -29,7 +29,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
       t('حالة القطعة', 'Piece condition'),
       [
         ['good', t('سليمة', 'Sellable')],
-        ...(!line.sale ? [['damaged', t('تالفة', 'Damaged')]] : []),
+        ['damaged', t('تالفة', 'Damaged')],
         ...(!line.sale && !unit.open_promise_item_id ? [['promise', t('إحضار لاحقاً', 'Bring later')]] : []),
       ],
     ],
@@ -40,7 +40,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
       t('قرارك', 'Your decision'),
       [
         ['accept', t('قبول الإرجاع', 'Accept return')],
-        ...(!line.sale ? [['reject', t('رفض الإرجاع', 'Reject return')]] : []),
+        ['reject', t('رفض الإرجاع', 'Reject return')],
       ],
     ]);
   }
@@ -344,7 +344,8 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
   const amount = accepted.reduce((sum, item) => sum + Math.round(item.refundable_amount * 100), 0) / 100;
   // Nothing accepted means nothing to refund: the decisions are recorded with a 0 payout, no typing.
   const noRefund = accepted.length === 0;
-  const entered = order.sale_number ? amount.toFixed(2) : actualPaid.trim();
+  const entered = actualPaid.trim();
+  const payoutEdited = order.sale_number ? visit.amountsEdited : Boolean(actualPaid);
   const value = Number(entered);
   const error = !visit.preview_valid
     ? t('تغيّرت حالة القطع. أغلق النافذة وراجع القطع.', 'The items changed. Close this window and review the pieces.')
@@ -361,7 +362,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
     // Once paid, only the page refresh is still running: closing must not wait for it.
     if (busy && !paid) return;
     // Reason edits follow the pieces. Only the payout would be lost on return.
-    if (!paid && actualPaid && !await confirmDiscard()) return;
+    if (!paid && payoutEdited && !await confirmDiscard()) return;
     onClose(changed);
   };
   const footer = (
@@ -402,11 +403,13 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
       <div
         id="refund-work"
         className="od-portal refund-popup"
-        data-edited={!paid && Boolean(actualPaid || Object.keys(changed).length)}
+        data-edited={!paid && Boolean(payoutEdited || Object.keys(changed).length)}
       >
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
-          {paid
-            ? order.sale_number && !amount
+          {order.sale_number && noRefund
+            ? paid ? t('تم تسجيل القرارات دون صرف مبلغ.', 'Decisions recorded without payment.') : t('راجع القرارات قبل تسجيلها.', 'Review the decisions before recording them.')
+            : paid
+            ? order.sale_number && !value
               ? t('تم تسجيل الاستلام بلا صرف.', 'Receipt recorded without payment.')
               : t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.')
             : t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.')}
@@ -442,6 +445,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
                     </p>
                   </div>
                 </div>
+                {item.amountControl}
               </li>
             ))}
           </ul>
@@ -453,7 +457,9 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
         )}
         {others > 0 && (
           <p className="refund-popup-others">
-            {others} {t('قطع خارج الفاتورة (مرفوضة أو للإحضار لاحقاً).', 'pieces left out (rejected or promised).')}
+            {others} {order.sale_number
+              ? t('قطع مرفوضة خارج الفاتورة.', 'rejected pieces excluded.')
+              : t('قطع خارج الفاتورة (مرفوضة أو للإحضار لاحقاً).', 'pieces left out (rejected or promised).')}
           </p>
         )}
         {order.sale_number ? (
