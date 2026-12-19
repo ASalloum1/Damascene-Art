@@ -43,7 +43,8 @@ export function Reason({ parcel }) {
 export function Delivery({ order, run, pending }) {
   const { t, query, change, Button, date, confirming } = useDesk();
   const [mode, setMode] = useState(query.open === 'refuse' && order.can_refuse ? 'refuse' : '');
-  const openers = { deliver: useRef(null), refuse: useRef(null) };
+  const deliverButton = useRef(null);
+  const refuseButton = useRef(null);
   const [reason, setReason] = useState('');
   const [destination, setDestination] = useState('');
   const [note, setNote] = useState('');
@@ -203,12 +204,12 @@ export function Delivery({ order, run, pending }) {
         {/* Refuse sits before deliver (owner review, 2026-12-19). */}
         <div className="od-actions">
           {order.can_refuse ? (
-            <Button ref={openers.refuse} icon={Undo2} variant="outline" onClick={() => setMode('refuse')}>
+            <Button ref={refuseButton} icon={Undo2} variant="outline" onClick={() => setMode('refuse')}>
               {refused}
             </Button>
           ) : null}
           {order.can_deliver ? (
-            <Button ref={openers.deliver} icon={Check} onClick={() => setMode('deliver')}>
+            <Button ref={deliverButton} icon={Check} onClick={() => setMode('deliver')}>
               {delivered}
             </Button>
           ) : null}
@@ -226,7 +227,7 @@ export function Delivery({ order, run, pending }) {
           }
           label={`${title} ${order.order_number}`}
           className="od-dialog-form"
-          returnFocus={openers[mode]}
+          returnFocus={mode === 'deliver' ? deliverButton : refuseButton}
           close={() => setMode('')}
         >
           {form}

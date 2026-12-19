@@ -180,7 +180,7 @@ export function Dialog({
       node.close();
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [returnFocus]);
   return (
     <dialog
       ref={ref}
