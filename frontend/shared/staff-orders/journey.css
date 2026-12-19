@@ -499,6 +499,20 @@
   flex: 1 1 190px;
 }
 
+/* #297 has the same .od-dialog.od-dialog-form rules in refusals.css. */
+.od-dialog.od-dialog-form {
+  --dialog-inline-inset: 22px;
+  width: min(680px, calc(100vw - 24px));
+}
+.od-dialog.od-dialog-form > header strong {
+  font-size: 17px;
+}
+@media (max-width: 600px) {
+  .od-dialog.od-dialog-form {
+    --dialog-inline-inset: 10px;
+  }
+}
+
 .op-shipping,
 .op-main > .od-stack {
   border-block-start: 1px solid var(--rule);
