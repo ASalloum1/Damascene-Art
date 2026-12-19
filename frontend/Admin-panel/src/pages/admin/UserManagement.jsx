@@ -3,7 +3,7 @@ import wb from '../../../../shared/DailyWorkbench.module.css';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import { DirectoryHead, ManagementHeader, RecordDetails, RecordLink } from './ManagementPrototype.jsx';
 import layout from './ManagementPrototype.module.css';
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   UserPlus,
   Users,
@@ -201,6 +201,10 @@ export default function UserManagementPage() {
   const [resetForm, setResetForm]     = useState({ ...EMPTY_RESET });
   const [resetErrors, setResetErrors] = useState({});
   const [isResetting, setIsResetting] = useState(false);
+  // #333: one status change (single or bulk) at a time. The ref stops a second click before the re-render;
+  // the state disables the controls and shows which bulk action runs.
+  const statusRunning = useRef(false);
+  const [statusBusy, setStatusBusy] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -347,6 +351,9 @@ export default function UserManagementPage() {
   }
 
   const handleToggleStatus = useCallback(async (user) => {
+    if (statusRunning.current) return;
+    statusRunning.current = true;
+    setStatusBusy('single');
     const nextStatus = user.statusKey === 'active' ? 'disabled' : 'active';
     try {
       await updateUserStatus(user.id, nextStatus);
@@ -360,6 +367,9 @@ export default function UserManagementPage() {
     } catch (error) {
       console.error(`UserManagementPage.handleToggleStatus: user ${user.id}`, error);
       showToast({ message: apiErrorMessage(error, { lang }), type: 'error' });
+    } finally {
+      statusRunning.current = false;
+      setStatusBusy(null);
     }
   }, [reload, showToast, en, lang]);
 
@@ -398,9 +408,14 @@ export default function UserManagementPage() {
   }
 
   async function handleBulkStatus(status) {
+    if (statusRunning.current) return;
+    statusRunning.current = true;
+    setStatusBusy(status);
     const selected = new Set(selectedIds);
     const targets = filteredRows.filter((u) => selected.has(u.id) && u.statusKey !== status);
     const results = await Promise.allSettled(targets.map((u) => updateUserStatus(u.id, status)));
+    statusRunning.current = false;
+    setStatusBusy(null);
     const failed = results.filter((r) => r.status === 'rejected');
     failed.forEach((r) => console.error('UserManagementPage.handleBulkStatus: update failed', r.reason));
     showToast({
@@ -463,8 +478,8 @@ export default function UserManagementPage() {
             { label: en ? 'View' : 'عرض', icon: Eye, onClick: () => setViewUser(row) },
             { label: en ? 'Reset password' : 'إعادة تعيين كلمة المرور', icon: KeyRound, onClick: () => openResetPasswordModal(row) },
             row.statusKey === 'active'
-              ? { label: en ? 'Disable account' : 'تعطيل الحساب', icon: XCircle, danger: true, onClick: () => handleToggleStatus(row) }
-              : { label: en ? 'Enable account' : 'تفعيل الحساب', icon: CheckCircle, onClick: () => handleToggleStatus(row) },
+              ? { label: en ? 'Disable account' : 'تعطيل الحساب', icon: XCircle, danger: true, disabled: statusBusy !== null, onClick: () => handleToggleStatus(row) }
+              : { label: en ? 'Enable account' : 'تفعيل الحساب', icon: CheckCircle, disabled: statusBusy !== null, onClick: () => handleToggleStatus(row) },
           ]}
         />
       ),
@@ -493,8 +508,8 @@ export default function UserManagementPage() {
         <span>{en ? 'selected' : 'مستخدمين مختارين'}</span>
       </div>
       <div className={styles.bulkButtons}>
-        <Button variant="ghost" size="sm" icon={CheckCircle} onClick={() => handleBulkStatus('active')}>{en ? 'Enable' : 'تفعيل'}</Button>
-        <Button variant="ghost" size="sm" icon={XCircle} onClick={() => handleBulkStatus('disabled')}>{en ? 'Disable' : 'تعطيل'}</Button>
+        <Button variant="ghost" size="sm" icon={CheckCircle} loading={statusBusy === 'active'} disabled={statusBusy !== null} onClick={() => handleBulkStatus('active')}>{en ? 'Enable' : 'تفعيل'}</Button>
+        <Button variant="ghost" size="sm" icon={XCircle} loading={statusBusy === 'disabled'} disabled={statusBusy !== null} onClick={() => handleBulkStatus('disabled')}>{en ? 'Disable' : 'تعطيل'}</Button>
         <div className={styles.bulkDivider} />
         <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>{en ? 'Clear selection' : 'إلغاء التحديد'}</Button>
       </div>

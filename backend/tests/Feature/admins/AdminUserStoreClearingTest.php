@@ -252,4 +252,72 @@ class AdminUserStoreClearingTest extends TestCase
             $this->assertAssignments([$manager->id => $branch->id, $online['id'] => $onlineStore->id], [$branch->id => $manager->id]);
         }
     }
+
+    /**
+     * #334: the card's power button disables and re-enables a branch, and sending the same
+     * status again is harmless. Each write changes only the branch's status: the list and
+     * the details keep its name, manager, contact data, description and address, the
+     * manager's own account keeps its status, and the other branch is untouched.
+     */
+    public function test_store_status_route_disables_enables_and_repeats_without_touching_anything_else(): void
+    {
+        $admin = $this->createAdmin();
+        [$managerUser, $storeManager, $store] = $this->createStoreManagerWithStore('branch@example.com', 'Toggled Branch');
+        [, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
+        // A disabled manager account: a store write that mirrored its status onto the
+        // manager in either direction would show up here.
+        $managerUser->forceFill(['status' => 'disabled'])->save();
+        $this->signInPortal($admin);
+
+        $statusFree = fn (array $store): array => array_diff_key($store, array_flip(['status', 'status_label', 'updated_at']));
+        $reads = function () use ($store, $other, $managerUser): array {
+            $listed = collect($this->getJson('/api/admin/stores')->assertOk()->json('data.stores'))->keyBy('id');
+
+            return [
+                'detail' => $this->getJson('/api/admin/stores/'.$store->id)->assertOk()->json('data.store'),
+                'listed' => $listed->get($store->id),
+                'other' => $this->getJson('/api/admin/stores/'.$other->id)->assertOk()->json('data.store'),
+                'otherListed' => $listed->get($other->id),
+                'manager' => $this->getJson('/api/admin/users/'.$managerUser->id)->assertOk()->json('data.user'),
+            ];
+        };
+        $before = $reads();
+        $this->assertSame('active', $before['detail']['status']);
+        $this->assertSame($storeManager->id, $before['detail']['manager']['store_manager_id']);
+        $this->assertSame('Flagship handcrafted branch', $before['detail']['description']);
+
+        foreach (['disabled', 'disabled', 'active', 'active'] as $status) {
+            $this->postJson('/api/admin/stores/'.$store->id.'/status', ['status' => $status])->assertOk()
+                ->assertJsonPath('data.store.id', $store->id)
+                ->assertJsonPath('data.store.status', $status);
+
+            $after = $reads();
+            foreach (['detail', 'listed'] as $read) {
+                $this->assertSame($status, $after[$read]['status'], "{$read} after {$status}");
+                $this->assertSame($statusFree($before[$read]), $statusFree($after[$read]), "{$read} after {$status}");
+            }
+            $this->assertSame($before['other'], $after['other'], "other branch after {$status}");
+            $this->assertSame($before['otherListed'], $after['otherListed'], "other branch in the list after {$status}");
+            $this->assertSame('disabled', $after['manager']['status'], "manager account after {$status}");
+            $this->assertSame($before['manager'], $after['manager'], "manager account after {$status}");
+        }
+    }
+
+    /**
+     * #334: a status change for a store that does not exist answers 404 and changes nothing.
+     */
+    public function test_store_status_route_answers_404_for_a_missing_store_and_changes_nothing(): void
+    {
+        $admin = $this->createAdmin();
+        [, , $store] = $this->createStoreManagerWithStore('branch@example.com', 'Kept Branch');
+        $this->signInPortal($admin);
+        $before = $this->getJson('/api/admin/stores')->assertOk()->json('data.stores');
+
+        $this->postJson('/api/admin/stores/'.(Store::query()->max('id') + 100).'/status', ['status' => 'disabled'])
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'Store not found.']);
+
+        $this->assertSame($before, $this->getJson('/api/admin/stores')->assertOk()->json('data.stores'));
+        $this->assertSame('active', $store->fresh()->status);
+    }
 }
