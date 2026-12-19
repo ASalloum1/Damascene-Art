@@ -2955,7 +2955,7 @@ Create body for `POST /admin/stores`:
 }
 ```
 
-`manager_id` is the manager record's `store_manager_id` (from the user list), not its user `id`. It must belong to an account whose role is `store-manager`; a disabled one is allowed. The online manager, an account whose role changed, or a missing id returns `422` with `errors.manager_id`. A branch has one manager and a manager runs one branch, so choosing a manager who runs another branch releases that branch.
+`manager_id` is the manager record's `store_manager_id` (from the user list), not its user `id`. It must belong to an account whose role is `store-manager`; a disabled one is allowed. The online manager, an account whose role changed, or a missing id returns `422` with `errors.manager_id`. The role is checked inside the store write, with the manager's account locked, so a role change saved after the request was sent but before the write still gets this `422`. A branch has one manager and a manager runs one branch, so choosing a manager who runs another branch releases that branch.
 
 Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, and `address` sent as `null` or `""` are cleared. The status toggle changes only `status`.
 

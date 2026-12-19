@@ -318,9 +318,8 @@ class BackofficeService
      */
     public function createStore(array $data): array
     {
-        $manager = $this->findBranchManager($data['manager_id'] ?? null);
-
-        $store = DB::transaction(function () use ($data, $manager): Store {
+        $store = DB::transaction(function () use ($data): Store {
+            $manager = $this->findBranchManager($data['manager_id'] ?? null);
             $store = Store::query()->create([
                 'store_manager_id' => $manager->id,
                 'kind' => 'physical',
@@ -369,7 +368,6 @@ class BackofficeService
     public function updateStore(int $storeId, array $data): array
     {
         $store = $this->findBranch($storeId);
-        $manager = empty($data['manager_id']) ? null : $this->findBranchManager($data['manager_id']);
 
         // A nullable field sent empty is cleared; a field left out (the status toggle) keeps its value.
         $nullable = fn (string $field): mixed => array_key_exists($field, $data) ? $data[$field] : $store->{$field};
@@ -382,7 +380,8 @@ class BackofficeService
             'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
         ]);
 
-        DB::transaction(function () use ($store, $manager): void {
+        DB::transaction(function () use ($store, $data): void {
+            $manager = empty($data['manager_id']) ? null : $this->findBranchManager($data['manager_id']);
             $store->save();
             if ($manager) {
                 $this->assignManagerStore($manager, $store->id);
@@ -402,16 +401,15 @@ class BackofficeService
 
     /**
      * The store form's manager: a store manager's record only, never the online manager's or one left by a user
-     * whose role changed. A disabled store manager stays allowed.
+     * whose role changed. A disabled store manager stays allowed. Call it inside the store write: it locks the
+     * manager's account, the row a role change locks too, so the role it checks is the one the write keeps.
      */
     private function findBranchManager(mixed $managerId): StoreManager
     {
-        $manager = StoreManager::query()
-            ->whereKey($managerId)
-            ->whereHas('user', fn ($query) => $query->where('type', 'store-manager'))
-            ->first();
+        $manager = StoreManager::query()->whereKey($managerId)->first();
+        $user = $manager ? User::query()->whereKey($manager->user_id)->lockForUpdate()->first() : null;
 
-        if (! $manager) {
+        if (! $manager || $user?->type !== 'store-manager') {
             throw ValidationException::withMessages(['manager_id' => 'The selected manager is not a store manager.']);
         }
 
