@@ -4,7 +4,7 @@ import { Dialog, Resource } from '../../../shared/staff-orders/Desk.jsx';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
-import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
+import ReturnReceipt, { OrderLookupStatus, Refund } from './ReturnReceipt.jsx';
 import './pos-return.css';
 
 export function ReturnVariants({ variant, busy }) {
@@ -83,6 +83,7 @@ export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) 
   const { request } = useStoreManager();
   const field = useRef(null);
   const [invalid, setInvalid] = useState(false);
+  const [missing, setMissing] = useState(false);
   const [failure, setFailure] = useState(null);
   const [number, setNumber] = useState(sale?.sale_number ?? combined?.orderNumber ?? '');
   const [recent, setRecent] = useState(false);
@@ -97,6 +98,7 @@ export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) 
 
   async function open(value) {
     setRecent(false);
+    setMissing(false);
     setFailure(null);
     combined?.clearError();
     const online = combined && !/^pos/i.test(value);
@@ -124,9 +126,10 @@ export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) 
         <label htmlFor="number">{label}</label>
         <div className="lookup">
           <input ref={field} id="number" dir="ltr" name="invoice" autoComplete="off" spellCheck={false}
-            aria-invalid={Boolean(error)} aria-describedby={error ? 'lookup-status' : undefined}
+            aria-invalid={Boolean(error)} aria-describedby={combined || error ? 'lookup-status' : undefined}
             value={number} onChange={event => {
               setNumber(event.target.value);
+              setMissing(false);
               setInvalid(false);
               setFailure(null);
               combined?.clearError();
@@ -138,7 +141,9 @@ export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) 
             onClick={() => setRecent(true)}>{recentTitle}</button>}
         </div>
       </form>
-      {error && <p id="lookup-status" role="alert">{error}</p>}
+      {combined
+        ? <OrderLookupStatus order={combined.order} {...{ error, missing, setMissing }} />
+        : error && <p id="lookup-status" role="alert">{error}</p>}
       {failure && <SaleLoadError error={failure.error} retry={() => open(failure.value)} />}
       {!combined && !sale && <RecentSales open={open} busy={busy} />}
       {recent && <Dialog title={recentTitle} close={() => setRecent(false)} className="pos-sales-dialog">

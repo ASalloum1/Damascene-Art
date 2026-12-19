@@ -132,6 +132,26 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
   );
 }
 
+export function OrderLookupStatus({ error, order, missing, setMissing }) {
+  const { t } = useDesk();
+  return (
+    <>
+      <button type="button" className="text-button" id="missing" onClick={() => setMissing(!missing)}>
+        {t('الزبون بلا رقم طلب', 'Customer has no order number')}
+      </button>
+      <p id="lookup-status" role={error ? 'alert' : 'status'}>
+        {error ||
+          (missing
+            ? t(
+                'اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.',
+                'Ask the customer to open their order or bring the receipt.',
+              )
+            : order && t('طلب مسلّم للزبون.', 'Order delivered to the customer.'))}
+      </p>
+    </>
+  );
+}
+
 export default function ReturnReceipt({
   beforeSearch,
   search,
@@ -220,18 +240,7 @@ export default function ReturnReceipt({
                 </button>
               </div>
             </form>
-            <button type="button" className="text-button" id="missing" onClick={() => setMissing(!missing)}>
-              {t('الزبون بلا رقم طلب', 'Customer has no order number')}
-            </button>
-            <p id="lookup-status" role={error ? 'alert' : 'status'}>
-              {error ||
-                (missing
-                  ? t(
-                      'اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.',
-                      'Ask the customer to open their order or bring the receipt.',
-                    )
-                  : order && t('طلب مسلّم للزبون.', 'Order delivered to the customer.'))}
-            </p>
+            <OrderLookupStatus {...{ error, order, missing, setMissing }} />
           </section>}
           <section id="order" hidden={!order}>
             <div className="order-title">

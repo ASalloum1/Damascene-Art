@@ -633,7 +633,7 @@ function BranchReturns({ catalog }) {
     setDamageModalOpen(false);
   };
   const combined = variant === 'C' ? {
-    sale: invoice?.sale, orderNumber, busy: isSearching, lookup: number => lookup(null, number),
+    sale: invoice?.sale, order, orderNumber, busy: isSearching, lookup: number => lookup(null, number),
     close: () => setInvoice(null),
     error: orderNumberError, clearError: () => setOrderNumberError(''),
   } : null;

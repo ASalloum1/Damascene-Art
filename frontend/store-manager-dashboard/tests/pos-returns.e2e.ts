@@ -33,6 +33,23 @@ test('receipt variant B switches between order and branch invoice lookup', { ses
   await expect(main.getByLabel('رقم الطلب من إيصال الزبون')).toBeVisible();
 });
 
+test('combined entry keeps online receipt guidance and the delivery status', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/returns?variant=C');
+  const main = screen.getByRole('main');
+  const help = main.getByRole('button', 'الزبون بلا رقم طلب');
+  await expect(help).toBeVisible();
+  await help.tap();
+  await expect(main.getByText('اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.')).toBeVisible();
+  const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
+  const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
+  const field = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
+  await field.fill(number);
+  await field.press('Enter');
+  await expect(main.getByRole('heading', 'قطع الطلب ' + number)).toBeVisible();
+  await expect(main.getByText('طلب مسلّم للزبون.', { exact: true })).toBeVisible();
+  await expect(main.getByText('اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.')).toHaveCount(0);
+});
+
 test('receipt variant C routes both number types and offers recent sales in a dialog', { session: 'store-manager' }, async ({ app, screen }) => {
   await app.open('/store/returns?variant=C');
   const main = screen.getByRole('main');
