@@ -162,7 +162,7 @@ class PortalController extends Controller
     {
         return $this->respond(function () use ($request, $user): array {
             $data = $this->validateApiRequest($request, [
-                'status' => ['required', 'string', 'max:255'],
+                'status' => ['required', 'string', 'in:active,disabled'],
             ]);
 
             return [
