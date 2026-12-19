@@ -504,6 +504,11 @@
   border-block-start: 1px solid var(--rule);
   padding-block-start: 16px;
 }
+.op-shipping {
+  --wb-border-strong: var(--field-line);
+  --wb-surface: var(--paper);
+  --wb-ink: var(--ink);
+}
 .op-shipping input[name='agreed_shipping_price'] {
   min-height: 40px;
   padding: 0 12px;

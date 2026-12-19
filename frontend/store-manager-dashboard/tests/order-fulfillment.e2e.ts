@@ -1,4 +1,4 @@
-import { expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
+import { choosePreference, expectMobileDrawerClosed, openFromRail } from './support/staffShell.ts';
 import { chromium } from 'playwright-core';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
@@ -137,6 +137,35 @@ test('branch and online managers move split stock through one customer order', a
   await expect(warehouseAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
   await expect(tally).toContainText('2 / 2');
   await expect(orderDetail.getByText('الطلب جاهز للشحن')).toBeVisible();
+  for (const english of [false, true]) {
+    if (english) await choosePreference(screen, 'اللغة', 'English');
+    const field = main.getByLabel(english ? 'Agreed shipping price in USD' : 'سعر الشحن المتفق عليه بالدولار');
+    for (const dark of [false, true]) {
+      await choosePreference(screen, english ? 'Appearance' : 'المظهر', english ? (dark ? 'Dark' : 'Light') : (dark ? 'داكن' : 'فاتح'));
+      for (const width of [390, 1440]) {
+        await browser.setViewport({ width, height: width === 390 ? 844 : 900 });
+        await expect(field).toBeVisible();
+        const appearance = await browser.evaluate(() => {
+          const input = document.querySelector<HTMLInputElement>('input[name="agreed_shipping_price"]')!;
+          const style = getComputedStyle(input);
+          return {
+            theme: input.closest('[data-appearance]')?.getAttribute('data-appearance'),
+            border: style.borderTop,
+            background: style.backgroundColor,
+            height: style.height,
+            font: style.fontSize,
+            label: getComputedStyle(input.labels![0]).fontSize,
+          };
+        });
+        expect.soft(appearance.theme).toBe(dark ? 'dark' : 'light');
+        expect.soft(appearance.border).toMatch(/^1px solid /);
+        expect.soft(appearance.background).not.toBe('rgba(0, 0, 0, 0)');
+        expect.soft([appearance.height, appearance.font, appearance.label]).toEqual(['40px', '14px', '12px']);
+      }
+    }
+  }
+  await choosePreference(screen, 'Language', 'العربية');
+  await choosePreference(screen, 'المظهر', 'النظام');
   const price = orderDetail.getByLabel('سعر الشحن المتفق عليه بالدولار');
   await expect(price).toHaveAttribute('dir', 'ltr');
   await expect(ship).toBeDisabled();
