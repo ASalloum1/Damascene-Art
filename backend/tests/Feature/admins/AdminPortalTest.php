@@ -179,7 +179,7 @@ class AdminPortalTest extends TestCase
     {
         $admin = $this->createStaffUser('Lina', 'Haddad', 'lina.admin@example.com', 'admin');
         Admin::query()->create(['user_id' => $admin->id]);
-        $this->createStaffUser('Samira', 'Qabbani', 'samira.q@example.com', 'customers');
+        $this->createStaffUser('Samira', 'Qabbani', 's.qabbani@example.com', 'customers');
         $this->createStaffUser('Omar', 'Samiri', 'omar.k@example.com', 'customers', status: 'disabled');
         $this->createStaffUser('Hadi', 'Zein', 'hadi.SAMI@example.com', 'store-manager');
         $this->createStaffUser('Rana', 'Ward', 'rana.w@example.com', 'customers');
@@ -188,16 +188,16 @@ class AdminPortalTest extends TestCase
         $emails = fn (string $query): array => collect($this->getJson('/api/admin/users'.$query)->assertOk()->json('data.users'))
             ->pluck('email')->sort()->values()->all();
 
-        // "sami" is inside a first name, a last name and an email.
-        $this->assertSame(['hadi.SAMI@example.com', 'omar.k@example.com', 'samira.q@example.com'], $emails('?search=sami'));
-        $this->assertSame(['samira.q@example.com'], $emails('?search=Qabb'));
+        // "sami" is inside one first name (Samira), one last name (Samiri) and one email (hadi.SAMI@), each matching only there.
+        $this->assertSame(['hadi.SAMI@example.com', 'omar.k@example.com', 's.qabbani@example.com'], $emails('?search=sami'));
+        $this->assertSame(['s.qabbani@example.com'], $emails('?search=Qabb'));
         $this->assertSame(['rana.w@example.com'], $emails('?search=rana.w@'));
         $this->assertSame([], $emails('?search=nobody-matches'));
 
-        $this->assertSame(['omar.k@example.com', 'rana.w@example.com', 'samira.q@example.com'], $emails('?role=customers'));
+        $this->assertSame(['omar.k@example.com', 'rana.w@example.com', 's.qabbani@example.com'], $emails('?role=customers'));
         $this->assertSame(['hadi.SAMI@example.com'], $emails('?role=store-manager'));
         $this->assertSame(['omar.k@example.com'], $emails('?status=disabled'));
-        $this->assertSame(['samira.q@example.com'], $emails('?search=sami&role=customers&status=active'));
+        $this->assertSame(['s.qabbani@example.com'], $emails('?search=sami&role=customers&status=active'));
     }
 
     public function test_admin_gets_404_for_a_missing_user(): void
