@@ -404,6 +404,7 @@ class ReturnWorkflowSystemTest extends TestCase
             'zero payout consumes the claim' => [null, 12.50, 12.50, 112.50, 0],
             'first visit was for customer preference' => [null, 12.50, 0, 100, 100, 'customer_preference'],
             'historical non-COD order' => [30, null, 0, 100, 100, 'store_error', 'card'],
+            'historical Arabic cash-on-delivery value' => [30, null, 30, 130, 130, 'store_error', 'دفع عند التسليم'],
         ];
     }
 

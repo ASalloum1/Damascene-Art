@@ -784,7 +784,7 @@ class CustomerReturnService
     private function shippingRefund(Cart $order, Collection $prior, Collection $accepted): array
     {
         $eligible = $accepted->isNotEmpty()
-            && in_array(strtolower((string) $order->payment_method), ['cash_on_delivery', 'cash', 'cod'], true)
+            && ApiPresenter::normalizePaymentMethod($order->payment_method) === 'cash_on_delivery'
             && $prior->count() + $accepted->count() === (int) $order->productCarts->sum('count')
             && $prior->every(fn ($unit) => in_array($unit->visitItem?->reason, self::SHIPPING_REFUND_REASONS, true))
             && ! CustomerReturnVisit::query()->where('cart_id', $order->id)->whereNotNull('shipping_claimed_at')->exists();
