@@ -200,15 +200,16 @@ export function Delivery({ order, run, pending }) {
     <section className="od-stack">
       <div className="od-line delivery-actions">
         <h3>{t('نتيجة التوصيل', 'Delivery outcome')}</h3>
+        {/* Refuse sits before deliver (owner review, 2026-12-19). */}
         <div className="od-actions">
-          {order.can_deliver ? (
-            <Button ref={openers.deliver} icon={Check} onClick={() => setMode('deliver')}>
-              {delivered}
-            </Button>
-          ) : null}
           {order.can_refuse ? (
             <Button ref={openers.refuse} icon={Undo2} variant="outline" onClick={() => setMode('refuse')}>
               {refused}
+            </Button>
+          ) : null}
+          {order.can_deliver ? (
+            <Button ref={openers.deliver} icon={Check} onClick={() => setMode('deliver')}>
+              {delivered}
             </Button>
           ) : null}
         </div>

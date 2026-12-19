@@ -28,6 +28,10 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await app.open(`/store/orders?tab=orders&open=${lamp.id}`);
   const delivered = main.getByRole('article', `تفاصيل الطلب ${lamp.order_number}`);
   await expect(delivered.getByRole('heading', 'نتيجة التوصيل')).toBeVisible({ timeout: 15_000 });
+  // Refuse sits before deliver (owner review 2026-12-19).
+  expect(await browser.evaluate(() =>
+    [...document.querySelectorAll('main .delivery-actions .od-actions button')].map((button) => button.textContent?.trim())))
+    .toEqual(['رفض عند الاستلام', 'تم التسليم']);
   const deliverButton = delivered.getByRole('button', 'تم التسليم');
   const deliverDialog = screen.getByRole('dialog', `تم التسليم ${lamp.order_number}`);
   // Escape closes the popup and hands focus back to its button.
