@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\Concerns\CreatesPortalFixtures;
+use Tests\Concerns\ReadsManagerAssignments;
 use Tests\TestCase;
 
 /**
@@ -21,6 +22,7 @@ use Tests\TestCase;
 class AdminStoreManagerIdTest extends TestCase
 {
     use CreatesPortalFixtures;
+    use ReadsManagerAssignments;
     use RefreshDatabase;
 
     public function test_user_and_store_lists_expose_the_store_manager_id_used_to_create_stores(): void
@@ -235,5 +237,71 @@ class AdminStoreManagerIdTest extends TestCase
 
             $this->assertSame($before, $store->fresh()->only(['name', 'status', 'store_manager_id', 'phone', 'kind']));
         }
+    }
+
+    /**
+     * #335: one physical branch per manager. Choosing a manager in the store form (create or edit, manager_id =
+     * store_managers.id, unlike users.id) frees the branch that manager ran before; the branch's old manager keeps
+     * the account without a branch, and the other branches stay.
+     */
+    public function test_store_form_assignment_frees_the_managers_previous_branch(): void
+    {
+        $admin = $this->createAdmin();
+        $this->createCustomer();
+        [$mover, $moverManager, $first] = $this->createStoreManagerWithStore('mover@example.com', 'First Branch');
+        [$replaced, , $second] = $this->createStoreManagerWithStore('replaced@example.com', 'Second Branch');
+        [$other, , $otherBranch] = $this->createStoreManagerWithStore('other@example.com', 'Other Branch');
+        $this->assertNotSame($mover->id, $moverManager->id);
+        $this->signInPortal($admin);
+
+        $this->putJson("/api/admin/stores/{$second->id}", ['manager_id' => $moverManager->id])->assertOk()
+            ->assertJsonPath('data.store.manager.id', $mover->id)
+            ->assertJsonPath('data.store.manager.store_manager_id', $moverManager->id);
+        $this->assertAssignments(
+            [$mover->id => $second->id, $replaced->id => null, $other->id => $otherBranch->id],
+            [$first->id => null, $second->id => $mover->id, $otherBranch->id => $other->id],
+        );
+
+        $created = $this->postJson('/api/admin/stores', ['name' => 'Third Branch', 'manager_id' => $moverManager->id, 'status' => 'active'])
+            ->assertCreated()->json('data.store.id');
+        $this->assertAssignments(
+            [$mover->id => $created, $replaced->id => null, $other->id => $otherBranch->id],
+            [$first->id => null, $second->id => null, $created => $mover->id, $otherBranch->id => $other->id],
+        );
+        $this->getJson("/api/admin/users/{$replaced->id}")->assertOk()->assertJsonPath('data.user.role', 'store-manager');
+    }
+
+    /**
+     * #335 (Q3): the store form takes only a store manager's record. The online manager, a former store manager
+     * and a missing record are refused on `manager_id` with nothing changed; a disabled store manager is allowed.
+     */
+    public function test_store_form_refuses_a_manager_record_that_is_not_a_store_manager(): void
+    {
+        $admin = $this->createAdmin();
+        [$branchManager, , $branch] = $this->createStoreManagerWithStore('branch@example.com', 'Kept Branch');
+        [$demoted, $demotedManager] = $this->createStoreManagerWithStore('demoted@example.com', 'Demoted Branch');
+        $this->signInPortal($admin);
+        $online = $this->createUserThroughApi('online@example.com', 'online-manager');
+        $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $this->putJson("/api/admin/users/{$demoted->id}", ['role' => 'customers'])->assertOk();
+        $stores = Store::query()->count();
+
+        foreach (['online manager' => $online['store_manager_id'], 'former store manager' => $demotedManager->id, 'missing' => 999999] as $case => $managerId) {
+            $this->postJson('/api/admin/stores', ['name' => "Refused {$case}", 'manager_id' => $managerId, 'status' => 'active'])
+                ->assertUnprocessable()->assertJsonValidationErrors(['manager_id']);
+            $this->putJson("/api/admin/stores/{$branch->id}", ['name' => 'Renamed', 'manager_id' => $managerId])
+                ->assertUnprocessable()->assertJsonValidationErrors(['manager_id']);
+
+            $this->assertSame($stores, Store::query()->count(), $case);
+            $this->getJson("/api/admin/stores/{$branch->id}")->assertOk()->assertJsonPath('data.store.name', 'Kept Branch');
+            $this->assertAssignments(
+                [$branchManager->id => $branch->id, $online['id'] => $onlineStore->id, $demoted->id => null],
+                [$branch->id => $branchManager->id],
+            );
+        }
+
+        $disabled = $this->createUserThroughApi('disabled@example.com', 'store-manager', ['status' => 'disabled']);
+        $this->putJson("/api/admin/stores/{$branch->id}", ['manager_id' => $disabled['store_manager_id']])->assertOk();
+        $this->assertAssignments([$disabled['id'] => $branch->id, $branchManager->id => null], [$branch->id => $disabled['id']]);
     }
 }

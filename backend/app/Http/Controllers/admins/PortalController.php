@@ -18,6 +18,7 @@ use App\Services\shared\ProductNameTranslator;
 use App\Services\treasury\BranchSettlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PortalController extends Controller
 {
@@ -122,7 +123,8 @@ class PortalController extends Controller
                 'address' => ['nullable', 'string'],
                 'role' => ['required', 'string', 'in:admin,store-manager,online-manager,customers'],
                 'status' => ['required', 'string', 'in:active,disabled'],
-                'store_id' => ['nullable', 'integer', 'exists:stores,id'],
+                // A branch only: never the Online store or the central warehouse (ADR 0006).
+                'store_id' => ['nullable', 'integer', Rule::exists('stores', 'id')->where('kind', 'physical')],
             ]);
 
             return [
@@ -149,7 +151,7 @@ class PortalController extends Controller
                 'address' => ['sometimes', 'nullable', 'string'],
                 'role' => ['sometimes', 'string', 'in:admin,store-manager,online-manager,customers'],
                 'status' => ['sometimes', 'string', 'in:active,disabled'],
-                'store_id' => ['sometimes', 'nullable', 'integer', 'exists:stores,id'],
+                'store_id' => ['sometimes', 'nullable', 'integer', Rule::exists('stores', 'id')->where('kind', 'physical')],
             ]);
 
             return [
