@@ -95,6 +95,13 @@ test('the online manager dispatches inline and the receiving branch refunds the 
   const summary = refund.getByRole('region', 'ملخّص الصرف');
   await expect(summary.getByText('$7.50')).toHaveAttribute('dir', 'ltr');
   await expect(pay).toBeEnabled();
+  await refund.getByLabel('سبب الإرجاع').selectOption({ label: 'رغبة الزبون' });
+  await expect(summary.getByText('$7.50')).toHaveCount(0);
+  await expect(overpayment).toBeVisible();
+  await expect(pay).toBeDisabled();
+  await refund.getByLabel('سبب الإرجاع').selectOption({ label: 'تلف عند الوصول' });
+  await expect(summary.getByText('$7.50')).toBeVisible();
+  await expect(pay).toBeEnabled();
   await app.screenshot('branch-shipping-refund');
   await pay.tap();
   await expect(refund.getByText('تم تسليم المبلغ وتسجيل الاستلام في المخزون.')).toBeVisible();

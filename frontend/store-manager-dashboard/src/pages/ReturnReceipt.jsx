@@ -338,12 +338,9 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
   const others = visit.items.length - accepted.length;
   const amount = visit.merchandise_due_amount;
   // The invoice allows one reason change for all pieces before the draft is saved again.
-  let shipping = visit.shipping_due_amount;
-  if (!paid && changed.reason) {
-    const qualifies = visit.can_claim_shipping && ['store_error', 'arrival_damage'].includes(changed.reason);
-    shipping = qualifies ? order.shipping_fee ?? 0 : 0;
-  }
-  const due = (Math.round(amount * 100) + Math.round(shipping * 100)) / 100;
+  const reasonChanged = !paid && changed.reason;
+  const shipping = reasonChanged ? visit.shipping_refund_by_reason[changed.reason] ?? 0 : visit.shipping_due_amount;
+  const due = reasonChanged ? (Math.round(amount * 100) + Math.round(shipping * 100)) / 100 : visit.due_amount;
   // Nothing accepted means nothing to refund: the decisions are recorded with a 0 payout, no typing.
   const noRefund = accepted.length === 0;
   const entered = actualPaid.trim();

@@ -400,7 +400,7 @@ class ReturnWorkflowSystemTest extends TestCase
         return [
             'legacy fee' => [30, null, 30, 130, 130],
             'legacy fee takes precedence on an order dispatched later' => [30, 12.50, 30, 130, 130],
-            'courier payment' => [null, 12.50, 12.50, 112.50, 112.50],
+            'agreed shipping price' => [null, 12.50, 12.50, 112.50, 112.50],
             'zero payout consumes the claim' => [null, 12.50, 12.50, 112.50, 0],
             'first visit was for customer preference' => [null, 12.50, 0, 100, 100, 'customer_preference'],
             'historical non-COD order' => [30, null, 0, 100, 100, 'store_error', 'card'],
@@ -470,7 +470,8 @@ class ReturnWorkflowSystemTest extends TestCase
         }
 
         $this->signInPortal($firstManager)->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
-            ->assertOk()->assertJsonPath('data.order.shipping_fee', $legacyFee ?? $price);
+            ->assertOk()->assertJsonPath('data.order.shipping_fee', $legacyFee)
+            ->assertJsonPath('data.order.agreed_shipping_price', $price);
         $firstDraft = $this->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [[
@@ -481,7 +482,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ]],
         ])->assertCreated();
         $firstDraft->assertJsonPath('data.visit.due_amount', 100)
-            ->assertJsonPath('data.visit.can_claim_shipping', false);
+            ->assertJsonPath('data.visit.shipping_refund_by_reason', []);
         $firstVisitId = $firstDraft->json('data.visit.id');
         $this->postJson('/api/store-manager/return-visits/'.$firstVisitId.'/confirm', ['actual_paid' => 50])
             ->assertOk()
@@ -499,7 +500,9 @@ class ReturnWorkflowSystemTest extends TestCase
             ]],
         ])->assertCreated();
         $secondDraft->assertJsonPath('data.visit.due_amount', $due)
-            ->assertJsonPath('data.visit.can_claim_shipping', $shipping > 0)
+            ->assertJsonPath('data.visit.shipping_refund_by_reason', $shipping > 0
+                ? ['store_error' => $shipping, 'arrival_damage' => $shipping]
+                : [])
             ->assertJsonPath('data.visit.shipping_due_amount', $shipping);
         $secondVisitId = $secondDraft->json('data.visit.id');
         $this->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.due_amount', $due);
@@ -510,6 +513,7 @@ class ReturnWorkflowSystemTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.visit.merchandise_due_amount', 100)
             ->assertJsonPath('data.visit.shipping_due_amount', $shipping)
+            ->assertJsonPath('data.visit.shipping_refund_by_reason', [])
             ->assertJsonPath('data.visit.due_amount', $due)
             ->assertJsonPath('data.visit.actual_paid', $paid);
 
