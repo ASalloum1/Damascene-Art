@@ -16,6 +16,11 @@
   overflow: visible;
   color: inherit;
   background: none;
+  /* body's type (global.css), so a region inside a dialog does not take the dialog's scope. */
+  font-family: var(--font-arabic);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.6;
   inset-block-end: var(--space-6);
   inset-inline-end: var(--space-6);
   display: flex;
