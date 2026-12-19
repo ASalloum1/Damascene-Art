@@ -2965,6 +2965,8 @@ Status body for `POST /admin/stores/{store}/status`:
 }
 ```
 
+`status` takes only `active` or `disabled`; any other value, an empty one or a missing key answers 422 with `errors.status` and changes nothing. The route changes only the branch's status: its details, its manager and the manager's own account status stay as they were. A missing store, the Online store and the central warehouse answer 404 `Store not found.`
+
 Success shape:
 
 ```json
