@@ -3,7 +3,7 @@ import wb from '../../../../shared/DailyWorkbench.module.css';
 import { useManagementPrototype } from './useManagementPrototype.js';
 import layout from './ManagementPrototype.module.css';
 import TruncatedValue from '../../../../shared/TruncatedValue.jsx';
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   PlusCircle,
   Package,
@@ -113,6 +113,8 @@ export default function StoresManagementPage() {
 
   const [statusTarget, setStatusTarget] = useState(null);
   const [isTogglingStatus, setIsTogglingStatus] = useState(false);
+  // #334: a second press before React re-renders must not send a second request.
+  const togglingRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -221,8 +223,9 @@ export default function StoresManagementPage() {
   }
 
   async function handleConfirmToggle() {
-    if (!statusTarget) return;
+    if (!statusTarget || togglingRef.current) return;
     const nextStatus = statusTarget.status === 'active' ? 'disabled' : 'active';
+    togglingRef.current = true;
     setIsTogglingStatus(true);
     try {
       await updateStoreStatus(statusTarget.id, nextStatus);
@@ -238,6 +241,7 @@ export default function StoresManagementPage() {
       console.error(`StoresManagementPage.handleConfirmToggle: store ${statusTarget.id}`, error);
       showToast({ message: apiErrorMessage(error, { lang }), type: 'error' });
     } finally {
+      togglingRef.current = false;
       setIsTogglingStatus(false);
     }
   }
