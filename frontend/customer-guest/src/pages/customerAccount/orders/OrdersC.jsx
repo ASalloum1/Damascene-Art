@@ -88,10 +88,7 @@ function RequestsGroup({ lang, onNavigate, live }) {
           ))}
         </ul>
       ) : (
-        <>
-          <p className={styles.none}>{t.empty}</p>
-          <Button variant="outline" size="sm" className="account-outline" onClick={() => onNavigate?.('custom')}>{t.sendRequest}</Button>
-        </>
+        <p className={styles.none}>{t.empty}</p>
       )}
     </section>
   );
