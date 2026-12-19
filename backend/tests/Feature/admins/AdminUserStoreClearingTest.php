@@ -90,4 +90,33 @@ class AdminUserStoreClearingTest extends TestCase
         $this->assertSame('Damascus', $fresh->address);
         $this->assertNull($fresh->phone);
     }
+
+    /**
+     * #331: an edit that leaves fields out keeps them, and a cleared phone stays empty on
+     * the next read of the store and of the list (the edit form reopens from these reads).
+     */
+    public function test_store_edit_keeps_fields_it_leaves_out_and_a_cleared_phone_stays_empty(): void
+    {
+        $admin = $this->createAdmin();
+        [, $storeManager, $store] = $this->createStoreManagerWithStore('branch@example.com', 'Partial Branch');
+        $this->signInPortal($admin);
+
+        $this->putJson('/api/admin/stores/'.$store->id, ['phone' => null])->assertOk();
+        $this->putJson('/api/admin/stores/'.$store->id, ['name' => 'Partial Branch Renamed'])->assertOk();
+
+        $expected = [
+            'name' => 'Partial Branch Renamed',
+            'description' => 'Flagship handcrafted branch',
+            'email' => 'store@example.com',
+            'phone' => null,
+            'address' => 'Damascus',
+            'status' => 'active',
+        ];
+        $detail = $this->getJson('/api/admin/stores/'.$store->id)->assertOk()->json('data.store');
+        $listed = collect($this->getJson('/api/admin/stores')->assertOk()->json('data.stores'))->firstWhere('id', $store->id);
+        foreach ([$detail, $listed] as $read) {
+            $this->assertSame($expected, array_intersect_key($read, $expected));
+            $this->assertSame($storeManager->id, $read['manager']['store_manager_id']);
+        }
+    }
 }
