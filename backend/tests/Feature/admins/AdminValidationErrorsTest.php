@@ -182,6 +182,126 @@ class AdminValidationErrorsTest extends TestCase
         $this->assertSame($before, $snapshot(), 'missing CSRF');
     }
 
+    /**
+     * #332: a refused new account is not created; each refusal names its field and never echoes the password.
+     */
+    public function test_create_user_refuses_a_taken_email_bad_role_password_or_status_and_creates_nothing(): void
+    {
+        $adminUser = $this->createAdmin();
+        $this->signInPortal($adminUser);
+        $before = User::query()->count();
+        $valid = [
+            'first_name' => 'Refused',
+            'last_name' => 'Account',
+            'email' => 'refused@example.com',
+            'password' => 'secret-pass-332',
+            'password_confirmation' => 'secret-pass-332',
+            'role' => 'customers',
+            'status' => 'active',
+        ];
+
+        foreach ([
+            'email' => [...$valid, 'email' => 'admin@example.com'],
+            'role' => [...$valid, 'role' => 'owner'],
+            'password' => [...$valid, 'password' => 'short7!', 'password_confirmation' => 'short7!'],
+            'password ' => [...$valid, 'password_confirmation' => 'secret-pass-333'],
+            'status' => [...$valid, 'status' => 'archived'],
+        ] as $field => $payload) {
+            $response = $this->postJson('/api/admin/users', $payload)
+                ->assertStatus(422)
+                ->assertJsonPath('message', 'Validation failed.')
+                ->assertJsonValidationErrors([trim($field)]);
+            $this->assertStringNotContainsString($payload['password'], $response->getContent(), $field);
+        }
+
+        $this->assertSame($before, User::query()->count());
+        $this->assertNotContains('refused@example.com', collect($this->getJson('/api/admin/users')->json('data.users'))->pluck('email'));
+    }
+
+    /**
+     * #332: a refused edit keeps every saved value, also the valid fields sent with it; a missing account is 404.
+     */
+    public function test_update_user_refuses_bad_values_and_keeps_the_saved_account(): void
+    {
+        $adminUser = $this->createAdmin();
+        [$customer] = $this->createCustomer('kept@example.com');
+        $this->signInPortal($adminUser);
+        $before = $this->getJson('/api/admin/users/'.$customer->id)->assertOk()->json('data.user');
+
+        foreach ([
+            'email' => ['email' => 'admin@example.com', 'first_name' => 'Changed'],
+            'role' => ['role' => 'owner', 'phone' => null],
+            'status' => ['status' => 'archived', 'last_name' => 'Changed'],
+            'first_name' => ['first_name' => '', 'phone' => '0900000000'],
+        ] as $field => $payload) {
+            $this->putJson('/api/admin/users/'.$customer->id, $payload)
+                ->assertStatus(422)
+                ->assertJsonValidationErrors([$field]);
+        }
+
+        $this->assertSame($before, $this->getJson('/api/admin/users/'.$customer->id)->assertOk()->json('data.user'));
+        $this->assertSame($before, collect($this->getJson('/api/admin/users')->json('data.users'))->firstWhere('id', $customer->id));
+
+        $this->putJson('/api/admin/users/'.(User::query()->max('id') + 100), ['first_name' => 'Ghost'])
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'User not found.']);
+    }
+
+    /**
+     * #332, ADR 0014: only the stores manager (admin) with a staff session and CSRF creates or edits accounts;
+     * every refusal leaves the accounts as they were.
+     */
+    public function test_user_write_routes_refuse_guests_customers_other_managers_and_missing_csrf(): void
+    {
+        $adminUser = $this->createAdmin();
+        [$branchManager] = $this->createStoreManagerWithStore('manager@example.com', 'Guarded Branch');
+        [$customer] = $this->createCustomer();
+        $onlineUser = User::query()->create([
+            'first_name' => 'Online',
+            'last_name' => 'Manager',
+            'email' => 'online@example.com',
+            'password' => 'password123',
+            'type' => 'online-manager',
+            'status' => 'active',
+        ]);
+        $onlineProfile = StoreManager::query()->create(['user_id' => $onlineUser->id, 'status' => 'active']);
+        Store::query()->where('system_key', 'online-store')->update(['store_manager_id' => $onlineProfile->id]);
+
+        $snapshot = fn (): array => [
+            User::query()->count(),
+            User::query()->orderBy('id')->get(['id', 'first_name', 'type', 'status', 'phone'])->toArray(),
+        ];
+        $before = $snapshot();
+        $newAccount = [
+            'first_name' => 'Intruder',
+            'last_name' => 'Account',
+            'email' => 'intruder@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'admin',
+            'status' => 'active',
+        ];
+        $attempts = function (int $status) use ($customer, $newAccount): void {
+            $this->postJson('/api/admin/users', $newAccount)->assertStatus($status);
+            $this->putJson('/api/admin/users/'.$customer->id, ['first_name' => 'Renamed', 'role' => 'admin', 'phone' => null])
+                ->assertStatus($status);
+        };
+
+        $attempts(401);
+        $this->assertSame($before, $snapshot(), 'guest');
+
+        foreach (['customer' => [$customer, 401], 'branch manager' => [$branchManager, 403], 'online manager' => [$onlineUser, 403]] as $who => [$user, $status]) {
+            $this->signInPortal($user);
+            $attempts($status);
+            $this->assertSame($before, $snapshot(), $who);
+        }
+
+        $this->signInPortal($adminUser);
+        $this->withoutHeader('X-XSRF-TOKEN');
+        $attempts(419);
+        $this->assertSame($before, $snapshot(), 'missing CSRF');
+    }
+
     private function createAdmin(): User
     {
         $adminUser = User::query()->create([

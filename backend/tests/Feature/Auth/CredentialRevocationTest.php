@@ -8,10 +8,12 @@ use App\Services\customers\CustomerPortalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
 class CredentialRevocationTest extends TestCase
 {
+    use CreatesPortalFixtures;
     use RefreshDatabase;
 
     public function test_customer_password_change_revokes_only_that_users_credentials(): void
@@ -93,5 +95,76 @@ class CredentialRevocationTest extends TestCase
         $user = User::factory()->create(['type' => 'customers', 'status' => 'unrecognized']);
         $this->withToken($user->createToken('old')->plainTextToken)
             ->getJson('/api/customers/account')->assertUnauthorized();
+    }
+
+    /**
+     * #333, ADR 0014: an admin's disable, role change or password reset ends the sessions the target
+     * already had. Another account's session stays, and enabling the account again revives nothing.
+     */
+    public function test_an_admin_disable_role_change_or_reset_ends_only_the_targets_existing_session(): void
+    {
+        $admin = $this->createAdmin();
+        $actions = [
+            'disable' => fn (User $target) => $this->postJson("/api/admin/users/{$target->id}/status", ['status' => 'disabled']),
+            'role change' => fn (User $target) => $this->putJson("/api/admin/users/{$target->id}", ['role' => 'store-manager']),
+            'reset' => fn (User $target) => $this->postJson("/api/admin/users/{$target->id}/reset-password", [
+                'password' => 'new-password-1', 'password_confirmation' => 'new-password-1',
+            ]),
+        ];
+
+        foreach ($actions as $name => $act) {
+            $slug = str_replace(' ', '-', $name);
+            $target = $this->createAdmin("target-{$slug}@example.com");
+            [$bystander] = $this->createStoreManagerWithStore("bystander-{$slug}@example.com", "Branch {$slug}");
+            $targetSession = $this->keptSession($target);
+            $bystanderSession = $this->keptSession($bystander);
+            // The kept cookies work before the admin acts.
+            $this->assertSessionWorks($targetSession, true, "{$name}: target before");
+            $this->assertSessionWorks($bystanderSession, true, "{$name}: bystander before");
+
+            $this->signInPortal($admin);
+            $act($target)->assertOk();
+
+            $this->assertSessionWorks($targetSession, false, "{$name}: target after");
+            $this->assertSessionWorks($bystanderSession, true, "{$name}: bystander after");
+
+            if ($name === 'disable') {
+                $this->signInPortal($admin);
+                $this->postJson("/api/admin/users/{$target->id}/status", ['status' => 'active'])->assertOk();
+                $this->assertSessionWorks($targetSession, false, 'disable: target after enabling again');
+                // The account itself works again through a new sign-in.
+                $this->assertSessionWorks($this->keptSession($target), true, 'disable: target signs in again');
+            }
+        }
+    }
+
+    /**
+     * @return array{0: array<string, string>, 1: string}
+     */
+    private function keptSession(User $user): array
+    {
+        $this->signInPortal($user);
+
+        return [$this->unencryptedCookies, $this->defaultHeaders['X-XSRF-TOKEN']];
+    }
+
+    /**
+     * @param  array{0: array<string, string>, 1: string}  $session
+     */
+    private function assertSessionWorks(array $session, bool $works, string $case): void
+    {
+        [$cookies, $xsrf] = $session;
+        $this->defaultCookies = [];
+        $this->unencryptedCookies = $cookies;
+        $this->withHeader('X-XSRF-TOKEN', $xsrf);
+        auth()->forgetGuards();
+
+        $this->assertSame($works ? 200 : 401, $this->getJson('/api/staff/me')->status(), "{$case}: GET /api/staff/me");
+        auth()->forgetGuards();
+        $this->assertSame(
+            $works ? 200 : 401,
+            $this->getJson('/api/staff/internal-conversations/contacts')->status(),
+            "{$case}: GET /api/staff/internal-conversations/contacts",
+        );
     }
 }
