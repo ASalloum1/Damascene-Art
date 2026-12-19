@@ -161,6 +161,10 @@ test('branch and online managers move split stock through one customer order', a
         expect.soft(appearance.border).toMatch(/^1px solid /);
         expect.soft(appearance.background).not.toBe('rgba(0, 0, 0, 0)');
         expect.soft([appearance.height, appearance.font, appearance.label]).toEqual(['40px', '14px', '12px']);
+        if ((!english && !dark && width === 1440) || (english && dark && width === 390)) {
+          await field.scrollIntoView();
+          await app.screenshot(english ? 'shipping-price-english-dark-mobile' : 'shipping-price-arabic-light-desktop');
+        }
       }
     }
   }
@@ -188,6 +192,7 @@ test('branch and online managers move split stock through one customer order', a
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
+  await price.scrollIntoView();
   await app.screenshot('online-order-fulfillment-mobile');
   await ship.tap();
   await expect(orderDetail.getByText('تم الشحن')).toBeVisible({ timeout: 10_000 });
@@ -204,6 +209,10 @@ test('branch and online managers move split stock through one customer order', a
   await expect(delivery.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('region', 'Summary')).toContainText('$190.00');
   await expect(main.getByRole('region', 'Summary').getByText('$12.50')).toHaveCount(0);
+  const dismissRating = screen.getByRole('complementary', 'Store rating for this order').getByRole('button', 'Not now').last();
+  if (await dismissRating.isVisible()) await dismissRating.tap();
+  await delivery.scrollIntoView();
+  await app.screenshot('customer-courier-price-english');
   await browser.setViewport({ width: 1440, height: 900 });
   const header = screen.getByRole('banner');
   await header.getByRole('button', /Rama/).tap();
@@ -215,6 +224,7 @@ test('branch and online managers move split stock through one customer order', a
   await expect(arabic.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('region', 'الملخص')).toContainText('$190.00');
   await expectRtlViewport(browser, 390);
+  await arabic.scrollIntoView();
   await app.screenshot('customer-courier-price');
 });
 
