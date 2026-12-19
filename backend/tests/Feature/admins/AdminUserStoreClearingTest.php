@@ -210,11 +210,17 @@ class AdminUserStoreClearingTest extends TestCase
             ->assertOk()->assertJsonPath('data.user.store.id', $first->id);
         $this->putJson("/api/admin/users/{$otherAdmin->id}", ['role' => 'store-manager', 'store_id' => $second->id])
             ->assertOk()->assertJsonPath('data.user.store.id', $second->id);
+        // The online manager made a store manager runs the branch and leaves the Online store free.
+        $third = Store::query()->create(['name' => 'Third Branch', 'status' => 'active']);
+        $online = $this->createUserThroughApi('online@example.com', 'online-manager');
+        $this->putJson("/api/admin/users/{$online['id']}", ['role' => 'store-manager', 'store_id' => $third->id])
+            ->assertOk()->assertJsonPath('data.user.store.id', $third->id);
 
         $this->assertAssignments(
-            [$customer->id => $first->id, $otherAdmin->id => $second->id],
-            [$first->id => $customer->id, $second->id => $otherAdmin->id],
+            [$customer->id => $first->id, $otherAdmin->id => $second->id, $online['id'] => $third->id],
+            [$first->id => $customer->id, $second->id => $otherAdmin->id, $third->id => $online['id']],
         );
+        $this->assertNull(Store::query()->where('system_key', 'online-store')->value('store_manager_id'));
     }
 
     /**
