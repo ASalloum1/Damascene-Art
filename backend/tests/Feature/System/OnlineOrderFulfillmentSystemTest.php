@@ -275,6 +275,17 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertJsonPath('data.sales_by_channel.online.sales_amount', '300.00');
     }
 
+    public function test_a_historical_order_with_an_unknown_payment_method_has_labels_in_both_languages(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        [$order] = $this->createOrder($customer->id, []);
+        $order->update(['payment_method' => 'legacy']);
+        $this->signInPortal($user)->getJson('/api/customers/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.payment_method', 'legacy')
+            ->assertJsonPath('data.order.payment_method_label', 'طريقة دفع غير معروفة')
+            ->assertJsonPath('data.order.payment_method_label_en', 'Unknown payment method');
+    }
+
     public function test_status_routes_cannot_bypass_shipping_on_an_unallocated_order(): void
     {
         [$manager, , $branch] = $this->createStoreManagerWithStore();

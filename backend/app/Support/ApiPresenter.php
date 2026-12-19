@@ -137,7 +137,7 @@ class ApiPresenter
             'paypal' => ['PayPal', 'PayPal'],
             'bank_transfer' => ['تحويل بنكي', 'Bank transfer'],
             'credit_card' => ['بطاقة ائتمان', 'Credit card'],
-            default => ['—', '—'],
+            default => ['طريقة دفع غير معروفة', 'Unknown payment method'],
         };
 
         return [
