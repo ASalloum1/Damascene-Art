@@ -16,6 +16,11 @@
   gap: var(--space-5);
 }
 
+/* A long branch name must not widen the track past a phone screen (#329 story 29). */
+.storesGrid > * {
+  min-width: 0;
+}
+
 .storeCard {
   background: var(--color-white);
   border-radius: var(--radius-lg);

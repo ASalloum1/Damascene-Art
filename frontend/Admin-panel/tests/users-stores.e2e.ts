@@ -2187,3 +2187,40 @@ test('an admin creates a branch from the header form and finds it on the cards a
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
+
+// #329 story 29: a long branch name must not widen the cards past a phone screen, so the page never
+// scrolls sideways and each card's power button stays on screen (the grid track grew to the name's width).
+test('a long branch name keeps the cards and their power buttons inside a phone screen', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const storeName = `معرض دمشق للفنون اليدوية والموزاييك الشرقي في باب شرقي ${stamp}`;
+  const main = screen.getByRole('main');
+
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await seedBranch(browser, {
+    managerEmail: `e2e-long-name-${stamp}@example.com`,
+    managerLastName: `Long ${stamp}`,
+    branchName: storeName,
+    branch: {},
+  });
+  await app.open('/stores');
+  const card = main.getByRole('article', storeName);
+  await expect(card.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+
+  const layout = await browser.evaluate(() => {
+    const content = document.querySelector('main');
+    return { scrollWidth: content.scrollWidth, clientWidth: content.clientWidth, innerWidth: window.innerWidth };
+  });
+  expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
+
+  const power = card.getByRole('button', `تعطيل المتجر ${storeName}`);
+  const box = await power.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(layout.innerWidth);
+
+  // Leave only the seeded branches active for later files.
+  await power.tap();
+  await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
+  await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+});
