@@ -91,16 +91,14 @@ test('an admin lists and creates users, then changes a store status', { session:
   await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 10_000 });
   await expect(storeCard.getByText('نشط')).toBeVisible();
 
-  // Disable: POST /api/admin/stores/{store}/status.
-  await storeCard.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'تعطيل المتجر').tap();
+  // Disable: POST /api/admin/stores/{store}/status, from the card's power button (#281 design A).
+  await storeCard.getByRole('button', `تعطيل المتجر ${SEED.store}`).tap();
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 
   // Enable it again so later tests see the seeded state.
-  await storeCard.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'تفعيل المتجر').tap();
-  await screen.getByRole('dialog', 'تفعيل المتجر').getByRole('button', 'تفعيل').tap();
+  await storeCard.getByRole('button', `تشغيل المتجر ${SEED.store}`).tap();
+  await screen.getByRole('dialog', 'تشغيل المتجر').getByRole('button', 'تشغيل').tap();
   await expect(storeCard.getByText('نشط')).toBeVisible({ timeout: 10_000 });
 });
 
@@ -145,9 +143,9 @@ test('an admin clears a store phone, then a manager phone and store, and both st
   await app.open('/stores');
   const storeCard = main.getByRole('article', storeName);
   await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
-  await storeCard.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'تعديل البيانات').tap();
-  const storeDialog = screen.getByRole('dialog', `تعديل بيانات "${storeName}"`);
+  // Design A: the card itself opens the edit form.
+  await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
+  const storeDialog = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
   await expect(storeDialog.getByLabel('رقم الهاتف')).toHaveValue('0113334444');
   await storeDialog.getByLabel('رقم الهاتف').fill('');
   await storeDialog.getByRole('button', 'حفظ التغييرات').tap();
@@ -155,8 +153,7 @@ test('an admin clears a store phone, then a manager phone and store, and both st
 
   await app.open('/stores');
   await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
-  await storeCard.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'تعديل البيانات').tap();
+  await storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`).tap();
   await expect.soft(storeDialog.getByLabel('رقم الهاتف')).toHaveValue('');
   await storeDialog.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
@@ -221,8 +218,239 @@ test('an admin clears a store phone, then a manager phone and store, and both st
   await expect(storeCard).toContainText(`المدير: Next Manager ${stamp}`);
 
   // Disable the store so later tests see only the seeded active locations.
-  await storeCard.getByRole('button', 'خيارات').tap();
-  await screen.getByRole('menuitem', 'تعطيل المتجر').tap();
+  await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+});
+
+// Creates this test's own store manager and branch through the admin API, so the seeded ones keep theirs.
+async function seedBranch(browser, { managerEmail, managerLastName, branchName, branch }) {
+  return browser.evaluate(async ([email, lastName, name, fields]) => {
+    const xsrf = decodeURIComponent(document.cookie.split('; ').find((item) => item.startsWith('XSRF-STAFF='))?.slice('XSRF-STAFF='.length) ?? '');
+    const send = async (url, body) => {
+      const response = await fetch(url, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`${url} ${response.status}`);
+      return (await response.json()).data;
+    };
+    const { user } = await send('/api/admin/users', {
+      first_name: 'Card',
+      last_name: lastName,
+      email,
+      password: 'password123',
+      password_confirmation: 'password123',
+      role: 'store-manager',
+      status: 'active',
+    });
+    const { store } = await send('/api/admin/stores', { ...fields, name, manager_id: user.store_manager_id, status: 'active' });
+    return { storeId: store.id, storeManagerId: user.store_manager_id };
+  }, [managerEmail, managerLastName, branchName, branch]);
+}
+
+async function tapCenterOf(screen, locator) {
+  const box = await locator.boundingBox();
+  await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+}
+
+// #331: the whole card opens its branch's edit form (name, stats, revenue, empty space, keyboard);
+// the power button only asks to confirm the status; cancel saves nothing; a save survives a reload.
+test('an admin opens a branch edit form from any part of its card, cancels without saving, then saves', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const storeName = `E2E Card Branch ${stamp}`;
+  const managerName = `Card Keeper ${stamp}`;
+  const main = screen.getByRole('main');
+  const saved = {
+    description: 'Mosaic boxes and brass lamps',
+    email: `card-${stamp}@example.com`,
+    phone: '0115556666',
+    address: 'Bab Touma, Damascus',
+  };
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const { storeManagerId } = await seedBranch(browser, {
+    managerEmail: `e2e-card-manager-${stamp}@example.com`,
+    managerLastName: `Keeper ${stamp}`,
+    branchName: storeName,
+    branch: saved,
+  });
+
+  const writes = [];
+  await browser.route('**/api/admin/stores/**', async (route) => {
+    if (route.request.method !== 'GET') writes.push(`${route.request.method} ${route.request.url}`);
+    await route.continue();
+  });
+
+  await app.open('/stores');
+  const storeCard = main.getByRole('article', storeName);
+  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await expect(storeCard).toContainText(`المدير: ${managerName}`);
+  await expect(storeCard).toContainText('نشط');
+  for (const label of ['المنتجات', 'الطلبات', 'الموظفون', 'إيرادات الشهر:']) {
+    await expect(storeCard.getByText(label)).toBeVisible();
+  }
+  await expect(storeCard).toContainText(/إيرادات الشهر:\s*\$0(?![\d.,])/);
+
+  const editDialog = screen.getByRole('dialog', `تعديل بيانات ${storeName}`);
+  const expectSavedValues = async (values) => {
+    await expect(editDialog.getByLabel('اسم المتجر')).toHaveValue(storeName);
+    await expect(editDialog.getByLabel('وصف المتجر')).toHaveValue(values.description);
+    await expect(editDialog.getByLabel('مدير المتجر')).toHaveValue(String(storeManagerId));
+    await expect(editDialog.getByLabel('الحالة')).toHaveValue('active');
+    await expect(editDialog.getByLabel('البريد الإلكتروني')).toHaveValue(values.email);
+    await expect(editDialog.getByLabel('رقم الهاتف')).toHaveValue(values.phone);
+    await expect(editDialog.getByLabel('العنوان الجغرافي')).toHaveValue(values.address);
+  };
+  const box = await storeCard.boundingBox();
+  const areas = [
+    ['the name', () => tapCenterOf(screen, storeCard.getByRole('heading', storeName))],
+    ['the stats', () => tapCenterOf(screen, storeCard.getByText('الطلبات'))],
+    ['the revenue', () => tapCenterOf(screen, storeCard.getByText('إيرادات الشهر:'))],
+    // The card's bottom padding, below the revenue row.
+    ['empty space', () => screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height - 8 })],
+  ];
+  for (const [, open] of areas) {
+    await open();
+    await expect(editDialog).toBeVisible();
+    await expectSavedValues(saved);
+    await editDialog.getByLabel('رقم الهاتف').fill('0990000000');
+    await editDialog.getByRole('button', 'إلغاء').tap();
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+  }
+  expect(writes).toEqual([]);
+
+  // The power button opens one confirmation and no edit form; cancelling it sends nothing.
+  await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(1);
+  const confirm = screen.getByRole('dialog', 'تعطيل المتجر');
+  await expect(confirm).toContainText(storeName);
+  await confirm.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  expect(writes).toEqual([]);
+  await expect(storeCard).toContainText('نشط');
+
+  // Keyboard: the card's edit control takes focus and Enter opens the same form.
+  const editControl = storeCard.getByRole('button', `تعديل بيانات متجر ${storeName}`);
+  await editControl.focus();
+  await editControl.press('Enter');
+  await expect(editDialog).toBeVisible();
+  await expectSavedValues(saved);
+
+  const edited = {
+    description: 'Brass lamps only',
+    email: `card-edited-${stamp}@example.com`,
+    phone: '0117778888',
+    address: 'Straight Street, Damascus',
+  };
+  await editDialog.getByLabel('وصف المتجر').fill(edited.description);
+  await editDialog.getByLabel('البريد الإلكتروني').fill(edited.email);
+  await editDialog.getByLabel('رقم الهاتف').fill(edited.phone);
+  await editDialog.getByLabel('العنوان الجغرافي').fill(edited.address);
+  const [update] = await Promise.all([
+    browser.waitForResponse(/\/api\/admin\/stores\/\d+$/),
+    editDialog.getByRole('button', 'حفظ التغييرات').tap(),
+  ]);
+  expect(update.status).toBe(200);
+  await expect(screen.getByRole('dialog')).toHaveCount(0, { timeout: 10_000 });
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatch(/^PUT /);
+
+  await app.open('/stores');
+  await expect(storeCard.getByRole('heading', storeName)).toBeVisible({ timeout: 15_000 });
+  await tapCenterOf(screen, storeCard.getByRole('heading', storeName));
+  await expectSavedValues(edited);
+  await editDialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await browser.unroute('**/api/admin/stores/**');
+
+  // Disable the branch so later tests see only the seeded active locations.
+  await storeCard.getByRole('button', `تعطيل المتجر ${storeName}`).tap();
+  await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
+  await expect(storeCard.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+});
+
+// #331, ADR 0034: a load failure shows a retry card, a refused save keeps the typed values with the
+// field error and sends once, and with no store managers the form says where to add one.
+test('the stores page retries a failed load, keeps a refused save, and points to users when no manager exists', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1440, height: 900 });
+
+  let storesFail = true;
+  await browser.route('**/api/admin/stores', async (route) => {
+    if (storesFail && route.request.method === 'GET') {
+      await route.fulfill({ status: 500, json: { message: 'Unable to retrieve stores right now.' } });
+      return;
+    }
+    await route.continue();
+  });
+  await app.open('/stores');
+  const failure = main.getByRole('alert');
+  await expect(failure).toContainText('تعذّر تحميل المتاجر', { timeout: 15_000 });
+  await expect(main.getByRole('button', 'إضافة متجر جديد')).toBeDisabled();
+  await expect(main.getByRole('article')).toHaveCount(0);
+  storesFail = false;
+  await failure.getByRole('button', 'إعادة المحاولة').tap();
+  const storeCard = main.getByRole('article', SEED.store);
+  await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('alert')).toHaveCount(0);
+  await browser.unroute('**/api/admin/stores');
+
+  // A refused save: the server answers 422 on the email; the dialog keeps every typed value.
+  const puts = [];
+  await browser.route('**/api/admin/stores/*', async (route) => {
+    if (route.request.method !== 'PUT') {
+      await route.continue();
+      return;
+    }
+    puts.push(route.request.postData);
+    await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { email: ['The email field must be a valid email address.'] } } });
+  });
+  await storeCard.getByRole('button', `تعديل بيانات متجر ${SEED.store}`).tap();
+  const editDialog = screen.getByRole('dialog', `تعديل بيانات ${SEED.store}`);
+  await editDialog.getByLabel('البريد الإلكتروني').fill('coast@example.test');
+  await editDialog.getByLabel('العنوان الجغرافي').fill('Refused address');
+  await editDialog.getByRole('button', 'حفظ التغييرات').doubleTap();
+  await expect(editDialog.getByText('أدخل بريدًا إلكترونيًا صالحًا')).toBeVisible({ timeout: 10_000 });
+  await expect(editDialog).toBeVisible();
+  await expect(editDialog.getByLabel('البريد الإلكتروني')).toHaveValue('coast@example.test');
+  await expect(editDialog.getByLabel('العنوان الجغرافي')).toHaveValue('Refused address');
+  expect(puts).toHaveLength(1);
+  await editDialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await browser.unroute('**/api/admin/stores/*');
+
+  // No store managers: the manager select says to add one from «إدارة المستخدمين».
+  await browser.route('**/api/admin/users?*', async (route) => {
+    if (route.request.method === 'GET' && route.request.url.includes('role=store-manager')) {
+      await route.fulfill({ status: 200, json: { message: 'Users retrieved successfully.', data: { users: [] } } });
+      return;
+    }
+    await route.continue();
+  });
+  await app.open('/stores');
+  await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 15_000 });
+  await main.getByRole('button', 'إضافة متجر جديد').tap();
+  const addDialog = screen.getByRole('dialog', 'إضافة متجر جديد');
+  await expect(addDialog.getByLabel('مدير المتجر')).toContainText('لا يوجد مدراء متاجر، أضف مديرًا من إدارة المستخدمين');
+  await addDialog.getByLabel('اسم المتجر').fill('Branch without a manager');
+  await addDialog.getByRole('button', 'إنشاء المتجر').tap();
+  await expect(addDialog.getByText('اختر مدير المتجر')).toBeVisible();
+  await expect(addDialog.getByLabel('اسم المتجر')).toHaveValue('Branch without a manager');
+  await addDialog.getByRole('button', 'إلغاء').tap();
+  await expect(screen.getByRole('dialog')).toHaveCount(0);
+  await browser.unroute('**/api/admin/users?*');
+
+  // Phone width: no sideways scroll, and «إضافة متجر جديد» fills its own line.
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/stores');
+  await expect(storeCard.getByRole('heading', SEED.store)).toBeVisible({ timeout: 15_000 });
+  await expectRtlViewport(browser, 390);
+  const addBox = await main.getByRole('button', 'إضافة متجر جديد').boundingBox();
+  const cardBox = await storeCard.boundingBox();
+  expect(addBox.width).toBeGreaterThan(cardBox.width * 0.8);
 });
