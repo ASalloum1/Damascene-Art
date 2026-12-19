@@ -69,6 +69,11 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await app.open('/store/returns');
   await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^بيع الفرع/).tap();
   await expect(main.getByRole('button', invoice)).toBeVisible();
+  const rowVisibility = await browser.evaluate((number) => {
+    const row = [...document.querySelectorAll('main tbody tr')].find(row => row.textContent?.includes(number));
+    return row && getComputedStyle(row).contentVisibility;
+  }, invoice);
+  expect(rowVisibility).toBe('auto');
   await main.getByLabel('رقم فاتورة بيع الفرع').fill(invoice);
   await main.getByRole('button', 'فتح الفاتورة').tap();
   await main.getByRole('checkbox', 'Mosaic Mirror').tap();

@@ -50,6 +50,10 @@
   font-size: 12px;
   padding: 12px 8px;
 }
+.od .pos-recent tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 59px;
+}
 .od .pos-recent td {
   border-block-start: 1px solid var(--line);
   padding: 13px 8px;
