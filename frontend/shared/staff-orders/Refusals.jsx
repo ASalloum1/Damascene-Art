@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowRight, Bell, Check, CheckCircle2, PackageOpen, Undo2 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
-import { State } from './Desk.jsx';
+import { Dialog, State } from './Desk.jsx';
 import ProductLine from './ProductLine.jsx';
 import { countWords } from '../countWords.mjs';
 import './refusals.css';
@@ -41,8 +41,10 @@ export function Reason({ parcel }) {
 }
 
 export function Delivery({ order, run, pending }) {
-  const { t, query, change, Button, date } = useDesk();
+  const { t, query, change, Button, date, confirming } = useDesk();
   const [mode, setMode] = useState(query.open === 'refuse' && order.can_refuse ? 'refuse' : '');
+  const deliverButton = useRef(null);
+  const refuseButton = useRef(null);
   const [reason, setReason] = useState('');
   const [destination, setDestination] = useState('');
   const [note, setNote] = useState('');
@@ -83,6 +85,7 @@ export function Delivery({ order, run, pending }) {
             note: note.trim() || null,
           });
     if (!done) return;
+    setMode('');
     // The `?open=refuse` link picks the first shipped order; keep this order open once it is not
     // shipped. Clear the saved form first, or the unsaved-changes guard holds the link change.
     if (['refuse', 'delivery'].includes(query.open)) {
@@ -175,7 +178,7 @@ export function Delivery({ order, run, pending }) {
               autoComplete="off"
               name="note"
               dir="auto"
-              rows={2}
+              rows={1}
               maxLength={1000}
               value={note}
               onChange={(event) => setNote(event.target.value)}
@@ -193,24 +196,43 @@ export function Delivery({ order, run, pending }) {
       </div>
     </form>
   );
+  const title = mode === 'deliver' ? delivered : refused;
   return (
     <section className="od-stack">
       <div className="od-line delivery-actions">
         <h3>{t('نتيجة التوصيل', 'Delivery outcome')}</h3>
+        {/* Refuse sits before deliver (owner review, 2026-12-19). */}
         <div className="od-actions">
-          {order.can_deliver ? (
-            <Button icon={Check} onClick={() => setMode('deliver')}>
-              {delivered}
+          {order.can_refuse ? (
+            <Button ref={refuseButton} icon={Undo2} variant="outline" onClick={() => setMode('refuse')}>
+              {refused}
             </Button>
           ) : null}
-          {order.can_refuse ? (
-            <Button icon={Undo2} variant="outline" onClick={() => setMode('refuse')}>
-              {refused}
+          {order.can_deliver ? (
+            <Button ref={deliverButton} icon={Check} onClick={() => setMode('deliver')}>
+              {delivered}
             </Button>
           ) : null}
         </div>
       </div>
-      {mode && form}
+      {/* Both forms open in a popup (owner review, 2026-12-19). The desk's native dialog stacks over
+          the Admin order window, which is itself a modal <dialog>, and keeps the form inside `.od`
+          for the draft guard. It steps aside while the unsaved-changes question (a portal) is open. */}
+      {mode && !confirming ? (
+        <Dialog
+          title={
+            <>
+              {title} <bdi dir="ltr">{order.order_number}</bdi>
+            </>
+          }
+          label={`${title} ${order.order_number}`}
+          className="od-dialog-form"
+          returnFocus={mode === 'deliver' ? deliverButton : refuseButton}
+          close={() => setMode('')}
+        >
+          {form}
+        </Dialog>
+      ) : null}
     </section>
   );
 }
@@ -320,6 +342,7 @@ function Inspection({ parcel, close, receive, pending }) {
                   </ProductLine>
                   <fieldset
                     className="parcel-condition-group"
+                    role="radiogroup"
                     aria-label={name + ' ' + (i + 1)}
                     disabled={received}
                   >

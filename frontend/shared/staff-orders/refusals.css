@@ -76,6 +76,34 @@
 .refusal-form .od-field select {
   max-inline-size: 20rem;
 }
+/* The delivery and refusal forms open in a popup (owner review, 2026-12-19). Width, title and
+   body inset follow the staff home dialog (#165). */
+.od-dialog.od-dialog-form {
+  --dialog-inline-inset: 22px;
+  width: min(680px, calc(100vw - 24px));
+}
+.od-dialog.od-dialog-form > header strong {
+  font-size: 17px;
+}
+.od-dialog-form .refusal-form {
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+@media (max-width: 600px) {
+  .od-dialog.od-dialog-form {
+    --dialog-inline-inset: 10px;
+  }
+}
+/* One line that grows with the note (owner review, 2026-12-19). `field-sizing` ships in Chrome 123,
+   Firefox 152 and Safari 26.2 (MDN browser-compat-data); the 46px input height is the one line. */
+.refusal-form textarea {
+  field-sizing: content;
+  resize: none;
+  max-block-size: 40dvh;
+  overflow-y: auto;
+}
 
 /* ── Unified Returns Section Card & Internal Heading ─────────────────────── */
 .od-section-card {
@@ -328,6 +356,25 @@
   font-weight: 600;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  position: relative;
+}
+/* The lit choice is the state; no radio circle (owner review, 2026-12-19). The native radio stays
+   over the whole choice, transparent, so the group keeps its keyboard and screen-reader behaviour. */
+.parcel-condition-group input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.parcel-condition-group label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.parcel-condition-group:disabled label {
+  cursor: default;
 }
 .parcel-condition-group label:hover {
   border-color: var(--accent);

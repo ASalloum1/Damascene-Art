@@ -23,33 +23,49 @@ test('the online manager delivers one shipped order and refuses another to a bra
   const tray = byProduct('Refusal Test Tray');
   expect([lamp.status, tray.status]).toEqual(['shipped', 'shipped']);
 
-  // «تم التسليم»: confirm, then the order shows the dated result and no outcome buttons.
+  // «تم التسليم»: confirm in its popup (owner review 2026-12-19), then the order shows the dated
+  // result and no outcome buttons.
   await app.open(`/store/orders?tab=orders&open=${lamp.id}`);
   const delivered = main.getByRole('article', `تفاصيل الطلب ${lamp.order_number}`);
   await expect(delivered.getByRole('heading', 'نتيجة التوصيل')).toBeVisible({ timeout: 15_000 });
-  await delivered.getByRole('button', 'تم التسليم').tap();
-  await expect(delivered.getByText('تأكيد استلام الزبون كامل الطلب اليوم؟', { exact: false })).toBeVisible();
+  // Refuse sits before deliver (owner review 2026-12-19).
+  expect(await browser.evaluate(() =>
+    [...document.querySelectorAll('main .delivery-actions .od-actions button')].map((button) => button.textContent?.trim())))
+    .toEqual(['رفض عند الاستلام', 'تم التسليم']);
+  const deliverButton = delivered.getByRole('button', 'تم التسليم');
+  const deliverDialog = screen.getByRole('dialog', `تم التسليم ${lamp.order_number}`);
+  // Escape closes the popup and hands focus back to its button.
+  await deliverButton.tap();
+  await expect(deliverDialog).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(deliverDialog).toHaveCount(0);
+  await expect(deliverButton).toBeFocused();
+  await deliverButton.tap();
+  await expect(deliverDialog.getByText('تأكيد استلام الزبون كامل الطلب اليوم؟', { exact: false })).toBeVisible();
   const [deliver] = await Promise.all([
     browser.waitForResponse(new RegExp(`/api/online-manager/orders/${lamp.id}/deliver$`)),
-    delivered.getByRole('button', 'تأكيد التسليم').tap(),
+    deliverDialog.getByRole('button', 'تأكيد التسليم').tap(),
   ]);
   expect(deliver.status).toBe(200);
+  await expect(deliverDialog).toHaveCount(0);
   const deliveredResult = delivered.getByRole('status').filter({ hasText: 'تم التسليم ·' });
   await expect(deliveredResult).toBeVisible({ timeout: 10_000 });
   await expect(delivered.getByRole('button', 'تم التسليم')).toHaveCount(0);
   await expect(delivered.getByRole('button', 'رفض عند الاستلام')).toHaveCount(0);
 
-  // «رفض عند الاستلام» through the prototype's link: it opens the first shipped order's refusal form.
+  // «رفض عند الاستلام» through the prototype's link: it opens the first shipped order's refusal form,
+  // now in a popup (owner review 2026-12-19).
   await app.open('/store/orders?tab=orders&open=refuse');
   const refused = main.getByRole('article', `تفاصيل الطلب ${tray.order_number}`);
-  await expect(refused.getByRole('group', 'سبب رفض الطرد كاملاً')).toBeVisible({ timeout: 15_000 });
-  await refused.getByRole('button', 'تسجيل الرفض').tap();
-  await expect(refused.getByRole('alert').filter({ hasText: 'اختر سبب الرفض' })).toBeVisible();
-  await expect(refused.getByRole('alert').filter({ hasText: 'حدّد مكان الاستلام' })).toBeVisible();
-  await refused.getByRole('radio', 'بلا عيب').tap();
-  await expect(refused.getByText('يدفع الزبون أجرة الشحن للمندوب', { exact: false })).toBeVisible();
+  const refuseDialog = screen.getByRole('dialog', `رفض عند الاستلام ${tray.order_number}`);
+  await expect(refuseDialog.getByRole('group', 'سبب رفض الطرد كاملاً')).toBeVisible({ timeout: 15_000 });
+  await refuseDialog.getByRole('button', 'تسجيل الرفض').tap();
+  await expect(refuseDialog.getByRole('alert').filter({ hasText: 'اختر سبب الرفض' })).toBeVisible();
+  await expect(refuseDialog.getByRole('alert').filter({ hasText: 'حدّد مكان الاستلام' })).toBeVisible();
+  await refuseDialog.getByRole('radio', 'بلا عيب').tap();
+  await expect(refuseDialog.getByText('يدفع الزبون أجرة الشحن للمندوب', { exact: false })).toBeVisible();
   // Until a destination is chosen, the select's name also carries its inline error, as in the prototype.
-  const destination = refused.getByRole('combobox', /^مكان استلام الطرد/);
+  const destination = refuseDialog.getByRole('combobox', /^مكان استلام الطرد/);
   // The online store first, then each active branch; never the warehouse.
   const branches = tray.refusal_destinations.filter((item) => item.kind === 'physical').map((item) => item.name);
   expect(branches).toContain('Damascene Art Downtown');
@@ -58,12 +74,13 @@ test('the online manager delivers one shipped order and refuses another to a bra
   expect(options).toEqual(['اختر الموقع', 'المتجر الإلكتروني', ...branches]);
   expect(options).not.toContain('المستودع المركزي');
   await destination.selectOption({ label: 'Damascene Art Downtown' });
-  await refused.getByLabel('ملاحظة اختيارية').fill('الزبون غيّر رأيه عند الباب');
+  await refuseDialog.getByLabel('ملاحظة اختيارية').fill('الزبون غيّر رأيه عند الباب');
   const [refuse] = await Promise.all([
     browser.waitForResponse(new RegExp(`/api/online-manager/orders/${tray.id}/refuse$`)),
-    refused.getByRole('button', 'تسجيل الرفض').tap(),
+    refuseDialog.getByRole('button', 'تسجيل الرفض').tap(),
   ]);
   expect(refuse.status).toBe(200);
+  await expect(refuseDialog).toHaveCount(0);
   const refusedResult = refused.getByRole('status').filter({ hasText: 'مرفوض عند الاستلام ·' });
   await expect(refusedResult).toBeVisible({ timeout: 10_000 });
   await expect(refusedResult).toContainText('بلا عيب');

@@ -54,9 +54,20 @@ test('the online manager receives a parcel sent to the online store and marks ea
   await card.getByRole('button', 'تأكيد استلام الطرد').tap();
   await expect(card.getByRole('alert').filter({ hasText: 'اختر حالة القطعة' })).toHaveCount(3);
 
-  await card.getByRole('group', 'Online Parcel Vase 1').getByRole('radio', 'سليمة').tap();
-  await card.getByRole('group', 'Online Parcel Vase 2').getByRole('radio', 'تالفة').tap();
-  await card.getByRole('group', 'Online Parcel Vase 3').getByRole('radio', 'ناقصة').tap();
+  const vaseOne = card.getByRole('radiogroup', 'Online Parcel Vase 1');
+  await vaseOne.getByRole('radio', 'سليمة').tap();
+  // No radio circles (owner review 2026-12-19): the native radio stays, transparent, so the arrow
+  // keys still move the choice inside each piece's group.
+  const opacities: string[] = await browser.evaluate(() =>
+    [...document.querySelectorAll('.parcel-condition-group input[type="radio"]')].map((radio) => getComputedStyle(radio).opacity));
+  expect(opacities.length).toBeGreaterThan(0);
+  expect(opacities.every((opacity) => opacity === '0')).toBe(true);
+  await browser.keyboard.press('ArrowDown');
+  await expect(vaseOne.getByRole('radio', 'تالفة')).toBeChecked();
+  await browser.keyboard.press('ArrowUp');
+  await expect(vaseOne.getByRole('radio', 'سليمة')).toBeChecked();
+  await card.getByRole('radiogroup', 'Online Parcel Vase 2').getByRole('radio', 'تالفة').tap();
+  await card.getByRole('radiogroup', 'Online Parcel Vase 3').getByRole('radio', 'ناقصة').tap();
   await card.getByRole('button', 'تأكيد استلام الطرد').tap();
   await expect(card.getByRole('alert').filter({ hasText: 'اكتب ملاحظة عن القطعة الناقصة' })).toBeVisible();
   await card.getByLabel('ملاحظة النقص (مطلوبة)').fill('لم تكن القطعة في الطرد');
@@ -68,8 +79,8 @@ test('the online manager receives a parcel sent to the online store and marks ea
   expect(receipt.status).toBe(200);
   await expect(card.getByRole('status').filter({ hasText: 'تم استلام الطرد وتسجيل الفحص' })).toBeVisible({ timeout: 10_000 });
   await expect(card).toContainText('استلمه Online Manager');
-  await expect(card.getByRole('group', 'Online Parcel Vase 1').getByRole('radio', 'سليمة')).toBeChecked();
-  await expect(card.getByRole('group', 'Online Parcel Vase 1').getByRole('radio', 'سليمة')).toBeDisabled();
+  await expect(card.getByRole('radiogroup', 'Online Parcel Vase 1').getByRole('radio', 'سليمة')).toBeChecked();
+  await expect(card.getByRole('radiogroup', 'Online Parcel Vase 1').getByRole('radio', 'سليمة')).toBeDisabled();
   await expect(card.getByLabel('ملاحظة النقص (مطلوبة)')).toHaveValue('لم تكن القطعة في الطرد');
   await app.screenshot('online-parcel-inspected-desktop');
 
@@ -83,8 +94,8 @@ test('the online manager receives a parcel sent to the online store and marks ea
   const order = main.getByRole('article', `تفاصيل الطلب ${vase.order_number}`);
   const result = order;
   await expect(result.getByRole('heading', `فحص الطرد ${vase.order_number}`)).toBeVisible({ timeout: 15_000 });
-  await expect(result.getByRole('group', 'Online Parcel Vase 2').getByRole('radio', 'تالفة')).toBeChecked();
-  await expect(result.getByRole('group', 'Online Parcel Vase 3').getByRole('radio', 'ناقصة')).toBeChecked();
+  await expect(result.getByRole('radiogroup', 'Online Parcel Vase 2').getByRole('radio', 'تالفة')).toBeChecked();
+  await expect(result.getByRole('radiogroup', 'Online Parcel Vase 3').getByRole('radio', 'ناقصة')).toBeChecked();
   await expect(result.getByRole('button', 'تأكيد استلام الطرد')).toHaveCount(0);
   await expect(result).toContainText('استلمه Online Manager');
   await app.screenshot('online-order-parcel-inspection');
@@ -110,8 +121,8 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await app.open(`/store/returns?section=parcels&open=${bowl.id}`);
   const card = main;
   await expect(card.getByRole('heading', `فحص الطرد ${bowl.order_number}`)).toBeVisible({ timeout: 15_000 });
-  await card.getByRole('group', 'Branch Parcel Bowl 1').getByRole('radio', 'سليمة').tap();
-  await card.getByRole('group', 'Branch Parcel Bowl 2').getByRole('radio', 'تالفة').tap();
+  await card.getByRole('radiogroup', 'Branch Parcel Bowl 1').getByRole('radio', 'سليمة').tap();
+  await card.getByRole('radiogroup', 'Branch Parcel Bowl 2').getByRole('radio', 'تالفة').tap();
   const [receipt] = await Promise.all([
     browser.waitForResponse(new RegExp(`/api/store-manager/refused-parcels/${bowl.id}/receive$`)),
     card.getByRole('button', 'تأكيد استلام الطرد').tap(),

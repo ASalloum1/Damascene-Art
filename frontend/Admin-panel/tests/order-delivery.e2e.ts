@@ -20,13 +20,24 @@ test('the admin records delivery of a shipped order from its order window', { se
   const dialog = screen.getByRole('dialog', `الطلب ${lamp.order_number}`);
   await expect(dialog.getByRole('heading', 'نتيجة التوصيل')).toBeVisible({ timeout: 15_000 });
   await expect(dialog.getByRole('button', 'رفض عند الاستلام')).toHaveCount(0);
-  await dialog.getByRole('button', 'تم التسليم').tap();
-  await expect(dialog.getByText('تأكيد استلام الزبون كامل الطلب اليوم؟', { exact: false })).toBeVisible();
+  // The confirmation is a popup over the order window (owner review 2026-12-19); Escape closes only
+  // the popup.
+  const deliverButton = dialog.getByRole('button', 'تم التسليم');
+  const confirm = screen.getByRole('dialog', `تم التسليم ${lamp.order_number}`);
+  await deliverButton.tap();
+  await expect(confirm).toBeVisible();
+  await browser.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+  await expect(deliverButton).toBeFocused();
+  await deliverButton.tap();
+  await expect(confirm.getByText('تأكيد استلام الزبون كامل الطلب اليوم؟', { exact: false })).toBeVisible();
   const [response] = await Promise.all([
     browser.waitForResponse(new RegExp(`/api/admin/orders/${lamp.id}/status$`)),
-    dialog.getByRole('button', 'تأكيد التسليم').tap(),
+    confirm.getByRole('button', 'تأكيد التسليم').tap(),
   ]);
   expect(response.status).toBe(200);
+  await expect(confirm).toHaveCount(0);
 
   // The window refetches its order: the dated result replaces the buttons and the status changes.
   await expect(dialog.getByRole('status').filter({ hasText: 'تم التسليم ·' })).toBeVisible({ timeout: 10_000 });
@@ -61,9 +72,9 @@ test('the admin order window shows the inspection of a received refused parcel',
   await expect(dialog.getByRole('heading', `فحص الطرد ${plate.order_number}`)).toBeVisible({ timeout: 15_000 });
   await expect(dialog.getByText('تم استلام الطرد', { exact: true })).toBeVisible();
   await expect(dialog).toContainText('استلمه Online Manager');
-  await expect(dialog.getByRole('group', 'Inspected Parcel Plate 1').getByRole('radio', 'سليمة')).toBeChecked();
-  await expect(dialog.getByRole('group', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeChecked();
-  await expect(dialog.getByRole('group', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeDisabled();
+  await expect(dialog.getByRole('radiogroup', 'Inspected Parcel Plate 1').getByRole('radio', 'سليمة')).toBeChecked();
+  await expect(dialog.getByRole('radiogroup', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeChecked();
+  await expect(dialog.getByRole('radiogroup', 'Inspected Parcel Plate 2').getByRole('radio', 'تالفة')).toBeDisabled();
   await expect(dialog.getByRole('button', 'تأكيد استلام الطرد')).toHaveCount(0);
   await browser.evaluate(() => document.querySelector('.parcel-exam')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await app.screenshot('admin-order-parcel-inspection');
@@ -88,7 +99,7 @@ test('the admin order window shows the retry card when its refetch fails', { ses
   await browser.route(new RegExp(`/api/admin/orders/${tray.id}$`), (route) =>
     route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Unable to retrieve order right now.' }) }));
   await dialog.getByRole('button', 'تم التسليم').tap();
-  await dialog.getByRole('button', 'تأكيد التسليم').tap();
+  await screen.getByRole('dialog', `تم التسليم ${tray.order_number}`).getByRole('button', 'تأكيد التسليم').tap();
 
   await expect(dialog.getByRole('button', 'إعادة المحاولة')).toBeVisible({ timeout: 10_000 });
   await expect(dialog.getByText('تعذّر تحميل السجل', { exact: true })).toBeVisible();
