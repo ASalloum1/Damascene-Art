@@ -337,13 +337,22 @@ class BackofficeService
      */
     public function showStore(int $storeId): array
     {
-        $store = Store::query()->with(['manager.user', 'products'])->find($storeId);
+        return $this->mapStore($this->findBranch($storeId));
+    }
+
+    /**
+     * A physical branch by id. The Online store and the central warehouse are not
+     * branches (ADR 0006), so the single-store routes answer as for a missing store.
+     */
+    private function findBranch(int $storeId): Store
+    {
+        $store = Store::query()->where('kind', 'physical')->with(['manager.user', 'products'])->find($storeId);
 
         if (! $store) {
             throw new HttpException(404, 'Store not found.');
         }
 
-        return $this->mapStore($store);
+        return $store;
     }
 
     /**
@@ -352,11 +361,7 @@ class BackofficeService
      */
     public function updateStore(int $storeId, array $data): array
     {
-        $store = Store::query()->with(['manager.user', 'products'])->find($storeId);
-
-        if (! $store) {
-            throw new HttpException(404, 'Store not found.');
-        }
+        $store = $this->findBranch($storeId);
 
         if (! empty($data['manager_id'])) {
             $manager = StoreManager::query()->find($data['manager_id']);

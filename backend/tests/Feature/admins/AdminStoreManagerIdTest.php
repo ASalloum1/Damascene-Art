@@ -3,10 +3,14 @@
 namespace Tests\Feature\admins;
 
 use App\Models\Admin;
+use App\Models\Cart;
+use App\Models\ProductCart;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
 /**
@@ -16,6 +20,7 @@ use Tests\TestCase;
  */
 class AdminStoreManagerIdTest extends TestCase
 {
+    use CreatesPortalFixtures;
     use RefreshDatabase;
 
     public function test_user_and_store_lists_expose_the_store_manager_id_used_to_create_stores(): void
@@ -75,5 +80,160 @@ class AdminStoreManagerIdTest extends TestCase
                 'store_manager_id' => $secondManager->id,
                 'email' => $secondUser->email,
             ]);
+    }
+
+    /**
+     * #331: each card reads its own branch and the current site month only; a branch without a
+     * manager shows no manager and zero staff (employees_count = a linked manager).
+     */
+    public function test_store_list_and_details_keep_two_branches_and_two_months_apart(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-30 22:30:00 UTC'));
+        $admin = $this->createAdmin();
+        [, $customer] = $this->createCustomer();
+        [, $storeManager, $managed] = $this->createStoreManagerWithStore('managed@example.com', 'Managed Branch');
+        $this->createProduct($managed, 'Managed Mirror');
+        $unmanaged = Store::query()->create(['name' => 'Unmanaged Branch', 'status' => 'disabled']);
+        $this->createProduct($unmanaged, 'Unmanaged Lamp');
+        $this->createProduct($unmanaged, 'Unmanaged Tray');
+
+        // Site month starts 2026-11-30 21:00 UTC (Damascus, UTC+3).
+        foreach ([
+            [$managed, 'M-NOV', '15.00', '2026-11-30 20:59:59'],
+            [$managed, 'M-DEC', '40.00', '2026-11-30 21:00:00'],
+            [$unmanaged, 'U-NOV', '5.00', '2026-11-15 10:00:00'],
+            [$unmanaged, 'U-DEC', '70.00', '2026-11-30 21:30:00'],
+            [$unmanaged, 'U-JAN', '90.00', '2026-12-31 21:00:00'],
+        ] as [$branch, $number, $amount, $instant]) {
+            $order = Cart::query()->create([
+                'customer_id' => $customer->id,
+                'status' => 'completed',
+                'order_number' => $number,
+                'payment_method' => 'cash_on_delivery',
+                'total_price_before_coupon' => $amount,
+                'total_price_after_coupon' => $amount,
+                'placed_at' => Carbon::parse($instant, 'UTC'),
+            ]);
+            ProductCart::query()->create([
+                'cart_id' => $order->id,
+                'count' => 1,
+                'sum_price' => $amount,
+                'product_snapshot' => ['store_id' => $branch->id, 'store' => ['id' => $branch->id, 'name' => $branch->name]],
+            ]);
+        }
+
+        $this->signInPortal($admin);
+        $list = collect($this->getJson('/api/admin/stores')->assertOk()->json('data.stores'))->keyBy('id');
+
+        $this->assertSame(['Unmanaged Branch', 'Managed Branch'], $list->pluck('name')->all(), 'Only the two physical branches are listed.');
+        foreach ([
+            $managed->id => ['manager' => $storeManager->id, 'products' => 1, 'orders' => 2, 'revenue' => 40, 'staff' => 1, 'status' => 'active'],
+            $unmanaged->id => ['manager' => null, 'products' => 2, 'orders' => 3, 'revenue' => 70, 'staff' => 0, 'status' => 'disabled'],
+        ] as $id => $expected) {
+            $detail = $this->getJson('/api/admin/stores/'.$id)->assertOk()->json('data.store');
+            foreach ([$list[$id], $detail] as $read) {
+                $this->assertSame($expected['manager'], $read['manager']['store_manager_id'] ?? null);
+                $this->assertSame($expected['products'], $read['products_count']);
+                $this->assertSame($expected['orders'], $read['orders_count']);
+                $this->assertEquals($expected['revenue'], $read['monthly_revenue']);
+                $this->assertSame($expected['staff'], $read['employees_count']);
+                $this->assertSame($expected['status'], $read['status']);
+            }
+        }
+    }
+
+    /**
+     * #331: the store form creates a branch and edits every field; manager_id is the
+     * store_managers id, and fresh reads of the store and of the manager agree.
+     */
+    public function test_store_form_creates_and_edits_a_branch_and_fresh_reads_agree(): void
+    {
+        $admin = $this->createAdmin();
+        // A customer first, so users.id and store_managers.id differ for both managers.
+        $this->createCustomer();
+        [$firstUser, $firstManager] = $this->createStoreManagerWithStore('first@example.com', 'First Branch');
+        $firstManager->store()->update(['store_manager_id' => null]);
+        $secondUser = User::query()->create([
+            'first_name' => 'Second',
+            'last_name' => 'Manager',
+            'email' => 'second@example.com',
+            'password' => 'password123',
+            'type' => 'store-manager',
+            'status' => 'active',
+        ]);
+        $secondManager = StoreManager::query()->create(['user_id' => $secondUser->id, 'status' => 'active']);
+        $this->assertNotSame($secondUser->id, $secondManager->id);
+        $this->signInPortal($admin);
+
+        $id = $this->postJson('/api/admin/stores', [
+            'name' => 'Souq Branch',
+            'description' => 'Brass and mosaic',
+            'manager_id' => $firstManager->id,
+            'email' => 'souq@example.com',
+            'phone' => '0112222333',
+            'address' => 'Al-Hamidiyah Souq',
+            'status' => 'active',
+        ])->assertCreated()
+            ->assertJsonPath('data.store.manager.store_manager_id', $firstManager->id)
+            ->json('data.store.id');
+
+        $this->putJson('/api/admin/stores/'.$id, [
+            'name' => 'Souq Branch East',
+            'description' => 'Brass only',
+            'manager_id' => $secondManager->id,
+            'email' => 'east@example.com',
+            'phone' => '0114444555',
+            'address' => 'Bab Sharqi',
+            'status' => 'disabled',
+        ])->assertOk();
+
+        $expected = [
+            'name' => 'Souq Branch East',
+            'description' => 'Brass only',
+            'email' => 'east@example.com',
+            'phone' => '0114444555',
+            'address' => 'Bab Sharqi',
+            'status' => 'disabled',
+        ];
+        $detail = $this->getJson('/api/admin/stores/'.$id)->assertOk()->json('data.store');
+        $listed = collect($this->getJson('/api/admin/stores')->assertOk()->json('data.stores'))->firstWhere('id', $id);
+        foreach ([$detail, $listed] as $read) {
+            $this->assertSame($expected, array_intersect_key($read, $expected));
+            $this->assertSame($secondManager->id, $read['manager']['store_manager_id']);
+            $this->assertSame($secondUser->id, $read['manager']['id']);
+        }
+        // The branch shows on the new manager, among the user form's branch options.
+        $this->getJson('/api/admin/users/'.$secondUser->id)->assertOk()
+            ->assertJsonPath('data.user.store.id', $id)
+            ->assertJsonPath('data.user.store.name', 'Souq Branch East');
+    }
+
+    /**
+     * #331 (Q5): the Online store and the central warehouse are not branches, so the
+     * single-store routes answer as for a missing store and change nothing.
+     */
+    public function test_single_store_routes_answer_404_for_the_online_store_and_the_warehouse(): void
+    {
+        $admin = $this->createAdmin();
+        [, $storeManager] = $this->createStoreManagerWithStore();
+        $this->signInPortal($admin);
+
+        foreach (['online-store', 'central-warehouse'] as $key) {
+            $store = Store::query()->where('system_key', $key)->firstOrFail();
+            $before = $store->only(['name', 'status', 'store_manager_id', 'phone', 'kind']);
+
+            $this->getJson('/api/admin/stores/'.$store->id)
+                ->assertNotFound()->assertExactJson(['message' => 'Store not found.']);
+            $this->putJson('/api/admin/stores/'.$store->id, [
+                'name' => 'Taken over',
+                'manager_id' => $storeManager->id,
+                'phone' => '0100000000',
+                'status' => 'disabled',
+            ])->assertNotFound()->assertExactJson(['message' => 'Store not found.']);
+            $this->postJson('/api/admin/stores/'.$store->id.'/status', ['status' => 'disabled'])
+                ->assertNotFound()->assertExactJson(['message' => 'Store not found.']);
+
+            $this->assertSame($before, $store->fresh()->only(['name', 'status', 'store_manager_id', 'phone', 'kind']));
+        }
     }
 }

@@ -201,7 +201,7 @@ class PortalController extends Controller
                 'email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
-                'status' => ['required', 'string', 'max:255'],
+                'status' => ['required', 'string', 'in:active,disabled'],
             ]);
 
             return [
@@ -227,7 +227,7 @@ class PortalController extends Controller
                 'email' => ['sometimes', 'nullable', 'email', 'max:255'],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
-                'status' => ['sometimes', 'string', 'max:255'],
+                'status' => ['sometimes', 'string', 'in:active,disabled'],
             ]);
 
             return [
