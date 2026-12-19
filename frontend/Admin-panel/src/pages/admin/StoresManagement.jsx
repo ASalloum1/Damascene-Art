@@ -1,3 +1,7 @@
+import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
+import wb from '../../../../shared/DailyWorkbench.module.css';
+import { useManagementPrototype } from './useManagementPrototype.js';
+import layout from './ManagementPrototype.module.css';
 import TruncatedValue from '../../../../shared/TruncatedValue.jsx';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import {
@@ -5,8 +9,7 @@ import {
   Package,
   ShoppingCart,
   Users,
-  Pencil,
-  PowerOff,
+  Power,
   Store,
   DollarSign,
   AlertTriangle,
@@ -18,12 +21,10 @@ import InputField from '../../components/ui/InputField.jsx';
 import TextArea from '../../components/ui/TextArea.jsx';
 import SelectField from '../../components/ui/SelectField.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
-import ActionMenu from '../../components/ui/ActionMenu.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   createStore,
-  describeApiError,
   fetchStores,
   fetchUsers,
   serverFieldErrors,
@@ -33,10 +34,9 @@ import {
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import styles from './StoresManagement.module.css';
 
-// ApiPresenter::normalizeStoreStatus keys; labels come from the API.
-const STATUS_OPTIONS = [
-  { value: 'active', label: 'نشط' },
-  { value: 'disabled', label: 'معطّل' },
+const statusOptions = (en) => [
+  { value: 'active', label: (en ? 'Active' : 'نشط') },
+  { value: 'disabled', label: (en ? 'Disabled' : 'معطّل') },
 ];
 
 const STATUS_VARIANT = {
@@ -64,17 +64,18 @@ const SERVER_FIELD = {
   status: 'status',
 };
 
-const SERVER_MESSAGES = {
-  email: 'أدخل بريدًا إلكترونيًا صالحًا',
-  manager_id: 'اختر مديرًا موجودًا',
-};
+const serverMessages = (en) => ({
+  ...Object.fromEntries(Object.keys(SERVER_FIELD).map(key => [key, en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'])),
+  email: (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا'),
+  manager_id: (en ? 'Select an existing manager' : 'اختر مديرًا موجودًا'),
+});
 
-function validateStoreForm(form) {
+function validateStoreForm(form, en) {
   const errors = {};
-  if (!form.name.trim()) errors.name = 'أدخل اسم المتجر';
-  if (!form.managerId) errors.managerId = 'اختر مدير المتجر';
+  if (!form.name.trim()) errors.name = (en ? 'Enter the store name' : 'أدخل اسم المتجر');
+  if (!form.managerId) errors.managerId = (en ? 'Select a store manager' : 'اختر مدير المتجر');
   if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) {
-    errors.email = 'أدخل بريدًا إلكترونيًا صالحًا';
+    errors.email = (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا');
   }
   return errors;
 }
@@ -94,6 +95,8 @@ function storeFields(form) {
 
 export default function StoresManagementPage() {
   const { showToast } = useToast();
+  const { en, lang, pageProps, dialogProps } = useManagementPrototype(styles.page, 'a');
+  const statuses = statusOptions(en);
 
   const [stores, setStores]       = useState([]);
   const [managers, setManagers]   = useState([]);
@@ -134,6 +137,7 @@ export default function StoresManagementPage() {
   }, [reloadKey]);
 
   const reload = useCallback(() => {
+    setLoadError(null);
     setIsLoading(true);
     setReloadKey((key) => key + 1);
   }, []);
@@ -180,19 +184,23 @@ export default function StoresManagementPage() {
   async function handleSaveStore(event) {
     event?.preventDefault();
     const isNew = editingStore === null;
-    const errors = validateStoreForm(form);
+    const errors = validateStoreForm(form, en);
     setFormErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
+      field?.focus();
+      return;
+    }
 
     const fields = storeFields(form);
     setIsSaving(true);
     try {
       if (isNew) {
         await createStore(fields);
-        showToast({ message: <>تمت إضافة المتجر "<bdi>{fields.name}</bdi>"</>, type: 'success' });
+        showToast({ message: <>{en ? 'Store added' : 'تمت إضافة المتجر'} <bdi>{fields.name}</bdi></>, type: 'success' });
       } else {
         await updateStore(editingStore.id, fields);
-        showToast({ message: <>تم تحديث بيانات المتجر "<bdi>{fields.name}</bdi>"</>, type: 'success' });
+        showToast({ message: <>{en ? 'Store updated' : 'تم تحديث بيانات المتجر'} <bdi>{fields.name}</bdi></>, type: 'success' });
       }
       setFormOpen(false);
       setEditingStore(null);
@@ -202,9 +210,9 @@ export default function StoresManagementPage() {
         `StoresManagementPage.handleSaveStore: ${isNew ? 'create' : `update ${editingStore.id}`} failed`,
         error,
       );
-      setFormErrors(serverFieldErrors(error, SERVER_FIELD, SERVER_MESSAGES));
+      setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
       showToast({
-        message: describeApiError(error, isNew ? 'تعذّرت إضافة المتجر' : 'تعذّر تحديث المتجر'),
+        message: apiErrorMessage(error, { lang }),
         type: 'error',
       });
     } finally {
@@ -220,15 +228,15 @@ export default function StoresManagementPage() {
       await updateStoreStatus(statusTarget.id, nextStatus);
       showToast({
         message: nextStatus === 'active'
-          ? <>تم تفعيل المتجر "<bdi>{statusTarget.name}</bdi>"</>
-          : <>تم تعطيل المتجر "<bdi>{statusTarget.name}</bdi>"</>,
+          ? <>{en ? 'Store enabled' : 'تم تفعيل المتجر'} <bdi>{statusTarget.name}</bdi></>
+          : <>{en ? 'Store disabled' : 'تم تعطيل المتجر'} <bdi>{statusTarget.name}</bdi></>,
         type: 'success',
       });
       setStatusTarget(null);
       reload();
     } catch (error) {
       console.error(`StoresManagementPage.handleConfirmToggle: store ${statusTarget.id}`, error);
-      showToast({ message: describeApiError(error, 'تعذّر تغيير حالة المتجر'), type: 'error' });
+      showToast({ message: apiErrorMessage(error, { lang }), type: 'error' });
     } finally {
       setIsTogglingStatus(false);
     }
@@ -236,66 +244,76 @@ export default function StoresManagementPage() {
 
   const isNew = editingStore === null;
   const targetActive = statusTarget?.status === 'active';
+  const disableLabel = en ? 'Disable store' : 'تعطيل المتجر';
+  const enableLabel = en ? 'Enable store' : 'تشغيل المتجر';
+
+  const statusOf = store => statuses.find(item => item.value === store.status)?.label ?? store.status_label;
 
   let content;
   if (loadError) {
     content = (
-      <div role="alert">
+      <div className={layout.feedback} role="alert">
         <EmptyState
           icon={AlertTriangle}
-          title="تعذّر تحميل المتاجر"
-          description={describeApiError(loadError)}
-          actionLabel="إعادة المحاولة"
+          title={en ? 'Could not load stores' : 'تعذّر تحميل المتاجر'}
+          description={apiErrorMessage(loadError, { lang })}
+          actionLabel={en ? 'Retry' : 'إعادة المحاولة'}
           onAction={reload}
         />
       </div>
     );
   } else if (isLoading && stores.length === 0) {
-    content = <EmptyState icon={Store} title="جارٍ تحميل المتاجر" />;
+    content = <div role="status" className={layout.feedback}><EmptyState icon={Store} title={en ? 'Loading stores…' : 'جارٍ تحميل المتاجر…'} /></div>;
   } else if (stores.length === 0) {
     content = (
-      <EmptyState
-        icon={Store}
-        title="لا توجد متاجر بعد"
-        description="أضف أول متجر ليظهر هنا."
-        actionLabel="إضافة متجر"
-        onAction={openAddModal}
-      />
+      <div className={layout.feedback}>
+        <EmptyState
+          icon={Store}
+          title={en ? 'No stores yet' : 'لا توجد متاجر بعد'}
+          description={en ? 'Add your first store to get started.' : 'أضف أول متجر ليظهر هنا.'}
+          actionLabel={en ? 'Add store' : 'إضافة متجر'}
+          onAction={openAddModal}
+        />
+      </div>
     );
   } else {
     content = (
       <div className={styles.storesGrid} aria-busy={isLoading}>
         {stores.map((store) => (
           <article key={store.id} className={styles.storeCard} aria-label={store.name}>
+            <button
+              type="button"
+              className={styles.editCard}
+              aria-label={en ? `Edit store ${store.name}` : `تعديل بيانات متجر ${store.name}`}
+              aria-haspopup="dialog"
+              onClick={() => openEditModal(store)}
+            />
             {/* Card Header */}
             <div className={styles.storeCardHeader}>
               <div className={styles.storeIconWrapper}>
                 <Store size={22} strokeWidth={1.5} className={styles.storeIcon} />
               </div>
               <div className={styles.storeInfo}>
-                <h3 className={styles.storeName}><TruncatedValue>{store.name}</TruncatedValue></h3>
-                <span className={styles.storeManager}>المدير: <bdi>{store.manager?.name || '—'}</bdi></span>
+                <h2 className={styles.storeName}><TruncatedValue>{store.name}</TruncatedValue></h2>
+                <span className={styles.storeManager}>{en ? 'Manager' : 'المدير'}: <bdi>{store.manager?.name || '—'}</bdi></span>
               </div>
               <div className={styles.headerActions}>
                 <Badge
-                  text={store.status_label}
+                  text={statusOf(store)}
                   variant={STATUS_VARIANT[store.status] || 'default'}
                 />
-                <ActionMenu
-                  actions={[
-                    {
-                      label: 'تعديل البيانات',
-                      icon: Pencil,
-                      onClick: () => openEditModal(store),
-                    },
-                    {
-                      label: store.status === 'active' ? 'تعطيل المتجر' : 'تفعيل المتجر',
-                      icon: PowerOff,
-                      danger: store.status === 'active',
-                      onClick: () => setStatusTarget(store),
-                    },
-                  ]}
-                />
+                <button
+                  type="button"
+                  className={styles.powerButton}
+                  data-status={store.status}
+                  aria-label={`${store.status === 'active' ? disableLabel : enableLabel} ${store.name}`}
+                  title={store.status === 'active' ? disableLabel : enableLabel}
+                  aria-haspopup="dialog"
+                  disabled={isLoading || isTogglingStatus}
+                  onClick={() => setStatusTarget(store)}
+                >
+                  <Power size={18} strokeWidth={1.8} aria-hidden="true" />
+                </button>
               </div>
             </div>
 
@@ -305,17 +323,17 @@ export default function StoresManagementPage() {
             <div className={styles.storeStats}>
               <div className={styles.statItem}>
                 <Package size={14} strokeWidth={1.8} className={styles.statIcon} />
-                <span className={styles.statLabel}>المنتجات</span>
+                <span className={styles.statLabel}>{en ? 'Products' : 'المنتجات'}</span>
                 <span className={styles.statValue}>{toLatinNum(store.products_count ?? 0)}</span>
               </div>
               <div className={styles.statItem}>
                 <ShoppingCart size={14} strokeWidth={1.8} className={styles.statIcon} />
-                <span className={styles.statLabel}>الطلبات</span>
+                <span className={styles.statLabel}>{en ? 'Orders' : 'الطلبات'}</span>
                 <span className={styles.statValue}>{toLatinNum(store.orders_count ?? 0)}</span>
               </div>
               <div className={styles.statItem}>
                 <Users size={14} strokeWidth={1.8} className={styles.statIcon} />
-                <span className={styles.statLabel}>الموظفين</span>
+                <span className={styles.statLabel}>{en ? 'Staff' : 'الموظفون'}</span>
                 <span className={styles.statValue}>{toLatinNum(store.employees_count ?? 0)}</span>
               </div>
             </div>
@@ -323,9 +341,9 @@ export default function StoresManagementPage() {
             <div className={styles.revenueRow}>
               <div className={styles.revenueLabelGroup}>
                 <DollarSign size={14} strokeWidth={1.8} className={styles.statIcon} />
-                <span className={styles.statLabel}>إيرادات الشهر:</span>
+                <span className={styles.statLabel}>{en ? 'Monthly revenue' : 'إيرادات الشهر:'}</span>
               </div>
-              <span className={styles.revenueValue}>{formatCurrency(store.monthly_revenue ?? 0)}</span>
+              <span className={styles.revenueValue}><bdi dir="ltr">{formatCurrency(store.monthly_revenue ?? 0)}</bdi></span>
             </div>
           </article>
         ))}
@@ -334,17 +352,25 @@ export default function StoresManagementPage() {
   }
 
   return (
-    <div className={`${styles.page} page-enter`}>
-      {/* Header */}
-      <div className={styles.pageHeader}>
-        <div className={styles.headerTitleGroup}>
-          <h1 className={styles.pageTitle}>إدارة المتاجر</h1>
-          <p className={styles.pageSubtitle}>إدارة ومراقبة أداء المتاجر المسجلة في المنصة</p>
-        </div>
-        <Button icon={PlusCircle} onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>
-          إضافة متجر جديد
-        </Button>
-      </div>
+    <div {...pageProps}>
+      <header className={wb.pageHeader}>
+          <div className={wb.pageHeadingGroup}>
+            <div className={wb.headerGlyph} aria-hidden="true">
+              <Store size={26} strokeWidth={2} />
+            </div>
+            <div>
+              <h1 className={wb.pageTitle}>{en ? 'Store management' : 'إدارة المتاجر'}</h1>
+              <p className={wb.pageSubtitle}>{en ? 'Manage stores and track their performance.' : 'إدارة ومراقبة أداء المتاجر المسجلة في المنصة'}</p>
+            </div>
+          </div>
+          <div className={wb.headerActions}>
+            <button type="button" className={`${wb.primaryBtn} ${styles.addStore}`}
+              onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>
+              <PlusCircle size={16} aria-hidden="true" />
+              <span>{en ? 'Add store' : 'إضافة متجر جديد'}</span>
+            </button>
+          </div>
+        </header>
 
       {content}
 
@@ -352,13 +378,13 @@ export default function StoresManagementPage() {
       <Modal
         isOpen={formOpen}
         onClose={closeFormModal}
-        title={isNew ? 'إضافة متجر جديد' : <>تعديل بيانات "<bdi>{editingStore?.name}</bdi>"</>}
-        size="md"
+        title={isNew ? (en ? 'Add store' : 'إضافة متجر جديد') : <>{en ? 'Edit store' : 'تعديل بيانات'} <bdi>{editingStore?.name}</bdi></>}
+        {...dialogProps}
         footer={
           <div className={styles.modalFooter}>
-            <Button variant="ghost" onClick={closeFormModal} disabled={isSaving}>إلغاء</Button>
+            <Button variant="ghost" onClick={closeFormModal} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="store-form" loading={isSaving}>
-              {isNew ? 'إنشاء المتجر' : 'حفظ التغييرات'}
+              {isNew ? (en ? 'Create store' : 'إنشاء المتجر') : (en ? 'Save changes' : 'حفظ التغييرات')}
             </Button>
           </div>
         }
@@ -366,8 +392,9 @@ export default function StoresManagementPage() {
         <form id="store-form" className={styles.formGrid} onSubmit={handleSaveStore} noValidate>
           <div className={styles.formFull}>
             <InputField
-              label="اسم المتجر"
-              placeholder="أدخل اسم المتجر الكامل"
+              label={en ? 'Store name' : 'اسم المتجر'}
+              placeholder={en ? 'Enter the full store name' : 'أدخل اسم المتجر الكامل'}
+              name="name"
               value={form.name}
               onChange={(e) => updateField('name', e.target.value)}
               error={formErrors.name}
@@ -376,8 +403,9 @@ export default function StoresManagementPage() {
           </div>
           <div className={styles.formFull}>
             <TextArea
-              label="وصف المتجر"
-              placeholder="أدخل وصفاً تفصيلياً للمتجر ونشاطه..."
+              label={en ? 'Description' : 'وصف المتجر'}
+              placeholder={en ? 'Describe the store and its activities…' : 'أدخل وصفاً تفصيلياً للمتجر ونشاطه…'}
+              name="description"
               value={form.description}
               onChange={(e) => updateField('description', e.target.value)}
               error={formErrors.description}
@@ -385,8 +413,9 @@ export default function StoresManagementPage() {
             />
           </div>
           <SelectField
-            label="مدير المتجر"
-            placeholder={managerOptions.length > 0 ? 'اختر المدير المسؤول' : 'لا يوجد مدراء متاجر، أضف مديرًا من إدارة المستخدمين'}
+            label={en ? 'Store manager' : 'مدير المتجر'}
+            placeholder={managerOptions.length > 0 ? (en ? 'Select a manager' : 'اختر المدير المسؤول') : (en ? 'Add a store manager in User management first' : 'لا يوجد مدراء متاجر، أضف مديرًا من إدارة المستخدمين')}
+            name="managerId"
             value={form.managerId}
             onChange={(e) => updateField('managerId', e.target.value)}
             options={managerOptions}
@@ -394,32 +423,36 @@ export default function StoresManagementPage() {
             required
           />
           <SelectField
-            label="الحالة"
+            label={en ? 'Status' : 'الحالة'}
+            name="status"
             value={form.status}
             onChange={(e) => updateField('status', e.target.value)}
-            options={STATUS_OPTIONS}
+            options={statuses}
             error={formErrors.status}
           />
           <InputField
-            label="البريد الإلكتروني"
-            type="email"
+            label={en ? 'Email' : 'البريد الإلكتروني'}
+            type="email" spellCheck={false}
             placeholder="store@example.com"
+            name="email"
             value={form.email}
             onChange={(e) => updateField('email', e.target.value)}
             error={formErrors.email}
           />
           <InputField
-            label="رقم الهاتف"
+            label={en ? 'Phone' : 'رقم الهاتف'}
             type="tel"
             placeholder="+963 ..."
+            name="phone"
             value={form.phone}
             onChange={(e) => updateField('phone', e.target.value)}
             error={formErrors.phone}
           />
           <div className={styles.formFull}>
             <InputField
-              label="العنوان الجغرافي"
-              placeholder="المدينة، الشارع، رقم البناء أو علامة مميزة"
+              label={en ? 'Address' : 'العنوان الجغرافي'}
+              placeholder={en ? 'City, street, building number or landmark' : 'المدينة، الشارع، رقم البناء أو علامة مميزة'}
+              name="address"
               value={form.address}
               onChange={(e) => updateField('address', e.target.value)}
               error={formErrors.address}
@@ -430,13 +463,17 @@ export default function StoresManagementPage() {
 
       {/* Confirm Toggle Status */}
       <ConfirmModal
+        dialogProps={dialogProps}
+        cancelLabel={en ? 'Cancel' : 'إلغاء'}
         isOpen={statusTarget !== null}
         onClose={() => { if (!isTogglingStatus) setStatusTarget(null); }}
         onConfirm={handleConfirmToggle}
         loading={isTogglingStatus}
-        title={targetActive ? 'تعطيل المتجر' : 'تفعيل المتجر'}
-        message={<>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تفعيل'} متجر "<bdi>{statusTarget?.name}</bdi>"؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.</>}
-        confirmLabel={targetActive ? 'تعطيل' : 'تفعيل'}
+        title={targetActive ? disableLabel : enableLabel}
+        message={en
+          ? <>{targetActive ? 'Disable' : 'Enable'} <bdi>{statusTarget?.name}</bdi>? This affects customer access to its products.</>
+          : <>هل أنت متأكد من {targetActive ? 'تعطيل' : 'تشغيل'} متجر «<bdi>{statusTarget?.name}</bdi>»؟ سيؤثر هذا على إمكانية وصول العملاء للمنتجات.</>}
+        confirmLabel={targetActive ? (en ? 'Disable' : 'تعطيل') : (en ? 'Enable' : 'تشغيل')}
         danger={targetActive}
       />
     </div>
