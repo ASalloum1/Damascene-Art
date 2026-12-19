@@ -278,7 +278,14 @@ export default function UserManagementPage() {
       [field]: value,
       ...(field === 'role' && value !== 'store-manager' ? { storeId: '' } : null),
     }));
-    setFormErrors((errors) => ({ ...errors, [field]: undefined }));
+    // ADR 0034: a field's error goes when that field's value changes; leaving the store manager role empties the
+    // store, and the mismatch error belongs to both password fields.
+    setFormErrors((errors) => ({
+      ...errors,
+      [field]: undefined,
+      ...(field === 'role' && value !== 'store-manager' ? { storeId: undefined } : null),
+      ...(field === 'password' ? { passwordConfirmation: undefined } : null),
+    }));
   }
 
   const openAddModal = useCallback(() => {
@@ -316,7 +323,8 @@ export default function UserManagementPage() {
     event?.preventDefault();
     const isNew = editingUser === null;
     const errors = validateUserForm(form, { withPassword: isNew }, en);
-    setFormErrors(errors);
+    // ADR 0034: errors on unchanged fields stay until the server's answer replaces them.
+    setFormErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
       const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
       field?.focus();
@@ -384,6 +392,12 @@ export default function UserManagementPage() {
     setResetErrors({});
   }, []);
 
+  function updateResetField(field, value) {
+    setResetForm((f) => ({ ...f, [field]: value }));
+    // ADR 0034: as in the user form, the mismatch error belongs to both password fields.
+    setResetErrors((errors) => ({ ...errors, [field]: undefined, ...(field === 'password' ? { passwordConfirmation: undefined } : null) }));
+  }
+
   async function handleResetPassword(event) {
     event?.preventDefault();
     const errors = {};
@@ -391,7 +405,7 @@ export default function UserManagementPage() {
     if (resetForm.password !== resetForm.passwordConfirmation) {
       errors.passwordConfirmation = (en ? 'Passwords do not match' : 'كلمتا المرور غير متطابقتين');
     }
-    setResetErrors(errors);
+    setResetErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
       const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
       field?.focus();
@@ -832,7 +846,7 @@ export default function UserManagementPage() {
                 placeholder={en ? 'At least 8 characters' : '8 أحرف على الأقل'}
                 name="password"
                 value={resetForm.password}
-                onChange={(e) => setResetForm((f) => ({ ...f, password: e.target.value }))}
+                onChange={(e) => updateResetField('password', e.target.value)}
                 error={resetErrors.password}
                 autoComplete="new-password"
                 required
@@ -845,7 +859,7 @@ export default function UserManagementPage() {
                 placeholder={en ? 'Repeat password' : 'أعد إدخال كلمة المرور'}
                 name="passwordConfirmation"
                 value={resetForm.passwordConfirmation}
-                onChange={(e) => setResetForm((f) => ({ ...f, passwordConfirmation: e.target.value }))}
+                onChange={(e) => updateResetField('passwordConfirmation', e.target.value)}
                 error={resetErrors.passwordConfirmation}
                 autoComplete="new-password"
                 required

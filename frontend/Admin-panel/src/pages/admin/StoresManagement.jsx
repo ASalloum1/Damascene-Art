@@ -187,7 +187,8 @@ export default function StoresManagementPage() {
     event?.preventDefault();
     const isNew = editingStore === null;
     const errors = validateStoreForm(form, en);
-    setFormErrors(errors);
+    // ADR 0034: errors on unchanged fields stay until the server's answer replaces them.
+    setFormErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
       const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
       field?.focus();
