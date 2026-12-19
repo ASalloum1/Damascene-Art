@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowRight, Bell, Check, CheckCircle2, PackageOpen, Undo2 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
@@ -56,9 +56,19 @@ export function Delivery({ order, run, pending }) {
     : order.status === 'completed' && order.delivered_at
       ? { status: 'completed', date: order.delivered_at }
       : null;
+  // A save closes the popup and the result replaces its opener, so focus would fall to <body>; move
+  // it to the result once it shows. Only after a save here, never on opening a finished order.
+  const saved = useRef(false);
+  const resultBlock = useRef(null);
+  const resultStatus = result?.status;
+  useEffect(() => {
+    if (!resultStatus || !saved.current) return;
+    saved.current = false;
+    resultBlock.current?.focus();
+  }, [resultStatus]);
   if (result)
     return (
-      <section className="od-surface" role="status">
+      <section ref={resultBlock} tabIndex={-1} className="od-surface" role="status">
         <h3>
           {result.status === 'completed' ? delivered : t('مرفوض عند الاستلام', 'Refused at delivery')} ·{' '}
           {date(result.date)}
@@ -76,6 +86,7 @@ export function Delivery({ order, run, pending }) {
       event.currentTarget.querySelector(!reason ? 'input[type=radio]' : 'select')?.focus();
       return;
     }
+    saved.current = true;
     const done =
       mode === 'deliver'
         ? await run('deliverOrder', order.id)
@@ -84,7 +95,10 @@ export function Delivery({ order, run, pending }) {
             destination_store_id: Number(destination),
             note: note.trim() || null,
           });
-    if (!done) return;
+    if (!done) {
+      saved.current = false;
+      return;
+    }
     setMode('');
     // The `?open=refuse` link picks the first shipped order; keep this order open once it is not
     // shipped. Clear the saved form first, or the unsaved-changes guard holds the link change.

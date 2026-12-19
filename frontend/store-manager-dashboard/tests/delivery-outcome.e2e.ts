@@ -71,6 +71,8 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(deliverDialog).toHaveCount(0);
   const deliveredResult = delivered.getByRole('status').filter({ hasText: 'تم التسليم ·' });
   await expect(deliveredResult).toBeVisible({ timeout: 10_000 });
+  // The popup and its opener are gone, so focus moves to the result rather than falling to <body>.
+  await expect(deliveredResult).toBeFocused();
   await expect(delivered.getByRole('button', 'تم التسليم')).toHaveCount(0);
   await expect(delivered.getByRole('button', 'رفض عند الاستلام')).toHaveCount(0);
 
@@ -104,6 +106,7 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(refuseDialog).toHaveCount(0);
   const refusedResult = refused.getByRole('status').filter({ hasText: 'مرفوض عند الاستلام ·' });
   await expect(refusedResult).toBeVisible({ timeout: 10_000 });
+  await expect(refusedResult).toBeFocused();
   await expect(refusedResult).toContainText('بلا عيب');
   await expect(refusedResult).toContainText('Damascene Art Downtown');
   await expect(refusedResult.getByText('الزبون غيّر رأيه عند الباب')).toHaveAttribute('dir', 'auto');
