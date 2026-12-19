@@ -16,7 +16,7 @@ export default function AdminRecords({ all }) {
   const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
-  const { query } = useDesk();
+  const { query, showToast } = useDesk();
   const orderId = all && (query.open || query.orderId);
   const previousOrder = useRef(orderId);
 
@@ -52,7 +52,7 @@ export default function AdminRecords({ all }) {
       {records && error && <State error retry={refresh} />}
       <Resource loading={!records && !error} error={!records && error} retry={refresh}>
         {all ? (
-          <Orders records={records} role="admin" refresh={refresh} />
+          <Orders records={records} role="admin" notify={showToast} refresh={refresh} />
         ) : (
           <WarehouseFulfillment records={records} refresh={refresh} />
         )}
