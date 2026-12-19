@@ -157,6 +157,19 @@ class InStoreSaleReturnTest extends TestCase
         return $this->postJson(self::RETURNS.'/'.$id.'/confirm', ['revision' => $revision]);
     }
 
+    public function test_stale_confirmation_must_reload_a_draft_but_replays_a_confirmed_receipt(): void
+    {
+        $sale = $this->sale(['final_total' => '10.01']);
+        $id = $this->postJson(self::RETURNS, $this->selection($sale, 1))->assertCreated()->json('data.id');
+        $this->patchJson(self::RETURNS.'/'.$id, $this->selection($sale, 3) + ['revision' => 1])->assertOk();
+        $this->confirm($id)->assertConflict()->assertJsonPath('code', 'pos_stale');
+        $this->getJson(self::RETURNS)->assertJsonPath('data.0.revision', 2);
+        $recorded = $this->confirm($id, 2)->assertOk()->assertJsonPath('data.items.0.unit_ordinal', 3)
+            ->assertJsonPath('data.actual_paid', '3.33')->assertJsonPath('data.replayed', false)->json('data');
+        $this->confirm($id)->assertOk()->assertExactJson(['data' => ['replayed' => true] + $recorded]);
+        $this->confirm($id, 2)->assertOk()->assertExactJson(['data' => ['replayed' => true] + $recorded]);
+    }
+
     public function test_partial_refunds_keep_the_same_shares_and_accept_each_unit_once(): void
     {
         $sale = $this->sale(['final_total' => '10.01']);

@@ -42,6 +42,8 @@ test('a sellable POS return pays one refund and records one restock at the selli
   expect((await browserApi(browser, '/api/store-manager/pos/draft/review', 'POST', { tab_id: tab, revision: 1 })).status).toBe(200);
   const sold = await browserApi(browser, '/api/store-manager/pos/draft/sale', 'POST', { tab_id: tab, revision: 1, confirmation_key: crypto.randomUUID(), prices: [], final_total: '12.50' });
   expect(sold.status).toBe(201);
+  expect((await browserApi(browser, '/api/store-manager/pos/draft/edit', 'POST', { tab_id: tab, revision: 1 })).status).toBe(200);
+  expect((await browserApi(browser, '/api/store-manager/pos/draft/lease', 'DELETE', { tab_id: tab })).status).toBe(204);
   const invoice = sold.payload.sale.sale_number;
   await app.open('/store/returns');
   await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^بيع الفرع/).tap();
@@ -74,4 +76,43 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await expect(restock).toContainText(invoice);
   const payment = main.getByRole('row').filter({ hasText: 'ردّ بيع الفرع' });
   await expect(payment.getByRole('cell').nth(5)).toHaveText(invoice + ' · −$12.50');
+});
+
+test('a stale refund shows the pieces and amount confirmed on another screen', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/pos');
+  const main = screen.getByRole('main');
+  const add = main.getByRole('button', 'إضافة Mosaic Mirror');
+  await add.tap();
+  await add.tap();
+  await main.getByRole('button', 'مراجعة الفاتورة').tap();
+  await screen.getByRole('dialog').getByRole('button', 'تثبيت البيع').tap();
+  const receipt = main.getByRole('article', 'فاتورة البيع المؤكد');
+  await expect(receipt).toBeVisible();
+  const invoice = (await receipt.textContent()).match(/POS-\d+/)?.[0];
+  expect(invoice).toBeTruthy();
+
+  await app.open('/store/returns?section=pos');
+  await main.getByRole('button', invoice).tap();
+  await main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('button', 'تأكيد القرار').tap();
+  const refund = screen.getByRole('dialog', 'ردّ المبلغ');
+  await expect(refund).toContainText('القطعة 1 · سليمة');
+  const path = '/api/store-manager/pos/returns';
+  const draft = (await browserApi(browser, path)).payload.data.find(row => row.sale_number === invoice);
+  const update = await browserApi(browser, path + '/' + draft.id, 'PATCH', {
+    sale_id: draft.sale_id, revision: draft.revision,
+    items: [{ sale_item_id: draft.items[0].sale_item_id, unit_ordinal: 2, outcome: 'damaged', amount: '7.25' }],
+  });
+  expect(update.status).toBe(200);
+  const pay = refund.getByRole('button', 'ردّ المبلغ');
+  await pay.tap();
+  await expect(screen.getByText('تغيّرت المسودة. افتحها من جديد.')).toBeVisible();
+  expect((await browserApi(browser, path + '/' + draft.id + '/confirm', 'POST', { revision: update.payload.data.revision })).status).toBe(200);
+  await pay.tap();
+  await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$7.25');
+  await expect(refund.getByRole('list', 'بنود فاتورة الإرجاع')).toHaveText(/القطعة 2 · تالفة/);
+  await expect(refund.getByRole('listitem')).toHaveCount(1);
+  await expect(screen.getByText('سُجّل هذا الإرجاع مسبقاً. نعرض النتيجة المحفوظة.')).toBeVisible();
 });

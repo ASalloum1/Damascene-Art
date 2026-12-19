@@ -209,7 +209,7 @@ class InStoreSaleReturnService
             $return = InStoreSaleReturn::where('store_id', $store->id)->where('in_store_sale_id', $saleId)
                 ->lockForUpdate()->findOrFail($id);
             if ($return->status === 'confirmed') {
-                return $this->receipt($return);
+                return $this->receipt($return) + ['replayed' => true];
             }
             $this->checkDraft($return, $revision);
             $items = $return->items()->orderBy('id')->lockForUpdate()->get();
@@ -264,7 +264,7 @@ class InStoreSaleReturnService
                 ]);
             }
 
-            return $this->receipt($return->refresh());
+            return $this->receipt($return->refresh()) + ['replayed' => false];
         });
     }
 }

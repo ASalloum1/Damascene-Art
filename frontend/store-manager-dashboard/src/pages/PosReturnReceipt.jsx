@@ -271,6 +271,13 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
       const reviewed = dirty ? await saveDraft() : draft;
       const paid = await request('confirmPosReturn', reviewed.id, reviewed.revision);
       setDraft(paid);
+      setSelection(restore(paid));
+      if (paid.replayed) {
+        showToast({ type: 'info', message: t(
+          'سُجّل هذا الإرجاع مسبقاً. نعرض النتيجة المحفوظة.',
+          'This return was already confirmed. Showing the recorded result.',
+        ) });
+      }
       await refresh('confirmPosReturn');
     });
   }
@@ -313,7 +320,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
             refundable_amount: entry.unit.share, snapshot: entry.line.snapshot,
             amountControl: !onCard && draft.status === 'draft' && <PieceAmount entry={entry} busy={busy} update={update} />,
           })),
-        }} actualPaid={payout} changed={{}} busy={busy} onClose={close} onPay={pay} />}
+        }} actualPaid={draft.status === 'confirmed' ? draft.actual_paid : payout} changed={{}} busy={busy} onClose={close} onPay={pay} />}
       </ReturnReceipt>
     </div>
   );
