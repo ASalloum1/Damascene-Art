@@ -341,6 +341,7 @@ function Inspection({ parcel, close, receive, pending }) {
                   </ProductLine>
                   <fieldset
                     className="parcel-condition-group"
+                    role="radiogroup"
                     aria-label={name + ' ' + (i + 1)}
                     disabled={received}
                   >
