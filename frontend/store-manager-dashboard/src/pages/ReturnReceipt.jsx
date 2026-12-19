@@ -339,7 +339,7 @@ function InvoicePhoto({ item }) {
   );
 }
 
-export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid, onActualPaid, changed, setChanged }) {
+export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actualPaid, onActualPaid, changed, setChanged }) {
   const { t, money, english, theme, confirming, confirmDiscard } = useDesk();
   const [reason, setReason] = useState(() =>
     new Set(visit.items.map((i) => i.reason)).size === 1 ? visit.items[0].reason : '',
@@ -355,7 +355,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
   // Nothing accepted means nothing to refund: the decisions are recorded with a 0 payout, no typing.
   const noRefund = accepted.length === 0;
   const entered = actualPaid.trim();
-  const payoutEdited = order.sale_number ? visit.amountsEdited : Boolean(actualPaid);
+  const payoutEdited = mode?.payoutEdited ?? Boolean(actualPaid);
   const value = Number(entered);
   const error = !visit.preview_valid
     ? t('تغيّرت حالة القطع. أغلق النافذة وراجع القطع.', 'The items changed. Close this window and review the pieces.')
@@ -365,7 +365,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
         ? t('أدخل مبلغًا صحيحًا يساوي صفرًا أو أكثر.', 'Enter a nonnegative amount with up to two decimals.')
         : value > amount
           ? t('يجب ألّا يتجاوز المبلغ قيمة القطع المقبولة.', 'The refund cannot exceed the accepted pieces.')
-          : value > (order.sale_number ? Math.max(0, order.treasury_balance) : order.treasury_balance)
+          : value > (mode?.cashLimit ?? order.treasury_balance)
             ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
             : '';
   const close = async () => {
@@ -416,21 +416,15 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
         data-edited={!paid && Boolean(payoutEdited || Object.keys(changed).length)}
       >
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
-          {order.sale_number && noRefund
-            ? paid
-              ? t('تم تسجيل القرارات دون صرف مبلغ.', 'Decisions recorded without payment.')
-              : t('راجع القرارات قبل تسجيلها.', 'Review the decisions before recording them.')
-            : paid
-              ? order.sale_number && !value
-                ? t('تم تسجيل الاستلام بلا صرف.', 'Receipt recorded without payment.')
-                : t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.')
-              : t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.')}
+          {mode?.status ?? (paid
+            ? t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.')
+            : t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.'))}
         </p>
         <div className={pos.sectionHeading}>
           <div>
             <h3 className="refund-popup-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
             <p>
-              {accepted.length} {t('قطعة', order.sale_number && accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
+              {accepted.length} {mode?.pieceLabel ?? t('قطعة', 'pieces')} · <bdi dir="ltr">{mode?.reference ?? order.order_number}</bdi>
             </p>
           </div>
           <strong className={pos.invoiceSubtotal}>
@@ -469,14 +463,10 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
         )}
         {others > 0 && (
           <p className="refund-popup-others">
-            {others} {order.sale_number
-              ? others === 1
-                ? t('قطعة مرفوضة خارج الفاتورة.', 'rejected piece excluded.')
-                : t('قطع مرفوضة خارج الفاتورة.', 'rejected pieces excluded.')
-              : t('قطع خارج الفاتورة (مرفوضة أو للإحضار لاحقاً).', 'pieces left out (rejected or promised).')}
+            {others} {mode?.excludedLabel ?? t('قطع خارج الفاتورة (مرفوضة أو للإحضار لاحقاً).', 'pieces left out (rejected or promised).')}
           </p>
         )}
-        {order.sale_number ? (
+        {mode ? (
           !paid && error ? <p className="refund-popup-error" role="status">{error}</p> : null
         ) : <div className="refund-popup-fields">
           <label className={pos.moneyField} htmlFor="manual-amount">

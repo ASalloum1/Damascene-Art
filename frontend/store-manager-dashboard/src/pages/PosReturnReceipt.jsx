@@ -214,6 +214,30 @@ function PieceAmount({ entry, busy, update }) {
   );
 }
 
+function saleRefundMode(t, sale, draft, payoutEdited) {
+  const rejected = draft.items.filter(item => item.outcome === 'rejected').length;
+  const accepted = draft.items.length - rejected;
+  const paid = draft.status === 'confirmed';
+  let status;
+  if (!accepted) {
+    status = paid
+      ? t('تم تسجيل القرارات دون صرف مبلغ.', 'Decisions recorded without payment.')
+      : t('راجع القرارات قبل تسجيلها.', 'Review the decisions before recording them.');
+  } else if (paid && Number(draft.actual_paid) === 0) {
+    status = t('تم تسجيل الاستلام بلا صرف.', 'Receipt recorded without payment.');
+  }
+  return {
+    reference: sale.sale_number,
+    cashLimit: Math.max(0, sale.treasury_balance),
+    payoutEdited,
+    status,
+    pieceLabel: t('قطعة', accepted === 1 ? 'piece' : 'pieces'),
+    excludedLabel: rejected === 1
+      ? t('قطعة مرفوضة خارج الفاتورة.', 'rejected piece excluded.')
+      : t('قطع مرفوضة خارج الفاتورة.', 'rejected pieces excluded.'),
+  };
+}
+
 export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, beforeSearch, combined }) {
   const { t, showToast, query } = useDesk();
   const onCard = import.meta.env.DEV && query.amountVariant === 'B';
@@ -354,8 +378,8 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
         }}
         update={update} commit={save}
       >
-        {review && draft && <Refund order={sale} visit={{
-          ...draft, preview_valid: true, amountsEdited: dirty,
+        {review && draft && <Refund order={sale} mode={saleRefundMode(t, sale, draft, dirty)} visit={{
+          ...draft, preview_valid: true,
           items: selected.map(entry => ({
             id: entry.key, decision: entry.value.decision, unit_ordinal: entry.unit.unit_ordinal,
             refundable_amount: entry.unit.share, snapshot: entry.line.snapshot,
