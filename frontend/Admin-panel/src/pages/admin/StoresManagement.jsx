@@ -290,6 +290,9 @@ export default function StoresManagementPage() {
               className={styles.editCard}
               aria-label={en ? `Edit store ${store.name}` : `تعديل بيانات متجر ${store.name}`}
               aria-haspopup="dialog"
+              // Review S3: no edit while a status change or the re-read after a save runs, so the form opens
+              // from the refreshed branch.
+              disabled={isLoading || isTogglingStatus}
               onClick={() => openEditModal(store)}
             />
             {/* Card Header */}
