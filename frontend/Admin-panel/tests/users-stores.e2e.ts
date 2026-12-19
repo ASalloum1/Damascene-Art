@@ -1825,16 +1825,12 @@ test('a branch card opens its form only after the list is read again', { session
 
 // Review T2 (ADR 0034): a field error stays until that field's value changes. A resubmit keeps the errors of
 // unchanged fields until the answer replaces them; editing a field (or the password a mismatch depends on) clears it.
-test('field errors stay until their value changes in the user form, the reset dialog and the store form', { session: 'admin' }, async ({ app, browser, screen }) => {
+test('user form errors stay until their value changes', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
-  const email = `e2e-error-life-${stamp}@example.com`;
   const main = screen.getByRole('main');
   const taken = 'هذا البريد مستخدم لحساب آخر';
 
   await browser.setViewport({ width: 1440, height: 900 });
-  await app.open('/');
-  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
-  await createAccounts(browser, [{ first_name: 'Rasha', last_name: `Errors ${stamp}`, email, role: 'customers' }]);
   await app.open('/users');
   await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
 
@@ -1872,8 +1868,20 @@ test('field errors stay until their value changes in the user form, the reset di
   await expect(screen.getByRole('dialog')).toHaveCount(0);
   expect(writes.writes).toHaveLength(2);
   await writes.stop();
+});
 
-  // Reset dialog: each line goes as soon as its field (or the password it compares with) changes.
+// Review T2: in the reset dialog each line goes as soon as its field, or the password it compares with, changes.
+test('reset password errors go when their field changes', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const stamp = Date.now();
+  const email = `e2e-error-life-${stamp}@example.com`;
+  const main = screen.getByRole('main');
+
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/');
+  await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await createAccounts(browser, [{ first_name: 'Rasha', last_name: `Errors ${stamp}`, email, role: 'customers' }]);
+  await app.open('/users');
+  await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
   await main.getByRole('searchbox', 'بحث بالاسم أو البريد…').fill(email);
   await chooseAccount(main, browser, email);
   await main.getByRole('button', `خيارات Rasha Errors ${stamp}`).tap();
@@ -1889,8 +1897,14 @@ test('field errors stay until their value changes in the user form, the reset di
   await expect(reset.getByText('كلمتا المرور غير متطابقتين')).toHaveCount(0);
   await reset.getByRole('button', 'إلغاء').tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
+});
 
-  // Store form: a refused email stays while an unchanged resubmit runs.
+// Review T2: in the store form a refused email stays while an unchanged resubmit runs, and a failed resubmit with no
+// field errors (a server error) leaves it in place too; editing the email clears it.
+test('store form errors stay until their value changes', { session: 'admin' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1440, height: 900 });
+
   const puts = [];
   let gate = null;
   await browser.route('**/api/admin/stores/*', async (route) => {
@@ -1899,7 +1913,11 @@ test('field errors stay until their value changes in the user form, the reset di
       return;
     }
     puts.push(route.request.postData);
-    if (gate) await gate.promise;
+    if (gate) {
+      await gate.promise;
+      await route.fulfill({ status: 500, json: { message: 'Server error.' } });
+      return;
+    }
     await route.fulfill({ status: 422, json: { message: 'Validation failed.', errors: { email: ['The email field must be a valid email address.'] } } });
   });
   await app.open('/stores');
@@ -1915,6 +1933,7 @@ test('field errors stay until their value changes in the user form, the reset di
   await expect.poll(() => puts.length).toBe(2);
   await expect(storeDialog.getByText('أدخل بريدًا إلكترونيًا صالحًا')).toBeVisible();
   gate.release();
+  await expect(screen.getByRole('alert').filter({ hasText: 'حدث خطأ في الخادم' })).toBeVisible({ timeout: 10_000 });
   await expect(storeDialog.getByRole('button', 'حفظ التغييرات')).toBeEnabled({ timeout: 10_000 });
   await expect(storeDialog.getByText('أدخل بريدًا إلكترونيًا صالحًا')).toBeVisible();
   await storeDialog.getByLabel('البريد الإلكتروني').fill('coast2@example.test');
