@@ -613,7 +613,8 @@ export default function UserManagementPage() {
                   [lastActive.label, activity(current.lastActive, en)],
                   [en ? 'User ID' : 'معرف المستخدم', toLatinNum(current.id)],
                 ]}>
-                <button className={wb.secondaryBtn} onClick={() => openEditModal(current)}>
+                {/* Review S2: no edit while a status change runs, so the form opens from the re-read account. */}
+                <button className={wb.secondaryBtn} disabled={statusBusy !== null} onClick={() => openEditModal(current)}>
                   <Pencil size={16} />{en ? 'Edit user' : 'تعديل بيانات المستخدم'}
                 </button>
                 {actions.render(null, current)}
