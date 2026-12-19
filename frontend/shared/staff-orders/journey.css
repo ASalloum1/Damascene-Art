@@ -522,6 +522,13 @@
   --wb-border-strong: var(--field-line);
   --wb-surface: var(--paper);
   --wb-ink: var(--ink);
+  gap: var(--space-3);
+}
+.op-shipping > h3 {
+  font-size: var(--od-fs-body);
+}
+.op-handoff {
+  gap: var(--space-3);
 }
 .op-shipping input[name='agreed_shipping_price'] {
   min-height: 40px;

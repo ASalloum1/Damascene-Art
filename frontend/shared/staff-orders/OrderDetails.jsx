@@ -403,6 +403,33 @@ export function Customer({ order, open }) {
   );
 }
 
+function ShippingForm({ row, run, pending }) {
+  const { t, Button, english } = useDesk();
+  const [price, setPrice] = useState(null);
+  const canSubmit = row.can_ship && !pending && Boolean(price);
+
+  function submit(event) {
+    event.preventDefault();
+    if (canSubmit) run('shipOrder', row.id, price);
+  }
+
+  return (
+    <form className="od-stack op-handoff" onSubmit={submit}>
+      {row.can_ship ? (
+        <ShippingPriceField
+          english={english}
+          disabled={pending}
+          maximum={row.max_agreed_shipping_price}
+          onPrice={setPrice}
+        />
+      ) : null}
+      <Button type="submit" icon={Truck} disabled={!canSubmit}>
+        {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
+      </Button>
+    </form>
+  );
+}
+
 function CancelBeforeShipping({ row, active, run, pending }) {
   const { t, Button } = useDesk();
   const [open, setOpen] = useState(false);
@@ -458,8 +485,7 @@ function CancelBeforeShipping({ row, active, run, pending }) {
 }
 
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
-  const { t, Button, money, date, variant, english } = useDesk();
-  const [agreedShippingPrice, setAgreedShippingPrice] = useState(null);
+  const { t, money, date, variant } = useDesk();
   const task = role === 'task',
     online = role === 'online';
   const items = task ? [row] : row.items;
@@ -507,19 +533,12 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
   const shippingBlock =
     online && row.can_cancel ? (
       <section className="od-stack op-shipping">
-        {row.can_ship && (
-          <ShippingPriceField english={english} disabled={pending} maximum={row.max_agreed_shipping_price} onPrice={setAgreedShippingPrice} />
-        )}
-        <div className="od-line">
-          <strong>
-            {row.can_ship
-              ? t('الطلب جاهز للشحن', 'Ready for shipment')
-              : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
-          </strong>
-          <Button icon={Truck} disabled={!row.can_ship || pending || !agreedShippingPrice} onClick={() => run('shipOrder', row.id, agreedShippingPrice)}>
-            {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
-          </Button>
-        </div>
+        <h3>
+          {row.can_ship
+            ? t('الطلب جاهز للشحن', 'Ready for shipment')
+            : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
+        </h3>
+        <ShippingForm row={row} run={run} pending={pending} />
         <CancelBeforeShipping row={row} active={active} run={run} pending={pending} />
       </section>
     ) : null;
