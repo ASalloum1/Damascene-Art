@@ -11,6 +11,7 @@ use App\Models\TreasuryMovement;
 use App\Models\User;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Services\treasury\FinancialReportService;
+use App\Support\BusinessDay;
 use App\Support\ReturnWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +57,7 @@ class InStoreSaleReturnService
             'id' => $sale->id,
             'sale_number' => $sale->invoiceNumber(),
             'confirmed_at' => $sale->confirmed_at->toIso8601String(),
+            'timezone' => BusinessDay::timezone(),
             'total' => $sale->total,
         ];
     }

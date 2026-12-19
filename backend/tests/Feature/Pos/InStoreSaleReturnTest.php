@@ -79,6 +79,17 @@ class InStoreSaleReturnTest extends TestCase
         $this->assertDatabaseCount('treasury_movements', 1);
     }
 
+    public function test_recent_sales_supply_the_site_timezone_for_the_invoice_clock(): void
+    {
+        config(['app.site_timezone' => 'Asia/Dubai']);
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 20:30:00 UTC'));
+        $sale = $this->sale();
+        $this->getJson(self::SALES)->assertOk()
+            ->assertJsonPath('data.0.sale_number', $sale['sale_number'])
+            ->assertJsonPath('data.0.timezone', 'Asia/Dubai')
+            ->assertJsonPath('data.0.confirmed_at', '2026-12-10T20:30:00+00:00');
+    }
+
     public function test_recent_list_and_lookup_respect_selling_branch_and_damascus_midnight(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-10 00:00:00', 'Asia/Damascus')->utc());

@@ -48,8 +48,8 @@ export function ReturnSource({ pos, busy }) {
 function RecentSales({ open, busy, inDialog }) {
   const { t, english, money } = useDesk();
   const { data, isLoading, error, refresh } = useStoreResource('recentSales');
-  const date = new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
-    dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Damascus',
+  const date = data?.length && new Intl.DateTimeFormat(english ? 'en-GB' : 'ar-SY-u-nu-latn', {
+    dateStyle: 'short', timeStyle: 'short', timeZone: data[0].timezone,
   });
   return (
     <Resource loading={isLoading} error={error} retry={refresh}>
