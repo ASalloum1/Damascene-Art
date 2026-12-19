@@ -34,7 +34,7 @@ test('a reduced damaged return and a rejection leave saleable stock unchanged an
   const commit = main.getByRole('button', 'تأكيد القرار');
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   await commit.tap();
-  await expect(refund).toBeVisible();
+  await expect(refund).toContainText('1 قطعة مرفوضة خارج الفاتورة.');
   await refund.press('Escape');
   await sections.getByRole('button', /^المسودات/).tap();
   await main.getByRole('button', new RegExp(invoice)).tap();

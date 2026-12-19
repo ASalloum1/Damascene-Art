@@ -408,18 +408,20 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
       >
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
           {order.sale_number && noRefund
-            ? paid ? t('تم تسجيل القرارات دون صرف مبلغ.', 'Decisions recorded without payment.') : t('راجع القرارات قبل تسجيلها.', 'Review the decisions before recording them.')
+            ? paid
+              ? t('تم تسجيل القرارات دون صرف مبلغ.', 'Decisions recorded without payment.')
+              : t('راجع القرارات قبل تسجيلها.', 'Review the decisions before recording them.')
             : paid
-            ? order.sale_number && !value
-              ? t('تم تسجيل الاستلام بلا صرف.', 'Receipt recorded without payment.')
-              : t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.')
-            : t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.')}
+              ? order.sale_number && !value
+                ? t('تم تسجيل الاستلام بلا صرف.', 'Receipt recorded without payment.')
+                : t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.')
+              : t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.')}
         </p>
         <div className={pos.sectionHeading}>
           <div>
             <h3 className="refund-popup-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
             <p>
-              {accepted.length} {t('قطعة', 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
+              {accepted.length} {t('قطعة', accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
             </p>
           </div>
           <strong className={pos.invoiceSubtotal}>
@@ -459,7 +461,9 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
         {others > 0 && (
           <p className="refund-popup-others">
             {others} {order.sale_number
-              ? t('قطع مرفوضة خارج الفاتورة.', 'rejected pieces excluded.')
+              ? others === 1
+                ? t('قطعة مرفوضة خارج الفاتورة.', 'rejected piece excluded.')
+                : t('قطع مرفوضة خارج الفاتورة.', 'rejected pieces excluded.')
               : t('قطع خارج الفاتورة (مرفوضة أو للإحضار لاحقاً).', 'pieces left out (rejected or promised).')}
           </p>
         )}
