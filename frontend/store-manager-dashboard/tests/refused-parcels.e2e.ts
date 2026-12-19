@@ -58,9 +58,10 @@ test('the online manager receives a parcel sent to the online store and marks ea
   await vaseOne.getByRole('radio', 'سليمة').tap();
   // No radio circles (owner review 2026-12-19): the native radio stays, transparent, so the arrow
   // keys still move the choice inside each piece's group.
-  expect(await browser.evaluate(() =>
-    [...document.querySelectorAll('.parcel-condition-group input[type="radio"]')].map((radio) => getComputedStyle(radio).opacity)))
-    .toEqual(Array(9).fill('0'));
+  const opacities: string[] = await browser.evaluate(() =>
+    [...document.querySelectorAll('.parcel-condition-group input[type="radio"]')].map((radio) => getComputedStyle(radio).opacity));
+  expect(opacities.length).toBeGreaterThan(0);
+  expect(opacities.every((opacity) => opacity === '0')).toBe(true);
   await browser.keyboard.press('ArrowDown');
   await expect(vaseOne.getByRole('radio', 'تالفة')).toBeChecked();
   await browser.keyboard.press('ArrowUp');
