@@ -1,5 +1,5 @@
 import { Lock, Shield, Cookie, FileText } from 'lucide-react';
-import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useAccountLanguage } from './customerAccount/format.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { PolicySection } from '../components/PolicySection.jsx';
 import styles from './PrivacyPage.module.css';
@@ -17,16 +17,16 @@ const sections = [
     icon: Shield,
     title: { ar: 'حماية البيانات', en: 'Protecting your data' },
     description: {
-      ar: 'يتطلب عرض عناوينك المحفوظة وتفاصيل طلباتك تسجيل الدخول إلى حسابك.',
-      en: 'You need to sign in to your account to view your saved addresses and order details.',
+      ar: 'لا نشارك معلوماتك مع أطراف ثالثة.',
+      en: 'We do not share your information with third parties.',
     },
   },
   {
     icon: Cookie,
-    title: { ar: 'ملفات تعريف الارتباط', en: 'Cookies' },
+    title: { ar: 'ملفات الكوكيز', en: 'Cookies' },
     description: {
-      ar: 'نستخدم ملفات تعريف الارتباط لإدارة جلسة تسجيل الدخول. يحفظ متصفّحك تفضيلات اللغة والمظهر.',
-      en: 'We use cookies to manage your sign-in session. Your browser saves your language and appearance preferences.',
+      ar: 'نستخدم الكوكيز لتحسين تجربة التصفح وتذكر تفضيلاتك.',
+      en: 'We use cookies to improve your browsing experience and remember your preferences.',
     },
   },
   {
@@ -40,10 +40,9 @@ const sections = [
 ];
 
 export function PrivacyPage() {
-  const { preferences: { language } } = useAuthPreferences();
-  const english = language === 'en';
+  const { lang: language, english, dir } = useAccountLanguage();
   return (
-    <div className={styles.container} dir={english ? 'ltr' : 'rtl'}>
+    <div className={styles.container} dir={dir}>
       <SectionHeader title={english ? 'Privacy Policy and Terms' : 'سياسة الخصوصية والشروط'} />
       <div className={styles.card}>
         {sections.map(({ icon, title, description }) => (

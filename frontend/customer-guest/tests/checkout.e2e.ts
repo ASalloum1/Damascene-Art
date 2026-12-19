@@ -52,6 +52,8 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(main.getByLabel('الاسم الأول')).toHaveValue('Rama', { timeout: 10_000 });
   await expect(main.getByLabel('عنوان التوصيل')).toHaveValue(SEEDED_ADDRESS, { timeout: 10_000 });
   await expect(main.getByText('الدفع عند الاستلام')).toBeVisible();
+  await expect.soft(main).toContainText('الدفع عند الاستلام: تدفع ثمن طلبك نقداً');
+  await expect.soft(main.getByLabel('ملاحظات على الطلب (اختياري)')).toHaveAttribute('placeholder', /^مثلاً: اتصل/);
   await header.getByRole('button', /قائمة الحساب/).tap();
   await header.getByRole('radio', 'English').tap();
   await expect(main.getByText('Cash on delivery')).toBeVisible();

@@ -15,6 +15,8 @@ for (const language of ['ar', 'en'] as const) {
     await expect(browser).toHaveURL('/privacy');
     await expect(main.getByRole('heading', /سياسة الخصوصية|Privacy Policy/)).toBeVisible();
     await expect.soft(main).toContainText(ar ? 'رقم الهاتف' : 'phone number');
+    await expect.soft(main).toContainText(ar ? 'لا نشارك معلوماتك مع أطراف ثالثة' : 'do not share your information with third parties');
+    await expect.soft(main).toContainText(ar ? 'نستخدم الكوكيز لتحسين تجربة التصفح وتذكر تفضيلاتك' : 'cookies to improve your browsing experience and remember your preferences');
     await expect.soft(main).not.toContainText(/معلومات الدفع|بياناتك المالية|payment information|financial data|—/i);
     await footer.getByRole('button', ar ? 'من نحن' : 'About Us').tap();
     await expect(browser).toHaveURL('/about');

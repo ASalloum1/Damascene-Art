@@ -1,4 +1,4 @@
-import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useAccountLanguage } from './customerAccount/format.js';
 import { SectionHeader } from '../components/SectionHeader.jsx';
 import { FAQItem } from '../components/FAQItem.jsx';
 import { PolicyLink } from '../components/PolicyLink.jsx';
@@ -38,10 +38,9 @@ const faqs = [
 ];
 
 export function FAQPage({ onNavigate }) {
-  const { preferences: { language } } = useAuthPreferences();
-  const english = language === 'en';
+  const { lang: language, english, dir } = useAccountLanguage();
   return (
-    <div className={styles.container} dir={english ? 'ltr' : 'rtl'}>
+    <div className={styles.container} dir={dir}>
       <SectionHeader title={english ? 'Frequently asked questions' : 'الأسئلة الشائعة'} />
       <div className={styles.list}>
         {faqs.map(({ question, answer }) => (

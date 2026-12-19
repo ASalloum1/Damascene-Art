@@ -1,11 +1,10 @@
 import { Gem, Mail, Phone, MapPin } from 'lucide-react';
-import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useAccountLanguage } from '../pages/customerAccount/format.js';
 import { Ornament } from './Ornament.jsx';
 import styles from './Footer.module.css';
 
 export function Footer({ onNavigate }) {
-  const { preferences } = useAuthPreferences();
-  const english = preferences.language === 'en';
+  const { english, dir } = useAccountLanguage();
   const year = new Intl.NumberFormat('en-US', { useGrouping: false }).format(new Date().getFullYear());
   const quickLinks = [
     { label: english ? 'Shop' : 'المتجر', pageId: 'shop' },
@@ -26,7 +25,7 @@ export function Footer({ onNavigate }) {
   ];
 
   return (
-    <footer role="contentinfo" className={styles.footer} dir={english ? 'ltr' : 'rtl'}>
+    <footer role="contentinfo" className={styles.footer} dir={dir}>
       <Ornament />
       <div className={styles.grid}>
         {/* Col 1 — Brand */}

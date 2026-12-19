@@ -1,14 +1,13 @@
 import { BookOpen } from 'lucide-react';
-import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useAccountLanguage } from './customerAccount/format.js';
 import { PageHero } from '../components/PageHero.jsx';
 import { outsideSyria } from './policyCopy.js';
 import styles from './AboutPage.module.css';
 
 export function AboutPage() {
-  const { preferences: { language } } = useAuthPreferences();
-  const english = language === 'en';
+  const { lang: language, english, dir } = useAccountLanguage();
   return (
-    <div dir={english ? 'ltr' : 'rtl'}>
+    <div dir={dir}>
       <PageHero
         title={english ? 'Our story' : 'رحلتنا'}
         subtitle={english ? 'The craft traditions of Damascus' : 'عبق دمشق وأصالة حِرَفها'}

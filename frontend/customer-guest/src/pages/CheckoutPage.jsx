@@ -565,7 +565,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                   {cartSummary && (
                     <>
                       <bdi>{paymentLabel(cartSummary, lang)}</bdi>
-                      {english ? '. Pay in cash when your order arrives.' : '، تدفع ثمن طلبك نقداً عند وصوله إليك.'}
+                      {english ? '. Pay in cash when your order arrives.' : ': تدفع ثمن طلبك نقداً عند وصوله إليك.'}
                     </>
                   )}
                 </p>
@@ -578,7 +578,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                     setOrderNotes(e.target.value);
                     clearCheckoutError('note');
                   }}
-                  placeholder={english ? 'For example, call before delivery…' : 'مثلاً، اتصل بي قبل التوصيل…'}
+                  placeholder={english ? 'For example, call before delivery…' : 'مثلاً: اتصل بي قبل التوصيل…'}
                   error={checkoutErrors.note?.[lang]}
                 />
                 {stockUnavailableItems.length > 0 ? (
