@@ -17,6 +17,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
+import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
 import { contact, label, locationLabel } from './labels.js';
 import './journey.css';
@@ -402,6 +403,60 @@ export function Customer({ order, open }) {
   );
 }
 
+function CancelBeforeShipping({ row, active, run, pending }) {
+  const { t, Button } = useDesk();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  const title = t('إلغاء الطلب قبل الشحن', 'Cancel before shipping');
+  const close = () => setOpen(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (await run('cancelOrder', row.id)) close();
+  }
+
+  return (
+    <div className="op-cancel">
+      <Button ref={trigger} variant="danger" disabled={pending} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {title}
+      </Button>
+      {open ? (
+        <Dialog
+          title={<>{title} <bdi dir="ltr">{row.order_number}</bdi></>}
+          label={`${title} ${row.order_number}`}
+          className="od-dialog-form"
+          returnFocus={trigger}
+          close={close}
+        >
+          <form className="od-stack" onSubmit={submit}>
+            {active.map((item) => (
+              <ProductLine key={item.id} item={item}>
+                <small>
+                  {item.status === 'received'
+                    ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
+                    : item.status === 'in_transit'
+                      ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
+                      : item.status === 'shortage'
+                        ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
+                        : t('تعود إلى المصدر', 'Release at source')}
+                </small>
+              </ProductLine>
+            ))}
+            <div className="od-actions">
+              <Button type="submit" variant="danger" disabled={pending}>
+                {t('تأكيد الإلغاء', 'Confirm cancellation')}
+              </Button>
+              <Button variant="outline" onClick={close}>
+                {t('تراجع', 'Back')}
+              </Button>
+            </div>
+          </form>
+        </Dialog>
+      ) : null}
+    </div>
+  );
+}
+
 export default function OrderDetails({ row, role, run, pending, openCustomer }) {
   const { t, Button, money, date, variant, english } = useDesk();
   const [agreedShippingPrice, setAgreedShippingPrice] = useState(null);
@@ -465,38 +520,7 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
             {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
           </Button>
         </div>
-        <details>
-          <summary>{t('إلغاء الطلب قبل الشحن', 'Cancel before shipping')}</summary>
-          {active.map((item) => (
-            <ProductLine key={item.id} item={item}>
-              <small>
-                {item.status === 'received'
-                  ? t('تعود إلى رصيد الأونلاين', 'Return to online stock')
-                  : item.status === 'in_transit'
-                    ? t('تبقى بالطريق حتى الاستلام', 'Remain in transit until received')
-                    : item.status === 'shortage'
-                      ? t('تبقى خارج المتاح حتى التحقق', 'Unavailable until verified')
-                      : t('تعود إلى المصدر', 'Release at source')}
-              </small>
-            </ProductLine>
-          ))}
-          <div className="od-actions">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={(event) => {
-                const details = event.currentTarget.closest('details');
-                details.open = false;
-                details.querySelector('summary')?.focus();
-              }}
-            >
-              {t('تراجع', 'Back')}
-            </Button>
-            <Button variant="danger" disabled={pending} onClick={() => run('cancelOrder', row.id)}>
-              {t('تأكيد الإلغاء', 'Confirm cancellation')}
-            </Button>
-          </div>
-        </details>
+        <CancelBeforeShipping row={row} active={active} run={run} pending={pending} />
       </section>
     ) : null;
 
