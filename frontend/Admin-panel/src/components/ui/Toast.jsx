@@ -1,7 +1,8 @@
-import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 import { documentToastLocale } from '../../../../shared/toastLocale.mjs';
+import { keepToastsAboveModalDialogs } from '../../../../shared/toastTopLayer.mjs';
 import styles from './Toast.module.css';
 
 // ── Context ──────────────────────────────────────────────────────────────────
@@ -97,17 +98,38 @@ export function ToastProvider({ children }) {
     [dismiss]
   );
 
-  const container =
-    typeof document !== 'undefined' ? document.body : null;
+  // The region lives in a node of its own that moves above an open modal dialog (toastTopLayer.mjs).
+  const [host] = useState(() => {
+    if (typeof document === 'undefined') return null;
+    const node = document.createElement('div');
+    node.className = styles.host;
+    return node;
+  });
+  const regionRef = useRef(null);
+  const layerRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!host) return undefined;
+    const layer = keepToastsAboveModalDialogs(host, regionRef.current);
+    layerRef.current = layer;
+    return () => {
+      layerRef.current = null;
+      layer.dispose();
+    };
+  }, [host]);
+  // Before paint, so a toast raised over a dialog never shows a frame behind its backdrop.
+  const newestToast = toasts.at(-1)?.id;
+  useLayoutEffect(() => {
+    layerRef.current?.update(toasts.length > 0, true);
+  }, [toasts.length, newestToast]);
   // The stack sits at the inline end of the newest toast's language.
   const containerLocale = toasts.at(-1)?.locale ?? documentToastLocale();
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {container ? (
+      {host ? (
         createPortal(
-          <div className={styles.container} role="region" aria-label={containerLocale.regionLabel} lang={containerLocale.lang} dir={containerLocale.dir}>
+          <div ref={regionRef} className={styles.container} role="region" aria-label={containerLocale.regionLabel} lang={containerLocale.lang} dir={containerLocale.dir}>
             {toasts.map((t) => (
               <ToastItem
                 key={t.id}
@@ -120,7 +142,7 @@ export function ToastProvider({ children }) {
               />
             ))}
           </div>,
-          container
+          host
         )
       ) : null}
     </ToastContext.Provider>
