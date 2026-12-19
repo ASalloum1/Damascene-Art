@@ -94,13 +94,18 @@ const SERVER_FIELD = {
   store_id: 'storeId',
 };
 
-// #335 (Q2): the backend refuses a second online manager on `role`.
-const onlineManagerTaken = (error) => error?.status === 422 && /already assigned/i.test(String(error.body?.errors?.role ?? ''));
-const onlineManagerTakenText = (en) => (en ? 'The online store already has a manager' : 'يوجد مدير للمتجر الإلكتروني بالفعل');
+// #335: the backend refuses a role change on `role` when the Online store already has a manager (Q2) or when
+// a store manager still runs a branch (review S4). Returns the page's own text, or null for another refusal.
+function roleRefusalText(text, en) {
+  if (/already assigned/i.test(text)) return en ? 'The online store already has a manager' : 'يوجد مدير للمتجر الإلكتروني بالفعل';
+  if (/branch before/i.test(text)) return en ? "Remove the manager's branch first, then change the role" : 'أزِل ربط المدير بالفرع أولاً ثم غيّر دوره';
+  return null;
+}
+const roleRefusal = (error, en) => (error?.status === 422 ? roleRefusalText(String(error.body?.errors?.role ?? ''), en) : null);
 
 const serverMessages = (en) => ({
   ...Object.fromEntries(Object.keys(SERVER_FIELD).map(key => [key, en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'])),
-  role: (text) => (/already assigned/i.test(text) ? onlineManagerTakenText(en) : (en ? 'Check this value' : 'القيمة غير مقبولة، راجعها')),
+  role: (text) => roleRefusalText(text, en) ?? (en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'),
   email: (text) =>
     /taken/i.test(text) ? (en ? 'This email is already in use' : 'هذا البريد مستخدم لحساب آخر') : (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا'),
   password: (text) =>
@@ -342,7 +347,7 @@ export default function UserManagementPage() {
       );
       setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en)));
       showToast({
-        message: onlineManagerTaken(error) ? onlineManagerTakenText(en) : apiErrorMessage(error, { lang }),
+        message: roleRefusal(error, en) ?? apiErrorMessage(error, { lang }),
         type: 'error',
       });
     } finally {
