@@ -76,6 +76,26 @@
 .refusal-form .od-field select {
   max-inline-size: 20rem;
 }
+/* The delivery and refusal forms open in a popup (owner review, 2026-12-19). Width, title and
+   body inset follow the staff home dialog (#165). */
+.od-dialog.od-dialog-form {
+  --dialog-inline-inset: 22px;
+  width: min(680px, calc(100vw - 24px));
+}
+.od-dialog.od-dialog-form > header strong {
+  font-size: 17px;
+}
+.od-dialog-form .refusal-form {
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+@media (max-width: 600px) {
+  .od-dialog.od-dialog-form {
+    --dialog-inline-inset: 10px;
+  }
+}
 
 /* ── Unified Returns Section Card & Internal Heading ─────────────────────── */
 .od-section-card {
