@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Models\Shipping;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
@@ -416,7 +417,7 @@ class PortalController extends Controller
     {
         return $this->respond(function () use ($request, $order): array {
             $data = $this->validateApiRequest($request, [
-                'agreed_shipping_price' => ['bail', 'required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:9999.99'],
+                'agreed_shipping_price' => ['bail', 'required', 'numeric', 'decimal:0,2', 'gt:0', 'max:'.Shipping::MAX_AGREED_SHIPPING_PRICE],
             ]);
 
             return $this->orderFulfillmentService->shipOrder($order, $request->user(), (float) $data['agreed_shipping_price']);

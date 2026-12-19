@@ -581,6 +581,7 @@ class OnlineOrderFulfillmentService
             'wrapping_fee' => $wrappingFee,
             'total' => round($itemsTotal + $shippingFee + $wrappingFee, 2),
             'shipping' => $shipping,
+            'max_agreed_shipping_price' => Shipping::MAX_AGREED_SHIPPING_PRICE,
             'placed_at' => $cart->placed_at ?? $cart->created_at,
             'shipped_at' => $cart->shipped_at,
             'cancelled_at' => $cart->cancelled_at,

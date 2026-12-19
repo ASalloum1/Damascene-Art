@@ -225,7 +225,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $this->assertNotNull($order->fresh()->shipped_at);
     }
 
-    public function test_shipping_requires_a_positive_courier_price_and_keeps_it_out_of_the_order_total(): void
+    public function test_shipping_requires_a_positive_agreed_shipping_price_and_keeps_it_out_of_the_order_total(): void
     {
         [$user, $customer] = $this->createCustomer();
         $online = $this->createOnlineManager();
@@ -236,8 +236,11 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $detail = "/api/customers/orders/{$order->id}";
 
         $this->signInPortal($online);
+        $maximum = $this->getJson($path)->assertOk()->json('data.order.max_agreed_shipping_price');
+        $this->assertIsNumeric($maximum);
+        $overMaximum = number_format($maximum + 0.01, 2, '.', '');
         $this->postJson($path.'/ship')->assertUnprocessable()->assertJsonValidationErrors('agreed_shipping_price');
-        foreach ([null, '', 0, -1, '1.001', '1e2', 'abc', 10000] as $price) {
+        foreach ([null, '', 0, -1, '1.001', '1e2', 'abc', $overMaximum] as $price) {
             $this->postJson($path.'/ship', ['agreed_shipping_price' => $price])
                 ->assertUnprocessable()->assertJsonValidationErrors('agreed_shipping_price');
         }
@@ -246,16 +249,16 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
             ->assertJsonPath('data.order.shipping.agreed_shipping_price', null);
 
         $this->signInPortal($online);
-        foreach (['12.50', '12.50', '9.99'] as $price) {
+        foreach ([$maximum, $maximum, '9.99'] as $price) {
             $this->postJson($path.'/ship', ['agreed_shipping_price' => $price])->assertOk()
                 ->assertJsonPath('data.order.status', 'shipped')
                 ->assertJsonPath('data.order.can_ship', false)
-                ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12.5)
+                ->assertJsonPath('data.order.shipping.agreed_shipping_price', (float) $maximum)
                 ->assertJsonPath('data.order.total', 300)
                 ->assertJsonPath('data.parcel_count', 1);
         }
         $this->signInPortal($user)->getJson($detail)->assertOk()
-            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12.5)
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', (float) $maximum)
             ->assertJsonPath('data.order.shipping.shipping_fee', null)
             ->assertJsonPath('data.order.shipping_cost', 0)
             ->assertJsonPath('data.order.total_price', 300);
