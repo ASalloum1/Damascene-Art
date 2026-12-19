@@ -1991,6 +1991,8 @@ test('account status, bulk changes and the reset dialog speak English in dark mo
     await reset.getByRole('button', 'Cancel').tap();
     await expect(screen.getByRole('dialog')).toHaveCount(0);
   } finally {
+    // A failed step can leave a dialog open over the header; a fresh page restores the preferences either way.
+    await app.open('/users');
     await choosePreference(screen, 'Language', 'العربية');
     await choosePreference(screen, 'المظهر', 'النظام');
   }
@@ -2087,6 +2089,8 @@ test('the user form, role refusals and a branch move speak English in dark mode 
     }
     await expectEnglishDarkPhone(browser);
   } finally {
+    // A failed step can leave a dialog open over the header; a fresh page restores the preferences either way.
+    await app.open('/users');
     await choosePreference(screen, 'Language', 'العربية');
     await choosePreference(screen, 'المظهر', 'النظام');
   }
