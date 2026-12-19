@@ -140,14 +140,15 @@ function PastOrder({ order, lang, onNavigate }) {
       </div>
       <Badge text={status.label} variant={status.tone} />
       <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
-      <button
-        type="button"
-        className={styles.textAction}
+      <Button
+        variant="outline"
+        size="sm"
+        className={`account-outline ${styles.pastAction}`}
         aria-label={`${copy.viewOrder} ${order.order_number}`}
         onClick={() => onNavigate?.('my-orders', { orderId: order.id })}
       >
         {copy.viewOrder}
-      </button>
+      </Button>
       <div className={styles.pastSlot}><StoreFeedbackRowSlot order={order} /></div>
     </li>
   );
