@@ -503,11 +503,6 @@ function BranchReturns({ catalog }) {
         preview_fingerprint: invoice.preview_fingerprint,
       });
       const confirmed = result?.visit;
-      setCurrentVisit(confirmed ?? visit);
-      setSelectedUnits({});
-      setNotice(
-        `${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(confirmed?.actual_paid ?? 0)}.`,
-      );
       if (order) {
         // The order may now be «مرتجع» (#297): every unit accepted, so the desk can no longer open it.
         try {
@@ -518,10 +513,15 @@ function BranchReturns({ catalog }) {
             visitId: invoice.id,
             status: lookupError?.status,
           });
-          setSelectedUnits({});
           reopenFailure.current = lookupError;
         }
       }
+      // A confirmed receipt can close even while busy. Resolve the lookup before enabling dismissal.
+      setCurrentVisit(confirmed ?? visit);
+      setSelectedUnits({});
+      setNotice(
+        `${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(confirmed?.actual_paid ?? 0)}.`,
+      );
       await refreshAfterSave('confirmVisit');
     } catch (confirmError) {
       if (confirmError?.status === 409) await refreshOperations().catch(() => {});

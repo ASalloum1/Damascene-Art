@@ -109,7 +109,11 @@ function AdminDetails({ row, children }) {
         }}
       />
     );
-  return children(merchandiseOrder(record));
+  // Another order can change this customer's count without changing this order's snapshot.
+  return children({
+    ...merchandiseOrder(record),
+    customer_no_defect_refusals: row.customer_no_defect_refusals ?? record.customer_no_defect_refusals,
+  });
 }
 
 function CustomerRecord({ row, rows, close, backToOrder = false }) {

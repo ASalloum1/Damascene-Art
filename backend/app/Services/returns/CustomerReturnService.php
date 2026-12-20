@@ -567,9 +567,17 @@ class CustomerReturnService
                 }
             }
 
-            if ($visit->customer_return_request_id) {
-                $request = CustomerReturnRequest::query()->whereKey($visit->customer_return_request_id)->first();
-                if ($request && ! $request->items()->whereNotIn('status', ['received', 'rejected', 'retained', 'closed'])->exists()) {
+            // A customer can submit a request after the branch has saved its draft.
+            $request = CustomerReturnRequest::query()->where('cart_id', $order->id)->where('status', 'open')->lockForUpdate()->first();
+            if ($request) {
+                foreach ($acceptedItems->whereNull('customer_return_request_item_id') as $item) {
+                    $request->items()
+                        ->where('product_cart_id', $item->product_cart_id)
+                        ->where('unit_ordinal', $item->unit_ordinal)
+                        ->whereIn('status', ['requested', 'promised'])
+                        ->update(['status' => 'received']);
+                }
+                if (! $request->items()->whereNotIn('status', ['received', 'rejected', 'retained', 'closed'])->exists()) {
                     $request->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
                 }
             }

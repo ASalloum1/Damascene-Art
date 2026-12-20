@@ -15,12 +15,16 @@ final class DomesticDelivery
 
     public static function includes(Cart $order): bool
     {
-        // Checkout accepts a free-text country, often with a city after it. Older domestic orders can
-        // lack a shipping row entirely. Drop vowel marks and punctuation, and read a final ه as ة.
-        $country = preg_replace(['/\p{M}+/u', '/[^\p{L}\p{N}]+/u'], ['', ' '], (string) $order->shipping?->country);
+        // Only a missing or blank saved country gets the legacy domestic default.
+        $country = (string) $order->shipping?->country;
+        if (mb_trim($country) === '') {
+            return true;
+        }
+
+        $country = preg_replace(['/[\p{M}ـ]+/u', '/[^\p{L}\p{N}]+/u'], ['', ' '], $country);
         $country = Str::lower(trim(str_replace('ة', 'ه', (string) $country)));
 
-        return $country === '' || Str::startsWith($country.' ', array_map(fn (string $name): string => $name.' ', self::NAMES));
+        return Str::startsWith($country.' ', array_map(fn (string $name): string => $name.' ', self::NAMES));
     }
 
     public static function assertEligible(Cart $order): void
