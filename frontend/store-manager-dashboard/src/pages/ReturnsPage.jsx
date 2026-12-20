@@ -1142,6 +1142,7 @@ function BranchReturns({ catalog }) {
           }}
           onConfirm={deleteDraft}
           title={t('حذف مسودة الإرجاع', 'Delete return draft')}
+          variant="return-draft-delete"
           icon={Trash2}
           message={
             draftToDelete

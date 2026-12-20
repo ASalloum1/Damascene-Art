@@ -118,6 +118,12 @@
 .draftRow strong { color: var(--color-navy); font-variant-numeric: tabular-nums; }
 .draftRow span { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .draftRow > .draftActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+/* The draft delete confirmation's footer sits on the page's cream (owner review, 2026-12-20, round
+   2), like the delivery popups' footer. Only this popup: Modal portals to <body> and renders its
+   footer last, so this keys on the variant. The Modal's dark theme redefines --color-cream. */
+:global([role='dialog'][data-variant='return-draft-delete']) > :last-child {
+  background: var(--color-cream);
+}
 /* Icon-only delete (owner review, 2026-12-20): the red of the damage section's refused chip. */
 .draftDelete {
   display: inline-flex;
