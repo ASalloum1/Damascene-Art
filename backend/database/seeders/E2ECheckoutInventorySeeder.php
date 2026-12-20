@@ -93,9 +93,11 @@ class E2ECheckoutInventorySeeder extends Seeder
             ['product_id' => $product->id, 'store_id' => $store->id],
             ['visible' => true],
         );
+        // Checkout requests five and buys two. Leave one available so the
+        // shared shop catalog still spans two pages after that purchase.
         StoreStockBalance::query()->updateOrCreate(
             ['product_id' => $product->id, 'store_id' => $store->id],
-            ['quantity' => 2],
+            ['quantity' => 3],
         );
     }
 }
