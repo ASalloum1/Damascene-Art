@@ -13,7 +13,7 @@ import {
   serializeShopQuery,
 } from '../router/storefrontRoutes.js';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
-import { ShopFilters } from './ShopFiltersPrototype.jsx';
+import { ShopFilters } from './ShopFilters.jsx';
 import '../styles/smartSurface.css';
 import styles from './ShopPage.module.css';
 
