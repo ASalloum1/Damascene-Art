@@ -147,7 +147,7 @@ test('a partial branch return updates the open admin order without a reload', { 
     method: 'POST',
     body: JSON.stringify({
       order_number: order.order_number,
-      items: [{ product_cart_id: line.product_cart_id, unit_ordinal: 2, decision: 'accepted_damaged', reason: 'arrival_damage' }],
+      items: [{ product_cart_id: line.product_cart_id, unit_ordinal: 2, decision: 'accepted_damaged', reason: 'arrival_damage', refund_amount: 0 }],
     }),
   });
   expect(draft.status).toBe(201);
