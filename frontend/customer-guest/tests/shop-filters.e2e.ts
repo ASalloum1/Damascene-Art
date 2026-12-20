@@ -12,6 +12,25 @@ const GALLERY = 'E2E Scene Gallery Product';
 const ALL = 'كل التصنيفات';
 const ALL_RATINGS = 'كل التقييمات';
 
+test('cards round fractional ratings only for display', async ({ app, browser, screen }) => {
+  // Supply fractional averages on two real search results without changing the shared review fixtures.
+  await browser.route('**/api/customers/search', async (route) => {
+    const body = await (await route.fetch()).json();
+    for (const product of body.data.products) {
+      if (product.name === CANDLE) product.average_rate = 10 / 3;
+      if (product.name === BOX) product.average_rate = 3.96;
+    }
+    await route.fulfill({ json: body });
+  });
+  await app.open('/shop?max_price=42&min_rating=3');
+  const main = screen.getByRole('main');
+  const grid = main.getByRole('list', 'المنتجات');
+  await expect(grid.getByRole('button', CANDLE).getByRole('img', '3.3 من 5 نجوم')).toBeVisible();
+  await expect(grid.getByRole('button', BOX).getByRole('img', '4 من 5 نجوم')).toBeVisible();
+  await main.getByRole('radio', '4 فأكثر').tap();
+  await expect(main.getByRole('heading', 'لا توجد منتجات')).toBeVisible();
+});
+
 for (const session of [undefined, 'customer'] as const) {
   const who = session ?? 'guest';
 
