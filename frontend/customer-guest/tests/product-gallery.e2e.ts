@@ -1,3 +1,4 @@
+import { checkPurchaseRow } from './support/purchase-row.ts';
 import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { createStaffJar } from './support/staff-jar.mjs';
@@ -398,30 +399,6 @@ test('an in-stock product shows availability without a shipping time in either l
     await expect.soft(main).not.toContainText(/يُ?شحن خلال|أيام عمل|ships? within|business days|[٠-٩]|—/i);
     const wishlist = language === 'ar' ? 'أضف للمفضلة' : 'Add to wishlist';
     await expect(main.getByRole('button', wishlist, { exact: true })).toBeVisible();
-    for (const width of [390, 360, 359, 320]) {
-      await browser.setViewport({ width, height: 844 });
-      const row = await browser.evaluate(async (label) => {
-        await document.fonts.ready;
-        const favorite = document.querySelector<HTMLElement>(`main button[aria-label="${label}"]`)!;
-        const cart = favorite.previousElementSibling!;
-        const box = favorite.getBoundingClientRect();
-        return {
-          rowWidth: favorite.parentElement!.clientWidth,
-          sameLine: box.top === cart.getBoundingClientRect().top,
-          fits: [cart, favorite, favorite.parentElement!].every((e) => e.scrollWidth <= e.clientWidth),
-          heights: [cart.getBoundingClientRect().height, box.height],
-          fonts: [getComputedStyle(cart).fontSize, getComputedStyle(favorite).fontSize],
-          label: favorite.innerText.trim(),
-        };
-      }, wishlist);
-      expect.soft(row).toEqual({
-        rowWidth: width - 48,
-        sameLine: true,
-        fits: true,
-        heights: [46, 46],
-        fonts: ['15px', '15px'],
-        label: width < 360 ? (language === 'ar' ? 'المفضلة' : 'Wishlist') : wishlist,
-      });
-    }
+    await checkPurchaseRow(browser, wishlist, language === 'en');
   }
 });

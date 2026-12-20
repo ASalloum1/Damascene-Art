@@ -1,3 +1,4 @@
+import { checkPurchaseRow } from './support/purchase-row.ts';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import type { Screen } from 'e2e';
@@ -117,27 +118,7 @@ for (const language of ['ar', 'en']) {
         await button.tap();
         await expect(button).toBeDisabled();
         await expect(button).toHaveAttribute('aria-busy', 'true');
-        for (const width of [390, 360, 359, 320]) {
-          await browser.setViewport({ width, height: 844 });
-          const row = await browser.evaluate(async () => {
-            await document.fonts.ready;
-            const heart = document.querySelector<HTMLButtonElement>('main button[aria-pressed][aria-busy="true"]')!;
-            heart.click();
-            const cart = heart.previousElementSibling!;
-            return {
-              label: heart.innerText.trim(),
-              fits: [heart, cart, heart.parentElement!, document.documentElement].every((el) => el.scrollWidth <= el.clientWidth),
-              headerFits: [...document.querySelectorAll('header[role="banner"] button')].every((button) => {
-                const rect = button.getBoundingClientRect();
-                return rect.left >= 0 && rect.right <= innerWidth;
-              }),
-              heights: [heart.getBoundingClientRect().height, cart.getBoundingClientRect().height],
-              sameRow: heart.getBoundingClientRect().top === cart.getBoundingClientRect().top,
-            };
-          });
-          expect(row).toEqual({ label: width < 360 ? (english ? 'Wishlist' : 'المفضلة') : label,
-            fits: true, headerFits: true, heights: [46, 46], sameRow: true });
-        }
+        await checkPurchaseRow(browser, label, english);
       } finally {
         held.resolve();
       }
