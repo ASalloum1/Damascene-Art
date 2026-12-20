@@ -1,45 +1,49 @@
 import { Gem, Mail, Phone, MapPin } from 'lucide-react';
+import { useAccountLanguage } from '../pages/customerAccount/format.js';
 import { Ornament } from './Ornament.jsx';
 import styles from './Footer.module.css';
 
 export function Footer({ onNavigate }) {
+  const { english, dir } = useAccountLanguage();
   const year = new Intl.NumberFormat('en-US', { useGrouping: false }).format(new Date().getFullYear());
   const quickLinks = [
-    { label: 'المتجر', pageId: 'shop' },
-    { label: 'من نحن', pageId: 'about' },
+    { label: english ? 'Shop' : 'المتجر', pageId: 'shop' },
+    { label: english ? 'About Us' : 'من نحن', pageId: 'about' },
   ];
 
   const helpLinks = [
-    { label: 'الأسئلة الشائعة', pageId: 'faq' },
-    { label: 'سياسة الإرجاع', pageId: 'return' },
-    { label: 'الخصوصية', pageId: 'privacy' },
-    { label: 'تواصل معنا', pageId: 'contact' },
+    { label: english ? 'FAQ' : 'الأسئلة الشائعة', pageId: 'faq' },
+    { label: english ? 'Return Policy' : 'سياسة الإرجاع', pageId: 'return' },
+    { label: english ? 'Privacy Policy' : 'الخصوصية', pageId: 'privacy' },
+    { label: english ? 'Contact us' : 'تواصل معنا', pageId: 'contact' },
   ];
 
   const contactItems = [
-    { icon: Mail, text: 'info@damascene-art.com' },
+    { icon: Mail, text: 'info@damascene-art.com', ltr: true },
     { icon: Phone, text: '+963 11 XXX XXXX', ltr: true },
-    { icon: MapPin, text: 'دمشق — سوق الحميدية' },
+    { icon: MapPin, text: english ? 'Damascus, Al-Hamidiyah Souq' : 'دمشق، سوق الحميدية' },
   ];
 
   return (
-    <footer role="contentinfo" className={styles.footer}>
+    <footer role="contentinfo" className={styles.footer} dir={dir}>
       <Ornament />
       <div className={styles.grid}>
         {/* Col 1 — Brand */}
         <div className={styles.brand}>
           <div className={styles.brandLogo}>
             <Gem size={28} className={styles.brandGem} />
-            <span className={styles.brandName}>الفن الدمشقي</span>
+            <span className={styles.brandName}>{english ? 'Damascene Art' : 'الفن الدمشقي'}</span>
           </div>
-          <p className={styles.brandDesc}>
-            نحمل إرث دمشق العريق إلى العالم من خلال منتجات فنية أصيلة مصنوعة بأيدي أمهر الحرفيين السوريين.
+          <p className={styles.brandDesc} dir="auto">
+            {english
+              ? 'We share the heritage of Damascus through original works of art handmade by skilled Syrian artisans.'
+              : 'نحمل إرث دمشق العريق إلى العالم من خلال منتجات فنية أصيلة مصنوعة بأيدي أمهر الحرفيين السوريين.'}
           </p>
         </div>
 
         {/* Col 2 — Quick Links */}
         <div>
-          <h4 className={styles.colHeading}>روابط سريعة</h4>
+          <h4 className={styles.colHeading}>{english ? 'Quick links' : 'روابط سريعة'}</h4>
           {quickLinks.map((link) => (
             <button
               key={link.pageId}
@@ -54,7 +58,7 @@ export function Footer({ onNavigate }) {
 
         {/* Col 3 — Help */}
         <div>
-          <h4 className={styles.colHeading}>المساعدة</h4>
+          <h4 className={styles.colHeading}>{english ? 'Help' : 'المساعدة'}</h4>
           {helpLinks.map((link) => (
             <button
               key={link.pageId}
@@ -69,7 +73,7 @@ export function Footer({ onNavigate }) {
 
         {/* Col 4 — Contact */}
         <div>
-          <h4 className={styles.colHeading}>تواصل معنا</h4>
+          <h4 className={styles.colHeading}>{english ? 'Contact us' : 'تواصل معنا'}</h4>
           {contactItems.map((item) => {
             const ContactIcon = item.icon;
             return (
@@ -84,7 +88,7 @@ export function Footer({ onNavigate }) {
 
       {/* Bottom bar */}
       <div className={styles.bottom}>
-        <p>© {year} الفن الدمشقي — جميع الحقوق محفوظة</p>
+        <p>© {year} {english ? 'Damascene Art, all rights reserved' : 'الفن الدمشقي، جميع الحقوق محفوظة'}</p>
       </div>
     </footer>
   );

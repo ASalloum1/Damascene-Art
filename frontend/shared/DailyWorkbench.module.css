@@ -872,6 +872,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.input[aria-invalid='true'] {
+  border-color: var(--wb-danger, var(--danger));
+}
+
+.priceError {
+  color: var(--wb-danger, var(--danger));
+  font-size: 12px;
+}
+
 .selectWrap {
   position: relative;
   display: flex;

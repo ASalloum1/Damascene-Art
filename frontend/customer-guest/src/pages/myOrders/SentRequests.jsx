@@ -2,25 +2,15 @@
 // rejection reason, the closed line, or how to cancel, each «تواصل معنا» opening the messages
 // (prototype round 3 at 98790447). OrdersC renders them inside each request card (#253).
 
-import { buildStorefrontUrl } from '../../router/storefrontRoutes.js';
+import { PolicyLink } from '../../components/PolicyLink.jsx';
 import { cancelsByMessage } from './sentRequestsModel.js';
 import styles from './SentRequests.module.css';
 
-const CONTACT_HREF = buildStorefrontUrl('contact');
-
 export function RequestNotes({ request, t, onNavigate }) {
   const contactLink = (text) => (
-    <a
-      href={CONTACT_HREF}
-      className={styles.contactLink}
-      onClick={(event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-        event.preventDefault();
-        onNavigate?.('contact');
-      }}
-    >
+    <PolicyLink page="contact" onNavigate={onNavigate} className={styles.contactLink}>
       {text}
-    </a>
+    </PolicyLink>
   );
 
   return (

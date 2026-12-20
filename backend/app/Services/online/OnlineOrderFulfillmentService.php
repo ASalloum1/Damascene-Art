@@ -13,7 +13,7 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\User;
 use App\Services\customers\OrderStockAllocator;
-use App\Services\customers\ShippingQuoteService;
+use App\Services\customers\OrderTotals;
 use App\Services\messaging\FulfillmentMessageService;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\NotificationService;
@@ -27,7 +27,6 @@ class OnlineOrderFulfillmentService
 {
     public function __construct(
         private readonly OrderStockAllocator $stockAllocator,
-        private readonly ShippingQuoteService $shippingQuoteService,
         private readonly FulfillmentMessageService $fulfillmentMessages,
         private readonly NotificationService $notifications,
         private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
@@ -164,6 +163,9 @@ class OnlineOrderFulfillmentService
                     'received_by_user_id' => $actor->id,
                     'received_at' => now(),
                 ])->save();
+                if (ApiPresenter::normalizeOrderStatus($cart->status) === 'new') {
+                    $cart->update(['status' => 'processing', 'processing_at' => $allocation->received_at]);
+                }
             }
 
             return $this->mapAllocation($allocation->fresh(['store', 'messages', 'replacedBy.store']));
@@ -290,9 +292,9 @@ class OnlineOrderFulfillmentService
     }
 
     /** @return array<string, mixed> */
-    public function shipOrder(int $orderId, User $actor): array
+    public function shipOrder(int $orderId, User $actor, float $agreedShippingPrice): array
     {
-        $result = DB::transaction(function () use ($orderId, $actor): array {
+        return DB::transaction(function () use ($orderId, $actor, $agreedShippingPrice): array {
             $cart = $this->findOnlineOrder($orderId, lock: true);
             $status = ApiPresenter::normalizeOrderStatus($cart->status);
             if ($status === 'shipped') {
@@ -313,20 +315,17 @@ class OnlineOrderFulfillmentService
             if (! $shipping) {
                 throw new HttpException(409, 'لا توجد بيانات شحن محفوظة لهذا الطلب.');
             }
-            $this->persistShippingFee($shipping);
 
+            $shipping->update(['agreed_shipping_price' => $agreedShippingPrice]);
             $cart->forceFill([
                 'status' => 'shipped',
                 'shipped_by_user_id' => $actor->id,
                 'shipped_at' => now(),
             ])->save();
+            DB::afterCommit(fn () => $this->announceStatus($orderId));
 
             return ['order' => $this->mapOrder($this->findOnlineOrder($orderId)), 'parcel_count' => 1];
         }, attempts: 3);
-
-        $this->announceStatus($orderId);
-
-        return $result;
     }
 
     private function announceStatus(int $orderId): void
@@ -558,42 +557,13 @@ class OnlineOrderFulfillmentService
         }
     }
 
-    private function persistShippingFee(Shipping $shipping): float
-    {
-        if ($shipping->shipping_fee !== null) {
-            return (float) $shipping->shipping_fee;
-        }
-
-        $fee = $this->shippingQuoteService->fee(
-            ApiPresenter::normalizeShippingType($shipping->shipping_type),
-            $shipping->country,
-            $shipping->city,
-        );
-        $shipping->forceFill(['shipping_fee' => $fee])->save();
-
-        return $fee;
-    }
-
     /** @return array<string, mixed> */
     private function mapOrder(Cart $cart): array
     {
-        $shippingFee = $cart->shipping?->shipping_fee !== null
-            ? (float) $cart->shipping->shipping_fee
-            : $this->shippingQuoteService->fee(
-                ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type),
-                $cart->shipping?->country,
-                $cart->shipping?->city,
-            );
+        $shippingFee = (float) ($cart->shipping?->shipping_fee ?? 0);
         $shipping = ApiPresenter::mapShipping($cart->shipping);
-        if ($shipping) {
-            $shipping['shipping_fee'] = $shippingFee;
-        }
         $itemsTotal = (float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? $cart->productCarts->sum('sum_price'));
-        $wrappingFee = match (ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)) {
-            'wooden_box' => 20.0,
-            'gift' => 30.0,
-            default => 0.0,
-        };
+        $wrappingFee = OrderTotals::legacyWrappingCost($cart->shipping?->wrapping_type);
 
         return [
             'id' => $cart->id,
@@ -605,19 +575,19 @@ class OnlineOrderFulfillmentService
                 'email' => $cart->customer?->user?->email,
                 'phone' => $cart->shipping?->recipient_phone ?? $cart->customer?->user?->phone,
             ],
-            'payment_method' => ApiPresenter::normalizePaymentMethod($cart->payment_method),
-            'payment_method_label' => ApiPresenter::paymentMethodLabel($cart->payment_method),
+            ...ApiPresenter::paymentMethod($cart->payment_method),
             'item_total' => round($itemsTotal, 2),
             'shipping_fee' => round($shippingFee, 2),
             'wrapping_fee' => $wrappingFee,
             'total' => round($itemsTotal + $shippingFee + $wrappingFee, 2),
             'shipping' => $shipping,
+            'max_agreed_shipping_price' => Shipping::MAX_AGREED_SHIPPING_PRICE,
             'placed_at' => $cart->placed_at ?? $cart->created_at,
             'shipped_at' => $cart->shipped_at,
             'cancelled_at' => $cart->cancelled_at,
             'parcel_count' => $cart->shipped_at ? 1 : 0,
             'can_cancel' => ! in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['cancelled', 'shipped', 'completed', 'returned'], true),
-            'can_ship' => ApiPresenter::normalizeOrderStatus($cart->status) !== 'cancelled'
+            'can_ship' => in_array(ApiPresenter::normalizeOrderStatus($cart->status), ['new', 'processing'], true)
                 && $cart->productCarts->flatMap->allocations->every(fn (OrderItemAllocation $allocation): bool => in_array($allocation->fulfillment_status, ['received', 'replaced'], true)),
             'items' => $cart->productCarts->map(function ($line) use ($cart): array {
                 $snapshot = $line->product_snapshot ?? [];

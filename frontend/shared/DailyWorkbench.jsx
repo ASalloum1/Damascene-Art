@@ -14,6 +14,7 @@ import { storeDisplayName } from './storeDisplayName.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import { branchDueAmount } from './reports/receivablesModel.js';
 import styles from './DailyWorkbench.module.css';
+import ShippingPriceField from './ShippingPriceField.jsx';
 
 const ROLE_COPY = {
   branch: {
@@ -938,6 +939,7 @@ function WorkbenchTasks({
 function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavigate, onAuditSite }) {
   const { Send, Eye } = icons;
   const payload = task.action_payload || {};
+  const [agreedShippingPrice, setAgreedShippingPrice] = useState(null);
   const [countedCash, setCountedCash] = useState(String(payload.outstanding_amount || payload.available_amount || payload.sent_amount || '0'));
   const [countedQty, setCountedQty] = useState(String(payload.sent_quantity || payload.quantity || '1'));
   const [reason, setReason] = useState('');
@@ -1158,6 +1160,7 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
     );
   }
 
+  const isShipping = task.action_type === 'ship_order';
   const isInlineSimpleAction = [
     'ship_transfer',
     'handoff_allocation',
@@ -1171,13 +1174,16 @@ function TaskExecutionControls({ icons, task, lang, isEn, busy, onAction, onNavi
       <span className={styles.textSmMuted}>
         {isEn ? `Target screen: ${task.en.destination}` : `السجل المرتبط: ${task.ar.destination}`}
       </span>
+      {isShipping && (
+        <ShippingPriceField english={isEn} disabled={busy} maximum={payload.max_agreed_shipping_price} onPrice={setAgreedShippingPrice} />
+      )}
       <div className={styles.rowWrap8}>
         {isInlineSimpleAction ? (
           <button
             type="button"
             className={styles.primaryBtn}
-            disabled={busy}
-            onClick={() => onAction(task.action_type, payload)}
+            disabled={busy || (isShipping && !agreedShippingPrice)}
+            onClick={() => onAction(task.action_type, isShipping ? { ...payload, agreedShippingPrice } : payload)}
           >
             {task[lang].cta}
           </button>
@@ -1774,6 +1780,7 @@ export default function DailyWorkbench({
   onRefresh,
   onNavigate = () => {},
   actions = {},
+  notify,
   managementTreasury = null,
   managementTreasuryError = '',
   onRetryManagementTreasury,
@@ -1824,7 +1831,7 @@ export default function DailyWorkbench({
     [primarySite, lang],
   );
 
-  async function runMutation(fn, successAr, successEn, { closeModal = false } = {}) {
+  async function runMutation(fn, successAr, successEn, { closeModal = false, onError } = {}) {
     if (typeof fn !== 'function') return;
     setBusy(true);
     setFeedback(null);
@@ -1836,7 +1843,10 @@ export default function DailyWorkbench({
       await onRefresh?.();
       setFeedback({ type: 'success', text: isEn ? successEn : successAr });
     } catch (err) {
-      if (err?.status === 409) {
+      if (onError) {
+        onError({ type: 'error', message: actionErrorText(err, isEn) });
+        if (err?.status === 409) await onRefresh?.();
+      } else if (err?.status === 409) {
         await onRefresh?.();
         setFeedback({
           type: 'error',
@@ -1910,9 +1920,10 @@ export default function DailyWorkbench({
     }
     if (actionType === 'ship_order') {
       return runMutation(
-        () => actions.shipOrder?.(payload.order_id),
+        () => actions.shipOrder?.(payload.order_id, payload.agreedShippingPrice),
         'تم تأكيد شحن الطلب للزبون.',
         'Customer order shipment confirmed.',
+        { onError: notify },
       );
     }
     if (actionType === 'send_settlement') {

@@ -44,9 +44,6 @@ export function orderStatus(status) {
   return ORDER_STATUS[RAW_STATUS[key] ?? key] ?? ORDER_STATUS.new;
 }
 
-export const PAYMENT_METHOD = {
-  credit_card: { ar: 'بطاقة ائتمان', en: 'Credit card' },
-  paypal: { ar: 'PayPal', en: 'PayPal' },
-  bank_transfer: { ar: 'تحويل بنكي', en: 'Bank transfer' },
-  cash_on_delivery: { ar: 'الدفع عند الاستلام', en: 'Cash on delivery' },
-};
+export function paymentLabel(order, lang) {
+  return (lang === 'en' ? order?.payment_method_label_en : order?.payment_method_label) ?? '';
+}

@@ -24,7 +24,7 @@ export const TREASURY_COPY = {
     balance: 'الرصيد المحسوب',
     action: 'الإجراء',
     withdraw: 'سحب نقد',
-    onlineCash: 'نقد الدفع عند التسليم (COD)',
+    onlineCash: 'نقد الدفع عند الاستلام (COD)',
     branchCash: 'نقد الفرع',
     reference: 'المرجع',
     amount: 'المبلغ',

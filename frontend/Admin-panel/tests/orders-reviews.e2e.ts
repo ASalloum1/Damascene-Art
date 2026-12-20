@@ -53,6 +53,10 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   const filters = main.getByRole('dialog', 'فلاتر الطلبات');
   await expect(filters.getByLabel('المتجر')).toBeVisible();
   await expect(filters.getByLabel('طريقة الدفع')).toBeVisible();
+  await filters.getByLabel('طريقة الدفع').selectOption({ label: 'الدفع عند الاستلام' });
+  await browser.keyboard.press('Escape');
+  await expect(main.getByRole('button', 'الدفع: الدفع عند الاستلام')).toBeVisible();
+  await main.getByRole('button', 'فلاتر').tap();
   await filters.getByLabel('الحالة').selectOption({ value: 'new' });
   await expect(orderRow).toBeVisible();
   await filters.getByLabel('الحالة').selectOption({ value: 'processing' });
@@ -66,6 +70,7 @@ test('an admin filters and inspects orders, reviews content, and keeps scene res
   const orderDialog = screen.getByRole('dialog', /^الطلب ORD-/);
   await expect(orderDialog.getByText(SEED.orderProduct)).toBeVisible({ timeout: 10_000 });
   await expect(orderDialog.getByLabel('حالة الطلب')).toHaveCount(0);
+  await expect(orderDialog.getByText('الدفع عند الاستلام')).toBeVisible();
   await orderDialog.getByRole('button', SEED.orderCustomer).tap();
   const customer = screen.getByRole('dialog', 'بيانات الزبون');
   await expect(customer).toContainText(SEED.orderCustomer);

@@ -13,10 +13,6 @@ const labels = {
   cancelled_shortage: ['ملغي، النقص قيد التحقق', 'Cancelled, shortage unresolved'],
   cancelled_at_source: ['أُعيد إلى المصدر', 'Returned to source'],
   cancelled_received: ['أُعيد إلى رصيد الأونلاين', 'Restocked online'],
-  credit_card: ['بطاقة ائتمان', 'Credit card'],
-  cash_on_delivery: ['دفع عند التسليم', 'Cash on delivery'],
-  bank_transfer: ['تحويل بنكي', 'Bank transfer'],
-  paypal: ['باي بال', 'PayPal'],
 };
 export function label(t, key) {
   return labels[key] ? t(...labels[key]) : '—';

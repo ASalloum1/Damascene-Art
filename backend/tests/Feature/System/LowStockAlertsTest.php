@@ -153,9 +153,8 @@ class LowStockAlertsTest extends TestCase
             'city' => 'Damascus',
             'zip_code' => '10011',
             'phone' => '0999555555',
-            'shipping_type' => 'express',
-            'wrapping_type' => 'wooden_box',
-            'payment_method' => 'bank_transfer',
+            'shipping_type' => 'standard',
+            'payment_method' => 'cash_on_delivery',
         ])->assertCreated();
 
         $this->assertSame([

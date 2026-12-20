@@ -123,7 +123,7 @@ class CartService
                     'secondary_phone' => $cart->secondary_phone,
                     'items_count' => (int) $cart->productCarts->sum('count'),
                     'products_count' => $cart->productCarts->count(),
-                    // The full total, as «طلباتي» shows it: shipping and wrapping included.
+                    // Same total as «طلباتي», including historical charges only.
                     'total_price' => $this->orderTotals->forCart($cart)['total_price'],
                     'total_price_before_coupon' => $cart->total_price_before_coupon,
                     'total_price_after_coupon' => $cart->total_price_after_coupon,
