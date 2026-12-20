@@ -96,16 +96,45 @@
     --dialog-inline-inset: 10px;
   }
 }
-/* Both popups end with «تراجع» then the confirm button, at the inline end (owner review,
-   2026-12-20). */
+/* Two parts (owner review, 2026-12-20, round 2): the content on a soft white, then the buttons in
+   a footer band on the page's cream, divided by a rule. Both popups end with «تراجع» then the
+   confirm button, at the inline end. Dark mode takes the desk's dark paper and page wash. */
+.od-dialog.od-dialog-form {
+  --dialog-body: color-mix(in srgb, var(--paper) 75%, var(--color-cream));
+  --dialog-footer: var(--color-cream);
+  background: var(--dialog-body);
+  padding-block-end: 0;
+}
+.od[data-dark='true'] .od-dialog.od-dialog-form {
+  --dialog-body: var(--paper);
+  --dialog-footer: var(--wash);
+}
 .od-dialog-form .refusal-form > .od-actions {
   justify-content: flex-end;
+  position: sticky;
+  inset-block-end: 0;
+  margin-block-start: 6px;
+  margin-inline: calc(-1 * var(--dialog-inline-inset));
+  padding: 14px var(--dialog-inline-inset);
+  background: var(--dialog-footer);
+  border-block-start: 1px solid var(--line);
 }
 /* The refusal reasons light up like the inspection choices, without radio circles (owner review,
    2026-12-20). The native radio stays over the whole choice, transparent, for keyboard and screen
    readers. */
+/* Wider chips at the button height; the chosen reason lights up in the primary gold (owner review,
+   2026-12-20, round 2). */
 .refusal-form .od-options > label:not(.od-field) {
   position: relative;
+  min-height: var(--od-btn-h);
+  min-inline-size: 96px;
+  justify-content: center;
+  padding-inline: 18px;
+}
+.od .refusal-form .od-options > label:has(:checked) {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-text-on-gold);
 }
 .refusal-form .od-options input[type='radio'] {
   position: absolute;
