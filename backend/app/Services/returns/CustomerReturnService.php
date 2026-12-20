@@ -565,7 +565,8 @@ class CustomerReturnService
             ])->save();
 
             // #297 owner decision 2: once every purchased unit is accepted, the order is «مرتجع».
-            if ($totalPurchasedUnits > 0 && $priorAcceptedCount + $acceptedItems->count() === $totalPurchasedUnits) {
+            $totalPurchasedUnits = (int) $order->productCarts->sum('count');
+            if ($totalPurchasedUnits > 0 && $existingAcceptances->count() + $acceptedItems->count() === $totalPurchasedUnits) {
                 $order->forceFill(['status' => 'returned'])->save();
                 $orderReturned = true;
             }
