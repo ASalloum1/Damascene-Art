@@ -8,6 +8,7 @@ use App\Models\CustomerReturnVisit;
 use App\Models\Store;
 use App\Models\TreasuryMovement;
 use App\Models\User;
+use App\Services\customers\ShippingQuoteService;
 use Illuminate\Database\Seeder;
 
 /**
@@ -16,13 +17,17 @@ use Illuminate\Database\Seeder;
  */
 class E2EBranchSettlementSeeder extends Seeder
 {
-    public function run(): void
+    public function run(ShippingQuoteService $quotes): void
     {
         $branch = Store::query()->where('name', 'Damascene Art Downtown')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
         $branchManager = User::query()->where('email', 'manager1@example.com')->firstOrFail();
         $customer = Customer::query()->whereHas('user', fn ($query) => $query->where('email', 'customer1@example.com'))->firstOrFail();
         $onlineManager = User::query()->where('email', 'online.manager@example.com')->firstOrFail();
+
+        // Save the original charge on the delivered COD order used for branch refunds.
+        $shipping = $customer->carts()->where('status', 'completed')->whereHas('shipping')->oldest('id')->firstOrFail()->shipping;
+        $shipping->update(['shipping_fee' => $quotes->fee($shipping->shipping_type, $shipping->country, $shipping->city)]);
 
         $cart = Cart::query()->updateOrCreate(
             ['order_number' => 'DA-E2E-76-SETTLEMENT'],

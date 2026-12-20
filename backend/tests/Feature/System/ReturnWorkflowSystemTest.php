@@ -7,10 +7,15 @@ use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
+use App\Models\User;
 use App\Services\returns\CustomerReturnService;
+use App\Support\ApiPresenter;
+use Database\Seeders\E2EBranchSettlementSeeder;
+use Database\Seeders\E2EOnlineManagerSeeder;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -296,6 +301,41 @@ class ReturnWorkflowSystemTest extends TestCase
 
         $this->assertStringStartsWith('update "stores"', $first->sql);
         $this->assertSame([$branch->id], $first->bindings);
+    }
+
+    public function test_seeded_cod_return_reprices_shipping_before_paying_the_reviewed_piece_total(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        $this->seed();
+        $this->seed([E2EOnlineManagerSeeder::class, E2EBranchSettlementSeeder::class]);
+        $order = Cart::where('status', 'completed')->whereHas('shipping')->sole();
+        $number = ApiPresenter::orderNumber($order);
+        $this->signInPortal(User::whereEmail('manager1@example.com')->firstOrFail());
+        $lookup = $this->getJson('/api/store-manager/return-orders?order_number='.$number)
+            ->assertOk()->assertJsonPath('data.order.payment_method', 'cash_on_delivery')->json('data.order');
+        $this->assertGreaterThan(0, $lookup['shipping_fee']);
+        $items = [];
+        foreach (['18.75', '22.50', '85.50'] as $index => $refund) {
+            $items[] = [
+                'product_cart_id' => $lookup['items'][0]['product_cart_id'], 'unit_ordinal' => $index + 1,
+                'decision' => 'accepted_sellable', 'reason' => 'customer_preference', 'refund_amount' => $refund,
+            ];
+        }
+        $url = '/api/store-manager/return-visits';
+        $draft = $this->postJson($url, ['order_number' => $number, 'items' => $items])
+            ->assertCreated()->assertJsonPath('data.visit.shipping_due_amount', 0)->json('data.visit');
+        $url .= '/'.$draft['id'];
+        $revised = $this->patchJson($url, [
+            'preview_fingerprint' => $draft['preview_fingerprint'],
+            'items' => array_map(fn ($item) => ['reason' => 'store_error'] + $item, $items),
+        ])->assertOk()->assertJsonPath('data.visit.shipping_due_amount', $lookup['shipping_fee'])->json('data.visit');
+        $this->postJson($url.'/confirm', ['preview_fingerprint' => $draft['preview_fingerprint']])->assertConflict();
+        $payout = 126.75 + $lookup['shipping_fee'];
+        $this->postJson($url.'/confirm', ['preview_fingerprint' => $revised['preview_fingerprint'], 'actual_paid' => $payout])
+            ->assertOk()->assertJsonPath('data.visit.actual_paid', $payout);
+        $this->getJson('/api/store-manager/reports/financial')->assertOk()
+            ->assertJsonFragment(['order_number' => $number, 'amount' => number_format($payout, 2, '.', '')]);
     }
 
     public function test_online_payout_adds_shipping_once_to_reduced_and_legacy_full_share_pieces(): void
