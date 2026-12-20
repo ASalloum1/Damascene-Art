@@ -38,15 +38,15 @@ class ProductService
             ->whereKey($productId)
             ->firstOrFail();
 
-        $this->forCustomers($product);
-        $product->setAttribute('max_quantity', $this->maxQuantity($product->amount));
-
-        return $product;
+        return $this->withPurchaseLimit($product);
     }
 
-    public function maxQuantity(int $available): int
+    public function withPurchaseLimit(Product $product): Product
     {
-        return max(0, min($available, config('cart.max_quantity_per_order')));
+        $this->forCustomers($product);
+        $product->setAttribute('max_quantity', max(0, min($product->amount, config('cart.max_quantity_per_order'))));
+
+        return $product;
     }
 
     /**

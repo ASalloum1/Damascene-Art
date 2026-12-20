@@ -31,7 +31,7 @@ class AtomicCheckoutInventoryTest extends TestCase
         $shortBalance = StoreStockBalance::query()->create([
             'product_id' => $shortProduct->id,
             'store_id' => $branch->id,
-            'quantity' => 2,
+            'quantity' => 5,
         ]);
         OnlineSourcePreference::query()->create([
             'store_id' => $branch->id,
@@ -55,6 +55,7 @@ class AtomicCheckoutInventoryTest extends TestCase
         ])->assertCreated();
         $cartSummary = $this->getJson('/api/customers/cart-summary')->assertOk();
         $cartId = $cartSummary->json('data.cart.id');
+        $shortBalance->update(['quantity' => 2]);
 
         $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama',

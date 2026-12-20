@@ -60,7 +60,7 @@ class ReservedStockCheckoutTest extends TestCase
             'product_id' => $product->id,
             'store_id' => $branch->id,
             'quantity' => 5,
-            'reserved_quantity' => 2,
+            'reserved_quantity' => 1,
         ]);
         OnlineSourcePreference::query()->create(['store_id' => $branch->id, 'enabled' => true]);
         OnlineProductSourcePreference::query()->create([
@@ -75,6 +75,7 @@ class ReservedStockCheckoutTest extends TestCase
             'count' => 4,
         ])->assertCreated();
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $balance->update(['reserved_quantity' => 2]);
 
         $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary->json('data.price_review_token')))
             ->assertStatus(409)
