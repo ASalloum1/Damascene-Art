@@ -108,13 +108,14 @@ function restoreSelection(visit, previous = {}) {
 
 export default function ReturnsPage({ navigationOptions: query, onFilterChange, draftGuard }) {
   const catalog = useStoreResource('products');
+  const { showToast } = useToast();
   return (
     <Desk
       draftGuard={draftGuard}
       query={query}
       variant="D"
       change={onFilterChange}
-      kit={{ products: catalog.data?.products, Button, ConfirmModal, money: formatCurrency, date: formatDate }}
+      kit={{ products: catalog.data?.products, showToast, Button, ConfirmModal, money: formatCurrency, date: formatDate }}
     >
       <BranchReturns key={JSON.stringify([query.receipt, query.invoice])} catalog={catalog} />
     </Desk>
@@ -122,7 +123,7 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
 }
 
 function BranchReturns({ catalog }) {
-  const { t, english, theme, query, change, confirming, confirmDiscard, products = [] } = useDesk();
+  const { t, english, theme, query, change, confirming, confirmDiscard, showToast, products = [] } = useDesk();
   const { user } = useAuth();
   const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, windowEnded } = returnLabels(t);
   const sections = [
@@ -146,7 +147,6 @@ function BranchReturns({ catalog }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [savingKey, setSavingKey] = useState('');
-  const { showToast } = useToast();
   const setError = (message) => showToast({ type: 'error', message });
   // Why the entered order number cannot be opened: a field error, under «رقم الطلب» (#243, 17.3 and Q52).
   const [orderNumberError, setOrderNumberError] = useState('');

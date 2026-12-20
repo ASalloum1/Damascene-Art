@@ -123,11 +123,19 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await expect(card.getByRole('heading', `فحص الطرد ${bowl.order_number}`)).toBeVisible({ timeout: 15_000 });
   await card.getByRole('radiogroup', 'Branch Parcel Bowl 1').getByRole('radio', 'سليمة').tap();
   await card.getByRole('radiogroup', 'Branch Parcel Bowl 2').getByRole('radio', 'تالفة').tap();
+  const receive = new RegExp(`/api/store-manager/refused-parcels/${bowl.id}/receive$`);
+  const toasts = screen.getByRole('region', 'الإشعارات').getByRole('alert');
+  await browser.route(receive, (route) => route.fulfill({ status: 500, json: {} }));
+  await card.getByRole('button', 'تأكيد استلام الطرد').tap();
+  await expect(toasts).toBeVisible();
+  await toasts.getByRole('button', 'إغلاق الإشعار').tap();
+  await browser.unroute(receive);
   const [receipt] = await Promise.all([
-    browser.waitForResponse(new RegExp(`/api/store-manager/refused-parcels/${bowl.id}/receive$`)),
+    browser.waitForResponse(receive),
     card.getByRole('button', 'تأكيد استلام الطرد').tap(),
   ]);
   expect(receipt.status).toBe(200);
+  await expect(toasts).toContainText('تم استلام الطرد وتسجيل الفحص');
   await expect(card.getByRole('status').filter({ hasText: 'تم استلام الطرد وتسجيل الفحص' })).toBeVisible({ timeout: 10_000 });
 
   await card.getByRole('button', 'رجوع').tap();
