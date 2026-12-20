@@ -328,8 +328,8 @@ class CustomerReturnService
             throw new HttpException(404, 'The return draft was not found.');
         }
 
-        $orderReturned = false;
-        $confirmed = DB::transaction(function () use ($store, $user, $visitId, $candidate, $data, &$orderReturned): array {
+        $acceptedUnits = false;
+        $confirmed = DB::transaction(function () use ($store, $user, $visitId, $candidate, $data, &$acceptedUnits): array {
             if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()) {
                 throw new HttpException(404, 'The receiving branch was not found.');
             }
@@ -565,10 +565,10 @@ class CustomerReturnService
             ])->save();
 
             // #297 owner decision 2: once every purchased unit is accepted, the order is «مرتجع».
+            $acceptedUnits = $acceptedItems->isNotEmpty();
             $totalPurchasedUnits = (int) $order->productCarts->sum('count');
             if ($totalPurchasedUnits > 0 && $existingAcceptances->count() + $acceptedItems->count() === $totalPurchasedUnits) {
                 $order->forceFill(['status' => 'returned'])->save();
-                $orderReturned = true;
             }
 
             if ($actualPaidCents > 0) {
@@ -586,7 +586,7 @@ class CustomerReturnService
             return $this->mapVisit($visit->fresh(['order', 'store', 'items']));
         });
 
-        if ($orderReturned) {
+        if ($acceptedUnits) {
             $this->statusAnnouncer->announce((int) $candidate->cart_id, 'CustomerReturnService.confirmVisit');
         }
 

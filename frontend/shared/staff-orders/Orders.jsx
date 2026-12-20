@@ -71,15 +71,15 @@ function RecordButton({ row, select, task, expanded }) {
   );
 }
 
-// The window reads its own snapshot; the list row's status, update time and refusal receipt change
-// after an action (and after a 409 refresh), so refetch then. A failed refetch shows the retry card,
-// never the record it replaced (ADR 0034).
+// A partial return changes only the accepted units, leaving the delivery status and timestamp intact.
+// Refresh the window's snapshot when the list picks up any of these changes (ADR 0034).
 function AdminDetails({ row, children }) {
   const { getOrder, t } = useDesk();
   const [record, setRecord] = useState(null);
   const [error, setError] = useState(false);
   const [version, setVersion] = useState(0);
   const receivedAt = row.refusal?.received_at ?? null;
+  const returnedOrdinals = JSON.stringify(row.items.map(item => item.returned_ordinals));
   useEffect(() => {
     const controller = new AbortController();
     getOrder(row.id, { signal: controller.signal })
@@ -95,7 +95,7 @@ function AdminDetails({ row, children }) {
         }
       });
     return () => controller.abort();
-  }, [getOrder, row.id, row.status, row.updated_at, receivedAt, version]);
+  }, [getOrder, row.id, row.status, row.updated_at, receivedAt, returnedOrdinals, version]);
   if (!record || error)
     return (
       <State
