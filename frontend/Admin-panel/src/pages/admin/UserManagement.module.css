@@ -219,3 +219,45 @@
   min-height: 40px;
   padding: 0;
 }
+
+/* Add / edit user form: titled groups, each a two-column grid. */
+.userForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-block: var(--space-2);
+}
+
+.formSection {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.formLegend {
+  padding: 0;
+  color: var(--wb-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* The divider lives on the legend: a fieldset border would be cut by its legend. */
+.formSection + .formSection > .formLegend {
+  inline-size: 100%;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--wb-border);
+}
+
+.sectionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block-start: var(--space-3);
+}
+
+@media (max-width: 640px) {
+  .sectionGrid {
+    grid-template-columns: 1fr;
+  }
+}
