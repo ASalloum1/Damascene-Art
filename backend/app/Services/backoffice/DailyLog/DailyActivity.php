@@ -8,6 +8,7 @@ use App\Support\BusinessDay;
 final readonly class DailyActivity
 {
     public function __construct(
+        private Sales $sales,
         private Returns $returns,
         private Expenses $expenses,
         private Requests $requests,
@@ -21,6 +22,7 @@ final readonly class DailyActivity
 
         $scope = new DailyLogScope($day, $store);
         $entries = [
+            ...$this->sales->entries($scope),
             ...$this->returns->entries($scope),
             ...$this->expenses->entries($scope),
             ...($store === null ? $this->requests->entries($day) : []),
