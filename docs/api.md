@@ -217,6 +217,7 @@ Each endpoint below includes the intended integration comment for the website or
 
 | Method | Path | Integration note |
 | --- | --- | --- |
+| `GET` | `/customers/branches` | Guest and customer branch directory and map pins. |
 | `GET` | `/customers/categories` | Homepage category grid, navbar category list, and guest browsing entry points. |
 | `GET` | `/customers/products` | Custom and wholesale request picker. Visible products may have zero available online stock. |
 | `POST` | `/customers/products/details` | Product details page initial load. |
@@ -1046,6 +1047,37 @@ Success `201`:
 ```
 
 ## Customer Public
+
+### GET `/customers/branches`
+
+No session required. Returns `{"branches":[]}` when there is nothing to show. The list includes physical branches with both coordinates and a normalized active status (including `open` and `active`), ordered by ID. Use the same ID for the list and the map pin. The directory exposes no manager, email, sales, product or stock data. Catalog visibility remains governed by [ADR 0041](../decisions/0041-shop-branch-visibility.md).
+
+```json
+{
+  "branches": [
+    {
+      "id": 3,
+      "name": "فرع السوق",
+      "address": "دمشق",
+      "description": "نحاس وخشب",
+      "english_name": "Souq Branch",
+      "english_address": "Damascus",
+      "english_description": "",
+      "phone": "0111111111",
+      "lat": 33.5128,
+      "lng": 36.298,
+      "opens": "10:00",
+      "closes": "22:00",
+      "off": [5],
+      "open": true
+    }
+  ]
+}
+```
+
+Each `english_*` display value contains the manager's English text or an empty string. Fall back to the corresponding original field independently. Address, description and phone can be null.
+
+The server evaluates `open` once per response on the [site clock](../decisions/0040-business-day.md) (Asia/Damascus). A branch opens at `opens` inclusive and closes at `closes` exclusive. It stays closed all day on each weekday in `off`. Days are numbered Sunday 0 through Saturday 6 and returned Saturday first.
 
 ### GET `/customers/categories`
 
@@ -3040,9 +3072,18 @@ Create body for `POST /admin/stores`:
   "name": "Damascene Art",
   "description": "Main Damascus branch",
   "manager_id": 1,
-  "email": "store@example.com",
   "phone": "0111111111",
   "address": "Damascus",
+  "visit": {
+    "lat": 33.5128,
+    "lng": 36.298,
+    "opens": "10:00",
+    "closes": "22:00",
+    "off": [5],
+    "name_en": "Damascene Art",
+    "address_en": null,
+    "description_en": null
+  },
   "status": "active"
 }
 ```
@@ -3050,6 +3091,13 @@ Create body for `POST /admin/stores`:
 `manager_id` is the manager record's `store_manager_id` (from the user list), not its user `id`. It must belong to an account whose role is `store-manager`; a disabled one is allowed. The online manager, an account whose role changed, or a missing id returns `422` with `errors.manager_id`. The role is checked inside the store write, with the manager's account locked, so a role change saved after the request was sent but before the write still gets this `422`. A branch has one manager and a manager runs one branch, so choosing a manager who runs another branch releases that branch.
 
 Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, and `address` sent as `null` or `""` are cleared. The status toggle changes only `status`.
+
+The list (`data.stores[]`) and single-store responses (`data.store` on create, show, update and status change) include the editable `visit` object and `has_location` boolean. The branch form omits the legacy email field.
+
+- `visit` is optional. On edit, omitted members retain their values. Supply `lat` and `lng` together in the inclusive ranges −90 to 90 and −180 to 180, or set both to null to clear the pin.
+- Use same-day `HH:mm` times with closing strictly after opening. A partial edit uses the other saved time. The `off` list accepts 0 to 6 distinct weekday integers (Sunday 0 through Saturday 6). New branches default to 10:00–22:00 with Friday off (`[5]`).
+- `name_en` (up to 255 characters), `address_en` and `description_en` contain only staff input. Send null or an empty string to clear a field.
+- Invalid input returns 422 without saving. The `errors` object uses dotted keys such as `visit.lat`, `visit.lng`, `visit.closes` and `visit.off`. Map both coordinates to the single location control. Visit messages support Arabic and English via `Accept-Language`.
 
 Status body for `POST /admin/stores/{store}/status`:
 
@@ -3071,6 +3119,17 @@ Success shape:
       {
         "id": 1,
         "name": "Damascene Art",
+        "has_location": true,
+        "visit": {
+          "lat": 33.5128,
+          "lng": 36.298,
+          "opens": "10:00",
+          "closes": "22:00",
+          "off": [5],
+          "name_en": "Damascene Art",
+          "address_en": null,
+          "description_en": null
+        },
         "status": "active",
         "status_label": "نشط",
         "manager": {

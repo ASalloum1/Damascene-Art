@@ -200,11 +200,12 @@ class PortalController extends Controller
                 'name' => ['required', 'string', 'max:255'],
                 'description' => ['nullable', 'string'],
                 'manager_id' => ['required', 'integer', 'exists:store_managers,id'],
+                ...$this->visitRules($request),
                 'email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
                 'status' => ['required', 'string', 'in:active,disabled'],
-            ]);
+            ], $this->visitMessages($request));
 
             return [
                 'store' => $this->backofficeService->createStore($data),
@@ -226,16 +227,58 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'description' => ['sometimes', 'nullable', 'string'],
                 'manager_id' => ['sometimes', 'integer', 'exists:store_managers,id'],
+                ...$this->visitRules($request),
                 'email' => ['sometimes', 'nullable', 'email', 'max:255'],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],
                 'status' => ['sometimes', 'string', 'in:active,disabled'],
-            ]);
+            ], $this->visitMessages($request));
 
             return [
                 'store' => $this->backofficeService->updateStore($store, $data),
             ];
         }, 'Store updated successfully.', 'Unable to update store right now.');
+    }
+
+    private function visitRules(Request $request): array
+    {
+        return [
+            'visit' => ['array:'.implode(',', Store::VISIT_FIELDS)],
+            'visit.lat' => ['bail', 'present_with:visit.lng', 'required_with:visit.lng', 'nullable', 'numeric', 'between:-90,90'],
+            'visit.lng' => ['bail', 'present_with:visit.lat', 'required_with:visit.lat', 'nullable', 'numeric', 'between:-180,180'],
+            'visit.opens' => ['date_format:H:i'],
+            'visit.closes' => ['date_format:H:i'],
+            'visit.off' => ['bail', 'list', 'max:6', function ($attribute, $days, $fail) use ($request) {
+                $remaining = range(0, 6);
+                foreach ($days as $day) {
+                    if (! is_int($day) || ! isset($remaining[$day])) {
+                        $fail($this->visitMessages($request)['visit.off']);
+                        break;
+                    }
+                    unset($remaining[$day]);
+                }
+            }],
+            'visit.name_en' => ['nullable', 'string', 'max:255'],
+            'visit.address_en' => ['nullable', 'string'],
+            'visit.description_en' => ['nullable', 'string'],
+        ];
+    }
+
+    private function visitMessages(Request $request): array
+    {
+        $ar = $request->getPreferredLanguage(['en', 'ar']) === 'ar';
+
+        return [
+            'visit' => $ar ? 'تحقق من بيانات زيارة الفرع.' : 'Check the branch visit fields.',
+            'visit.lat' => $ar ? 'أدخل خط العرض بين -90 و90 مع خط الطول.' : 'Enter latitude from -90 to 90 with longitude.',
+            'visit.lng' => $ar ? 'أدخل خط الطول بين -180 و180 مع خط العرض.' : 'Enter longitude from -180 to 180 with latitude.',
+            'visit.opens' => $ar ? 'حدّد وقت فتح صالحاً.' : 'Enter a valid opening time.',
+            'visit.closes' => $ar ? 'حدّد وقت إغلاق صالحاً.' : 'Enter a valid closing time.',
+            'visit.off' => $ar ? 'اختر أيام عطلة مختلفة واترك يوم عمل واحداً على الأقل.' : 'Choose distinct weekdays and keep at least one working day.',
+            'visit.name_en' => $ar ? 'أدخل اسماً لا يتجاوز 255 حرفاً.' : 'Enter a name of up to 255 characters.',
+            'visit.address_en' => $ar ? 'أدخل العنوان كنص.' : 'Enter the address as text.',
+            'visit.description_en' => $ar ? 'أدخل الوصف كنص.' : 'Enter the description as text.',
+        ];
     }
 
     public function updateStoreStatus(Request $request, int $store): JsonResponse

@@ -11,6 +11,12 @@ class Store extends Model
 {
     use HasFactory;
 
+    public const DEFAULT_HOURS = ['opens' => '10:00', 'closes' => '22:00', 'off' => [5]];
+
+    public const VISIT_FIELDS = ['lat', 'lng', 'opens', 'closes', 'off', 'name_en', 'address_en', 'description_en'];
+
+    protected $hidden = self::VISIT_FIELDS;
+
     protected $fillable = [
         'store_manager_id',
         'name',
@@ -20,8 +26,28 @@ class Store extends Model
         'email',
         'phone',
         'address',
+        ...self::VISIT_FIELDS,
         'status',
     ];
+
+    protected function casts(): array
+    {
+        return ['lat' => 'float', 'lng' => 'float', 'off' => 'array'];
+    }
+
+    public function openingHours(): array
+    {
+        return [
+            'opens' => $this->opens ?? self::DEFAULT_HOURS['opens'],
+            'closes' => $this->closes ?? self::DEFAULT_HOURS['closes'],
+            'off' => array_values(array_intersect([6, 0, 1, 2, 3, 4, 5], $this->off ?? self::DEFAULT_HOURS['off'])),
+        ];
+    }
+
+    public function englishDisplay(string $field): string
+    {
+        return (string) $this->getAttribute($field.'_en');
+    }
 
     public function manager(): BelongsTo
     {
