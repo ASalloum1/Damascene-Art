@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Services\customers\CustomerPortalService;
 use App\Services\customers\ProfilePhotoService;
 use App\Services\returns\CustomerReturnRequestService;
+use App\Support\Countries;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -232,7 +233,7 @@ class PortalController extends Controller
             $data = $this->validateApiRequest($request, [
                 'first_name' => ['required', 'string', 'max:255'],
                 'last_name' => ['required', 'string', 'max:255'],
-                'country' => ['nullable', 'string', 'max:255'],
+                'country' => Countries::rules('required_without:address_id'),
                 'street' => ['nullable', 'string', 'max:255'],
                 'city' => ['nullable', 'string', 'max:255'],
                 'zip_code' => ['nullable', 'string', 'max:255'],
@@ -242,7 +243,7 @@ class PortalController extends Controller
                 'payment_method' => ['required', 'string', 'in:cash_on_delivery'],
                 'note' => ['nullable', 'string'],
                 'price_review_token' => ['nullable', 'string', 'size:64'],
-            ]);
+            ], Countries::messages($request));
 
             try {
                 $order = $this->customerPortalService->checkout($request->user()->customer, $data);

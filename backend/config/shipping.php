@@ -6,7 +6,7 @@ return [
         'express' => 65,
     ],
 
-    // Keys are normalized "country|city" pairs; the wildcard city permits a
+    // Keys use lowercase "country name|city" (English or Arabic). A wildcard city permits a
     // country-wide override. Leave destinations unlisted to use the defaults.
     'destination_rates' => [],
 ];
