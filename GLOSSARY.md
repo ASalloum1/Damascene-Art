@@ -372,6 +372,11 @@ A **Paired phone** that has recently reported its presence. The POS badge counts
 A physical store that customers can visit and buy from in person. The **Online store** and the **Central warehouse** are stores but not branches. The Arabic interface calls it الفرع.
 _Avoid_: shop, outlet, showroom
 
+**Opening hours**
+
+The time a **Branch** opens and the time it closes, the same on every day of the week, on the Damascus clock. A branch is open now when the current Damascus time falls between the two. The Arabic interface calls them ساعات الدوام.
+_Avoid_: working hours, business hours (the **Business day** is a different idea)
+
 ## Staff roles
 
 **Stores Manager**
