@@ -42,22 +42,26 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
   await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible();
   // The approved desk (4f95fc67): pick the piece, toggle its condition and decision,
   // confirm the decision, then pay out in the refund window.
-  await main.getByLabel('رقم الطلب من إيصال الزبون').fill(orderNumber);
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
+  await main.getByRole('button', 'بحث').tap();
   const firstUnit = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
   await expect(firstUnit).toBeVisible({ timeout: 10_000 });
   await firstUnit.tap();
   await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 1').fill('0');
   await main.getByRole('button', 'تأكيد القرار').tap();
   await expect(main.getByRole('status').filter({ hasText: 'حُفظت مسودة الفحص' })).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
-  await refund.getByLabel(/^المبلغ المُعاد للزبون/).fill('0');
+  await expect(refund.getByRole('listitem')).toContainText('$0');
   await refund.getByRole('button', 'ردّ المبلغ').tap();
-  await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible({ timeout: 10_000 });
+  await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
+  await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
+  await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue('');
+  await expect(main.getByRole('heading', 'قطع الطلب ' + orderNumber)).toHaveCount(0);
 
   await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);

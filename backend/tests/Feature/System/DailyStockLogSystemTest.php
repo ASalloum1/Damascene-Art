@@ -189,16 +189,17 @@ class DailyStockLogSystemTest extends TestCase
         $visitId = $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
             'items' => [
-                ['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'store_error'],
-                ['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'decision' => 'accepted_damaged', 'reason' => 'arrival_damage'],
+                ['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'store_error', 'refund_amount' => 0],
+                ['product_cart_id' => $line->id, 'unit_ordinal' => 2, 'decision' => 'accepted_damaged', 'reason' => 'arrival_damage', 'refund_amount' => 0],
             ],
         ])->assertCreated()->json('data.visit.id');
 
         // Day 2: confirming accepts both units; only the sellable one returns to stock.
         $acceptedAt = CarbonImmutable::parse('2026-11-19 11:30:00', config('app.timezone'));
         $this->travelTo($acceptedAt);
-        $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm', ['actual_paid' => 0])
+        $this->signInPortal($branchManager)->postJson('/api/store-manager/return-visits/'.$visitId.'/confirm')
             ->assertOk()
+            ->assertJsonPath('data.visit.actual_paid', 0)
             ->assertJsonPath('data.visit.status', 'confirmed');
 
         // Confirmation writes created_at and accepted_at at the same instant. Move created_at to

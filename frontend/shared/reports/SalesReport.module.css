@@ -31,8 +31,8 @@
 
 .column { display: grid; grid-template-rows: calc(var(--up) * 100%) 1fr auto; min-inline-size: 0; }
 .up { display: flex; align-items: flex-end; border-block-end: 1px solid var(--r-line); }
-.down { display: flex; align-items: flex-start; }
-.up, .down { justify-content: center; }
+.down { display: flex; flex-direction: column; align-items: center; }
+.up { justify-content: center; }
 .up span, .down span { display: block; inline-size: 100%; max-inline-size: 3.5rem; border-radius: 3px 3px 0 0; }
 .up span { background: var(--r-accent-fill); min-block-size: 0; }
 .down span { border-radius: 0 0 3px 3px; background: var(--r-negative); opacity: 0.75; }

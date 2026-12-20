@@ -12,6 +12,16 @@ class OrderRefundPriceAllocator
      */
     public function allocate(array $lines, string|int|float $netMerchandiseTotal): array
     {
+        return $this->distribute($lines, $netMerchandiseTotal, false);
+    }
+
+    public function allocatePos(array $lines, string $total): array
+    {
+        return $this->distribute($lines, $total, true);
+    }
+
+    private function distribute(array $lines, string|int|float $netMerchandiseTotal, bool $negotiated): array
+    {
         $netCents = $this->toCents($netMerchandiseTotal);
         $units = [];
 
@@ -39,8 +49,17 @@ class OrderRefundPriceAllocator
 
         $grossTotalCents = array_sum(array_column($units, 'gross_cents'));
 
-        if ($netCents < 0 || $netCents > $grossTotalCents) {
+        if ($netCents < 0 || (! $negotiated && $netCents > $grossTotalCents)) {
             throw new InvalidArgumentException('Saved net merchandise total must be between zero and the saved gross unit total.');
+        }
+
+        // A manual till total can be positive even when every unit was priced at zero.
+        if ($negotiated && $grossTotalCents === 0 && $netCents > 0) {
+            $grossTotalCents = count($units);
+            foreach ($units as &$unit) {
+                $unit['gross_cents'] = 1;
+            }
+            unset($unit);
         }
 
         if ($grossTotalCents === 0) {

@@ -22,6 +22,8 @@ class PortalController extends Controller
 {
     use ValidatesApiRequests;
 
+    private const REFUND_AMOUNT = ['nullable', 'regex:/^[0-9]{1,12}(?:\.[0-9]{1,2})?$/D'];
+
     public function __construct(
         private readonly BackofficeService $backofficeService,
         private readonly DailyStockLogService $dailyStockLogService,
@@ -82,6 +84,7 @@ class PortalController extends Controller
                 'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
                 'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
                 'items.*.decision' => ['required', 'in:accepted_sellable,accepted_damaged,rejected,promised'],
+                'items.*.refund_amount' => self::REFUND_AMOUNT,
                 'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage,customer_damage,other'],
                 'items.*.note' => ['nullable', 'string', 'max:1000'],
                 'items.*.fulfills_visit_item_id' => ['nullable', 'integer', 'min:1'],
@@ -116,7 +119,7 @@ class PortalController extends Controller
     {
         return $this->respond($request, function (Store $store) use ($request, $visit): array {
             $data = $this->validateApiRequest($request, [
-                'actual_paid' => ['sometimes', 'nullable', 'numeric', 'min:0', 'decimal:0,2'],
+                'actual_paid' => self::REFUND_AMOUNT,
                 'preview_fingerprint' => ['sometimes', 'string', 'size:64'],
                 'items' => ['prohibited'],
             ]);
@@ -136,6 +139,7 @@ class PortalController extends Controller
                 'items.*.product_cart_id' => ['required', 'integer', 'min:1'],
                 'items.*.unit_ordinal' => ['required', 'integer', 'min:1'],
                 'items.*.decision' => ['required', 'in:accepted_sellable,accepted_damaged,rejected,promised'],
+                'items.*.refund_amount' => self::REFUND_AMOUNT,
                 'items.*.reason' => ['required', 'in:customer_preference,store_error,arrival_damage,customer_damage,other'],
                 'items.*.note' => ['nullable', 'string', 'max:1000'],
                 'items.*.fulfills_visit_item_id' => ['nullable', 'integer', 'min:1'],

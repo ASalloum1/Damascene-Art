@@ -2,6 +2,8 @@
 
 Accepted on 2026-11-16 for ticket #73, using approved policy #42 and comments on #46, #47, and #50. The customer return request is optional; the receiving branch records what it physically inspects and what it actually pays.
 
+Amended by [ADR 0045](0045-in-store-sale-return.md) for per-piece refunds and the online visit payout.
+
 ## Decision
 
 - Keep optional customer return intent in `customer_return_requests` and `customer_return_request_items`. A request records the order, selected purchased units, reason, and follow-up state. It never changes inventory or cash and never gates a branch receipt.

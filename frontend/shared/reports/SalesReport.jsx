@@ -25,14 +25,18 @@ function DailyChart({ model, english }) {
         {days.map((day) => (
           <div key={day.key} className={styles.column} title={`${formatShortDay(day.key, english)}: ${formatMoneyCents(day.sales, english)}${day.refunds ? ` / ${formatMoneyCents(-day.refunds, english)}` : ''}`}>
             <div className={styles.up}><span style={{ blockSize: `${(day.sales / top) * 100}%` }} /></div>
-            <div className={styles.down}>{bottom ? <span data-deducts={model.refundsDeduct ? 'yes' : 'no'} style={{ blockSize: `${(day.refunds / bottom) * 100}%` }} /> : null}</div>
+            <div className={styles.down}>
+              {day.deducted ? <span data-deducts="yes" style={{ blockSize: `${(day.deducted / bottom) * 100}%` }} /> : null}
+              {day.owed ? <span data-deducts="no" style={{ blockSize: `${(day.owed / bottom) * 100}%` }} /> : null}
+            </div>
             <small>{days.length > 16 ? Number(day.key.slice(8)) : formatShortDay(day.key, english)}</small>
           </div>
         ))}
       </div>
       <figcaption className={styles.legend}>
         <span><i data-kind="sale" />{t('قيمة البيع بعد المفاصلة', 'Sales after bargaining')}</span>
-        {bottom ? <span><i data-kind="refund" data-deducts={model.refundsDeduct ? 'yes' : 'no'} />{model.refundsDeduct ? t('المبالغ المردودة يوم ردّها', 'Refunds on their refund day') : t('مدفوع عن مرتجعات أونلاين، لا يُخصم', 'Paid for online returns, not deducted')}</span> : null}
+        {days.some(day => day.deducted) ? <span><i data-kind="refund" />{t('المبالغ المردودة يوم ردّها', 'Refunds on their refund day')}</span> : null}
+        {days.some(day => day.owed) ? <span><i data-kind="refund" data-deducts="no" />{t('مدفوع عن مرتجعات أونلاين، لا يُخصم', 'Paid for online returns, not deducted')}</span> : null}
       </figcaption>
     </figure>
   );
@@ -84,7 +88,7 @@ function Details({ model, role, english, section, onFilterChange }) {
   const money = (cents) => formatMoneyCents(cents, english);
   const tabs = [
     { id: 'sales', label: t(`المبيعات (${model.sales.length})`, `Sales (${model.sales.length})`) },
-    { id: 'refunds', label: model.refundsDeduct ? t(`المبالغ المردودة (${model.refunds.length})`, `Refunds (${model.refunds.length})`) : t(`مرتجعات أونلاين دفعها الفرع (${model.refunds.length})`, `Online returns the branch paid (${model.refunds.length})`) },
+    { id: 'refunds', label: model.onlineInScope || model.inStore.refunds ? t(`المبالغ المردودة (${model.refunds.length})`, `Refunds (${model.refunds.length})`) : t(`مرتجعات أونلاين دفعها الفرع (${model.refunds.length})`, `Online returns the branch paid (${model.refunds.length})`) },
     { id: 'expenses', label: t('المصاريف ودفعات التجار', 'Expenses and vendors') },
   ];
   return (
@@ -107,7 +111,8 @@ function Details({ model, role, english, section, onFilterChange }) {
         {tab === 'refunds' ? (
           <Ledger model={model} kind="refund" english={english} label={tabs[1].label} empty={t('لا مبالغ مردودة في هذه الفترة.', 'No refunds in this period.')} columns={[
             { key: 'at', label: t('تاريخ الردّ', 'Refunded'), render: (row) => formatTime(row.at, english, model.timeZone) },
-            { key: 'reference', label: t('رقم الطلب', 'Order'), render: (row) => <bdi dir="ltr">{row.reference ?? '—'}</bdi> },
+            { key: 'reference', label: t('المرجع', 'Reference'), render: (row) => <bdi dir="ltr">{row.reference ?? '—'}</bdi> },
+            { key: 'channel', label: t('القناة', 'Channel'), render: (row) => row.channel === 'in_store' ? t('حضوري', 'In store') : t('أونلاين', 'Online') },
             { key: 'store', label: t('متجر ردّ المبلغ', 'Paid at'), render: (row) => <bdi>{row.store?.name ?? '—'}</bdi> },
             { key: 'by', label: t('سجّله', 'Recorded by'), render: (row) => <bdi>{row.recorded_by ?? '—'}</bdi> },
             { key: 'amount', label: t('المبلغ', 'Amount'), num: true, render: (row) => money(row.cents) },
@@ -239,10 +244,11 @@ export default function SalesReport({ role, english, api, filters, onFilterChang
           <section className={styles.overview} aria-label={t('ملخص الفترة', 'Period summary')}>
             <dl className={styles.totals}>
               <div className={styles.net}><dt>{t('صافي المبيعات', 'Net sales')}</dt><dd>{money(model.netCents)}</dd></div>
-              <div><dt>{model.refundsDeduct ? t('قيمة البيع بعد المفاصلة', 'Sales after bargaining') : t('المبيعات الحضورية بعد المفاصلة', 'In-store sales after bargaining')}</dt><dd>{money(model.salesCents)}</dd></div>
-              {model.refundsDeduct
+              <div><dt>{model.onlineInScope ? t('قيمة البيع بعد المفاصلة', 'Sales after bargaining') : t('المبيعات الحضورية بعد المفاصلة', 'In-store sales after bargaining')}</dt><dd>{money(model.salesCents)}</dd></div>
+              {!model.onlineInScope && model.inStore.refunds > 0 ? <div><dt>{t('ردّ بيع الفرع', 'In-store sale refunds')}</dt><dd className={styles.minus}>{money(-model.inStore.refunds)}</dd></div> : null}
+              {model.onlineInScope
                 ? <div><dt>{t('المبالغ المردودة بتاريخ ردّها', 'Refunds, by refund date')}</dt><dd className={styles.minus}>{money(-model.refundCents)}</dd></div>
-                : <div><dt>{t('دفعه الفرع عن مرتجعات أونلاين', 'Branch paid for online returns')}</dt><dd className={styles.owed}>{money(model.refundCents)}</dd><small>{t('مستحق على الأونلاين، لا يُخصم', 'Owed back by online, not deducted')}</small></div>}
+                : <div><dt>{t('دفعه الفرع عن مرتجعات أونلاين', 'Branch paid for online returns')}</dt><dd className={styles.owed}>{money(model.online.refunds)}</dd><small>{t('مستحق على الأونلاين، لا يُخصم', 'Owed back by online, not deducted')}</small></div>}
             </dl>
             {empty ? <EmptyBlock icon={ReceiptText} title={t('لا مبيعات ولا مبالغ مردودة في هذه الفترة', 'No sales or refunds in this period')}>{t('اختر فترة أطول من أزرار الفترة.', 'Pick a longer period with the period buttons.')}</EmptyBlock> : <DailyChart model={model} english={english} />}
           </section>

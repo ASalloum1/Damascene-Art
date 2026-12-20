@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-20T11:03:27.500Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "tap",
+        "summary": "tap button \"مبيعات آخر 3 أيام\"",
+        "target": {
+          "role": "button",
+          "name": "مبيعات آخر 3 أيام"
+        }
+      }
+    ],
+    "executor": {
+      "name": "e2e-default-agent",
+      "version": "2"
+    },
+    "recordedFor": {
+      "testId": "tests-live/returns.e2e.ts::a%20recent%20in-store%20sale%20opens%20with%20a%20separate%20share%20for%20each%20accepted%20piece",
+      "targetId": "web",
+      "instructionDigest": "0278b998573d5e273c46987636e0bc0ee95b78c44d4c08b7536366ea8d91d927",
+      "paramsDigest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "recordedBy": {
+      "provider": "chatgpt.responses",
+      "model": "gpt-6-luna"
+    },
+    "summary": "فتحت قائمة «مبيعات آخر 3 أيام»، وتظهر فاتورة متاحة للإرجاع: POS-000001، بتاريخ 20 كانون الأول 14:03، والمدفوع $40.01.",
+    "startPath": "/store/returns",
+    "endPath": "/store/returns",
+    "endAnchors": [
+      {
+        "text": "مبيعات آخر 3 أيام"
+      },
+      {
+        "role": "button",
+        "name": "إغلاق"
+      },
+      {
+        "text": "فتح الفاتورة"
+      },
+      {
+        "text": "POS-000001"
+      },
+      {
+        "text": "المدفوع"
+      },
+      {
+        "text": "$40.01"
+      },
+      {
+        "role": "dialog",
+        "name": "مبيعات آخر 3 أيام"
+      }
+    ],
+    "endWaitMs": 12518,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "408fe503ada45821d8f15bac8426e3c5c52d61bbc1b15e6b18fb55a13b6cf89c",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

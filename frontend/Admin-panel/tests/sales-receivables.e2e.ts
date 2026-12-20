@@ -48,7 +48,8 @@ test('admin sales opens on today with the report, the analytics view and the sto
   const summary = main.getByRole('region', 'ملخص الفترة');
   await expect(summary).toContainText(`صافي المبيعات ${money(Number(online.net_amount) + Number(inStore.net_amount))}`);
   await expect(summary).toContainText(`قيمة البيع بعد المفاصلة ${money(Number(online.sales_amount) + Number(inStore.sales_amount))}`);
-  await expect(summary).toContainText(`المبالغ المردودة بتاريخ ردّها ${money(-Number(online.refunds_amount))}`);
+  const refunds = Number(online.refunds_amount) + Number(inStore.refunds_amount);
+  await expect(summary).toContainText(`المبالغ المردودة بتاريخ ردّها ${money(-refunds)}`);
   await expect(summary.getByRole('figure', /المبيعات اليومية/)).toBeVisible();
 
   const details = main.getByRole('tablist', 'التفاصيل');
