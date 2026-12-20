@@ -2246,3 +2246,18 @@ test('a pointer resting on the page header edge leaves the header still', { sess
   });
   expect(tops).toEqual([tops[0]]);
 });
+
+// ADR 0027: whether design C reads as a table beside a details panel is in the pixels, not in the tree. CI has
+// no model, so it runs with --exclude-tag live-model. The phone card width stays a locator check above: a live
+// judgment passed it with the cards pushed past the screen.
+test('the users table and its details panel sit side by side as approved', { session: 'admin', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/users');
+  await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('table')).toBeVisible({ timeout: 15_000 });
+  await agent.assert(
+    'The page shows a table of user accounts and, side by side with it, a separate details panel for one selected user that lists their role, email and phone and has an edit button.',
+    { vision: true, timeout: 120_000 },
+  );
+});
