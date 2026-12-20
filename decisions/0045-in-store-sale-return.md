@@ -16,6 +16,13 @@ Lock the branch first (a write on SQLite), then sale, return and items. Recheck 
 
 Post one negative `pos_return_refund` for positive actual paid, with source `in_store_sale_return` and the return ID. Deduct it from branch net sales once at the paying branch on the posting day ([ADR 0013](0013-daily-financial-reports-and-cash-counts.md)). There is no online receivable. The daily log distinguishes each restock from the single cash payment, retaining the invoice reference for [return activity](https://github.com/ASalloum1/Damascene-Art/issues/350).
 
+## Owner decisions during the run (2026-12-20)
+
+- Entry C uses one search in «استلام الإرجاع» for online order numbers and in-store invoices, alongside «مبيعات آخر 3 أيام».
+- Edit each accepted in-store piece’s refund on its card. The refund window shows the amounts and totals read-only.
+- Online returns follow the in-store layout where it differs from [#272 design D](https://github.com/ASalloum1/Damascene-Art/issues/272#issuecomment-7747698953). Online data and rules stay unchanged, including one payout per visit.
+- «مبيعات آخر 3 أيام» lists sales with one action per row to open the invoice.
+
 ## Alternative rejected
 
 Accepting a return at any branch would require inter-branch accounting to reimburse the branch that paid the customer. The selling branch already holds the original payment.
