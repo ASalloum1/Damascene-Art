@@ -634,12 +634,20 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   await expect(editDialog).toBeVisible();
   await expectSavedValues(saved);
 
+  const descriptionSize = () => browser.evaluate(() => {
+    const field = document.querySelector('textarea[name="description"]');
+    const style = getComputedStyle(field);
+    const textHeight = field.clientHeight - parseFloat(style.paddingBlockStart) - parseFloat(style.paddingBlockEnd);
+    return { lines: Math.round(textHeight / parseFloat(style.lineHeight)), resize: style.resize };
+  });
+  expect(await descriptionSize()).toEqual({ lines: 1, resize: 'none' });
   const edited = {
-    description: 'Brass lamps only',
+    description: 'Brass lamps only\nHandmade in Damascus\nAvailable in three sizes',
     phone: '0117778888',
     address: 'Straight Street, Damascus',
   };
   await editDialog.getByLabel('وصف المتجر').fill(edited.description);
+  await expect.poll(descriptionSize).toEqual({ lines: 3, resize: 'none' });
   await editDialog.getByLabel('رقم الهاتف').fill(edited.phone);
   await editDialog.getByLabel('العنوان الجغرافي').fill(edited.address);
   const [update] = await Promise.all([
