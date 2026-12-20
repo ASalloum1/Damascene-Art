@@ -32,21 +32,27 @@ test('the shop has a three-column grid beside filters and a two-column grid abov
       await main.getByRole('button', 'الفلاتر').tap();
       await expect(main.getByRole('dialog', 'الفلاتر')).toBeVisible();
     }
-    const sizes = await browser.evaluate(() => {
+    const panelLayout = await browser.evaluate(() => {
       const panel = document.querySelector('main dialog[open]') ?? document.querySelector('main aside')!;
+      const bounds = panel.getBoundingClientRect();
+      const grid = document.querySelector('main ul[aria-label="المنتجات"]')!.getBoundingClientRect();
       const measure = (node: Element) => {
         const style = getComputedStyle(node);
         return [style.fontSize, style.height];
       };
       return {
+        besideGrid: bounds.left >= grid.right && bounds.top < grid.bottom && bounds.bottom > grid.top,
+        atBottom: Math.round(bounds.bottom) === window.innerHeight,
         fields: [document.querySelector('main select')!, ...panel.querySelectorAll('button[aria-expanded], input[type=number]')].map(measure),
         actions: Array.from(panel.querySelectorAll('button'))
           .filter((button) => ['عرض النتائج', 'مسح الفلاتر'].includes(button.textContent.trim()))
           .map((button) => [...measure(button), getComputedStyle(button).borderRadius]),
       };
     });
-    expect(sizes.fields).toEqual(Array(5).fill(['13px', '34px']));
-    expect(sizes.actions).toEqual(Array(width === 390 ? 2 : 1).fill(['13px', '32px', '10px']));
+    if (width === 390) expect(panelLayout.atBottom).toBe(true);
+    else expect(panelLayout.besideGrid).toBe(true);
+    expect(panelLayout.fields).toEqual(Array(5).fill(['13px', '34px']));
+    expect(panelLayout.actions).toEqual(Array(width === 390 ? 2 : 1).fill(['13px', '32px', '10px']));
   }
 });
 
