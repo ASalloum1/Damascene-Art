@@ -1,5 +1,5 @@
 import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { credentials, expect } from 'e2e';
 import { addProductToCart, customerRequest, emptyCart } from './support/customer-api.ts';
 import { priceChangeTest } from './support/price-change-fixture.ts';
 import { toast } from './support/toast.ts';
@@ -7,6 +7,155 @@ import { toast } from './support/toast.ts';
 // Seeded by backend/database/seeders/CatalogSeeder.php. The seeded customer
 // starts with no in-progress cart, so after one add the cart holds one item.
 const PRODUCT = { name: 'Wooden Box' };
+const ADD = '**/api/customers/product-carts';
+
+test('a cart 401 returns to the same product after signing in again', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const customer = credentials.user('customer');
+  const signIn = async () => {
+    await expect(browser).toHaveURL('/login');
+    await main.getByLabel('البريد الإلكتروني').fill(customer.username);
+    await main.getByLabel('كلمة المرور').fill(customer.password);
+    await main.getByRole('button', 'تسجيل الدخول').tap();
+  };
+  await app.open('/login');
+  await signIn();
+  await expect(main.getByRole('heading', 'حسابي')).toBeVisible();
+  await app.open('/shop');
+  await main.getByRole('button', PRODUCT.name).tap();
+  const heading = main.getByRole('heading', PRODUCT.name, { level: 1 });
+  await expect(heading).toBeVisible();
+  const path = await browser.evaluate(() => location.pathname);
+  // End the session on the server while the product tab still shows the customer.
+  await expect(screen.getByRole('banner').getByRole('button', 'Rama قائمة الحساب')).toBeVisible();
+  await customerRequest(browser, '/api/customers/logout', 'POST');
+  await customerRequest(browser, '/sanctum/customers/csrf-cookie');
+  const [response] = await Promise.all([browser.waitForResponse(ADD), main.getByRole('button', 'أضف للسلة').tap()]);
+  expect(response.status).toBe(401);
+  await signIn();
+  await expect(heading).toBeVisible();
+  await expect(browser).toHaveURL(path);
+});
+
+test('one pending cart request adds the selected maximum once and resets immediately on success', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.setViewport({ width: 390, height: 844 });
+  await browser.addInitScript(() => {
+    if (location.origin === 'null') return;
+    localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+    localStorage.setItem('damascene.auth.customer.theme.v1', 'dark');
+  });
+  await app.open('/shop');
+  const [details] = await Promise.all([
+    browser.waitForResponse('**/api/customers/products/details'),
+    main.getByRole('button', PRODUCT.name).tap(),
+  ]);
+  const { id, max_quantity: count } = (await details.json()).data.product;
+  const add = main.getByRole('button', 'Add to cart');
+  const increase = main.getByRole('button', 'Increase quantity');
+  for (let i = 1; i < count; i++) await increase.tap();
+  await expect(increase).toBeDisabled();
+  const posts: unknown[] = [];
+  const held = Promise.withResolvers<void>();
+  await browser.route(ADD, async (route) => {
+    posts.push(JSON.parse(route.request.postData ?? 'null'));
+    await held.promise;
+    await route.fallback();
+  });
+  try {
+    await add.tap();
+    await expect(main.getByRole('button', 'Adding…')).toBeDisabled();
+    await expect(main.getByRole('button', 'Adding…')).toHaveAttribute('aria-busy', 'true');
+    await browser.evaluate(() => document.querySelector<HTMLButtonElement>('main button[aria-busy="true"]')!.click());
+  } finally {
+    held.resolve();
+  }
+  await expect(main.getByRole('status').filter({ hasText: 'Added to cart.' })).toBeVisible();
+  expect(posts).toEqual([{ product_id: id, count }]);
+  await expect(main.getByRole('button', 'Decrease quantity')).toBeDisabled({ timeout: 500 });
+  await expect(screen.getByRole('banner').getByRole('button', `Cart: ${count} products`)).toHaveText(String(count));
+  // Existing cart contents also count toward the cap. A refusal clears the previous success.
+  await add.tap();
+  await expect(main.getByRole('alert')).toHaveText('This exceeds the per-order limit for this product.');
+  await expect(main.getByText('Added to cart.', { exact: false })).toHaveCount(0);
+  await increase.tap();
+  await expect(main.getByRole('alert')).toHaveCount(0);
+  const summary = await customerRequest(browser, '/api/customers/cart-summary');
+  expect(summary.body.data).toMatchObject({ items_count: count, products_count: 1, subtotal: 42 * count });
+  expect(summary.body.data.product_carts).toHaveLength(1);
+  expect(summary.body.data.product_carts[0]).toMatchObject({ product_id: id, count });
+  await emptyCart(browser);
+});
+
+for (const language of ['ar', 'en']) {
+  test(`cart rejections in ${language} stay out of the success status`, { session: 'customer' }, async ({ app, browser, screen }) => {
+    const english = language === 'en';
+    const main = screen.getByRole('main');
+    await browser.setViewport(english ? { width: 1440, height: 900 } : { width: 390, height: 844 });
+    await browser.addInitScript((lang) => {
+      if (location.origin === 'null') return;
+      localStorage.setItem('damascene.auth.customer.language.v1', lang);
+      localStorage.setItem('damascene.auth.customer.theme.v1', lang === 'ar' ? 'light' : 'dark');
+    }, language);
+    await app.open('/shop');
+    await main.getByRole('button', PRODUCT.name).tap();
+    const add = main.getByRole('button', english ? 'Add to cart' : 'أضف للسلة');
+    const increase = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
+    for (const [status, code, field, ar, en] of [
+      [422, '', 'count', 'اختر كمية صالحة.', 'Choose a valid quantity.'],
+      [422, 'cart_quantity_limit', 'count', 'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.', 'This exceeds the per-order limit for this product.'],
+      [422, '', 'product_id', 'لم يعد هذا المنتج متاحاً.', 'This product is no longer available.'],
+      [0, '', '', 'تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.', 'Could not reach the server. Check the connection and try again.'],
+      [503, '', '', 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.', 'Something went wrong on the server. Try again shortly.'],
+      [409, 'insufficient_stock', '', 'ستتجاوز الكمية في سلتك المخزون المتاح.', 'The quantity in your cart would exceed available stock.'],
+      [404, 'product_unavailable', '', 'لم يعد هذا المنتج متاحاً.', 'This product is no longer available.'],
+      [409, 'sold_out', '', 'نفدت كمية هذا المنتج.', 'This product is sold out.'],
+    ] as const) {
+      const message = english ? en : ar;
+      const held = Promise.withResolvers<void>();
+      await browser.route(ADD, async (route) => {
+        await held.promise;
+        return status === 0 ? route.abort() : route.fulfill({
+          status, json: { code, errors: field ? { [field]: ['internal validation'] } : {}, message: 'internal failure' },
+        });
+      });
+      try {
+        await add.tap();
+        if (field === 'count' && !code) {
+          await expect(increase).toBeDisabled();
+          for (const width of [390, 360, 359, 320]) {
+            await browser.setViewport({ width, height: 844 });
+            expect(await browser.evaluate(async () => {
+              await document.fonts.ready;
+              const busy = document.querySelector('main button[aria-busy="true"]')!;
+              const row = busy.parentElement!;
+              return [busy, busy.nextElementSibling!, row].every((el) => el.scrollWidth <= el.clientWidth)
+                && row.getBoundingClientRect().height === 46;
+            })).toBe(true);
+          }
+        }
+      } finally {
+        held.resolve();
+      }
+      if (field === 'count') {
+        await expect(main.getByRole('alert')).toHaveText(message);
+        await increase.tap();
+        await expect(main.getByRole('alert')).toHaveCount(0);
+      } else {
+        const notice = toast(screen, message);
+        await expect(notice).toBeVisible();
+        await expect(main.getByText(message)).toHaveCount(0);
+        await notice.getByRole('button', english ? 'Close' : 'إغلاق الإشعار').tap();
+        await expect(notice).toHaveCount(0);
+      }
+      await expect(main.getByText(/تم إضافة المنتج|Added to cart|internal/)).toHaveCount(0);
+      await browser.unroute(ADD);
+      if (code === 'product_unavailable') await browser.reload();
+    }
+    await expect(add).toBeDisabled();
+    await expect(main.getByText(english ? 'Out of stock' : 'غير متوفر', { exact: true })).toBeVisible();
+  });
+}
 
 priceChangeTest('a signed-in customer adds a product and opens the cart', { session: 'customer' }, async ({ app, screen, browser, changeProductPrice }) => {
   const header = screen.getByRole('banner');
@@ -23,7 +172,7 @@ priceChangeTest('a signed-in customer adds a product and opens the cart', { sess
   await header.getByRole('navigation', 'التنقل الرئيسي').getByRole('button', 'المتجر').tap();
   await main.getByRole('button', PRODUCT.name).tap();
   await expect(main.getByRole('heading', PRODUCT.name, { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText('$80', { exact: true })).toBeVisible();
+  await expect(main.getByRole('group', 'سعر القطعة').getByText('$80', { exact: true })).toBeVisible();
 
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
@@ -95,7 +244,7 @@ priceChangeTest('Arabic cart and price review fit on a phone', { session: 'custo
   await changeProductPrice(PRODUCT.name, 80);
   await navigateOnPhone('المتجر');
   await main.getByRole('button', PRODUCT.name).tap();
-  await expect(main.getByText('$80', { exact: true })).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByRole('group', 'سعر القطعة').getByText('$80', { exact: true })).toBeVisible({ timeout: 10_000 });
   await main.getByRole('button', 'أضف للسلة').tap();
   await expect(main.getByText('✓ تم إضافة المنتج للسلة بنجاح')).toBeVisible({ timeout: 10_000 });
   await changeProductPrice(PRODUCT.name, 60);
