@@ -10,7 +10,10 @@ every emotion has positives in every language, and writes ``sample.json`` and th
 kappa with bootstrap 95% intervals, their mean over the labels where kappa is defined, a
 neutral column and Krippendorff's alpha with MASI distance, and saves the same aggregates to
 ``agreement.json``. Kappa uses the labels before adjudication. ``adjudication`` lists the
-sample items where A and B disagree for the owner to decide.
+sample items where A and B disagree for the owner to decide: ``adjudication.jsonl`` (undecided,
+no text) and ``adjudication.sheet.jsonl`` (id, edited text, the disagreeing emotions and both
+label sets, never the intended labels) for ``labeling/adjudicate.html``, whose export replaces
+``adjudication.jsonl``.
 """
 
 from __future__ import annotations
@@ -268,18 +271,23 @@ def adjudication(split: str) -> None:
     if split == "test":
         require_dev_frozen()
     ids, a, b = _paired(split)
-    path = split_dir(split) / "adjudication.jsonl"
+    folder = split_dir(split)
+    path = folder / "adjudication.jsonl"
     if path.exists():
         raise BenchmarkError("adjudication.jsonl already exists; it may hold the owner's decisions")
-    rows = []
+    edited = {row["id"]: row for row in read_jsonl(folder / "edited.jsonl")}
+    rows, sheet = [], []
     for i in ids:
         differ = [e for e in EMOTIONS if a[i]["labels"][e] != b[i]["labels"][e]]
         if differ:
             rows.append({"id": i, "disagree": differ, "A": a[i]["labels"], "B": b[i]["labels"], "final": dict(a[i]["labels"]),
                          "decided": False, "adjudicator": "", "note": ""})
+            sheet.append({"id": i, "text": edited[i]["text"], "disagree": differ, "A": a[i]["labels"], "B": b[i]["labels"]})
     path.write_text(jsonl_text(rows), encoding="utf-8")
-    print(f"wrote {path.name}: {len(rows)} of {len(ids)} sampled items disagree on at least one emotion")
-    print("for each line, set final (six 0/1), decided: true and adjudicator; the freeze refuses undecided lines")
+    (folder / "adjudication.sheet.jsonl").write_text(jsonl_text(sheet), encoding="utf-8")
+    print(f"wrote {path.name} and adjudication.sheet.jsonl: {len(rows)} of {len(ids)} sampled items disagree on at least one emotion")
+    print("the owner opens the sheet in labeling/adjudicate.html and saves its export as adjudication.jsonl in place of this one;")
+    print("the freeze refuses undecided lines")
 
 
 def main(argv: list[str] | None = None) -> None:

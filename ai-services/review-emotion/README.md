@@ -115,7 +115,7 @@ Committed here: the six questions ([`benchmark/questions.json`](benchmark/questi
 | Generation prompt and run record | `prompt build --split SPLIT`, `prompt record --split SPLIT --generator MODEL ...` |
 | Draft checks and merge | `drafts validate --split SPLIT --generator MODEL`, `drafts merge --split SPLIT` |
 | Blind pilot | `pilot blind`, `pilot reveal [--record --syrian-writer both\|MODEL]` |
-| Second labeller and agreement | `agreement sample`, `agreement report`, `agreement adjudication` |
+| Second labeller and agreement | `agreement sample`, `agreement report`, `agreement adjudication`, then the owner decides in `labeling/adjudicate.html` |
 | Owner's edge-case check (after A's labels on dev, after the adjudication on test) | `edgecheck build --split dev\|test [--replace]`, then `labeling/edge-check.html` |
 | Gold freeze | `freeze --split dev\|test` |
 | Labelling page's copy of the questions | `questions --write-js` |

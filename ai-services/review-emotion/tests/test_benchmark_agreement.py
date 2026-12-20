@@ -195,3 +195,21 @@ def test_adjudication_lists_exactly_the_disagreements(labelled, capsys):
         assert r["final"] == r["A"] and r["decided"] is False
     with pytest.raises(SystemExit):
         agreement.main(["adjudication"])  # never overwrite the owner's decisions
+
+
+def test_adjudication_writes_the_owner_sheet_without_the_intended_labels(labelled, capsys):
+    folder, flipped = labelled
+    agreement.main(["adjudication"])
+    out = capsys.readouterr().out
+    assert SENTINEL not in out and "adjudicate.html" in out
+    sheet = read_jsonl(folder / "adjudication.sheet.jsonl")
+    edited = {r["id"]: r for r in read_jsonl(folder / "edited.jsonl")}
+    labels_a = {r["id"]: r["labels"] for r in read_jsonl(folder / "labels.A.jsonl")}
+    labels_b = {r["id"]: r["labels"] for r in read_jsonl(folder / "labels.B.jsonl")}
+    assert [r["id"] for r in sheet] == [r["id"] for r in read_jsonl(folder / "adjudication.jsonl")]
+    for r in sheet:
+        assert set(r) == {"id", "text", "disagree", "A", "B"}  # never the intended labels, generator or notes
+        assert r["text"] == edited[r["id"]]["text"]
+        assert r["A"] == labels_a[r["id"]] and r["B"] == labels_b[r["id"]]
+        assert r["disagree"] == ["surprise"]
+    assert sorted(r["id"] for r in sheet) == sorted(flipped)

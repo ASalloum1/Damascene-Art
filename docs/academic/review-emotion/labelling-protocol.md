@@ -3,7 +3,7 @@
 This is the order of operations that builds the evaluation benchmark of spec #134 (plan #94 §5; owner decisions on #120): a pilot, a dev set of 48 reviews and a test set of 300, each drafted by two language models, edited and labelled by people, then frozen. It also states the isolation rules, how the generators are chosen and recorded, and the quotas.
 
 - **Guideline:** [annotation-guideline.md](annotation-guideline.md), with the six questions from [`questions.json`](../../../ai-services/review-emotion/benchmark/questions.json).
-- **Tools:** the `review_emotion.benchmark` package, the offline labelling page [`labeling/index.html`](../../../ai-services/review-emotion/labeling/index.html) and the owner's offline edge-case check page [`labeling/edge-check.html`](../../../ai-services/review-emotion/labeling/edge-check.html), all in `ai-services/review-emotion/`.
+- **Tools:** the `review_emotion.benchmark` package, the offline labelling page [`labeling/index.html`](../../../ai-services/review-emotion/labeling/index.html) the owner's offline edge-case check page [`labeling/edge-check.html`](../../../ai-services/review-emotion/labeling/edge-check.html) and adjudication page [`labeling/adjudicate.html`](../../../ai-services/review-emotion/labeling/adjudicate.html), all in `ai-services/review-emotion/`.
 - **Records:** [`manifest.json`](../../../ai-services/review-emotion/benchmark/manifest.json) and [`guideline-changelog.md`](../../../ai-services/review-emotion/benchmark/guideline-changelog.md), the only benchmark files that are committed.
 
 The result is described in the report as a *Human-Verified Synthetic Domain Benchmark* (#94 §5): language-model drafts, edited and labelled by people.
@@ -25,6 +25,7 @@ Benchmark files live outside the repository in `REVIEW_EMOTION_DATA_DIR` (defaul
 | `sample.json`, `items.B.jsonl` | `agreement sample` | `items.B.jsonl` goes to annotator B; `sample.json` stays with scripts. |
 | `agreement.json` | `agreement report` | Aggregates only; safe to share. |
 | `adjudication.jsonl` | `agreement adjudication`, then the owner | The owner, after both label files are in. |
+| `adjudication.sheet.jsonl` | `agreement adjudication` | The owner only, in the adjudication page. Never the editor or an annotator. |
 | `edge-check.sheet.jsonl` | `edgecheck build` | The owner only, in the edge-check page, after A's labels (dev) or the adjudication (test). Never the editor or an annotator. |
 | `edge-check.jsonl` | the edge-check page | Scripts; `freeze` reads it. |
 | `gold.jsonl` | `freeze` | Scripts. Dev gold also goes to the #121 agents; test gold goes to the scoring script only. |
@@ -119,7 +120,7 @@ Pilot drafts are never part of dev or test.
 4. `agreement sample` picks 60 items, 20 per language, from the **generator's intended labels** (never A's), so every emotion has at least 4 positives and there are at least 3 neutral items in each language, with seed 134. It writes `items.B.jsonl` in a fresh order.
 5. Annotator B labels `items.B.jsonl` with the page and the guideline, without contact with A, and returns `labels.B.jsonl`. Record both files' sha256 before any discussion.
 6. `agreement report` prints and saves the agreement statistics (section 6) on the labels before adjudication.
-7. `agreement adjudication` writes `adjudication.jsonl` with each disagreeing item. The owner finds each item's text by its id, which the page shows above the text (load `test/edited.jsonl`), and for each line sets `final`, `decided: true` and `adjudicator`. Both raw label files are kept.
+7. `agreement adjudication` writes `adjudication.jsonl` (each disagreeing item, undecided) and `adjudication.sheet.jsonl` (the same items with their edited text and both label sets, never the intended labels). The owner loads the sheet in `labeling/adjudicate.html`, picks the final answer for each disputed emotion (agreed emotions keep the shared answer), and exports `adjudication.jsonl` with `final`, `decided: true` and `adjudicator`, which replaces the undecided file. Both raw label files are kept.
 8. **Edge-case check.** Only after every adjudication line is decided, so knowing an item's intended case cannot sway the adjudication: `edgecheck build --split test` (it refuses before that), then the owner checks `test/edge-check.sheet.jsonl` in `labeling/edge-check.html` as on dev and saves `test/edge-check.jsonl`.
 9. `freeze --split test` writes `test/gold.jsonl`: annotator A's labels, with the adjudicated labels on the disagreeing sample items, and the edge cases the owner confirmed. It records the sample, agreement, adjudication and edge-check hashes and counts. Commit `manifest.json`.
 
