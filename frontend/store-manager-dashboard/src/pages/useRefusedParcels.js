@@ -9,7 +9,8 @@ import { useStoreManager } from '../context/StoreManagerContext.jsx';
  */
 export default function useRefusedParcels() {
   const { request } = useStoreManager();
-  const { t, english, showToast } = useDesk();
+  const { t, english, showToast, query } = useDesk();
+  const open = query.open;
   const [state, setState] = useState({ parcels: [], loading: true, error: false });
   const [version, setVersion] = useState(0);
   const [pending, setPending] = useState(false);
@@ -22,15 +23,15 @@ export default function useRefusedParcels() {
     const controller = new AbortController();
     request('refusedParcels', controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) setState({ parcels: data?.parcels ?? [], loading: false, error: false });
+        if (!controller.signal.aborted) setState({ open, parcels: data?.parcels ?? [], loading: false, error: false });
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
         console.error('useRefusedParcels.load', { status: err.status });
-        setState((old) => ({ ...old, loading: false, error: true }));
+        setState((old) => ({ ...old, open, loading: false, error: true }));
       });
     return () => controller.abort();
-  }, [request, version]);
+  }, [request, version, open]);
 
   const receive = useCallback(
     async (refusalId, units) => {
@@ -55,5 +56,6 @@ export default function useRefusedParcels() {
     [request, showToast, t, english, reload],
   );
 
-  return { ...state, pending, receive, reload };
+  // A notification may select a parcel that arrived after this desk was opened.
+  return { ...state, loading: state.loading || state.open !== open, pending, receive, reload };
 }

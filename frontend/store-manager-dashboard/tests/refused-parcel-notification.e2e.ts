@@ -19,6 +19,22 @@ test('the branch manager is notified of a refused parcel coming back and opens t
   const refusalId = Number(new URLSearchParams(parcel!.link!.split('?')[1]).get('open'));
   expect(refusalId).toBeGreaterThan(0);
 
+  // The desk was already open when this parcel arrived. Leave it out of the initial list
+  // and let the notification fetch the up-to-date branch list from the server.
+  const url = '**/api/store-manager/refused-parcels';
+  await browser.route(url, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json<{ data: { parcels: Array<{ id: number }> } }>();
+    body.data.parcels = body.data.parcels.filter((item) => item.id !== refusalId);
+    await route.fulfill({ status: response.status, json: body });
+  });
+  await app.open('/store/returns?section=parcels');
+  const desk = screen.getByRole('main');
+  await expect(desk.getByRole('heading', /^طرود مرفوضة عند الاستلام/)).toBeVisible({ timeout: 15_000 });
+  const orderNumber = parcel!.title.match(/ORD-[^\u2069]+/)![0];
+  await expect(desk.getByText(orderNumber, { exact: true })).toHaveCount(0);
+  await browser.unroute(url);
+
   const popover = screen.getByRole('dialog', 'لوحة الإشعارات');
   await screen.getByRole('button', /^الإشعارات/).tap();
   await expect(popover).toBeVisible({ timeout: 10_000 });
@@ -27,5 +43,6 @@ test('the branch manager is notified of a refused parcel coming back and opens t
   await expect(browser).toHaveURL(new RegExp(`/store/returns\\?(?=.*section=parcels)(?=.*open=${refusalId}(?:&|$))`), { timeout: 10_000 });
   const sections = screen.getByRole('main').getByRole('navigation', 'أقسام الإرجاع');
   await expect(sections.getByRole('button', /^طرود المندوب/)).toHaveAttribute('aria-pressed', 'true', { timeout: 15_000 });
+  await expect(desk.getByRole('heading', `فحص الطرد ${orderNumber}`)).toBeVisible();
   await app.screenshot('branch-refused-parcel-notification');
 });
