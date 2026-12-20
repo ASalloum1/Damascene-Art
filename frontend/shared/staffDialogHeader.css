@@ -80,6 +80,7 @@ body {
   --staff-popup-body: var(--color-white);
   --staff-popup-footer: var(--color-cream);
   --staff-popup-line: var(--color-cream-dark);
+  --staff-popup-danger: var(--color-red);
 }
 body[data-auth-theme='dark'] {
   --staff-popup-body: var(--color-navy-light);
@@ -113,4 +114,18 @@ body [data-staff-popup] {
 [data-staff-popup] [data-staff-dialog-footer] {
   background: var(--staff-popup-footer);
   border-block-start: 1px solid var(--staff-popup-line);
+}
+/* In dark a red button in the buttons row stays the red of every staff Modal's, with a light label,
+   where the popup's own dark palette would turn it salmon. */
+body[data-auth-theme='dark'] [data-staff-popup] [data-staff-dialog-footer] :is(button[data-danger], button[data-tone='danger'], button[class*='dangerBtn']) {
+  border-color: var(--staff-popup-danger);
+  background: var(--staff-popup-danger);
+  color: var(--staff-popup-on-bar);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-auth-theme='system'] [data-staff-popup] [data-staff-dialog-footer] :is(button[data-danger], button[data-tone='danger'], button[class*='dangerBtn']) {
+    border-color: var(--staff-popup-danger);
+    background: var(--staff-popup-danger);
+    color: var(--staff-popup-on-bar);
+  }
 }
