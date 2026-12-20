@@ -118,7 +118,7 @@ class DailyStockLogService
 
         // 2. Counted stock transfer receipts (physical stock moves at each receipt event, per ADR 0005)
         $receiptEvents = StockTransferEvent::query()
-            ->with(['transfer.product', 'transfer.fromStore', 'transfer.toStore', 'actor'])
+            ->with(['transfer.fromStore:id,name,system_key', 'transfer.toStore:id,name,system_key', 'actor:id,first_name,last_name'])
             ->where('event_type', 'receipt')
             ->where('quantity', '>', 0)
             ->where('created_at', '>=', $start)
@@ -141,7 +141,8 @@ class DailyStockLogService
 
             $quantity = (int) $event->quantity;
             $occurredAt = $event->created_at?->toIso8601String();
-            $productName = $transfer->product?->name ?? $transfer->product_name ?? '';
+            // Match the transfer reference even after the shared product card is renamed.
+            $productName = $transfer->product_name;
             $actorName = $event->actor
                 ? ApiPresenter::fullName($event->actor->first_name, $event->actor->last_name)
                 : '';
