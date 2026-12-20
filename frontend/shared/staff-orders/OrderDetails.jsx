@@ -410,11 +410,11 @@ function ShippingForm({ row, run, pending, close }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (canSubmit && (await run('shipOrder', row.id, price))) close?.();
+    if (canSubmit && (await run('shipOrder', row.id, price))) close();
   }
 
   return (
-    <form className="od-stack op-handoff" onSubmit={submit}>
+    <form className="od-stack" onSubmit={submit}>
       {row.can_ship ? (
         <ShippingPriceField
           english={english}
@@ -424,14 +424,12 @@ function ShippingForm({ row, run, pending, close }) {
         />
       ) : null}
       <div className="od-actions">
+        <Button variant="outline" onClick={close}>
+          {t('تراجع', 'Back')}
+        </Button>
         <Button type="submit" icon={Truck} disabled={!canSubmit}>
           {t('تأكيد تسليم الطرد لشركة الشحن', 'Confirm handoff to carrier')}
         </Button>
-        {close ? (
-          <Button variant="outline" onClick={close}>
-            {t('تراجع', 'Back')}
-          </Button>
-        ) : null}
       </div>
     </form>
   );
@@ -461,11 +459,11 @@ function CancellationForm({ row, active, run, pending, close }) {
         </ProductLine>
       ))}
       <div className="od-actions">
-        <Button type="submit" variant="danger" disabled={pending}>
-          {t('تأكيد الإلغاء', 'Confirm cancellation')}
-        </Button>
         <Button variant="outline" onClick={close}>
           {t('تراجع', 'Back')}
+        </Button>
+        <Button type="submit" variant="danger" disabled={pending}>
+          {t('تأكيد الإلغاء', 'Confirm cancellation')}
         </Button>
       </div>
     </form>
@@ -473,7 +471,7 @@ function CancellationForm({ row, active, run, pending, close }) {
 }
 
 function ShippingActions({ row, active, run, pending }) {
-  const { t, Button, query } = useDesk();
+  const { t, Button } = useDesk();
   const [mode, setMode] = useState(null);
   const shipButton = useRef(null);
   const cancelButton = useRef(null);
@@ -489,20 +487,7 @@ function ShippingActions({ row, active, run, pending }) {
           ? t('الطلب جاهز للشحن', 'Ready for shipment')
           : t('بانتظار اكتمال التجميع', 'Waiting for assembly')}
       </h3>
-      {query.variant === 'B' ? (
-        <Button
-          ref={shipButton}
-          icon={Truck}
-          disabled={!row.can_ship || pending}
-          aria-haspopup="dialog"
-          onClick={() => setMode('ship')}
-        >
-          {ship}
-        </Button>
-      ) : (
-        <ShippingForm row={row} run={run} pending={pending} />
-      )}
-      <div className="op-cancel">
+      <div className="od-actions op-shipping-actions">
         <Button
           ref={cancelButton}
           variant="danger"
@@ -511,6 +496,15 @@ function ShippingActions({ row, active, run, pending }) {
           onClick={() => setMode('cancel')}
         >
           {cancel}
+        </Button>
+        <Button
+          ref={shipButton}
+          icon={Truck}
+          disabled={!row.can_ship || pending}
+          aria-haspopup="dialog"
+          onClick={() => setMode('ship')}
+        >
+          {ship}
         </Button>
       </div>
       {mode ? (

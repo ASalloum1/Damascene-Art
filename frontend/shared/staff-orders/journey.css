@@ -530,9 +530,6 @@
 .op-shipping form {
   gap: var(--space-3);
 }
-.op-shipping > .op-handoff button {
-  flex: 1;
-}
 .op-shipping input[name='agreed_shipping_price'] {
   min-height: 40px;
   padding: 0 12px;
@@ -548,11 +545,10 @@
 .op-shipping .od-dialog-form > form {
   padding: 12px 0 0;
 }
-.op-cancel {
-  display: flex;
+/* Back first, then the confirm button at the inline end, as in #297's popups. */
+.op-shipping-actions,
+.op-shipping .od-dialog-form > form > .od-actions {
   justify-content: flex-end;
-  border-block-start: 1px solid var(--rule);
-  padding-block-start: var(--space-3);
 }
 
 @container (max-width: 480px) {
