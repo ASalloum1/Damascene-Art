@@ -76,6 +76,7 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     const controller = new AbortController();
     searchProducts(baseUrl, { categoryId }, controller.signal)
       .then((nextProducts) => {
+        if (controller.signal.aborted) return;
         setLoaded({ key: requestKey, status: 'ready', products: nextProducts });
       })
       .catch((err) => {
