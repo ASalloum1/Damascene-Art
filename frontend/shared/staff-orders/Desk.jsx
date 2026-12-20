@@ -1,18 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Inbox } from 'lucide-react';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import { useAuthPreferences } from '../authPreferencesContext.js';
+import { useStaffDark } from '../useStaffDark.js';
 import './desk.css';
 import './dispatch.css';
 
 import { DeskContext, useDesk } from './deskContext.js';
 import { hasDraft } from './useDraftNavigation.js';
 
-const scheme = matchMedia('(prefers-color-scheme: dark)');
-function watchScheme(callback) {
-  scheme.addEventListener('change', callback);
-  return () => scheme.removeEventListener('change', callback);
-}
 function catalogIndex(products = []) {
   const index = new Map();
   for (const product of products) {
@@ -25,7 +21,7 @@ function catalogIndex(products = []) {
 
 export default function Desk({ draftGuard, query, change, kit, tabs, variant, children }) {
   const { preferences } = useAuthPreferences();
-  const systemDark = useSyncExternalStore(watchScheme, () => scheme.matches);
+  const dark = useStaffDark(preferences.theme);
   const catalog = useMemo(() => catalogIndex(kit.products), [kit.products]);
   const [lightbox, setLightbox] = useState(null);
   // Live list counts shown on the tabs (owner, round 9); a list reports its filtered count here.
@@ -34,7 +30,6 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
     (id, count) => setTabCounts((current) => (current[id] === count ? current : { ...current, [id]: count })),
     [],
   );
-  const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark);
   const english = preferences.language === 'en';
   const t = (ar, en) => (english ? en : ar);
   useEffect(() => {

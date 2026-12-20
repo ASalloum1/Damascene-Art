@@ -2,6 +2,7 @@ import { useContext, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import StaffDialogClose from '../../../../shared/StaffDialogClose.jsx';
 import { AuthPreferencesContext } from '../../../../shared/authPreferencesContext.js';
+import { useStaffDark } from '../../../../shared/useStaffDark.js';
 import styles from './Modal.module.css';
 
 const SIZE_MAP = {
@@ -47,6 +48,7 @@ export default function Modal({
   // Read without throwing: a Modal may render outside the preferences provider.
   const staffTheme = useContext(AuthPreferencesContext)?.preferences.theme;
   const resolvedTheme = theme ?? staffTheme;
+  const dark = useStaffDark(resolvedTheme);
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
@@ -138,6 +140,7 @@ export default function Modal({
   const content = (
     <div
       className={styles.backdrop}
+      data-staff-modal={dark ? 'dark' : 'light'}
       hidden={suspended}
       onFocusCapture={suspended === false ? (event) => { lastControl.current = event.target; } : undefined}
       data-auth-theme={resolvedTheme}
