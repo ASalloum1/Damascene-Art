@@ -165,7 +165,7 @@ test('a stale refund shows the pieces and amount confirmed on another screen', {
   await expect(screen.getByText('سُجّل هذا الإرجاع مسبقاً. نعرض النتيجة المحفوظة.')).toBeVisible();
 });
 
-test('one accepted online piece keeps the approved English receipt wording', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+test('online inspection shows each saved share and one payout for the visit', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/returns');
   await choosePreference(screen, 'اللغة', 'English');
   const main = screen.getByRole('main');
@@ -173,9 +173,15 @@ test('one accepted online piece keeps the approved English receipt wording', { s
   const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
   await main.getByLabel('Order or in-store invoice number').fill(number);
   await main.getByRole('button', 'Search').tap();
+  await expect(main.getByRole('heading', 'Online order return')).toBeVisible();
+  const first = main.getByRole('article').filter({ hasText: 'Mosaic Mirror, piece 1' });
+  await expect(first).toContainText('Quantity 3 · Unit share $85.50');
   await main.getByRole('checkbox', 'Mosaic Mirror, piece 1').tap();
   await main.getByRole('button', 'Sellable Mosaic Mirror, piece 1').tap();
   await main.getByRole('button', 'Accept return Mosaic Mirror, piece 1').tap();
   await main.getByRole('button', 'Confirm decision').tap();
-  await expect(screen.getByRole('dialog', 'Refund')).toContainText('1 pieces · ' + number);
+  const refund = screen.getByRole('dialog', 'Refund');
+  await expect(refund).toContainText('1 piece · ' + number);
+  await expect(refund.getByRole('listitem')).toContainText('$85.50');
+  await expect(refund.getByLabel(/^Amount refunded to the customer/)).toHaveCount(1);
 });

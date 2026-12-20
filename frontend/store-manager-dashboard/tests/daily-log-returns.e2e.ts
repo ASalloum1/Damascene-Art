@@ -54,10 +54,13 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   await refund.getByLabel(/^المبلغ المُعاد للزبون/).fill('0');
   await refund.getByRole('button', 'ردّ المبلغ').tap();
-  await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible({ timeout: 10_000 });
+  await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
+  await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
+  await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue('');
+  await expect(main.getByRole('heading', 'قطع الطلب ' + orderNumber)).toHaveCount(0);
 
   await openFromRail(screen, 'السجل اليومي');
   await expect(browser).toHaveURL(/\/store\/daily-log$/);

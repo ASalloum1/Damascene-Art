@@ -22,6 +22,9 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
   const disabled = locked || complete;
   const id = 'unit-' + index;
   const title = product.name;
+  const details = typeof product.specifications === 'string'
+    ? product.specifications
+    : (product.category?.name ?? product.code);
   const ordinal = line.quantity > 1 ? t('، القطعة ', ', piece ') + unit.unit_ordinal : '';
   const options = [
     [
@@ -86,15 +89,12 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
           <bdi dir="ltr">{money(unit.gross_unit_amount)}</bdi>
         </h3>
         <p className="muted">
-          {line.sale && <>{t('الكمية', 'Quantity')} <bdi>{line.quantity}</bdi> · {t('نصيب القطعة', 'Unit share')} <bdi dir="ltr">{money(unit.share)}</bdi></>}
-          <bdi>
-            {typeof product.specifications === 'string'
-              ? product.specifications
-              : (product.category?.name ?? product.code)}
-          </bdi>
+          {t('الكمية', 'Quantity')} <bdi>{line.quantity}</bdi> · {t('نصيب القطعة', 'Unit share')}{' '}
+          <bdi dir="ltr">{money(unit.share ?? unit.refundable_amount)}</bdi>
+          {details && <> · <bdi>{details}</bdi></>}
           {request && (
             <>
-              {' '}
+              {' · '}
               {requestReasons[request.reason]} <bdi dir="auto">{request.note}</bdi>
             </>
           )}
@@ -226,12 +226,6 @@ export default function ReturnReceipt({
                 <Piece key={entry.key} {...{ entry, index, locked, toggle, update, requestReasons }} />
               ))}
             </div>
-            {!order?.sale_number && <p className="muted piece-note">
-              {t(
-                'قارن الصور بقطع الزبون. عند قبول قطعة تالفة، تُعزل عن البيع.',
-                'Compare the photos with the pieces. Accepted damaged items stay out of saleable stock.',
-              )}
-            </p>}
             <div className="decision-bar" ref={decisionBar}>
               <div className="decision-status">
                 <p>
@@ -299,7 +293,30 @@ function InvoicePhoto({ item }) {
   );
 }
 
-export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actualPaid, onActualPaid, changed, setChanged }) {
+function refundStatus(t, paid, noRefund, actualPaid) {
+  if (noRefund) {
+    return paid
+      ? t('تم تسجيل القرارات دون صرف مبلغ.', 'Decisions recorded without payment.')
+      : t('راجع القرارات قبل تسجيلها.', 'Review the decisions before recording them.');
+  }
+  if (!paid) return t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.');
+  return Number(actualPaid) === 0
+    ? t('تم تسجيل الاستلام بلا صرف.', 'Receipt recorded without payment.')
+    : t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.');
+}
+
+function excludedPieces(t, items, count) {
+  const promised = items.filter(item => item.decision === 'promised').length;
+  if (promised === 0) return count === 1
+    ? t('قطعة مرفوضة خارج الفاتورة.', 'rejected piece excluded.')
+    : t('قطع مرفوضة خارج الفاتورة.', 'rejected pieces excluded.');
+  if (promised === count) return count === 1
+    ? t('قطعة موعودة خارج الفاتورة.', 'promised piece excluded.')
+    : t('قطع موعودة خارج الفاتورة.', 'promised pieces excluded.');
+  return t('قطع مرفوضة أو موعودة خارج الفاتورة.', 'rejected or promised pieces excluded.');
+}
+
+export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid, onActualPaid, changed, setChanged }) {
   const { t, money, english, theme, confirming, confirmDiscard } = useDesk();
   const [reason, setReason] = useState(() =>
     new Set(visit.items.map((i) => i.reason)).size === 1 ? visit.items[0].reason : '',
@@ -315,7 +332,9 @@ export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actu
   // Nothing accepted means nothing to refund: the decisions are recorded with a 0 payout, no typing.
   const noRefund = accepted.length === 0;
   const entered = actualPaid.trim();
-  const payoutEdited = mode?.payoutEdited ?? Boolean(actualPaid);
+  const sale = Boolean(order.sale_number);
+  const payoutEdited = !sale && Boolean(actualPaid);
+  const cashLimit = sale ? Math.max(0, order.treasury_balance) : order.treasury_balance;
   const value = Number(entered);
   const error = !visit.preview_valid
     ? t('تغيّرت حالة القطع. أغلق النافذة وراجع القطع.', 'The items changed. Close this window and review the pieces.')
@@ -325,7 +344,7 @@ export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actu
         ? t('أدخل مبلغًا صحيحًا يساوي صفرًا أو أكثر.', 'Enter a nonnegative amount with up to two decimals.')
         : value > amount
           ? t('يجب ألّا يتجاوز المبلغ قيمة القطع المقبولة.', 'The refund cannot exceed the accepted pieces.')
-          : value > (mode?.cashLimit ?? order.treasury_balance)
+          : value > cashLimit
             ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
             : '';
   const close = async () => {
@@ -376,19 +395,17 @@ export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actu
         data-edited={!paid && Boolean(payoutEdited || Object.keys(changed).length)}
       >
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
-          {mode?.status ?? (paid
-            ? t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.')
-            : t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.'))}
+          {refundStatus(t, paid, noRefund, visit.actual_paid)}
         </p>
         <div className={pos.sectionHeading}>
           <div>
             <h3 className="refund-popup-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
             <p>
-              {accepted.length} {mode?.pieceLabel ?? t('قطعة', 'pieces')} · <bdi dir="ltr">{mode?.reference ?? order.order_number}</bdi>
+              {accepted.length} {t('قطعة', accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
             </p>
           </div>
           <strong className={pos.invoiceSubtotal}>
-            <bdi dir="ltr">{money(mode ? actualPaid : amount)}</bdi>
+            <bdi dir="ltr">{money(sale ? actualPaid : amount)}</bdi>
           </strong>
         </div>
         {accepted.length ? (
@@ -422,10 +439,10 @@ export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actu
         )}
         {others > 0 && (
           <p className="refund-popup-others">
-            {others} {mode?.excludedLabel ?? t('قطع خارج الفاتورة (مرفوضة أو للإحضار لاحقاً).', 'pieces left out (rejected or promised).')}
+            {others} {excludedPieces(t, visit.items, others)}
           </p>
         )}
-        {mode ? (
+        {sale ? (
           !paid && error ? <p className="refund-popup-error" role="status">{error}</p> : null
         ) : <div className="refund-popup-fields">
           <label className={pos.moneyField} htmlFor="manual-amount">
@@ -517,7 +534,7 @@ export function Refund({ order, visit, mode, reasons, busy, onClose, onPay, actu
             <div>
               <strong id="refunded-amount">
                 <bdi dir="ltr">
-                  {paid ? money(visit.actual_paid ?? 0) : entered && !error ? money(value) : '—'}
+                  {paid ? money(visit.actual_paid ?? 0) : (!error && (entered || noRefund)) ? money(value) : '—'}
                 </bdi>
               </strong>
             </div>

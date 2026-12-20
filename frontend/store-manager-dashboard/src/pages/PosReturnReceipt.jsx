@@ -179,30 +179,6 @@ function PieceAmount({ entry, busy, update }) {
   );
 }
 
-function saleRefundMode(t, sale, draft) {
-  const rejected = draft.items.filter(item => item.outcome === 'rejected').length;
-  const accepted = draft.items.length - rejected;
-  const paid = draft.status === 'confirmed';
-  let status;
-  if (!accepted) {
-    status = paid
-      ? t('تم تسجيل القرارات دون صرف مبلغ.', 'Decisions recorded without payment.')
-      : t('راجع القرارات قبل تسجيلها.', 'Review the decisions before recording them.');
-  } else if (paid && Number(draft.actual_paid) === 0) {
-    status = t('تم تسجيل الاستلام بلا صرف.', 'Receipt recorded without payment.');
-  }
-  return {
-    reference: sale.sale_number,
-    cashLimit: Math.max(0, sale.treasury_balance),
-    payoutEdited: false,
-    status,
-    pieceLabel: t('قطعة', accepted === 1 ? 'piece' : 'pieces'),
-    excludedLabel: rejected === 1
-      ? t('قطعة مرفوضة خارج الفاتورة.', 'rejected piece excluded.')
-      : t('قطع مرفوضة خارج الفاتورة.', 'rejected pieces excluded.'),
-  };
-}
-
 export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, combined }) {
   const { t, showToast } = useDesk();
   const { request } = useStoreManager();
@@ -320,7 +296,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
         title={t('إرجاع بيع الفرع', 'In-store sale return')}
         search={<InvoiceSearch key={sale?.id} sale={sale} onSale={open} dirty={dirty} combined={combined}
           busy={busy || combined.busy} setBusy={value => { setBusy(value); setSavingKey(value ? 'pos' : ''); }} />}
-        store={store} order={sale} units={units} busy={busy} locked={busy || review}
+        store={store} order={sale} units={units} busy={busy || combined.busy} locked={busy || combined.busy || review}
         toggle={(line, unit, checked) => update(line.id + ':' + unit.unit_ordinal, { selected: checked })}
         toggleAll={() => {
           const checked = units.some(entry => !entry.complete && !entry.value.selected);
@@ -331,7 +307,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
         }}
         update={update} commit={save}
       >
-        {review && draft && <Refund order={sale} mode={saleRefundMode(t, sale, draft)} visit={{
+        {review && draft && <Refund order={sale} visit={{
           ...draft, preview_valid: true,
           items: selected.map(entry => ({
             id: entry.key, decision: entry.value.decision, unit_ordinal: entry.unit.unit_ordinal,

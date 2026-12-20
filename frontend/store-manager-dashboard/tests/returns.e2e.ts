@@ -115,15 +115,18 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   const invoiceLines = refund.getByRole('list', 'بنود فاتورة الإرجاع');
   await expect(invoiceLines).toContainText('Mosaic Mirror');
-  await expect(refund).toContainText('1 قطع خارج الفاتورة');
+  await expect(refund).toContainText('1 قطعة موعودة خارج الفاتورة.');
   await app.screenshot('return-invoice-desktop');
 
-  // The saved draft reopens from «المسودات» with the same invoice.
+  // Review the restored decisions before opening the same invoice again.
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
   await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^المسودات/).tap();
   const savedDraft = main.getByRole('region', 'مسودات بانتظار التأكيد').getByRole('article').filter({ hasText: orderNumber });
   await savedDraft.getByRole('button', 'فتح الفاتورة').tap();
+  await expect(main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1')).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('button', 'إحضار لاحقاً Mosaic Mirror، القطعة 2')).toHaveAttribute('aria-pressed', 'true');
+  await confirmDecision.tap();
   await expect(invoiceLines).toContainText('Mosaic Mirror', { timeout: 10_000 });
   await expect(refund.getByText('قيمة القطع المقبولة')).toBeVisible();
   await browser.evaluate(() => { document.querySelector('[aria-label="بنود فاتورة الإرجاع"]')?.scrollIntoView({ block: 'start' }); });
@@ -145,10 +148,13 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(invoiceLines).toContainText('تالفة');
   await refund.getByLabel(/^المبلغ المُعاد للزبون/).fill('0');
   await refund.getByRole('button', 'ردّ المبلغ').tap();
-  await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible({ timeout: 10_000 });
+  await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();
+  await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.press('Escape');
   await expect(refund).toHaveCount(0);
+  await expect(main.getByLabel('رقم الطلب أو فاتورة بيع الفرع')).toHaveValue('');
+  await expect(main.getByRole('heading', 'قطع الطلب ' + orderNumber)).toHaveCount(0);
   await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^التالف/).tap();
   await expect(main.getByRole('heading', /^سجل التالف المشترك/)).toBeVisible();
   const damagedInventory = main.getByRole('region', /^سجل التالف المشترك/);

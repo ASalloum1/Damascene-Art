@@ -211,7 +211,10 @@ function BranchReturns({ catalog }) {
           setCurrentVisit(visit);
           setOrder(result.order);
           setOrderNumber(visit.order_number);
-          setSelectedUnits(restoreSelection(visit));
+          const restored = restoreSelection(visit);
+          setSelectedUnits(restored);
+          // Keep the saved review for stale drafts and rejections whose inspected condition wasn't stored.
+          setDraftDirty(visit.preview_valid && Object.values(restored).every(item => item.condition));
         } else if (initial) setOrder(initial.order);
         setDrafts([...(draftData?.drafts ?? []), ...sales]);
         setDamagedItems(damageData?.items ?? []);
@@ -377,6 +380,10 @@ function BranchReturns({ catalog }) {
       return;
     }
 
+    if (currentVisit?.status === 'draft' && !inspectionEdited) {
+      setDraftDirty(false);
+      return;
+    }
     setSavingKey('draft');
 
     setNotice('');
@@ -481,7 +488,7 @@ function BranchReturns({ catalog }) {
       );
       if (order) {
         const refreshed = await request('lookupReturnOrder', order.order_number).catch(() => null);
-        if (refreshed?.order) setOrder(refreshed.order);
+        if (refreshed?.order) setOrder(current => current ? refreshed.order : null);
       }
       await refreshAfterSave('confirmVisit');
     } catch (confirmError) {
@@ -683,9 +690,11 @@ function BranchReturns({ catalog }) {
             )}
             {section === 'receipt' && !pos && (
               <ReturnReceipt
-                search={<InvoiceSearch combined={combined} dirty={inspectionEdited} busy={busy}
+                title={order && t('إرجاع طلب أونلاين', 'Online order return')}
+                search={<InvoiceSearch key={order?.order_number} combined={combined} dirty={inspectionEdited} busy={busy}
                   setBusy={setIsSearching} onSale={sale => {
                     setOrder(null);
+                    setNotice('');
                     setCurrentVisit(null);
                     setSelectedUnits({});
                     setOrderNumber('');
@@ -717,6 +726,9 @@ function BranchReturns({ catalog }) {
                       // Closing after the payout ends this receipt; closing before it reopens the pieces.
                       if (currentVisit.status === 'confirmed') {
                         setCurrentVisit(null);
+                        setOrder(null);
+                        setOrderNumber('');
+                        setNotice('');
                         return;
                       }
                       setSelectedUnits(

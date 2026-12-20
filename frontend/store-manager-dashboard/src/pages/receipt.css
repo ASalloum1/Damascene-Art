@@ -40,9 +40,6 @@
 .od .receipt63 .order-title bdi {
   overflow-wrap: anywhere;
 }
-.od .receipt63 .piece-note {
-  margin-block-start: 16px;
-}
 .od .receipt63 .piece .status {
   color: var(--success);
 }
@@ -392,10 +389,6 @@
 .od[data-layout='D'] .receipt63 .choice-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-.od[data-layout='D'] .receipt63 .piece-note {
-  margin-block-start: var(--space-3);
-  font-size: var(--od-fs-meta);
 }
 
 /* «تأكيد القرار» stays reachable under the pieces while the list scrolls. */
