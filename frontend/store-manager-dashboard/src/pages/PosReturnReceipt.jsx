@@ -47,14 +47,14 @@ function RecentSales({ open, busy }) {
   );
 }
 
-export function InvoiceSearch({ sale, onSale, busy, setBusy, dirty, combined }) {
+export function InvoiceSearch({ onSale, busy, setBusy, dirty, combined }) {
   const { t, confirmDiscard } = useDesk();
   const { request } = useStoreManager();
   const field = useRef(null);
   const [invalid, setInvalid] = useState(false);
   const [missing, setMissing] = useState(false);
   const [failure, setFailure] = useState(null);
-  const [number, setNumber] = useState(sale?.sale_number ?? combined.orderNumber ?? '');
+  const [number, setNumber] = useState(combined.sale?.sale_number ?? combined.orderNumber ?? '');
   const [recent, setRecent] = useState(false);
   const recentTitle = t('مبيعات آخر 3 أيام', 'Sales in the last 3 days');
   const label = t('رقم الطلب أو فاتورة بيع الفرع', 'Order or in-store invoice number');
@@ -162,13 +162,13 @@ function restore(draft) {
 export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, combined }) {
   const { t, showToast } = useDesk();
   const { request } = useStoreManager();
-  const [sale, setSale] = useState(combined.sale ?? null);
+  const { sale, openSale } = combined;
   const [draft, setDraft] = useState(initialDraft);
   const [selection, setSelection] = useState(() => restore(initialDraft));
   const [dirty, setDirty] = useState(false);
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(Boolean(initialDraft));
-  const [initialNumber] = useState(initialDraft?.sale_number);
+  const initialNumber = initialDraft?.sale_number;
   const [loadError, setLoadError] = useState(null);
   const [reload, setReload] = useState(0);
 
@@ -176,12 +176,16 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
     if (!initialNumber) return;
     let active = true;
     request('returnSale', initialNumber).then(result => {
-      if (active) setSale(result);
+      if (!active) return;
+      setBusy(false);
+      openSale(result);
     }).catch(error => {
-      if (active) setLoadError(error);
-    }).finally(() => { if (active) setBusy(false); });
+      if (!active) return;
+      setBusy(false);
+      setLoadError(error);
+    });
     return () => { active = false; };
-  }, [initialNumber, request, reload]);
+  }, [initialNumber, request, reload, openSale]);
 
   if (loadError) return <SaleLoadError error={loadError} retry={() => {
     setLoadError(null);
@@ -219,7 +223,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
   }
 
   function open(result) {
-    setSale(result);
+    openSale(result);
     setDraft(null);
     setSelection({});
     setDirty(false);
@@ -267,7 +271,7 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
     <div data-edited={dirty}>
       <ReturnReceipt
         title={t('إرجاع بيع الفرع', 'In-store sale return')}
-        search={<InvoiceSearch key={sale?.id} sale={sale} onSale={open} dirty={dirty} combined={combined}
+        search={<InvoiceSearch key={sale?.id} onSale={open} dirty={dirty} combined={combined}
           busy={busy || combined.busy} setBusy={value => { setBusy(value); setSavingKey(value ? 'pos' : ''); }} />}
         store={store} order={sale} units={units} busy={busy || combined.busy} locked={busy || combined.busy || review}
         toggle={(line, unit, checked) => update(line.id + ':' + unit.unit_ordinal, { selected: checked })}

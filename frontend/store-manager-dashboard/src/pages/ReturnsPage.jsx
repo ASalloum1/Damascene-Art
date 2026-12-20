@@ -608,8 +608,17 @@ function BranchReturns({ catalog }) {
     closePicker();
     setDamageModalOpen(false);
   };
+  const openSale = useCallback(sale => {
+    setOrder(null);
+    setNotice('');
+    setCurrentVisit(null);
+    setSelectedUnits({});
+    setOrderNumber('');
+    setDraftDirty(false);
+    setInvoice({ sale });
+  }, []);
   const combined = {
-    sale: invoice?.sale, order, orderNumber, busy: isSearching, lookup,
+    sale: invoice?.sale, openSale, order, orderNumber, busy: isSearching, lookup,
     close: () => setInvoice(null),
     error: orderNumberError, clearError: () => setOrderNumberError(''),
   };
@@ -668,15 +677,7 @@ function BranchReturns({ catalog }) {
               <ReturnReceipt
                 title={order && t('إرجاع طلب أونلاين', 'Online order return')}
                 search={<InvoiceSearch key={order?.order_number} combined={combined} dirty={inspectionEdited} busy={busy}
-                  setBusy={setIsSearching} onSale={sale => {
-                    setOrder(null);
-                    setNotice('');
-                    setCurrentVisit(null);
-                    setSelectedUnits({});
-                    setOrderNumber('');
-                    setDraftDirty(false);
-                    setInvoice({ sale });
-                  }} />}
+                  setBusy={setIsSearching} onSale={openSale} />}
                 store={user.storeName}
                 order={order}
                 units={units}

@@ -62,18 +62,25 @@ test('a sellable POS return pays one refund and records one restock at the selli
   await app.open('/store/');
   await expect(main.getByTestId('daily-workbench')).toBeVisible({ timeout: 15_000 });
 
-  // A real in-store sale through the POS draft endpoints, so the day has a row to show.
+  // Two real sales distinguish the latest lookup from the first invoice opened.
   const tab = crypto.randomUUID();
   expect((await browserApi(browser, '/api/store-manager/pos/draft/lease', 'POST', { tab_id: tab })).status).toBe(200);
   const found = await browserApi(browser, '/api/store-manager/pos/products?search=Mosaic%20Mirror');
   const product = found.payload.data.products[0];
-  expect((await browserApi(browser, '/api/store-manager/pos/draft/line', 'PUT', { tab_id: tab, revision: 0, product_id: product.id, quantity: 1 })).status).toBe(200);
-  expect((await browserApi(browser, '/api/store-manager/pos/draft/review', 'POST', { tab_id: tab, revision: 1 })).status).toBe(200);
-  const sold = await browserApi(browser, '/api/store-manager/pos/draft/sale', 'POST', { tab_id: tab, revision: 1, confirmation_key: crypto.randomUUID(), prices: [], final_total: '12.50' });
-  expect(sold.status).toBe(201);
-  expect((await browserApi(browser, '/api/store-manager/pos/draft/edit', 'POST', { tab_id: tab, revision: 1 })).status).toBe(200);
+  async function sell(revision: number, total: string) {
+    const line = await browserApi(browser, '/api/store-manager/pos/draft/line', 'PUT', { tab_id: tab, revision, product_id: product.id, quantity: 1 });
+    expect(line.status).toBe(200);
+    const draft = { tab_id: tab, revision: line.payload.revision };
+    expect((await browserApi(browser, '/api/store-manager/pos/draft/review', 'POST', draft)).status).toBe(200);
+    const sold = await browserApi(browser, '/api/store-manager/pos/draft/sale', 'POST', { ...draft, confirmation_key: crypto.randomUUID(), prices: [], final_total: total });
+    expect(sold.status).toBe(201);
+    const next = await browserApi(browser, '/api/store-manager/pos/draft/edit', 'POST', draft);
+    expect(next.status).toBe(200);
+    return { invoice: sold.payload.sale.sale_number, revision: next.payload.revision };
+  }
+  const firstSale = await sell(0, '15.00');
+  const { invoice } = await sell(firstSale.revision, '12.50');
   expect((await browserApi(browser, '/api/store-manager/pos/draft/lease', 'DELETE', { tab_id: tab })).status).toBe(204);
-  const invoice = sold.payload.sale.sale_number;
   await app.open('/store/returns');
   await expect(main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button')).toHaveCount(4);
   await main.getByRole('button', 'مبيعات آخر 3 أيام').tap();
@@ -87,8 +94,33 @@ test('a sellable POS return pays one refund and records one restock at the selli
   }, invoice);
   expect(rowVisibility).toBe('auto');
   await recent.press('Escape');
-  await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(invoice);
+  const field = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
+  const sections = main.getByRole('navigation', 'أقسام الإرجاع');
+  async function revisitReceipt() {
+    await sections.getByRole('button', /^التالف/).tap();
+    await expect(main.getByRole('heading', /^سجل التالف المشترك/)).toBeVisible();
+    await sections.getByRole('button', /^استلام الإرجاع/).tap();
+  }
+  await field.fill(firstSale.invoice);
+  await field.press('Enter');
+  await expect(main.getByRole('heading', 'قطع الفاتورة ' + firstSale.invoice)).toBeVisible();
+  await field.fill(invoice);
   await main.getByRole('button', 'بحث').tap();
+  await expect(main.getByRole('heading', 'قطع الفاتورة ' + invoice)).toBeVisible();
+  await revisitReceipt();
+  await expect(field).toHaveValue(invoice);
+  await expect(main.getByRole('heading', 'قطع الفاتورة ' + invoice)).toBeVisible();
+  const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
+  const online = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
+  await field.fill(online);
+  await field.press('Enter');
+  await expect(main.getByRole('heading', 'قطع الطلب ' + online)).toBeVisible();
+  await revisitReceipt();
+  await expect(field).toHaveValue(online);
+  await expect(main.getByRole('heading', 'قطع الطلب ' + online)).toBeVisible();
+  await field.fill(invoice);
+  await field.press('Enter');
+  await expect(main.getByRole('heading', 'قطع الفاتورة ' + invoice)).toBeVisible();
   await main.getByRole('checkbox', 'Mosaic Mirror').tap();
   await main.getByRole('button', 'سليمة Mosaic Mirror').tap();
   await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror').tap();
