@@ -2,19 +2,111 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\Cart;
+use App\Models\ProductCart;
+use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
 use App\Services\backoffice\PointOfSaleService;
+use App\Services\returns\CustomerReturnService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Concerns\CreatesPortalFixtures;
+use Tests\Concerns\CreatesShippedOnlineOrders;
 use Tests\TestCase;
 
 class DailyLogReturnsSystemTest extends TestCase
 {
     use CreatesPortalFixtures;
+    use CreatesShippedOnlineOrders;
     use RefreshDatabase;
+
+    private function deliveredLine(Store $source): ProductCart
+    {
+        [, $customer] = $this->createCustomer();
+        $product = $this->createProduct($source);
+        $order = Cart::create([
+            'customer_id' => $customer->id, 'status' => 'completed', 'order_number' => 'DA-350',
+            'payment_method' => 'cash_on_delivery', 'placed_at' => '2026-12-14 21:15:00',
+            'total_price_before_coupon' => 100, 'total_price_after_coupon' => 100,
+        ]);
+
+        return $order->productCarts()->create([
+            'product_id' => $product->id, 'count' => 5, 'sum_price' => 100,
+            'product_snapshot' => ['name' => 'Purchased mirror', 'price' => 20, 'product_id' => $product->id],
+        ]);
+    }
+
+    public function test_receipts_count_accepted_pieces_at_each_site_and_only_sellable_units_restock(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 20:59:59 UTC'));
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        [$otherManager, , $other] = $this->createStoreManagerWithStore('other@example.com', 'Other');
+        $onlineManager = $this->createRefusingOnlineManager();
+        $online = Store::where('system_key', 'online-store')->firstOrFail();
+        $line = $this->deliveredLine($other);
+        foreach ([[$manager, $branch], [$onlineManager, $online]] as [$actor, $site]) {
+            TreasuryMovement::create([
+                'store_id' => $site->id, 'movement_type' => 'opening_cash', 'source_type' => 'opening_cash',
+                'source_id' => $site->id, 'signed_amount' => '50.00', 'posted_at' => now(), 'recorded_by_user_id' => $actor->id,
+            ]);
+        }
+        $piece = ['product_cart_id' => $line->id, 'reason' => 'customer_preference'];
+        $this->signInPortal($line->cart->customer->user)->postJson('/api/customers/orders/'.$line->cart_id.'/return-requests', [
+            'items' => [$piece + ['unit_ordinal' => 1]],
+        ])->assertCreated();
+        $path = '/api/store-manager/return-visits';
+        $visit = $this->signInPortal($manager)->postJson($path, ['order_number' => 'DA-350', 'items' => [
+            $piece + ['unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'refund_amount' => '10.00'],
+            $piece + ['unit_ordinal' => 2, 'decision' => 'accepted_damaged', 'refund_amount' => '2.50'],
+            $piece + ['unit_ordinal' => 3, 'decision' => 'rejected'],
+            $piece + ['unit_ordinal' => 4, 'decision' => 'promised'],
+        ]])->assertCreated()->json('data.visit.id');
+        $this->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.entries', []);
+        $this->travel(1)->second();
+        $this->postJson("$path/$visit/confirm")->assertOk()->assertJsonPath('data.visit.actual_paid', 12.5);
+        $this->getJson('/api/store-manager/daily-log?date=2026-12-15')->assertOk()->assertJsonPath('data.entries', []);
+
+        // The online dashboard reads visits but has no receipt endpoint.
+        $service = app(CustomerReturnService::class);
+        $draft = $service->createDraft($online, $onlineManager, ['order_number' => 'DA-350', 'items' => [
+            $piece + ['unit_ordinal' => 5, 'decision' => 'accepted_damaged', 'refund_amount' => '4.25'],
+        ]]);
+        $service->confirmVisit($online, $onlineManager, $draft['id'], []);
+        $balances = StoreStockBalance::pluck('quantity', 'id');
+        $cash = TreasuryMovement::pluck('signed_amount', 'id');
+        $log = $this->getJson('/api/store-manager/daily-log?store_id='.$online->id)->assertOk()
+            ->assertJsonCount(1, 'data.entries')->assertJsonPath('data.entries.0.id', 'online_return:'.$visit)
+            ->assertJsonPath('data.entries.0.type', 'online_return')->assertJsonPath('data.entries.0.reference', 'RET-'.$visit)
+            ->assertJsonPath('data.entries.0.store_id', $branch->id)->assertJsonPath('data.entries.0.actor', 'Store Manager')
+            ->assertJsonPath('data.entries.0.occurred_at', '2026-12-15T21:00:00+00:00')
+            ->assertJsonPath('data.entries.0.order_number', 'DA-350')->assertJsonPath('data.entries.0.amount', '12.50')
+            ->assertJsonPath('data.entries.0.lines', [['name' => 'Purchased mirror', 'quantity' => 2]])
+            ->assertJsonCount(1, 'data.movements')->assertJsonPath('data.movements.0.type', 'return_restock')
+            ->assertJsonPath('data.movements.0.quantity_delta', 1)->assertJsonPath('data.movements.0.product_id', $line->product_id)
+            ->json('data.entries.0');
+        $this->signInPortal($otherManager)->getJson('/api/store-manager/daily-log?store_id='.$branch->id)
+            ->assertOk()->assertJsonPath('data.entries', [])->assertJsonPath('data.movements', []);
+        $remote = $this->signInPortal($onlineManager)->getJson('/api/online-manager/daily-log?store_id='.$branch->id)
+            ->assertOk()->assertJsonCount(1, 'data.entries')->assertJsonPath('data.entries.0.store_id', $online->id)
+            ->assertJsonPath('data.entries.0.reference', 'RET-'.$draft['id'])->assertJsonPath('data.entries.0.amount', '4.25')
+            ->assertJsonPath('data.movements', [])->json('data.entries.0');
+        $refunds = collect($this->getJson('/api/online-manager/reports/financial')->assertOk()
+            ->assertJsonCount(2, 'data.returns')->json('data.returns'));
+        $this->signInPortal($this->createAdmin());
+        foreach ([$remote, $log] as $entry) {
+            $refund = $refunds->sole('store.id', $entry['store_id']);
+            $this->assertSame('2026-12-16', $refund['business_date']);
+            $this->assertSame($entry['amount'], $refund['amount']);
+            $this->getJson('/api/admin/daily-log?store_id='.$entry['store_id'])->assertOk()->assertJsonPath('data.entries', [$entry]);
+        }
+        $all = $this->getJson('/api/admin/daily-log')->assertOk()->json('data.entries');
+        $this->assertEqualsCanonicalizing([$log, $remote], $all);
+        $this->assertEquals($balances, StoreStockBalance::pluck('quantity', 'id'));
+        $this->assertEquals($cash, TreasuryMovement::pluck('signed_amount', 'id'));
+        $this->assertSame('completed', $line->cart->fresh()->status);
+    }
 
     public function test_pos_refund_links_only_the_paying_branch_invoice_and_accepted_pieces_on_the_posting_day(): void
     {

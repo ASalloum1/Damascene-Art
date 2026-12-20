@@ -25,9 +25,14 @@ final class Returns
                 'reference' => 'RET-'.$visit->id, 'order_number' => $visit->order?->order_number,
                 'amount' => $visit->actual_paid,
                 'actor' => ApiPresenter::fullName($visit->confirmedBy?->first_name, $visit->confirmedBy?->last_name),
-                'lines' => $accepted->map(fn ($item) => [
-                    'name' => $item->product_snapshot['name'] ?? $item->productCart?->product?->name, 'quantity' => 1,
-                ])->values()->all(),
+                'lines' => $accepted->groupBy('product_cart_id')->map(function ($units) {
+                    $item = $units->first();
+
+                    return [
+                        'name' => $item->product_snapshot['name'] ?? $item->productCart?->product?->name,
+                        'quantity' => $units->count(),
+                    ];
+                })->values()->all(),
             ];
         }
 
