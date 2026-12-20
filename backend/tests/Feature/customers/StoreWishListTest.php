@@ -15,6 +15,34 @@ class StoreWishListTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_two_customers_can_save_the_same_product_and_reload_their_own_wishlist(): void
+    {
+        [$owner] = $this->createCustomer();
+        [$other] = $this->createCustomer();
+        $item = ['product_id' => $this->createProduct()->id];
+        $url = '/api/customers/wish-lists';
+
+        $this->signInPortal($owner);
+        $ownerRow = $this->postJson($url, $item)->assertCreated()->json('data.wish_list.id');
+        $this->postJson($url, $item)->assertOk()->assertJsonPath('data.wish_list.id', $ownerRow);
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'data.wish_lists')
+            ->assertJsonPath('data.wish_lists.0.id', $ownerRow)
+            ->assertJsonPath('data.wish_lists.0.product.id', $item['product_id']);
+
+        $this->signInPortal($other);
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data.wish_lists');
+        $otherRow = $this->postJson($url, $item)->assertCreated()->json('data.wish_list.id');
+        $this->deleteJson("$url/$ownerRow")->assertNotFound();
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'data.wish_lists')
+            ->assertJsonPath('data.wish_lists.0.id', $otherRow);
+
+        $this->signInPortal($owner);
+        $this->deleteJson("$url/$ownerRow")->assertOk();
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data.wish_lists');
+        $this->signInPortal($other);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.wish_lists.0.id', $otherRow);
+    }
+
     public function test_customer_can_add_product_to_wishlist(): void
     {
         [$customerUser, $customer] = $this->createCustomer();
@@ -107,7 +135,7 @@ class StoreWishListTest extends TestCase
         $user = User::create([
             'first_name' => 'Wishlist',
             'last_name' => 'Customer',
-            'phone' => '0999888777',
+            'phone' => fake()->unique()->numerify('0999######'),
             'email' => fake()->unique()->safeEmail(),
             'password' => 'password123',
             'address' => 'Damascus',
