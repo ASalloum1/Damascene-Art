@@ -261,7 +261,7 @@ function OrderReceipt({ order, lang }) {
         {courierPrice != null ? (
           // Display only: the stored order total stays the products after the discount.
           <>
-            <div className={styles.receiptRow}>
+            <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
               <dt>{copy.orderTotal}</dt>
               <dd><Money value={order.total_price} lang={lang} /></dd>
             </div>
@@ -325,7 +325,6 @@ function OrderPage({ orderId, onNavigate, lang }) {
 
   const orderStatus = statusOf(order, lang);
   const delivered = order.status === 'completed';
-  const agreedShippingPrice = order.shipping?.agreed_shipping_price;
   const stopped = orderStatus.step < 0;
 
   return (
@@ -361,12 +360,6 @@ function OrderPage({ orderId, onNavigate, lang }) {
           <div><dt>{copy.payment}</dt><dd><bdi>{paymentLabel(order, lang)}</bdi></dd></div>
           {order.shipping ? (
             <div><dt>{copy.address}</dt><dd><bdi>{addressLine(order.shipping, lang)}</bdi></dd></div>
-          ) : null}
-          {agreedShippingPrice != null ? (
-            <div>
-              <dt>{order.shipping.pay_courier_separately ? copy.agreedShippingPrice : copy.shippingIncluded}</dt>
-              <dd><Money value={agreedShippingPrice} lang={lang} /></dd>
-            </div>
           ) : null}
         </dl>
       </section>

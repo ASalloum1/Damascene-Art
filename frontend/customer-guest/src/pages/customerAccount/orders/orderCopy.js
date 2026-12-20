@@ -1,7 +1,6 @@
 // Copy and small helpers for the «طلباتي» list and order pages (#250 C).
 import { formatNumber, orderStatus } from '../format.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
-import { SHIPPING_COPY } from '../../../utils/shippingCopy.js';
 
 export const ORDERS_COPY = {
   ar: {
@@ -40,8 +39,6 @@ export const ORDERS_COPY = {
     grandTotal: 'المبلغ الكلي',
     wrapping: 'التغليف',
     delivery: 'التوصيل والدفع',
-    agreedShippingPrice: `${SHIPPING_COPY.ar.label}، ${SHIPPING_COPY.ar.payment} بشكل منفصل`,
-    shippingIncluded: 'سعر الشحن المتفق عليه مع المندوب، رسم الشحن الأصلي مشمول في الإجمالي',
     payment: 'الدفع',
     address: 'العنوان',
     quantity: (n) => `الكمية: ${n}`,
@@ -86,8 +83,6 @@ export const ORDERS_COPY = {
     grandTotal: 'Grand total',
     wrapping: 'Gift wrapping',
     delivery: 'Delivery and payment',
-    agreedShippingPrice: 'Pay the shipping cost separately to the courier on delivery',
-    shippingIncluded: 'Agreed shipping price. The original shipping fee is already included in the total.',
     payment: 'Payment',
     address: 'Address',
     quantity: (n) => `Quantity: ${n}`,

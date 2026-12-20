@@ -35,17 +35,15 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(receipt).toContainText(/الشحن\s*\$12\.50/);
   await expect(receipt).toContainText(/التغليف\s*\$30\.00/);
   await expect(receipt.getByText('$299.00')).toBeVisible();
-  const delivery = main.getByRole('region', 'التوصيل والدفع');
-  await expect(delivery.getByText('$8.25')).toHaveAttribute('dir', 'ltr');
-  await expect(delivery).toContainText('رسم الشحن الأصلي مشمول في الإجمالي');
-  await expect(delivery).not.toContainText('تُدفع للمندوب');
+  // The courier price shows in the receipt only; this older order's saved fee is already its shipping row.
+  await expect(main.getByRole('region', 'التوصيل والدفع')).toBeVisible();
+  await expect(main.getByText('$8.25')).toHaveCount(0);
+  await expect(receipt).not.toContainText('المبلغ الكلي');
   const header = screen.getByRole('banner');
   await header.getByRole('button', /قائمة الحساب/).tap();
   await header.getByRole('radio', 'English').tap();
-  const englishDelivery = main.getByRole('region', 'Delivery and payment');
-  await expect(englishDelivery.getByText('$8.25')).toHaveAttribute('dir', 'ltr');
-  await expect(englishDelivery).toContainText('original shipping fee is already included in the total');
-  await expect(englishDelivery).not.toContainText(/Pay the (?:courier|shipping cost)/);
+  await expect(main.getByRole('region', 'Delivery and payment')).toBeVisible();
+  await expect(main.getByText('$8.25')).toHaveCount(0);
   const summary = main.getByRole('region', 'Summary');
   await expect(summary.getByText('$299.00')).toBeVisible();
   await expect(summary.getByText('$12.50')).toBeVisible();

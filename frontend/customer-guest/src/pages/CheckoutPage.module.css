@@ -163,6 +163,13 @@
   .radioCard { transition: none; }
 }
 
+/* Owner: the save button sits at the inline end of the address form. */
+.inlineForm > button {
+  display: flex;
+  inline-size: fit-content;
+  margin-inline-start: auto;
+}
+
 .inlineForm {
   margin-block-start: var(--space-4);
   padding: var(--space-4);
