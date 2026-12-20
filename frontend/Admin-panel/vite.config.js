@@ -6,7 +6,7 @@ import { backendProxy } from '../vite-backend-proxy.mjs';
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    dedupe: ['react', 'react-dom', 'lucide-react', 'gsap', '@gsap/react', '@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
+    dedupe: ['react', 'react-dom', 'lucide-react', 'gsap', '@gsap/react', '@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities', 'maplibre-gl'],
     alias: {
       'lucide-react': fileURLToPath(new URL('./node_modules/lucide-react', import.meta.url)),
       gsap: fileURLToPath(new URL('./node_modules/gsap', import.meta.url)),
@@ -24,6 +24,7 @@ export default defineConfig({
     proxy: backendProxy(),
   },
   optimizeDeps: {
+    exclude: ['maplibre-gl'],
     include: ['lucide-react', 'recharts'],
   },
 });

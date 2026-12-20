@@ -1,0 +1,58 @@
+.switcher {
+  display: flex;
+  align-items: center;
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 8px;
+  z-index: 99;
+  background: var(--color-navy-deep, var(--wb-header-bg));
+  color: var(--color-gold-light);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 24%);
+  border-radius: 30px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.switcher button { background: transparent; color: inherit; cursor: pointer; border: 0; display: grid; place-items: center; padding: 11px; }
+@media (max-width:760px) {
+  .switcher {
+    position:sticky;
+    top:calc(var(--navbar-height, 64px) + 6px);
+    width:fit-content;
+    margin:6px auto;
+    transform:none;
+    left:auto;
+  }
+}
+.map { width: 100%; height: 100%; color: var(--color-navy-deep, var(--color-navy)); }
+.map :global(.maplibregl-ctrl-attrib) { max-width: 100%; font-size: 11px; }
+.map :global(.maplibregl-ctrl-attrib a) { color: inherit; }
+.map button.pin {
+  cursor: pointer;
+  width: 38px;
+  height: 38px;
+  margin-block-start: -4px;
+  border-radius: 50%;
+  font: bold 16px/1 var(--font-arabic);
+  background: var(--color-navy-deep);
+  color: var(--color-ivory);
+  border: 2px solid var(--color-ivory);
+  box-shadow: 0 3px 7px rgb(0 0 0 / 32%);
+}
+.pin::after {
+  content: '';
+  position: absolute;
+  top: 96%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top: 9px solid var(--color-navy-deep);
+}
+.map button.pin:is(:hover, [aria-pressed=true]) {
+  background: var(--color-gold);
+  color: var(--color-navy-deep);
+  border-color: var(--color-navy-deep);
+  z-index: 1;
+}
+.pin:focus-visible { outline: 3px solid var(--color-gold); outline-offset: 3px; }

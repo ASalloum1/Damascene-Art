@@ -18,7 +18,8 @@ export function ContactFacts({ english, className = '' }) {
         return (
           <li key={fact.icon} className={styles.fact}>
             <Icon size={16} aria-hidden="true" className={styles.factIcon} />
-            <bdi dir={fact.ltr ? 'ltr' : undefined}>{t(fact.value, english)}</bdi>
+            {fact.href ? <a href={fact.href}>{t(fact.value, english)}</a>
+              : <bdi dir={fact.ltr ? 'ltr' : undefined}>{t(fact.value, english)}</bdi>}
           </li>
         );
       })}

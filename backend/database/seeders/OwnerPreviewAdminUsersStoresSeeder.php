@@ -111,6 +111,9 @@ class OwnerPreviewAdminUsersStoresSeeder extends Seeder
         $this->completedOrder($store, $buyer, 'Copper Tray', 2, now(), $shippingQuotes);
         $lastMonth = BusinessDay::today()->start->startOfMonth()->subDay()->setTime(12, 0)->utc();
         $this->completedOrder($store, $buyer, 'Damascus Lantern', 1, $lastMonth, $shippingQuotes);
+        if (env('BRANCH_MAP_PREVIEW') === '1') {
+            $this->call(BranchMapPrototypeSeeder::class);
+        }
     }
 
     /** @return array<string, mixed> */

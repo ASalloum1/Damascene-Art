@@ -5,6 +5,7 @@ const NAV = {
   custom: { ar: 'طلب مخصص', en: 'Custom order' },
   about: { ar: 'من نحن', en: 'About' },
   contact: { ar: 'تواصل', en: 'Contact' },
+  branches: { ar: 'فروعنا', en: 'Our branches' },
 };
 
 export const NAV_IDS = Object.keys(NAV);

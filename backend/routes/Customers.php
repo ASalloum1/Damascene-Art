@@ -14,11 +14,15 @@ use App\Http\Controllers\customers\WishListController;
 use App\Http\Controllers\Messaging\CustomerBroadcastAuthController;
 use App\Http\Controllers\Messaging\CustomerSupportConversationController;
 use App\Http\Controllers\SceneController;
+use App\Support\BranchMapPrototype;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
 
 Route::get('categories', [CategoryController::class, 'index']);
+if (BranchMapPrototype::enabled()) {
+    Route::get('branches', [BranchMapPrototype::class, 'index']);
+}
 Route::get('products', [ProductController::class, 'index']);
 Route::post('products/details', [ProductController::class, 'show']);
 Route::get('products/{product}/similar', [PortalController::class, 'similarProducts'])->whereNumber('product');

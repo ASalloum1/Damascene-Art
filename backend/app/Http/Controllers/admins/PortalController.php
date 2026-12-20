@@ -16,6 +16,7 @@ use App\Services\online\OnlineInventoryService;
 use App\Services\online\OnlineOrderFulfillmentService;
 use App\Services\shared\ProductNameTranslator;
 use App\Services\treasury\BranchSettlementService;
+use App\Support\BranchMapPrototype;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -200,6 +201,7 @@ class PortalController extends Controller
                 'name' => ['required', 'string', 'max:255'],
                 'description' => ['nullable', 'string'],
                 'manager_id' => ['required', 'integer', 'exists:store_managers,id'],
+                ...BranchMapPrototype::rules(),
                 'email' => ['nullable', 'email', 'max:255'],
                 'phone' => ['nullable', 'string', 'max:255'],
                 'address' => ['nullable', 'string'],
@@ -226,6 +228,7 @@ class PortalController extends Controller
                 'name' => ['sometimes', 'string', 'max:255'],
                 'description' => ['sometimes', 'nullable', 'string'],
                 'manager_id' => ['sometimes', 'integer', 'exists:store_managers,id'],
+                ...BranchMapPrototype::rules(),
                 'email' => ['sometimes', 'nullable', 'email', 'max:255'],
                 'phone' => ['sometimes', 'nullable', 'string', 'max:255'],
                 'address' => ['sometimes', 'nullable', 'string'],

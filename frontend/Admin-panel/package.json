@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "prototype:branches": "OWNER_PREVIEW_SEED=1 BRANCH_MAP_PREVIEW=1 PORT=$(node -e \"const s=require('node:net').createServer();s.listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})\") E2E_DATABASE_PATH=$(mktemp -d)/branches.sqlite timeout 2h node scripts/e2e-stack.js",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
@@ -23,6 +24,7 @@
     "gsap": "^3.15.1",
     "laravel-echo": "^2.6.3",
     "lucide-react": "^1.7.0",
+    "maplibre-gl": "^6.23.0",
     "pusher-js": "^8.6.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.4",

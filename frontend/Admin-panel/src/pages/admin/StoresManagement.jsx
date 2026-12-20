@@ -33,6 +33,10 @@ import {
 } from '../../api/adminApi.js';
 import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import styles from './StoresManagement.module.css';
+import BranchFields from './BranchFieldsPrototype.jsx';
+import { parsePoint, visitDefaults } from './branchVisitPrototype.js';
+import Switcher from '../../../../shared/BranchPrototypeSwitcher.jsx';
+import { useBranchPrototype } from '../../../../shared/useBranchPrototype.js';
 
 const statusOptions = (en) => [
   { value: 'active', label: (en ? 'Active' : 'نشط') },
@@ -45,6 +49,7 @@ const STATUS_VARIANT = {
 };
 
 const EMPTY_FORM = {
+  ...visitDefaults,
   name: '',
   description: '',
   managerId: '',
@@ -71,11 +76,21 @@ function validateStoreForm(form, en) {
   const errors = {};
   if (!form.name.trim()) errors.name = (en ? 'Enter the store name' : 'أدخل اسم المتجر');
   if (!form.managerId) errors.managerId = (en ? 'Select a store manager' : 'اختر مدير المتجر');
+  if (form.coordinates.trim() && !parsePoint(form.coordinates)) errors.coordinates = en ? 'Enter latitude, longitude' : 'أدخل خط العرض ثم خط الطول ضمن النطاق الصحيح';
+  if (!form.opens) errors.opens = en ? 'Enter opening time' : 'حدّد وقت الفتح';
+  if (!form.closes || form.closes <= form.opens) errors.closes = en ? 'Closing time must be after opening' : 'لازم يكون الإغلاق بعد الفتح';
+  if (form.off.length === 7) errors.off = en ? 'Keep at least one working day' : 'اترك يوم عمل واحد على الأقل';
+  if (form.name_en.length > 255) errors.name_en = en ? 'Use up to 255 characters' : 'الحد الأقصى 255 حرف';
   return errors;
 }
 
 function storeFields(form) {
   return {
+    visit: {
+      ...(parsePoint(form.coordinates) ?? { lat: null, lng: null }),
+      opens: form.opens, closes: form.closes, off: form.off,
+      name_en: form.name_en.trim(), address_en: form.address_en.trim(), description_en: form.description_en.trim(),
+    },
     name: form.name.trim(),
     description: form.description.trim() || null,
     // store_managers.id, not users.id (see adminApi.js).
@@ -90,6 +105,9 @@ export default function StoresManagementPage() {
   const { showToast } = useToast();
   const { en, lang, pageProps, dialogProps } = useManagementPrototype(styles.page, 'a');
   const statuses = statusOptions(en);
+  const [variant, toggle] = useBranchPrototype();
+  const [section, setSection] = useState('store');
+  const grouped = variant === 'B';
 
   const [stores, setStores]       = useState([]);
   const [managers, setManagers]   = useState([]);
@@ -152,6 +170,7 @@ export default function StoresManagementPage() {
   }
 
   function openAddModal() {
+    setSection('store');
     setEditingStore(null);
     setForm({ ...EMPTY_FORM });
     setFormErrors({});
@@ -159,8 +178,15 @@ export default function StoresManagementPage() {
   }
 
   function openEditModal(store) {
+    setSection('store');
     setEditingStore(store);
     setForm({
+      ...visitDefaults,
+      ...store.visit,
+      coordinates: store.visit?.lat != null ? [store.visit.lat, store.visit.lng].join(', ') : '',
+      name_en: store.visit?.name_en || '',
+      description_en: store.visit?.description_en || '',
+      address_en: store.visit?.address_en || '',
       name: store.name || '',
       description: store.description || '',
       managerId: store.manager?.store_manager_id ? String(store.manager.store_manager_id) : '',
@@ -186,8 +212,10 @@ export default function StoresManagementPage() {
     // ADR 0034: errors on unchanged fields stay until the server's answer replaces them.
     setFormErrors((current) => ({ ...current, ...errors }));
     if (Object.keys(errors).length > 0) {
-      const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
-      field?.focus();
+      const key = Object.keys(errors)[0];
+      setSection(key === 'name_en' ? 'english' : key in visitDefaults ? 'visit' : 'store');
+      const element = event.currentTarget;
+      requestAnimationFrame(() => element.elements.namedItem(key)?.focus());
       return;
     }
 
@@ -300,9 +328,11 @@ export default function StoresManagementPage() {
               </div>
               <div className={styles.storeInfo}>
                 <h2 className={styles.storeName}><TruncatedValue>{store.name}</TruncatedValue></h2>
+                {grouped && store.visit?.lat == null && <span className={styles.missing}>{en ? 'No location' : 'بلا موقع'}</span>}
                 <span className={styles.storeManager}>{en ? 'Manager' : 'المدير'}: <bdi>{store.manager?.name || '—'}</bdi></span>
               </div>
               <div className={styles.headerActions}>
+                {!grouped && store.visit?.lat == null && <span className={styles.missing}>{en ? 'No location' : 'بلا موقع'}</span>}
                 <Badge
                   text={statusOf(store)}
                   variant={STATUS_VARIANT[store.status] || 'default'}
@@ -377,6 +407,8 @@ export default function StoresManagementPage() {
           </div>
         </header>
 
+      {!formOpen && !statusTarget && <Switcher variant={variant} onChange={toggle} en={en}
+        label={grouped ? (en ? 'Sections' : 'أقسام') : (en ? 'One form' : 'نموذج واحد')}/>}
       {content}
 
       {/* Add / Edit Store Modal */}
@@ -395,6 +427,12 @@ export default function StoresManagementPage() {
         }
       >
         <form id="store-form" className={styles.formGrid} onSubmit={handleSaveStore} noValidate>
+          {grouped && <div className={styles.sections}>
+            {Object.entries(en ? { store: 'Store', visit: 'Location & hours', english: 'English' }
+              : { store: 'بيانات المتجر', visit: 'الموقع والدوام', english: 'الإنجليزية' }).map(([id, title]) =>
+              <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{title}</button>)}
+          </div>}
+          {(!grouped || section === 'store') && <>
           <div className={styles.formFull}>
             <InputField
               label={en ? 'Store name' : 'اسم المتجر'}
@@ -460,6 +498,8 @@ export default function StoresManagementPage() {
               error={formErrors.address}
             />
           </div>
+          </>}
+          {formOpen && <BranchFields {...{ en, form, updateField, grouped, section }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>}
         </form>
       </Modal>
 

@@ -30,6 +30,7 @@ use App\Services\messaging\SupportConversationService;
 use App\Services\shared\NotificationService;
 use App\Services\shared\ProductImageGalleryService;
 use App\Support\ApiPresenter;
+use App\Support\BranchMapPrototype;
 use App\Support\BusinessDay;
 use App\Support\ReviewVisibility;
 use Illuminate\Database\Eloquent\Builder;
@@ -332,6 +333,9 @@ class BackofficeService
                 'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? 'active')),
             ]);
             $this->assignManagerStore($manager, $store->id);
+            if (isset($data['visit'])) {
+                $store->forceFill(['visit' => json_encode($data['visit'])])->save();
+            }
 
             return $store;
         });
@@ -378,6 +382,7 @@ class BackofficeService
             'email' => $nullable('email'),
             'phone' => $nullable('phone'),
             'address' => $nullable('address'),
+            ...isset($data['visit']) ? ['visit' => json_encode($data['visit'])] : [],
             'status' => ApiPresenter::normalizeStoreStatus((string) ($data['status'] ?? $store->status)),
         ]);
 
@@ -1513,6 +1518,7 @@ class BackofficeService
             'products_count' => $store->products->count(),
             'orders_count' => $ordersCount,
             'monthly_revenue' => round($monthlyRevenue, 2),
+            ...BranchMapPrototype::enabled() ? ['visit' => json_decode($store->visit, true)] : [],
             'employees_count' => $store->manager ? 1 : 0,
             'created_at' => $store->created_at,
             'updated_at' => $store->updated_at,

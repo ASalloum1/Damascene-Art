@@ -207,6 +207,39 @@
 }
 
 /* Form */
+.visit, .sections { grid-column:1 / -1; }
+.visit { display:grid; gap:12px; color:var(--wb-ink); min-width:0; }
+.visit h3 { font-size:16px; margin:4px 0 0; }
+.visit h3:not(:first-child) { margin-top:12px; }
+.visit p { color:var(--wb-ink-muted); margin:0; font-size:12px; }
+.visit label, .days legend { font-size:12px; font-weight:600; }
+.visit input { font-size:14px; height:40px; padding:0 12px; border-radius:10px; }
+.visit textarea { font-size:14px; }
+.minimap { height:196px; border-radius:10px; overflow:hidden; background:var(--wb-surface-subtle); }
+.minimap:has([hidden]) { height:auto; padding:12px; }
+.coordinates, .hours { display:grid; grid-template-columns:1fr auto; gap:12px; align-items:start; }
+.hours { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.coordinates button { margin-top:24px; }
+.days, .sections { display:flex; flex-wrap:wrap; gap:6px; padding:0; margin:0; border:0; }
+.days legend { margin-bottom:8px; }
+.days button, .sections button, .coordinates button {
+  border:1px solid var(--wb-border-strong); color:var(--wb-ink-body); background:var(--wb-surface);
+  min-height:32px; border-radius:10px; padding:0 8px; font-size:12px; cursor:pointer;
+}
+.sections button { flex:1; }
+.coordinates button:disabled { opacity:.6; cursor:default; }
+.days button[aria-pressed=true], .sections button[aria-pressed=true] {
+  background:var(--wb-gold-bg); color:var(--wb-gold-text); border-color:currentColor; font-weight:700;
+}
+.visit .warning { color:var(--wb-warning); display:flex; gap:6px; align-items:center; }
+.visit .error { color:var(--wb-danger); }
+.missing {
+  display:inline-block; width:max-content; font-size:11px; padding:3px 9px; border-radius:99px;
+  background:var(--wb-warning-bg); color:var(--wb-warning); line-height:1.4; white-space:nowrap;
+}
+.storeInfo .missing { display:block; margin-block-end:3px; }
+.headerActions:has(.missing) { flex-wrap:wrap; justify-content:end; max-width:42%; }
+
 .formGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;

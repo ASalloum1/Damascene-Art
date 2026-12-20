@@ -49,6 +49,7 @@ const STATIC_PATH_TO_PAGE = {
   '/custom-order': 'custom',
   '/about': 'about',
   '/contact': 'contact',
+  '/branches': 'branches',
   '/faq': 'faq',
   '/privacy': 'privacy',
   '/return-policy': 'return',
@@ -75,6 +76,7 @@ const PAGE_TO_STATIC_PATH = {
   custom: '/custom-order',
   about: '/about',
   contact: '/contact',
+  branches: '/branches',
   faq: '/faq',
   privacy: '/privacy',
   return: '/return-policy',
@@ -102,6 +104,7 @@ const PAGE_TITLES = {
   custom: { ar: 'طلب مخصص', en: 'Custom Order' },
   about: { ar: 'من نحن', en: 'About Us' },
   contact: { ar: 'تواصل معنا', en: 'Contact Us' },
+  branches: { ar: 'فروعنا', en: 'Our branches' },
   faq: { ar: 'الأسئلة الشائعة', en: 'FAQ' },
   privacy: { ar: 'الخصوصية', en: 'Privacy Policy' },
   return: { ar: 'سياسة الإرجاع', en: 'Return Policy' },
@@ -318,7 +321,7 @@ export function formatStorefrontTitle(pageId, { language = 'ar', entityTitle = '
 
 export function getActiveNavId(pageId) {
   if (pageId === 'product' || pageId === 'category') return 'shop';
-  if (['home', 'shop', 'scene-editor', 'custom', 'about', 'contact'].includes(pageId)) {
+  if (['home', 'shop', 'scene-editor', 'custom', 'about', 'contact', 'branches'].includes(pageId)) {
     return pageId;
   }
   return null;
