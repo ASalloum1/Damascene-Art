@@ -23,6 +23,39 @@ test('a guest stays on the product with an English wishlist sign-in notice', asy
   await expect(browser).toHaveURL(/\/products\/\d+$/);
 });
 
+test('only the product action waits for the initial wishlist read', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const held = Promise.withResolvers<void>();
+  await browser.route(WISHLIST, async (route) => {
+    await held.promise;
+    await route.fallback();
+  });
+  try {
+    await app.open('/shop');
+    const card = main.getByRole('button', 'Copper Tray');
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('button', 'إضافة للمفضلة')).toBeEnabled();
+    await card.tap();
+    await expect(main.getByRole('button', 'أضف للمفضلة')).toBeDisabled();
+  } finally {
+    held.resolve();
+  }
+  await expect(main.getByRole('button', 'في المفضلة')).toBeEnabled();
+});
+
+test('an expired session shows the sign-in notice on the first wishlist change', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await app.open('/shop');
+  await main.getByRole('button', 'Wooden Box').tap();
+  const button = main.getByRole('button', 'أضف للمفضلة');
+  await expect(button).toBeEnabled();
+  await browser.route(WISHLIST, (route) => route.request.method === 'POST'
+    ? route.fulfill({ status: 401, json: { message: 'Unauthenticated.' } }) : route.fallback());
+  await button.tap();
+  await expect(toast(screen, 'سجّل الدخول لتحفظ المنتجات في المفضلة.')).toBeVisible();
+  await expect(toast(screen, 'تعذّرت إضافة المنتج')).toHaveCount(0);
+});
+
 test('a failed product wishlist read offers a retry before changing a saved heart', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.route(WISHLIST, (route) => route.fulfill({ status: 503, json: { message: 'internal failure' } }));

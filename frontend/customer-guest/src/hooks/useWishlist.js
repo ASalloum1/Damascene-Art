@@ -10,7 +10,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { customerFetch } from '../api/customerAuth.js';
 import { useApi } from '../context/apiContext.js';
 import { useToast } from '../components/toastContext.js';
-import { pageLanguage } from '../utils/customerApi.js';
+import { pageLanguage, readCustomerResponse } from '../utils/customerApi.js';
 
 const notices = {
   ar: {
@@ -157,8 +157,7 @@ export async function setWishlisted(baseUrl, productId, saved) {
         headers: { ...JSON_HEADERS, 'Content-Type': 'application/json' },
         body: JSON.stringify({ product_id: productId }),
       });
-      if (!response.ok) throw new Error(`status ${response.status}`);
-      const rowId = (await response.json())?.data?.wish_list?.id;
+      const rowId = (await readCustomerResponse(response))?.data?.wish_list?.id;
       if (rowId == null) throw new Error('response without data.wish_list.id');
       changeRow(owner, productId, rowId);
       return;
@@ -170,7 +169,7 @@ export async function setWishlisted(baseUrl, productId, saved) {
       headers: JSON_HEADERS,
     });
     // 404: the row is already gone (removed in another tab), so it is gone here too.
-    if (!response.ok && response.status !== 404) throw new Error(`status ${response.status}`);
+    if (!response.ok && response.status !== 404) await readCustomerResponse(response);
     changeRow(owner, productId, null);
   } finally {
     setBusy(owner, productId, false);
@@ -194,8 +193,8 @@ export function useWishlistToggle(productId) {
 
   const mine = customerId != null && state.owner === customerId;
   const saved = mine && state.rows[productId] != null;
-  // Until the list answers, the heart cannot tell a save from a removal.
-  const busy = customerId != null && (!mine || state.status === 'loading' || Boolean(state.busy[productId]));
+  const loading = customerId != null && (!mine || state.status === 'loading');
+  const busy = mine && Boolean(state.busy[productId]);
   const loadFailed = mine && state.status === 'error';
 
   const toggle = async () => {
@@ -213,10 +212,14 @@ export function useWishlistToggle(productId) {
       await setWishlisted(baseUrl, productId, !saved);
       if (snapshot.owner === customerId) notify(saved ? 'removed' : 'added', 'success');
     } catch (err) {
-      console.error('useWishlistToggle: wishlist change failed', { productId, saving: !saved, message: err?.message });
+      if (err.status === 401) {
+        notify('login', 'info');
+        return;
+      }
+      console.error('useWishlistToggle: wishlist change failed', { productId, saving: !saved, status: err.status });
       notify(saved ? 'removeFailed' : 'addFailed', 'error');
     }
   };
 
-  return { saved, busy, toggle, loadFailed, retry: () => syncWishlistCustomer(customerId, baseUrl) };
+  return { saved, busy, loading, toggle, loadFailed, retry: () => syncWishlistCustomer(customerId, baseUrl) };
 }

@@ -358,8 +358,8 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
               ariaLabel={favoriteLabel}
               icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
               onClick={() => void wishlist.toggle()}
-              disabled={wishlist.busy || wishlist.loadFailed}
-              aria-busy={wishlist.busy}
+              disabled={wishlist.loading || wishlist.busy || wishlist.loadFailed}
+              aria-busy={wishlist.loading || wishlist.busy}
               aria-pressed={wishlist.saved}
             >
               <span className={styles.favoriteLabel}>{favoriteLabel}</span>
