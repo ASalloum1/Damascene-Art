@@ -3,6 +3,7 @@
 namespace Tests\Feature\System;
 
 use App\Models\Cart;
+use App\Models\Product;
 use App\Services\online\OnlineOrderFulfillmentService;
 use Database\Seeders\E2EOnlineInventorySeeder;
 use Database\Seeders\E2EOnlineManagerSeeder;
@@ -25,6 +26,7 @@ class E2ERefusalCountSeederTest extends TestCase
         $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
         $fulfillment = app(OnlineOrderFulfillmentService::class);
         foreach (E2ERefusalCountSeeder::REFUSALS as $name => $reason) {
+            $this->assertFalse(Product::query()->customerVisible()->where('name', $name)->exists(), $name);
             $order = Cart::query()
                 ->whereHas('productCarts', fn ($query) => $query->where('product_snapshot->name', $name))
                 ->sole();

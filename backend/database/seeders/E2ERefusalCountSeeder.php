@@ -19,13 +19,13 @@ use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
- * «مرات الرفض بلا عيب» (#303) for the Admin and store-manager E2E stacks. Its own customer,
+ * «مرات الرفض بلا عيب» (#303) and courier prices (#298) for all three E2E stacks. Its own customer,
  * refusal-count@example.com, so no other test sees these orders, refused two parcels at the door:
  * - «Refusal Count Bowl» without a defect (it counts);
  * - «Refusal Count Jug» with a defect (it does not).
  * Each order goes through checkout, «شحن» and «رفض عند الاستلام» in the services the apps call,
  * with the clock 400 days back so no stack's figures for today, this week or this year move.
- * Needs E2EOnlineManagerSeeder's online manager. Never invoked by the normal DatabaseSeeder.
+ * Needs the online manager seeded by E2EOnlineManagerSeeder or E2ERefusedOrderSeeder.
  */
 class E2ERefusalCountSeeder extends Seeder
 {
@@ -50,7 +50,7 @@ class E2ERefusalCountSeeder extends Seeder
             foreach (self::REFUSALS as $name => $reason) {
                 $product = Product::query()->updateOrCreate(
                     ['category_id' => $category->id, 'name' => $name],
-                    ['old_price' => 45, 'new_price' => 45, 'amount' => 0, 'image' => '/storage/wooden-box.jpg', 'status' => 'active'],
+                    ['old_price' => 45, 'new_price' => 45, 'amount' => 0, 'image' => '/storage/wooden-box.jpg', 'status' => 'active', 'online_hidden' => false],
                 );
                 StoreStockBalance::query()->updateOrCreate(
                     ['product_id' => $product->id, 'store_id' => $onlineStore->id],
@@ -62,6 +62,8 @@ class E2ERefusalCountSeeder extends Seeder
                     'reason' => $reason,
                     'destination_store_id' => $onlineStore->id,
                 ]);
+                // Keep the historical orders without adding a category to the storefront (#323).
+                $product->update(['online_hidden' => true]);
             }
         } finally {
             $this->setClock(null);
