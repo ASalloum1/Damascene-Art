@@ -340,7 +340,9 @@ function Inspection({ parcel, close, receive, pending }) {
             {' · '}
             <bdi>{destinationName(parcel.destination, t)}</bdi>
           </p>
-          {parcel.note ? <p className="od-card-desc" dir="auto">{parcel.note}</p> : null}
+          {parcel.note ? (
+            <p className={close ? 'od-card-desc parcel-inspection-note' : 'od-card-desc'} dir="auto">{parcel.note}</p>
+          ) : null}
           {received ? (
             <p className="od-card-desc">
               {t('استلمه', 'Received by')} <bdi>{parcel.received_by?.name}</bdi> · <bdi dir="ltr">{date(parcel.received_at)}</bdi>

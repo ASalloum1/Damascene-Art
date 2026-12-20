@@ -211,6 +211,9 @@
 .parcel-inspect-card .od-card-desc[dir='auto'] {
   white-space: pre-wrap;
 }
+.parcel-inspect-card .parcel-inspection-note {
+  color: var(--danger);
+}
 .parcel-incoming-badge {
   font-size: var(--od-fs-micro);
   padding: 3px 9px;
