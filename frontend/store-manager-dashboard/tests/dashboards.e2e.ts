@@ -319,6 +319,35 @@ test('a failed cash count on the branch home explains itself in Arabic, never in
   await browser.unroute(countRoute);
 });
 
+test('branch settlement keeps payment below the scrolling fields in both staff themes', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/store/');
+  const popup = screen.getByTestId('centered-popup-dialog');
+  for (const theme of ['فاتح', 'داكن']) {
+    await choosePreference(screen, 'المظهر', theme);
+    await screen.getByTestId('open-receivables-popup').tap();
+    await expect(popup.getByLabel('قيمة الدفعة المدفوعة')).toBeVisible();
+    const footer = browser.locator('[data-testid="popup-modal-body"] + [data-staff-dialog-footer]');
+    await expect(footer.getByRole('button', 'تأكيد الدفع والإرسال')).toBeVisible();
+    const colors = await browser.evaluate(() => {
+      const dialog = document.querySelector('[data-testid="centered-popup-dialog"]')!;
+      const body = dialog.querySelector('[data-testid="popup-modal-body"]')!;
+      const color = (element: Element) => getComputedStyle(element).backgroundColor;
+      return [
+        color(dialog.querySelector('[data-staff-dialog-header]')!),
+        color(body) === 'rgba(0, 0, 0, 0)' ? color(dialog) : color(body),
+        color(dialog.querySelector('[data-staff-dialog-footer]')!),
+      ];
+    });
+    expect(colors).toEqual(theme === 'فاتح'
+      ? ['rgb(26, 31, 58)', 'rgb(255, 255, 255)', 'rgb(255, 248, 240)']
+      : ['rgb(26, 31, 58)', 'rgb(37, 43, 74)', 'rgb(26, 31, 58)']);
+    if (theme === 'فاتح') await app.screenshot('branch-settlement-popup');
+    await popup.press('Escape');
+    await expect(popup).toHaveCount(0);
+  }
+});
+
 // #165 / #179: the header action opens on a branch that can be paid, even when the first row
 // cannot, and the payment is sent from the home itself.
 test('online home settlement opens on a payable branch and sends a payment', { session: 'online-manager' }, async ({ app, browser, screen }) => {

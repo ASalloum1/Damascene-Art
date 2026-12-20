@@ -1028,6 +1028,13 @@
   flex-shrink: 0;
 }
 
+.modalFooter {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 22px;
+}
+
 /* ─── 3-Section Treasury Breakdowns ────────────────────────────── */
 .kvList {
   flex-shrink: 0;

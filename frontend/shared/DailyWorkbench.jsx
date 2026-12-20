@@ -1277,6 +1277,7 @@ function CenteredPopupModal({
   let subtitle = '';
   let compact = false;
   let body = null;
+  let footer = null;
   const displayDate = formatBusinessDate(businessDate);
 
   if (modal.type === 'cashCount') {
@@ -1348,6 +1349,19 @@ function CenteredPopupModal({
       : 'دفعات التسديد تُخصم من خزينة الأونلاين عند الدفع الفعلي للفرع فقط وتظهر ضمن حركات الدفع اليوم.';
     compact = true;
     const maxAvail = Number(selectedRec?.available_amount || 0);
+    if (role === 'online' && selectedRec) {
+      footer = (
+        <button
+          type="button"
+          className={styles.primaryBtn}
+          disabled={busy || maxAvail <= 0 || Number(settleAmount) <= 0 || Number(settleAmount) > maxAvail}
+          onClick={() => onSendSettlement(selectedRec.store_id, settleAmount)}
+        >
+          <Send size={15} aria-hidden="true" />
+          <span>{isEn ? 'Confirm Payment' : 'تأكيد الدفع والإرسال'}</span>
+        </button>
+      );
+    }
     body = (
       <>
         <div className={styles.kvList}>
@@ -1417,15 +1431,6 @@ function CenteredPopupModal({
                   onChange={(e) => setSettleDraft(e.target.value)}
                 />
               </div>
-              <button
-                type="button"
-                className={styles.primaryBtn}
-                disabled={busy || maxAvail <= 0 || Number(settleAmount) <= 0 || Number(settleAmount) > maxAvail}
-                onClick={() => onSendSettlement(selectedRec.store_id, settleAmount)}
-              >
-                <Send size={15} aria-hidden="true" />
-                <span>{isEn ? 'Confirm Payment' : 'تأكيد الدفع والإرسال'}</span>
-              </button>
             </div>
           </div>
         ) : null}
@@ -1521,6 +1526,7 @@ function CenteredPopupModal({
         <div className={styles.modalBody} data-testid="popup-modal-body">
           {body}
         </div>
+        {footer && <div className={styles.modalFooter} data-staff-dialog-footer="">{footer}</div>}
       </div>
     </div>
   );
