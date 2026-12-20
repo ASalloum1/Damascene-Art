@@ -418,7 +418,7 @@ export default function StoresManagementPage() {
               value={form.description}
               onChange={(e) => updateField('description', e.target.value)}
               error={formErrors.description}
-              rows={3}
+              autoGrow
             />
           </div>
           <SelectField
