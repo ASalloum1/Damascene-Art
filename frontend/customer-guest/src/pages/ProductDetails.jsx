@@ -3,7 +3,7 @@ import { Badge } from '../components/Badge.jsx';
 import styles from './ProductPage.module.css';
 
 export default function ProductDetails({
-  english, product, name, quantity, rating, selector, cart, favorite, feedback,
+  english, product, name, quantity, rating, selector, quantityError, cart, favorite, feedback,
 }) {
   const available = product.inStock;
   const stock = available ? (english ? 'In stock' : 'متوفر') : (english ? 'Out of stock' : 'غير متوفر');
@@ -27,14 +27,16 @@ export default function ProductDetails({
     <div className={styles.details}>
       {heading}
       <div className={styles.order}>
-        <div className={styles.split}>
+        <div className={styles.split} role="group" aria-label={english ? 'Unit price' : 'سعر القطعة'}>
           <span>{english ? 'Unit price' : 'سعر القطعة'}</span>
           {price}
         </div>
-        <div className={styles.split}>
+        <div className={styles.split} role="group" aria-label={english ? 'Quantity' : 'الكمية'}
+          aria-invalid={Boolean(quantityError)} aria-describedby={quantityError ? 'quantity-error' : undefined}>
           <span>{english ? 'Quantity' : 'الكمية'}</span>
           {selector}
         </div>
+        {quantityError && <p id="quantity-error" role="alert" className={styles.statusError}>{quantityError}</p>}
         <div className={styles.split} aria-live="polite" aria-atomic="true">
           <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
           <strong><bdi dir="ltr">{formatCurrency(subtotal)}</bdi></strong>

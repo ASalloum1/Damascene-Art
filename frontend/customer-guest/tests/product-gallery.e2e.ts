@@ -1,6 +1,7 @@
 import { test, type Browser } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { createStaffJar } from './support/staff-jar.mjs';
+import { priceChangeTest } from './support/price-change-fixture.ts';
 
 const DETAILS = '**/api/customers/products/details';
 
@@ -11,6 +12,63 @@ async function productPath(baseUrl: string, name: string) {
   if (!product) throw new Error(`Missing seeded product ${name}`);
   return `/products/${product.id}`;
 }
+
+priceChangeTest('purchase C uses the discounted unit price, online maximum and a fresh quantity on navigation', async ({ app, browser, screen, changeProductPrice }) => {
+  const main = screen.getByRole('main');
+  const path = await productPath(app.baseUrl, 'Copper Tray');
+  await changeProductPrice('Copper Tray', 63.57);
+  await app.open('/');
+  for (const language of ['ar', 'en']) {
+    const english = language === 'en';
+    const increase = main.getByRole('button', english ? 'Increase quantity' : 'زيادة الكمية');
+    const decrease = main.getByRole('button', english ? 'Decrease quantity' : 'تقليل الكمية');
+    const unit = main.getByRole('group', english ? 'Unit price' : 'سعر القطعة');
+    const subtotal = browser.locator('main [aria-live="polite"][aria-atomic="true"] strong bdi[dir="ltr"]');
+    for (const theme of ['light', 'dark']) {
+      await browser.evaluate(({ language, theme }) => {
+        localStorage.setItem('damascene.auth.customer.language.v1', language);
+        localStorage.setItem('damascene.auth.customer.theme.v1', theme);
+      }, { language, theme });
+      await browser.setViewport({ width: 1440, height: 900 });
+      const [details] = await Promise.all([browser.waitForResponse(DETAILS), app.open(path)]);
+      const { max_quantity: max } = (await details.json()).data.product;
+      await expect(main.getByRole('region', english ? 'Product images' : 'صور المنتج')).toHaveAttribute('data-auth-theme', theme);
+      await expect(unit.getByText('$63.57', { exact: true })).toBeVisible();
+      await expect(browser.locator('main [role="group"] s bdi[dir="ltr"]')).toHaveText('$80');
+      await expect(main.getByRole('link', english ? '1 review' : 'تقييم واحد')).toBeVisible();
+      await expect(decrease).toBeDisabled();
+      await expect(subtotal).toHaveText('$63.57');
+      await increase.tap();
+      await expect(subtotal).toHaveText('$127.14');
+      await browser.setViewport({ width: 390, height: 844 });
+      await increase.tap();
+      await expect(subtotal).toHaveText('$190.71');
+      for (let count = 3; count < max; count++) await increase.tap();
+      await expect(increase).toBeDisabled();
+      await expect(main.getByRole('region', english ? 'Customer reviews' : 'تقييمات العملاء')).toBeVisible();
+      await main.getByRole('region', english ? 'Similar products' : 'منتجات مشابهة').getByRole('button', 'Damascus Lantern').tap();
+      await expect(main.getByRole('heading', 'Damascus Lantern', { level: 1 })).toBeVisible();
+      await expect(decrease).toBeDisabled();
+      await expect(subtotal).toHaveText('$79');
+    }
+  }
+});
+
+test('a direct link retains a sold-out product and disables purchase, and a short supply caps the selector', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const increase = main.getByRole('button', 'زيادة الكمية');
+  await app.open(await productPath(app.baseUrl, 'E2E Sold Out Teapot'));
+  await expect(main.getByRole('heading', 'E2E Sold Out Teapot', { level: 1 })).toBeVisible();
+  await expect(main.getByText('غير متوفر', { exact: true })).toBeVisible();
+  await expect(main.getByText('لم تُقيَّم بعد').first()).toBeVisible();
+  await expect(main.getByRole('button', 'أضف للسلة')).toBeDisabled();
+  await expect(increase).toBeDisabled();
+  await app.open(await productPath(app.baseUrl, 'Limited Quantity Bowl'));
+  await increase.tap();
+  await increase.tap();
+  await expect(increase).toBeDisabled();
+  await expect(main.getByText('$285', { exact: true })).toBeVisible();
+});
 
 test('a customer sees the gallery primary first in both languages and themes', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');

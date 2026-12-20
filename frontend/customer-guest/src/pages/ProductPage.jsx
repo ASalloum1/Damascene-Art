@@ -1,5 +1,5 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useEffectEvent, useCallback } from 'react';
 import { ImageIcon, Heart, ShoppingCart, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
@@ -11,13 +11,36 @@ import { ProductRatingSlot, ProductReviewsSlot } from '../components/reviews/Pro
 import { OWN_REVIEW_ID } from '../components/reviews/reviewCopy.js';
 import { Skeleton } from '../components/Skeleton.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { categoryLabel, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
+import { useToast } from '../components/toastContext.js';
+import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAccountLanguage } from './customerAccount/format.js';
 import ProductDetails from './ProductDetails.jsx';
 import ProductGallery from './ProductGallery.jsx';
 import styles from './ProductPage.module.css';
+
+const unavailable = { ar: 'لم يعد هذا المنتج متاحاً.', en: 'This product is no longer available.' };
+const cartCopy = {
+  byCode: {
+    product_unavailable: unavailable,
+    sold_out: { ar: 'نفدت كمية هذا المنتج.', en: 'This product is sold out.' },
+    insufficient_stock: {
+      ar: 'ستتجاوز الكمية في سلتك المخزون المتاح.',
+      en: 'The quantity in your cart would exceed available stock.',
+    },
+    cart_quantity_limit: {
+      ar: 'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.',
+      en: 'This exceeds the per-order limit for this product.',
+    },
+  },
+  byField: {
+    count: { ar: 'اختر كمية صالحة.', en: 'Choose a valid quantity.' },
+    product_id: unavailable,
+  },
+};
 
 function galleryImages(product) {
   const paths = Array.isArray(product.images) ? product.images : [];
@@ -28,18 +51,25 @@ function galleryImages(product) {
   return legacy ? [resolveImageUrl(legacy)] : [];
 }
 
-export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChange, params }) {
+export function ProductPage({ params, ...props }) {
+  const { selectedProductId } = useApi();
+  const id = params?.productId ? Number(params.productId) : selectedProductId;
+  return <ProductView key={id} activeProductId={id} {...props} />;
+}
+
+function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, activeProductId }) {
   const { theme, english, dir } = useAccountLanguage();
-  const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
-  const activeProductId = params?.productId ? Number(params.productId) : selectedProductId;
+  const { baseUrl, buildRequestInit, endpoints, session } = useApi();
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   // «إعادة المحاولة» asks for the product again by changing this key.
   const [detailsKey, setDetailsKey] = useState(0);
-  const [isAddingToCart, setIsAddingToCart] = useState(false);
-  const [addToCartMessage, setAddToCartMessage] = useState('');
+  const { showToast } = useToast();
+  const [cart, setCart] = useState({ status: 'idle' });
+  const isAddingToCart = cart.status === 'pending';
+  const canAdd = productData?.inStock && quantity <= productData.maxQuantity && !isAddingToCart;
   const wishlist = useWishlistToggle(activeProductId);
   // Keyed by product so a list for the previous product never shows on the next one.
   const [similar, setSimilar] = useState({ productId: null, products: [] });
@@ -109,7 +139,7 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
         categoryEnglish: card.catEnglish,
         categoryId: card.categoryId,
         inStock: product.amount > 0,
-        amount: product.amount,
+        maxQuantity: product.max_quantity ?? 0,
       });
       onTitleChange?.(product.name);
     } catch (err) {
@@ -132,6 +162,18 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
   const signInForProduct = () => onNavigate?.('login', null, {
     returnTo: { pageId: 'product', params: { productId: String(activeProductId) } },
   });
+
+  // After a 401 the old navigation callback still sees a signed-in customer.
+  const redirectExpiredSession = useEffectEvent(signInForProduct);
+  useEffect(() => {
+    if (cart.status === 'expired' && !isLoggedIn) redirectExpiredSession();
+  }, [cart.status, isLoggedIn]);
+
+  useEffect(() => {
+    if (cart.status !== 'success') return;
+    const timer = setTimeout(() => setCart({ status: 'idle' }), 2000);
+    return () => clearTimeout(timer);
+  }, [cart.status]);
 
   useEffect(() => {
     if (!activeProductId) return undefined;
@@ -165,14 +207,13 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
   const reloadReviews = useCallback(() => setReviewsKey((key) => key + 1), []);
 
   const handleAddToCart = async () => {
-    if (!activeProductId) return;
+    if (!canAdd) return;
     if (!isLoggedIn) {
       signInForProduct();
       return;
     }
 
-    setIsAddingToCart(true);
-    setAddToCartMessage('');
+    setCart({ status: 'pending' });
 
     try {
       const cartUrl = `${baseUrl}/api/customers/product-carts`;
@@ -180,7 +221,6 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
         cartUrl,
         buildRequestInit({
           method: 'POST',
-
           body: JSON.stringify({
             product_id: activeProductId,
             count: quantity,
@@ -189,25 +229,27 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
       );
 
       if (response.status === 401) {
-        signInForProduct();
+        setCart({ status: 'expired' });
         return;
       }
-      if (!response.ok) throw new Error(`status ${response.status}`);
-
-      await response.json();
+      const body = await readCustomerResponse(response, cartCopy);
+      if (!body?.data?.product_cart?.id) throw new Error('Missing product cart row');
       onCartChange?.();
-      setAddToCartMessage('✓ تم إضافة المنتج للسلة بنجاح');
-
-      // Reset quantity after successful add
-      setTimeout(() => {
-        setQuantity(1);
-        setAddToCartMessage('');
-      }, 2000);
+      setQuantity(1);
+      setCart({ status: 'success' });
     } catch (err) {
-      console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, message: err?.message });
-      setAddToCartMessage('خطأ: تعذّرت إضافة المنتج إلى السلة، حاول مرة أخرى.');
-    } finally {
-      setIsAddingToCart(false);
+      const code = err.body?.code;
+      console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, status: err.status });
+      const message = customerErrorMessage(err, cartCopy);
+      if (refusedField(err, ['count']) || code === 'cart_quantity_limit') {
+        setCart({ status: 'invalid', message });
+        return;
+      }
+      if (code === 'sold_out' || code === 'product_unavailable') {
+        setProductData((current) => ({ ...current, inStock: false, maxQuantity: 0 }));
+      }
+      setCart({ status: 'idle' });
+      showToast({ type: 'error', message, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
     }
   };
 
@@ -282,15 +324,28 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
           name={name}
           quantity={quantity}
           rating={<ProductRatingSlot reviews={reviews} />}
-          selector={<QuantitySelector value={quantity} onChange={setQuantity} english={english} />}
+          quantityError={cart.status === 'invalid' ? cart.message : null}
+          selector={
+            <QuantitySelector
+              value={quantity}
+              max={productData.maxQuantity}
+              disabled={isAddingToCart}
+              onChange={(next) => {
+                setCart({ status: 'idle' });
+                setQuantity(next);
+              }}
+              english={english}
+            />
+          }
           cart={
             <Button
               variant="primary"
               icon={<ShoppingCart size={16} />}
               onClick={handleAddToCart}
-              disabled={isAddingToCart}
+              disabled={!canAdd}
+              aria-busy={isAddingToCart}
             >
-              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
+              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جارٍ الإضافة…' : 'أضف للسلة')}
             </Button>
           }
           favorite={
@@ -300,26 +355,25 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
               ariaLabel={favoriteLabel}
               icon={<Heart size={16} fill={wishlist.saved ? 'currentColor' : 'none'} />}
               onClick={() => void wishlist.toggle()}
-              disabled={wishlist.busy}
+              disabled={wishlist.busy || wishlist.loadFailed}
+              aria-busy={wishlist.busy}
               aria-pressed={wishlist.saved}
             >
               <span className={styles.favoriteLabel}>{favoriteLabel}</span>
               <span className={styles.shortLabel}>{english ? 'Wishlist' : 'المفضلة'}</span>
             </Button>
           }
-          feedback={addToCartMessage && (
-            <p
-              className={
-                addToCartMessage.includes('خطأ')
-                  ? styles.statusError
-                  : styles.statusSuccess
-              }
-              role="status"
-              aria-live="polite"
-            >
-              {addToCartMessage}
-            </p>
-          )}
+          feedback={<>
+            {cart.status === 'success' && (
+              <p className={styles.statusSuccess} role="status" aria-live="polite">
+                {english ? '✓ Added to cart.' : '✓ تم إضافة المنتج للسلة بنجاح'}
+              </p>
+            )}
+            {wishlist.loadFailed && (
+              <LoadErrorCard compact title={english ? 'Unable to load wishlist' : 'تعذّر تحميل المفضلة'}
+                retryLabel={english ? 'Retry' : 'إعادة المحاولة'} onRetry={wishlist.retry} />
+            )}
+          </>}
         />
       </div>
 

@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import styles from './QuantitySelector.module.css';
 
-export function QuantitySelector({ value, onChange, min = 1, max = 999, english = false }) {
+export function QuantitySelector({ value, onChange, min = 1, max = 999, english = false, disabled = false }) {
   const handleDecrement = () => {
     if (value > min) onChange((v) => v - 1);
   };
@@ -16,19 +16,19 @@ export function QuantitySelector({ value, onChange, min = 1, max = 999, english 
         type="button"
         className={styles.btn}
         onClick={handleDecrement}
-        disabled={value <= min}
+        disabled={disabled || value <= min}
         aria-label={english ? 'Decrease quantity' : 'تقليل الكمية'}
       >
         <Minus size={14} />
       </button>
 
-      <span className={styles.value}>{value}</span>
+      <bdi dir="ltr" className={styles.value}>{value}</bdi>
 
       <button
         type="button"
         className={styles.btn}
         onClick={handleIncrement}
-        disabled={value >= max}
+        disabled={disabled || value >= max}
         aria-label={english ? 'Increase quantity' : 'زيادة الكمية'}
       >
         <Plus size={14} />
