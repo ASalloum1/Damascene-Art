@@ -14,13 +14,14 @@ import { LoadErrorCard } from '../components/LoadErrorCard.jsx';
 import { useToast } from '../components/toastContext.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
+import { cartCopy } from '../utils/cartCopy.js';
 import styles from './CartPage.module.css';
 
 // The cart page has no English copy yet, so its failures stay in Arabic too.
 const LINE_GONE = 'هذا المنتج لم يعد في سلتك، حدّث الصفحة.';
 const CART_COPY = {
   load: { lang: 'ar', fallback: 'تعذّر تحميل السلة.' },
-  quantity: { lang: 'ar', byField: { product_cart_id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر تغيير الكمية.' },
+  quantity: { lang: 'ar', byCode: cartCopy.byCode, byField: { product_cart_id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر تغيير الكمية.' },
   remove: { lang: 'ar', byField: { id: LINE_GONE }, byStatus: { 404: LINE_GONE }, fallback: 'تعذّر إزالة المنتج من السلة.' },
   applyCoupon: {
     lang: 'ar',
@@ -136,15 +137,19 @@ export function CartPage({ onNavigate, onCartChange }) {
         const data = await readCustomerResponse(response, CART_COPY.quantity);
         onCartChange?.();
 
-        // Update cartData with new cart and product_carts
+        // A successful increment can return a new limit for every row of this product.
+        const updated = data.data.product_cart;
         setCartData((prev) => ({
           ...prev,
           cart: data.data.cart,
-          product_carts: prev.product_carts.map((item) =>
-            item.id === cartItemId
-              ? { ...data.data.product_cart, available_quantity: item.available_quantity }
-              : item
-          ),
+          product_carts: prev.product_carts.map((item) => {
+            if (item.product_id !== updated.product_id) return item;
+            return {
+              ...(item.id === cartItemId ? updated : item),
+              available_quantity: updated.product?.amount ?? item.available_quantity,
+              max_quantity: updated.product?.max_quantity ?? item.max_quantity,
+            };
+          }),
         }));
 
         // Update quantityMap with new count from API response
@@ -154,6 +159,7 @@ export function CartPage({ onNavigate, onCartChange }) {
         }));
       } catch (err) {
         showError(customerErrorMessage(err, CART_COPY.quantity));
+        if (Object.hasOwn(cartCopy.byCode, err.body?.code)) await fetchCart();
       }
     } else if (newQty < currentQty) {
       // Handle - button (decrement)
@@ -179,7 +185,7 @@ export function CartPage({ onNavigate, onCartChange }) {
           cart: data.data.cart,
           product_carts: prev.product_carts.map((item) =>
             item.id === cartItemId
-              ? { ...data.data.product_cart, available_quantity: item.available_quantity }
+              ? { ...data.data.product_cart, available_quantity: item.available_quantity, max_quantity: item.max_quantity }
               : item
           ),
         }));
@@ -329,10 +335,14 @@ export function CartPage({ onNavigate, onCartChange }) {
   const totals = calculateTotals();
   const isEmpty = !cartData?.product_carts?.length;
 
-  // Calculate total item count
-  const totalItemsCount = cartData?.product_carts?.reduce((sum, item) => {
-    return sum + (quantityMap[item.id] || item.count);
-  }, 0) || 0;
+  // Separate additions can create multiple rows sharing one product limit.
+  const productCounts = new Map();
+  let totalItemsCount = 0;
+  for (const item of cartData?.product_carts ?? []) {
+    const count = quantityMap[item.id] ?? item.count;
+    productCounts.set(item.product_id, (productCounts.get(item.product_id) ?? 0) + count);
+    totalItemsCount += count;
+  }
 
   if (isLoading) {
     return (
@@ -412,6 +422,9 @@ export function CartPage({ onNavigate, onCartChange }) {
           {/* Left: Items */}
           <div>
             {cartData?.product_carts?.map((item) => {
+              const quantity = quantityMap[item.id] ?? item.count;
+              const otherUnits = productCounts.get(item.product_id) - quantity;
+              const maximum = item.max_quantity ?? item.available_quantity;
               const productName = item.product?.name ?? 'منتج غير متوفر';
               const imageUrl = resolveImageUrl(item.product?.image);
               return (
@@ -452,7 +465,8 @@ export function CartPage({ onNavigate, onCartChange }) {
                         </div>
                       ) : null}
                     <QuantitySelector
-                      value={quantityMap[item.id] || item.count}
+                      value={quantity}
+                      max={maximum == null ? undefined : Math.max(0, maximum - otherUnits)}
                       onChange={(newQty) => handleQuantityChange(item.id, newQty)}
                     />
                   </div>

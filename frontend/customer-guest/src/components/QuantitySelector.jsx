@@ -1,7 +1,7 @@
 import { Minus, Plus } from 'lucide-react';
 import styles from './QuantitySelector.module.css';
 
-export function QuantitySelector({ value, onChange, min = 1, max = 999, english = false, disabled = false }) {
+export function QuantitySelector({ value, onChange, min = 1, max = 999, english = false, disabled = false, invalid = false }) {
   const handleDecrement = () => {
     if (value > min) onChange((v) => v - 1);
   };
@@ -11,7 +11,7 @@ export function QuantitySelector({ value, onChange, min = 1, max = 999, english 
   };
 
   return (
-    <div className={styles.container}>
+    <div className={invalid ? `${styles.container} input-error` : styles.container}>
       <button
         type="button"
         className={styles.btn}

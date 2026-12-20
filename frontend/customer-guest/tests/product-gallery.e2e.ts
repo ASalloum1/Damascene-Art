@@ -64,6 +64,9 @@ test('a direct link retains a sold-out product and disables purchase, and a shor
   await expect(main.getByText('لم تُقيَّم بعد').first()).toBeVisible();
   await expect(main.getByRole('button', 'أضف للسلة')).toBeDisabled();
   await expect(increase).toBeDisabled();
+  await expect(main.getByRole('button', 'تقليل الكمية')).toBeDisabled();
+  await expect(main.getByRole('group', 'الكمية')).toContainText('0');
+  await expect(main.getByText('مجموع القطع')).toHaveCount(0);
   await app.open(await productPath(app.baseUrl, 'Limited Quantity Bowl'));
   await increase.tap();
   await increase.tap();

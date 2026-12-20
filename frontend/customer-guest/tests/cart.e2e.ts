@@ -1,3 +1,5 @@
+import { checkPurchaseRow } from './support/purchase-row.ts';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from '@e2e-dev/web';
 import { credentials, expect } from 'e2e';
 import { addProductToCart, customerRequest, emptyCart } from './support/customer-api.ts';
@@ -37,6 +39,60 @@ test('a cart 401 returns to the same product after signing in again', async ({ a
   await expect(browser).toHaveURL(path);
 });
 
+// The checkout seed gives this product one contributing branch. Change its
+// balance while the page is open, then restore it for the other checkout flows.
+test('a drop from five to two caps a refused four-piece purchase and a stale cart increment', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const db = new DatabaseSync(process.env.E2E_DATABASE_PATH || '../../backend/database/e2e.sqlite');
+  const bowl = db.prepare("SELECT id FROM products WHERE name = 'Limited Quantity Bowl'").get()!;
+  const balance = db.prepare('SELECT id, quantity FROM store_stock_balances WHERE product_id = ? AND quantity > 0').get(bowl.id)!;
+  const stock = db.prepare('UPDATE store_stock_balances SET quantity = ? WHERE id = ?');
+  try {
+    stock.run(5, balance.id);
+    const [details] = await Promise.all([
+      browser.waitForResponse('**/api/customers/products/details'),
+      app.open(`/products/${bowl.id}`),
+    ]);
+    expect((await details.json()).data.product.max_quantity).toBe(5);
+    const plus = main.getByRole('button', 'زيادة الكمية');
+    await expect(main.getByRole('button', 'أضف للسلة')).toBeEnabled();
+    stock.run(2, balance.id);
+    for (let i = 1; i < 4; i++) await plus.tap();
+    const [refusal] = await Promise.all([browser.waitForResponse(ADD), main.getByRole('button', 'أضف للسلة').tap()]);
+    expect(refusal.status).toBe(409);
+    expect((await refusal.json()).max_quantity).toBe(2);
+    const stockNotice = toast(screen, 'الكمية المطلوبة تتجاوز المخزون المتاح.');
+    await expect(stockNotice).toBeVisible();
+    expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
+    await expect.soft(plus).toBeDisabled({ timeout: 1000 });
+    await expect.soft(main.getByRole('group', 'الكمية')).toContainText('2', { timeout: 1000 });
+    expect((await customerRequest(browser, '/api/customers/cart-summary')).body.data.count).toBe(0);
+    await addProductToCart(browser, 'Limited Quantity Bowl');
+    await app.open('/cart');
+    await expect(plus).toBeEnabled();
+    stock.run(1, balance.id);
+    const [increment] = await Promise.all([browser.waitForResponse('**/product-carts/plus-one'), plus.tap()]);
+    expect(increment.status).toBe(409);
+    await expect(stockNotice).toBeVisible();
+    expect.soft(await stockNotice.textContent()).not.toMatch(/\p{Number}/u);
+    await expect(plus).toBeDisabled({ timeout: 2000 });
+
+    // A successful increment can also carry a smaller limit than the open cart.
+    stock.run(5, balance.id);
+    await browser.reload();
+    await expect(plus).toBeEnabled();
+    stock.run(2, balance.id);
+    const [accepted] = await Promise.all([browser.waitForResponse('**/product-carts/plus-one'), plus.tap()]);
+    expect(accepted.status).toBe(200);
+    expect((await accepted.json()).data.product_cart.product.max_quantity).toBe(2);
+    await expect(plus).toBeDisabled();
+  } finally {
+    stock.run(balance.quantity, balance.id);
+    db.close();
+    await emptyCart(browser);
+  }
+});
+
 test('one pending cart request adds the selected maximum once and resets immediately on success', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 390, height: 844 });
@@ -63,10 +119,14 @@ test('one pending cart request adds the selected maximum once and resets immedia
     await route.fallback();
   });
   try {
-    await add.tap();
+    await expect(add).toBeEnabled();
+    await browser.evaluate(() => {
+      const button = [...document.querySelectorAll('main button')].find((item) => item.textContent?.trim() === 'Add to cart')!;
+      for (let i = 0; i < 2; i++) button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
     await expect(main.getByRole('button', 'Adding…')).toBeDisabled();
     await expect(main.getByRole('button', 'Adding…')).toHaveAttribute('aria-busy', 'true');
-    await browser.evaluate(() => document.querySelector<HTMLButtonElement>('main button[aria-busy="true"]')!.click());
+    await expect.poll(() => posts.length).toBe(1);
   } finally {
     held.resolve();
   }
@@ -84,6 +144,8 @@ test('one pending cart request adds the selected maximum once and resets immedia
   expect(summary.body.data).toMatchObject({ items_count: count, products_count: 1, subtotal: 42 * count });
   expect(summary.body.data.product_carts).toHaveLength(1);
   expect(summary.body.data.product_carts[0]).toMatchObject({ product_id: id, count });
+  await app.open('/cart');
+  await expect.soft(main.getByRole('button', 'زيادة الكمية')).toBeDisabled({ timeout: 1500 });
   await emptyCart(browser);
 });
 
@@ -107,7 +169,7 @@ for (const language of ['ar', 'en']) {
       [422, '', 'product_id', 'لم يعد هذا المنتج متاحاً.', 'This product is no longer available.'],
       [0, '', '', 'تعذّر الاتصال بالخادم، تحقّق من الاتصال ثم أعد المحاولة.', 'Could not reach the server. Check the connection and try again.'],
       [503, '', '', 'حدث خطأ في الخادم، أعد المحاولة بعد قليل.', 'Something went wrong on the server. Try again shortly.'],
-      [409, 'insufficient_stock', '', 'ستتجاوز الكمية في سلتك المخزون المتاح.', 'The quantity in your cart would exceed available stock.'],
+      [409, 'insufficient_stock', '', 'الكمية المطلوبة تتجاوز المخزون المتاح.', 'The requested quantity exceeds available stock.'],
       [404, 'product_unavailable', '', 'لم يعد هذا المنتج متاحاً.', 'This product is no longer available.'],
       [409, 'sold_out', '', 'نفدت كمية هذا المنتج.', 'This product is sold out.'],
     ] as const) {
@@ -123,27 +185,24 @@ for (const language of ['ar', 'en']) {
         await add.tap();
         if (field === 'count' && !code) {
           await expect(increase).toBeDisabled();
-          for (const width of [390, 360, 359, 320]) {
-            await browser.setViewport({ width, height: 844 });
-            expect(await browser.evaluate(async () => {
-              await document.fonts.ready;
-              const busy = document.querySelector('main button[aria-busy="true"]')!;
-              const row = busy.parentElement!;
-              return [busy, busy.nextElementSibling!, row].every((el) => el.scrollWidth <= el.clientWidth)
-                && row.getBoundingClientRect().height === 46;
-            })).toBe(true);
-          }
+          await checkPurchaseRow(browser, english ? 'Add to wishlist' : 'أضف للمفضلة', english);
         }
       } finally {
         held.resolve();
       }
       if (field === 'count') {
         await expect(main.getByRole('alert')).toHaveText(message);
+        expect.soft(await browser.evaluate(() => {
+          const field = document.querySelector('[aria-describedby="quantity-error"] button')!.parentElement!;
+          const style = getComputedStyle(field);
+          return [style.borderColor === getComputedStyle(document.getElementById('quantity-error')!).color, field.offsetHeight];
+        })).toEqual([true, 42]);
         await increase.tap();
         await expect(main.getByRole('alert')).toHaveCount(0);
       } else {
         const notice = toast(screen, message);
         await expect(notice).toBeVisible();
+        if (code === 'insufficient_stock') expect.soft(await notice.textContent()).not.toMatch(/\p{Number}/u);
         await expect(main.getByText(message)).toHaveCount(0);
         await notice.getByRole('button', english ? 'Close' : 'إغلاق الإشعار').tap();
         await expect(notice).toHaveCount(0);
@@ -334,6 +393,35 @@ const cartSummary = (lines: CartLine[]) => {
     },
   };
 };
+
+test('cart increments distinguish product refusals from a missing line', { session: 'customer' }, async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  const plus = main.getByRole('button', 'زيادة الكمية');
+  let maximum = 3;
+  await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: cartSummary([
+    cartLine({ max_quantity: maximum }), cartLine({ id: 9102, max_quantity: maximum }),
+  ]) }));
+  await app.open('/cart');
+  const path = '**/api/customers/product-carts/plus-one';
+  for (const [status, code, message] of [
+    [422, 'cart_quantity_limit', 'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.'],
+    [409, 'sold_out', 'نفدت كمية هذا المنتج.'],
+    [404, 'product_unavailable', 'لم يعد هذا المنتج متاحاً.'],
+  ] as const) {
+    await browser.route(path, (route) => route.fulfill({ status, json: { code, errors: { count: ['internal'] } } }));
+    await plus.first().tap();
+    const notice = toast(screen, message);
+    await expect(notice).toBeVisible();
+    expect(await notice.textContent()).not.toMatch(/\p{Number}/u);
+    await expect.soft(toast(screen, 'هذا المنتج لم يعد في سلتك')).toHaveCount(0);
+    await browser.unroute(path);
+  }
+  maximum = 2;
+  await browser.reload();
+  await expect(plus).toHaveCount(2);
+  await expect(plus.first()).toBeDisabled();
+  await expect(plus.last()).toBeDisabled();
+});
 
 test('a cart line shows the current unit price, as the order summary does', { session: 'customer' }, async ({ app, browser, screen }) => {
   await browser.route(CART_SUMMARY, (route) => route.fulfill({ status: 200, json: cartSummary([cartLine()]) }));

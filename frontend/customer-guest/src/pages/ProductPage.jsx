@@ -1,5 +1,5 @@
 import { customerFetch } from '../api/customerAuth.js';
-import { useState, useEffect, useEffectEvent, useCallback } from 'react';
+import { useState, useEffect, useEffectEvent, useCallback, useRef } from 'react';
 import { ImageIcon, Heart, ShoppingCart, AlertCircle } from 'lucide-react';
 import { useApi } from '../context/apiContext.js';
 import { Breadcrumb } from '../components/Breadcrumb.jsx';
@@ -16,31 +16,12 @@ import { categoryLabel, fetchProductReviews, fetchSimilarProducts, mapCatalogPro
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { useToast } from '../components/toastContext.js';
 import { customerErrorMessage, readCustomerResponse, refusedField } from '../utils/customerApi.js';
+import { cartCopy } from '../utils/cartCopy.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { useAccountLanguage } from './customerAccount/format.js';
 import ProductDetails from './ProductDetails.jsx';
 import ProductGallery from './ProductGallery.jsx';
 import styles from './ProductPage.module.css';
-
-const unavailable = { ar: 'لم يعد هذا المنتج متاحاً.', en: 'This product is no longer available.' };
-const cartCopy = {
-  byCode: {
-    product_unavailable: unavailable,
-    sold_out: { ar: 'نفدت كمية هذا المنتج.', en: 'This product is sold out.' },
-    insufficient_stock: {
-      ar: 'ستتجاوز الكمية في سلتك المخزون المتاح.',
-      en: 'The quantity in your cart would exceed available stock.',
-    },
-    cart_quantity_limit: {
-      ar: 'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.',
-      en: 'This exceeds the per-order limit for this product.',
-    },
-  },
-  byField: {
-    count: { ar: 'اختر كمية صالحة.', en: 'Choose a valid quantity.' },
-    product_id: unavailable,
-  },
-};
 
 function galleryImages(product) {
   const paths = Array.isArray(product.images) ? product.images : [];
@@ -68,6 +49,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   const [detailsKey, setDetailsKey] = useState(0);
   const { showToast } = useToast();
   const [cart, setCart] = useState({ status: 'idle' });
+  const adding = useRef(false);
   const isAddingToCart = cart.status === 'pending';
   const canAdd = productData?.inStock && quantity <= productData.maxQuantity && !isAddingToCart;
   const wishlist = useWishlistToggle(activeProductId);
@@ -211,12 +193,13 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
   const reloadReviews = useCallback(() => setReviewsKey((key) => key + 1), []);
 
   const handleAddToCart = async () => {
-    if (!canAdd) return;
+    if (!canAdd || adding.current) return;
     if (!isLoggedIn) {
       signInForProduct();
       return;
     }
 
+    adding.current = true;
     setCart({ status: 'pending' });
 
     try {
@@ -245,15 +228,19 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
       const code = err.body?.code;
       console.error('ProductPage.handleAddToCart: cart add failed', { productId: activeProductId, quantity, status: err.status });
       const message = customerErrorMessage(err, cartCopy);
+      const maximum = code === 'sold_out' || code === 'product_unavailable' ? 0 : err.body?.max_quantity;
+      if (Number.isInteger(maximum) && maximum >= 0) {
+        setProductData((current) => ({ ...current, inStock: maximum > 0, maxQuantity: maximum }));
+        setQuantity((current) => Math.min(current, maximum));
+      }
       if (refusedField(err, ['count']) || code === 'cart_quantity_limit') {
         setCart({ status: 'invalid', message });
         return;
       }
-      if (code === 'sold_out' || code === 'product_unavailable') {
-        setProductData((current) => ({ ...current, inStock: false, maxQuantity: 0 }));
-      }
       setCart({ status: 'idle' });
       showToast({ type: 'error', message, dismissLabel: english ? 'Close' : 'إغلاق الإشعار' });
+    } finally {
+      adding.current = false;
     }
   };
 
@@ -330,9 +317,10 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
           quantityError={cart.status === 'invalid' ? cart.message : null}
           selector={
             <QuantitySelector
-              value={quantity}
+              value={productData.inStock ? quantity : 0}
               max={productData.maxQuantity}
-              disabled={isAddingToCart}
+              invalid={cart.status === 'invalid'}
+              disabled={isAddingToCart || !productData.inStock}
               onChange={(next) => {
                 setCart({ status: 'idle' });
                 setQuantity(next);
@@ -348,7 +336,7 @@ function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, acti
               disabled={!canAdd}
               aria-busy={isAddingToCart}
             >
-              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جارٍ الإضافة…' : 'أضف للسلة')}
+              {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
             </Button>
           }
           favorite={

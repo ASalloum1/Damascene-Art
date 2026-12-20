@@ -37,10 +37,12 @@ export default function ProductDetails({
           {selector}
         </div>
         {quantityError && <p id="quantity-error" role="alert" className={styles.statusError}>{quantityError}</p>}
-        <div className={styles.split} aria-live="polite" aria-atomic="true">
-          <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
-          <strong><bdi dir="ltr">{formatCurrency(subtotal)}</bdi></strong>
-        </div>
+        {available && (
+          <div className={styles.split} aria-live="polite" aria-atomic="true">
+            <strong>{english ? 'Subtotal' : 'مجموع القطع'}</strong>
+            <strong><bdi dir="ltr">{formatCurrency(subtotal)}</bdi></strong>
+          </div>
+        )}
       </div>
       <div className={styles.purchase}>{cart}{favorite}</div>
       {feedback}
