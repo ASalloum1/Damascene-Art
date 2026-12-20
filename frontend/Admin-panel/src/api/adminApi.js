@@ -222,7 +222,7 @@ export function fetchDashboard(options) {
   return request(ENDPOINTS.dashboard, options);
 }
 
-/** GET /api/admin/daily-log → { date, selected_store_id, stores, movements } */
+/** GET /api/admin/daily-log → { date, timezone, selected_store_id, stores, movements, entries } */
 export function fetchDailyLog(query = {}, options = {}) {
   return request(ENDPOINTS.dailyLog, { ...options, query });
 }

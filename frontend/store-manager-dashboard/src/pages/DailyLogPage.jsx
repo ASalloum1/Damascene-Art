@@ -13,7 +13,7 @@ export default function DailyLogPage({ navigationOptions = {}, onFilterChange })
     <DailyStockLogView
       loadDailyLog={loadDailyLog}
       showStoreFilter={false}
-      initialDate={navigationOptions.date || ''}
+      filters={navigationOptions}
       onFilterChange={onFilterChange}
     />
   );
