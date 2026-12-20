@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "trace-1",
+  "createdAt": "2026-12-20T08:20:04.993Z",
+  "payload": {
+    "actions": [
+      {
+        "name": "select",
+        "summary": "select \"⁨Damascene Art Downtown⁩\" in combobox \"المتجر\" in \"لوحة المبيعات\"",
+        "target": {
+          "role": "combobox",
+          "name": "المتجر",
+          "within": "لوحة المبيعات"
+        },
+        "value": "⁨Damascene Art Downtown⁩"
+      }
+    ],
+    "executor": {
+      "name": "e2e-default-agent",
+      "version": "2"
+    },
+    "recordedFor": {
+      "testId": "tests/financial-reports.e2e.ts::admin%20filters%20sales%20to%20the%20branch%20that%20paid%20an%20online%20refund",
+      "targetId": "web",
+      "instructionDigest": "fddf1bea7fa0a4732df3f4c38e790e256f1bba0fbefe99e8b4484da7cc0deb72",
+      "paramsDigest": "0da3b79df44bde990e75ba7485247e86d3fca3d5e225862f72c4e49163fb65f3",
+      "callIndex": 0,
+      "agent": "default"
+    },
+    "recordedBy": {
+      "provider": "chatgpt.responses",
+      "model": "gpt-6-luna"
+    },
+    "summary": "The sales report is filtered to Damascene Art Downtown (storeId=3); the summary shows $300 paid by the branch for online refunds, and the details tab lists one such refund.",
+    "startPath": "/reports?tab=sales",
+    "endPath": "/reports?tab=sales&storeId=3",
+    "endAnchors": [
+      {
+        "role": "option",
+        "name": "كل المتاجر"
+      },
+      {
+        "role": "option",
+        "name": "⁨Damascene Art Downtown⁩",
+        "states": [
+          "selected"
+        ]
+      },
+      {
+        "text": "⁦$0⁩"
+      },
+      {
+        "text": "المبيعات الحضورية بعد المفاصلة"
+      },
+      {
+        "text": "دفعه الفرع عن مرتجعات أونلاين"
+      },
+      {
+        "text": "⁦$300⁩"
+      },
+      {
+        "text": "مستحق على الأونلاين، لا يُخصم"
+      },
+      {
+        "role": "tab",
+        "name": "المبيعات (0)",
+        "states": [
+          "selected"
+        ]
+      }
+    ],
+    "goneAnchors": [
+      {
+        "role": "option",
+        "name": "كل المتاجر",
+        "states": [
+          "selected"
+        ]
+      },
+      {
+        "role": "option",
+        "name": "⁨Damascene Art Downtown⁩"
+      },
+      {
+        "text": "⁦$614.80⁩"
+      },
+      {
+        "text": "⁦$934.80⁩"
+      },
+      {
+        "text": "المبالغ المردودة بتاريخ ردّها"
+      },
+      {
+        "text": "⁦−$320⁩"
+      },
+      {
+        "role": "tab",
+        "name": "المبيعات (6)",
+        "states": [
+          "selected"
+        ]
+      },
+      {
+        "role": "tab",
+        "name": "المبالغ المردودة (2)"
+      }
+    ],
+    "endWaitMs": 10139,
+    "keyedBy": {
+      "cacheSchema": "trace-1",
+      "policyVersion": "conservative/6",
+      "project": "500fa26554def533d84dc9749517b64ce12971a33b3efc6c8bfaa0c2bf714db1",
+      "platform": "web",
+      "engineName": "web",
+      "engineSpiVersion": 1,
+      "appIdentity": "f9f49ed79c2662c7f6e0522da33af26cd0588919fce8b674530ba7c83e5d217c",
+      "agentContextDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

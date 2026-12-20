@@ -43,6 +43,8 @@ export default function Modal({
   variant,
   initialFocus,
   describedBy,
+  backdropClassName,
+  backdropTheme,
 }) {
   // Every staff dialog follows the staff theme unless its caller names one (owner, 2026-12-20).
   // Read without throwing: a Modal may render outside the preferences provider.
@@ -139,8 +141,9 @@ export default function Modal({
 
   const content = (
     <div
-      className={styles.backdrop}
       data-staff-modal={dark ? 'dark' : 'light'}
+      data-theme={backdropTheme}
+      className={[styles.backdrop, backdropClassName].filter(Boolean).join(' ')}
       hidden={suspended}
       onFocusCapture={suspended === false ? (event) => { lastControl.current = event.target; } : undefined}
       data-auth-theme={resolvedTheme}

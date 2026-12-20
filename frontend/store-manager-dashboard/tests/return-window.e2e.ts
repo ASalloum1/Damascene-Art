@@ -30,12 +30,12 @@ test('the branch desk refuses an order past its 3-day return window and names th
   expect(open.order_number).toMatch(/ORD-\d{8}-0001/);
   await app.open('/store/returns');
   await expect(main.getByRole('navigation', 'أقسام الإرجاع')).toBeVisible({ timeout: 15_000 });
-  const orderField = main.getByLabel('رقم الطلب من إيصال الزبون');
+  const orderField = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
   await orderField.fill(open.order_number);
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByRole('button', 'بحث').tap();
   await expect(main.getByRole('heading', `قطع الطلب ${open.order_number}`)).toBeVisible({ timeout: 10_000 });
   await orderField.fill(orderNumber);
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByRole('button', 'بحث').tap();
 
   // The reason is a field error under the order number (17.3, Q52), and the order stays closed.
   await expect(orderField).toHaveAttribute('aria-invalid', 'true', { timeout: 10_000 });
@@ -99,8 +99,8 @@ test('after the window the desk offers only the promised piece', async ({ app, b
   });
 
   await app.open('/store/returns');
-  await main.getByLabel('رقم الطلب من إيصال الزبون').fill(orderNumber);
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByLabel('رقم الطلب أو فاتورة بيع الفرع').fill(orderNumber);
+  await main.getByRole('button', 'بحث').tap();
   await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   const pieces = main.getByRole('checkbox');
   await expect(pieces.first()).toBeEnabled();
@@ -135,20 +135,21 @@ test('the desk closes the order with its reason when it cannot reopen after a co
   });
 
   await app.open('/store/returns');
-  const orderField = main.getByLabel('رقم الطلب من إيصال الزبون');
+  const orderField = main.getByLabel('رقم الطلب أو فاتورة بيع الفرع');
   await orderField.fill(orderNumber);
-  await main.getByRole('button', 'فتح الطلب').tap();
+  await main.getByRole('button', 'بحث').tap();
   await expect(main.getByRole('heading', `قطع الطلب ${orderNumber}`)).toBeVisible({ timeout: 10_000 });
   const piece = main.getByRole('checkbox', 'Mosaic Mirror، القطعة 1');
   await piece.tap();
   await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 1').fill('0');
   await main.getByRole('button', 'تأكيد القرار').tap();
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   await expect(refund.getByText('قيمة القطع المقبولة')).toBeVisible({ timeout: 10_000 });
-  await refund.getByLabel(/^المبلغ المُعاد للزبون/).fill('0');
+  await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$0');
   await refund.getByRole('button', 'ردّ المبلغ').tap();
-  await expect(refund.getByRole('status').filter({ hasText: 'تم تسليم المبلغ' })).toBeVisible({ timeout: 10_000 });
+  await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
   expect(lookups).toBe(2);
 
   await refund.press('Escape');

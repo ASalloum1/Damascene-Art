@@ -4,11 +4,13 @@ namespace App\Services\backoffice;
 
 use App\Models\CustomerReturnUnitAcceptance;
 use App\Models\InStoreSaleItem;
+use App\Models\InStoreSaleReturn;
 use App\Models\OrderItemAllocation;
 use App\Models\OrderRefusalUnit;
 use App\Models\ProductRequest;
 use App\Models\StockTransferEvent;
 use App\Models\Store;
+use App\Models\TreasuryMovement;
 use App\Support\ApiPresenter;
 use App\Support\BusinessDay;
 
@@ -278,6 +280,37 @@ class DailyStockLogService
                 'store_name' => $unit->refusal?->destinationStore?->name ?? '',
                 'actor' => '',
                 'reference' => $unit->refusal?->cart ? ApiPresenter::orderNumber($unit->refusal->cart) : '',
+            ]);
+        }
+
+        $returns = InStoreSaleReturn::with(['sale.store', 'items.saleItem'])
+            ->where('status', 'confirmed')->where('confirmed_at', '>=', $start)->where('confirmed_at', '<', $end)
+            ->when($storeIds !== null, fn ($query) => $query->whereIn('store_id', $storeIds))->get();
+        foreach ($returns as $return) {
+            foreach ($return->items->where('outcome', 'sellable') as $item) {
+                $rows->push([
+                    'id' => 'pos-restock-'.$item->id, 'occurred_at' => $return->confirmed_at->toIso8601String(),
+                    'type' => 'pos_return_restock', 'direction' => 'in', 'quantity_delta' => 1,
+                    'product_id' => $item->saleItem->product_id, 'product_name' => $item->saleItem->product_name,
+                    'store_id' => $return->store_id, 'store_name' => $return->sale->store->name,
+                    'actor' => '', 'reference' => $return->sale->invoiceNumber(),
+                ]);
+            }
+        }
+
+        // Payouts follow the ledger day and site independently of unit count.
+        $refunds = TreasuryMovement::with(['store', 'recordedBy'])->where('movement_type', 'pos_return_refund')
+            ->where('posted_at', '>=', $start)->where('posted_at', '<', $end)
+            ->when($storeIds !== null, fn ($query) => $query->whereIn('store_id', $storeIds))->get();
+        $invoices = InStoreSaleReturn::invoicesForRefunds($refunds);
+        foreach ($refunds as $movement) {
+            $invoice = $invoices->get($movement->id) ?? 'POS-RET-'.$movement->source_id;
+            $rows->push([
+                'id' => 'pos-refund-'.$movement->id, 'occurred_at' => $movement->posted_at->toIso8601String(),
+                'type' => 'pos_return_refund', 'direction' => 'out', 'quantity_delta' => null,
+                'product_id' => null, 'product_name' => '', 'store_id' => $movement->store_id, 'store_name' => $movement->store?->name,
+                'actor' => ApiPresenter::fullName($movement->recordedBy?->first_name, $movement->recordedBy?->last_name),
+                'reference' => $invoice.' · −$'.ltrim($movement->signed_amount, '-'),
             ]);
         }
 

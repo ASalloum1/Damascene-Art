@@ -7,6 +7,33 @@ test('Admin phone header keeps a long title and three touch targets in one row',
   await checkPhoneHeader(fixtures, '/special-requests', { ar: 'الطلبات المخصصة والجملة', en: 'Custom & Wholesale Requests' });
 });
 
+test('Admin phone scroll reaches the last user details inside the layout', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 390, height: 844 });
+  await app.open('/users');
+  await expect(screen.getByRole('main').getByRole('button', 'تعديل بيانات المستخدم')).toBeVisible({ timeout: 15_000 });
+  const bounds = await browser.evaluate(async () => {
+    await document.fonts.ready;
+    const main = document.querySelector('main');
+    const shell = main.parentElement;
+    const layout = shell.parentElement;
+    main.scrollTo({ top: main.scrollHeight, behavior: 'instant' });
+    const details = main.querySelector('#record-details').getBoundingClientRect();
+    return {
+      layoutBottom: layout.getBoundingClientRect().bottom,
+      shellBottom: shell.getBoundingClientRect().bottom,
+      scrollTop: main.scrollTop,
+      mainTop: main.getBoundingClientRect().top,
+      detailsTop: details.top,
+      detailsBottom: details.bottom,
+    };
+  });
+  expect(bounds.scrollTop).toBeGreaterThan(0);
+  expect(bounds.shellBottom).toBe(bounds.layoutBottom);
+  expect(bounds.layoutBottom).toBe(844);
+  expect(bounds.detailsTop).toBeGreaterThanOrEqual(bounds.mainTop);
+  expect(bounds.detailsBottom).toBeLessThanOrEqual(bounds.layoutBottom);
+});
+
 const EXPECTED_ADMIN_SIDEBAR = [
   'الرئيسية',
   'إدارة المستخدمين',

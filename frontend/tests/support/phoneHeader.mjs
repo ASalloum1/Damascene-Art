@@ -25,6 +25,8 @@ export async function checkPhoneHeader({ app, browser, screen }, path, titles) {
           titleWidth: label.clientWidth,
           overflow: getComputedStyle(label).textOverflow,
           buttons: buttons.map(button => [button.offsetWidth, button.offsetHeight]),
+          contentBottom: Math.round(document.querySelector('main').getBoundingClientRect().bottom),
+          screenBottom: window.innerHeight,
         };
       });
       assert.equal(sizes.height, 64);
@@ -34,6 +36,8 @@ export async function checkPhoneHeader({ app, browser, screen }, path, titles) {
       assert.equal(sizes.overflow, 'ellipsis');
       assert.equal(sizes.buttons.length, 3);
       for (const [w, h] of sizes.buttons) assert.ok(w >= 44 && h >= 44);
+      // The page content reaches the bottom of the screen, with no empty band under it.
+      assert.equal(sizes.contentBottom, sizes.screenBottom);
     }
   }
 }

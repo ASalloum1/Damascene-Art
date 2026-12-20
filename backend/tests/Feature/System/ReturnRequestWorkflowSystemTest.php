@@ -217,6 +217,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
                 'product_cart_id' => $line->id,
                 'unit_ordinal' => 1,
                 'decision' => 'accepted_sellable',
+                'refund_amount' => 0,
                 'reason' => 'customer_preference',
                 'fulfills_visit_item_id' => $promiseItemId,
                 'return_request_item_id' => $requestItemId,
@@ -233,7 +234,7 @@ class ReturnRequestWorkflowSystemTest extends TestCase
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference', 'fulfills_visit_item_id' => $promiseItemId, 'return_request_item_id' => $requestItemId]],
         ])->assertCreated();
         $this->signInPortal($secondManager);
-        $this->postJson('/api/store-manager/return-visits/'.$receiptVisitId.'/confirm', ['actual_paid' => 0])->assertOk();
+        $this->postJson('/api/store-manager/return-visits/'.$receiptVisitId.'/confirm')->assertOk()->assertJsonPath('data.visit.actual_paid', 0);
         $this->signInPortal($firstManager)->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.preview_valid', false);
         $this->signInPortal($firstManager)->postJson('/api/store-manager/return-visits/'.$secondDraft->json('data.visit.id').'/confirm', ['preview_fingerprint' => $secondDraft->json('data.visit.preview_fingerprint')])->assertStatus(409);
         $this->signInPortal($firstManager)->postJson('/api/store-manager/return-visits/'.$secondDraft->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertStatus(422);

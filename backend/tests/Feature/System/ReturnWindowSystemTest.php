@@ -165,7 +165,7 @@ class ReturnWindowSystemTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('return_window');
         $receipt = $this->postJson('/api/store-manager/return-visits', [
             'order_number' => $order->order_number,
-            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference', 'fulfills_visit_item_id' => $promiseItemId]],
+            'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'refund_amount' => 0, 'reason' => 'customer_preference', 'fulfills_visit_item_id' => $promiseItemId]],
         ])->assertCreated();
         $this->postJson('/api/store-manager/return-visits/'.$receipt->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertOk();
 

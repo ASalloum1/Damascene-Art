@@ -2,7 +2,7 @@
 // and adds the row hit area, pending lock and check mark to the original draw().
 // Owner, #272 round 6: piece choices are toggle buttons, the summary aside is gone,
 // «تأكيد القرار» sits under the pieces, and the refund opens as a popup laid out
-// like the in-store sale invoice (PosSalesPage) with a manually entered amount.
+// like the in-store sale invoice (PosSalesPage).
 import { useRef, useState } from 'react';
 import { Check, ImageOff, Undo2 } from 'lucide-react';
 import { ProductPhoto } from '../../../shared/staff-orders/ProductLine.jsx';
@@ -13,6 +13,34 @@ import pos from './PosSalesPage.module.css';
 import './approved-return.css';
 import './receipt.css';
 import { toLatinNum } from '../utils/formatters.js';
+import { refundPreview } from './returnVisit.js';
+
+function invalidRefund({ value, amount, unit }) {
+  return value.choice === 'accept' && (
+    !/^\d{1,12}(?:\.\d{1,2})?$/.test(amount) || Number(amount) > Number(unit.share ?? unit.refundable_amount)
+  );
+}
+
+function PieceAmount({ entry, update }) {
+  const { t, money } = useDesk();
+  const { key, line, unit, amount } = entry;
+  const invalid = invalidRefund(entry);
+  const id = 'refund-' + key;
+  const label = t('مبلغ الردّ', 'Refund amount');
+  return (
+    <div className="pos-piece-amount">
+      <label htmlFor={id}>{label} · {t('نصيب القطعة', 'Unit share')} <bdi dir="ltr">{money(unit.share ?? unit.refundable_amount)}</bdi></label>
+      <input id={id} name={id} type="text" inputMode="decimal" dir="ltr" autoComplete="off"
+        aria-label={label + ' ' + line.snapshot.name + t('، القطعة ', ', piece ') + unit.unit_ordinal}
+        aria-invalid={invalid} aria-describedby={invalid ? id + '-error' : undefined}
+        value={amount}
+        onChange={event => update(key, { amount: toLatinNum(event.target.value).replace(/\u066B/g, '.') })} />
+      {invalid && <span className="refund-popup-error" role="status" id={id + '-error'}>
+        {t('أدخل مبلغاً بين 0 ونصيب القطعة بمنزلتين عشريتين كحد أقصى.', 'Enter 0 through the unit share, with up to two decimals.')}
+      </span>}
+    </div>
+  );
+}
 
 function Piece({ entry, index, locked, toggle, update, requestReasons }) {
   const { t, money } = useDesk();
@@ -22,6 +50,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
   const disabled = locked || complete || closed;
   const id = 'unit-' + index;
   const title = product.name;
+  const details = typeof product.specifications === 'string' ? product.specifications : product.category?.name;
   const ordinal = line.quantity > 1 ? t('، القطعة ', ', piece ') + unit.unit_ordinal : '';
   const options = [
     [
@@ -30,7 +59,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
       [
         ['good', t('سليمة', 'Sellable')],
         ['damaged', t('تالفة', 'Damaged')],
-        ...(!unit.open_promise_item_id ? [['promise', t('إحضار لاحقاً', 'Bring later')]] : []),
+        ...(!line.sale && !unit.open_promise_item_id ? [['promise', t('إحضار لاحقاً', 'Bring later')]] : []),
       ],
     ],
   ];
@@ -86,14 +115,12 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
           <bdi dir="ltr">{money(unit.gross_unit_amount)}</bdi>
         </h3>
         <p className="muted">
-          <bdi>
-            {typeof product.specifications === 'string'
-              ? product.specifications
-              : (product.category?.name ?? product.code)}
-          </bdi>
+          {t('الكمية', 'Quantity')} <bdi>{line.quantity}</bdi> · {t('نصيب القطعة', 'Unit share')}{' '}
+          <bdi dir="ltr">{money(unit.share ?? unit.refundable_amount)}</bdi>
+          {details ? <> · <bdi>{details}</bdi></> : product.code && <> · <bdi dir="ltr">{product.code}</bdi></>}
           {request && (
             <>
-              {' '}
+              {' · '}
               {requestReasons[request.reason]} <bdi dir="auto">{request.note}</bdi>
             </>
           )}
@@ -123,6 +150,7 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
               </div>
             </div>
           ))}
+          {selected && !complete && value.choice === 'accept' && <PieceAmount entry={entry} update={update} />}
         </div>
         {complete && <p className="status">{t('تم استلامها', 'Received')}</p>}
         {closed && <p className="status">{t('انتهت مهلة إرجاعها', 'Return period ended')}</p>}
@@ -131,13 +159,30 @@ function Piece({ entry, index, locked, toggle, update, requestReasons }) {
   );
 }
 
+export function OrderLookupStatus({ error, order, missing, setMissing }) {
+  const { t } = useDesk();
+  return (
+    <>
+      <button type="button" className="text-button" id="missing" onClick={() => setMissing(!missing)}>
+        {t('الزبون بلا رقم طلب', 'Customer has no order number')}
+      </button>
+      <p id="lookup-status" role={error ? 'alert' : 'status'}>
+        {error ||
+          (missing
+            ? t(
+                'اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.',
+                'Ask the customer to open their order or bring the receipt.',
+              )
+            : order && t('طلب مسلّم للزبون.', 'Order delivered to the customer.'))}
+      </p>
+    </>
+  );
+}
+
 export default function ReturnReceipt({
+  search,
+  title,
   store,
-  orderNumber,
-  onNumber,
-  lookup,
-  searching,
-  error,
   order,
   units,
   busy,
@@ -151,11 +196,10 @@ export default function ReturnReceipt({
   children,
 }) {
   const { t, dark } = useDesk();
-  const [missing, setMissing] = useState(false);
   const decisionBar = useRef(null);
   const commitButton = useRef(null);
   const chosen = units.filter((u) => u.value.selected && !u.complete && !u.closed && !locked);
-  const incomplete = chosen.filter(({ value }) => !value.condition || !value.decision);
+  const incomplete = chosen.filter(entry => !entry.value.condition || !entry.value.decision || invalidRefund(entry));
   const ready = chosen.length > 0 && !incomplete.length;
   const remaining = units.filter((u) => !u.complete && !u.closed);
   const hint = locked
@@ -173,7 +217,7 @@ export default function ReturnReceipt({
       <div className="shell">
         <div className="heading">
           <div>
-            <h2>{t('استلام الإرجاع', 'Receive return')}</h2>
+            <h2>{title ?? t('استلام الإرجاع', 'Receive return')}</h2>
             <p>
               <bdi>{store}</bdi> ·{' '}
               {t(
@@ -184,55 +228,12 @@ export default function ReturnReceipt({
           </div>
         </div>
         <div className="workspace">
-          <section className="search">
-            <form
-              id="lookup"
-              onSubmit={(event) => {
-                setMissing(false);
-                lookup(event);
-              }}
-            >
-              <label htmlFor="number">
-                {t('رقم الطلب من إيصال الزبون', 'Order number on the customer receipt')}
-              </label>
-              <div className="lookup">
-                <input
-                  id="number"
-                  spellCheck={false}
-                  dir="ltr"
-                  name="order"
-                  autoComplete="off"
-                  value={orderNumber}
-                  onChange={(event) => {
-                    onNumber(event.target.value);
-                    setMissing(false);
-                  }}
-                  aria-invalid={Boolean(error)}
-                  aria-describedby="lookup-status"
-                />
-                <button className="primary" disabled={busy || searching}>
-                  {searching ? t('جارٍ البحث…', 'Looking up…') : t('فتح الطلب', 'Open order')}
-                </button>
-              </div>
-            </form>
-            <button type="button" className="text-button" id="missing" onClick={() => setMissing(!missing)}>
-              {t('الزبون بلا رقم طلب', 'Customer has no order number')}
-            </button>
-            <p id="lookup-status" role={error ? 'alert' : 'status'}>
-              {error ||
-                (missing
-                  ? t(
-                      'اطلب من الزبون فتح الطلب من حسابه أو إحضار الإيصال.',
-                      'Ask the customer to open their order or bring the receipt.',
-                    )
-                  : order && t('طلب مسلّم للزبون.', 'Order delivered to the customer.'))}
-            </p>
-          </section>
+          {search}
           <section id="order" hidden={!order}>
             <div className="order-title">
               <div>
                 <h3>
-                  {t('قطع الطلب', 'Order items')} <bdi dir="ltr">{order?.order_number}</bdi>
+                  {order?.sale_number ? t('قطع الفاتورة', 'Invoice items') : t('قطع الطلب', 'Order items')} <bdi dir="ltr">{order?.sale_number ?? order?.order_number}</bdi>
                 </h3>
                 {order?.return_request && (
                   <p className="muted">
@@ -252,12 +253,6 @@ export default function ReturnReceipt({
                 <Piece key={entry.key} {...{ entry, index, locked, toggle, update, requestReasons }} />
               ))}
             </div>
-            <p className="muted piece-note">
-              {t(
-                'قارن الصور بقطع الزبون. عند قبول قطعة تالفة، تُعزل عن البيع.',
-                'Compare the photos with the pieces. Accepted damaged items stay out of saleable stock.',
-              )}
-            </p>
             <div className="decision-bar" ref={decisionBar}>
               <div className="decision-status">
                 <p>
@@ -325,44 +320,46 @@ function InvoicePhoto({ item }) {
   );
 }
 
-export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid, onActualPaid, changed, setChanged }) {
-  const { t, money, english, theme, confirming, confirmDiscard } = useDesk();
-  const [reason, setReason] = useState(() =>
-    new Set(visit.items.map((i) => i.reason)).size === 1 ? visit.items[0].reason : '',
-  );
+function refundStatus(t, paid, noRefund, actualPaid) {
+  if (noRefund) {
+    return paid
+      ? t('تم تسجيل القرارات دون صرف مبلغ.', 'Decisions recorded without payment.')
+      : t('راجع القرارات قبل تسجيلها.', 'Review the decisions before recording them.');
+  }
+  if (!paid) return t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.');
+  return Number(actualPaid) === 0
+    ? t('تم تسجيل الاستلام بلا صرف.', 'Receipt recorded without payment.')
+    : t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.');
+}
+
+function excludedPieces(t, items, count) {
+  const promised = items.filter(item => item.decision === 'promised').length;
+  if (promised === 0) return count === 1
+    ? t('قطعة مرفوضة خارج الفاتورة.', 'rejected piece excluded.')
+    : t('قطع مرفوضة خارج الفاتورة.', 'rejected pieces excluded.');
+  if (promised === count) return count === 1
+    ? t('قطعة موعودة خارج الفاتورة.', 'promised piece excluded.')
+    : t('قطع موعودة خارج الفاتورة.', 'promised pieces excluded.');
+  return t('قطع مرفوضة أو موعودة خارج الفاتورة.', 'rejected or promised pieces excluded.');
+}
+
+export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, setChanged }) {
+  const { t, money, english, theme, confirming } = useDesk();
+  const { reason, accepted, merchandiseCents, shipping, payout } = refundPreview(visit, changed);
   const [note, setNote] = useState(() =>
     new Set(visit.items.map((i) => i.note)).size === 1 ? (visit.items[0]?.note ?? '') : '',
   );
   const paid = visit.status === 'confirmed';
   const locked = paid || busy;
-  const accepted = visit.items.filter((i) => i.decision.startsWith('accepted'));
   const others = visit.items.length - accepted.length;
-  const amount = visit.merchandise_due_amount;
-  // The invoice allows one reason change for all pieces before the draft is saved again.
-  const reasonChanged = !paid && changed.reason;
-  const shipping = reasonChanged ? visit.shipping_refund_by_reason[changed.reason] ?? 0 : visit.shipping_due_amount;
-  const due = reasonChanged ? (Math.round(amount * 100) + Math.round(shipping * 100)) / 100 : visit.due_amount;
-  // Nothing accepted means nothing to refund: the decisions are recorded with a 0 payout, no typing.
   const noRefund = accepted.length === 0;
-  const entered = actualPaid.trim();
-  const value = Number(entered);
   const error = !visit.preview_valid
     ? t('تغيّرت حالة القطع. أغلق النافذة وراجع القطع.', 'The items changed. Close this window and review the pieces.')
-    : !entered
-      ? ''
-      : !/^\d+(?:\.\d{1,2})?$/.test(entered) || !Number.isFinite(value)
-        ? t('أدخل مبلغًا صحيحًا يساوي صفرًا أو أكثر.', 'Enter a nonnegative amount with up to two decimals.')
-        : value > due
-          ? t('يجب ألّا يتجاوز المبلغ إجمالي الفاتورة.', 'The refund cannot exceed the invoice total.')
-          : value > order.treasury_balance
-            ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
-            : '';
-  const close = async () => {
-    // Once paid, only the page refresh is still running: closing must not wait for it.
-    if (busy && !paid) return;
-    // Reason edits follow the pieces. Only the payout would be lost on return.
-    if (!paid && actualPaid && !await confirmDiscard()) return;
-    onClose(changed);
+    : payout > Math.max(0, order.treasury_balance)
+      ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
+      : '';
+  const close = () => {
+    if (!busy || paid) onClose(changed);
   };
   const footer = (
     <div className="od-portal refund-popup-actions">
@@ -377,8 +374,8 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
             id="quick-refund"
             icon={Check}
             loading={busy}
-            disabled={locked || (!noRefund && !entered) || Boolean(error)}
-            onClick={() => onPay(visit, value, changed)}
+            disabled={locked || Boolean(error)}
+            onClick={() => onPay(visit, payout, changed)}
           >
             {accepted.length ? t('ردّ المبلغ', 'Pay refund') : t('تسجيل القرارات', 'Record decisions')}
           </Button>
@@ -402,83 +399,54 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
       <div
         id="refund-work"
         className="od-portal refund-popup"
-        data-edited={!paid && Boolean(actualPaid || Object.keys(changed).length)}
+        data-edited={!paid && Object.keys(changed).length > 0}
       >
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
-          {paid
-            ? t('تم تسليم المبلغ وتسجيل الاستلام في المخزون.', 'Refund paid and inventory updated.')
-            : t('الفاتورة بانتظار الصرف. أغلق النافذة لتعديل القطع.', 'Awaiting payout. Close this window to edit the pieces.')}
+          {refundStatus(t, paid, noRefund, visit.actual_paid)}
         </p>
-        <div className={pos.sectionHeading}>
-          <div>
-            <h3 className="refund-popup-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
+        <section className="refund-popup-pieces" aria-labelledby="refund-pieces-title">
+          <div className={`${pos.sectionHeading} refund-popup-heading`}>
+            <h3 className="refund-popup-title" id="refund-pieces-title">{t('القطع المقبولة للردّ', 'Accepted pieces')}</h3>
             <p>
-              {accepted.length} {t('قطعة', 'pieces')} · <bdi dir="ltr">{order.order_number}</bdi>
+              <bdi>{accepted.length}</bdi> {t('قطعة', accepted.length === 1 ? 'piece' : 'pieces')} · <bdi dir="ltr">{order.sale_number ?? order.order_number}</bdi>
             </p>
           </div>
-          <strong className={pos.invoiceSubtotal}>
-            <bdi dir="ltr">{money(amount)}</bdi>
-          </strong>
-        </div>
-        {accepted.length ? (
-          <ul className={pos.cartLines} id="invoice-items" aria-label={t('بنود فاتورة الإرجاع', 'Return invoice lines')}>
-            {accepted.map((item) => (
-              <li className={pos.cartLine} key={item.id}>
-                <div className={pos.cartLineInfo}>
-                  <InvoicePhoto item={item.snapshot} />
-                  <div className={pos.cartLineDetails}>
-                    <strong>
-                      <bdi>{item.snapshot.name}</bdi>
-                    </strong>
-                    <strong className={pos.cartLineTotal}>
-                      <bdi dir="ltr">{money(item.refundable_amount)}</bdi>
-                    </strong>
-                    <p>
-                      {t('القطعة ', 'Piece ')}
-                      {item.unit_ordinal} ·{' '}
-                      {item.decision === 'accepted_damaged' ? t('تالفة', 'Damaged') : t('سليمة', 'Sellable')}
-                    </p>
+          {accepted.length ? (
+            <ul className={pos.cartLines} id="invoice-items" aria-label={t('بنود فاتورة الإرجاع', 'Return invoice lines')}>
+              {accepted.map((item) => (
+                <li className={pos.cartLine} key={item.id}>
+                  <div className={pos.cartLineInfo}>
+                    <InvoicePhoto item={item.snapshot} />
+                    <div className={`${pos.cartLineDetails} refund-popup-piece`}>
+                      <strong>
+                        <bdi>{item.snapshot.name}</bdi>
+                      </strong>
+                      <strong className={`${pos.cartLineTotal} refund-popup-amount`}>
+                        <bdi dir="ltr">{money(item.refund_amount ?? item.refundable_amount)}</bdi>
+                      </strong>
+                      <p>
+                        {t('القطعة ', 'Piece ')}
+                        <bdi>{item.unit_ordinal}</bdi> ·{' '}
+                        {item.decision === 'accepted_damaged' ? t('تالفة', 'Damaged') : t('سليمة', 'Sellable')}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className={pos.emptyCart}>
-            <p>{t('لا قطع مقبولة للردّ', 'No accepted pieces')}</p>
-            <span>{t('سجّل القرارات دون صرف مبلغ.', 'Record the decisions without a payout.')}</span>
-          </div>
-        )}
-        {others > 0 && (
-          <p className="refund-popup-others">
-            {others} {t('قطع خارج الفاتورة (مرفوضة أو للإحضار لاحقاً).', 'pieces left out (rejected or promised).')}
-          </p>
-        )}
-        <div className="refund-popup-fields">
-          <label className={pos.moneyField} htmlFor="manual-amount">
-            <span>{t('المبلغ المُعاد للزبون', 'Amount refunded to the customer')}</span>
-            <span className={pos.moneyInputWrap}>
-              <input
-                id="manual-amount"
-                type="text"
-                name="amount"
-                autoComplete="off"
-                inputMode="decimal"
-                dir="ltr"
-                placeholder={t('أدخل المبلغ', 'Enter the amount')}
-                aria-describedby="manual-error"
-                aria-invalid={!paid && Boolean(error)}
-                disabled={locked}
-                value={paid ? String(visit.actual_paid ?? 0) : actualPaid}
-                // An Arabic keyboard types Arabic-Indic digits and the Arabic decimal sign; keep 0-9 and "." (ADR 0037).
-                onChange={(e) => onActualPaid(toLatinNum(e.target.value).replace(/\u066B/g, '.'))}
-              />
-              <small>$</small>
-            </span>
-          </label>
-          <p className="refund-popup-error" id="manual-error" role="status">
-            {!paid && error}
-          </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className={pos.emptyCart}>
+              <p>{t('لا قطع مقبولة للردّ', 'No accepted pieces')}</p>
+              <span>{t('سجّل القرارات دون صرف مبلغ.', 'Record the decisions without a payout.')}</span>
+            </div>
+          )}
+          {others > 0 && (
+            <p className="refund-popup-others">
+              <bdi>{others}</bdi> {excludedPieces(t, visit.items, others)}
+            </p>
+          )}
+        </section>
+        {reasons && (
           <div className="refund-popup-cause">
             <label htmlFor="refund-reason">{t('سبب الإرجاع', 'Return reason')}</label>
             <select
@@ -488,9 +456,8 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
               disabled={locked}
               value={reason}
               onChange={(e) => {
-                setReason(e.target.value);
                 setChanged({ ...changed, reason: e.target.value });
-                if (e.target.value === 'other') document.getElementById('manager-note').focus();
+                if (e.target.value === 'other') document.getElementById('manager-note')?.focus();
               }}
             >
               {!reason && (
@@ -525,12 +492,12 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
               }}
             />
           </div>
-        </div>
-        <section className={pos.summaryRows} id="refund-ledger" aria-label={t('ملخّص الصرف', 'Payout summary')}>
+        )}
+        <section className={`${pos.summaryRows} refund-popup-summary`} id="refund-ledger" aria-label={t('ملخّص الصرف', 'Payout summary')}>
           <div>
             <span>{t('قيمة القطع المقبولة', 'Accepted pieces value')}</span>
             <strong id="refund-total">
-              <bdi dir="ltr">{money(amount)}</bdi>
+              <bdi dir="ltr">{money(merchandiseCents / 100)}</bdi>
             </strong>
           </div>
           {shipping > 0 && (
@@ -541,7 +508,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
               </div>
               <div>
                 <span>{t('إجمالي الفاتورة', 'Invoice total')}</span>
-                <strong><bdi dir="ltr">{money(due)}</bdi></strong>
+                <strong><bdi dir="ltr">{money(payout)}</bdi></strong>
               </div>
             </>
           )}
@@ -551,17 +518,14 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, actualPaid
               <bdi dir="ltr">{money(order.treasury_balance)}</bdi>
             </strong>
           </div>
-          <div className={pos.summaryTotal}>
+          <div className={`${pos.summaryTotal} refund-popup-total`}>
             <span>{t('المبلغ المُعاد للزبون', 'Refunded to customer')}</span>
-            <div>
-              <strong id="refunded-amount">
-                <bdi dir="ltr">
-                  {paid ? money(visit.actual_paid ?? 0) : entered && !error ? money(value) : '—'}
-                </bdi>
-              </strong>
-            </div>
+            <strong id="refunded-amount" aria-live="polite">
+              <bdi dir="ltr">{money(payout)}</bdi>
+            </strong>
           </div>
         </section>
+        {!paid && error && <p className="refund-popup-error" role="status">{error}</p>}
       </div>
     </Modal>
   );

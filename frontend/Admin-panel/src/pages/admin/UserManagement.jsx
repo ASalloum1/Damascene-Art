@@ -1,22 +1,23 @@
-import { useState, useMemo, useCallback, useEffect, lazy, Suspense } from 'react';
+import { apiErrorMessage } from '../../../../shared/apiErrorMessages.mjs';
+import wb from '../../../../shared/DailyWorkbench.module.css';
+import { useManagementPrototype } from './useManagementPrototype.js';
+import { DirectoryHead, ManagementHeader, RecordDetails, RecordLink } from './ManagementPrototype.jsx';
+import layout from './ManagementPrototype.module.css';
+import { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   UserPlus,
   Users,
-  Shield,
-  Store,
-  ShoppingBag,
   Eye,
   Pencil,
   KeyRound,
   CheckCircle,
   XCircle,
   AlertTriangle,
+  FunnelX,
 } from 'lucide-react';
-import StatCard from '../../components/ui/StatCard.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
-import FilterBar from '../../components/ui/FilterBar.jsx';
 import ActionMenu from '../../components/ui/ActionMenu.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import InputField from '../../components/ui/InputField.jsx';
@@ -25,7 +26,6 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import { useToast } from '../../components/ui/Toast.jsx';
 import {
   createUser,
-  describeApiError,
   fetchStores,
   fetchUsers,
   resetUserPassword,
@@ -36,19 +36,24 @@ import {
 import { formatDate, relativeTime, toLatinNum } from '../../utils/formatters.js';
 import styles from './UserManagement.module.css';
 
-// Backend role and status keys (BackofficeService::normalizeRole,
-// ApiPresenter::normalizeUserStatus). Labels come from the API as well.
-const ROLE_OPTIONS = [
-  { value: 'admin', label: 'أدمن' },
-  { value: 'store-manager', label: 'مدير متجر' },
-  { value: 'online-manager', label: 'مدير أونلاين' },
-  { value: 'customers', label: 'عميل' },
-];
+const roles = {
+  admin: ['مدير المتاجر', 'Stores Manager'],
+  'store-manager': ['مدير متجر', 'Store manager'],
+  'online-manager': ['مدير المتجر الإلكتروني', 'Online manager'],
+  customers: ['عميل', 'Customer'],
+};
 
-const STATUS_OPTIONS = [
-  { value: 'active', label: 'نشط' },
-  { value: 'disabled', label: 'معطّل' },
-];
+function activity(value, en) {
+  if (!en) return relativeTime(value);
+  if (!value) return '—';
+  const minutes = Math.floor((Date.now() - Date.parse(value)) / 60000);
+  if (minutes < 1) return 'Now';
+  if (minutes >= 2880 || !Number.isFinite(minutes)) return formatDate(value);
+  if (minutes >= 1440) return 'Yesterday';
+  return new Intl.RelativeTimeFormat('en').format(
+    minutes < 60 ? -minutes : -Math.floor(minutes / 60), minutes < 60 ? 'minute' : 'hour'
+  );
+}
 
 const ROLE_VARIANT = {
   admin: 'danger',
@@ -90,16 +95,38 @@ const SERVER_FIELD = {
   store_id: 'storeId',
 };
 
-// Arabic text for the backend's English validation messages.
-const SERVER_MESSAGES = {
+// #335: the backend refuses a role change on `role` when the Online store already has a manager (Q2) or when
+// a store manager still runs a branch (review S4). Returns the page's own text, or null for another refusal.
+async function roleRefusal(error, en, editingUser) {
+  if (error?.status !== 422) return null;
+  const text = String(error.body?.errors?.role ?? '');
+  if (/already assigned/i.test(text)) {
+    const message = en ? 'The online store already has a manager' : 'يوجد مدير للمتجر الإلكتروني بالفعل';
+    try {
+      // Another admin may have replaced the manager since this form opened.
+      const { users } = await fetchUsers({ role: 'online-manager' });
+      const name = users.find(user => user.store && user.id !== editingUser?.id)?.full_name;
+      return name ? <>{message}: <bdi>{name}</bdi></> : message;
+    } catch (lookupError) {
+      console.error('UserManagementPage.roleRefusal: online manager lookup failed', lookupError?.status);
+      return message;
+    }
+  }
+  if (/branch before/i.test(text)) return en ? "Remove the manager's branch first, then change the role" : 'أزِل ربط المدير بالفرع أولاً ثم غيّر دوره';
+  return null;
+}
+
+const serverMessages = (en, roleError) => ({
+  ...Object.fromEntries(Object.keys(SERVER_FIELD).map(key => [key, en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'])),
+  role: roleError ?? (en ? 'Check this value' : 'القيمة غير مقبولة، راجعها'),
   email: (text) =>
-    /taken/i.test(text) ? 'هذا البريد مستخدم لحساب آخر' : 'أدخل بريدًا إلكترونيًا صالحًا',
+    /taken/i.test(text) ? (en ? 'This email is already in use' : 'هذا البريد مستخدم لحساب آخر') : (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا'),
   password: (text) =>
     /confirm/i.test(text)
-      ? 'كلمتا المرور غير متطابقتين'
-      : 'كلمة المرور يجب أن تكون 8 أحرف على الأقل',
-  store_id: 'المتجر المختار غير موجود',
-};
+      ? (en ? 'Passwords do not match' : 'كلمتا المرور غير متطابقتين')
+      : (en ? 'Use at least 8 characters' : 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'),
+  store_id: (en ? 'The selected store no longer exists' : 'المتجر المختار غير موجود'),
+});
 
 function toRow(user) {
   return {
@@ -121,16 +148,16 @@ function toRow(user) {
   };
 }
 
-function validateUserForm(form, { withPassword }) {
+function validateUserForm(form, { withPassword }, en) {
   const errors = {};
-  if (!form.firstName.trim()) errors.firstName = 'أدخل الاسم الأول';
-  if (!form.lastName.trim()) errors.lastName = 'أدخل اسم العائلة';
-  if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = 'أدخل بريدًا إلكترونيًا صالحًا';
-  if (!form.role) errors.role = 'اختر الدور';
+  if (!form.firstName.trim()) errors.firstName = (en ? 'Enter first name' : 'أدخل الاسم الأول');
+  if (!form.lastName.trim()) errors.lastName = (en ? 'Enter last name' : 'أدخل اسم العائلة');
+  if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = (en ? 'Enter a valid email address' : 'أدخل بريدًا إلكترونيًا صالحًا');
+  if (!form.role) errors.role = (en ? 'Select a role' : 'اختر الدور');
   if (withPassword) {
-    if (form.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+    if (form.password.length < 8) errors.password = (en ? 'Use at least 8 characters' : 'كلمة المرور يجب أن تكون 8 أحرف على الأقل');
     if (form.password !== form.passwordConfirmation) {
-      errors.passwordConfirmation = 'كلمتا المرور غير متطابقتين';
+      errors.passwordConfirmation = (en ? 'Passwords do not match' : 'كلمتا المرور غير متطابقتين');
     }
   }
   return errors;
@@ -155,6 +182,16 @@ const CustomerRefusalCount = lazy(() => import('./CustomerRefusalCount.jsx'));
 
 export default function UserManagementPage() {
   const { showToast } = useToast();
+  const { en, lang, pageProps, dialogProps } = useManagementPrototype(undefined, 'c');
+  const statuses = [
+    { value: 'active', label: en ? 'Active' : 'نشط' },
+    { value: 'disabled', label: en ? 'Disabled' : 'معطّل' },
+  ];
+  const roleOptions = Object.entries(roles).map(([value, labels]) => ({ value, label: labels[Number(en)] }));
+  const roleOf = user => roles[user.roleKey]?.[Number(en)] ?? user.role;
+  const statusOf = user => statuses.find(item => item.value === user.statusKey)?.label ?? user.status;
+  const storeOf = user => user.store && user.roleKey === 'online-manager' && en ? 'Online Store' : user.store;
+  const [recordId, setRecordId] = useState(null);
 
   // Data
   const [users, setUsers]         = useState([]);
@@ -186,6 +223,10 @@ export default function UserManagementPage() {
   const [resetForm, setResetForm]     = useState({ ...EMPTY_RESET });
   const [resetErrors, setResetErrors] = useState({});
   const [isResetting, setIsResetting] = useState(false);
+  // #333: one status change (single or bulk) at a time. The ref stops a second click before the re-render;
+  // the state disables the controls and shows which bulk action runs.
+  const statusRunning = useRef(false);
+  const [statusBusy, setStatusBusy] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -210,38 +251,29 @@ export default function UserManagementPage() {
   }, [reloadKey]);
 
   const reload = useCallback(() => {
+    setSelectedIds([]);
+    setLoadError(null);
     setIsLoading(true);
     setReloadKey((key) => key + 1);
   }, []);
 
-  // Computed stats
-  const stats = useMemo(() => {
-    const counts = { total: users.length, admins: 0, managers: 0, customers: 0 };
-    for (const user of users) {
-      if (user.roleKey === 'admin') counts.admins += 1;
-      else if (user.roleKey === 'store-manager' || user.roleKey === 'online-manager') counts.managers += 1;
-      else if (user.roleKey === 'customers') counts.customers += 1;
-    }
-    return counts;
-  }, [users]);
+  const matchingUsers = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return users.filter(user =>
+      (!statusFilter || user.statusKey === statusFilter) &&
+      (!term || user.fullName.toLowerCase().includes(term) || user.email.toLowerCase().includes(term))
+    );
+  }, [users, search, statusFilter]);
 
-  // Filtered rows
-  const filteredRows = useMemo(() => {
-    const s = search.trim().toLowerCase();
-    return users.filter((u) => {
-      const matchSearch =
-        !s ||
-        u.fullName.toLowerCase().includes(s) ||
-        u.email.toLowerCase().includes(s);
-      const matchRole   = !roleFilter   || u.roleKey   === roleFilter;
-      const matchStatus = !statusFilter || u.statusKey === statusFilter;
-      return matchSearch && matchRole && matchStatus;
-    });
-  }, [users, search, roleFilter, statusFilter]);
+  const filteredRows = useMemo(() =>
+    roleFilter ? matchingUsers.filter(user => user.roleKey === roleFilter) : matchingUsers,
+    [matchingUsers, roleFilter]
+  );
 
+  const visiblePage = Math.min(page, Math.ceil(filteredRows.length / pageSize) || 1);
   const pagedRows = useMemo(() =>
-    filteredRows.slice((page - 1) * pageSize, page * pageSize),
-    [filteredRows, page, pageSize]
+    filteredRows.slice((visiblePage - 1) * pageSize, visiblePage * pageSize),
+    [filteredRows, visiblePage, pageSize]
   );
 
   const resetFilters = useCallback(() => {
@@ -263,7 +295,14 @@ export default function UserManagementPage() {
       [field]: value,
       ...(field === 'role' && value !== 'store-manager' ? { storeId: '' } : null),
     }));
-    setFormErrors((errors) => ({ ...errors, [field]: undefined }));
+    // ADR 0034: a field's error goes when that field's value changes; leaving the store manager role empties the
+    // store, and the mismatch error belongs to both password fields.
+    setFormErrors((errors) => ({
+      ...errors,
+      [field]: undefined,
+      ...(field === 'role' && value !== 'store-manager' ? { storeId: undefined } : null),
+      ...(field === 'password' ? { passwordConfirmation: undefined } : null),
+    }));
   }
 
   const openAddModal = useCallback(() => {
@@ -282,7 +321,8 @@ export default function UserManagementPage() {
       email: user.email,
       phone: user.phone,
       role: user.roleKey,
-      storeId: user.storeId ? String(user.storeId) : '',
+      // Only a store manager's branch is a choice here; an online manager's Online store is not (#332).
+      storeId: user.roleKey === 'store-manager' && user.storeId ? String(user.storeId) : '',
       status: user.statusKey,
     });
     setFormErrors({});
@@ -299,9 +339,14 @@ export default function UserManagementPage() {
   async function handleSaveUser(event) {
     event?.preventDefault();
     const isNew = editingUser === null;
-    const errors = validateUserForm(form, { withPassword: isNew });
-    setFormErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    const errors = validateUserForm(form, { withPassword: isNew }, en);
+    // ADR 0034: errors on unchanged fields stay until the server's answer replaces them.
+    setFormErrors((current) => ({ ...current, ...errors }));
+    if (Object.keys(errors).length > 0) {
+      const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
+      field?.focus();
+      return;
+    }
 
     const fields = userFields(form);
     setIsSaving(true);
@@ -312,10 +357,10 @@ export default function UserManagementPage() {
           password: form.password,
           password_confirmation: form.passwordConfirmation,
         });
-        showToast({ message: <>تمت إضافة المستخدم <bdi>{fields.first_name} {fields.last_name}</bdi></>, type: 'success' });
+        showToast({ message: <>{en ? 'User added' : 'تمت إضافة المستخدم'} <bdi>{fields.first_name} {fields.last_name}</bdi></>, type: 'success' });
       } else {
         await updateUser(editingUser.id, fields);
-        showToast({ message: 'تم حفظ تعديلات المستخدم', type: 'success' });
+        showToast({ message: (en ? 'User changes saved' : 'تم حفظ تعديلات المستخدم'), type: 'success' });
       }
       setFormOpen(false);
       setEditingUser(null);
@@ -325,9 +370,11 @@ export default function UserManagementPage() {
         `UserManagementPage.handleSaveUser: ${isNew ? 'create' : `update ${editingUser.id}`} failed`,
         error,
       );
-      setFormErrors(serverFieldErrors(error, SERVER_FIELD, SERVER_MESSAGES));
+      // ADR 0034: only a 422 answers for the fields; another failure leaves their lines as they were.
+      const roleError = await roleRefusal(error, en, editingUser);
+      if (error?.status === 422) setFormErrors(serverFieldErrors(error, SERVER_FIELD, serverMessages(en, roleError)));
       showToast({
-        message: describeApiError(error, isNew ? 'تعذّرت إضافة المستخدم' : 'تعذّر حفظ التعديلات'),
+        message: roleError ?? apiErrorMessage(error, { lang }),
         type: 'error',
       });
     } finally {
@@ -336,21 +383,27 @@ export default function UserManagementPage() {
   }
 
   const handleToggleStatus = useCallback(async (user) => {
+    if (statusRunning.current) return;
+    statusRunning.current = true;
+    setStatusBusy('single');
     const nextStatus = user.statusKey === 'active' ? 'disabled' : 'active';
     try {
       await updateUserStatus(user.id, nextStatus);
       showToast({
         message: nextStatus === 'active'
-          ? <>تم تفعيل حساب <bdi>{user.fullName}</bdi></>
-          : <>تم تعطيل حساب <bdi>{user.fullName}</bdi></>,
+          ? <>{en ? 'Account enabled for' : 'تم تفعيل حساب'} <bdi>{user.fullName}</bdi></>
+          : <>{en ? 'Account disabled for' : 'تم تعطيل حساب'} <bdi>{user.fullName}</bdi></>,
         type: 'success',
       });
       reload();
     } catch (error) {
       console.error(`UserManagementPage.handleToggleStatus: user ${user.id}`, error);
-      showToast({ message: describeApiError(error, 'تعذّر تغيير حالة الحساب'), type: 'error' });
+      showToast({ message: apiErrorMessage(error, { lang }), type: 'error' });
+    } finally {
+      statusRunning.current = false;
+      setStatusBusy(null);
     }
-  }, [reload, showToast]);
+  }, [reload, showToast, en, lang]);
 
   const openResetPasswordModal = useCallback((user) => {
     setResetUser(user);
@@ -358,332 +411,392 @@ export default function UserManagementPage() {
     setResetErrors({});
   }, []);
 
+  function updateResetField(field, value) {
+    setResetForm((f) => ({ ...f, [field]: value }));
+    // ADR 0034: as in the user form, the mismatch error belongs to both password fields.
+    setResetErrors((errors) => ({ ...errors, [field]: undefined, ...(field === 'password' ? { passwordConfirmation: undefined } : null) }));
+  }
+
   async function handleResetPassword(event) {
     event?.preventDefault();
     const errors = {};
-    if (resetForm.password.length < 8) errors.password = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل';
+    if (resetForm.password.length < 8) errors.password = (en ? 'Use at least 8 characters' : 'كلمة المرور يجب أن تكون 8 أحرف على الأقل');
     if (resetForm.password !== resetForm.passwordConfirmation) {
-      errors.passwordConfirmation = 'كلمتا المرور غير متطابقتين';
+      errors.passwordConfirmation = (en ? 'Passwords do not match' : 'كلمتا المرور غير متطابقتين');
     }
-    setResetErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    setResetErrors((current) => ({ ...current, ...errors }));
+    if (Object.keys(errors).length > 0) {
+      const field = event.currentTarget.elements.namedItem(Object.keys(errors)[0]);
+      field?.focus();
+      return;
+    }
 
     setIsResetting(true);
     try {
       await resetUserPassword(resetUser.id, resetForm.password, resetForm.passwordConfirmation);
-      showToast({ message: <>تم تعيين كلمة مرور جديدة لـ <bdi>{resetUser.fullName}</bdi></>, type: 'success' });
+      showToast({ message: <>{en ? 'Password reset for' : 'تم تعيين كلمة مرور جديدة لـ'} <bdi>{resetUser.fullName}</bdi></>, type: 'success' });
       setResetUser(null);
     } catch (error) {
       console.error(`UserManagementPage.handleResetPassword: user ${resetUser.id}`, error);
-      setResetErrors(serverFieldErrors(error, { password: 'password' }, SERVER_MESSAGES));
-      showToast({ message: describeApiError(error, 'تعذّرت إعادة تعيين كلمة المرور'), type: 'error' });
+      if (error?.status === 422) setResetErrors(serverFieldErrors(error, { password: 'password' }, serverMessages(en)));
+      showToast({ message: apiErrorMessage(error, { lang }), type: 'error' });
     } finally {
       setIsResetting(false);
     }
   }
 
   async function handleBulkStatus(status) {
+    if (statusRunning.current) return;
+    statusRunning.current = true;
+    setStatusBusy(status);
     const selected = new Set(selectedIds);
-    const targets = users.filter((u) => selected.has(u.id) && u.statusKey !== status);
+    const targets = filteredRows.filter((u) => selected.has(u.id) && u.statusKey !== status);
     const results = await Promise.allSettled(targets.map((u) => updateUserStatus(u.id, status)));
+    statusRunning.current = false;
+    setStatusBusy(null);
     const failed = results.filter((r) => r.status === 'rejected');
     failed.forEach((r) => console.error('UserManagementPage.handleBulkStatus: update failed', r.reason));
+    const successMessage = targets.length === 0
+      ? (en ? 'No accounts need updating' : 'لا توجد حسابات بحاجة إلى تحديث')
+      : (en ? `Accounts updated: ${targets.length}` : `تم تحديث ${toLatinNum(targets.length)} حسابات`);
     showToast({
       message: failed.length > 0
-        ? `تعذّر تحديث ${toLatinNum(failed.length)} من ${toLatinNum(targets.length)} حسابات`
-        : `تم تحديث ${toLatinNum(targets.length)} حسابات`,
+        ? en ? `Could not update ${failed.length} of ${targets.length} accounts` : `تعذّر تحديث ${toLatinNum(failed.length)} من ${toLatinNum(targets.length)} حسابات`
+        : successMessage,
       type: failed.length > 0 ? 'error' : 'success',
     });
     setSelectedIds([]);
     reload();
   }
 
-  const headers = useMemo(() => [
+  const current = pagedRows.find(row => row.id === recordId) ?? pagedRows[0];
+  const headers = [
     {
       key: 'user',
-      label: 'المستخدم',
+      label: en ? 'User' : 'المستخدم',
       render: (_, row) => (
-        <div className={styles.userCell}>
-          <div className={styles.avatar}>{row.firstName?.[0]}{row.lastName?.[0]}</div>
-          <div>
-            <div className={styles.userName}><bdi>{row.fullName}</bdi></div>
-            <div className={styles.userEmail}><bdi dir="ltr">{row.email}</bdi></div>
-          </div>
-        </div>
+        <span className={styles.userCell}>
+          <span className={styles.avatar} aria-hidden="true">{row.firstName?.[0]}{row.lastName?.[0]}</span>
+          <span>
+            <span data-name className={styles.userName}><bdi>{row.fullName}</bdi></span>
+            <span className={styles.userEmail}><bdi dir="ltr">{row.email}</bdi></span>
+          </span>
+        </span>
       ),
     },
     {
       key: 'role',
-      label: 'الدور',
-      render: (val, row) => <Badge text={val} variant={ROLE_VARIANT[row.roleKey] || 'default'} />,
+      label: en ? 'Role' : 'الدور',
+      render: (_, row) => <Badge text={roleOf(row)} variant={ROLE_VARIANT[row.roleKey] || 'default'} />,
     },
     {
       key: 'store',
-      label: 'المتجر',
-      render: (val) => val ? <bdi>{val}</bdi> : '—',
+      label: en ? 'Store' : 'المتجر',
+      render: (_, row) => storeOf(row) ? <bdi>{storeOf(row)}</bdi> : '—',
     },
     {
       key: 'status',
-      label: 'الحالة',
-      render: (val, row) => <Badge text={val} variant={STATUS_VARIANT[row.statusKey] || 'default'} />,
+      label: en ? 'Status' : 'الحالة',
+      render: (_, row) => <Badge text={statusOf(row)} variant={STATUS_VARIANT[row.statusKey] || 'default'} />,
     },
     {
       key: 'registeredAt',
-      label: 'تاريخ التسجيل',
+      label: en ? 'Registered' : 'تاريخ التسجيل',
       render: (val) => formatDate(val),
     },
     {
       key: 'lastActive',
-      label: 'آخر نشاط',
-      render: (val) => relativeTime(val),
+      label: en ? 'Last active' : 'آخر نشاط',
+      render: (val) => activity(val, en),
     },
     {
       key: 'actions',
-      label: 'إجراءات',
+      label: en ? 'Actions' : 'إجراءات',
       render: (_, row) => (
         <ActionMenu
+          label={en ? `Actions for ${row.fullName}` : `خيارات ${row.fullName}`}
           actions={[
-            { label: 'عرض', icon: Eye, onClick: () => setViewUser(row) },
-            { label: 'تعديل', icon: Pencil, onClick: () => openEditModal(row) },
-            { label: 'إعادة تعيين كلمة المرور', icon: KeyRound, onClick: () => openResetPasswordModal(row) },
+            { label: en ? 'View' : 'عرض', icon: Eye, onClick: () => setViewUser(row) },
+            { label: en ? 'Reset password' : 'إعادة تعيين كلمة المرور', icon: KeyRound, onClick: () => openResetPasswordModal(row) },
             row.statusKey === 'active'
-              ? { label: 'تعطيل الحساب', icon: XCircle, danger: true, onClick: () => handleToggleStatus(row) }
-              : { label: 'تفعيل الحساب', icon: CheckCircle, onClick: () => handleToggleStatus(row) },
+              ? { label: en ? 'Disable account' : 'تعطيل الحساب', icon: XCircle, danger: true, disabled: statusBusy !== null, onClick: () => handleToggleStatus(row) }
+              : { label: en ? 'Enable account' : 'تفعيل الحساب', icon: CheckCircle, disabled: statusBusy !== null, onClick: () => handleToggleStatus(row) },
           ]}
         />
       ),
     },
-  ], [openEditModal, openResetPasswordModal, handleToggleStatus]);
+  ];
 
   const isNew = editingUser === null;
 
-  return (
-    <div className={`${styles.page} page-enter`}>
-      {/* Header */}
-      <div className={styles.pageHeader}>
-        <div className={styles.headerTitleGroup}>
-          <div className={styles.headerIcon}>
-            <Users size={32} strokeWidth={2} />
-          </div>
-          <div className={styles.headerTitle}>
-            <h1 className={styles.pageTitle}>إدارة المستخدمين</h1>
-            <p className={styles.pageSubtitle}>إدارة الصلاحيات، الأدوار، وحالات حسابات المستخدمين والمدراء.</p>
-          </div>
-        </div>
-        <Button icon={UserPlus} onClick={openAddModal} disabled={Boolean(loadError) || isLoading}>
-          إضافة مستخدم جديد
-        </Button>
-      </div>
+  const [identity, role, store, status, registered, lastActive, actions] = headers;
+  const columns = [
+    {
+      ...identity,
+      render: (_, row) => (
+        <RecordLink active={current?.id === row.id} onSelect={() => setRecordId(row.id)}>
+          {identity.render(null, row)}
+        </RecordLink>
+      ),
+    },
+    role, status,
+  ];
 
-      {/* Stats */}
-      <div className={styles.statsRow}>
-        <StatCard icon={Users}       label="إجمالي المستخدمين" value={toLatinNum(stats.total)}     color="blue" />
-        <StatCard icon={Shield}      label="مشرفون"            value={toLatinNum(stats.admins)}    color="red" />
-        <StatCard icon={Store}       label="مدراء متاجر"       value={toLatinNum(stats.managers)}  color="gold" />
-        <StatCard icon={ShoppingBag} label="عملاء"             value={toLatinNum(stats.customers)} color="green" />
+  const bulkActions = selectedIds.length > 0 ? (
+    <div data-bulk className={`${styles.bulkActions} slideInDown`}>
+      <div className={styles.bulkInfo}>
+        <span className={styles.bulkCount}>{toLatinNum(selectedIds.length)}</span>
+        <span>{en ? 'selected' : 'مستخدمين مختارين'}</span>
       </div>
-
-      {/* Filter Bar */}
-      <FilterBar
-        filters={[
-          {
-            type: 'search',
-            placeholder: 'بحث بالاسم أو البريد الإلكتروني...',
-            value: search,
-            onChange: (v) => { setSearch(v); setPage(1); },
-          },
-          {
-            type: 'select',
-            label: 'الدور',
-            placeholder: 'الكل',
-            value: roleFilter,
-            onChange: (v) => { setRole(v); setPage(1); },
-            options: ROLE_OPTIONS,
-          },
-          {
-            type: 'select',
-            label: 'الحالة',
-            placeholder: 'الكل',
-            value: statusFilter,
-            onChange: (v) => { setStatus(v); setPage(1); },
-            options: STATUS_OPTIONS,
-          },
-        ]}
-        onReset={resetFilters}
-        activeCount={[search, roleFilter, statusFilter].filter(Boolean).length}
+      <div className={styles.bulkButtons}>
+        <Button variant="ghost" size="sm" icon={CheckCircle} loading={statusBusy === 'active'} disabled={statusBusy !== null} onClick={() => handleBulkStatus('active')}>{en ? 'Enable' : 'تفعيل'}</Button>
+        <Button variant="ghost" size="sm" icon={XCircle} loading={statusBusy === 'disabled'} disabled={statusBusy !== null} onClick={() => handleBulkStatus('disabled')}>{en ? 'Disable' : 'تعطيل'}</Button>
+        <div className={styles.bulkDivider} />
+        <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>{en ? 'Clear selection' : 'إلغاء التحديد'}</Button>
+      </div>
+    </div>
+  ) : null;
+  const table = loadError ? (
+    <div role="alert" className={layout.feedback}>
+      <EmptyState
+        icon={AlertTriangle}
+        title={en ? 'Could not load users' : 'تعذّر تحميل المستخدمين'}
+        description={apiErrorMessage(loadError, { lang })}
+        actionLabel={en ? 'Retry' : 'إعادة المحاولة'}
+        onAction={reload}
       />
-
-      {/* Bulk Actions Bar */}
-      {selectedIds.length > 0 ? (
-        <div className={`${styles.bulkActions} slideInDown`}>
-          <div className={styles.bulkInfo}>
-            <span className={styles.bulkCount}>{toLatinNum(selectedIds.length)}</span>
-            <span>مستخدمين مختارين</span>
-          </div>
-          <div className={styles.bulkButtons}>
-            <Button variant="ghost" size="sm" icon={CheckCircle} onClick={() => handleBulkStatus('active')}>تفعيل</Button>
-            <Button variant="ghost" size="sm" icon={XCircle} onClick={() => handleBulkStatus('disabled')}>تعطيل</Button>
-            <div className={styles.bulkDivider} />
-            <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])}>إلغاء التحديد</Button>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Table */}
-      <div className={styles.tableCard}>
-        {loadError ? (
-          <div role="alert">
-            <EmptyState
-              icon={AlertTriangle}
-              title="تعذّر تحميل المستخدمين"
-              description={describeApiError(loadError)}
-              actionLabel="إعادة المحاولة"
-              onAction={reload}
-            />
-          </div>
-        ) : (
-          <DataTable
-            headers={headers}
-            rows={pagedRows}
-            selectable
-            selected={selectedIds}
-            onSelectChange={setSelectedIds}
-            loading={isLoading}
-            emptyState={
-              users.length === 0 ? (
-                <EmptyState
-                  icon={Users}
-                  title="لا يوجد مستخدمون بعد"
-                  description="أضف أول مستخدم ليظهر هنا."
-                  actionLabel="إضافة مستخدم"
-                  onAction={openAddModal}
-                />
-              ) : (
-                <EmptyState
-                  icon={Users}
-                  title="لا توجد نتائج"
-                  description="لا يوجد مستخدم يطابق البحث أو التصفية."
-                />
-              )
-            }
-            pagination={{
-              page,
-              pageSize,
-              total: filteredRows.length,
-              onPageChange: setPage,
-              onPageSizeChange: (s) => { setPageSize(s); setPage(1); },
-            }}
+    </div>
+  ) : (
+    <DataTable
+      lang={lang}
+      headers={columns}
+      rows={pagedRows}
+      selectable
+      selected={selectedIds}
+      onSelectChange={setSelectedIds}
+      loading={isLoading}
+      emptyState={
+        users.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title={en ? 'No users yet' : 'لا يوجد مستخدمون بعد'}
+            description={en ? 'Add your first user to get started.' : 'أضف أول مستخدم ليظهر هنا.'}
+            actionLabel={en ? 'Add user' : 'إضافة مستخدم'}
+            onAction={openAddModal}
           />
-        )}
-      </div>
+        ) : (
+          <EmptyState
+            icon={Users}
+            title={en ? 'No results' : 'لا توجد نتائج'}
+            description={en ? 'Try another name or email, or clear the filters.' : 'جرّب اسماً أو بريداً آخر، أو امسح الفلاتر.'}
+          />
+        )
+      }
+      pagination={{
+        page: visiblePage,
+        pageSize,
+        total: filteredRows.length,
+        onPageChange: setPage,
+        onPageSizeChange: (s) => { setPageSize(s); setPage(1); },
+      }}
+    />
+  );
+  const roleCounts = [{ value: '', label: en ? 'All' : 'الكل' }, ...roleOptions].map(option => ({
+    ...option,
+    count: isLoading || loadError ? '—' : toLatinNum(matchingUsers.filter(u => !option.value || u.roleKey === option.value).length),
+  }));
+  function changeFilter(setValue, value) {
+    setValue(value);
+    setPage(1);
+    setSelectedIds([]);
+  }
+  function onSearch(value) {
+    if (value !== search) changeFilter(setSearch, value);
+  }
+  const filterRole = value => changeFilter(setRole, value);
+  const filterStatus = value => changeFilter(setStatus, value);
+  const searchLabel = en ? 'Search by name or email…' : 'بحث بالاسم أو البريد…';
+  const statusSelect = (
+    <SelectField ariaLabel={status.label} options={statuses} value={statusFilter}
+      placeholder={en ? 'All statuses' : 'كل الحالات'} onChange={event => filterStatus(event.target.value)} />
+  );
+
+  return (
+    <div {...pageProps}>
+          <ManagementHeader icon={Users} title={en ? 'User management' : 'إدارة المستخدمين'}
+            subtitle={en ? 'Manage roles, store assignments and account access.' : 'إدارة الأدوار وربط الحسابات بالمتاجر والتحكّم بالوصول.'}
+            action={en ? 'Add user' : 'إضافة مستخدم جديد'} addIcon={UserPlus} onAdd={openAddModal}
+            disabled={Boolean(loadError) || isLoading} />
+          {bulkActions}
+          <div className={layout.split}>
+            <section className={wb.panel} aria-busy={isLoading}>
+              <DirectoryHead lang={lang} title={en ? 'Users' : 'المستخدمون'} search={search}
+                onSearch={onSearch} placeholder={searchLabel}>
+                <div className={layout.filters}>
+                    <SelectField ariaLabel={role.label} options={roleCounts.slice(1).map(item => ({ ...item, label: `${item.label} (${item.count})` }))} value={roleFilter}
+                      placeholder={en ? 'All roles' : 'كل الأدوار'} onChange={e => filterRole(e.target.value)} />
+                  {statusSelect}
+                  {/* Owner review 2026-12-20: icon-only, square and gold, as tall as the filter selects. */}
+                  <button type="button" className={`${wb.primaryBtn} ${styles.resetFilters}`} onClick={resetFilters}
+                    aria-label={en ? 'Reset filters' : 'مسح الفلاتر'} title={en ? 'Reset filters' : 'مسح الفلاتر'}>
+                    <FunnelX size={18} aria-hidden="true" />
+                  </button>
+                </div>
+              </DirectoryHead>
+              {table}
+            </section>
+            {current && !isLoading && !loadError && (
+              <RecordDetails title={<bdi>{current.fullName}</bdi>} badge={status.render(null, current)}
+                entries={[
+                  [role.label, roleOf(current)],
+                  [store.label, <bdi>{storeOf(current) || '—'}</bdi>],
+                  [en ? 'Email' : 'البريد الإلكتروني', <bdi dir="ltr">{current.email}</bdi>],
+                  [en ? 'Phone' : 'رقم الهاتف', <bdi dir="ltr">{current.phone || '—'}</bdi>],
+                  [registered.label, formatDate(current.registeredAt)],
+                  [lastActive.label, activity(current.lastActive, en)],
+                  [en ? 'User ID' : 'معرف المستخدم', toLatinNum(current.id)],
+                ]}>
+                {/* Review S2: no edit while a status change runs, so the form opens from the re-read account. */}
+                <button className={wb.secondaryBtn} disabled={statusBusy !== null} onClick={() => openEditModal(current)}>
+                  <Pencil size={16} />{en ? 'Edit user' : 'تعديل بيانات المستخدم'}
+                </button>
+                {actions.render(null, current)}
+              </RecordDetails>
+            )}
+          </div>
 
       {/* Add / Edit User Modal */}
       <Modal
         isOpen={formOpen}
         onClose={closeFormModal}
-        title={isNew ? 'إضافة مستخدم جديد' : 'تعديل بيانات المستخدم'}
-        size="md"
+        title={isNew ? (en ? 'Add user' : 'إضافة مستخدم جديد') : (en ? 'Edit user' : 'تعديل بيانات المستخدم')}
+        {...dialogProps}
         footer={
           <>
-            <Button variant="ghost" onClick={closeFormModal} disabled={isSaving}>إلغاء</Button>
+            <Button variant="ghost" onClick={closeFormModal} disabled={isSaving}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="user-form" loading={isSaving}>
-              {isNew ? 'إنشاء المستخدم' : 'حفظ التعديلات'}
+              {isNew ? (en ? 'Create user' : 'إنشاء المستخدم') : (en ? 'Save changes' : 'حفظ التعديلات')}
             </Button>
           </>
         }
       >
-        <form id="user-form" className={styles.formGrid} onSubmit={handleSaveUser} noValidate>
-          <InputField
-            label="الاسم الأول"
-            placeholder="أدخل الاسم الأول"
-            value={form.firstName}
-            onChange={(e) => updateField('firstName', e.target.value)}
-            error={formErrors.firstName}
-            required
-          />
-          <InputField
-            label="اسم العائلة"
-            placeholder="أدخل اسم العائلة"
-            value={form.lastName}
-            onChange={(e) => updateField('lastName', e.target.value)}
-            error={formErrors.lastName}
-            required
-          />
-          <div className={styles.formFull}>
-            <InputField
-              label="البريد الإلكتروني"
-              type="email"
-              placeholder="example@email.com"
-              value={form.email}
-              onChange={(e) => updateField('email', e.target.value)}
-              error={formErrors.email}
-              required
-            />
-          </div>
-          <div className={styles.formFull}>
-            <InputField
-              label="رقم الهاتف"
-              type="tel"
-              placeholder="اختياري"
-              value={form.phone}
-              onChange={(e) => updateField('phone', e.target.value)}
-              error={formErrors.phone}
-            />
-          </div>
+        {/* Owner review 2026-12-20: the fields sit in three titled groups; role and status share a row. */}
+        <form id="user-form" className={styles.userForm} onSubmit={handleSaveUser} noValidate>
+          <fieldset className={styles.formSection}>
+            <legend className={styles.formLegend}>{en ? 'Personal details' : 'البيانات الشخصية'}</legend>
+            <div className={styles.sectionGrid}>
+              <InputField
+                label={en ? 'First name' : 'الاسم الأول'}
+                placeholder={en ? 'Enter first name' : 'أدخل الاسم الأول'}
+                name="firstName"
+                value={form.firstName}
+                onChange={(e) => updateField('firstName', e.target.value)}
+                error={formErrors.firstName}
+                required
+              />
+              <InputField
+                label={en ? 'Last name' : 'اسم العائلة'}
+                placeholder={en ? 'Enter last name' : 'أدخل اسم العائلة'}
+                name="lastName"
+                value={form.lastName}
+                onChange={(e) => updateField('lastName', e.target.value)}
+                error={formErrors.lastName}
+                required
+              />
+              <div className={styles.formFull}>
+                <InputField
+                  label={en ? 'Email' : 'البريد الإلكتروني'}
+                  type="email" spellCheck={false}
+                  placeholder="example@email.com"
+                  name="email"
+                  value={form.email}
+                  onChange={(e) => updateField('email', e.target.value)}
+                  error={formErrors.email}
+                  required
+                />
+              </div>
+              <div className={styles.formFull}>
+                <InputField
+                  label={en ? 'Phone' : 'رقم الهاتف'}
+                  type="tel"
+                  placeholder={en ? 'Optional' : 'اختياري'}
+                  name="phone"
+                  value={form.phone}
+                  onChange={(e) => updateField('phone', e.target.value)}
+                  error={formErrors.phone}
+                />
+              </div>
+            </div>
+          </fieldset>
           {isNew ? (
-            <>
-              <InputField
-                label="كلمة المرور"
-                type="password"
-                placeholder="8 أحرف على الأقل"
-                value={form.password}
-                onChange={(e) => updateField('password', e.target.value)}
-                error={formErrors.password}
-                autoComplete="new-password"
+            <fieldset className={styles.formSection}>
+              <legend className={styles.formLegend}>{en ? 'Sign-in details' : 'بيانات الدخول'}</legend>
+              <div className={styles.sectionGrid}>
+                <InputField
+                  label={en ? 'Password' : 'كلمة المرور'}
+                  type="password"
+                  placeholder={en ? 'At least 8 characters' : '8 أحرف على الأقل'}
+                  name="password"
+                  value={form.password}
+                  onChange={(e) => updateField('password', e.target.value)}
+                  error={formErrors.password}
+                  autoComplete="new-password"
+                  required
+                />
+                <InputField
+                  label={en ? 'Confirm password' : 'تأكيد كلمة المرور'}
+                  type="password"
+                  placeholder={en ? 'Repeat password' : 'أعد إدخال كلمة المرور'}
+                  name="passwordConfirmation"
+                  value={form.passwordConfirmation}
+                  onChange={(e) => updateField('passwordConfirmation', e.target.value)}
+                  error={formErrors.passwordConfirmation}
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+            </fieldset>
+          ) : null}
+          <fieldset className={styles.formSection}>
+            <legend className={styles.formLegend}>{en ? 'Access' : 'الصلاحيات'}</legend>
+            <div className={styles.sectionGrid}>
+              <SelectField
+                label={en ? 'Role' : 'الدور'}
+                placeholder={en ? 'Select a role' : 'اختر الدور'}
+                name="role"
+                value={form.role}
+                onChange={(e) => updateField('role', e.target.value)}
+                options={roleOptions}
+                error={formErrors.role}
                 required
               />
-              <InputField
-                label="تأكيد كلمة المرور"
-                type="password"
-                placeholder="أعد إدخال كلمة المرور"
-                value={form.passwordConfirmation}
-                onChange={(e) => updateField('passwordConfirmation', e.target.value)}
-                error={formErrors.passwordConfirmation}
-                autoComplete="new-password"
-                required
+              <SelectField
+                label={en ? 'Status' : 'الحالة'}
+                name="status"
+                value={form.status}
+                onChange={(e) => updateField('status', e.target.value)}
+                options={statuses}
+                error={formErrors.status}
               />
-            </>
-          ) : null}
-          <SelectField
-            label="الدور"
-            placeholder="اختر الدور"
-            value={form.role}
-            onChange={(e) => updateField('role', e.target.value)}
-            options={ROLE_OPTIONS}
-            error={formErrors.role}
-            required
-          />
-          {form.role === 'store-manager' ? (
-            <SelectField
-              label="المتجر"
-              placeholder="بدون متجر"
-              value={form.storeId}
-              onChange={(e) => updateField('storeId', e.target.value)}
-              options={storeOptions}
-              error={formErrors.storeId}
-            />
-          ) : form.role === 'online-manager' ? (
-            <p className={styles.helperText} role="status">
-              سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.
-            </p>
-          ) : null}
-          <SelectField
-            label="الحالة"
-            value={form.status}
-            onChange={(e) => updateField('status', e.target.value)}
-            options={STATUS_OPTIONS}
-            error={formErrors.status}
-          />
+              {form.role === 'store-manager' ? (
+                <div className={styles.formFull}>
+                  <SelectField
+                    label={en ? 'Store' : 'المتجر'}
+                    placeholder={en ? 'No store' : 'بدون متجر'}
+                    name="storeId"
+                    value={form.storeId}
+                    onChange={(e) => updateField('storeId', e.target.value)}
+                    options={storeOptions}
+                    error={formErrors.storeId}
+                  />
+                </div>
+              ) : form.role === 'online-manager' ? (
+                <p className={`${styles.helperText} ${styles.formFull}`} role="status">
+                  {en ? 'This account will be linked to the online store automatically.' : 'سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.'}
+                </p>
+              ) : null}
+            </div>
+          </fieldset>
         </form>
       </Modal>
 
@@ -691,9 +804,9 @@ export default function UserManagementPage() {
       <Modal
         isOpen={viewUser !== null}
         onClose={() => setViewUser(null)}
-        title="عرض بيانات المستخدم"
-        size="md"
-        footer={<Button variant="ghost" onClick={() => setViewUser(null)}>إغلاق</Button>}
+        title={en ? 'User details' : 'عرض بيانات المستخدم'}
+        {...dialogProps}
+        footer={<Button variant="ghost" onClick={() => setViewUser(null)}>{en ? 'Close' : 'إغلاق'}</Button>}
       >
         {viewUser ? (
           <div className={styles.viewUserContent}>
@@ -712,31 +825,31 @@ export default function UserManagementPage() {
             </Suspense>}
             <div className={styles.viewUserGrid}>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>الدور</span>
-                <Badge text={viewUser.role} variant={ROLE_VARIANT[viewUser.roleKey] || 'default'} />
+                <span className={styles.viewUserLabel}>{en ? 'Role' : 'الدور'}</span>
+                <Badge text={roleOf(viewUser)} variant={ROLE_VARIANT[viewUser.roleKey] || 'default'} />
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>الحالة</span>
-                <Badge text={viewUser.status} variant={STATUS_VARIANT[viewUser.statusKey] || 'default'} />
+                <span className={styles.viewUserLabel}>{en ? 'Status' : 'الحالة'}</span>
+                <Badge text={statusOf(viewUser)} variant={STATUS_VARIANT[viewUser.statusKey] || 'default'} />
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>المتجر</span>
-                <span className={styles.viewUserValue}><bdi>{viewUser.store || '—'}</bdi></span>
+                <span className={styles.viewUserLabel}>{en ? 'Store' : 'المتجر'}</span>
+                <span className={styles.viewUserValue}><bdi>{storeOf(viewUser) || '—'}</bdi></span>
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>رقم الهاتف</span>
+                <span className={styles.viewUserLabel}>{en ? 'Phone' : 'رقم الهاتف'}</span>
                 <span className={styles.viewUserValue}><bdi dir="ltr">{viewUser.phone || '—'}</bdi></span>
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>تاريخ التسجيل</span>
+                <span className={styles.viewUserLabel}>{en ? 'Registered' : 'تاريخ التسجيل'}</span>
                 <span className={styles.viewUserValue}>{formatDate(viewUser.registeredAt)}</span>
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>آخر نشاط</span>
-                <span className={styles.viewUserValue}>{relativeTime(viewUser.lastActive)}</span>
+                <span className={styles.viewUserLabel}>{en ? 'Last active' : 'آخر نشاط'}</span>
+                <span className={styles.viewUserValue}>{activity(viewUser.lastActive, en)}</span>
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>معرف المستخدم</span>
+                <span className={styles.viewUserLabel}>{en ? 'User ID' : 'معرف المستخدم'}</span>
                 <span className={styles.viewUserValue}>{toLatinNum(viewUser.id)}</span>
               </div>
             </div>
@@ -748,13 +861,14 @@ export default function UserManagementPage() {
       <Modal
         isOpen={resetUser !== null}
         onClose={() => { if (!isResetting) setResetUser(null); }}
-        title="إعادة تعيين كلمة المرور"
+        title={en ? 'Reset password' : 'إعادة تعيين كلمة المرور'}
         size="sm"
+        {...dialogProps}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setResetUser(null)} disabled={isResetting}>إلغاء</Button>
+            <Button variant="ghost" onClick={() => setResetUser(null)} disabled={isResetting}>{en ? 'Cancel' : 'إلغاء'}</Button>
             <Button type="submit" form="reset-password-form" icon={KeyRound} loading={isResetting}>
-              إعادة التعيين
+              {en ? 'Reset password' : 'إعادة التعيين'}
             </Button>
           </>
         }
@@ -763,18 +877,19 @@ export default function UserManagementPage() {
           <form id="reset-password-form" className={styles.formGrid} onSubmit={handleResetPassword} noValidate>
             <div className={styles.formFull}>
               <p className={styles.resetNotice}>
-                ستُستبدل كلمة مرور{' '}
+                {en ? 'This replaces the password for' : 'ستُستبدل كلمة مرور'}{' '}
                 <strong><bdi>{resetUser.fullName}</bdi></strong>
-                {' '}(<bdi dir="ltr">{resetUser.email}</bdi>) بكلمة المرور الجديدة، فأبلغه بها بنفسك
+                {' '}(<bdi dir="ltr">{resetUser.email}</bdi>){en ? '. Share the new password with them directly.' : ' بكلمة المرور الجديدة، فأبلغه بها بنفسك'}
               </p>
             </div>
             <div className={styles.formFull}>
               <InputField
-                label="كلمة المرور الجديدة"
+                label={en ? 'New password' : 'كلمة المرور الجديدة'}
                 type="password"
-                placeholder="8 أحرف على الأقل"
+                placeholder={en ? 'At least 8 characters' : '8 أحرف على الأقل'}
+                name="password"
                 value={resetForm.password}
-                onChange={(e) => setResetForm((f) => ({ ...f, password: e.target.value }))}
+                onChange={(e) => updateResetField('password', e.target.value)}
                 error={resetErrors.password}
                 autoComplete="new-password"
                 required
@@ -782,11 +897,12 @@ export default function UserManagementPage() {
             </div>
             <div className={styles.formFull}>
               <InputField
-                label="تأكيد كلمة المرور"
+                label={en ? 'Confirm password' : 'تأكيد كلمة المرور'}
                 type="password"
-                placeholder="أعد إدخال كلمة المرور"
+                placeholder={en ? 'Repeat password' : 'أعد إدخال كلمة المرور'}
+                name="passwordConfirmation"
                 value={resetForm.passwordConfirmation}
-                onChange={(e) => setResetForm((f) => ({ ...f, passwordConfirmation: e.target.value }))}
+                onChange={(e) => updateResetField('passwordConfirmation', e.target.value)}
                 error={resetErrors.passwordConfirmation}
                 autoComplete="new-password"
                 required

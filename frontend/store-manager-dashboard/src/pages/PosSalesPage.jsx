@@ -231,6 +231,11 @@ function SaleReceipt({ sale, onNewSale, english }) {
           <span>{english ? 'Collected total' : 'المبلغ المقبوض'}</span>
           <strong>{displayCurrency(sale.total)}</strong>
         </div>
+        <p className={styles.receiptThanks}>
+          {english
+            ? 'Products can be returned within 3 days at the same branch with this invoice.'
+            : 'يمكن إرجاع المنتجات خلال 3 أيام في الفرع نفسه مع هذه الفاتورة'}
+        </p>
         <p className={styles.receiptThanks}>{english ? 'Thank you for visiting' : 'شكراً لزيارتكم'}</p>
       </article>
     </section>

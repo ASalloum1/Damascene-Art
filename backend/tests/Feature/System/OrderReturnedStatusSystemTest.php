@@ -167,7 +167,9 @@ class OrderReturnedStatusSystemTest extends TestCase
         $draft = $this->signInPortal($manager)->postJson('/api/store-manager/return-visits', [
             'order_number' => 'ORD-FLIP-001',
             ...($requestId ? ['return_request_id' => $requestId] : []),
-            'items' => $items,
+            'items' => array_map(fn (array $item) => str_starts_with($item['decision'], 'accepted_')
+                ? $item + ['refund_amount' => 0]
+                : $item, $items),
         ])->assertCreated();
         $this->postJson('/api/store-manager/return-visits/'.$draft->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertOk();
     }

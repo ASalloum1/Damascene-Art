@@ -293,11 +293,17 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/store-manager/vendor-invoices/{invoice}/discounts` | Record a reasoned discount that reduces the invoice balance without recording cash. |
 | `PATCH` | `/store-manager/vendor-invoices/{invoice}/status` | Manually set invoice status to open, on hold, or closed; closed invoices must be reopened before adding a payment, note, or discount. |
 | `GET` | `/store-manager/return-orders?order_number=...` | Look up saved purchase facts, available units, customer request intent, and branch treasury balance without exposing customer identity. |
+| `GET` | `/store-manager/pos/return-sales` | List this branch's eligible invoices, newest first. Each invoice includes `confirmed_at` and the site `timezone` for display. With `?invoice=POS-123` or `POS-000123` (case insensitive), return one invoice and its lines, quantities, unit shares, returned flags and current treasury balance. |
+| `GET` | `/store-manager/pos/returns` | List branch sale return drafts including invoice number, items and revision. |
+| `POST` | `/store-manager/pos/returns` | Save a draft with `sale_id` and `items`, each with `sale_item_id`, one-based `unit_ordinal`, `outcome` (`sellable`, `damaged` or `rejected`) and optional `amount` (up to two decimal places). Accepted pieces default to their share and allow zero through that share. Rejected pieces allow only zero and remain eligible. Only a rejected piece may include `rejected_condition` (`good` or `damaged`) to restore its inspection when reopening a draft. |
+| `PATCH` | `/store-manager/pos/returns/{id}` | Replace the draft selection with the same payload plus its current `revision`. |
+| `DELETE` | `/store-manager/pos/returns/{id}` | Discard a draft with its current `revision`. |
+| `POST` | `/store-manager/pos/returns/{id}/confirm` | Submit the reviewed `revision`. A changed draft returns 409 (`pos_stale`). Returns the confirmed items and `actual_paid` with `replayed: false`. An already confirmed return gives the recorded result with `replayed: true`, even for an older revision. See [ADR 0045](../decisions/0045-in-store-sale-return.md) for time, eligibility and cash limits. |
 | `GET` | `/store-manager/return-visits` | List this branch's inspection drafts. |
 | `POST` | `/store-manager/return-visits` | Start an inspection draft with one decision per purchased unit; has no stock or cash effect. |
-| `PATCH` | `/store-manager/return-visits/{visit}` | Replace the unit decisions in an unconfirmed draft and return the recalculated payable amount. |
+| `PATCH` | `/store-manager/return-visits/{visit}` | Replace the decisions and piece refunds in an unconfirmed draft and return the updated invoice and shipping refund. |
 | `DELETE` | `/store-manager/return-visits/{visit}` | Delete an unconfirmed draft of this branch; it never had a stock or cash effect. |
-| `POST` | `/store-manager/return-visits/{visit}/confirm` | Confirm accepted units and actual cash paid; applies stock/damaged custody and a treasury refund movement atomically. |
+| `POST` | `/store-manager/return-visits/{visit}/confirm` | Confirm the saved piece refunds plus shipping due and apply stock, damaged custody and any treasury payout atomically. |
 | `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
 | `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
 | `POST` | `/store-manager/damaged-inventory/{unit}/repair-receipt` | Receive a repaired unit into the assigned branch's physical stock once. |
@@ -402,6 +408,7 @@ Start a branch inspection with `POST /store-manager/return-visits`:
       "product_cart_id": 456,
       "unit_ordinal": 1,
       "decision": "accepted_damaged",
+      "refund_amount": "12.35",
       "reason": "arrival_damage",
       "note": "Cracked on arrival",
       "return_request_item_id": 789
@@ -412,11 +419,17 @@ Start a branch inspection with `POST /store-manager/return-visits`:
 
 `return_request_id`, `return_request_item_id`, and `note` are optional. Decisions are `accepted_sellable`, `accepted_damaged`, `rejected`, or `promised`. A later visit can fulfill a promise by sending its `fulfills_visit_item_id`. Creating or updating a draft has no stock or cash effect. Use `PATCH /store-manager/return-visits/{visit}` with a complete nonempty `items` array and the last `preview_fingerprint` to save revisions; the response's `due_amount` previews the current invoice and is recalculated at confirmation. Pass the reviewed `preview_fingerprint` on confirmation to reject stale reviews with `409`; tokenless legacy confirmation settles the latest saved draft. Only delivered orders are eligible; any other order answers the lookup and draft creation with `422` on `order_status` (a `422` on `order_number` means its saved purchase amounts need review). `DELETE /store-manager/return-visits/{visit}` removes a draft and its unit decisions and answers `200` with `data.visit_id`; a confirmed visit returns `409`, and another branch's visit returns `404`. Rolling back the concurrent-draft migration requires resolving duplicate promise links first; the rollback refuses to alter them.
 
-Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `actual_paid` amount is in the currency's major unit and may be less than or equal to the visit due amount. If omitted, the due amount is paid; an explicit `0` records physical receipt without cash movement or receivable accrual. Confirmation is idempotent: retrying a confirmed visit returns the original totals and does not accept stock or post cash twice. When the confirmed visit brings the accepted units of the order to every purchased unit, across all its confirmed visits, the order becomes `returned` («مرتجع», `returned_at` recorded) and a partial return leaves it `completed`. Both announce `fulfillment.status.changed`. Only Admin sessions receive the event for a legacy order without fulfillment tasks. The customer still sees the return request on a `returned` order, with `return_window: null`. Refunds are limited to the current assigned-branch treasury balance under the shared Store lock. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
+On creation and replacement, each accepted item can include `refund_amount` in major currency units, with at most two decimal places. It must be between zero and that unit’s saved `refundable_amount` inclusive. A refund above the share returns `422` with code `pos_share`. Omit the amount for rejected and promised items. Draft reads return both fields. A null or omitted amount on an accepted piece means its full share, including on older drafts. Send any reductions again on every replacement. The draft’s `due_amount` remains the full shares plus `shipping_due_amount` before reductions.
+
+Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The server sums the accepted pieces’ chosen refunds in cents and adds the full `shipping_due_amount` once. A non-null client `actual_paid` must match that sum or the draft stays unpaid and the server returns `422`. Retrying an already confirmed visit returns its recorded totals without repeating stock or cash movements. For example, refunds of `12.35` and `100.00` plus shipping of `30.25` pay `142.60`. Zero records physical receipt without a movement or receivable when the piece refunds and shipping are all zero.
+
+The server checks the assigned branch’s current treasury balance under the Store lock. Insufficient cash returns `409`. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
+
+When the confirmed visit brings the accepted units of the order to every purchased unit, across all its confirmed visits, the order becomes `returned` («مرتجع», `returned_at` recorded) and a partial return leaves it `completed`. Both announce `fulfillment.status.changed`. Only Admin sessions receive the event for a legacy order without fulfillment tasks. The customer still sees the return request on a `returned` order, with `return_window: null`.
 
 Sellable receipts increase physical stock while preserving reservations. Damaged receipts create a shared damaged-unit record and do not increase sellable stock. In-store damage classification takes only available quantity, so active transfer reservations remain held. Any branch manager can inspect the shared damaged-unit list; receiving a repaired item records the receiving branch, staff member, time, and note, then increases that branch's physical quantity once without changing reservations.
 
-For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. The claim is consumed on confirmation even if `actual_paid` is zero, and previous unit acceptances and shipping claims remain part of the eligibility check.
+For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. Confirmation consumes the claim even when the piece refunds are zero. Previous unit acceptances and shipping claims remain part of the eligibility check.
 
 The return lookup keeps the original `order.shipping_fee` separate from `order.agreed_shipping_price`. The original fee takes precedence for refunds. The draft's `merchandise_due_amount` and `shipping_due_amount` add up to `due_amount`. The `shipping_refund_by_reason` object gives the shipping refund if the branch changes all accepted items to the same reason. Missing keys mean zero. Invalid drafts and confirmed visits have no editable amounts. Confirmation rechecks eligibility across visits under the order lock.
 
@@ -2924,7 +2937,7 @@ Query params for `GET /admin/users`:
 - `role` optional role filter, for example `admin`, `customers`, `store-manager`, or `online-manager`
 - `status` optional status filter
 
-Accepted roles are `admin`, `store-manager`, `online-manager`, and `customers`. Creating an `online-manager` automatically assigns its manager profile to the unique Online store; do not supply `store_id` for this role. Admin store lists contain physical branches only.
+Accepted roles are `admin`, `store-manager`, `online-manager`, and `customers`. Creating an `online-manager` automatically assigns its manager profile to the unique Online store; do not supply `store_id` for this role. When the Online store already has a manager, creating a second one, or changing another account's role to `online-manager`, returns `422` with `errors.role` (`An online manager is already assigned.`) and saves nothing of the request. A store manager who still runs a branch cannot become the online manager: `422` with `errors.role` (`Clear this manager's branch before making them the online manager.`); clear its store first. Admin store lists contain physical branches only.
 
 Create body for `POST /admin/users`:
 
@@ -2955,7 +2968,7 @@ Update body for `PUT /admin/users/{user}`:
 }
 ```
 
-Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store.
+Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. On create and update, `status` is `active` or `disabled`; any other value returns `422` with `errors.status`. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store. A branch that already has a manager takes the new one, and the old manager keeps the account without a store. `store_id` must name a physical branch: the Online store, the central warehouse or a missing id returns `422` with `errors.store_id`. Other roles ignore `store_id`. A store manager whose role changes to `admin` or `customers` releases its branch, and a role change to `store-manager` keeps the `store_id` sent in the same request.
 
 Each user in `GET /admin/users`, `GET /admin/users/{user}` and the other user responses carries `no_defect_refusals`: for a customer, how many of their orders were refused at delivery with reason `no_defect` (#303; `0` when none); `null` for staff. The «عرض بيانات المستخدم» window reads it from the list row. To stop a repeat refuser, the Admin disables the account with `POST /admin/users/{user}/status` (#194); there is no automatic block.
 
@@ -3024,6 +3037,8 @@ Create body for `POST /admin/stores`:
 }
 ```
 
+`manager_id` is the manager record's `store_manager_id` (from the user list), not its user `id`. It must belong to an account whose role is `store-manager`; a disabled one is allowed. The online manager, an account whose role changed, or a missing id returns `422` with `errors.manager_id`. The role is checked inside the store write, with the manager's account locked, so a role change saved after the request was sent but before the write still gets this `422`. A branch has one manager and a manager runs one branch, so choosing a manager who runs another branch releases that branch.
+
 Update body for `PUT /admin/stores/{store}` is the same, but all fields may be partial. A field left out keeps its value, and `description`, `email`, `phone`, and `address` sent as `null` or `""` are cleared. The status toggle changes only `status`.
 
 Status body for `POST /admin/stores/{store}/status`:
@@ -3033,6 +3048,8 @@ Status body for `POST /admin/stores/{store}/status`:
   "status": "disabled"
 }
 ```
+
+`status` takes only `active` or `disabled`; any other value, an empty one or a missing key answers 422 with `errors.status` and changes nothing. The route changes only the branch's status: its details, its manager and the manager's own account status stay as they were. A missing store, the Online store and the central warehouse answer 404 `Store not found.`
 
 Success shape:
 

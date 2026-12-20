@@ -1,6 +1,12 @@
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import styles from './TextArea.module.css';
 import { toLatinNum } from '../../utils/formatters.js';
+
+function fitText(el) {
+  el.style.height = 'auto';
+  const border = el.offsetHeight - el.clientHeight;
+  el.style.height = `${el.scrollHeight + border}px`;
+}
 
 /**
  * TextArea — multi-line text input with optional character counter
@@ -14,6 +20,7 @@ import { toLatinNum } from '../../utils/formatters.js';
  * @param {boolean} [required=false]
  * @param {number} [maxLength] — shows character counter if provided
  * @param {boolean} [disabled=false]
+ * @param {boolean} [autoGrow=false] — starts at one line and grows with its text, no resize handle
  */
 export default function TextArea({
   label,
@@ -27,10 +34,30 @@ export default function TextArea({
   disabled = false,
   id,
   name,
+  autoGrow = false,
 }) {
   const reactId = useId();
   const textareaId = id || reactId;
   const currentLength = value?.length || 0;
+  const textareaRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (autoGrow && textareaRef.current) fitText(textareaRef.current);
+  }, [autoGrow, value]);
+
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!autoGrow || !el) return;
+    // Refit wrapped text, ignoring height changes caused by fitText itself.
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fitText(el);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [autoGrow]);
 
   return (
     <div className={styles.fieldGroup}>
@@ -41,22 +68,24 @@ export default function TextArea({
         </label>
       ) : null}
       <textarea
+        ref={textareaRef}
         dir="auto"
         id={textareaId}
         name={name}
         placeholder={placeholder}
         value={value}
         onChange={onChange}
-        rows={rows}
+        rows={autoGrow ? 1 : rows}
         disabled={disabled}
         required={required}
         maxLength={maxLength}
         aria-invalid={!!error}
-        className={[styles.textarea, error ? styles.textareaError : '']
+        className={[styles.textarea, autoGrow ? styles.autoGrow : '', error ? styles.textareaError : '']
           .filter(Boolean)
           .join(' ')}
       />
-      <div className={styles.footer}>
+      {/* A one-line growing field keeps no empty footer row under it. */}
+      {autoGrow && !error && !maxLength ? null : <div className={styles.footer}>
         {error ? (
           <span className={styles.errorMsg} role="alert">
             {error}
@@ -74,7 +103,7 @@ export default function TextArea({
             {toLatinNum(currentLength)}/{toLatinNum(maxLength)}
           </span>
         ) : null}
-      </div>
+      </div>}
     </div>
   );
 }

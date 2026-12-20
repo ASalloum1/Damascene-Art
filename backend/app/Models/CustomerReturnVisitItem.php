@@ -17,6 +17,7 @@ class CustomerReturnVisitItem extends Model
         'product_snapshot',
         'gross_unit_amount',
         'refundable_amount',
+        'refund_amount',
         'decision',
         'reason',
         'note',
@@ -33,6 +34,7 @@ class CustomerReturnVisitItem extends Model
             'product_snapshot' => 'array',
             'gross_unit_amount' => 'decimal:2',
             'refundable_amount' => 'decimal:2',
+            'refund_amount' => 'decimal:2',
             'promise_resolved_at' => 'datetime',
         ];
     }

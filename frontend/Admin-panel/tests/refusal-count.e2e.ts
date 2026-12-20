@@ -26,9 +26,10 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   // «عرض بيانات المستخدم» reads the users list row (GET /api/admin/users).
   await app.open('/users');
   await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
-  const row = main.getByRole('row').filter({ hasText: CUSTOMER });
-  await expect(row).toBeVisible({ timeout: 10_000 });
-  await row.getByRole('button', 'خيارات').tap();
+  const search = main.getByRole('searchbox', 'بحث بالاسم أو البريد…');
+  await search.fill(CUSTOMER);
+  await main.getByRole('row').filter({ hasText: CUSTOMER }).getByRole('button').tap();
+  await main.getByRole('button', /^خيارات /).tap();
   await screen.getByRole('menuitem', 'عرض').tap();
   const profile = screen.getByRole('dialog', 'عرض بيانات المستخدم');
   await expect(profile.getByText('مرات الرفض بلا عيب')).toBeVisible({ timeout: 10_000 });
@@ -38,8 +39,9 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   await expect(screen.getByRole('dialog')).toHaveCount(0);
 
   // A customer who never refused shows 0, unflagged.
-  const cleanRow = main.getByRole('row').filter({ hasText: CLEAN_CUSTOMER });
-  await cleanRow.getByRole('button', 'خيارات').tap();
+  await search.fill(CLEAN_CUSTOMER);
+  await main.getByRole('row').filter({ hasText: CLEAN_CUSTOMER }).getByRole('button').tap();
+  await main.getByRole('button', /^خيارات /).tap();
   await screen.getByRole('menuitem', 'عرض').tap();
   await expect(screen.getByRole('dialog', 'عرض بيانات المستخدم').getByText('مرات الرفض بلا عيب')).toBeVisible({ timeout: 10_000 });
   expect(await pills(browser, 'عرض بيانات المستخدم')).toEqual([['مرات الرفض بلا عيب0', 'false']]);
