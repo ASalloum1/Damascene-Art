@@ -102,7 +102,8 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
   await expect(orderDetail.getByText('الدفع عند الاستلام')).toBeVisible();
   await expect(orderDetail.getByText('بانتظار اكتمال التجميع')).toBeVisible();
-  const ship = orderDetail.getByRole('button', 'تأكيد تسليم الطرد لشركة الشحن');
+  // Owner (#298): the price is entered in the «شحن الطلب» popup, opened from the order.
+  const ship = orderDetail.getByRole('button', 'شحن الطلب');
   await expect(ship).toBeDisabled();
   await expectRtlViewport(browser, 1440);
   await app.screenshot('online-order-fulfillment-desktop');
@@ -119,6 +120,8 @@ test('branch and online managers move split stock through one customer order', a
   const card = main.getByRole('listitem').filter({ hasText: 'DA-E2E-70-001' });
   const stages = main.getByRole('list', 'مراحل الطلب: قيد التجهيز');
   await expect(card.getByRole('list', 'مراحل الطلب: قيد التجهيز').getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
+  // No courier price before dispatch: the card and the receipt keep their single total.
+  await expect(card).not.toContainText('للمندوب');
   await card.getByRole('button', 'عرض الطلب DA-E2E-70-001').tap();
   await expect(main.getByRole('heading', 'الطلب DA-E2E-70-001')).toBeVisible();
   await expect(stages.getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step');
@@ -128,6 +131,7 @@ test('branch and online managers move split stock through one customer order', a
   await expect(main.getByText('Cash on delivery')).toBeVisible();
   const customerOrderUrl = await browser.url();
   await expect(main.getByText(/Pay the (?:courier|shipping cost)/)).toHaveCount(0);
+  await expect(main.getByRole('region', 'Summary')).not.toContainText(/Grand total|to the courier/);
 
   await app.open(staffOrderUrl);
   await expect(orderDetail.getByText('قيد التجهيز')).toBeVisible();
@@ -137,13 +141,36 @@ test('branch and online managers move split stock through one customer order', a
   await expect(warehouseAllocation.getByRole('status')).toHaveText('مستلم لدى الأونلاين', { timeout: 10_000 });
   await expect(tally).toContainText('2 / 2');
   await expect(orderDetail.getByText('الطلب جاهز للشحن')).toBeVisible();
+  await expect(ship).toBeEnabled();
+  // Owner (#298): one row at the inline end, «شحن الطلب» last and the cancel button beside it; each
+  // popup puts «تراجع» first and its confirm button at the inline end, like #297's popups.
+  const cancel = orderDetail.getByRole('button', 'إلغاء الطلب قبل الشحن');
+  const leftOf = (first: string, second: string) => browser.evaluate(([a, b]) => {
+    const box = (name: string) => [...document.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === name && button.getClientRects().length)!.getBoundingClientRect();
+    return box(a).right <= box(b).left;
+  }, [first, second]);
+  expect(await leftOf('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
+  const footer = () => browser.evaluate(() => [...document.querySelectorAll('dialog[open] form > .od-actions > button')]
+    .map((button) => button.textContent?.trim()));
+  await cancel.tap();
+  const cancelDialog = screen.getByRole('dialog', 'إلغاء الطلب قبل الشحن DA-E2E-70-001');
+  await expect(cancelDialog.getByText('تعود إلى رصيد الأونلاين').first()).toBeVisible();
+  expect(await footer()).toEqual(['تراجع', 'تأكيد الإلغاء']);
+  expect(await leftOf('تأكيد الإلغاء', 'تراجع')).toBe(true);
+  await cancelDialog.getByRole('button', 'تراجع').tap();
+  await expect(cancelDialog).toHaveCount(0);
+  await expect(cancel).toBeFocused();
   for (const english of [false, true]) {
     if (english) await choosePreference(screen, 'اللغة', 'English');
-    const field = main.getByLabel(english ? 'Agreed shipping price in USD' : 'سعر الشحن المتفق عليه بالدولار');
+    const open = main.getByRole('button', english ? 'Ship order' : 'شحن الطلب');
+    const dialog = screen.getByRole('dialog', `${english ? 'Ship order' : 'شحن الطلب'} DA-E2E-70-001`);
+    const field = dialog.getByLabel(english ? 'Agreed shipping price in USD' : 'سعر الشحن المتفق عليه بالدولار');
     for (const dark of [false, true]) {
       await choosePreference(screen, english ? 'Appearance' : 'المظهر', english ? (dark ? 'Dark' : 'Light') : (dark ? 'داكن' : 'فاتح'));
       for (const width of [390, 1440]) {
         await browser.setViewport({ width, height: width === 390 ? 844 : 900 });
+        await open.tap();
         await expect(field).toBeVisible();
         const appearance = await browser.evaluate(() => {
           const input = document.querySelector<HTMLInputElement>('input[name="agreed_shipping_price"]')!;
@@ -162,23 +189,30 @@ test('branch and online managers move split stock through one customer order', a
         expect.soft(appearance.background).not.toBe('rgba(0, 0, 0, 0)');
         expect.soft([appearance.height, appearance.font, appearance.label]).toEqual(['40px', '14px', '12px']);
         if ((!english && !dark && width === 1440) || (english && dark && width === 390)) {
-          await field.scrollIntoView();
           await app.screenshot(english ? 'shipping-price-english-dark-mobile' : 'shipping-price-arabic-light-desktop');
         }
+        await browser.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
       }
     }
   }
   await choosePreference(screen, 'Language', 'العربية');
   await choosePreference(screen, 'المظهر', 'النظام');
-  const price = orderDetail.getByLabel('سعر الشحن المتفق عليه بالدولار');
+  await browser.setViewport({ width: 390, height: 844 });
+  await expectRtlViewport(browser, 390);
+  await expectMobileDrawerClosed(screen);
+  await ship.tap();
+  const shipDialog = screen.getByRole('dialog', 'شحن الطلب DA-E2E-70-001');
+  const price = shipDialog.getByLabel('سعر الشحن المتفق عليه بالدولار');
+  const confirm = shipDialog.getByRole('button', 'تأكيد تسليم الطرد لشركة الشحن');
   await expect(price).toHaveAttribute('dir', 'ltr');
-  await expect(ship).toBeDisabled();
+  await expect(confirm).toBeDisabled();
   for (const invalid of ['0', '-1', '1.234', '1e2']) {
     await price.fill(invalid);
-    await expect(ship).toBeDisabled();
+    await expect(confirm).toBeDisabled();
   }
   await browser.keyboard.press('Tab');
-  const error = orderDetail.getByRole('status').filter({ hasText: 'سعر الشحن' });
+  const error = shipDialog.getByRole('status').filter({ hasText: 'سعر الشحن' });
   await expect(error).toBeVisible();
   await expect(price).toHaveAttribute('aria-describedby', await error.getAttribute('id'));
   await expect(price).toHaveAttribute('aria-invalid', 'true');
@@ -187,14 +221,12 @@ test('branch and online managers move split stock through one customer order', a
   await expect(error).toHaveCount(0);
   await expect(price).not.toHaveAttribute('aria-describedby');
   await expect(price).toHaveValue('12.5');
-  await expect(ship).toBeEnabled();
-
-  await browser.setViewport({ width: 390, height: 844 });
-  await expectRtlViewport(browser, 390);
-  await expectMobileDrawerClosed(screen);
-  await price.scrollIntoView();
+  await expect(confirm).toBeEnabled();
+  expect(await footer()).toEqual(['تراجع', 'تأكيد تسليم الطرد لشركة الشحن']);
+  expect(await leftOf('تأكيد تسليم الطرد لشركة الشحن', 'تراجع')).toBe(true);
   await app.screenshot('online-order-fulfillment-mobile');
-  await ship.tap();
+  await confirm.tap();
+  await expect(shipDialog).toHaveCount(0);
   await expect(orderDetail.getByText('تم الشحن')).toBeVisible({ timeout: 10_000 });
   await expect(ship).toHaveCount(0);
   await main.getByRole('button', 'العودة إلى الجدول').tap();
@@ -203,15 +235,18 @@ test('branch and online managers move split stock through one customer order', a
   await expect(orderDetail.getByText('الإجمالي', { exact: false })).toContainText('$190');
   await expectRtlViewport(browser, 390);
 
+  // Owner (#298, story 8): the receipt adds the courier's price and a grand total; the stored
+  // total stays the products after the discount, and the delivery section no longer repeats it.
   await app.open(customerOrderUrl);
-  const delivery = main.getByRole('region', 'Delivery and payment');
-  await expect(delivery.getByText('Pay the shipping cost separately to the courier on delivery')).toBeVisible();
-  await expect(delivery.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
-  await expect(main.getByRole('region', 'Summary')).toContainText('$190.00');
-  await expect(main.getByRole('region', 'Summary').getByText('$12.50')).toHaveCount(0);
+  const summary = main.getByRole('region', 'Summary');
+  await expect(summary).toContainText(/Order total\s*\$190\.00/);
+  await expect(summary).toContainText(/Shipping \(to the courier\)\s*\$12\.50/);
+  await expect(summary).toContainText(/Grand total\s*\$202\.50/);
+  await expect(summary.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
+  await expect(main.getByRole('region', 'Delivery and payment').getByText('$12.50')).toHaveCount(0);
   const dismissRating = screen.getByRole('complementary', 'Store rating for this order').getByRole('button', 'Not now').last();
   if (await dismissRating.isVisible()) await dismissRating.tap();
-  await delivery.scrollIntoView();
+  await summary.scrollIntoView();
   await app.screenshot('customer-courier-price-english');
   await browser.setViewport({ width: 1440, height: 900 });
   const header = screen.getByRole('banner');
@@ -219,13 +254,18 @@ test('branch and online managers move split stock through one customer order', a
   await header.getByRole('radio', 'العربية').tap();
   await browser.keyboard.press('Escape');
   await browser.setViewport({ width: 390, height: 844 });
-  const arabic = main.getByRole('region', 'التوصيل والدفع');
-  await expect(arabic.getByText('تكلفة الشحن، تُدفع للمندوب عند الاستلام بشكل منفصل')).toBeVisible();
-  await expect(arabic.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
-  await expect(main.getByRole('region', 'الملخص')).toContainText('$190.00');
+  const arabic = main.getByRole('region', 'الملخص');
+  await expect(arabic).toContainText(/إجمالي الطلب\s*\$190\.00/);
+  await expect(arabic).toContainText(/الشحن \(للمندوب\)\s*\$12\.50/);
+  await expect(arabic).toContainText(/المبلغ الكلي\s*\$202\.50/);
+  await expect(main.getByRole('region', 'التوصيل والدفع').getByText('$12.50')).toHaveCount(0);
   await expectRtlViewport(browser, 390);
   await arabic.scrollIntoView();
   await app.screenshot('customer-courier-price');
+  // Owner (#298): the shipped order's card in «طلباتي» shows the courier's price under its total.
+  await app.open('/orders');
+  await expect(card).toContainText('$12.50 للمندوب عند الاستلام');
+  await expect(card.getByText('$12.50')).toHaveAttribute('dir', 'ltr');
 });
 
 /** Waits in the page until it has joined a private channel whose name starts with `prefix`. */

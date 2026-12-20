@@ -60,7 +60,10 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await header.getByRole('radio', 'العربية').tap();
   await browser.keyboard.press('Escape');
   await expect(main.getByText(SHIPPING_NOTICE)).toBeVisible();
-  await expect(main.getByRole('complementary')).toContainText('تُدفع للمندوب عند الاستلام');
+  // Owner (#298): the summary lists the products like the order invoice and shows one total, with
+  // no subtotal or shipping line; the courier is paid on delivery, as the shipping card says.
+  await expect(main.getByRole('complementary')).not.toContainText(/الشحن|المجموع الفرعي/);
+  await expect(main.getByRole('complementary').getByText('الإجمالي', { exact: true })).toHaveCount(1);
   await expect(main).not.toContainText(/سريع|تغليف|7-12|3-5|أيام|\$35\.00/);
   await expect(main.getByRole('radio', 'شحن عادي')).toBeChecked();
   await expect(main.getByRole('button', 'متابعة إلى الدفع')).toHaveCount(0);
@@ -78,7 +81,7 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   const placeOrderButton = main.getByRole('button', 'تأكيد الطلب');
   await expect(placeOrderButton).toBeDisabled();
   await priceReviewCheckbox.check();
-  await expect(main.getByText('$55.00 ×1 = $55.00')).toBeVisible();
+  await expect(main.getByText('الكمية: 1 · $55.00 للمنتج')).toBeVisible();
 
   // A second change after review must invalidate that acknowledgement. The page
   // refreshes the quote and asks the customer to review it again.
@@ -90,14 +93,11 @@ priceChangeTest('a signed-in customer buys a product and finds the order in My o
   await expect(priceError.getByRole('button', 'إغلاق الإشعار')).toBeVisible();
   await expect(main.getByText(PRICE_REVIEW_ERROR)).toHaveCount(0);
   await expect(priceReviewCheckbox).not.toBeChecked();
-  await expect(main.getByText('$60.00 ×1 = $60.00')).toBeVisible();
+  await expect(main.getByText('الكمية: 1 · $60.00 للمنتج')).toBeVisible();
   await priceReviewCheckbox.check();
 
-  // The first standalone amount in the summary is the large total, before the breakdown.
-  const summaryTotal = main.getByRole('complementary').getByText(/^\$\d+\.\d{2}$/).first();
-  await expect(summaryTotal).toBeVisible();
-  await expect(summaryTotal).toHaveText('$60.00');
-  const amount = (await summaryTotal.textContent())!.replace('$', '').trim();
+  await expect(main.getByRole('complementary')).toContainText(/الإجمالي\s*\$60\.00/);
+  const amount = '60.00';
 
   // Send an unsupported method to the real checkout. There is no editable payment field.
   const checkout = '**/api/customers/checkout';
@@ -204,13 +204,12 @@ test('a customer reviews an inventory shortage, adjusts the quantity, and confir
   await expect(browser.locator('html')).toHaveAttribute('dir', 'ltr');
   await expect(main.getByRole('radio', 'Standard shipping')).toBeChecked();
   await expect(main.getByText('Pay the courier for shipping on delivery, separately from the price of the products.')).toBeVisible();
-  await expect(main.getByRole('complementary')).toContainText('Pay the courier on delivery');
+  await expect(main.getByRole('complementary')).not.toContainText(/Shipping|Subtotal/);
   await expect(main).not.toContainText(/express|wrapping|packaging|days|تغليف|سريع|\$35\.00/i);
-  await expect(main.getByText('$95.00 ×2 = $190.00')).toBeVisible();
+  await expect(main.getByText('Quantity: 2 · $95.00 each')).toBeVisible();
 
-  const summaryTotal = main.getByRole('complementary').getByText(/^\$\d+\.\d{2}$/).first();
-  await expect(summaryTotal).toHaveText('$190.00');
-  const amount = (await summaryTotal.textContent())!.replace('$', '').trim();
+  await expect(main.getByRole('complementary')).toContainText(/Total\s*\$190\.00/);
+  const amount = '190.00';
   await main.getByRole('button', 'Confirm order').tap();
 
   await expect(main.getByRole('heading', 'Thank you! Your order is confirmed', { level: 1 })).toBeVisible({ timeout: 10_000 });
