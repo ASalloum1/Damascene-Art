@@ -140,7 +140,7 @@ export default function StoresManagementPage() {
   const managerOptions = useMemo(
     () => managers.map((u) => ({
       value: String(u.store_manager_id),
-      label: u.status === 'disabled' ? `${u.full_name} (${en ? 'disabled' : 'معطّل'})` : u.full_name,
+      label: u.status === 'disabled' ? `\u2068${u.full_name}\u2069 (${en ? 'disabled' : 'معطّل'})` : u.full_name,
     })),
     [managers, en]
   );
