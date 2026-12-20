@@ -844,13 +844,16 @@
   gap: 16px;
 }
 
+/* The buttons sit in a band out to the popup's edges, at the end of its body (owner review,
+   2026-12-20); its colours are the staff popups' (staffDialogHeader.css). */
 .modalActions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
-  padding-block-start: 6px;
+  margin: 0 -22px -20px;
+  padding: 14px 22px;
 }
 
 .warningBox {

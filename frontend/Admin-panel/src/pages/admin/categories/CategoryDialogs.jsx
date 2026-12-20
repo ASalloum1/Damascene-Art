@@ -114,8 +114,9 @@ export function AddCategoryDialog({
           aria-modal="true"
           aria-labelledby={titleId}
           data-testid="category-form-dialog"
+          data-staff-popup=""
         >
-          <div className={styles.modalHead}>
+          <div className={styles.modalHead} data-staff-dialog-header="accent">
             <div>
               <h2 id={titleId} className={styles.modalTitle}>
                 {english ? 'Add New Category' : 'إضافة تصنيف جديد'}
@@ -203,7 +204,7 @@ export function AddCategoryDialog({
 
             {errors.form ? <span role="alert" className={styles.fieldError}>{errors.form}</span> : null}
 
-            <div className={styles.modalActions}>
+            <div className={styles.modalActions} data-staff-dialog-footer="">
               <button
                 type="button"
                 className={styles.secondaryBtn}
@@ -285,8 +286,9 @@ export function DeleteCategoryDialog({
           aria-modal="true"
           aria-labelledby={titleId}
           data-testid="category-delete-dialog"
+          data-staff-popup=""
         >
-          <div className={styles.modalHead}>
+          <div className={styles.modalHead} data-staff-dialog-header="accent">
             <div>
               <h2 id={titleId} className={styles.modalTitle}>
                 {english ? 'Delete Category' : 'حذف التصنيف'}
@@ -373,7 +375,7 @@ export function DeleteCategoryDialog({
 
             {error ? <span role="alert" className={styles.fieldError}>{error}</span> : null}
 
-            <div className={styles.modalActions}>
+            <div className={styles.modalActions} data-staff-dialog-footer="">
               <button
                 type="button"
                 className={styles.secondaryBtn}
