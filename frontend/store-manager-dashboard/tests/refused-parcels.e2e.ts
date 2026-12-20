@@ -117,6 +117,27 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   const awaiting = list.filter((parcel) => !parcel.received_at).length;
   await expect(main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /طرود المندوب/)).toContainText(`${awaiting} بانتظار الاستلام`);
 
+  // E2ERefusedOrderSeeder's note is highlighted only while inspecting that parcel.
+  const note = 'الزبون غيّر رأيه عند الباب';
+  const noteUsesErrorColour = () => browser.evaluate(text => {
+    const paragraph = [...document.querySelectorAll('main p')].find(p => p.textContent === text);
+    if (!paragraph) throw new Error('Missing refusal note');
+    const sample = document.createElement('span');
+    sample.style.color = 'var(--danger)';
+    paragraph.append(sample);
+    const matches = getComputedStyle(paragraph).color === getComputedStyle(sample).color;
+    sample.remove();
+    return matches;
+  }, note);
+  await main.getByRole('button', /^طرود المندوب/).tap();
+  const notedRow = main.getByRole('article').filter({ hasText: note });
+  await expect(notedRow).toBeVisible();
+  expect.soft(await noteUsesErrorColour()).toBe(false);
+  await notedRow.getByRole('button', 'استلام وفحص').tap();
+  await expect(main.getByRole('heading', /^فحص الطرد /)).toBeVisible();
+  await expect(main.getByText(note, { exact: true })).toBeVisible();
+  expect.soft(await noteUsesErrorColour()).toBe(true);
+
   // The notification link opens the inspection directly.
   await app.open(`/store/returns?section=parcels&open=${bowl.id}`);
   const card = main;
