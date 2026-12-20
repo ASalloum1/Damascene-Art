@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Jobs\TranslateBranchText;
+use App\Services\shared\ArabicNameTranslator;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +17,14 @@ class Store extends Model
 
     public const VISIT_FIELDS = ['lat', 'lng', 'opens', 'closes', 'off', 'name_en', 'address_en', 'description_en'];
 
-    protected $hidden = self::VISIT_FIELDS;
+    private const BRANCH_TEXTS = ['name', 'address', 'description'];
+
+    protected $hidden = [
+        ...self::VISIT_FIELDS,
+        'name_en_auto', 'name_en_auto_source',
+        'address_en_auto', 'address_en_auto_source',
+        'description_en_auto', 'description_en_auto_source',
+    ];
 
     protected $fillable = [
         'store_manager_id',
@@ -29,6 +38,26 @@ class Store extends Model
         ...self::VISIT_FIELDS,
         'status',
     ];
+
+    protected static function booted(): void
+    {
+        static::updating(function (Store $store): void {
+            foreach (self::BRANCH_TEXTS as $field) {
+                if ($store->isDirty($field)) {
+                    $store->setAttribute($field.'_en_auto', null);
+                    $store->setAttribute($field.'_en_auto_source', null);
+                }
+            }
+        });
+
+        static::saved(function (Store $store): void {
+            foreach (self::BRANCH_TEXTS as $field) {
+                if ($store->needsTranslation($field)) {
+                    TranslateBranchText::dispatch($store->id, $field)->afterCommit();
+                }
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -44,9 +73,25 @@ class Store extends Model
         ];
     }
 
+    public function needsTranslation(string $field): bool
+    {
+        return in_array($field, self::BRANCH_TEXTS, true)
+            && ($this->kind ?? 'physical') === 'physical'
+            && ArabicNameTranslator::enabled()
+            && blank($this->englishDisplay($field))
+            && preg_match('/(?=\p{L})\p{Arabic}/u', (string) $this->getAttribute($field)) === 1;
+    }
+
     public function englishDisplay(string $field): string
     {
-        return (string) $this->getAttribute($field.'_en');
+        $written = $this->getAttribute($field.'_en');
+        if (filled($written)) {
+            return $written;
+        }
+
+        return $this->getAttribute($field.'_en_auto_source') === $this->getAttribute($field)
+            ? (string) $this->getAttribute($field.'_en_auto')
+            : '';
     }
 
     public function manager(): BelongsTo
