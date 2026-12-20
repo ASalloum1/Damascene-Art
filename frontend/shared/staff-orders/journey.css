@@ -561,6 +561,8 @@
 /* Back first, then the confirm button at the inline end, as in #297's popups. */
 .op-shipping-actions {
   justify-content: flex-end;
+  /* Owner: where the two no longer fit on one row they stack, «شحن الطلب» on top. */
+  flex-wrap: wrap-reverse;
 }
 .op-shipping .od-dialog-form > form > .od-actions {
   justify-content: flex-end;

@@ -151,6 +151,12 @@ test('branch and online managers move split stock through one customer order', a
     return box(a).right <= box(b).left;
   }, [first, second]);
   expect(await leftOf('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
+  // Owner (#298): where the two no longer fit on one row they stack, «شحن الطلب» on top.
+  const above = (first: string, second: string) => browser.evaluate(([a, b]) => {
+    const box = (name: string) => [...document.querySelectorAll('button')]
+      .find((button) => button.textContent?.trim() === name && button.getClientRects().length)!.getBoundingClientRect();
+    return box(a).bottom <= box(b).top;
+  }, [first, second]);
   const footer = () => browser.evaluate(() => [...document.querySelectorAll('dialog[open] form > .od-actions > button')]
     .map((button) => button.textContent?.trim()));
   await cancel.tap();
@@ -201,6 +207,7 @@ test('branch and online managers move split stock through one customer order', a
   await browser.setViewport({ width: 390, height: 844 });
   await expectRtlViewport(browser, 390);
   await expectMobileDrawerClosed(screen);
+  expect(await above('شحن الطلب', 'إلغاء الطلب قبل الشحن')).toBe(true);
   await ship.tap();
   const shipDialog = screen.getByRole('dialog', 'شحن الطلب DA-E2E-70-001');
   const price = shipDialog.getByLabel('سعر الشحن المتفق عليه بالدولار');
