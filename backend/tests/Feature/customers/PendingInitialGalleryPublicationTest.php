@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\ProductRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -14,6 +16,49 @@ class PendingInitialGalleryPublicationTest extends TestCase
 {
     use CreatesPortalFixtures;
     use RefreshDatabase;
+
+    public function test_proposed_primary_only_appears_in_customer_details_after_publication(): void
+    {
+        Storage::fake('local');
+        $disk = Storage::fake('public');
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createLegacyProduct($store);
+        $bytes = file_get_contents(base_path('../frontend/Admin-panel/tests/fixtures/product-request.png'));
+        $disk->put($product->image, $bytes);
+        $original = $disk->url($product->image);
+
+        $this->signInPortal($manager);
+        $galleryUrl = '/api/store-manager/products/'.$product->id.'/images';
+        $gallery = $this->getJson($galleryUrl)->assertOk()->json('data');
+        $proposal = $this->post('/api/store-manager/product-requests', [
+            'type' => 'modification',
+            'product_id' => $product->id,
+            'name' => $product->name,
+            'details' => 'A new primary photo',
+            'price' => 120,
+            'gallery' => json_encode([
+                'base_fingerprint' => $gallery['fingerprint'],
+                'revision' => 0,
+                'entries' => [
+                    ['product_image_id' => $gallery['images'][0]['id'], 'removed' => false, 'is_primary' => false],
+                    ['new_image_index' => 0, 'removed' => false, 'is_primary' => true],
+                ],
+            ], JSON_THROW_ON_ERROR),
+            'images' => [UploadedFile::fake()->createWithContent('front.png', $bytes)],
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.request');
+
+        $details = fn () => $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertOk();
+        $details()->assertJsonPath('data.product.images', [$original])
+            ->assertJsonMissing(['image' => $proposal['proposal']['gallery']['entries'][1]['image_url']]);
+
+        $this->signInPortal($this->createAdmin());
+        $this->postJson('/api/admin/product-requests/'.$proposal['id'].'/review', ['decision' => 'approve'])->assertOk();
+        $staff = $this->getJson('/api/admin/products/'.$product->id.'/images')->assertOk()->json('data.images');
+        $this->assertSame($original, $staff[0]['image_url']);
+        $this->assertTrue($staff[1]['is_primary']);
+        $details()->assertJsonPath('data.product.image', $staff[1]['image_url'])
+            ->assertJsonPath('data.product.images', [$staff[1]['image_url'], $original]);
+    }
 
     public function test_pending_initial_gallery_is_hidden_from_customer_catalog_and_cart_addition(): void
     {
