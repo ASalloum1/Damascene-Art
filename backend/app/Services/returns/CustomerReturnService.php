@@ -23,6 +23,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerReturnService
 {
+    use LocksReturnStore;
+
     public function __construct(private readonly OrderRefundPriceAllocator $priceAllocator) {}
 
     /** @return array<string, mixed> */
@@ -333,9 +335,7 @@ class CustomerReturnService
         }
 
         return DB::transaction(function () use ($store, $user, $visitId, $candidate, $data): array {
-            if (! Store::query()->whereKey($store->id)->lockForUpdate()->first()) {
-                throw new HttpException(404, 'The receiving branch was not found.');
-            }
+            $this->lockStore($store);
 
             $order = Cart::query()->with(['productCarts', 'shipping'])->whereKey($candidate->cart_id)->lockForUpdate()->first();
             if (! $order) {

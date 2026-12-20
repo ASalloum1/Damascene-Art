@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 
 class InStoreSaleReturnService
 {
+    use LocksReturnStore;
+
     public function __construct(private readonly OrderRefundPriceAllocator $allocator, private readonly FinancialReportService $treasury) {}
 
     public function lookup(Store $store, int $saleId): array
@@ -106,14 +108,6 @@ class InStoreSaleReturnService
             'actual_paid' => $return->actual_paid, 'confirmed_at' => $return->confirmed_at?->toIso8601String(),
             'items' => $return->items->map(fn ($item) => $item->only(['sale_item_id', 'unit_ordinal', 'outcome', 'rejected_condition', 'share', 'amount']))->all(),
         ];
-    }
-
-    private function lockStore(Store $store): void
-    {
-        if (DB::connection()->getDriverName() === 'sqlite') {
-            DB::table('stores')->where('id', $store->id)->update(['id' => DB::raw('id')]);
-        }
-        Store::lockForUpdate()->findOrFail($store->id);
     }
 
     private function checkDraft(InStoreSaleReturn $return, int $revision): void

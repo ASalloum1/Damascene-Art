@@ -7,6 +7,8 @@ use App\Models\ProductCart;
 use App\Models\Shipping;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
+use App\Services\returns\CustomerReturnService;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -271,6 +273,29 @@ class ReturnWorkflowSystemTest extends TestCase
             ->assertJsonPath('data.drafts.0.items.0.refund_amount', 0)
             ->assertJsonPath('data.drafts.0.items.1.refund_amount', 8.5);
         $this->postJson($url.'/'.$draft['id'].'/confirm', ['preview_fingerprint' => $draft['preview_fingerprint']])->assertStatus(409);
+    }
+
+    public function test_sqlite_confirmation_takes_the_branch_write_lock_before_transactional_reads(): void
+    {
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('SQLite deferred transactions only.');
+        }
+
+        [$manager, , $branch] = $this->createStoreManagerWithStore('lock@example.com', 'Receiving branch');
+        [$order, $line] = $this->createDeliveredReturnOrder($branch, 'lock-buyer@example.com', 'ORD-RET-LOCK');
+        $visit = $this->createReturnDraft($manager, $order, $line);
+        $level = DB::transactionLevel();
+        $first = null;
+        DB::listen(function (QueryExecuted $query) use ($level, &$first) {
+            if ($query->connection->transactionLevel() > $level) {
+                $first ??= $query;
+            }
+        });
+
+        app(CustomerReturnService::class)->confirmVisit($branch, $manager, $visit, []);
+
+        $this->assertStringStartsWith('update "stores"', $first->sql);
+        $this->assertSame([$branch->id], $first->bindings);
     }
 
     public function test_online_payout_adds_shipping_once_to_reduced_and_legacy_full_share_pieces(): void
