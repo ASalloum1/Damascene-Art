@@ -205,9 +205,17 @@ class OnlineStoreSourceTest extends TestCase
         $this->postJson('/api/customers/product-carts', [
             'product_id' => $product->id,
             'count' => 2,
-        ])->assertCreated();
+        ])->assertConflict()->assertJsonPath('code', 'sold_out');
+        OnlineSourcePreference::query()->create(['store_id' => $branch->id, 'enabled' => true]);
+        OnlineProductSourcePreference::query()->create(['product_id' => $product->id, 'store_id' => $branch->id, 'visible' => true]);
+
+        $this->postJson('/api/customers/product-carts', [
+            'product_id' => $product->id,
+            'count' => 2,
+        ])->assertCreated()->assertJsonPath('data.product_cart.product.amount', 3);
 
         $this->assertSame(3, (int) $balance->fresh()->quantity);
+        $this->assertSame(0, $balance->fresh()->reserved_quantity);
     }
 
     public function test_online_store_stock_is_included_once_without_being_a_selectable_source(): void

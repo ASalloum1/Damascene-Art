@@ -1095,6 +1095,11 @@ Success `200`:
 
 Get one visible product by id, even when its available online stock reaches zero.
 
+`data.product.amount` is the available online stock. `data.product.max_quantity` is the
+smaller of that stock and the per-product order limit (`cart.max_quantity_per_order`,
+set with `CART_MAX_QUANTITY_PER_ORDER`, default 10). It is 0 when sold out.
+This public limit does not subtract items already in the customer's cart.
+
 Auth: none
 
 Body:
@@ -1119,6 +1124,8 @@ Success `200`:
       "id": 1,
       "category_id": 1,
       "name": "Handmade Table",
+      "amount": 15,
+      "max_quantity": 10,
       "category": {
         "id": 1,
         "name": "Woodwork"
@@ -1687,6 +1694,21 @@ Success `200`:
 
 Add one product to the current cart. If no in-progress cart exists, the service creates one.
 
+`count` defaults to 1. The server prices the new row and checks its quantity plus
+all existing rows for the same product in the active cart against the current
+online stock and per-product order limit. Adding does not reserve stock.
+Order confirmation rechecks availability and allocates stock.
+
+The storefront maps these response codes to copy in the page language. For direct
+API requests, `Accept-Language` selects Arabic or English (default) for their messages.
+
+| HTTP | `code` | Reason |
+| --- | --- | --- |
+| 404 | `product_unavailable` | The product is hidden or its category is inactive. |
+| 409 | `sold_out` | No online stock remains. |
+| 409 | `insufficient_stock` | The combined quantity exceeds current online stock. |
+| 422 | `cart_quantity_limit` | The combined quantity exceeds the order limit. Also returned in `errors.count`. |
+
 Auth: customer cookie session
 
 Body:
@@ -1732,7 +1754,8 @@ Success `201`:
 
 ### POST `/customers/product-carts/plus-one`
 
-Increase a product cart row quantity by 1.
+Increase a product cart row quantity by 1. The same product visibility, stock and
+order limit checks and error codes as adding a product apply.
 
 Auth: customer cookie session
 
