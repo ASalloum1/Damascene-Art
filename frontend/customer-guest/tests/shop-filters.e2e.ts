@@ -31,6 +31,47 @@ test('cards round fractional ratings only for display', async ({ app, browser, s
   await expect(main.getByRole('heading', 'لا توجد منتجات')).toBeVisible();
 });
 
+test('a category link stays visibly filtered while category names load or fail', async ({ app, browser, screen }) => {
+  const main = screen.getByRole('main');
+  await browser.addInitScript(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
+  const held = Promise.withResolvers<void>();
+  const failed = Promise.withResolvers<void>();
+  await browser.route('**/api/customers/categories', async (route) => {
+    await held.promise;
+    await route.abort();
+    failed.resolve();
+  });
+  const selected = main.getByRole('heading', 'Selected category');
+  const picker = main.getByRole('button', 'Category Selected category');
+  try {
+    await app.open('/shop?category=999999');
+    await expect(main.getByRole('heading', 'No products found')).toBeVisible();
+    await expect(selected).toBeVisible();
+    await expect(picker).toHaveAttribute('aria-expanded', 'true');
+    await expect(main.getByText('No matching categories')).toHaveCount(0);
+  } finally {
+    held.resolve();
+  }
+  await failed.promise;
+  await main.getByRole('searchbox', 'Find a category').fill('zzzz');
+  await expect(main.getByText('No matching categories')).toBeVisible();
+  await expect(selected).toBeVisible();
+  await expect(picker).toBeVisible();
+});
+
+test('an unavailable category is named in both controls and can be cleared', async ({ app, browser, screen }) => {
+  await app.open('/shop?category=999999');
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('radio', GIFTS)).toBeVisible();
+  await expect(main.getByRole('heading', 'تصنيف غير متاح')).toBeVisible();
+  await expect(main.getByRole('button', 'التصنيف تصنيف غير متاح')).toBeVisible();
+  await expect(main.getByRole('heading', 'لا توجد منتجات')).toBeVisible();
+  await main.getByRole('button', 'مسح الفلاتر').tap();
+  await expect(browser).toHaveURL('/shop');
+  await expect(main.getByRole('heading', 'كل المنتجات')).toBeVisible();
+  await expect(main.getByRole('list', 'المنتجات').getByRole('listitem')).toHaveCount(9);
+});
+
 for (const session of [undefined, 'customer'] as const) {
   const who = session ?? 'guest';
 

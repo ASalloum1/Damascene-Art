@@ -42,7 +42,7 @@ function CategoryList({ categories, categoryId, onSelect, english, mode }) {
             <bdi>{name}</bdi>
           </label>
         ))}
-        {!matching.length && <span role="status">{english ? 'No matching categories' : 'لا توجد تصنيفات مطابقة'}</span>}
+        {query.trim() && !matching.length && <span role="status">{english ? 'No matching categories' : 'لا توجد تصنيفات مطابقة'}</span>}
       </div>
     </fieldset>
   );
@@ -105,9 +105,8 @@ function RatingList({ mode, minRating, ratingLabel, ratings, onSelect }) {
   );
 }
 
-export function ShopFilters({ mode, english, filters, categories, updateFilters }) {
+export function ShopFilters({ mode, english, filters, categories, categoryName, updateFilters }) {
   const { categoryId, minRating } = filters;
-  const active = categories.find(({ id }) => String(id) === categoryId);
   const selectCategory = (id) => updateFilters({ categoryId: id });
   const selectRating = (value) => updateFilters({ minRating: value });
   const ratingLabel = english ? 'Rating' : 'التقييم';
@@ -121,7 +120,7 @@ export function ShopFilters({ mode, english, filters, categories, updateFilters 
   return (
     <div className={styles.filters} data-mode={mode}>
       <FilterPicker id={mode + '-category'} label={english ? 'Category' : 'التصنيف'} value={categoryId}
-        summary={active?.name ?? (english ? 'All categories' : 'كل التصنيفات')}
+        summary={categoryName ?? (english ? 'All categories' : 'كل التصنيفات')}
         onSelect={selectCategory} list={CategoryList} listProps={categoryProps} />
       <fieldset className={styles.filterSection}>
         <legend className={styles.filterLabel}>{english ? 'Price range ($)' : 'نطاق السعر ($)'}</legend>

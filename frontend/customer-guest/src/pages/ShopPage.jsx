@@ -47,8 +47,8 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     [routeQuery],
   );
   const [resetKey, setResetKey] = useState(0);
-  const [catalogCategories, setCategories] = useState([]);
-  const categories = useMemo(() => catalogCategories.map((category) => ({
+  const [catalogCategories, setCategories] = useState(null);
+  const categories = useMemo(() => (catalogCategories ?? []).map((category) => ({
     ...category, name: categoryLabel(category, english),
   })), [catalogCategories, english]);
   // The last finished products request: { key, status: 'ready' | 'error', products }.
@@ -136,14 +136,18 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
     onNavigate?.('product', { productId });
   };
 
-  const controls = { categories, filters, updateFilters, english };
+  const selectedCategory = categories.find((category) => String(category.id) === categoryId);
+  const unknownCategory = catalogCategories === null
+    ? (english ? 'Selected category' : 'التصنيف المحدّد')
+    : (english ? 'Unavailable category' : 'تصنيف غير متاح');
+  const categoryName = categoryId ? selectedCategory?.name ?? unknownCategory : null;
+  const controls = { categories, categoryName, filters, updateFilters, english };
   const filterTitle = english ? 'Filters' : 'الفلاتر';
   const clearText = english ? 'Clear filters' : 'مسح الفلاتر';
   const Prev = english ? ChevronLeft : ChevronRight;
   const Next = english ? ChevronRight : ChevronLeft;
   const start = Math.max(1, Math.min(currentPage - 1, pageCount - 2));
   const pages = Array.from({ length: Math.min(3, pageCount) }, (_, index) => start + index);
-  const selectedCategory = categories.find((category) => String(category.id) === categoryId);
   const clearButton = (
     <Button variant="danger" size="sm" className={styles.clearFilters} onClick={resetFilters}
       icon={RotateCcw} disabled={!hasActiveFilters}>
@@ -245,8 +249,8 @@ export function ShopPage({ onNavigate, onReplaceUrl, routeQuery }) {
         <div className={styles.main}>
           <div className={styles.sortRow} ref={resultsTop}>
             {filterButton}
-            <h2 className={styles.sectionTitle}>{selectedCategory
-              ? <bdi>{selectedCategory.name}</bdi> : (english ? 'All products' : 'كل المنتجات')}</h2>
+            <h2 className={styles.sectionTitle}>{categoryName
+              ? <bdi>{categoryName}</bdi> : (english ? 'All products' : 'كل المنتجات')}</h2>
             {sort}
           </div>
           {results}
