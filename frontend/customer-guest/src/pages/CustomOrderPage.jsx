@@ -208,7 +208,7 @@ function RequestSent({ t, request, onReset, onNavigate }) {
   );
 }
 
-export function CustomOrderPage({ onNavigate }) {
+export function CustomOrderPage({ onNavigate, params }) {
   const { preferences } = useAuthPreferences();
   const english = preferences.language === 'en';
   const t = requestCopyFor(english);
@@ -217,8 +217,8 @@ export function CustomOrderPage({ onNavigate }) {
   const catalog = useCatalogProducts(baseUrl, endpoints.products);
   // Read once, on the first render: a scene from the editor opens the form on the product step.
   const [handoff] = useState(takeSceneHandoff);
-  const [type, setType] = useState(handoff ? 'custom' : '');
-  const [step, setStep] = useState(handoff ? 1 : 0);
+  const [type, setType] = useState(handoff ? 'custom' : params?.type === 'wholesale' ? 'wholesale' : '');
+  const [step, setStep] = useState(type ? 1 : 0);
   // One form per type, so switching back keeps what each type had (the scene handoff is a custom order).
   const custom = useRequestForm(() => {
     const initial = emptyCustomRequest();
