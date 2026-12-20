@@ -2301,13 +2301,13 @@ test('a pointer resting on the page header edge leaves the header still', { sess
 
   // The hover lifts the header 2px; a pointer on its bottom edge must not drop out of the hover and back.
   const edge = await browser.evaluate(() => {
-    const header = document.querySelector('main h1').closest('[class*="pageHeader"]');
+    const header = document.querySelector('main h1').closest('header');
     const rect = header.getBoundingClientRect();
     return { x: rect.left + rect.width / 2, y: rect.bottom - 1 };
   });
   await browser.mouse.move(edge.x, edge.y);
   const tops = await browser.evaluate(async () => {
-    const header = document.querySelector('main h1').closest('[class*="pageHeader"]');
+    const header = document.querySelector('main h1').closest('header');
     await new Promise(resolve => setTimeout(resolve, 400));
     const seen = new Set();
     for (let frame = 0; frame < 60; frame += 1) {
