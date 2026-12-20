@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Check, LayoutGrid, Package, PackageCheck, ShieldAlert, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { productCode } from '../../../shared/productCode.mjs';
@@ -208,30 +208,42 @@ function BranchReturns({ catalog }) {
     [refreshOperations, showToast, t],
   );
 
+  const rejectLookup = useEffectEvent((number, error) => {
+    setOrderNumber(number);
+    closeOrder(error);
+  });
+
   useEffect(() => {
     let active = true;
-    Promise.all([
-      request('returnVisits'),
-      request('damagedInventory'),
-
-      query.receipt ? request('lookupReturnOrder', query.receipt) : null,
-    ])
-      .then(async ([draftData, damageData, initial]) => {
+    const visits = request('returnVisits');
+    async function openOrder() {
+      // The draft identifies the order. A direct receipt link can load alongside both lists.
+      const visit = query.invoice
+        ? (await visits).drafts?.find((draft) => String(draft.id) === query.invoice)
+        : null;
+      const number = visit?.order_number ?? query.receipt;
+      if (!number || !active) return null;
+      try {
+        const { order } = await request('lookupReturnOrder', number);
+        return { order, visit };
+      } catch (error) {
+        if (error.status !== 422) throw error;
+        if (active) rejectLookup(number, error);
+        return null;
+      }
+    }
+    Promise.all([visits, request('damagedInventory'), openOrder()])
+      .then(([draftData, damageData, initial]) => {
         if (!active) return;
-        const visit = draftData.drafts?.find((draft) => String(draft.id) === query.invoice);
-        if (visit) {
-          const result =
-            initial?.order?.order_number === visit.order_number
-              ? initial
-              : await request('lookupReturnOrder', visit.order_number);
-          if (!active) return;
-          setCurrentVisit(visit);
-          setOrder(result.order);
-          setOrderNumber(visit.order_number);
-          setSelectedUnits(restoreSelection(visit));
-        } else if (initial) setOrder(initial.order);
         setDrafts(draftData?.drafts ?? []);
         setDamagedItems(damageData?.items ?? []);
+        if (!initial) return;
+        setOrder(initial.order);
+        if (initial.visit) {
+          setCurrentVisit(initial.visit);
+          setOrderNumber(initial.visit.order_number);
+          setSelectedUnits(restoreSelection(initial.visit));
+        }
       })
       .catch((loadError) => {
         if (!active) return;

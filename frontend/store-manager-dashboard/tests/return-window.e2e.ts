@@ -48,6 +48,32 @@ test('the branch desk refuses an order past its 3-day return window and names th
   // The order opened before is closed too, so none of its pieces stays selectable.
   await expect(main.getByRole('heading', `قطع الطلب ${open.order_number}`)).toHaveCount(0);
   await expect(main.getByRole('checkbox')).toHaveCount(0);
+
+  // Save a draft while its window is open. On reopening, replay the expired order's real
+  // rejection so we can exercise the next-day boundary without changing the stack clock.
+  const lookup = (number: string) => browserApi(browser, `/api/store-manager/return-orders?order_number=${encodeURIComponent(number)}`);
+  const ended = await lookup(orderNumber);
+  expect(ended.status).toBe(422);
+  const line = (await lookup(open.order_number)).payload.data.order.items[0];
+  const draft = await browserApi(browser, '/api/store-manager/return-visits', 'POST', {
+    order_number: open.order_number,
+    items: [{ product_cart_id: line.product_cart_id, unit_ordinal: 1, decision: 'rejected', reason: 'other' }],
+  });
+  expect(draft.status).toBe(201);
+  await browser.route('**/api/store-manager/return-orders**', (route) =>
+    route.fulfill({ status: ended.status, json: ended.payload }));
+  await app.open('/store/returns?section=drafts');
+  const saved = main.getByRole('article').filter({ hasText: open.order_number });
+  await saved.getByRole('button', 'فتح الفاتورة').tap();
+  await expect(orderField).toHaveValue(open.order_number);
+  await expect(orderField).toHaveAttribute('aria-invalid', 'true');
+  await expect(main.getByText(fieldError, { exact: true })).toBeVisible();
+  await expect(main.getByRole('button', 'إعادة المحاولة')).toHaveCount(0);
+  await expect(main.getByRole('checkbox')).toHaveCount(0);
+  await main.getByRole('navigation', 'أقسام الإرجاع').getByRole('button', /^المسودات/).tap();
+  await saved.getByRole('button', 'حذف المسودة').tap();
+  await screen.getByRole('dialog', 'حذف مسودة الإرجاع').getByRole('button', 'حذف المسودة').tap();
+  await expect(saved).toHaveCount(0);
 });
 
 // #297: after the window only a unit promised inside it can still be received. The lookup is the
