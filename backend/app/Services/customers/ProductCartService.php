@@ -13,6 +13,7 @@ class ProductCartService
     public function __construct(
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
+        private readonly ProductService $productService,
     ) {}
 
     /**
@@ -99,11 +100,7 @@ class ProductCartService
             }
 
             [$cart, $productCart] = $locked;
-            $product = Product::query()
-                ->customerVisible()
-                ->whereKey($productCart->product_id)
-                ->lockForUpdate()
-                ->firstOrFail();
+            $product = $this->lockProductForAddition($cart, $productCart->product_id, 1);
             $productCart->setRelation('product', $product);
             $unitPrice = (float) ($product->new_price ?? $product->old_price ?? 0);
 
@@ -117,7 +114,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart->load('product'),
+                'product_cart' => $productCart,
             ];
         });
     }
@@ -128,19 +125,17 @@ class ProductCartService
     public function store(Customer $customer, int $productId, int $count = 1): array
     {
         return DB::transaction(function () use ($customer, $productId, $count): array {
-            $product = Product::query()
-                ->customerVisible()
-                ->whereKey($productId)
-                ->lockForUpdate()
-                ->firstOrFail();
-            $unitPrice = (float) ($product->new_price ?? $product->old_price ?? 0);
-            $count = max(1, $count);
-            $rowTotal = $unitPrice * $count;
-
+            // Serialize first additions too, when there is no cart row yet to lock.
+            Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
             $cart = $this->cartLifecycleService
                 ->activeCartQuery($customer)
+                ->latest('id')
                 ->lockForUpdate()
                 ->first();
+
+            $count = max(1, $count);
+            $product = $this->lockProductForAddition($cart, $productId, $count);
+            $unitPrice = (float) ($product->new_price ?? $product->old_price ?? 0);
 
             if (! $cart) {
                 $cart = Cart::query()->create([
@@ -155,7 +150,7 @@ class ProductCartService
             $productCart = ProductCart::query()->create([
                 'cart_id' => $cart->id,
                 'count' => $count,
-                'sum_price' => $rowTotal,
+                'sum_price' => $unitPrice * $count,
                 'product_id' => $product->id,
             ]);
             $this->cartLifecycleService->markItemsChanged($cart);
@@ -164,9 +159,49 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart->load('product'),
+                'product_cart' => $productCart->setRelation('product', $product),
             ];
         });
+    }
+
+    private function lockProductForAddition(?Cart $cart, ?int $productId, int $count): Product
+    {
+        $product = Product::query()->customerVisible()->whereKey($productId)->lockForUpdate()->first();
+        if (! $product) {
+            $this->rejectAddition(404, 'product_unavailable',
+                'This product is no longer available.', 'لم يعد هذا المنتج متاحاً.');
+        }
+
+        $this->productService->withPurchaseLimit($product);
+        if ($product->amount <= 0) {
+            $this->rejectAddition(409, 'sold_out', 'This product is sold out.', 'نفدت كمية هذا المنتج.');
+        }
+
+        $inCart = $cart?->productCarts()->where('product_id', $product->id)->sum('count') ?? 0;
+        if ($inCart + $count <= $product->max_quantity) {
+            return $product;
+        }
+
+        if ($product->max_quantity < $product->amount) {
+            $this->rejectAddition(422, 'cart_quantity_limit',
+                'This exceeds the per-order limit for this product.',
+                'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.');
+        }
+
+        $this->rejectAddition(409, 'insufficient_stock',
+            'The quantity in your cart would exceed available stock.',
+            'ستتجاوز الكمية في سلتك المخزون المتاح.');
+    }
+
+    private function rejectAddition(int $status, string $code, string $english, string $arabic): never
+    {
+        $message = request()->getPreferredLanguage(['en', 'ar']) === 'ar' ? $arabic : $english;
+        $body = ['code' => $code, 'message' => $message];
+        if ($status === 422) {
+            $body['errors'] = ['count' => [$message]];
+        }
+
+        abort(response()->json($body, $status));
     }
 
     /** @return array{0: Cart, 1: ProductCart}|null */

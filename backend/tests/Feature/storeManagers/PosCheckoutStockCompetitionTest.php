@@ -33,11 +33,11 @@ class PosCheckoutStockCompetitionTest extends TestCase
         ]);
         $this->enableOnlineSource($branch, $product);
 
-        $this->confirmPosSale($manager, $branch, $product);
-
         $this->signInPortal($customer);
         $this->addProductToCustomerCart($product->id);
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk();
+        $this->confirmPosSale($manager, $branch, $product);
+
         $this->postJson('/api/customers/checkout', $this->checkoutPayload($summary->json('data.price_review_token')))
             ->assertStatus(409)
             ->assertJsonPath('data.unavailable_items.0.product_id', $product->id)

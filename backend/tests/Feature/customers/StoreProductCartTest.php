@@ -17,6 +17,133 @@ class StoreProductCartTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_increment_cannot_bypass_the_order_limit_or_changed_availability(): void
+    {
+        [$user] = $this->createCustomer();
+        $product = $this->createProduct();
+        $this->signInPortal($user);
+        config(['cart.max_quantity_per_order' => 3]);
+        $row = $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 2])
+            ->assertCreated()->json('data.product_cart.id');
+        $this->postJson('/api/customers/product-carts', ['product_id' => $product->id])->assertCreated();
+        $increment = fn () => $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $row]);
+
+        $increment()->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit');
+        $product->update(['amount' => 0]);
+        $increment()->assertConflict()->assertJsonPath('code', 'sold_out');
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.count', 3);
+    }
+
+    public function test_hidden_products_and_inactive_categories_reject_direct_adds_without_disclosing_the_reason(): void
+    {
+        [$user] = $this->createCustomer();
+        $product = $this->createProduct();
+        $this->signInPortal($user);
+        $add = fn () => $this->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])
+            ->assertNotFound()->assertJsonPath('code', 'product_unavailable');
+
+        $product->update(['status' => 'hidden']);
+        $add()->assertJsonPath('message', 'This product is no longer available.');
+        $this->withHeader('Accept-Language', 'ar');
+        $product->update(['status' => 'available', 'online_hidden' => true]);
+        $add()->assertJsonPath('message', 'لم يعد هذا المنتج متاحاً.');
+        $product->update(['online_hidden' => false]);
+        $product->category->update(['is_active' => false]);
+        $add()->assertJsonPath('message', 'لم يعد هذا المنتج متاحاً.');
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.cart', null);
+    }
+
+    public function test_a_sold_out_product_rejects_direct_adds_in_both_languages(): void
+    {
+        [$user] = $this->createCustomer();
+        $product = $this->createProduct();
+        $product->update(['amount' => 0]);
+        $this->signInPortal($user);
+
+        foreach (['en' => 'This product is sold out.', 'ar' => 'نفدت كمية هذا المنتج.'] as $language => $message) {
+            $this->withHeader('Accept-Language', $language)
+                ->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])
+                ->assertConflict()->assertExactJson(['code' => 'sold_out', 'message' => $message]);
+        }
+        $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.cart', null);
+    }
+
+    public function test_add_rechecks_online_stock_including_existing_rows_without_holding_stock(): void
+    {
+        [$user] = $this->createCustomer();
+        $product = $this->createProduct();
+        $balance = $product->stockBalances()->create([
+            'store_id' => Store::where('system_key', 'online-store')->firstOrFail()->id,
+            'quantity' => 4,
+            'reserved_quantity' => 1,
+        ]);
+        $item = ['product_id' => $product->id];
+        $this->signInPortal($user);
+        $this->postJson('/api/customers/products/details', $item)->assertOk()->assertJsonPath('data.product.max_quantity', 3);
+        $this->postJson('/api/customers/product-carts', $item + ['count' => 2])
+            ->assertCreated()->assertJsonMissingPath('data.product_cart.product.stock_balances');
+        $this->postJson('/api/customers/products/details', $item)->assertOk()->assertJsonPath('data.product.amount', 3);
+
+        $balance->update(['reserved_quantity' => 2]);
+        $this->postJson('/api/customers/product-carts', $item + ['count' => 1])
+            ->assertConflict()->assertExactJson([
+                'code' => 'insufficient_stock',
+                'message' => 'The quantity in your cart would exceed available stock.',
+            ]);
+        $this->withHeader('Accept-Language', 'ar')->postJson('/api/customers/product-carts', $item)
+            ->assertConflict()->assertJsonPath('message', 'ستتجاوز الكمية في سلتك المخزون المتاح.');
+        $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.count', 2)->assertJsonPath('data.product_carts.0.available_quantity', 2);
+    }
+
+    public function test_order_limit_counts_all_rows_for_the_product_and_rejects_an_extra_unit(): void
+    {
+        [$user] = $this->createCustomer();
+        $product = $this->createProduct(newPrice: 85.50);
+        $product->update(['amount' => 15]);
+        $this->signInPortal($user);
+        $item = ['product_id' => $product->id, 'new_price' => 1, 'sum_price' => 1];
+
+        $this->postJson('/api/customers/product-carts', $item + ['count' => 11])
+            ->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit')
+            ->assertJsonPath('message', 'This exceeds the per-order limit for this product.')
+            ->assertJsonValidationErrors('count');
+        config(['cart.max_quantity_per_order' => 4]);
+        $this->postJson('/api/customers/product-carts', $item + ['count' => 2])
+            ->assertCreated()->assertJsonPath('data.product_cart.sum_price', 171);
+        $this->postJson('/api/customers/product-carts', $item + ['count' => 2])->assertCreated();
+        $this->withHeader('Accept-Language', 'ar')->postJson('/api/customers/product-carts', $item)
+            ->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit')
+            ->assertJsonPath('message', 'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.');
+        $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.count', 4)->assertJsonPath('data.subtotal', 342);
+    }
+
+    public function test_product_details_limit_the_quantity_to_online_stock_and_the_configured_order_maximum(): void
+    {
+        $product = $this->createProduct();
+        $product->update(['amount' => 15]);
+        $details = fn () => $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertOk();
+
+        $details()->assertJsonPath('data.product.amount', 15)
+            ->assertJsonPath('data.product.max_quantity', 10);
+        config(['cart.max_quantity_per_order' => 4]);
+        $details()->assertJsonPath('data.product.max_quantity', 4);
+
+        $balance = $product->stockBalances()->create([
+            'store_id' => Store::where('system_key', 'online-store')->firstOrFail()->id,
+            'quantity' => 5,
+            'reserved_quantity' => 2,
+        ]);
+        $details()->assertJsonPath('data.product.amount', 3)
+            ->assertJsonPath('data.product.max_quantity', 3)
+            ->assertJsonMissingPath('data.product.stock_balances')
+            ->assertJsonMissingPath('data.product.category.store_id');
+
+        $balance->update(['quantity' => 2]);
+        $details()->assertJsonPath('data.product.max_quantity', 0);
+    }
+
     public function test_customer_can_add_product_to_product_carts_and_create_cart(): void
     {
         [$customerUser, $customer] = $this->createCustomer();
