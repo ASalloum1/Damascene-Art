@@ -52,8 +52,12 @@ class DailyLogSalesSystemTest extends TestCase
             $order->replicate()->fill(['status' => $status, 'order_number' => 'IGNORE-'.$status])->save();
         }
 
+        TreasuryMovement::create([
+            'store_id' => $branch->id, 'movement_type' => 'pos_sale', 'source_type' => 'in_store_sale',
+            'source_id' => $sale->id, 'signed_amount' => '50.00', 'recorded_by_user_id' => $manager->id, 'posted_at' => now(),
+        ]);
         $balances = StoreStockBalance::pluck('quantity', 'id');
-        $movements = TreasuryMovement::count();
+        $movements = TreasuryMovement::pluck('signed_amount', 'id');
         $this->signInPortal($this->createAdmin());
         $all = $this->getJson('/api/admin/daily-log')->assertOk()
             ->assertJsonPath('data.timezone', 'Asia/Damascus')->assertJsonPath('data.date', '2026-12-16')
@@ -84,7 +88,7 @@ class DailyLogSalesSystemTest extends TestCase
             ->assertOk()->assertJsonPath('data.entries', [])->assertJsonCount(1, 'data.movements')
             ->assertJsonPath('data.movements.0.type', 'online_order');
         $this->assertEquals($balances, StoreStockBalance::pluck('quantity', 'id'));
-        $this->assertSame($movements, TreasuryMovement::count());
+        $this->assertEquals($movements, TreasuryMovement::pluck('signed_amount', 'id'));
         $this->assertSame('completed', $order->fresh()->status);
     }
 
