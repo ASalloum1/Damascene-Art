@@ -128,7 +128,9 @@ test('a branch manager receives the parcel sent to the branch and sees the resul
   await browser.route(receive, (route) => route.fulfill({ status: 500, json: {} }));
   await card.getByRole('button', 'تأكيد استلام الطرد').tap();
   await expect(toasts).toBeVisible();
+  await expect(toasts).toContainText('حدث خطأ في الخادم');
   await toasts.getByRole('button', 'إغلاق الإشعار').tap();
+  await expect(toasts).toHaveCount(0);
   await browser.unroute(receive);
   const [receipt] = await Promise.all([
     browser.waitForResponse(receive),
