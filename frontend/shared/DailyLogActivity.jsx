@@ -184,6 +184,11 @@ function LogDialog({ row, rows, date, site, en, section, dismiss }) {
     dialog.showModal();
     return () => dialog.close();
   }, []);
+  function close() {
+    // Close while the dialog is still mounted so focus returns to its opener.
+    ref.current.close();
+    dismiss();
+  }
   const details = row ? [
     [en ? 'Time' : 'الوقت', row.time, 'ltr'],
     [en ? 'Type' : 'النوع', row.kind],
@@ -198,13 +203,13 @@ function LogDialog({ row, rows, date, site, en, section, dismiss }) {
     [en ? 'Reference' : 'المرجع', row.reference, 'ltr'],
   ].filter(([, value]) => value) : null;
   return (
-    <dialog ref={ref} className={`${w.modal} ${s.dialog}`} data-staff-popup="" aria-labelledby="daily-dialog" onCancel={dismiss}>
+    <dialog ref={ref} className={`${w.modal} ${s.dialog}`} data-staff-popup="" aria-labelledby="daily-dialog" onCancel={close}>
       <header className={w.modalHead} data-staff-dialog-header="accent">
         <div>
           <h2 className={w.modalTitle} id="daily-dialog">{row ? (en ? 'Entry details' : 'تفاصيل الحركة') : sections[section][+en]}</h2>
           <p className={w.modalSub}><bdi>{row?.location || site}</bdi> · <bdi dir="ltr">{formatBusinessDate(date)}</bdi></p>
         </div>
-        <StaffDialogClose label={en ? 'Close' : 'إغلاق'} onClose={dismiss} />
+        <StaffDialogClose label={en ? 'Close' : 'إغلاق'} onClose={close} />
       </header>
       <div className={w.modalBody}>
         {details ? (

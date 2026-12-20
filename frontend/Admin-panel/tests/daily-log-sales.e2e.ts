@@ -32,6 +32,7 @@ test('daily sales count each invoice and order once, with a full-day summary whi
   await expect(dialog).toContainText('بيع أونلاين $80');
   await expect(dialog).toContainText('بيع حضوري $50');
   await dialog.getByRole('button', 'إغلاق').tap();
+  await expect(summary).toBeFocused();
   await expect(search).toHaveValue('DA-349-SPLIT');
   await search.fill('no match');
   await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة للبحث');
