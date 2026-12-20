@@ -7,7 +7,6 @@ const COPY = {
   ar: {
     blockTitle: 'الطلبات المخصصة وطلبات الجملة',
     empty: 'لم ترسل طلباً مخصصاً أو طلب جملة بعد.',
-    sendRequest: 'إرسال طلب',
     loadError: 'تعذّر تحميل طلباتك المخصصة وطلبات الجملة. حدّث الصفحة وحاول مرة أخرى.',
     products: (count) => {
       if (count === 1) return 'منتج واحد';
@@ -43,7 +42,6 @@ const COPY = {
   en: {
     blockTitle: 'Custom orders and wholesale requests',
     empty: 'You have not sent a custom order or wholesale request yet.',
-    sendRequest: 'Send a request',
     loadError: 'Your custom orders and wholesale requests could not be loaded. Refresh the page and try again.',
     products: (count) => (count === 1 ? '1 product' : `${count} products`),
     agreedPriceInline: 'Agreed price:',

@@ -31,8 +31,9 @@
 .od .receipt63 .piece {
   scroll-margin-block-start: 90px;
 }
-.od .receipt63 #lookup-status[role='alert'] {
-  color: var(--error);
+.od .receipt63 #lookup-status[role='alert'],
+.od .return-lookup-error {
+  color: var(--danger);
 }
 .od .receipt63 .lookup input {
   min-width: min(100%, 120px);

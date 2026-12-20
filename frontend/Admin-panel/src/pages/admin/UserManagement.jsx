@@ -144,6 +144,7 @@ function toRow(user) {
     store: user.store?.name || '',
     registeredAt: user.registered_at,
     lastActive: user.last_active_at,
+    noDefectRefusals: user.no_defect_refusals,
   };
 }
 
@@ -187,6 +188,10 @@ export default function UserManagementPage() {
   const roleOf = user => roles[user.roleKey]?.[Number(en)] ?? user.role;
   const statusOf = user => statuses.find(item => item.value === user.statusKey)?.label ?? user.status;
   const storeOf = user => user.store && user.roleKey === 'online-manager' && en ? 'Online Store' : user.store;
+  // Customers have no store, so their no-defect refusals take its place (#303; owner, 2026-12-20).
+  const storeOrRefusals = user => user.roleKey === 'customers'
+    ? [en ? 'Refusals without defect' : 'مرات الرفض بلا عيب', toLatinNum(user.noDefectRefusals)]
+    : [en ? 'Store' : 'المتجر', <bdi>{storeOf(user) || '—'}</bdi>];
   const [recordId, setRecordId] = useState(null);
 
   // Data
@@ -525,7 +530,7 @@ export default function UserManagementPage() {
 
   const isNew = editingUser === null;
 
-  const [identity, role, store, status, registered, lastActive, actions] = headers;
+  const [identity, role, , status, registered, lastActive, actions] = headers;
   const columns = [
     {
       ...identity,
@@ -645,7 +650,7 @@ export default function UserManagementPage() {
               <RecordDetails title={<bdi>{current.fullName}</bdi>} badge={status.render(null, current)}
                 entries={[
                   [role.label, roleOf(current)],
-                  [store.label, <bdi>{storeOf(current) || '—'}</bdi>],
+                  storeOrRefusals(current),
                   [en ? 'Email' : 'البريد الإلكتروني', <bdi dir="ltr">{current.email}</bdi>],
                   [en ? 'Phone' : 'رقم الهاتف', <bdi dir="ltr">{current.phone || '—'}</bdi>],
                   [registered.label, formatDate(current.registeredAt)],
@@ -826,8 +831,8 @@ export default function UserManagementPage() {
                 <Badge text={statusOf(viewUser)} variant={STATUS_VARIANT[viewUser.statusKey] || 'default'} />
               </div>
               <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>{en ? 'Store' : 'المتجر'}</span>
-                <span className={styles.viewUserValue}><bdi>{storeOf(viewUser) || '—'}</bdi></span>
+                <span className={styles.viewUserLabel}>{storeOrRefusals(viewUser)[0]}</span>
+                <span className={styles.viewUserValue}>{storeOrRefusals(viewUser)[1]}</span>
               </div>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>{en ? 'Phone' : 'رقم الهاتف'}</span>

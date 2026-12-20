@@ -107,7 +107,23 @@
 
 .overlay [role="dialog"] {
   color: var(--wb-ink-body);
+  background: var(--staff-popup-body);
   overflow-wrap: anywhere;
+}
+
+/* The workbench remaps the modal palette. Use the staff colors captured before that remap. */
+.overlay [data-staff-dialog-header] {
+  --color-navy: var(--staff-popup-bar);
+  --color-cream: var(--staff-popup-bar);
+}
+
+.overlay [data-staff-dialog-footer] {
+  --color-cream: var(--staff-popup-footer);
+  --color-red: var(--staff-popup-danger);
+}
+
+.overlay [data-staff-dialog-footer] button[data-danger] {
+  --color-text-primary: var(--staff-popup-on-bar);
 }
 
 .overlay form > *, .overlay form > div > * {
@@ -125,18 +141,12 @@
 
 .redesign [role="dialog"] > div:first-child {
   padding: 18px 22px;
-  background: var(--wb-header-bg);
 }
 
 .redesign [role="dialog"] h2 {
   font-size: 17px;
   line-height: 1.3;
   color: var(--color-text-on-navy);
-}
-
-.redesign [role="dialog"] > div:first-child button {
-  color: var(--color-text-on-navy);
-  background: transparent;
 }
 
 .redesign [role="dialog"] > div:nth-child(2) {

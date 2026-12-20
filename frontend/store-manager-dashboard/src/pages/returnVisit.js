@@ -1,3 +1,15 @@
+export function expiredSaleMessage(t) {
+  return t('انتهت مهلة الإرجاع لهذه الفاتورة.', 'The return window for this invoice has closed.');
+}
+
+export function expiredOrderMessage(t, endsOn) {
+  const day = endsOn.split('-').reverse().join('/');
+  return t(
+    `انتهت مهلة الإرجاع لهذا الطلب (3 أيام بعد التسليم) يوم ${day}.`,
+    `The 3-day return period for this order ended on ${day}.`,
+  );
+}
+
 export function visitItem(item) {
   const accepted = item.decision === 'accepted_sellable' || item.decision === 'accepted_damaged';
   return {

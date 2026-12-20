@@ -199,7 +199,6 @@ export function StartMessageAndPhoto({ inbox, photoInputRef }) {
         body={start.body}
         onBodyChange={start.setBody}
         submitting={start.submitting}
-        onCancel={start.cancel}
       />
     </div>
   );

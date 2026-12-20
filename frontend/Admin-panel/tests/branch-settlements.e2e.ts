@@ -64,7 +64,10 @@ test('admin documents a missing settlement amount and sees the branch available 
   const failedReleaseResponse = browser.waitForResponse(/\/api\/admin\/branch-settlements\/\d+\/shortfall-release(?:\?|$)/);
   await detail.getByRole('button', 'تحرير النقص').tap();
   expect((await failedReleaseResponse).status).toBe(503);
-  await expect(detail.getByRole('alert')).toContainText('تعذّر الحفظ.');
+  // The earlier receipt's success toast can still be inside the reopened dialog.
+  const releaseError = detail.getByRole('alert').filter({ hasNot: screen.getByRole('button', 'إغلاق الإشعار') });
+  await expect(releaseError).toContainText('تعذّر الحفظ.');
+  await expect(releaseError).toContainText('سيبقى رقم العملية نفسه');
   await expect(detail.getByLabel('نقص لن يصل')).toHaveValue('20');
   await expect(detail.getByLabel('سبب الحسم الموثّق')).toHaveValue('تم تدقيق النقد وتأكيد فقد المبلغ المتبقي.');
   failures.release = false;

@@ -26,23 +26,7 @@ export function formatDate(iso, lang, options = { year: 'numeric', month: 'long'
   return date.toLocaleDateString(localeFor(lang), options);
 }
 
-/** Order statuses by the API's normalized key (ApiPresenter::normalizeOrderStatus). */
-export const ORDER_STATUS = {
-  new: { ar: 'جديد', en: 'New', tone: 'warning', step: 0 },
-  processing: { ar: 'قيد التجهيز', en: 'Being prepared', tone: 'neutral', step: 1 },
-  shipped: { ar: 'تم الشحن', en: 'Shipped', tone: 'neutral', step: 2 },
-  completed: { ar: 'تم التسليم', en: 'Delivered', tone: 'success', step: 3 },
-  cancelled: { ar: 'ملغي', en: 'Cancelled', tone: 'error', step: -1 },
-  returned: { ar: 'مرتجع', en: 'Returned', tone: 'error', step: -1 },
-};
-
-const RAW_STATUS = { pending: 'new', preparing: 'processing', delivered: 'completed', canceled: 'cancelled' };
-
-/** The status entry for a normalized key or a raw cart status (orders/latest sends raw ones). */
-export function orderStatus(status) {
-  const key = String(status ?? '').trim().toLowerCase();
-  return ORDER_STATUS[RAW_STATUS[key] ?? key] ?? ORDER_STATUS.new;
-}
+export { ORDER_STATUS, orderStatus } from './orderStatus.js';
 
 export function paymentLabel(order, lang) {
   return (lang === 'en' ? order?.payment_method_label_en : order?.payment_method_label) ?? '';

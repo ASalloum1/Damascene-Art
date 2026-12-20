@@ -14,6 +14,12 @@ test('every status gets Arabic copy, never the server text', () => {
   }
 });
 
+test('international refusals and returns direct both languages to the team', () => {
+  const failure = { status: 422, body: { errors: { international_order: ['Contact the team.'] } } };
+  assert.match(apiErrorMessage(failure, { lang: 'ar' }), /خارج سوريا.*الفريق/);
+  assert.match(apiErrorMessage(failure, { lang: 'en' }), /outside Syria.*contact the team/);
+});
+
 test('English copy when asked for English', () => {
   assert.equal(apiErrorMessage({ status: 404 }, { lang: 'en' }), 'The requested item was not found. It may have just been deleted.');
   assert.doesNotMatch(apiErrorMessage({ status: 500 }, { lang: 'en' }), ARABIC);

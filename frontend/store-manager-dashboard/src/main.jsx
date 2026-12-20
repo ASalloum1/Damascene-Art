@@ -4,6 +4,7 @@ import { clearLegacyBrowserCredentials } from '../../shared/legacyBrowserCredent
 import './styles/tokens.css'
 import './styles/global.css'
 import '../../shared/staffDialogHeader.css'
+import '../../shared/staffModal.css'
 import App from './App.jsx'
 
 clearLegacyBrowserCredentials()

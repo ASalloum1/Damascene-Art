@@ -1,0 +1,25 @@
+/* Scope the dark palette to the portalled staff Modal and its contents. */
+[data-staff-modal='dark'] {
+  color-scheme: dark;
+  --color-white: #252b4a;
+  --color-cream: #1a1f3a;
+  --color-cream-dark: #2d3460;
+  --color-cream-mid: #252b4a;
+  --color-cream-deep: #515878;
+  --color-navy: #fff8f0;
+  --color-navy-light: #e8d5a3;
+  --color-navy-mid: #2d3460;
+  --color-stone-light: #d8d4cf;
+  --color-stone-mid: #d8d4cf;
+  --color-stone-dark: #fff8f0;
+  --color-text-primary: #fff8f0;
+  --color-text-secondary: #d8d4cf;
+  --overlay-bg: rgb(8 11 27 / 78%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body [data-staff-modal],
+  [data-staff-modal] > [role='dialog'] {
+    animation: none;
+  }
+}

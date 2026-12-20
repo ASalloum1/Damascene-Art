@@ -17,6 +17,7 @@ import { SplitReceipt } from './layouts/SplitReceipt.jsx';
 import { ReturnRequest } from './ReturnRequest.jsx';
 import { StatusProgress } from './StatusProgress.jsx';
 import { orderDate, useOrder, useOrders, stepDates } from './useOrders.js';
+import { pastRowDate } from './pastRowDate.mjs';
 import '../accountSurface.css';
 import styles from './OrdersC.module.css';
 
@@ -87,12 +88,24 @@ function RequestsGroup({ lang, onNavigate, live }) {
           ))}
         </ul>
       ) : (
-        <>
-          <p className={styles.none}>{t.empty}</p>
-          <Button variant="outline" size="sm" className="account-outline" onClick={() => onNavigate?.('custom')}>{t.sendRequest}</Button>
-        </>
+        <p className={styles.none}>{t.empty}</p>
       )}
     </section>
+  );
+}
+
+function OrderAmount({ order, lang }) {
+  const amount = <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>;
+  if (order.status !== 'shipped') return amount;
+  const price = order.shipping?.pay_courier_separately ? order.shipping.agreed_shipping_price : null;
+  if (price == null) return amount;
+  return (
+    <div className={styles.total}>
+      {amount}
+      <p className={styles.courierPrice}>
+        <Money value={price} lang={lang} /> {ORDERS_COPY[lang].toCourierOnDelivery}
+      </p>
+    </div>
   );
 }
 
@@ -100,9 +113,6 @@ function CurrentOrder({ order, lang, onNavigate }) {
   const copy = ORDERS_COPY[lang];
   const status = statusOf(order, lang);
   const dates = stepDates(order);
-  const courierPrice = order.status === 'shipped' && order.shipping?.pay_courier_separately
-    ? order.shipping.agreed_shipping_price
-    : null;
   return (
     <li className={styles.current}>
       <div className={styles.currentTop}>
@@ -114,14 +124,7 @@ function CurrentOrder({ order, lang, onNavigate }) {
           </p>
         </div>
         <div className={styles.actions}>
-          <div className={styles.total}>
-            <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
-            {courierPrice != null ? (
-              <p className={styles.courierPrice}>
-                <Money value={courierPrice} lang={lang} /> {copy.toCourierOnDelivery}
-              </p>
-            ) : null}
-          </div>
+          <OrderAmount order={order} lang={lang} />
           <Button
             variant="outline"
             size="sm"
@@ -142,23 +145,25 @@ function CurrentOrder({ order, lang, onNavigate }) {
 function PastOrder({ order, lang, onNavigate }) {
   const copy = ORDERS_COPY[lang];
   const status = statusOf(order, lang);
+  const shown = pastRowDate(order);
   return (
     <li className={styles.past}>
       <div className={styles.pastMain}>
         <p className={styles.number}><bdi dir="ltr">{order.order_number}</bdi></p>
         <ProductNames lines={order.product_carts} lang={lang} />
-        <p className={styles.meta}>{formatDate(orderDate(order), lang)} · {productCount(order.items_count, lang)}</p>
+        <p className={styles.meta}>{copy[shown.kind === 'delivered' ? 'deliveredOn' : 'placedOn']}: {formatDate(shown.date, lang)} · {productCount(order.items_count, lang)}</p>
       </div>
       <Badge text={status.label} variant={status.tone} />
-      <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
-      <button
-        type="button"
-        className={styles.textAction}
+      <OrderAmount order={order} lang={lang} />
+      <Button
+        variant="outline"
+        size="sm"
+        className={`account-outline ${styles.pastAction}`}
         aria-label={`${copy.viewOrder} ${order.order_number}`}
         onClick={() => onNavigate?.('my-orders', { orderId: order.id })}
       >
         {copy.viewOrder}
-      </button>
+      </Button>
       <div className={styles.pastSlot}><StoreFeedbackRowSlot order={order} /></div>
     </li>
   );
@@ -241,6 +246,7 @@ function OrderReceipt({ order, lang }) {
                 {copy.quantity(formatNumber(line.count, lang))}
                 {line.count > 1 ? <> · <span className="tabular"><bdi dir="ltr">{formatMoney(line.unit, lang)}</bdi> {copy.unitPrice}</span></> : null}
               </p>
+              {line.returnedOrdinals.length ? <Badge text={copy.returned(formatNumber(line.returnedOrdinals.length, lang))} variant="neutral" /> : null}
             </div>
             <span className={styles.amount}><Money value={line.sum} lang={lang} /></span>
           </li>
@@ -364,7 +370,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
         </dl>
       </section>
 
-      {delivered ? (
+      {delivered || (order.status === 'returned' && order.return_request) ? (
         <div className={styles.section}>
           <ReturnRequest order={order} lang={lang} submitReturn={live.submitReturn} />
         </div>

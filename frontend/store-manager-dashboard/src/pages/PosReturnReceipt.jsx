@@ -7,6 +7,7 @@ import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { useStoreManager, useStoreResource } from '../context/StoreManagerContext.jsx';
 import { toLatinNum } from '../utils/formatters.js';
 import ReturnReceipt, { OrderLookupStatus, Refund } from './ReturnReceipt.jsx';
+import { expiredSaleMessage } from './returnVisit.js';
 import './pos-return.css';
 
 function RecentSales({ open, busy }) {
@@ -121,7 +122,7 @@ export function InvoiceSearch({ onSale, busy, setBusy, dirty, combined }) {
 function SaleLoadError({ error, retry }) {
   const { t } = useDesk();
   return <>
-    <p role="alert">{message(error, t)}</p>
+    <p role="alert" className="return-lookup-error">{message(error, t)}</p>
     <Resource error={error} retry={retry} />
   </>;
 }
@@ -131,7 +132,7 @@ function message(error, t) {
     byCode: {
       pos_amounts: t('مبالغ الفاتورة المحفوظة بحاجة لمراجعة.', 'The saved invoice amounts need review.'),
       pos_wrong_store: t('يمكن إرجاع هذه الفاتورة في الفرع الذي باع فقط.', 'Return this invoice at the selling branch only.'),
-      pos_expired: t('انتهت مهلة الإرجاع لهذه الفاتورة.', 'The return window for this invoice has closed.'),
+      pos_expired: expiredSaleMessage(t),
       pos_stale: t('تغيّرت المسودة. افتحها من جديد.', 'The draft changed. Reopen it.'),
       pos_cash: t('المبلغ أكبر من رصيد خزينة الفرع.', 'The refund exceeds the branch cash balance.'),
       pos_product_deleted: t('حُذف المنتج ولا يمكن إرجاعه.', 'This product was deleted and cannot be returned.'),

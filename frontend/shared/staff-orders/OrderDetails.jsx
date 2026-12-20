@@ -20,6 +20,7 @@ import { useDesk } from './deskContext.js';
 import { Dialog } from './Desk.jsx';
 import ShippingPriceField from '../ShippingPriceField.jsx';
 import { contact, label, locationLabel } from './labels.js';
+import { Delivery, RefusalCount, RefusalInspection } from './Refusals.jsx';
 import './journey.css';
 import ProductLine from './ProductLine.jsx';
 
@@ -363,6 +364,7 @@ export function Customer({ order, open }) {
             <UserRound aria-hidden="true" size={14} />
             {t('الزبون', 'Customer')}
           </h3>
+          <RefusalCount count={order.customer_no_defect_refusals} />
         </div>
         <button type="button" className="slip-customer-btn" onClick={open}>
           <bdi>{name}</bdi>
@@ -645,6 +647,12 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
                     </>
                   ) : undefined}
                 </ProductLine>
+                {/* Units a branch accepted back (#297, owner 2026-12-18), with the existing status pill. */}
+                {item.returned_ordinals?.length ? (
+                  <span className="od-status" data-status="returned">
+                    {t('مرتجع', 'Returned')} <bdi dir="ltr">{item.returned_ordinals.length}</bdi>
+                  </span>
+                ) : null}
                 {pieces
                   .filter((piece) => task || piece.lineId === item.id)
                   .map((piece) => (
@@ -665,13 +673,18 @@ export default function OrderDetails({ row, role, run, pending, openCustomer }) 
           <aside className="slip-aside">
             {paymentBlock}
             <Customer order={row} open={openCustomer} />
+            {online && row.shipped_at && <Delivery order={row} run={run} pending={pending} />}
             {shippingBlock}
           </aside>
         ) : (
           !task && <Customer order={row} open={openCustomer} />
         )}
       </div>
+      {/* The Admin records «تم التسليم» in its order window too (#297, owner 2026-12-18). */}
+      {!splitLayout && !task && <Delivery order={row} run={run} pending={pending} />}
       {!splitLayout && shippingBlock}
+      {/* Who received a refused parcel, when, and each piece's result (#302). */}
+      {!task && <RefusalInspection order={row} />}
     </article>
   );
 }

@@ -35,6 +35,8 @@ class Cart extends Model
         'processing_at',
         'completed_at',
         'returned_at',
+        'refused_at',
+        'delivered_by_user_id',
     ];
 
     /** The column that records when an order reached each status after it was placed. */
@@ -44,6 +46,7 @@ class Cart extends Model
         'completed' => 'completed_at',
         'cancelled' => 'cancelled_at',
         'returned' => 'returned_at',
+        'refused' => 'refused_at',
     ];
 
     protected $casts = [
@@ -55,6 +58,7 @@ class Cart extends Model
         'processing_at' => 'datetime',
         'completed_at' => 'datetime',
         'returned_at' => 'datetime',
+        'refused_at' => 'datetime',
     ];
 
     /**
@@ -80,6 +84,17 @@ class Cart extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function deliveredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'delivered_by_user_id');
+    }
+
+    public function refusal(): HasOne
+    {
+        // The parcel's units (#302) read the order's lines through refusal->cart without a query.
+        return $this->hasOne(OrderRefusal::class)->chaperone();
     }
 
     public function productCarts(): HasMany

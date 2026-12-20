@@ -1,3 +1,170 @@
+.od-options {
+  padding: 10px 0 0;
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  margin: 0;
+}
+.od-options legend {
+  font-weight: 700;
+  font-size: var(--od-fs-meta);
+  padding-inline-end: 12px;
+}
+.od-options > label:not(.od-field) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  min-height: 36px;
+  margin-inline-end: 6px;
+  font-size: var(--od-fs-meta);
+  cursor: pointer;
+  border-radius: 7px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.od-options > label:has(:checked) {
+  background: var(--color-gold-bg);
+}
+.od-options .od-field {
+  margin-block-start: 10px;
+}
+
+.od .od-options > label:not(.od-field) {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-block: 3px;
+}
+.od .od-options > label:has(:checked) {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--accent);
+}
+
+.refusal-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--od-fs-micro);
+  color: var(--quiet);
+  background: var(--tint);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.refusal-count[data-flagged='true'] {
+  background: color-mix(in srgb, var(--danger) 14%, var(--paper));
+  color: var(--ink);
+}
+.refusal-count strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.refusal-form {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  gap: 12px;
+}
+.refusal-form .od-options {
+  border: none;
+  padding-block-start: 6px;
+}
+.refusal-form .od-field select {
+  max-inline-size: 20rem;
+}
+.refusal-form .od-field select[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+/* The delivery and refusal forms open in a popup (owner review, 2026-12-19). Width, title and
+   body inset follow the staff home dialog (#165). */
+.od-dialog.od-dialog-form {
+  --dialog-inline-inset: 22px;
+  width: min(680px, calc(100vw - 24px));
+}
+.od-dialog.od-dialog-form > header strong {
+  font-size: 17px;
+}
+.od-dialog-form .refusal-form {
+  padding: 12px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+@media (max-width: 600px) {
+  .od-dialog.od-dialog-form {
+    --dialog-inline-inset: 10px;
+  }
+}
+/* Two parts (owner review, 2026-12-20, round 2): the content, then the buttons in the desk popups'
+   footer band (desk.css), divided by a rule. Both popups end with «تراجع» then the confirm button,
+   at the inline end. */
+.od-dialog.od-dialog-form {
+  padding-block-end: 0;
+}
+.od-dialog-form .refusal-form > .od-actions {
+  justify-content: flex-end;
+  position: sticky;
+  inset-block-end: 0;
+  margin-block-start: 6px;
+  margin-inline: calc(-1 * var(--dialog-inline-inset));
+  padding: 14px var(--dialog-inline-inset);
+  background: var(--dialog-footer);
+  border-block-start: 1px solid var(--line);
+}
+/* The refusal reasons light up like the inspection choices, without radio circles (owner review,
+   2026-12-20). The native radio stays over the whole choice, transparent, for keyboard and screen
+   readers. */
+/* The reasons are choice buttons like the parcel inspection's (owner review, 2026-12-20, rounds 2
+   and 3): the same height, radius, border, type and spacing, a bit wider; the chosen reason lights
+   up in the primary gold. */
+.refusal-form .od-options > label:not(.od-field) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--od-btn-h);
+  min-inline-size: 96px;
+  padding: 0 14px;
+  margin: 4px 0 0;
+  margin-inline-end: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  background: var(--wash);
+  color: var(--ink);
+  font-size: var(--od-fs-body);
+  font-weight: 600;
+}
+.refusal-form .od-options > label:not(.od-field):hover {
+  border-color: var(--accent);
+}
+.od .refusal-form .od-options > label:has(:checked) {
+  background: var(--color-gold);
+  border-color: var(--color-gold);
+  color: var(--color-text-on-gold);
+}
+.refusal-form .od-options input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.refusal-form .od-options > label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* One line that grows with the note (owner review, 2026-12-19). `field-sizing` ships in Chrome 123,
+   Firefox 152 and Safari 26.2 (MDN browser-compat-data); the 46px input height is the one line. */
+.refusal-form textarea {
+  field-sizing: content;
+  resize: none;
+  max-block-size: 40dvh;
+  overflow-y: auto;
+}
+
 /* ── Unified Returns Section Card & Internal Heading ─────────────────────── */
 .od-section-card {
   background: var(--paper);
@@ -38,6 +205,67 @@
   line-height: 1.55;
   max-width: 72ch;
 }
+.parcel-inspect-card .od-card-desc[dir='auto'] {
+  white-space: pre-wrap;
+}
+.parcel-inspect-card .parcel-inspection-note {
+  color: var(--danger);
+}
+.parcel-incoming-badge {
+  font-size: var(--od-fs-micro);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
+  color: var(--ink);
+}
+.parcel-back-btn {
+  flex: none;
+}
+.parcel-back-btn svg:dir(ltr) {
+  transform: scaleX(-1);
+}
+
+/* ── Parcels List (inside card) ──────────────────────────────────────────── */
+.parcel-queue {
+  align-content: start;
+}
+.parcel-list {
+  display: grid;
+}
+.parcel-list article {
+  display: grid;
+  grid-template-columns: minmax(160px, 0.9fr) minmax(175px, 1.1fr) auto;
+  gap: 14px 20px;
+  padding: var(--od-pad-card);
+  align-items: center;
+}
+.parcel-list article + article {
+  border-block-start: 1px solid var(--rule);
+}
+.parcel-list header {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+.parcel-list header strong {
+  font-size: var(--od-fs-body);
+}
+.parcel-reason {
+  font-size: var(--od-fs-body);
+}
+.parcel-reason p {
+  color: var(--quiet);
+  font-size: var(--od-fs-meta);
+  margin-block-start: 3px;
+}
+.parcel-row-end {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
 /* ── D Returns Sidebar Navigation (Online & Branch) ──────────────────────── */
 .parcel-sections-D {
   display: grid;
@@ -111,7 +339,7 @@
   display: grid;
   gap: 12px;
 }
-.od[data-dark='true'] .od-branch-returns-panel > section:not(.od-stack, .od-section-card) {
+.od[data-dark='true'] .od-branch-returns-panel > section:not(.parcel-queue, .od-stack, .od-section-card) {
   --color-navy: var(--ink);
   --color-white: var(--paper);
   --color-cream: var(--color-navy-deepest);
@@ -122,12 +350,12 @@
   --color-gold-dark: var(--accent);
   --color-red: var(--danger);
 }
-.od[data-dark='true'] .od-branch-returns-panel > section:not(.od-stack, .od-section-card) button {
+.od[data-dark='true'] .od-branch-returns-panel > section:not(.parcel-queue, .od-stack, .od-section-card) button {
   --color-navy: var(--color-navy-deepest);
   --color-white: var(--ink);
 }
 @media (prefers-color-scheme: dark) {
-  .od[data-appearance='system'] .od-branch-returns-panel > section:not(.od-stack, .od-section-card) {
+  .od[data-appearance='system'] .od-branch-returns-panel > section:not(.parcel-queue, .od-stack, .od-section-card) {
     --color-navy: var(--ink);
     --color-white: var(--paper);
     --color-cream: var(--color-navy-deepest);
@@ -138,6 +366,172 @@
     --color-gold-dark: var(--accent);
     --color-red: var(--danger);
   }
+}
+
+/* ── Polished Parcel Inspection Screen ───────────────────────────────────── */
+.parcel-exam {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 304px);
+  gap: var(--od-gap);
+  padding: var(--od-pad-card);
+  align-items: start;
+  container-type: inline-size;
+}
+.parcel-lines {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.parcel-unit {
+  padding: var(--od-pad-row);
+  display: grid;
+  gap: 12px;
+}
+.parcel-unit + .parcel-unit {
+  border-block-start: 1px solid var(--rule);
+}
+.parcel-unit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 18px;
+  align-items: center;
+}
+.parcel-unit-row .slip-product {
+  --thumb: 60px;
+}
+.parcel-condition-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.parcel-condition-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--od-btn-h);
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--rule);
+  background: var(--wash);
+  color: var(--ink);
+  font-size: var(--od-fs-body);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  position: relative;
+}
+/* The lit choice is the state; no radio circle (owner review, 2026-12-19). The native radio stays
+   over the whole choice, transparent, so the group keeps its keyboard and screen-reader behaviour. */
+.parcel-condition-group input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.parcel-condition-group label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.parcel-condition-group:disabled label {
+  cursor: default;
+}
+.parcel-condition-group label:hover {
+  border-color: var(--accent);
+}
+.parcel-condition-group label[data-choice='sound']:has(:checked) {
+  background: color-mix(in srgb, var(--color-green) 18%, var(--paper));
+  border-color: var(--color-green);
+}
+.parcel-condition-group label[data-choice='damaged']:has(:checked) {
+  background: color-mix(in srgb, var(--color-orange) 18%, var(--paper));
+  border-color: var(--color-orange);
+}
+.parcel-condition-group label[data-choice='missing']:has(:checked) {
+  background: color-mix(in srgb, var(--danger) 16%, var(--paper));
+  border-color: var(--danger);
+}
+.parcel-missing-note {
+  padding-inline-start: 74px;
+}
+
+.parcel-summary {
+  display: grid;
+  gap: 14px;
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  padding: var(--od-pad-card);
+  border-radius: 12px;
+  position: sticky;
+  inset-block-start: 76px;
+}
+.parcel-summary h3 {
+  font-size: var(--od-fs-sub);
+  font-weight: 700;
+}
+.parcel-progress-tally {
+  font-size: var(--od-fs-body);
+  color: var(--accent);
+}
+.parcel-summary progress {
+  accent-color: var(--color-gold);
+  inline-size: 100%;
+  height: 8px;
+  border-radius: 999px;
+}
+.parcel-tally-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.parcel-tally-chip {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 9px 6px;
+  border-radius: 9px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  font-size: var(--od-fs-meta);
+  color: var(--quiet);
+}
+.parcel-tally-chip strong {
+  font-size: var(--od-fs-sub);
+  color: var(--ink);
+}
+.parcel-tally-chip[data-tone='sound'] {
+  border-color: color-mix(in srgb, var(--color-green) 38%, var(--rule));
+}
+.parcel-tally-chip[data-tone='damaged'] {
+  border-color: color-mix(in srgb, var(--color-orange) 38%, var(--rule));
+}
+.parcel-tally-chip[data-tone='missing'] {
+  border-color: color-mix(in srgb, var(--danger) 38%, var(--rule));
+}
+.parcel-summary-note {
+  font-size: var(--od-fs-meta);
+  color: var(--quiet);
+  line-height: 1.55;
+}
+.parcel-confirmed-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-green) 14%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--color-green) 42%, var(--rule));
+  color: var(--ink);
+  font-size: var(--od-fs-body);
+}
+.parcel-confirmed-badge svg {
+  color: var(--color-green);
 }
 
 /* ── Redesigned Online Returns Sections (Requests, Promises, Payouts) ────── */
@@ -501,6 +895,26 @@
     border-block-end: 1px solid var(--rule);
     border-inline-end: 1px solid var(--rule);
   }
+  .parcel-list article {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .parcel-row-end {
+    justify-content: space-between;
+  }
+  .parcel-exam {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .parcel-summary {
+    position: static;
+  }
+  .parcel-unit-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .parcel-missing-note {
+    padding-inline-start: 0;
+  }
   .ret-promise-card {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -512,8 +926,12 @@
   }
 }
 @container (max-width: 600px) {
+  .parcel-exam,
   .ret-panel-body,
   .od-card-head {
+    padding: 12px;
+  }
+  .refusal-form {
     padding: 12px;
   }
 }

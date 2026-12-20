@@ -95,7 +95,7 @@ Every new message on a task, whichever route saved it (`/staff/fulfillment-messa
 
 The branch task cards, the Admin warehouse view and the online order page follow fulfillment status changes on the grant-scoped private channel `fulfillment-status.{channelKey}` (#243, owner decision 16.19). Authorization is the same as for `fulfillment-messages.{channelKey}`: an Admin, the Online store manager, or a branch manager with an assigned store, each with its own session's key (`403` otherwise).
 
-A hand-off or shortage report on a task, a receipt or replacement on the online order page, and cancelling or shipping the order each send `fulfillment.status.changed` after the change commits, to the sessions of every Admin, the Online store manager, and the managers of the branches with a task on the order. The payload carries the order id only, `{ "order_id": 42 }`; each page reloads its own list through the API, which applies its permissions, and also reloads whenever its channel subscription is (re)established. A failed broadcast is logged and never undoes the change.
+A hand-off or shortage report on a task, a receipt or replacement on the online order page, cancelling, shipping, delivering or refusing the order (the Admin's «تم التسليم» included), receiving its refused parcel, and a branch return visit accepting any units each send `fulfillment.status.changed` after the change commits, to the sessions of every Admin, the Online store manager, and the managers of the branches with a task on the order. For an accepted return on a legacy order without tasks, only Admin sessions receive the update. The payload carries the order id only, `{ "order_id": 42 }`; each page reloads its own list through the API, which applies its permissions, and also reloads whenever its channel subscription is (re)established. A failed broadcast is logged and never undoes the change.
 
 ## Quick Postman Flow
 
@@ -307,6 +307,8 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
 | `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
 | `POST` | `/store-manager/damaged-inventory/{unit}/repair-receipt` | Receive a repaired unit into the assigned branch's physical stock once. |
+| `GET` | `/store-manager/refused-parcels` | Refused parcels the online manager sent back to the assigned branch. See [Refused parcels](#refused-parcels-receive-and-inspect). |
+| `POST` | `/store-manager/refused-parcels/{refusal}/receive` | Receive such a parcel and record each piece's condition (#302). |
 | `GET` | `/store-manager/transfers` | Assigned branch transfer history and its own balances. Transfer notices appear in `/store-manager/notifications`. |
 | `POST` | `/store-manager/transfers` | Create a transfer from the assigned branch to another active location. |
 | `POST` | `/store-manager/transfers/{transfer}/ship` | Sender confirms shipment; quantity becomes reserved without changing physical stock. |
@@ -336,9 +338,16 @@ Customers browse one online assortment and never see or choose the branch that s
 | `GET` | `/online-manager/reports/financial?from=YYYY-MM-DD&to=YYYY-MM-DD` | Online-channel sales, actual refunds, online store expenses and vendor payments, with branch settlement and receivable detail. |
 | `GET` | `/online-manager/treasury?date=YYYY-MM-DD` | Daily cash statement for the assigned Online store. |
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
+| `GET` | `/online-manager/orders`, `/online-manager/orders/{order}` | Online orders with their items, allocations and outcome fields; see [Online order outcome](#online-order-outcome-deliver-and-refuse). |
+| `POST` | `/online-manager/orders/{order}/allocations/{allocation}/receive`, `…/replace`, `…/messages` | Confirm a counted receipt, approve a replacement source, or message a source about one allocation. |
+| `POST` | `/online-manager/orders/{order}/cancel` | Cancel before shipment. |
+| `POST` | `/online-manager/orders/{order}/ship` | Dispatch one assembled order with its agreed shipping price. |
+| `POST` | `/online-manager/orders/{order}/deliver` | Record «تم التسليم» on a shipped order (#297). |
+| `POST` | `/online-manager/orders/{order}/refuse` | Record that the customer refused the whole shipped parcel at the door (#297). |
+| `GET` | `/online-manager/refused-parcels` | Every refused parcel, pending first; only those sent back to the Online store can be received here. See [Refused parcels](#refused-parcels-receive-and-inspect). |
+| `POST` | `/online-manager/refused-parcels/{refusal}/receive` | Receive a parcel sent back to the Online store and record each piece's condition (#302). |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
 | `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
-| `POST` | `/online-manager/orders/{order}/ship` | Dispatch one assembled order with its agreed shipping price. |
 | `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
 | `GET` | `/online-manager/product-requests` | Online review queue for addition and card-edit requests. Restock requests are excluded from this role's review queue. |
 | `POST` | `/online-manager/product-requests/restock` | Submit a multi-item restock request for the assigned Online store. |
@@ -368,11 +377,27 @@ Partial receipt moves only the counted quantity to the recipient. The remaining 
 
 ### Returns, refunds, and damaged inventory
 
-Customer return intent is optional and separate from a physical branch visit. A customer can submit a request only for a delivered order they own. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference and request-item statuses. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
+Customer return intent is optional and separate from a physical branch visit. A customer can submit a request only for a delivered order they own, inside its return window.
 
-`GET /store-manager/return-orders?order_number=...` returns the order's `status` and its Arabic `status_label`, saved product snapshots, per-unit refundable amounts, which units remain available, open promises, any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
+**International orders (#297).** For shipments outside Syria, the customer contacts the team by agreement. Refusal at delivery, a customer return request, branch lookup, draft creation and edits, and confirmation return `422` on `international_order`. No refusal or return is recorded, the refusal count stays unchanged, and there is no return window. See [ADR 0044](../decisions/0044-refused-delivery.md) for missing countries and accepted domestic names.
+
+**Return window (#297).** An online order delivered within Syria can be returned until the end of the 3rd day after its delivery day on the site calendar (Damascus time). The window starts at `completed_at`; an order delivered before delivery dates were recorded starts at its last update. The customer request, the branch lookup, draft creation and edits, and visit confirmation all check it, and answer a closed window with `422` on `return_window`:
+
+```json
+{
+  "message": "The 3-day return period for this order ended on 2026-12-19.",
+  "errors": { "return_window": ["The 3-day return period for this order ended on 2026-12-19."] },
+  "return_window": { "ends_at": "2026-12-19T20:59:59Z", "ends_on": "2026-12-19" }
+}
+```
+
+A unit a branch promised inside the window ("bring it later", [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md)) can still be received after it: the lookup opens an order with an open promise, and a draft or confirmation passes when every unit in it has an open promise. Any other unit in the same visit is refused. The body selects one or more purchased units by `product_cart_id` and one-based `unit_ordinal`, with a reason (`customer_preference`, `store_error`, `arrival_damage`, `customer_damage`, or `other`) and an optional note. The response includes a `RET-...` reference and request-item statuses. Submitting intent does not change stock or cash, and branch staff may start a visit without it.
+
+`GET /store-manager/return-orders?order_number=...` returns the order's `status` and its Arabic `status_label`, saved product snapshots, per-unit refundable amounts, which units remain available, open promises, the order's `return_window` (`{ends_at, ends_on, open}`; after it ends only promised units can still be received), any open customer request, and the assigned branch treasury balance. It omits customer name, email, and address. New checkout snapshots store each unit's share of the net merchandise total in integer cents. An older complete snapshot is allocated once from its saved gross prices and net order total while the order is locked; missing or inconsistent amounts return `422` for review rather than using current catalog prices.
 
 Each open promise includes the saved gross purchase price in `gross_unit_amount`. Damaged units expose `unit_amount`, the gross purchase price for returns or the product price when the branch recorded the damage. Earlier in-store records use the price at migration time. Repairs and later catalog changes leave these amounts unchanged.
+
+Both draft lists (`GET /store-manager/return-visits` and `GET /store-manager/pos/returns`) include `return_expired_on` on each draft. It is the last eligible site date (`YYYY-MM-DD`) once the return period has ended, otherwise `null`. An online draft covering only units with open promises remains eligible after the deadline and has `null`.
 
 Start a branch inspection with `POST /store-manager/return-visits`:
 
@@ -402,13 +427,15 @@ Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The server sum
 
 The server checks the assigned branch’s current treasury balance under the Store lock. Insufficient cash returns `409`. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
 
+When the confirmed visit brings the accepted units of the order to every purchased unit, across all its confirmed visits, the order becomes `returned` («مرتجع», `returned_at` recorded) and a partial return leaves it `completed`. Both announce `fulfillment.status.changed`. Only Admin sessions receive the event for a legacy order without fulfillment tasks. The customer still sees the return request on a `returned` order, with `return_window: null`.
+
 Sellable receipts increase physical stock while preserving reservations. Damaged receipts create a shared damaged-unit record and do not increase sellable stock. In-store damage classification takes only available quantity, so active transfer reservations remain held. Any branch manager can inspect the shared damaged-unit list; receiving a repaired item records the receiving branch, staff member, time, and note, then increases that branch's physical quantity once without changing reservations.
 
 For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. Confirmation consumes the claim even when the piece refunds are zero. Previous unit acceptances and shipping claims remain part of the eligibility check.
 
 The return lookup keeps the original `order.shipping_fee` separate from `order.agreed_shipping_price`. The original fee takes precedence for refunds. The draft's `merchandise_due_amount` and `shipping_due_amount` add up to `due_amount`. The `shipping_refund_by_reason` object gives the shipping refund if the branch changes all accepted items to the same reason. Missing keys mean zero. Invalid drafts and confirmed visits have no editable amounts. Confirmation rechecks eligibility across visits under the order lock.
 
-Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up, confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
+Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up (the request's `customer` also carries `no_defect_refusals`, the count described under [Online order outcome](#online-order-outcome-deliver-and-refuse)), confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
 
 ## Auth
 
@@ -2024,7 +2051,7 @@ This section documents the newer portal APIs added to complete the full website 
 
 Common normalized values used in the portal APIs:
 
-- Order statuses: `new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`
+- Order statuses: `new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`, `refused` (refused at delivery, «مرفوض عند الاستلام»; its tracking ends with a `refused` step in place of `completed`)
 - Checkout accepts only `cash_on_delivery`. The cart summary and customer, online manager and backoffice orders return `payment_method`, `payment_method_label` (Arabic) and `payment_method_label_en` (English). Use the server labels for display and the key for submission or filtering. Existing orders can still report `credit_card`, `paypal`, `bank_transfer` or `unknown`.
 - User/store statuses: `active`, `disabled`
 - Product statuses: `active`, `hidden`, `out_of_stock`
@@ -2487,7 +2514,9 @@ Success `200`:
           "shipping_fee": 65,
           "wrapping_type": "gift"
         },
-        "store_review": { "rating": 4, "status": "pending" }
+        "store_review": { "rating": 4, "status": "pending" },
+        "delivered_at": "2026-12-15T21:30:00.000000Z",
+        "return_window": { "ends_at": "2026-12-19T20:59:59Z", "ends_on": "2026-12-19", "open": true }
       }
     ]
   }
@@ -2495,6 +2524,8 @@ Success `200`:
 ```
 
 `store_review` is the customer's store rating for that order, or `null`. Its `status` is `published`, `pending` or `hidden`, as in [Customer reviews](#customer-reviews).
+
+`delivered_at` is the recorded delivery (`completed_at`), or `null` for an order delivered before delivery dates were recorded. `return_window` is set only for a domestic `completed` order and is `null` otherwise: `ends_at` is the last instant (UTC) a return can start, `ends_on` the same last day on the site calendar ([ADR 0040](../decisions/0040-business-day.md)), and `open` whether it has not passed yet. See [Returns, refunds, and damaged inventory](#returns-refunds-and-damaged-inventory) for the window. One order (`GET /customers/orders/{cart}`) carries the same two fields. Each of an order's `product_carts` also carries `returned_ordinals`: the unit ordinals a branch accepted back, so a partly returned order shows them; a return request refuses those units.
 
 ### GET `/customers/orders/{cart}`
 
@@ -2543,7 +2574,9 @@ Once every allocation has been received or replaced, the online manager dispatch
 
 Customer order details expose `shipping.agreed_shipping_price` separately from the merchandise total. It is null before dispatch and on historical shipments without a recorded agreement. When `shipping.pay_courier_separately` is true, the customer pays this amount directly to the courier on delivery. For an older order with a saved checkout fee, the agreement is informational and the original fee remains in the total. The agreed price never increases the order total or store revenue.
 
-Each step's `date` is when the order reached that stage: `placed_at` for `new`, then the recorded `processing_at`, `shipped_at`, `completed_at`, `cancelled_at` or `returned_at`. An upcoming step, and a reached step the server holds no date for (a skipped stage, or an order placed before stage dates were recorded), has `date: null`.
+For both refusal reasons, customer order lists, details and tracking return `shipping.agreed_shipping_price: null` and `shipping.pay_courier_separately: false`. Only staff receive the recorded price and refusal details.
+
+Each step's `date` is when the order reached that stage: `placed_at` for `new`, then the recorded `processing_at`, `shipped_at`, `completed_at`, `refused_at`, `cancelled_at` or `returned_at`. An upcoming step, and a reached step the server holds no date for (a skipped stage, or an order placed before stage dates were recorded), has `date: null`.
 
 Auth: customer cookie session
 
@@ -2944,6 +2977,8 @@ Update body for `PUT /admin/users/{user}`:
 
 Every field is optional. A field left out keeps its value; `phone` and `address` sent as `null` or `""` are cleared. On create and update, `status` is `active` or `disabled`; any other value returns `422` with `errors.status`. For a store manager, `store_id` moves the manager to that store and releases any store it managed before; `"store_id": null` («بدون متجر») leaves the manager without a store. A branch that already has a manager takes the new one, and the old manager keeps the account without a store. `store_id` must name a physical branch: the Online store, the central warehouse or a missing id returns `422` with `errors.store_id`. Other roles ignore `store_id`. A store manager whose role changes to `admin` or `customers` releases its branch, and a role change to `store-manager` keeps the `store_id` sent in the same request.
 
+Each user in `GET /admin/users`, `GET /admin/users/{user}` and the other user responses carries `no_defect_refusals`: for a customer, how many of their orders were refused at delivery with reason `no_defect` (#303; `0` when none); `null` for staff. The «عرض بيانات المستخدم» window reads it from the list row. To stop a repeat refuser, the Admin disables the account with `POST /admin/users/{user}/status` (#194); there is no automatic block.
+
 Status body for `POST /admin/users/{user}/status`:
 
 ```json
@@ -3221,6 +3256,10 @@ Admin and store status updates return `409` when asked to start preparation, dis
   "status": "completed"
 }
 ```
+
+On an online order (one with allocations) the Admin records «تم التسليم» only (FR-014, #297): `{ "status": "completed" }` on a `shipped` order saves who delivered it and when, under the online manager's rule; any other change, a second delivery included, answers `409`. Refusing a parcel belongs to the online manager, so `refused` answers `409` for every order. Legacy branch orders keep their other status changes.
+
+Each order also carries `delivered_at` (the delivery date, `null` before delivery and on legacy orders), `delivered_by` (`{ "id", "name" }` or `null`), `refusal` (see [Online order outcome](#online-order-outcome-deliver-and-refuse)) and `can_deliver` (`true` on a shipped order the Admin can deliver). Each item carries `returned_ordinals`, the unit ordinals a branch accepted back; the online manager's order items carry the same field.
 
 Success shape:
 
@@ -3832,7 +3871,7 @@ Submit a multi-item restock with `POST /store-manager/product-requests`:
 
 Only Admin sessions can read comparisons or make restock review decisions. Branch and Online Managers can read their own restock history but receive `403` for these Admin routes.
 
-`GET /admin/product-requests/restock/{productRequest}/comparison?days=30` accepts `days=7`, `30`, or `90` (default `30`) and returns the requested product's balances and sales at each active location. `available_quantity` is the balance's current available quantity minus outgoing transfers still in `awaiting_sender`. Transfers in transit or with a shortage are already represented by reserved stock and are not subtracted again. Sales include confirmed point-of-sale quantities and received Online allocations within the selected window. The response identifies the requesting location and the recommended source; each comparison is specific to the line's product.
+`GET /admin/product-requests/restock/{productRequest}/comparison?days=30` accepts `days=7`, `30`, or `90` (default `30`) and returns the requested product's balances and sales at each active location. `available_quantity` is the balance's current available quantity minus outgoing transfers still in `awaiting_sender`. Transfers in transit or with a shortage are already represented by reserved stock and are not subtracted again. Sales include confirmed point-of-sale quantities and received Online allocations within the selected window, leaving out cancelled, returned and refused orders. The response identifies the requesting location and the recommended source; each comparison is specific to the line's product.
 
 Create a split allocation with `POST /admin/product-requests/restock/{productRequest}/allocations`:
 
@@ -4047,11 +4086,89 @@ The online manager can configure physical branches and warehouse as sales source
 
 The stores manager has the same online-visibility actions in the Admin Products tab (#59 comment 7133954258), over the same preferences: `GET /admin/online-catalog` (the Online Manager's `sources` and `products`), `PUT /admin/online-sources/{store}/status` (`enabled`), `PUT /admin/online-sources/order` (`store_ids`), `PUT /admin/products/{product}/online-sources/{store}` (`visible`) and `PUT /admin/products/{product}/online-visibility` (`visible`). `PUT /admin/products/{product}` also accepts `details`.
 
+### Online order outcome: deliver and refuse
+
+A domestic shipped parcel ends in one of two ways (#297). The Admin and online order payloads expose `is_domestic`. For a shipment outside Syria, the online manager sees `can_deliver: true` and `can_refuse: false` while shipped, and a refusal attempt returns `422` on `international_order`. Both answer `409` unless the order is `shipped`, so a second delivery, a refusal after delivery, a delivery after refusal and a second refusal are all refused. Each sends `fulfillment.status.changed` after commit.
+
+- `POST /online-manager/orders/{order}/deliver`, no body: the order becomes `completed`, `delivered_at` is now and `delivered_by` the online manager. For a domestic shipment the 3-day return window starts on this date. A missing order answers `404` to deliver and refuse.
+- `POST /online-manager/orders/{order}/refuse`:
+
+```json
+{ "reason": "no_defect", "note": "optional, up to 1000 characters", "destination_store_id": 3 }
+```
+
+`reason` is `defect` or `no_defect`. `destination_store_id` is where the courier returns the parcel: the Online store or an active branch, never the warehouse (`422` with that field key otherwise). The order becomes `refused`; no stock moves until the parcel is received. A refused order can no longer be cancelled, prepared or shipped (`can_ship` is `false`). When the destination is a branch, that branch's manager gets a staff notification after commit (`type: order`, title «طرد مرفوض عند الاستلام ORD-…», the order number in a Unicode LTR isolate per [ADR 0039](../decisions/0039-user-text-direction.md); new notices include `translation: {key: "refused_parcel", order_number: "ORD-…"}` for English display, with the original title and description as fallback), linking to `/store/returns?section=parcels&open=<refusal id>`; a parcel coming back to the Online store notifies no one.
+
+A refused order is not a sale, like a cancelled one ([ADR 0044](../decisions/0044-refused-delivery.md)): the financial reports, the online and Admin dashboards' online sales, restock sales in the comparison, the Admin's `/admin/analytics` monthly revenue and product sales counts and `/admin/financials` leave it out. Cash on delivery was never paid, so `/admin/financials` lists no transaction for it and counts it in neither revenue nor refunds. It is not a received order: product reviews, the store rating and return requests answer it as for an undelivered order.
+
+Both answer `{ "message": "…", "data": { "order": { … } } }` with the online order. Online order rows carry:
+
+```json
+{
+  "delivered_at": "2026-12-19T10:00:00.000000Z",
+  "delivered_by": { "id": 5, "name": "Online Manager" },
+  "refusal": {
+    "id": 12,
+    "reason": "no_defect",
+    "note": "الزبون غيّر رأيه",
+    "destination": { "store_id": 2, "name": "Damascene Art Downtown", "kind": "physical" },
+    "refused_at": "…",
+    "refused_by": { "id": 5, "name": "Online Manager" },
+    "received_at": null,
+    "received_by": null,
+    "units": [
+      { "product_cart_id": 91, "unit_ordinal": 1, "product_id": 3, "product_name": "Mosaic Mirror", "product_image": null, "unit_price": "120.00", "condition": null, "note": null }
+    ]
+  },
+  "can_deliver": false,
+  "can_refuse": false,
+  "refusal_destinations": [
+    { "store_id": 7, "name": "المتجر الإلكتروني", "kind": "online" },
+    { "store_id": 2, "name": "Damascene Art Downtown", "kind": "physical" }
+  ]
+}
+```
+
+`refusal` is `null` unless the order was refused. `refusal_destinations` lists the Online store first, then active branches by name. The customer's order shows only the `refused` status and its tracking step, never the reason or the note. `refusal.units` lists every purchased unit (an order line and its one-based ordinal, [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md)) with the saved product name, image and gross unit purchase price (`unit_price`, the amount a damaged unit records); `condition` and `note` stay `null` until the parcel is received. The Admin's order carries the same `refusal`.
+
+### Refused parcels: receive and inspect
+
+Only the location chosen at refusal receives the parcel (#302). `GET /online-manager/refused-parcels` lists every parcel; `GET /store-manager/refused-parcels` lists those sent to the assigned branch. Both put pending parcels (`received_at` is `null`) first, newest first in each group:
+
+```json
+{
+  "parcels": [
+    { "order_id": 42, "order_number": "ORD-20261218-0042", "id": 12, "reason": "defect", "note": null,
+      "destination": { "store_id": 2, "name": "Damascene Art Downtown", "kind": "physical" },
+      "refused_at": "…", "refused_by": { "id": 5, "name": "Online Manager" },
+      "received_at": null, "received_by": null, "units": [ … ], "can_receive": true }
+  ]
+}
+```
+
+Each item is the order's `refusal` plus `order_id`, `order_number` and `can_receive` (pending and sent to the caller's location). `POST /{online-manager|store-manager}/refused-parcels/{refusal}/receive` takes one entry for every purchased unit:
+
+```json
+{ "units": [
+  { "product_cart_id": 91, "unit_ordinal": 1, "condition": "intact" },
+  { "product_cart_id": 91, "unit_ordinal": 2, "condition": "damaged" },
+  { "product_cart_id": 91, "unit_ordinal": 3, "condition": "missing", "note": "required, up to 1000 characters" }
+] }
+```
+
+- `404`: the parcel was sent to another location.
+- `409`: the order is no longer `refused`, or an intact or damaged unit's product card no longer exists.
+- `422`: a unit is missing, repeated or out of range (`units`), a `condition` is not `intact`, `damaged` or `missing`, or a missing unit has no note (`units.<i>.note`).
+
+Under the [ADR 0011](../decisions/0011-online-return-receipt-and-damaged-custody.md) lock order (receiving store, then order, then refusal) each unit takes effect once. An intact unit adds 1 to the receiving location's balance. A product that still has no balance row anywhere ([ADR 0043](../decisions/0043-catalog-wide-categories-stock-location.md)) goes back to `products.amount` when the online store receives it; when a branch receives it, its `products.amount` first moves once into an online-store row, so the shop keeps the same stock. A damaged unit enters damaged inventory at that location in the receiver's custody, with `classification_reason` `refused_delivery` and the gross purchase price as its amount. A missing unit moves no stock. The parcel saves `received_by` and `received_at`, the order sends `fulfillment.status.changed`, and each intact unit appears in that location's daily log as a `refusal_restock` row. A second receipt changes nothing and answers the stored result. The response is `{ "data": { "parcel": { … } } }`.
+
+`customer_no_defect_refusals` («مرات الرفض بلا عيب», #303) is how many of the order's customer's orders were refused with reason `no_defect`; a `defect` refusal does not count, and `0` means none. It is on every online order row and on the Admin's `GET /admin/orders` and `GET /admin/orders/{order}` rows (`null` on a branch manager's store-scoped rows and for an order with no customer). The customer never receives it. A list counts every row's customer in one grouped query.
+
 ### GET `/online-manager/dashboard`
 
 Return role-scoped incoming order allocations, orders ready to ship, today's online sales/refunds, the Online store's current treasury balance, and physical-branch receivables. The manager's store is derived from authentication. In-transit allocations may originate from any branch or warehouse because the Online manager receives the handed-off allocation.
 
-Online sales use saved `Cart.total_price_after_coupon` at `COALESCE(placed_at, created_at)`, excluding cart and cancelled states. Return refunds use actual `customer_return_refund` treasury movements by `posted_at`; they remain separate from sales. The `branch_receivables` metric is the sum of what each branch is still owed: its settlement receivable less money in transit, floored at zero; each `workbench.receivables` row keeps the raw `receivable_amount`. Metric navigation options include a tab and business date, while task options identify the order and allocation detail.
+Online sales use saved `Cart.total_price_after_coupon` at `COALESCE(placed_at, created_at)`, excluding cart, cancelled and refused states. A refused order is never ready to ship. Return refunds use actual `customer_return_refund` treasury movements by `posted_at`; they remain separate from sales. The `branch_receivables` metric is the sum of what each branch is still owed: its settlement receivable less money in transit, floored at zero; each `workbench.receivables` row keeps the raw `receivable_amount`. Metric navigation options include a tab and business date, while task options identify the order and allocation detail.
 
 Integration note: use on the online manager dashboard home.
 
@@ -4371,7 +4488,7 @@ These endpoints require an authenticated administrator, assigned physical store 
 
 `GET /admin/reports/financial`, `GET /store-manager/reports/financial`, and `GET /online-manager/reports/financial` accept `from` and `to` together in `YYYY-MM-DD` form. Omit both for the current business day. The site timezone determines both midnights, from the start of `from` up to but excluding the day after `to` ([ADR 0040](../decisions/0040-business-day.md)). The response gives the resolved `period.from`, `period.to`, `period.today` and `period.timezone`. Sale and refund rows include their `business_date`.
 
-Online sales use each saved post-coupon order total at `COALESCE(placed_at, created_at)`. Cart and cancelled orders are excluded; the original sale remains on its sale date even after a return. Physical store sales use the confirmed POS total and time. Refunds use the negative `customer_return_refund` treasury movement at its actual posting time and the site that paid it. Sales, refunds, and channel net amounts are returned separately; a branch report exposes its own POS sales and the refunds it paid without exposing the full online-sales total.
+Online sales use each saved post-coupon order total at `COALESCE(placed_at, created_at)`. Cart, cancelled and refused orders are excluded; the original sale remains on its sale date even after a return. Physical store sales use the confirmed POS total and time. Refunds use the negative `customer_return_refund` treasury movement at its actual posting time and the site that paid it. Sales, refunds, and channel net amounts are returned separately; a branch report exposes its own POS sales and the refunds it paid without exposing the full online-sales total.
 
 Settlement sends, counted receipts, in-transit amounts, and under-review amounts are returned as receivable detail, separate from sales and refunds. Receivable totals and each settlement's status are current balances through `settlement_balances_as_of`, derived from confirmed `CustomerReturnVisit.actual_paid` less counted settlement receipts. The selected date range chooses settlement rows by their send or event date; each row's receipt and status figures include all events through that current cutoff. The `expenses` result includes site-paid expenses and vendor payments posted in the selected period.
 

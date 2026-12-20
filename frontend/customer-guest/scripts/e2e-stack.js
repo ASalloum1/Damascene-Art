@@ -102,6 +102,12 @@ await stack.startBackend({
     'E2ECustomerCategoryNamesSeeder',
     // #324: an inactive category with a product that would otherwise sell online.
     'E2ECustomerInactiveCategorySeeder',
+    // #297: delivered orders inside and past the 3-day return window, through the real services.
+    'E2EReturnWindowSeeder',
+    // #301: an order refused at delivery, through the real checkout, shipping and refusal services.
+    'E2ERefusedOrderSeeder',
+    // Both refusal reasons with the same agreed courier price (#297, #298).
+    'E2ERefusalCountSeeder',
     // Keep the sold-out product among the newest before shop pagination.
     'E2ECustomerShopAvailabilitySeeder',
     // Owner preview only: customer1's orders in every stage, saved products and addresses.

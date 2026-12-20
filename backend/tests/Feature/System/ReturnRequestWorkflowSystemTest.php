@@ -10,6 +10,7 @@ use App\Models\TreasuryMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -103,6 +104,36 @@ class ReturnRequestWorkflowSystemTest extends TestCase
         $this->assertDatabaseHas('customer_return_request_items', ['id' => $requestItemId, 'status' => 'retained']);
     }
 
+    #[TestWith([1, 'returned', 'closed'])]
+    #[TestWith([2, 'completed', 'open'])]
+    public function test_confirmation_receives_only_matching_units_requested_after_the_draft(int $quantity, string $orderStatus, string $requestStatus): void
+    {
+        [$user, $customer] = $this->createCustomer('late-request@example.com');
+        [$manager, , $branch] = $this->createStoreManagerWithStore('late-branch@example.com', 'Return Branch');
+        $product = $this->createLegacyProduct($branch, 'Return Cup', oldPrice: 80, newPrice: 80, amount: 0);
+        $order = $this->deliveredOrder($customer->id, 'ORD-LATE-REQUEST', $product->id, 'Return Cup', $quantity, 80 * $quantity);
+        $line = $order->productCarts()->firstOrFail();
+        $units = array_map(fn (int $ordinal) => [
+            'product_cart_id' => $line->id, 'unit_ordinal' => $ordinal, 'reason' => 'customer_preference',
+        ], range(1, $quantity));
+
+        $visit = $this->signInPortal($manager)->postJson('/api/store-manager/return-visits', [
+            'order_number' => $order->order_number,
+            'items' => [$units[0] + ['decision' => 'accepted_sellable', 'refund_amount' => 0]],
+        ])->assertCreated()->json('data.visit.id');
+        $path = '/api/customers/orders/'.$order->id;
+        $this->signInPortal($user)->postJson($path.'/return-requests', ['items' => $units])->assertCreated();
+        $this->signInPortal($manager)->postJson('/api/store-manager/return-visits/'.$visit.'/confirm')->assertOk();
+
+        $response = $this->signInPortal($user)->getJson($path)->assertOk()
+            ->assertJsonPath('data.order.status', $orderStatus)
+            ->assertJsonPath('data.order.return_request.items.0.status', 'received')
+            ->assertJsonPath('data.order.return_request.status', $requestStatus);
+        if ($quantity === 2) {
+            $response->assertJsonPath('data.order.return_request.items.1.status', 'requested');
+        }
+    }
+
     public function test_online_manager_can_find_request_by_order_number_and_close_a_retained_promised_unit(): void
     {
         [$customerUser, $customer] = $this->createCustomer('promise-return@example.com');
@@ -183,7 +214,8 @@ class ReturnRequestWorkflowSystemTest extends TestCase
             'quantity' => 0,
             'reserved_quantity' => 0,
         ]);
-        $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-FULFILLED', $product->id, 'Promised Return Bowl', 1, 80);
+        // Two units, so receiving the promised one leaves the order delivered (#297 decision 2) and the stale draft below meets the promise checks.
+        $order = $this->deliveredOrder($customer->id, 'ORD-REQUEST-FULFILLED', $product->id, 'Promised Return Bowl', 2, 160);
         $line = $order->productCarts()->firstOrFail();
         $request = $this->signInPortal($customerUser)->postJson('/api/customers/orders/'.$order->id.'/return-requests', [
             'items' => [[

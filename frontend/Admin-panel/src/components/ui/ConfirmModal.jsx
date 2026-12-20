@@ -54,7 +54,7 @@ export default function ConfirmModal({
       dir={preferences.language === 'en' ? 'ltr' : 'rtl'}
       closeLabel={closeLabel ?? (preferences.language === 'en' ? 'Close' : 'إغلاق')}
       closeOnBackdrop={closeOnBackdrop && !loading}
-      theme={theme ?? (focusCancel ? preferences.theme : undefined)}
+      theme={theme}
       variant={variant ?? (focusCancel ? 'staff-confirm' : undefined)}
       onClose={loading ? undefined : onClose}
       title={title}

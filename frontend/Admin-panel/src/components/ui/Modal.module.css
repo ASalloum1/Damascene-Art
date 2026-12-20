@@ -34,42 +34,6 @@
   border-block-start: 2px solid var(--color-gold);
 }
 
-.dialog[data-theme='dark'] {
-  background-color: var(--color-navy);
-}
-
-.dialog[data-theme='dark'] .header {
-  border-block-end-color: var(--color-navy-mid);
-}
-
-.dialog[data-theme='dark'] .title,
-.dialog[data-theme='dark'] .closeBtn {
-  color: var(--color-cream);
-}
-
-.dialog[data-theme='dark'] .footer {
-  border-block-start-color: var(--color-navy-mid);
-}
-
-@media (prefers-color-scheme: dark) {
-  .dialog[data-theme='system'] {
-    background-color: var(--color-navy);
-  }
-
-  .dialog[data-theme='system'] .header {
-    border-block-end-color: var(--color-navy-mid);
-  }
-
-  .dialog[data-theme='system'] .title,
-  .dialog[data-theme='system'] .closeBtn {
-    color: var(--color-cream);
-  }
-
-  .dialog[data-theme='system'] .footer {
-    border-block-start-color: var(--color-navy-mid);
-  }
-}
-
 @keyframes dialogIn {
   from {
     opacity: 0;
@@ -96,22 +60,6 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin: 0;
-}
-
-.closeBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-secondary);
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  transition: color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.closeBtn:hover {
-  color: var(--color-text-primary);
-  background-color: var(--color-cream-dark);
-  transform: rotate(90deg);
 }
 
 .body {

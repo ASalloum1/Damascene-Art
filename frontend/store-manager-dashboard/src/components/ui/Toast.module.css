@@ -1,5 +1,26 @@
+/* Moves into an open modal dialog with the region (toastTopLayer.mjs); it adds no box there. */
+.host {
+  display: contents;
+}
+
 .container {
   position: fixed;
+  /* Over a modal dialog the region is a manual popover: undo the UA [popover] box (inset 0, auto
+     margin, border, padding, Canvas colours, overflow). Each value is a plain div's default. */
+  inset: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  color: inherit;
+  background: none;
+  /* body's type (global.css), so a region inside a dialog does not take the dialog's scope. */
+  font-family: var(--font-arabic);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.6;
   inset-block-end: var(--space-6);
   inset-inline-end: var(--space-6);
   display: flex;

@@ -50,11 +50,11 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await expect(main.getByLabel('اسم الكوبون')).toHaveCount(0);
   await main.getByRole('button', 'إضافة كوبون جديد').tap();
   const dialog = screen.getByRole('dialog');
-  const expectEstablishedBackdrop = () => expect.poll(() => browser.evaluate(() => {
+  const expectBackdrop = (theme: 'light' | 'dark') => expect.poll(() => browser.evaluate(() => {
     const backdrop = document.querySelector('[role="dialog"]')?.parentElement;
     return backdrop ? getComputedStyle(backdrop).backgroundColor : '';
-  })).toBe('rgba(26, 31, 58, 0.45)');
-  await expectEstablishedBackdrop();
+  })).toBe(theme === 'dark' ? 'rgba(8, 11, 27, 0.78)' : 'rgba(26, 31, 58, 0.45)');
+  await expectBackdrop('light');
   const code = `DESIGN${Date.now()}`;
   await dialog.getByLabel('اسم الكوبون').fill('Design pattern coupon');
   await dialog.getByLabel('رمز الكوبون').fill(code);
@@ -72,7 +72,7 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await browser.setViewport({ width: 390, height: 844 });
   await ticket.getByRole('button', `تعديل ${code}`).tap();
   await expect.poll(() => browser.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expectEstablishedBackdrop();
+  await expectBackdrop('light');
   await app.screenshot('spec127-coupon-popup-mobile');
   await dialog.getByRole('button', 'إلغاء', { exact: true }).tap();
   await browser.setViewport({ width: 1280, height: 720 });
@@ -82,7 +82,7 @@ test('online coupons use ticket cards and the add-edit popup pattern', { session
   await expect(dialog.getByRole('heading', 'Edit coupon')).toBeVisible();
   await expect(dialog).toHaveAttribute('dir', 'ltr');
   await expect.poll(() => browser.evaluate(() => document.documentElement.dir)).toBe('ltr');
-  await expectEstablishedBackdrop();
+  await expectBackdrop('dark');
   await app.screenshot('spec127-coupon-popup-english-dark');
   await dialog.getByRole('button', 'Cancel', { exact: true }).tap();
   await ticket.getByRole('button', `Delete ${code}`).tap();

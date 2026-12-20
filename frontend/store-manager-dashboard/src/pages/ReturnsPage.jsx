@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Check, LayoutGrid, Package, PackageCheck, ShieldAlert, Trash2 } from 'lucide-react';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
 import { productCode } from '../../../shared/productCode.mjs';
@@ -17,11 +17,13 @@ import styles from './ReturnsPage.module.css';
 
 import { useAuth } from '../context/AuthContext.jsx';
 import { useDesk } from '../../../shared/staff-orders/deskContext.js';
-import Desk, { Resource, State } from '../../../shared/staff-orders/Desk.jsx';
+import Desk, { Resource } from '../../../shared/staff-orders/Desk.jsx';
+import { Parcels } from '../../../shared/staff-orders/Refusals.jsx';
+import useRefusedParcels from './useRefusedParcels.js';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
-import { visitItem } from './returnVisit.js';
+import { expiredOrderMessage, expiredSaleMessage, visitItem } from './returnVisit.js';
 import PosReturnReceipt, { InvoiceSearch } from './PosReturnReceipt.jsx';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 
@@ -54,11 +56,19 @@ function returnLabels(t) {
     in_store_damage: t('تلف داخل الفرع', 'In-store damage'),
     handling_damage: t('تلف أثناء المناولة', 'Handling damage'),
     ...Object.fromEntries(REASONS),
+    refused_delivery: t('رفض عند الاستلام', 'Refused at delivery'),
   };
 
   // The server refuses a return of an order that was not delivered with a 422 on `order_status`
   // (CustomerReturnService); a 422 on `order_number` means its saved amounts need review.
   const NOT_DELIVERED = t('يمكن إرجاع الطلبات المسلّمة فقط', 'Only delivered orders can be returned');
+
+  // #297: a 422 on `return_window` carries the last day of the order's 3-day window on the
+  // site calendar (YYYY-MM-DD); only units promised inside the window can still be received.
+  const windowEnded = (error) => {
+    const endsOn = error?.status === 422 && error.body?.errors?.return_window ? error.body.return_window?.ends_on : null;
+    return endsOn ? expiredOrderMessage(t, endsOn) : null;
+  };
 
   return {
     DECISIONS,
@@ -66,6 +76,7 @@ function returnLabels(t) {
     REQUEST_REASONS,
     DAMAGE_REASONS,
     NOT_DELIVERED,
+    windowEnded,
   };
 }
 
@@ -111,9 +122,9 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
 }
 
 function BranchReturns({ catalog }) {
-  const { t, english, theme, query, change, confirming, products = [] } = useDesk();
+  const { t, english, theme, query, change, confirming, showToast, products = [] } = useDesk();
   const { user } = useAuth();
-  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED } = returnLabels(t);
+  const { DECISIONS, REASONS, REQUEST_REASONS, DAMAGE_REASONS, NOT_DELIVERED, windowEnded } = returnLabels(t);
   const [invoice, setInvoice] = useState(query.posDraft ? { draftId: query.posDraft } : null);
   const sections = [
     ['receipt', t('استلام الإرجاع', 'Receive return')],
@@ -121,7 +132,9 @@ function BranchReturns({ catalog }) {
     ['drafts', t('المسودات', 'Drafts')],
     ['damage', t('التالف', 'Damage')],
   ];
-  const section = sections.some(([key]) => key === query.section) ? query.section : 'receipt';
+  const section = sections.some(([key]) => key === query.section) ? query.section : query.open ? 'parcels' : 'receipt';
+  const refused = useRefusedParcels();
+  const incoming = refused.parcels.filter((parcel) => !parcel.received_at).length;
   const [loadError, setLoadError] = useState(false);
   const [reload, setReload] = useState(0);
   const { request } = useStoreManager();
@@ -134,12 +147,14 @@ function BranchReturns({ catalog }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
   const [savingKey, setSavingKey] = useState('');
-  const { showToast } = useToast();
   const setError = (message) => showToast({ type: 'error', message });
   // Why the entered order number cannot be opened: a field error, under «رقم الطلب» (#243, 17.3 and Q52).
   const [orderNumberError, setOrderNumberError] = useState('');
   const [notice, setNotice] = useState('');
   const [currentVisit, setCurrentVisit] = useState(null);
+  // The order could not reopen after a confirmed visit (#297: it became «مرتجع»); the payout window
+  // stays open on the confirmed visit, and the order closes when the manager closes it.
+  const reopenFailure = useRef(null);
   const [draftDirty, setDraftDirty] = useState(false);
   const [quantityError, setQuantityError] = useState('');
   const [productId, setProductId] = useState('');
@@ -193,33 +208,50 @@ function BranchReturns({ catalog }) {
     [refreshOperations, showToast, t],
   );
 
+  const rejectLookup = useEffectEvent((number, error, expiredOn) => {
+    setOrderNumber(number);
+    closeOrder(error, expiredOn);
+  });
+
   useEffect(() => {
     let active = true;
-    Promise.all([
-      request('returnVisits'),
-      request('damagedInventory'),
-      request('posReturns'),
-      query.receipt ? request('lookupReturnOrder', query.receipt) : null,
-    ])
-      .then(async ([draftData, damageData, sales, initial]) => {
+    const visits = request('returnVisits');
+    async function openOrder() {
+      // The draft identifies the order. A direct receipt link can load alongside both lists.
+      const visit = query.invoice
+        ? (await visits).drafts?.find((draft) => String(draft.id) === query.invoice)
+        : null;
+      const number = visit?.order_number ?? query.receipt;
+      if (!number || !active) return null;
+      try {
+        const { order } = await request('lookupReturnOrder', number);
+        // A different piece on this order may have a promise that still permits lookup.
+        if (visit?.return_expired_on && order.return_window?.open === false) {
+          if (active) rejectLookup(number, null, visit.return_expired_on);
+          return null;
+        }
+        return { order, visit };
+      } catch (error) {
+        if (error.status !== 422) throw error;
+        if (active) rejectLookup(number, error);
+        return null;
+      }
+    }
+    Promise.all([visits, request('damagedInventory'), request('posReturns'), openOrder()])
+      .then(([draftData, damageData, sales, initial]) => {
         if (!active) return;
-        const visit = draftData.drafts?.find((draft) => String(draft.id) === query.invoice);
-        if (visit) {
-          const result =
-            initial?.order?.order_number === visit.order_number
-              ? initial
-              : await request('lookupReturnOrder', visit.order_number);
-          if (!active) return;
-          setCurrentVisit(visit);
-          setOrder(result.order);
-          setOrderNumber(visit.order_number);
-          const restored = restoreSelection(visit);
-          setSelectedUnits(restored);
-          // Keep the saved review for stale drafts and rejections whose inspected condition wasn't stored.
-          setDraftDirty(visit.preview_valid && Object.values(restored).every(item => item.condition));
-        } else if (initial) setOrder(initial.order);
         setDrafts([...(draftData?.drafts ?? []), ...sales]);
         setDamagedItems(damageData?.items ?? []);
+        if (!initial) return;
+        setOrder(initial.order);
+        setOrderNumber(initial.order.order_number);
+        if (initial.visit) {
+          setCurrentVisit(initial.visit);
+          const restored = restoreSelection(initial.visit);
+          setSelectedUnits(restored);
+          // Keep the saved review for stale drafts and rejections whose inspected condition wasn't stored.
+          setDraftDirty(initial.visit.preview_valid && Object.values(restored).every(item => item.condition));
+        }
       })
       .catch((loadError) => {
         if (!active) return;
@@ -246,6 +278,9 @@ function BranchReturns({ catalog }) {
       ),
     [order?.return_request?.items],
   );
+  // #297: after the 3-day window only units promised inside it stay redeemable.
+  const windowClosed = order?.return_window?.open === false;
+  const redeemable = (unit) => Boolean(unit.open_promise_item_id) || (unit.available_for_return && !windowClosed);
   const units = (order?.items ?? []).flatMap((line) =>
     line.units.map((unit) => {
       const key = unitKey(line.product_cart_id, unit.unit_ordinal);
@@ -257,11 +292,45 @@ function BranchReturns({ catalog }) {
         value: selectedUnits[key] ?? {},
         amount: selectedUnits[key]?.amount,
         complete: !unit.available_for_return && !unit.open_promise_item_id,
+        closed: unit.available_for_return && !redeemable(unit),
       };
     }),
   );
 
+  // A rejected lookup closes the order it replaces, so no stale units stay selectable, and says why.
+  function closeOrder(lookupError, expiredOn) {
+    setOrder(null);
+    setInvoice(null);
+    setDraftDirty(false);
+    setCurrentVisit(null);
+    setSelectedUnits({});
+    const expiry = expiredOn ? expiredOrderMessage(t, expiredOn) : windowEnded(lookupError);
+    setOrderNumberError(
+      expiry ?? apiErrorMessage(lookupError, {
+        lang: english ? 'en' : 'ar',
+        byField: {
+          order_status: NOT_DELIVERED,
+          order_number: t(
+            'لا يمكن إرجاع هذا الطلب من هنا لأن مبالغ الشراء المحفوظة تحتاج مراجعة.',
+            'The saved purchase amounts need review before a return.',
+          ),
+        },
+        byStatus: {
+          404: t(
+            'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.',
+            'Order not found. Check the number and try again.',
+          ),
+        },
+        fallback: t(
+          'تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.',
+          'Could not open this order. Check the number and try again.',
+        ),
+      }),
+    );
+  }
+
   async function lookup(number) {
+    setOrderNumber(number);
     setIsSearching(true);
 
     setOrderNumberError('');
@@ -276,6 +345,7 @@ function BranchReturns({ catalog }) {
             'Order not found. Check the number and try again.',
           ),
         );
+      reopenFailure.current = null;
       setOrder(loadedOrder);
       setInvoice(null);
       setOrderNumber(loadedOrder.order_number);
@@ -284,28 +354,7 @@ function BranchReturns({ catalog }) {
       setSelectedUnits({});
     } catch (lookupError) {
       console.error('ReturnsPage.lookup: failed to open the order', { status: lookupError?.status });
-      setOrderNumberError(
-        apiErrorMessage(lookupError, {
-          lang: english ? 'en' : 'ar',
-          byField: {
-            order_status: NOT_DELIVERED,
-            order_number: t(
-              'لا يمكن إرجاع هذا الطلب من هنا لأن مبالغ الشراء المحفوظة تحتاج مراجعة.',
-              'The saved purchase amounts need review before a return.',
-            ),
-          },
-          byStatus: {
-            404: t(
-              'لم نعثر على طلب بهذا الرقم. راجع الرقم وحاول مرة أخرى.',
-              'Order not found. Check the number and try again.',
-            ),
-          },
-          fallback: t(
-            'تعذّر فتح الطلب. راجع الرقم وحاول مرة أخرى.',
-            'Could not open this order. Check the number and try again.',
-          ),
-        }),
-      );
+      closeOrder(lookupError);
     } finally {
       setIsSearching(false);
     }
@@ -340,7 +389,7 @@ function BranchReturns({ catalog }) {
   function toggleAllUnits() {
     const available = order.items.flatMap((line) =>
       line.units
-        .filter((unit) => unit.available_for_return || unit.open_promise_item_id)
+        .filter(redeemable)
         .map((unit) => ({ line, unit })),
     );
     const select = available.some(
@@ -412,7 +461,7 @@ function BranchReturns({ catalog }) {
                 'تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.',
                 'The invoice changed. Open the updated draft and review the pieces.',
               )
-            : apiErrorMessage(saveError, {
+            : windowEnded(saveError) ?? apiErrorMessage(saveError, {
                 lang: english ? 'en' : 'ar',
                 byCode: { pos_share: t('يجب أن يكون مبلغ الردّ ضمن نصيب القطعة.', 'The refund must be within the piece’s share.') },
                 byField: { order_status: NOT_DELIVERED },
@@ -454,20 +503,30 @@ function BranchReturns({ catalog }) {
         preview_fingerprint: invoice.preview_fingerprint,
       });
       const confirmed = result?.visit;
+      if (order) {
+        // The order may now be «مرتجع» (#297): every unit accepted, so the desk can no longer open it.
+        try {
+          const refreshed = await request('lookupReturnOrder', order.order_number);
+          if (refreshed?.order) setOrder(current => current ? refreshed.order : null);
+        } catch (lookupError) {
+          console.error('ReturnsPage.confirmVisit: confirmed, but the order did not reopen', {
+            visitId: invoice.id,
+            status: lookupError?.status,
+          });
+          reopenFailure.current = lookupError;
+        }
+      }
+      // A confirmed receipt can close even while busy. Resolve the lookup before enabling dismissal.
       setCurrentVisit(confirmed ?? visit);
       setSelectedUnits({});
       setNotice(
         `${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(confirmed?.actual_paid ?? 0)}.`,
       );
-      if (order) {
-        const refreshed = await request('lookupReturnOrder', order.order_number).catch(() => null);
-        if (refreshed?.order) setOrder(current => current ? refreshed.order : null);
-      }
       await refreshAfterSave('confirmVisit');
     } catch (confirmError) {
       if (confirmError?.status === 409) await refreshOperations().catch(() => {});
       setError(
-        confirmError?.status === 409
+        windowEnded(confirmError) ?? (confirmError?.status === 409
           ? t(
               'تغيّرت الفاتورة أو لا يكفي رصيد الخزينة. افتح المسودة المحدثة وراجع المبلغ.',
               'The invoice changed or cash is insufficient. Review the latest draft and payout.',
@@ -475,7 +534,7 @@ function BranchReturns({ catalog }) {
           : t(
               'تعذّر تأكيد الإرجاع. راجع المبلغ والقطع وحاول مرة أخرى.',
               'Could not confirm the return. Review the payout and pieces.',
-            ),
+            )),
       );
     } finally {
       setSavingKey('');
@@ -622,7 +681,10 @@ function BranchReturns({ catalog }) {
   const busy = Boolean(savingKey) || isSearching;
   const sectionMeta = {
     receipt: t('فحص إيصال الزبون', 'Inspect customer receipt'),
-    parcels: t('طرود مرفوضة', 'Refused parcels'),
+    parcels:
+      incoming > 0
+        ? t(`${toLatinNum(incoming)} بانتظار الاستلام`, `${toLatinNum(incoming)} awaiting`)
+        : t('طرود مرفوضة', 'Refused parcels'),
     drafts: t(`${toLatinNum(drafts.length)} مسودة`, `${toLatinNum(drafts.length)} drafts`),
     damage: t(`${toLatinNum(damagedItems.length)} قطعة`, `${toLatinNum(damagedItems.length)} pieces`),
   };
@@ -656,7 +718,19 @@ function BranchReturns({ catalog }) {
           </nav>
           <div className="od-branch-returns-panel">
             {section === 'parcels' && (
-              <State empty={t('لا توجد طرود لاستلامها.', 'No courier parcels to receive.')} />
+              <Resource loading={refused.loading} error={refused.error} retry={refused.reload}>
+                <Parcels
+                  location={user.storeName}
+                  parcels={refused.parcels}
+                  receive={async (id, units) => {
+                    const done = await refused.receive(id, units);
+                    // A damaged piece joins the damage register below.
+                    if (done) await refreshAfterSave('receiveRefusedParcel');
+                    return done;
+                  }}
+                  pending={refused.pending}
+                />
+              </Resource>
             )}
             {section !== 'receipt' && notice && (
               <p className={styles.notice} role="status">
@@ -699,9 +773,14 @@ function BranchReturns({ catalog }) {
                       // Closing after the payout ends this receipt; closing before it reopens the pieces.
                       if (currentVisit.status === 'confirmed') {
                         setCurrentVisit(null);
-                        setOrder(null);
-                        setOrderNumber('');
-                        setNotice('');
+                        if (reopenFailure.current) {
+                          closeOrder(reopenFailure.current);
+                          reopenFailure.current = null;
+                        } else {
+                          setOrder(null);
+                          setOrderNumber('');
+                          setNotice('');
+                        }
                         return;
                       }
                       setSelectedUnits(
@@ -743,8 +822,24 @@ function BranchReturns({ catalog }) {
                     <span>
                       {toLatinNum(draft.items.length)} {t('وحدات ·', 'pieces ·')} {formatDate(draft.created_at)}
                     </span>
+                    {draft.return_expired_on && (
+                      <p className="return-lookup-error">
+                        {draft.sale_number ? expiredSaleMessage(t) : expiredOrderMessage(t, draft.return_expired_on)}
+                      </p>
+                    )}
                   </div>
                   <div className={styles.draftActions}>
+                    {/* Owner review 2026-12-20: delete first, icon only, then «فتح الفاتورة». */}
+                    <button
+                      type="button"
+                      className={styles.draftDelete}
+                      aria-label={t('حذف المسودة', 'Delete draft')}
+                      title={t('حذف المسودة', 'Delete draft')}
+                      disabled={savingKey !== ''}
+                      onClick={() => setDraftToDelete(draft)}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
                     <Button
                       variant="outline"
                       disabled={savingKey !== ''}
@@ -754,14 +849,6 @@ function BranchReturns({ catalog }) {
                         : { section: 'receipt', invoice: String(draft.id), receipt: null, posDraft: null })}
                     >
                       {t('فتح الفاتورة', 'Open invoice')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      icon={Trash2}
-                      disabled={savingKey !== ''}
-                      onClick={() => setDraftToDelete(draft)}
-                    >
-                      {t('حذف المسودة', 'Delete draft')}
                     </Button>
                   </div>
                 </article>

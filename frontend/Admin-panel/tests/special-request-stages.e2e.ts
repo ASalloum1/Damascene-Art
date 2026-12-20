@@ -234,7 +234,8 @@ test('a step another tab already made is refused with the board’s own text, in
   const dialog = screen.getByRole('dialog');
   await dialog.getByLabel(/^Price \(\$\)/).fill('90');
   await dialog.getByRole('button', 'Send the price').tap();
-  await expect(dialog.getByRole('alert')).toHaveText(
+  // The same text also shows as a toast, which sits inside the open dialog (toastTopLayer.mjs).
+  await expect(dialog.getByRole('alert').filter({ hasNot: screen.getByRole('button', 'Dismiss notification') })).toHaveText(
     'This request was already decided elsewhere. The page now shows its current state.',
     { timeout: 15_000 },
   );

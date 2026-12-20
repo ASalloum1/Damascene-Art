@@ -14,6 +14,7 @@ use App\Models\Store;
 use App\Models\StoreStockBalance;
 use App\Models\TreasuryMovement;
 use App\Models\User;
+use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\shared\OrderRefundPriceAllocator;
 use App\Support\ApiPresenter;
 use Illuminate\Support\Collection;
@@ -27,7 +28,10 @@ class CustomerReturnService
 
     private const SHIPPING_REFUND_REASONS = ['store_error', 'arrival_damage'];
 
-    public function __construct(private readonly OrderRefundPriceAllocator $priceAllocator) {}
+    public function __construct(
+        private readonly OrderRefundPriceAllocator $priceAllocator,
+        private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
+    ) {}
 
     /** @return array<string, mixed> */
     public function lookupOrder(string $orderNumber, Store $store): array
@@ -44,6 +48,7 @@ class CustomerReturnService
                     'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
+            $this->assertReturnWindowOpen($order);
 
             $lines = $order->productCarts->sortBy('id')->values();
             $this->ensureRefundableUnitPrices($order, $lines);
@@ -56,6 +61,8 @@ class CustomerReturnService
                 'payment_method' => $order->payment_method,
                 'shipping_fee' => $order->shipping?->shipping_fee === null ? null : (float) $order->shipping->shipping_fee,
                 'agreed_shipping_price' => $order->shipping?->agreed_shipping_price === null ? null : (float) $order->shipping->agreed_shipping_price,
+                // #297: after the window only the units promised inside it stay redeemable.
+                'return_window' => OrderReturnWindow::summary($order),
                 'return_request' => $this->mapBranchRequest(CustomerReturnRequest::query()
                     ->with('items.productCart')
                     ->where('cart_id', $order->id)
@@ -72,13 +79,21 @@ class CustomerReturnService
     public function drafts(Store $store): array
     {
         $drafts = CustomerReturnVisit::query()
-            ->with(['order', 'store', 'returnRequest', 'items'])
+            ->with(['order.shipping', 'order.productCarts', 'store', 'returnRequest', 'items'])
             ->where('store_id', $store->id)
             ->where('status', 'draft')
             ->orderBy('created_at')
             ->get();
 
-        return ['drafts' => $drafts->map(fn (CustomerReturnVisit $visit): array => $this->mapVisit($visit))->all()];
+        // Check the promise exception for the whole list in one query, including cross-branch promises.
+        $promised = $this->openPromiseKeys($drafts->pluck('items')->collapse()->pluck('product_cart_id')->unique());
+
+        return ['drafts' => $drafts->map(function (CustomerReturnVisit $visit) use ($promised): array {
+            $window = OrderReturnWindow::summary($visit->order);
+            $expired = $window && ! $window['open'] && ! $this->onlyPromisedUnits($promised, $visit->items);
+
+            return $this->mapVisit($visit) + ['return_expired_on' => $expired ? $window['ends_on'] : null];
+        })->all()];
     }
 
     /**
@@ -99,6 +114,7 @@ class CustomerReturnService
                     'order_status' => 'Only delivered orders can be returned.',
                 ]);
             }
+            $this->assertReturnWindowOpen($order, $data['items']);
 
             $productCarts = $order->productCarts->sortBy('id')->keyBy('id');
             $this->ensureRefundableUnitPrices($order, $productCarts->values());
@@ -319,6 +335,7 @@ class CustomerReturnService
             if (ApiPresenter::normalizeOrderStatus($order->status) !== 'completed') {
                 throw ValidationException::withMessages(['order' => 'Only delivered orders can be returned.']);
             }
+            $this->assertReturnWindowOpen($order, $data['items']);
             $this->assertReviewedDraft($visit, $data);
             $this->reconcileDraftItems($visit, $order, $data['items']);
 
@@ -337,7 +354,8 @@ class CustomerReturnService
             throw new HttpException(404, 'The return draft was not found.');
         }
 
-        return DB::transaction(function () use ($store, $user, $visitId, $candidate, $data): array {
+        $acceptedUnits = false;
+        $confirmed = DB::transaction(function () use ($store, $user, $visitId, $candidate, $data, &$acceptedUnits): array {
             $this->lockStore($store);
 
             $order = Cart::query()->with(['productCarts', 'shipping'])->whereKey($candidate->cart_id)->lockForUpdate()->first();
@@ -374,6 +392,7 @@ class CustomerReturnService
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
+            $this->assertReturnWindowOpen($order, $items);
             if ($items->isEmpty()) {
                 throw ValidationException::withMessages([
                     'items' => 'Add at least one inspected unit before confirming the return.',
@@ -548,9 +567,17 @@ class CustomerReturnService
                 }
             }
 
-            if ($visit->customer_return_request_id) {
-                $request = CustomerReturnRequest::query()->whereKey($visit->customer_return_request_id)->first();
-                if ($request && ! $request->items()->whereNotIn('status', ['received', 'rejected', 'retained', 'closed'])->exists()) {
+            // A customer can submit a request after the branch has saved its draft.
+            $request = CustomerReturnRequest::query()->where('cart_id', $order->id)->where('status', 'open')->lockForUpdate()->first();
+            if ($request) {
+                foreach ($acceptedItems->whereNull('customer_return_request_item_id') as $item) {
+                    $request->items()
+                        ->where('product_cart_id', $item->product_cart_id)
+                        ->where('unit_ordinal', $item->unit_ordinal)
+                        ->whereIn('status', ['requested', 'promised'])
+                        ->update(['status' => 'received']);
+                }
+                if (! $request->items()->whereNotIn('status', ['received', 'rejected', 'retained', 'closed'])->exists()) {
                     $request->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
                 }
             }
@@ -567,6 +594,13 @@ class CustomerReturnService
                 'confirmed_at' => $now,
             ])->save();
 
+            // #297 owner decision 2: once every purchased unit is accepted, the order is «مرتجع».
+            $acceptedUnits = $acceptedItems->isNotEmpty();
+            $totalPurchasedUnits = (int) $order->productCarts->sum('count');
+            if ($totalPurchasedUnits > 0 && $existingAcceptances->count() + $acceptedItems->count() === $totalPurchasedUnits) {
+                $order->forceFill(['status' => 'returned'])->save();
+            }
+
             if ($actualPaidCents > 0) {
                 TreasuryMovement::query()->create([
                     'store_id' => $store->id,
@@ -581,6 +615,47 @@ class CustomerReturnService
 
             return $this->mapVisit($visit->fresh(['order', 'store', 'items']));
         });
+
+        if ($acceptedUnits) {
+            $this->statusAnnouncer->announce((int) $candidate->cart_id, 'CustomerReturnService.confirmVisit');
+        }
+
+        return $confirmed;
+    }
+
+    /**
+     * The 3-day window (#297) closes new returns only. After it, the branch may still open the order
+     * and receive, reject or inspect units it promised inside the window ("bring it later", ADR 0011);
+     * a visit that touches any other unit is refused. Without units (the lookup), any open promise
+     * on the order exempts it.
+     *
+     * @param  iterable<int, array<string, mixed>|CustomerReturnVisitItem>|null  $units
+     */
+    private function assertReturnWindowOpen(Cart $order, ?iterable $units = null): void
+    {
+        OrderReturnWindow::assertOpen($order, fn (): bool => $this->onlyPromisedUnits(
+            $this->openPromiseKeys($order->productCarts->pluck('id')), $units
+        ));
+    }
+
+    private function openPromiseKeys(Collection $lineIds): Collection
+    {
+        return CustomerReturnVisitItem::query()
+            ->whereIn('product_cart_id', $lineIds)
+            ->where('decision', 'promised')
+            ->whereNull('promise_resolution')
+            ->whereHas('visit', fn ($query) => $query->where('status', 'confirmed'))
+            ->get(['product_cart_id', 'unit_ordinal'])
+            ->map(fn (CustomerReturnVisitItem $item): string => $item->product_cart_id.':'.$item->unit_ordinal);
+    }
+
+    private function onlyPromisedUnits(Collection $promised, ?iterable $units): bool
+    {
+        $requested = collect($units ?? [])->map(fn ($unit): string => (int) data_get($unit, 'product_cart_id').':'.(int) data_get($unit, 'unit_ordinal'));
+
+        return $units === null
+            ? $promised->isNotEmpty()
+            : $requested->isNotEmpty() && $requested->diff($promised)->isEmpty();
     }
 
     /**
@@ -713,7 +788,8 @@ class CustomerReturnService
             return null;
         }
 
-        $legacyOrder->forceFill(['order_number' => $orderNumber])->save();
+        // Saving the number is not an update of the order: it keeps the legacy return-window start.
+        Cart::withoutTimestamps(fn () => $legacyOrder->forceFill(['order_number' => $orderNumber])->save());
 
         return $legacyOrder;
     }

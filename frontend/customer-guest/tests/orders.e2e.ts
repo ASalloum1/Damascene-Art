@@ -13,6 +13,24 @@ const DELIVERED = 'تم التسليم';
 const PAST = /^طلبات سابقة/;
 const VIEW = /^عرض الطلب ORD-/;
 
+test('a past order pairs its labelled delivery date with an outlined view button', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/orders');
+  const row = screen.getByRole('region', PAST).getByRole('listitem').filter({ hasText: DELIVERED });
+  await expect(row.getByText('Mosaic Mirror')).toBeVisible({ timeout: 10_000 });
+  await expect(row).toContainText(/تاريخ التسليم:\s*[0-9]/);
+  await expect(row.getByRole('button', VIEW)).toBeVisible();
+  await browser.evaluate(() => {
+    const orders = document.querySelectorAll('main li');
+    const delivered = [...orders].find((item) => item.textContent?.includes('تاريخ التسليم'));
+    delivered?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
+  await agent.assert(
+    'In the Mosaic Mirror past-order row, the delivery date and its تاريخ التسليم label read together beneath the product name. The عرض الطلب action on the other side of that row looks like a compact outlined button with a light interior and a visible border.',
+    { vision: 'only', timeout: 120_000 },
+  );
+});
+
 test('a customer opens a regular order with its products, return form and inline stages', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await app.open('/account');

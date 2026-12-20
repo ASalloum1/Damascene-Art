@@ -5,10 +5,13 @@ body:is([data-auth-theme='light'], [data-theme='light']) :is([role='dialog'], di
   background: var(--color-navy);
   --staff-dialog-trim: '';
   color: var(--color-text-on-navy);
-  & :is(h2, h3, p, strong, button) { color: var(--color-text-on-navy); }
-  & button { background: transparent; }
-  & button:hover { background: var(--color-navy-light); }
-  & button:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+  & :is(h2, h3, p, strong) { color: var(--color-text-on-navy); }
+  & button:where(:not([data-staff-dialog-close])) {
+    color: var(--color-text-on-navy);
+    background: transparent;
+    &:hover { background: var(--color-navy-light); }
+    &:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+  }
 }
 
 @media (prefers-color-scheme: light) {
@@ -16,10 +19,13 @@ body:is([data-auth-theme='light'], [data-theme='light']) :is([role='dialog'], di
     background: var(--color-navy);
     --staff-dialog-trim: '';
     color: var(--color-text-on-navy);
-    & :is(h2, h3, p, strong, button) { color: var(--color-text-on-navy); }
-    & button { background: transparent; }
-    & button:hover { background: var(--color-navy-light); }
-    & button:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+    & :is(h2, h3, p, strong) { color: var(--color-text-on-navy); }
+    & button:where(:not([data-staff-dialog-close])) {
+      color: var(--color-text-on-navy);
+      background: transparent;
+      &:hover { background: var(--color-navy-light); }
+      &:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+    }
   }
 }
 
@@ -40,4 +46,123 @@ body:is([data-auth-theme='light'], [data-theme='light']) :is([role='dialog'], di
   border-block-start: 2px solid var(--color-gold);
   background: var(--color-navy);
   pointer-events: none;
+}
+
+/* Every staff Modal and ConfirmModal in both apps (owner review, 2026-12-20): the body on the
+   palette's surface (--color-white), then the buttons in a full-width band on its page tone
+   (--color-cream), set off by the footer's existing line. In dark, the Modal swaps the palette
+   (staffModal.css), so the page tone is the deep navy and the title bar takes it too. Themed
+   variants that redefine these tokens (approved-restock, review-moderation) get the band in their
+   own palette; approved-restock keeps its own dark title bar (#86). */
+[role='dialog'] > [data-staff-dialog-footer] {
+  background: var(--color-cream);
+}
+[data-auth-theme='dark'] > [role='dialog'] > [data-staff-dialog-header] {
+  background: var(--color-cream);
+}
+/* The dark palette redefines --color-white as the surface; keep the red button's label light. */
+[data-auth-theme='dark'] > [role='dialog'] button:is([data-danger], [class*='variant-danger']) {
+  color: var(--color-text-primary);
+}
+@media (prefers-color-scheme: dark) {
+  [data-auth-theme='system'] > [role='dialog'] > [data-staff-dialog-header] {
+    background: var(--color-cream);
+  }
+  [data-auth-theme='system'] > [role='dialog'] button:is([data-danger], [class*='variant-danger']) {
+    color: var(--color-text-primary);
+  }
+}
+
+/* Staff popups built outside Modal, ConfirmModal and the desk Dialog (owner review, 2026-12-20):
+   the same look in light and dark. The root opts in with data-staff-popup, its title row with
+   data-staff-dialog-header and its buttons row with data-staff-dialog-footer; the popup's own CSS
+   keeps only the geometry. The colours are declared on body, so they resolve against the app's
+   tokens before any popup palette redefines them. In dark the footer band reads the title bar's
+   property: the two are the same colour by construction. */
+body {
+  --staff-popup-trim: var(--color-gold);
+  --staff-popup-bar: var(--color-navy);
+  --staff-popup-on-bar: var(--color-text-on-navy);
+  --staff-popup-hover: var(--color-navy-light);
+  --staff-popup-focus: var(--color-gold-light);
+  --staff-popup-body: var(--color-white);
+  --staff-popup-footer: var(--color-cream);
+  --staff-popup-line: var(--color-cream-dark);
+  --staff-popup-danger: var(--color-red);
+}
+body[data-auth-theme='dark'] {
+  --staff-popup-body: var(--color-navy-light);
+  --staff-popup-footer: var(--staff-popup-bar);
+  --staff-popup-line: var(--color-navy-mid);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-auth-theme='system'] {
+    --staff-popup-body: var(--color-navy-light);
+    --staff-popup-footer: var(--staff-popup-bar);
+    --staff-popup-line: var(--color-navy-mid);
+  }
+}
+/* body raises it above the popup's own single-class background. */
+body [data-staff-popup] {
+  background: var(--staff-popup-body);
+}
+[data-staff-popup] [data-staff-dialog-header] {
+  --staff-dialog-trim: '';
+  background: var(--staff-popup-bar);
+  color: var(--staff-popup-on-bar);
+  & :is(h2, h3, p, strong) { color: var(--staff-popup-on-bar); }
+}
+
+/* Some headers also have Back and other actions. Only the close button turns. */
+body :is([role='dialog'], dialog) button[data-staff-dialog-close] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-inline-size: 38px;
+  min-block-size: 38px;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--staff-popup-on-bar);
+  touch-action: manipulation;
+  transition: color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+
+  &:enabled:hover {
+    background: var(--staff-popup-hover);
+    transform: rotate(90deg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--staff-popup-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:enabled:hover { transform: none; }
+  }
+}
+[data-staff-popup] [data-staff-dialog-header='accent']::before {
+  border-block-start-color: var(--staff-popup-trim);
+  background: var(--staff-popup-bar);
+}
+[data-staff-popup] [data-staff-dialog-footer] {
+  background: var(--staff-popup-footer);
+  border-block-start: 1px solid var(--staff-popup-line);
+}
+/* In dark a red button in the buttons row stays the red of every staff Modal's, with a light label,
+   where the popup's own dark palette would turn it salmon. */
+body[data-auth-theme='dark'] [data-staff-popup] [data-staff-dialog-footer] :is(button[data-danger], button[data-tone='danger'], button[class*='dangerBtn']) {
+  border-color: var(--staff-popup-danger);
+  background: var(--staff-popup-danger);
+  color: var(--staff-popup-on-bar);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-auth-theme='system'] [data-staff-popup] [data-staff-dialog-footer] :is(button[data-danger], button[data-tone='danger'], button[class*='dangerBtn']) {
+    border-color: var(--staff-popup-danger);
+    background: var(--staff-popup-danger);
+    color: var(--staff-popup-on-bar);
+  }
 }

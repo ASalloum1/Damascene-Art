@@ -62,6 +62,16 @@ await stack.startBackend({
     { seeder: 'E2EOrderFulfillmentSeeder', env: { E2E_FULFILLMENT_WAREHOUSE_STATUS: 'in_transit' } },
     // Seed the gallery fixture product last so it does not shift the QR-DA codes or catalog page the manager suite pins.
     'E2EProductGallerySeeder',
+    // #297: an order past its 3-day return window, delivered 5 days ago through the real services.
+    { seeder: 'E2EReturnWindowSeeder', env: { E2E_RETURN_WINDOW_ORDERS: 'expired' } },
+    // Two shipped online orders for the delivery outcome test (#297), last so no pinned id moves.
+    'E2EShippedOrdersSeeder',
+    // #303: a customer with one refusal without defect and one with, refused 400 days ago through the real services.
+    'E2ERefusalCountSeeder',
+    // #301: an order refused at delivery and sent back to Downtown, whose manager is notified.
+    'E2ERefusedOrderSeeder',
+    // Refused parcels awaiting the online store and Downtown, plus one inspected (#302).
+    'E2ERefusedParcelsSeeder',
     // Owner comparison previews only: orders, returns, payouts and damage in every state. E2E runs leave it out.
     ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewStaffSeeder'] : []),
   ],

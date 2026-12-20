@@ -118,6 +118,34 @@
 .draftRow strong { color: var(--color-navy); font-variant-numeric: tabular-nums; }
 .draftRow span { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .draftRow > .draftActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+/* Icon-only delete (owner review, 2026-12-20): the red of the damage section's refused chip. */
+.draftDelete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 38px;
+  block-size: 38px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 12%, var(--paper));
+  color: var(--danger);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.draftDelete:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 20%, var(--paper));
+  border-color: var(--danger);
+}
+.draftDelete:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.draftDelete:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
 
 .damageForm { display: grid; gap: var(--space-3); max-width: 50rem; padding-block-end: var(--space-5); border-block-end: 1px solid var(--color-cream-dark); }
 .damageForm h3 { margin: 0; color: var(--color-navy); font-size: var(--font-size-md); }

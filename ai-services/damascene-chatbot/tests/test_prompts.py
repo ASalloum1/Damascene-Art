@@ -91,3 +91,8 @@ def test_the_category_name_prompt_fits_short_category_labels():
     for rule in ("category", "1 to 4 words", "100 characters", "Copperware", "Mosaic", "Brocade", "0-9", "one line"):
         assert rule in prompt, rule
     assert "—" not in prompt
+
+
+def test_prompts_name_the_refused_at_delivery_status_among_the_order_stages():
+    assert "مرفوض عند الاستلام" in get_system_prompt("ar")
+    assert "refused at delivery" in get_system_prompt("en")

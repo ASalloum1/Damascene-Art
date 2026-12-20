@@ -112,14 +112,20 @@ function Results({ list, children }) {
 function Entry({ list, item, close }) {
   const { t, feed, types, typeOf, time, date, open } = list;
   const [Glyph, category] = types[typeOf(item)];
+  const number = item.translation?.key === 'refused_parcel' && item.translation.order_number;
+  const code = `\u2066${number}\u2069`;
+  const title = number ? t(item.title, `Parcel refused at delivery ${code}`) : item.title;
+  const description = number
+    ? t(item.description, `The customer refused order ${code} at delivery. The courier will bring it back to your branch. Receive and inspect it in “Courier parcels”.`)
+    : item.description;
   const stamp = new Date(item.timestamp);
   const canOpen = Boolean(item.link || !item.read);
   return (
     <li className={s.entry} data-unread={!item.read}>
       <Glyph size={20} aria-label={category} />
       <button className={s.message} type="button" disabled={!canOpen} onClick={() => open(item, close)}>
-        <strong><bdi>{item.title || category}</bdi></strong>
-        <span><bdi>{item.description}</bdi></span>
+        <strong><bdi>{title || category}</bdi></strong>
+        <span><bdi>{description}</bdi></span>
         <time dateTime={item.timestamp}>{close ? date.format(stamp) + ' · ' : ''}{time.format(stamp)}</time>
         {!item.read ? <span className="visually-hidden">{t('غير مقروء', 'Unread')}</span> : null}
       </button>
