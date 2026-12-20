@@ -234,7 +234,7 @@ const VariantACard = memo(function VariantACard({
               onClick={() => {
                 if (!asksBeforeDelete) return onDelete(image.id);
                 askDelete({
-                  title: english ? `Confirm deleting photo ${index + 1}` : `تأكيد حذف الصورة ${index + 1}`,
+                  position: index + 1,
                   remove: () => onDelete(image.id),
                 });
               }}
@@ -355,7 +355,7 @@ function VariantAEditorialGrid({
 /**
  * Controlled gallery manager. Every edit is computed with `productGallery.mjs` and reported
  * as `onChange(nextImages, action)`, where `action` is one of
- * `{ type: 'add', files, added }`, `{ type: 'set-primary', id }`, `{ type: 'remove', id, promotedId }`,
+ * `{ type: 'add', files, added }`, `{ type: 'set-primary', id }`, `{ type: 'remove', id }`,
  * `{ type: 'restore', id }` or `{ type: 'reorder', ids }`. Draft and proposal editors keep
  * `nextImages`; the live editor turns `action` into an API call.
  *
@@ -397,7 +397,14 @@ export default function ProductGalleryGrid({
   // A status describes the gallery at one active count; once the count changes elsewhere (a scene
   // added from «مشهد تسويقي», a reload) it is stale and hidden.
   const [status, setStatus] = useState({ text: '', count: 0 });
-  const announce = useCallback((text, nextImages) => setStatus({ text, count: activeImagesCount(nextImages) }), []);
+  // Drafts change locally. A live edit resolves to false on failure, even if a reload
+  // happens to return the same number of photos as the edit would have left.
+  const change = useCallback(async (next, action, text) => {
+    setStatus({ text: '', count: 0 });
+    const saved = await onChange?.(next, action);
+    if (saved === false) return;
+    setStatus({ text, count: activeImagesCount(next) });
+  }, [onChange]);
   const [zoomIndex, setZoomIndex] = useState(null);
 
   const sensors = useSensors(
@@ -450,13 +457,13 @@ export default function ProductGalleryGrid({
     });
     setErrors(result.errors.map(messageFor));
     if (result.addedCount > 0) {
-      onChange?.(result.nextImages, { type: 'add', files: result.added.map((image) => image.file), added: result.added });
+      const addedFiles = result.added.map((image) => image.file);
       const afterCount = activeImagesCount(result.nextImages);
-      announce(english
+      void change(result.nextImages, { type: 'add', files: addedFiles, added: result.added }, english
         ? `Added ${result.addedCount} ${result.addedCount === 1 ? 'photo' : 'photos'} (${afterCount}/${maxImages}).`
-        : `تمت إضافة ${result.addedCount === 1 ? 'صورة واحدة' : `${result.addedCount} صور`} (${afterCount}/${maxImages}).`, result.nextImages);
+        : `تمت إضافة ${result.addedCount === 1 ? 'صورة واحدة' : `${result.addedCount} صور`} (${afterCount}/${maxImages}).`);
     }
-  }, [addedChange, announce, english, images, maxImages, messageFor, onChange]);
+  }, [addedChange, change, english, images, maxImages, messageFor]);
 
   const handleOpenPicker = useCallback(() => {
     if (!dropDisabled) fileInputRef.current?.click();
@@ -493,11 +500,12 @@ export default function ProductGalleryGrid({
   const handleSetPrimary = useCallback((id) => {
     setErrors([]);
     const next = setPrimaryImage(images, id);
-    onChange?.(next, { type: 'set-primary', id });
     const index = next.findIndex((image) => image.id === id);
     const label = imageDisplayLabel(next[index], index, lang);
-    announce(english ? <>"<bdi>{label}</bdi>" is now the primary photo.</> : <>تم تعيين "<bdi>{label}</bdi>" كصورة أساسية للمنتج.</>, next);
-  }, [announce, english, images, lang, onChange]);
+    return change(next, { type: 'set-primary', id }, english
+      ? <>"<bdi>{label}</bdi>" is now the primary photo.</>
+      : <>تم تعيين "<bdi>{label}</bdi>" كصورة أساسية للمنتج.</>);
+  }, [change, english, images, lang]);
 
   const handleRestore = useCallback((id) => {
     const result = restoreImageFromRemoval(images, id, { maxImages });
@@ -506,9 +514,10 @@ export default function ProductGalleryGrid({
       return;
     }
     setErrors([]);
-    onChange?.(result.nextImages, { type: 'restore', id });
-    announce(english ? 'Kept existing photo in the approved product gallery.' : 'تم الإبقاء على الصورة في معرض الصنف المعتمد.', result.nextImages);
-  }, [announce, english, images, maxImages, messageFor, onChange]);
+    return change(result.nextImages, { type: 'restore', id }, english
+      ? 'Kept existing photo in the approved product gallery.'
+      : 'تم الإبقاء على الصورة في معرض الصنف المعتمد.');
+  }, [change, english, images, maxImages, messageFor]);
 
   const handleDelete = useCallback((id) => {
     const result = removeImage(images, id);
@@ -517,26 +526,24 @@ export default function ProductGalleryGrid({
       return;
     }
     setErrors([]);
-    onChange?.(result.nextImages, { type: 'remove', id, promotedId: result.promotedImage?.id ?? null });
+    let message = english ? 'Photo removed from gallery.' : 'تمت إزالة الصورة من المعرض.';
     if (result.promotedImage) {
       const index = result.nextImages.findIndex((image) => image.id === result.promotedImage.id);
       const label = imageDisplayLabel(result.promotedImage, index, lang);
-      announce(english
+      message = english
         ? <>Primary photo removed. "<bdi>{label}</bdi>" was automatically promoted to primary.</>
-        : <>تم حذف الصورة الأساسية، وترقية "<bdi>{label}</bdi>" تلقائياً لتصبح الصورة الأساسية.</>, result.nextImages);
-    } else {
-      announce(english ? 'Photo removed from gallery.' : 'تمت إزالة الصورة من المعرض.', result.nextImages);
+        : <>تم حذف الصورة الأساسية، وترقية "<bdi>{label}</bdi>" تلقائياً لتصبح الصورة الأساسية.</>;
     }
-  }, [announce, english, images, lang, messageFor, onChange]);
+    return change(result.nextImages, { type: 'remove', id }, message);
+  }, [change, english, images, lang, messageFor]);
 
   const handleMove = useCallback((fromIndex, toIndex) => {
     setErrors([]);
     const next = moveImage(images, fromIndex, toIndex);
-    onChange?.(next, { type: 'reorder', ids: next.map((image) => image.id) });
-    announce(english
+    return change(next, { type: 'reorder', ids: next.map((image) => image.id) }, english
       ? `Updated photo order (#${fromIndex + 1} moved to #${toIndex + 1}).`
-      : `تم تحديث ترتيب الصور (انتقلت الصورة من #${fromIndex + 1} إلى #${toIndex + 1}).`, next);
-  }, [announce, english, images, onChange]);
+      : `تم تحديث ترتيب الصور (انتقلت الصورة من #${fromIndex + 1} إلى #${toIndex + 1}).`);
+  }, [change, english, images]);
 
   const handleDragEnd = useCallback((event) => {
     const { active, over } = event;
@@ -547,11 +554,10 @@ export default function ProductGalleryGrid({
     const order = arrayMove(ids, oldIndex, newIndex);
     setErrors([]);
     const next = reorderImages(images, order);
-    onChange?.(next, { type: 'reorder', ids: order });
-    announce(english
+    return change(next, { type: 'reorder', ids: order }, english
       ? `Reordered photos (#${oldIndex + 1} to #${newIndex + 1}).`
-      : `تمت إعادة ترتيب الصور (من #${oldIndex + 1} إلى #${newIndex + 1}).`, next);
-  }, [announce, english, ids, images, onChange]);
+      : `تمت إعادة ترتيب الصور (من #${oldIndex + 1} إلى #${newIndex + 1}).`);
+  }, [change, english, ids, images]);
 
   const galleryForLightbox = useMemo(
     () => images.map((image, index) => ({ ...image, alt: imageDisplayLabel(image, index, lang) })),

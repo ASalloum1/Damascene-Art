@@ -82,6 +82,11 @@
   .inlineQrHeader { flex-wrap:wrap; }
 }
 
+/* Keep the suspended photo editor laid out at its scroll position, out of sight and focus. */
+[hidden]:has(> [role="dialog"] .editForm) {
+  display: flex;
+  visibility: hidden;
+}
 .form.editForm { grid-template-columns:minmax(0,1fr); display:grid; gap:20px; }
 .editForm .field { display:grid; gap:8px; }
 .editForm .field input,.editForm .field textarea { border:1px solid var(--color-cream-deep); border-radius:8px; padding:12px; background:var(--color-white); color:var(--color-text-primary); font:inherit; width:100%; }

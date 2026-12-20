@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from '@e2e-dev/web';
+import { checkPhotoConfirmation, confirmOnce, publishedPhotos } from '../../tests/support/savedPhoto.ts';
 import { credentials, expect } from 'e2e';
 import { sceneTheme } from '../../tests/support/sceneTheme.mjs';
 import { directAdd, openEditWindow } from './support/productWindows';
@@ -178,6 +179,7 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   const [first, second, third] = created.images.map((image) => image.id);
 
   // The «تعديل المنتج وصوره» window edits the saved gallery at once.
+  await app.open('/products?tab=catalog');
   const row = () => main.getByRole('row').filter({ hasText: productName });
   await expect(row()).toBeVisible({ timeout: 10_000 });
   await row().getByRole('button', 'خيارات').tap();
@@ -199,30 +201,23 @@ test('an admin adds a card with an ordered gallery and manages its photos and sc
   await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[second, false], [first, true], [third, false]]);
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).toContainText('الصورة الأساسية');
 
-  // #243: deleting a saved photo asks first; «إلغاء» keeps it and sends nothing.
-  await expect(gallery.getByRole('button', 'حذف الصورة 2')).toBeEnabled();
-  await gallery.getByRole('button', 'حذف الصورة 2').tap();
+  await checkPhotoConfirmation({ browser, screen, gallery, expect }, 2, false);
+  await browser.setViewport({ width: 1280, height: 900 });
   const confirmDelete = screen.getByRole('dialog', 'تأكيد حذف الصورة 2');
-  await expect(confirmDelete).toContainText('حذف هذه الصورة من المعرض نهائياً؟');
-  await confirmDelete.getByRole('button', 'إلغاء').tap();
-  await expect(confirmDelete).toHaveCount(0);
-  await expect(gallery.getByRole('article')).toHaveCount(3);
-  expect((await readGallery(browser, productId)).images).toHaveLength(3);
-  // Escape closes the confirmation, not the window around the gallery (the next steps use it).
-  await gallery.getByRole('button', 'حذف الصورة 2').tap();
-  await expect(confirmDelete).toBeVisible();
-  await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
-  await browser.keyboard.press('Escape');
-  await expect(confirmDelete).toHaveCount(0);
-  await expect(edit).toBeVisible();
-
   // Deleting the primary promotes the first remaining photo by order.
   await gallery.getByRole('button', 'حذف الصورة 2').tap();
-  await confirmDelete.getByRole('button', 'حذف').tap();
+  await confirmOnce({ browser, expect, popup: confirmDelete }, `/api/admin/products/${productId}/images/${first}`, false);
   await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
   await expect.poll(() => primaryByOrder(browser, productId)).toEqual([[second, true], [third, false]]);
   const promoted = await readGallery(browser, productId);
   expect(promoted.mirror).toBe(promoted.images[0].image_url);
+  const expected = [created.images[1].image_url, created.images[2].image_url];
+  expect(await publishedPhotos(browser, productId)).toEqual({ image: expected[0], images: expected });
+  await edit.getByRole('button', 'إغلاق', { exact: true }).tap();
+  await openEditWindow({ screen, main }, productName);
+  await expect(gallery.getByRole('article')).toHaveCount(2);
+  await expect(gallery.getByRole('article', 'صورة المنتج رقم 1')).toContainText('الصورة الأساسية');
+  expect(await primaryByOrder(browser, productId)).toEqual([[second, true], [third, false]]);
 
   // «مشهد تسويقي»: generate, preview, then add explicitly; the primary does not change.
   const scene = edit.getByRole('region', 'مشهد تسويقي');
@@ -283,18 +278,40 @@ test('the edit window says in Arabic that the last photo stays when another wind
   await setPreferences(app, browser, 'ar', 'light', 'last-photo');
   await screen.getByRole('navigation').getByRole('link', 'إدارة المنتجات').tap();
   await expect(main.getByRole('heading', 'إدارة المنتجات', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE, FIXTURE]);
+  const productId = await directAdd({ browser, screen, main }, productName, [FIXTURE, FIXTURE, FIXTURE]);
   const gallery = await openEditWindow({ screen, main }, productName);
-  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
+  await expect(gallery.getByRole('article')).toHaveCount(3, { timeout: 10_000 });
+  const [first, second, third] = (await readGallery(browser, productId)).images;
+  async function deleteElsewhere(imageId: number) {
+    const status = await browser.evaluate(async ([url, token]: string[]) => {
+      const other = window.open('about:blank');
+      if (!other) throw new Error('Second window did not open');
+      try {
+        return (await other.fetch(new URL(url, location.origin), {
+          method: 'DELETE', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token },
+        })).status;
+      } finally {
+        other.close();
+      }
+    }, [`/api/admin/products/${productId}/images/${imageId}`, await staffXsrfToken(browser)]);
+    expect(status).toBe(200);
+  }
 
-  // Another window deletes the second photo; this one still shows both, so the grid lets the first go.
-  const second = (await readGallery(browser, productId)).images.find((image) => !image.is_primary);
-  const otherWindow = await browser.evaluate(async ([id, imageId, token]: [number, number, string]) => (
-    await fetch(`/api/admin/products/${id}/images/${imageId}`, { method: 'DELETE', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': token } })
-  ).status, [productId, second!.id, await staffXsrfToken(browser)]);
-  expect(otherWindow).toBe(200);
+  // The chosen photo disappeared while the question was open.
+  await gallery.getByRole('button', 'حذف الصورة 3').tap();
+  await deleteElsewhere(third.id);
+  const [missing] = await Promise.all([
+    browser.waitForResponse(`**/api/admin/products/${productId}/images/${third.id}`),
+    screen.getByRole('dialog', 'تأكيد حذف الصورة 3').getByRole('button', 'حذف').tap(),
+  ]);
+  expect(missing.status).toBe(404);
+  await expect(screen.getByRole('region', 'الإشعارات').getByRole('alert').filter({ hasText: 'تغيّر المعرض في نافذة أخرى' })).toBeVisible();
+  await expect(gallery.getByRole('article')).toHaveCount(2);
+  await expect(gallery.getByRole('status').filter({ hasText: /تمت إزالة|تم حذف/ })).toHaveCount(0);
 
+  // The chosen primary became the only remaining photo.
   await gallery.getByRole('button', 'حذف الصورة 1').tap();
+  await deleteElsewhere(second.id);
   const [deletion] = await Promise.all([
     browser.waitForResponse(`**/api/admin/products/${productId}/images/*`),
     screen.getByRole('dialog', 'تأكيد حذف الصورة 1').getByRole('button', 'حذف').tap(),
@@ -308,7 +325,10 @@ test('the edit window says in Arabic that the last photo stays when another wind
   await expect(gallery.getByRole('alert')).toHaveCount(0);
   // The window reloads the saved gallery: the one photo the server kept.
   await expect(gallery.getByRole('article')).toHaveCount(1, { timeout: 10_000 });
-  expect((await readGallery(browser, productId)).images).toHaveLength(1);
+  await expect(gallery.getByRole('button', 'لا يمكن حذف الصورة الوحيدة')).toBeDisabled();
+  await expect(gallery.getByRole('status').filter({ hasText: /تمت إزالة|تم حذف/ })).toHaveCount(0);
+  expect(await primaryByOrder(browser, productId)).toEqual([[first.id, true]]);
+  expect(await publishedPhotos(browser, productId)).toEqual({ image: first.image_url, images: [first.image_url] });
 });
 
 // #243: the reorder route's per-entry rules answer on `order.<index>`, which gets the gallery's own copy too.
@@ -339,6 +359,7 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
   await expect(changed).not.toContainText(serverText);
   await expect(gallery.getByRole('alert')).toHaveCount(0);
   await browser.unroute(reorderRoute);
+  await expect(gallery.getByRole('status').filter({ hasText: 'تم تحديث ترتيب الصور' })).toHaveCount(0);
   // The window reloads the saved gallery, which kept its order.
   await expect(gallery.getByRole('article')).toHaveCount(2);
 });
@@ -822,10 +843,13 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
   await browser.setViewport({ width: 1280, height: 900 });
 
   // The reviewer keeps the photo the branch asked to remove and makes the added photo primary.
+  const published = await publishedPhotos(browser, productId);
+  expect(published.images).toHaveLength(2);
   await gallery.getByRole('article', 'صورة المنتج رقم 2').getByRole('button', 'إبقاء الصورة').tap();
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 2')).not.toContainText('مطلوب حذفها');
   await gallery.getByRole('article', 'صورة المنتج رقم 3').getByRole('button', 'تعيين كرئيسية').tap();
   await expect(gallery.getByRole('article', 'صورة المنتج رقم 3')).toContainText('الصورة الأساسية');
+  expect(await publishedPhotos(browser, productId)).toEqual(published);
   const [reviewResponse] = await Promise.all([
     browser.waitForResponse('**/api/admin/product-requests/*/review'),
     dialog.getByRole('button', 'قبول', { exact: true }).tap(),
@@ -833,4 +857,11 @@ test('an admin reviews a card-edit request in the editable proposal gallery', { 
   expect(reviewResponse.status).toBe(200);
   await expect.poll(async () => (await readGallery(browser, productId)).images.map((image) => [image.source, image.is_primary]))
     .toEqual([['uploaded', false], ['uploaded', false], ['uploaded', true], ['marketing_scene', false]]);
+  await expect(dialog).toHaveCount(0);
+  await main.getByRole('group', 'حالة الطلبات').getByRole('button', 'كل الحالات').tap();
+  await card().getByRole('button', /مراجعة الطلب/).tap();
+  const approved = dialog.getByRole('region', 'الصور المقترحة / المعتمدة');
+  await expect(approved.getByRole('article')).toHaveCount(4);
+  await expect(approved.getByRole('button', /حذف|إبقاء|تعيين|تقديم|تأخير|اسحب|رفع/)).toHaveCount(0);
+  await expect(approved.getByRole('button', /معاينة مكبّرة للصورة/)).toHaveCount(4);
 });
