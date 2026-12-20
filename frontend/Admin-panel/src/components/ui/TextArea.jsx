@@ -2,6 +2,12 @@ import { useId, useLayoutEffect, useRef } from 'react';
 import styles from './TextArea.module.css';
 import { toLatinNum } from '../../utils/formatters.js';
 
+function fitText(el) {
+  el.style.height = 'auto';
+  const border = el.offsetHeight - el.clientHeight;
+  el.style.height = `${el.scrollHeight + border}px`;
+}
+
 /**
  * TextArea — multi-line text input with optional character counter
  *
@@ -35,14 +41,23 @@ export default function TextArea({
   const currentLength = value?.length || 0;
   const textareaRef = useRef(null);
 
-  // One sizing path for every browser: fit the box to its text on open and on each change.
+  useLayoutEffect(() => {
+    if (autoGrow && textareaRef.current) fitText(textareaRef.current);
+  }, [autoGrow, value]);
+
   useLayoutEffect(() => {
     const el = textareaRef.current;
     if (!autoGrow || !el) return;
-    el.style.height = 'auto';
-    const border = el.offsetHeight - el.clientHeight;
-    el.style.height = `${el.scrollHeight + border}px`;
-  }, [autoGrow, value]);
+    // Refit wrapped text, ignoring height changes caused by fitText itself.
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fitText(el);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [autoGrow]);
 
   return (
     <div className={styles.fieldGroup}>

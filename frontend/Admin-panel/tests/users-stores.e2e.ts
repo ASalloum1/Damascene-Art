@@ -2269,6 +2269,23 @@ test('a long branch name keeps the cards and their power buttons inside a phone 
   await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
 
+test('the store description refits unchanged text when the form narrows and widens', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/stores');
+  await screen.getByRole('main').getByRole('button', 'إضافة متجر جديد').tap();
+  const description = screen.getByRole('dialog', 'إضافة متجر جديد').getByLabel('وصف المتجر');
+  const text = 'Handmade mosaic boxes, brass lamps and carved wooden trays. '.repeat(3);
+  await browser.evaluate(async () => { await document.fonts.ready; });
+  await description.fill(text);
+  const height = async () => (await description.boundingBox()).height;
+  const wide = await height();
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect.poll(height).toBeGreaterThan(wide);
+  await browser.setViewport({ width: 1440, height: 900 });
+  await expect.poll(height).toBe(wide);
+  await expect(description).toHaveValue(text);
+});
+
 test('a pointer resting on the page header edge leaves the header still', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/stores');
