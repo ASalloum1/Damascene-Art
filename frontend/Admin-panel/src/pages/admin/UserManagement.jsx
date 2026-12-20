@@ -829,7 +829,6 @@ export default function UserManagementPage() {
               </div>
             </div>
 
-            {refusalCount(viewUser)}
             <div className={styles.viewUserGrid}>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>{en ? 'Role' : 'الدور'}</span>
@@ -839,10 +838,17 @@ export default function UserManagementPage() {
                 <span className={styles.viewUserLabel}>{en ? 'Status' : 'الحالة'}</span>
                 <Badge text={statusOf(viewUser)} variant={STATUS_VARIANT[viewUser.statusKey] || 'default'} />
               </div>
-              <div className={styles.viewUserItem}>
-                <span className={styles.viewUserLabel}>{en ? 'Store' : 'المتجر'}</span>
-                <span className={styles.viewUserValue}><bdi>{storeOf(viewUser) || '—'}</bdi></span>
-              </div>
+              {viewUser.roleKey === 'customers' ? (
+                <div className={styles.viewUserItem}>
+                  <span className={styles.viewUserLabel}>{en ? 'Refusals without defect' : 'مرات الرفض بلا عيب'}</span>
+                  <span className={styles.viewUserValue}>{toLatinNum(viewUser.noDefectRefusals)}</span>
+                </div>
+              ) : (
+                <div className={styles.viewUserItem}>
+                  <span className={styles.viewUserLabel}>{en ? 'Store' : 'المتجر'}</span>
+                  <span className={styles.viewUserValue}><bdi>{storeOf(viewUser) || '—'}</bdi></span>
+                </div>
+              )}
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>{en ? 'Phone' : 'رقم الهاتف'}</span>
                 <span className={styles.viewUserValue}><bdi dir="ltr">{viewUser.phone || '—'}</bdi></span>
