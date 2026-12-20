@@ -27,7 +27,7 @@ export default function ProductDetails({
     <div className={styles.details}>
       {heading}
       <div className={styles.order}>
-        <div className={styles.split}>
+        <div className={styles.split} role="group" aria-label={english ? 'Unit price' : 'سعر القطعة'}>
           <span>{english ? 'Unit price' : 'سعر القطعة'}</span>
           {price}
         </div>

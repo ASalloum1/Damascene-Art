@@ -29,17 +29,9 @@ test('a visitor who adds a product to the cart signs in and comes back to the pr
   await expect(main.getByRole('heading', 'Ceramic Vase', { level: 1 })).toBeVisible({ timeout: 10_000 });
 });
 
-// How each element on the page that shows exactly `text` is drawn: struck through or not.
-function strikesOf(browser, text: string) {
-  return browser.evaluate((shown: string) => [...document.querySelectorAll('main span')]
-    .filter((span) => span.textContent === shown)
-    .map((span) => getComputedStyle(span).textDecorationLine), text);
-}
-
 test('the product price follows the catalog rule: an old price only when higher, and the old price when there is no new one', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  // No similar products, so every price on the page is this product's.
-  await browser.route('**/api/customers/products/*/similar', (route) => route.fulfill({ status: 200, json: { data: { products: [] } } }));
+  const unit = main.getByRole('group', 'سعر القطعة');
   let change: (product: Record<string, unknown>) => void = (product) => { product.old_price = product.new_price; };
   let newPrice = '';
   let oldPrice = '';
@@ -56,14 +48,15 @@ test('the product price follows the catalog rule: an old price only when higher,
   await openProduct(screen, 'Copper Tray');
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
   // The old price equals the price, so nothing is struck through.
-  await expect(main.getByText(newPrice, { exact: true })).toHaveCount(1);
+  await expect(unit.getByText(newPrice, { exact: true })).toHaveCount(1);
+  await expect(browser.locator('main [role="group"][aria-label="سعر القطعة"] s')).toHaveCount(0);
 
   // A product saved with no new price sells at its old one, as the cart charges it.
   change = (product) => { product.new_price = null; };
   await browser.reload();
   await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible({ timeout: 10_000 });
-  await expect(main.getByText(oldPrice, { exact: true })).toHaveCount(1);
-  expect(await strikesOf(browser, oldPrice)).toEqual(['none']);
+  await expect(unit.getByText(oldPrice, { exact: true })).toHaveCount(1);
+  await expect(browser.locator('main [role="group"][aria-label="سعر القطعة"] s')).toHaveCount(0);
   await expect(main.getByText('$0', { exact: true })).toHaveCount(0);
   await expect(main.getByText('NaN', { exact: false })).toHaveCount(0);
 });

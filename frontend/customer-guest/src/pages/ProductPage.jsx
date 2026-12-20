@@ -28,10 +28,15 @@ function galleryImages(product) {
   return legacy ? [resolveImageUrl(legacy)] : [];
 }
 
-export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChange, params }) {
+export function ProductPage({ params, ...props }) {
+  const { selectedProductId } = useApi();
+  const id = params?.productId ? Number(params.productId) : selectedProductId;
+  return <ProductView key={id} activeProductId={id} {...props} />;
+}
+
+function ProductView({ onNavigate, onCartChange, onNotFound, onTitleChange, activeProductId }) {
   const { theme, english, dir } = useAccountLanguage();
-  const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
-  const activeProductId = params?.productId ? Number(params.productId) : selectedProductId;
+  const { baseUrl, buildRequestInit, endpoints, session } = useApi();
   const [quantity, setQuantity] = useState(1);
   const [productData, setProductData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -109,7 +114,7 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
         categoryEnglish: card.catEnglish,
         categoryId: card.categoryId,
         inStock: product.amount > 0,
-        amount: product.amount,
+        maxQuantity: product.max_quantity ?? 0,
       });
       onTitleChange?.(product.name);
     } catch (err) {
@@ -165,7 +170,7 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
   const reloadReviews = useCallback(() => setReviewsKey((key) => key + 1), []);
 
   const handleAddToCart = async () => {
-    if (!activeProductId) return;
+    if (!activeProductId || isAddingToCart || !productData.inStock || quantity > productData.maxQuantity) return;
     if (!isLoggedIn) {
       signInForProduct();
       return;
@@ -282,13 +287,13 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
           name={name}
           quantity={quantity}
           rating={<ProductRatingSlot reviews={reviews} />}
-          selector={<QuantitySelector value={quantity} onChange={setQuantity} english={english} />}
+          selector={<QuantitySelector value={quantity} max={productData.maxQuantity} onChange={setQuantity} english={english} />}
           cart={
             <Button
               variant="primary"
               icon={<ShoppingCart size={16} />}
               onClick={handleAddToCart}
-              disabled={isAddingToCart}
+              disabled={isAddingToCart || !productData.inStock || quantity > productData.maxQuantity}
             >
               {english ? (isAddingToCart ? 'Adding…' : 'Add to cart') : (isAddingToCart ? 'جاري الإضافة...' : 'أضف للسلة')}
             </Button>
