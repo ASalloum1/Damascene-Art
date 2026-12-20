@@ -182,7 +182,7 @@ export function serializeShopQuery(filters = DEFAULT_SHOP_FILTERS, page = 1) {
   return encoded ? `?${encoded}` : '';
 }
 
-/** Keep only the live shop controls when opening old catalog and prototype links. */
+/** Whether the query contains a retired branch, stock or design parameter. */
 export function hasRetiredShopParams(query) {
   return query?.store != null || query?.store_id != null || query?.in_stock != null || query?.variant != null;
 }

@@ -54,7 +54,7 @@ As a customer, I want to browse all available products so that I can discover it
 The shop displays visible products with positive available online stock. Guests and signed-in customers browse the same assortment.
 
 **Functional Details:**
-- Products displayed in responsive grid (3 columns desktop, 2 tablet, 1 mobile)
+- The shop grid shows 3 columns at 1440px and 2 at 390px (#336).
 - Each product card shows:
   - High-quality thumbnail image (optimized, lazy-loaded)
   - Product name (Arabic and English)

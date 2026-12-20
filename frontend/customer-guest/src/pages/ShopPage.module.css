@@ -288,7 +288,7 @@
   }
 }
 
-/* Shop prototype */
+/* Shop surface and filter controls */
 main:has(.page[data-shop]) {
   /* Keep the solid button colours before the dark surface remaps text tokens. */
   --shop-reset-bg: var(--color-error);

@@ -5,8 +5,8 @@
 //   GET /api/customers/products/{product}/similar      -> data.products
 //   GET /api/customers/products/{product}/reviews      -> data.summary, data.reviews
 //   GET /api/customers/store-feedback/highlights       -> data.reviews
-// Products from search and similar come from CustomerPortalService::mapCatalogProduct;
-// reviews from CustomerReviewService, which returns visible reviews only (ADR 0031).
+// Search and similar products share the public review average (ADR 0031).
+// CustomerReviewService returns visible reviews only.
 // None of them names the supplying branch, and the storefront never sends one (ADR 0041).
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { readJson } from '../utils/customerApi.js';

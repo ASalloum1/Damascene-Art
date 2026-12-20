@@ -62,7 +62,7 @@ function FilterPicker(props) {
 
   return (
     <div className={styles.picker} onKeyDown={(event) => {
-      // Space on a checked radio need not fire a click or change.
+      // In the keyboard test, Space on the checked “All ratings” option left its picker open.
       if (event.key === ' ' && event.target.type === 'radio' && event.target.checked) {
         event.preventDefault();
         event.target.click();
