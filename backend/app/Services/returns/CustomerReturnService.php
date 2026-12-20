@@ -79,13 +79,21 @@ class CustomerReturnService
     public function drafts(Store $store): array
     {
         $drafts = CustomerReturnVisit::query()
-            ->with(['order', 'store', 'returnRequest', 'items'])
+            ->with(['order.shipping', 'order.productCarts', 'store', 'returnRequest', 'items'])
             ->where('store_id', $store->id)
             ->where('status', 'draft')
             ->orderBy('created_at')
             ->get();
 
-        return ['drafts' => $drafts->map(fn (CustomerReturnVisit $visit): array => $this->mapVisit($visit))->all()];
+        // Check the promise exception for the whole list in one query, including cross-branch promises.
+        $promised = $this->openPromiseKeys($drafts->pluck('items')->collapse()->pluck('product_cart_id')->unique());
+
+        return ['drafts' => $drafts->map(function (CustomerReturnVisit $visit) use ($promised): array {
+            $window = OrderReturnWindow::summary($visit->order);
+            $expired = $window && ! $window['open'] && ! $this->onlyPromisedUnits($promised, $visit->items);
+
+            return $this->mapVisit($visit) + ['return_expired_on' => $expired ? $window['ends_on'] : null];
+        })->all()];
     }
 
     /**
@@ -617,18 +625,24 @@ class CustomerReturnService
      */
     private function assertReturnWindowOpen(Cart $order, ?iterable $units = null): void
     {
-        OrderReturnWindow::assertOpen($order, fn (): bool => $this->onlyPromisedUnits($order, $units));
+        OrderReturnWindow::assertOpen($order, fn (): bool => $this->onlyPromisedUnits(
+            $this->openPromiseKeys($order->productCarts->pluck('id')), $units
+        ));
     }
 
-    private function onlyPromisedUnits(Cart $order, ?iterable $units): bool
+    private function openPromiseKeys(Collection $lineIds): Collection
     {
-        $promised = CustomerReturnVisitItem::query()
-            ->whereIn('product_cart_id', $order->productCarts->pluck('id'))
+        return CustomerReturnVisitItem::query()
+            ->whereIn('product_cart_id', $lineIds)
             ->where('decision', 'promised')
             ->whereNull('promise_resolution')
             ->whereHas('visit', fn ($query) => $query->where('status', 'confirmed'))
             ->get(['product_cart_id', 'unit_ordinal'])
             ->map(fn (CustomerReturnVisitItem $item): string => $item->product_cart_id.':'.$item->unit_ordinal);
+    }
+
+    private function onlyPromisedUnits(Collection $promised, ?iterable $units): bool
+    {
         $requested = collect($units ?? [])->map(fn ($unit): string => (int) data_get($unit, 'product_cart_id').':'.(int) data_get($unit, 'unit_ordinal'));
 
         return $units === null

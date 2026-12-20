@@ -397,6 +397,8 @@ A unit a branch promised inside the window ("bring it later", [ADR 0011](../deci
 
 Each open promise includes the saved gross purchase price in `gross_unit_amount`. Damaged units expose `unit_amount`, the gross purchase price for returns or the product price when the branch recorded the damage. Earlier in-store records use the price at migration time. Repairs and later catalog changes leave these amounts unchanged.
 
+Both draft lists (`GET /store-manager/return-visits` and `GET /store-manager/pos/returns`) include `return_expired_on` on each draft. It is the last eligible site date (`YYYY-MM-DD`) once the return period has ended, otherwise `null`. An online draft covering only units with open promises remains eligible after the deadline and has `null`.
+
 Start a branch inspection with `POST /store-manager/return-visits`:
 
 ```json

@@ -93,8 +93,10 @@ class ReturnWindowSystemTest extends TestCase
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'reason' => 'customer_preference']],
         ])->assertCreated();
         $visitId = $draft->json('data.visit.id');
+        $this->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.return_expired_on', null);
 
         $this->travelTo(self::FIRST_CLOSED);
+        $this->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.return_expired_on', '2026-12-19');
         $this->getJson('/api/store-manager/return-orders?order_number='.$order->order_number)
             ->assertStatus(422)->assertJsonValidationErrors('return_window')->assertJsonPath('return_window.ends_on', '2026-12-19');
         $this->postJson('/api/store-manager/return-visits', [
@@ -167,6 +169,7 @@ class ReturnWindowSystemTest extends TestCase
             'order_number' => $order->order_number,
             'items' => [['product_cart_id' => $line->id, 'unit_ordinal' => 1, 'decision' => 'accepted_sellable', 'refund_amount' => 0, 'reason' => 'customer_preference', 'fulfills_visit_item_id' => $promiseItemId]],
         ])->assertCreated();
+        $this->getJson('/api/store-manager/return-visits')->assertOk()->assertJsonPath('data.drafts.0.return_expired_on', null);
         $this->postJson('/api/store-manager/return-visits/'.$receipt->json('data.visit.id').'/confirm', ['actual_paid' => 0])->assertOk();
 
         $this->assertDatabaseHas('customer_return_visit_items', ['id' => $promiseItemId, 'promise_resolution' => 'fulfilled']);

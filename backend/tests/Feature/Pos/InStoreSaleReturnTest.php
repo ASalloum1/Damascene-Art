@@ -358,7 +358,9 @@ class InStoreSaleReturnTest extends TestCase
         $draft = $this->postJson(self::RETURNS, $selection)->assertCreated()->json('data.id');
         $paid = $this->postJson(self::RETURNS, $this->selection($sale, 1))->assertCreated()->json('data.id');
         $this->confirm($paid)->assertOk();
+        $this->getJson(self::RETURNS)->assertOk()->assertJsonPath('data.0.return_expired_on', null);
         $this->travel(1)->second();
+        $this->getJson(self::RETURNS)->assertOk()->assertJsonPath('data.0.return_expired_on', '2026-12-13');
         $this->confirm($draft)->assertConflict()->assertJsonPath('code', 'pos_expired');
         $this->postJson(self::RETURNS, $selection)->assertConflict();
         $this->confirm($paid)->assertOk()->assertJsonPath('data.actual_paid', '120.00');

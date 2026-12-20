@@ -23,7 +23,7 @@ import useRefusedParcels from './useRefusedParcels.js';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
-import { visitItem } from './returnVisit.js';
+import { expiredOrderMessage, expiredSaleMessage, visitItem } from './returnVisit.js';
 import PosReturnReceipt, { InvoiceSearch } from './PosReturnReceipt.jsx';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 
@@ -67,12 +67,7 @@ function returnLabels(t) {
   // site calendar (YYYY-MM-DD); only units promised inside the window can still be received.
   const windowEnded = (error) => {
     const endsOn = error?.status === 422 && error.body?.errors?.return_window ? error.body.return_window?.ends_on : null;
-    if (!endsOn) return null;
-    const day = endsOn.split('-').reverse().join('/');
-    return t(
-      `انتهت مهلة الإرجاع لهذا الطلب (3 أيام بعد التسليم) يوم ${day}.`,
-      `The 3-day return period for this order ended on ${day}.`,
-    );
+    return endsOn ? expiredOrderMessage(t, endsOn) : null;
   };
 
   return {
@@ -213,9 +208,9 @@ function BranchReturns({ catalog }) {
     [refreshOperations, showToast, t],
   );
 
-  const rejectLookup = useEffectEvent((number, error) => {
+  const rejectLookup = useEffectEvent((number, error, expiredOn) => {
     setOrderNumber(number);
-    closeOrder(error);
+    closeOrder(error, expiredOn);
   });
 
   useEffect(() => {
@@ -230,6 +225,11 @@ function BranchReturns({ catalog }) {
       if (!number || !active) return null;
       try {
         const { order } = await request('lookupReturnOrder', number);
+        // A different piece on this order may have a promise that still permits lookup.
+        if (visit?.return_expired_on && order.return_window?.open === false) {
+          if (active) rejectLookup(number, null, visit.return_expired_on);
+          return null;
+        }
         return { order, visit };
       } catch (error) {
         if (error.status !== 422) throw error;
@@ -298,14 +298,15 @@ function BranchReturns({ catalog }) {
   );
 
   // A rejected lookup closes the order it replaces, so no stale units stay selectable, and says why.
-  function closeOrder(lookupError) {
+  function closeOrder(lookupError, expiredOn) {
     setOrder(null);
     setInvoice(null);
     setDraftDirty(false);
     setCurrentVisit(null);
     setSelectedUnits({});
+    const expiry = expiredOn ? expiredOrderMessage(t, expiredOn) : windowEnded(lookupError);
     setOrderNumberError(
-      windowEnded(lookupError) ?? apiErrorMessage(lookupError, {
+      expiry ?? apiErrorMessage(lookupError, {
         lang: english ? 'en' : 'ar',
         byField: {
           order_status: NOT_DELIVERED,
@@ -821,6 +822,11 @@ function BranchReturns({ catalog }) {
                     <span>
                       {toLatinNum(draft.items.length)} {t('وحدات ·', 'pieces ·')} {formatDate(draft.created_at)}
                     </span>
+                    {draft.return_expired_on && (
+                      <p className="return-lookup-error">
+                        {draft.sale_number ? expiredSaleMessage(t) : expiredOrderMessage(t, draft.return_expired_on)}
+                      </p>
+                    )}
                   </div>
                   <div className={styles.draftActions}>
                     {/* Owner review 2026-12-20: delete first, icon only, then «فتح الفاتورة». */}

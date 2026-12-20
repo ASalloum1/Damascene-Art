@@ -96,7 +96,15 @@ class InStoreSaleReturnService
     public function drafts(Store $store): array
     {
         return InStoreSaleReturn::where('store_id', $store->id)->where('status', 'draft')
-            ->with(['items', 'sale'])->latest('id')->get()->map($this->receipt(...))->all();
+            ->with(['items', 'sale'])->latest('id')->get()->map(function (InStoreSaleReturn $return): array {
+                $start = $return->sale->confirmed_at;
+
+                return $this->receipt($return) + [
+                    'return_expired_on' => ReturnWindow::isOpen($start)
+                        ? null
+                        : ReturnWindow::endsAt($start)->setTimezone(BusinessDay::timezone())->toDateString(),
+                ];
+            })->all();
     }
 
     private function receipt(InStoreSaleReturn $return): array
