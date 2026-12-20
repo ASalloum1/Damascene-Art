@@ -18,6 +18,26 @@ class AdminPortalTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_a_branch_created_without_visit_fields_gets_default_hours_and_no_location(): void
+    {
+        $admin = $this->createStaffUser('Lina', 'Haddad', 'admin@example.com', 'admin');
+        Admin::query()->create(['user_id' => $admin->id]);
+        $manager = $this->createStaffUser('Karim', 'Nassar', 'manager@example.com', 'store-manager');
+        $profile = StoreManager::query()->create(['user_id' => $manager->id, 'status' => 'active']);
+        $this->signInPortal($admin);
+
+        $id = $this->postJson('/api/admin/stores', [
+            'name' => 'Old Town', 'manager_id' => $profile->id, 'status' => 'active',
+        ])->assertCreated()->assertJsonPath('data.store.visit.opens', '10:00')->json('data.store.id');
+
+        $this->getJson('/api/admin/stores/'.$id)->assertOk()
+            ->assertJsonPath('data.store.visit.opens', '10:00')
+            ->assertJsonPath('data.store.visit.closes', '22:00')
+            ->assertJsonPath('data.store.visit.off', [5]);
+        $this->getJson('/api/admin/stores')->assertOk()
+            ->assertJsonPath('data.stores.0.has_location', false);
+    }
+
     public function test_admin_can_view_dashboard_and_create_users(): void
     {
         $adminUser = User::query()->create([
