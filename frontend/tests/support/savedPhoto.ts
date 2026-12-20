@@ -69,15 +69,15 @@ export async function confirmOnce({ browser, expect, popup }, path: string, engl
   });
   const confirm = popup.getByRole('button', english ? 'Delete' : 'حذف', { exact: true });
   try {
-    await confirm.tap();
+    await expect(confirm).toBeEnabled();
+    await browser.evaluate((label: string) => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+        .find((item) => item.textContent?.trim() === label && item.getClientRects().length && getComputedStyle(item).visibility === 'visible')!;
+      for (let i = 0; i < 2; i++) button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }, english ? 'Delete' : 'حذف');
     await expect(confirm).toBeDisabled();
     await expect(confirm).toHaveAttribute('aria-busy', 'true');
     await expect(popup.getByRole('button', english ? 'Cancel' : 'إلغاء')).toBeDisabled();
-    await browser.evaluate(() => {
-      const button = document.querySelector<HTMLButtonElement>('[role="dialog"] button[aria-busy="true"]')!;
-      button.click();
-      button.click();
-    });
     await browser.keyboard.press('Escape');
     await expect(popup).toBeVisible();
     await expect.poll(() => requests.length).toBe(1);
