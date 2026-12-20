@@ -96,6 +96,30 @@
     --dialog-inline-inset: 10px;
   }
 }
+/* Both popups end with «تراجع» then the confirm button, at the inline end (owner review,
+   2026-12-20). */
+.od-dialog-form .refusal-form > .od-actions {
+  justify-content: flex-end;
+}
+/* The refusal reasons light up like the inspection choices, without radio circles (owner review,
+   2026-12-20). The native radio stays over the whole choice, transparent, for keyboard and screen
+   readers. */
+.refusal-form .od-options > label:not(.od-field) {
+  position: relative;
+}
+.refusal-form .od-options input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.refusal-form .od-options > label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 /* One line that grows with the note (owner review, 2026-12-19). `field-sizing` ships in Chrome 123,
    Firefox 152 and Safari 26.2 (MDN browser-compat-data); the 46px input height is the one line. */
 .refusal-form textarea {

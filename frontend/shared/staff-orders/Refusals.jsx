@@ -201,11 +201,11 @@ export function Delivery({ order, run, pending }) {
         </>
       )}
       <div className="od-actions">
-        <Button type="submit" disabled={pending}>
-          {mode === 'deliver' ? t('تأكيد التسليم', 'Confirm delivery') : t('تسجيل الرفض', 'Record refusal')}
-        </Button>
         <Button variant="outline" onClick={() => setMode('')}>
           {t('تراجع', 'Back')}
+        </Button>
+        <Button type="submit" disabled={pending}>
+          {mode === 'deliver' ? t('تأكيد التسليم', 'Confirm delivery') : t('تسجيل الرفض', 'Record refusal')}
         </Button>
       </div>
     </form>
