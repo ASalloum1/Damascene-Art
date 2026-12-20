@@ -57,6 +57,7 @@ test('admin records counted cash before withdrawing and can record a zero count 
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 10_000 });
   await screen.getByRole('navigation').getByRole('link', 'إدارة الخزائن').tap();
   await expect(main.getByRole('heading', 'إدارة الخزائن', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('row').filter({ hasText: online.name })).toContainText('نقد الدفع عند الاستلام (COD)');
   await expect(main.getByText('$0.00', { exact: true })).toBeVisible();
   await expect.poll(() => browser.evaluate(() => getComputedStyle(document.querySelector('main > div')).backgroundColor)).toBe('rgb(255, 248, 240)');
 

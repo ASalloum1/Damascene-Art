@@ -107,7 +107,6 @@ function restoreSelection(visit, previous = {}) {
 }
 
 export default function ReturnsPage({ navigationOptions: query, onFilterChange, draftGuard }) {
-  const { showToast } = useToast();
   const catalog = useStoreResource('products');
   return (
     <Desk
@@ -115,7 +114,7 @@ export default function ReturnsPage({ navigationOptions: query, onFilterChange, 
       query={query}
       variant="D"
       change={onFilterChange}
-      kit={{ products: catalog.data?.products, showToast, Button, ConfirmModal, money: formatCurrency, date: formatDate }}
+      kit={{ products: catalog.data?.products, Button, ConfirmModal, money: formatCurrency, date: formatDate }}
     >
       <BranchReturns key={JSON.stringify([query.receipt, query.invoice])} catalog={catalog} />
     </Desk>

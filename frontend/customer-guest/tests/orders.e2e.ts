@@ -23,12 +23,33 @@ test('a customer opens a regular order with its products, return form and inline
   await expect(seededOrder).toHaveCount(1, { timeout: 10_000 });
   await expect(seededOrder.getByText(ORDER_NUMBER)).toHaveCount(1);
   await expect(seededOrder.getByText('Mosaic Mirror')).toBeVisible();
+  // E2ECheckoutInventorySeeder adds the fees accepted with this older order.
+  await expect(seededOrder.getByText('$299.00')).toBeVisible();
   await expect(main.getByRole('heading', 'لا طلبات بعد')).toHaveCount(0);
   await expect(main.getByRole('button', /تتبّع الطلب/)).toHaveCount(0);
 
   await seededOrder.getByRole('button', VIEW).tap();
   await expect(main.getByRole('heading', /^الطلب ORD-\d{8}-\d{4}$/)).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('region', 'المنتجات').getByText('Mosaic Mirror')).toBeVisible();
+  const receipt = main.getByRole('region', 'الملخص');
+  await expect(receipt).toContainText(/الشحن\s*\$12\.50/);
+  await expect(receipt).toContainText(/التغليف\s*\$30\.00/);
+  await expect(receipt.getByText('$299.00')).toBeVisible();
+  // The courier price shows in the receipt only; this older order's saved fee is already its shipping row.
+  await expect(main.getByRole('region', 'التوصيل والدفع')).toBeVisible();
+  await expect(main.getByText('$8.25')).toHaveCount(0);
+  await expect(receipt).not.toContainText('المبلغ الكلي');
+  const header = screen.getByRole('banner');
+  await header.getByRole('button', /قائمة الحساب/).tap();
+  await header.getByRole('radio', 'English').tap();
+  await expect(main.getByRole('region', 'Delivery and payment')).toBeVisible();
+  await expect(main.getByText('$8.25')).toHaveCount(0);
+  const summary = main.getByRole('region', 'Summary');
+  await expect(summary.getByText('$299.00')).toBeVisible();
+  await expect(summary.getByText('$12.50')).toBeVisible();
+  await expect(summary.getByText('$8.25')).toHaveCount(0);
+  await header.getByRole('radio', 'العربية').tap();
+  await browser.keyboard.press('Escape');
   const steps = main.getByRole('list', 'مراحل الطلب: تم التسليم').getByRole('listitem');
   await expect(steps).toHaveCount(4);
   await expect(steps.nth(3)).toContainText(DELIVERED);
@@ -82,6 +103,46 @@ test('recorded dates stay on their own stage in both the current card and legacy
   await expect(stages.getByText('21 نوفمبر 2026')).toBeVisible();
   await expect(main.getByRole('button', RETURNS)).toHaveCount(0);
   await expect(main.getByRole('button', /تتبّع/)).toHaveCount(0);
+});
+
+// ADR 0027: whether the courier price reads as a note under the card's total, and whether the receipt
+// builds up to «المبلغ الكلي» as the final amount, is in the pixels. CI has no model, so it runs with
+// --exclude-tag live-model. The row texts and amounts stay locator checks in the store-manager
+// order-fulfillment test, which ships a real order.
+test('a shipped order shows the courier price as a note and ends its receipt on the grand total', { session: 'customer', tags: ['live-model'] }, async ({ app, browser, screen, agent }) => {
+  const main = screen.getByRole('main');
+  const order = {
+    id: 72, order_number: 'ORD-COURIER', status: 'shipped', items_count: 2, products_count: 1,
+    subtotal: 190, discount: 0, shipping_cost: 0, wrapping_cost: 0, total_price: 190,
+    payment_method: 'cash_on_delivery', placed_at: '2026-12-12T12:00:00Z', shipped_at: '2026-12-14T12:00:00Z',
+    shipping: { pay_courier_separately: true, agreed_shipping_price: 12.5, country: 'Syria', city: 'Damascus', address: 'Al-Hamidiyah Street 12' },
+    product_carts: [{ id: 21, product: { name: 'Damascus Lantern' }, count: 2, sum_price: 190 }],
+    tracking_steps: [
+      { key: 'new', date: '2026-12-12T12:00:00Z' },
+      { key: 'processing', date: '2026-12-13T12:00:00Z' },
+      { key: 'shipped', date: '2026-12-14T12:00:00Z' },
+      { key: 'completed', date: null },
+    ],
+  };
+  await browser.route('**/api/customers/orders', (route) => route.fulfill({ json: { data: { orders: [order] } } }));
+  await browser.route('**/api/customers/orders/72', (route) => route.fulfill({ json: { data: { order } } }));
+  await browser.setViewport({ width: 1440, height: 900 });
+
+  await app.open('/orders');
+  const card = main.getByRole('region', /^طلبات جارية/);
+  await expect(card.getByText('$12.50 للمندوب عند الاستلام')).toBeVisible({ timeout: 10_000 });
+  await agent.assert(
+    'In the current order card, the line "$12.50 للمندوب عند الاستلام" under the order amount $190.00 is set in visibly smaller, lighter grey text than $190.00, not in the same bold dark style or larger.',
+    { vision: true, timeout: 120_000 },
+  );
+
+  await app.open('/orders/72');
+  await expect(main.getByRole('heading', 'الطلب ORD-COURIER')).toBeVisible({ timeout: 10_000 });
+  await expect(main.getByText('المبلغ الكلي')).toBeVisible();
+  await agent.assert(
+    'The order summary lists «إجمالي الطلب» $190.00, then «الشحن (للمندوب)» $12.50, then «المبلغ الكلي» $202.50 as its last row, and «المبلغ الكلي» is emphasized as the final amount, at least as prominent as «إجمالي الطلب» and more than the courier shipping row.',
+    { vision: true, timeout: 120_000 },
+  );
 });
 
 // #243: the seeded delivered order's return dialog, opened from My orders.

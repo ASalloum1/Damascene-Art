@@ -602,7 +602,10 @@
   font-size: var(--od-fs-body);
 }
 .refund-popup-cause textarea {
-  resize: vertical;
+  field-sizing: content;
+  resize: none;
+  max-block-size: 40dvh;
+  overflow-y: auto;
 }
 .refund-popup-cause :is(select, textarea):focus-visible {
   outline: 2px solid var(--color-gold-dark);

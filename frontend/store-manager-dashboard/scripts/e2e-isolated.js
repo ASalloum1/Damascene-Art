@@ -5,34 +5,50 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { finalOutput, passingAttempt } from '../../e2e-evidence.mjs';
 
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const cli = path.join(appDir, 'node_modules/e2e/dist/cli/bin.js');
+const args = process.argv.slice(2);
+const live = args[0] === '--live';
+const planOnly = args.at(-1) === '--plan';
+assert.deepEqual(args, [...(live ? ['--live'] : []), ...(planOnly ? ['--plan'] : [])], 'use --plan to inspect the selection');
+const selection = live ? ['--config', 'e2e.live.config.ts', '--tag', 'live-model'] : ['--exclude-tag', 'live-model'];
 const runId = randomUUID();
-const output = path.resolve(appDir, process.env.E2E_ISOLATED_OUTPUT || `.e2e/ci-isolated/${runId}`);
-assert.ok(!existsSync(output), `refusing to replace existing run artifacts: ${output}`);
+const finalRun = live && !planOnly;
+const output = path.resolve(appDir, finalRun ? finalOutput : process.env.E2E_ISOLATED_OUTPUT || `.e2e/ci-isolated/${runId}`);
+if (!finalRun) assert.ok(!existsSync(output), `refusing to replace existing run artifacts: ${output}`);
 mkdirSync(output, { recursive: true });
 const save = (name, value) => writeFileSync(path.join(output, name), `${JSON.stringify(value, null, 2)}\n`);
+if (finalRun) save('coverage.json', { status: 'running' });
 function collect(selectors = []) {
-  const result = spawnSync(process.execPath, [cli, 'list', ...selectors, '--reporter', 'json'], { cwd: appDir, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [cli, 'list', ...selectors, ...selection, '--reporter', 'json'], { cwd: appDir, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   return JSON.parse(result.stdout).pairs;
 }
-const inventory = collect();
+const inventory = collect(live ? ['--pass-with-no-tests'] : []);
 save('inventory.json', inventory);
 const business = inventory.filter(pair => pair.kind === 'test');
+if (live && !business.length) {
+  console.error('[manager-isolated] add a live-model test in tests-live/ before running final checks');
+  process.exit(1);
+}
 assert.ok(business.length > 0, 'business test inventory must not be empty');
 assert.ok(business.every(pair => pair.disposition === 'run'), 'the full inventory must not filter out tests');
 const revocationTitle = 'revoked and logged-out authenticated WebSockets receive zero future private deliveries';
-const revocation = business.filter(pair => pair.title === revocationTitle);
-assert.equal(revocation.length, 1, 'the credential-mutating revocation test must be isolated');
+let revocationFile;
+if (!live) {
+  const revocation = business.filter(pair => pair.title === revocationTitle);
+  assert.equal(revocation.length, 1, 'the credential-mutating revocation test must be isolated');
+  revocationFile = revocation[0].file;
+}
 const escapedTitle = `^${revocationTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`;
 const groups = [];
 for (const file of [...new Set(business.map(pair => pair.file))].sort()) {
-  const selectors = file === revocation[0].file ? [file, '--grep-invert', escapedTitle] : [file];
+  const selectors = file === revocationFile ? [file, '--grep-invert', escapedTitle] : [file];
   groups.push({ selectors });
 }
-groups.push({ selectors: [revocation[0].file, '--grep', escapedTitle] });
+if (revocationFile) groups.push({ selectors: [revocationFile, '--grep', escapedTitle] });
 const planned = new Map();
 for (const [index, group] of groups.entries()) {
   group.name = `${String(index + 1).padStart(2, '0')}-${path.basename(group.selectors[0], '.e2e.ts')}`;
@@ -49,16 +65,15 @@ for (const [index, group] of groups.entries()) {
 assert.deepEqual([...planned.keys()].sort(), business.map(pair => pair.id).sort(), 'isolated plan must cover every business test exactly once');
 save('plan.json', groups);
 console.log(`Isolated manager plan: ${business.length} business tests in ${groups.length} fresh-database invocations; ${output}`);
-if (process.argv.includes('--plan')) process.exit(0);
-assert.equal(process.argv.length, 2, 'use --plan to inspect; execution flags are fixed for CI safety');
+if (planOnly) process.exit(0);
 
 let failed = false;
 const executed = new Map();
 const runs = [];
 for (const group of groups) {
   console.log(`\n[manager-isolated] ${group.name}: ${group.expected.length} business tests, database ${group.database}`);
-  const result = spawnSync(process.execPath, [cli, 'run', ...group.selectors,
-    '--strict-cache', '--retries', '0', '--reporter', 'list,junit', '--output', group.output], {
+  const result = spawnSync(process.execPath, [cli, 'run', ...group.selectors, ...selection,
+    ...(live ? [] : ['--strict-cache']), '--retries', '0', '--reporter', 'list,junit', '--output', group.output], {
     cwd: appDir,
     env: { ...process.env, E2E_DATABASE_PATH: group.database },
     stdio: 'inherit',
@@ -76,7 +91,7 @@ for (const group of groups) {
     for (const test of selected) {
       assert.ok(!executed.has(test.id), `duplicate execution: ${test.testId}`);
       executed.set(test.id, { id: test.id, file: test.file, title: test.titlePath, status: test.status, report: entry.report });
-      if (test.status !== 'passed' || test.attempts.length !== 1) failed = true;
+      if (test.status !== 'passed' || !passingAttempt(report, test)) failed = true;
     }
     if (entry.setupExecutions.some(test => test.status !== 'passed')) failed = true;
   } catch (error) {

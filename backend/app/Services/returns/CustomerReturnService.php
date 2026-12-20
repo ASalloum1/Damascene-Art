@@ -24,6 +24,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CustomerReturnService
 {
+    private const SHIPPING_REFUND_REASONS = ['store_error', 'arrival_damage'];
+
     public function __construct(
         private readonly OrderRefundPriceAllocator $priceAllocator,
         private readonly FulfillmentStatusAnnouncer $statusAnnouncer,
@@ -56,6 +58,7 @@ class CustomerReturnService
                 'status_label' => ApiPresenter::orderStatusLabel($order->status),
                 'payment_method' => $order->payment_method,
                 'shipping_fee' => $order->shipping?->shipping_fee === null ? null : (float) $order->shipping->shipping_fee,
+                'agreed_shipping_price' => $order->shipping?->agreed_shipping_price === null ? null : (float) $order->shipping->agreed_shipping_price,
                 // #297: after the window only the units promised inside it stay redeemable.
                 'return_window' => OrderReturnWindow::summary($order),
                 'return_request' => $this->mapBranchRequest(CustomerReturnRequest::query()
@@ -440,23 +443,8 @@ class CustomerReturnService
                 }
             }
 
-            $priorAcceptedCount = $existingAcceptances->count();
-            $totalPurchasedUnits = (int) $order->productCarts->sum('count');
-            $allCurrentReasonsQualify = $acceptedItems->every(fn (CustomerReturnVisitItem $item): bool => in_array($item->reason, ['store_error', 'arrival_damage'], true));
-            $allPriorReasonsQualify = $existingAcceptances->every(fn (CustomerReturnUnitAcceptance $acceptance): bool => in_array($acceptance->visitItem?->reason, ['store_error', 'arrival_damage'], true));
-            $hasPriorShippingClaim = CustomerReturnVisit::query()
-                ->where('cart_id', $order->id)
-                ->whereNotNull('shipping_claimed_at')
-                ->exists();
-            $isCashOnDelivery = in_array(strtolower((string) $order->payment_method), ['cash_on_delivery', 'cash', 'cod'], true);
-            $shippingFeeCents = $this->toCents($order->shipping?->shipping_fee ?? 0);
-            $isFullQualifyingReturn = $isCashOnDelivery
-                && $totalPurchasedUnits > 0
-                && $priorAcceptedCount + $acceptedItems->count() === $totalPurchasedUnits
-                && $allCurrentReasonsQualify
-                && $allPriorReasonsQualify
-                && ! $hasPriorShippingClaim;
-            $shippingDueCents = $isFullQualifyingReturn ? $shippingFeeCents : 0;
+            $refund = $this->shippingRefund($order, $existingAcceptances, $acceptedItems);
+            $shippingDueCents = $this->toCents($refund['due']);
             $merchandiseDueCents = $acceptedItems->sum(fn (CustomerReturnVisitItem $item): int => $this->toCents($item->refundable_amount));
             $dueCents = $merchandiseDueCents + $shippingDueCents;
             $actualPaidCents = array_key_exists('actual_paid', $data) && $data['actual_paid'] !== null
@@ -571,7 +559,7 @@ class CustomerReturnService
                 'shipping_due_amount' => $this->formatCents($shippingDueCents),
                 'due_amount' => $this->formatCents($dueCents),
                 'actual_paid' => $this->formatCents($actualPaidCents),
-                'shipping_claimed_at' => $isFullQualifyingReturn ? $now : null,
+                'shipping_claimed_at' => $refund['qualifies'] ? $now : null,
                 'confirmed_by_user_id' => $user->id,
                 'confirmed_at' => $now,
             ])->save();
@@ -847,26 +835,44 @@ class CustomerReturnService
         return ($cents < 0 ? '-' : '').$whole.'.'.$fraction;
     }
 
+    /** @return array{qualifies: bool, due: float, by_reason: array<string, float>} */
+    private function shippingRefund(Cart $order, Collection $prior, Collection $accepted): array
+    {
+        $eligible = $accepted->isNotEmpty()
+            && ApiPresenter::normalizePaymentMethod($order->payment_method) === 'cash_on_delivery'
+            && $prior->count() + $accepted->count() === (int) $order->productCarts->sum('count')
+            && $prior->every(fn ($unit) => in_array($unit->visitItem?->reason, self::SHIPPING_REFUND_REASONS, true))
+            && ! CustomerReturnVisit::query()->where('cart_id', $order->id)->whereNotNull('shipping_claimed_at')->exists();
+
+        // A fee accepted at checkout still takes precedence on an order dispatched later.
+        $amount = (float) ($order->shipping?->shipping_fee ?? $order->shipping?->agreed_shipping_price ?? 0);
+        $byReason = $eligible ? array_fill_keys(self::SHIPPING_REFUND_REASONS, $amount) : [];
+        $qualifies = $eligible && $accepted->every(fn ($item) => isset($byReason[$item->reason]));
+
+        return ['qualifies' => $qualifies, 'due' => $qualifies ? $amount : 0.0, 'by_reason' => $byReason];
+    }
+
     /** @return array<string, mixed> */
     private function mapVisit(CustomerReturnVisit $visit): array
     {
         $visit->loadMissing(['order.productCarts', 'order.shipping', 'items']);
         $due = (float) $visit->due_amount;
+        $merchandiseDue = (float) $visit->merchandise_due_amount;
+        $shippingDue = (float) $visit->shipping_due_amount;
         $previewValid = true;
         $priorKeys = [];
+        $shippingRefundByReason = [];
         if ($visit->status === 'draft') {
             $accepted = $visit->items->whereIn('decision', ['accepted_sellable', 'accepted_damaged']);
             $prior = CustomerReturnUnitAcceptance::query()->whereIn('product_cart_id', $visit->order->productCarts->modelKeys())->with('visitItem')->get();
             $priorKeys = $prior->map(fn ($item) => $item->product_cart_id.':'.$item->unit_ordinal)->sort()->values()->all();
             $previewValid = ! $accepted->contains(fn ($item) => in_array($item->product_cart_id.':'.$item->unit_ordinal, $priorKeys, true));
             $merchandise = $accepted->sum(fn ($item) => $this->toCents($item->refundable_amount));
-            $qualifies = in_array(strtolower((string) $visit->order->payment_method), ['cash_on_delivery', 'cash', 'cod'], true)
-                && $visit->order->productCarts->sum('count') > 0
-                && $prior->count() + $accepted->count() === (int) $visit->order->productCarts->sum('count')
-                && $accepted->every(fn ($item) => in_array($item->reason, ['store_error', 'arrival_damage'], true))
-                && $prior->every(fn ($acceptance) => in_array($acceptance->visitItem?->reason, ['store_error', 'arrival_damage'], true))
-                && ! CustomerReturnVisit::query()->where('cart_id', $visit->cart_id)->whereNotNull('shipping_claimed_at')->exists();
-            $due = ($merchandise + ($qualifies ? $this->toCents($visit->order->shipping?->shipping_fee ?? 0) : 0)) / 100;
+            $refund = $previewValid ? $this->shippingRefund($visit->order, $prior, $accepted) : null;
+            $shippingRefundByReason = $refund['by_reason'] ?? [];
+            $shippingDue = $refund['due'] ?? 0;
+            $merchandiseDue = $merchandise / 100;
+            $due = ($merchandise + $this->toCents($shippingDue)) / 100;
         }
 
         $result = [
@@ -882,8 +888,9 @@ class CustomerReturnService
                 'id' => (int) $visit->returnRequest->id,
                 'reference_code' => $visit->returnRequest->reference_code,
             ] : null,
-            'merchandise_due_amount' => (float) $visit->merchandise_due_amount,
-            'shipping_due_amount' => (float) $visit->shipping_due_amount,
+            'merchandise_due_amount' => $merchandiseDue,
+            'shipping_due_amount' => $shippingDue,
+            'shipping_refund_by_reason' => (object) $shippingRefundByReason,
             'due_amount' => $due,
             'preview_valid' => $previewValid,
             'actual_paid' => $visit->actual_paid === null ? null : (float) $visit->actual_paid,

@@ -119,7 +119,7 @@ class RequestFailureCompatibilityTest extends TestCase
             'address_id' => $address->id, 'product_id' => $product->id, 'category_id' => $product->category_id,
             'product_cart_id' => $row['product_cart']->id, 'count' => 1, 'code' => 'TEST',
             'subject' => 'Question', 'message' => 'REQUEST_SECRET_MARKER', 'category' => 'Decor',
-            'pudget' => 100, 'description' => 'Custom piece', 'shipping_type' => 'standard', 'payment_method' => 'cash',
+            'pudget' => 100, 'description' => 'Custom piece', 'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
             'table_name' => 'addresses', 'columns' => [['name' => 'title', 'type' => 'string']],
             'data' => ['country' => 'Syria'],
         ];

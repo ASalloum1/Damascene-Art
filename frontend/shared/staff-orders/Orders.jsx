@@ -264,9 +264,9 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
           onChange={(event) => filter({ payment: event.target.value || null })}
         >
           <option value="">{t('كل طرق الدفع', 'All payment methods')}</option>
-          {methods.map((key) => (
+          {Array.from(methods, ([key, name]) => (
             <option value={key} key={key}>
-              {label(t, key)}
+              {name}
             </option>
           ))}
         </select>
@@ -296,7 +296,7 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
         {query.payment ? (
           <button type="button" className="od-active-chip" onClick={() => filter({ payment: null })}>
             <span>
-              {t('الدفع:', 'Payment:')} {label(t, query.payment)}
+              {t('الدفع:', 'Payment:')} <bdi>{methods.get(query.payment) ?? '—'}</bdi>
             </span>
             <X size={13} aria-hidden="true" />
           </button>
@@ -361,8 +361,8 @@ function AdminFilterBar({ query, filter, statuses, stores, methods, children }) 
 }
 
 // titleInHeader: the app header already names this list (store app), so the list drops its h1.
-export default function Orders({ records, role, request, refresh, titleInHeader = false }) {
-  const { query, change, t, variant, english, showToast, lightbox, activeTab, setTabCount } = useDesk();
+export default function Orders({ records, role, request, refresh, notify, titleInHeader = false }) {
+  const { query, change, t, variant, english, lightbox, activeTab, setTabCount } = useDesk();
   const [pending, setPending] = useState(false);
   const task = role === 'task';
   const admin = role === 'admin';
@@ -383,7 +383,9 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
     change({ sort: key, direction: direction || (sort.key === key && sort.direction === 'asc' ? 'desc' : 'asc') });
   const statuses = [...new Set(rows.map((row) => row.status))];
   const stores = [...new Set(rows.flatMap((row) => row.stores?.map((store) => store.name) ?? []))];
-  const methods = [...new Set(rows.map((row) => row.payment_method).filter(Boolean))];
+  const methods = new Map(rows.filter((row) => row.payment_method).map((row) => [
+    row.payment_method, t(row.payment_method_label, row.payment_method_label_en),
+  ]));
   const results = rows.filter(
     (row) =>
       (!query.status || row.status === query.status) &&
@@ -441,7 +443,7 @@ export default function Orders({ records, role, request, refresh, titleInHeader 
       return true;
     } catch (error) {
       console.error('Orders.run', { endpoint, status: error.status });
-      showToast({
+      notify({
         type: 'error',
         message: apiErrorMessage(error, { lang: english ? 'en' : 'ar' }),
       });

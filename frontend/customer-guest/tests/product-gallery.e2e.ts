@@ -65,7 +65,7 @@ test('a customer sees the gallery primary first in both languages and themes', a
   await expect(thumbnails.getByRole('tab', 'صورة 2', { exact: true })).toBeVisible();
 });
 
-test('an in-stock product page states its shipping time with digits 0–9', async ({ app, browser, screen }) => {
+test('an in-stock product shows availability without a shipping time in either language', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1280, height: 800 });
   await app.open('/?shipping-copy=initial');
@@ -78,8 +78,20 @@ test('an in-stock product page states its shipping time with digits 0–9', asyn
   await screen.getByRole('banner').getByRole('searchbox', 'البحث').press('Enter');
   await main.getByLabel('ابحث عن منتج').fill('Mosaic Mirror');
   await main.getByRole('button', 'بحث').tap();
-  await main.getByRole('button', 'Mosaic Mirror').tap();
-  // The owner's rule (2026-12-11): digits 0–9 everywhere; customer copy uses no em dash.
-  await expect(main).toContainText('متوفر، يُشحن خلال 3-5 أيام عمل');
-  expect(await browser.evaluate(() => /[٠-٩]/.test(document.querySelector('main')?.textContent ?? ''))).toBe(false);
+  const [details] = await Promise.all([
+    browser.waitForResponse('**/api/customers/products/details'),
+    main.getByRole('button', 'Mosaic Mirror').tap(),
+  ]);
+  expect(details.status).toBe(200);
+  expect(Number((await details.json()).data.product.amount)).toBeGreaterThan(0);
+  for (const language of ['ar', 'en'] as const) {
+    if (language === 'en') {
+      await browser.evaluate(() => localStorage.setItem('damascene.auth.customer.language.v1', 'en'));
+      await browser.reload();
+    }
+    await expect(main.getByRole('heading', 'Mosaic Mirror', { level: 1 })).toBeVisible();
+    const stock = language === 'ar' ? 'متوفر' : 'In stock';
+    await expect.soft(browser.locator('main p').filter({ hasText: stock })).toHaveText(stock);
+    await expect.soft(main).not.toContainText(/يُ?شحن خلال|أيام عمل|ships? within|business days|[٠-٩]|—/i);
+  }
 });

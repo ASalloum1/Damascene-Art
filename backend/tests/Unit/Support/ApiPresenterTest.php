@@ -15,7 +15,7 @@ class ApiPresenterTest extends TestCase
         $this->assertSame('processing', ApiPresenter::normalizeOrderStatus('preparing'));
         $this->assertSame('قيد التجهيز', ApiPresenter::orderStatusLabel('preparing'));
         $this->assertSame('cash_on_delivery', ApiPresenter::normalizePaymentMethod('cod'));
-        $this->assertSame('دفع عند التسليم', ApiPresenter::paymentMethodLabel('cod'));
+        $this->assertSame('الدفع عند الاستلام', ApiPresenter::paymentMethodLabel('cod'));
         $this->assertSame('standard', ApiPresenter::normalizeShippingType('economy'));
         $this->assertSame('شحن عادي', ApiPresenter::shippingTypeLabel('economy'));
         $this->assertSame('gift', ApiPresenter::normalizeWrappingType('gift_wrap'));

@@ -6,6 +6,7 @@ use App\Models\Cart;
 use App\Models\InStoreSale;
 use App\Models\OrderItemAllocation;
 use App\Models\ProductRequest;
+use App\Models\Shipping;
 use App\Models\StockTransfer;
 use App\Models\Store;
 use App\Models\TreasuryMovement;
@@ -473,6 +474,7 @@ class DashboardService
                 'action_type' => 'ship_order',
                 'action_payload' => [
                     'order_id' => $cart->id,
+                    'max_agreed_shipping_price' => Shipping::MAX_AGREED_SHIPPING_PRICE,
                     'order_total' => $orderTotal,
                 ],
                 'ar' => [

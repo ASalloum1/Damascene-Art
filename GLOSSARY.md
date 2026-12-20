@@ -41,6 +41,20 @@ A customer's selection of products and quantities for a potential order. Items i
 
 The point at which the customer secures all the requested quantities together and those quantities leave available stock.
 
+**Agreed shipping price**
+
+The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products.
+
+**Order total**
+
+The price of an online order's products after any coupon, as accepted at checkout. For orders placed under the shipping policy it excludes shipping; older orders also include the fees saved with them.
+_Avoid_: Grand total
+
+**Grand total**
+
+The **Order total** plus the **Agreed shipping price**, shown to the customer once the order ships as the amount handed over on delivery. The store never collects or stores it.
+_Avoid_: Order total, amount due
+
 **Available stock**
 
 The quantity that can still be sold or held for a confirmed outgoing shipment. For location-managed stock, this is physical stock minus reserved stock. A transfer awaiting shipment does not reduce available stock.
