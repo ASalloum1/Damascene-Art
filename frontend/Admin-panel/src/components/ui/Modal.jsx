@@ -177,7 +177,7 @@ export default function Modal({
         <div className={styles.body}>{children}</div>
 
         {/* Footer */}
-        {footer ? <div className={styles.footer}>{footer}</div> : null}
+        {footer ? <div className={styles.footer} data-staff-dialog-footer="">{footer}</div> : null}
       </div>
     </div>
   );

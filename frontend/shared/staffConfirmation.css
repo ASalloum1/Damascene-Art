@@ -22,14 +22,6 @@
   max-block-size: 40svh;
   overflow-y: auto;
 }
-[data-auth-theme='dark'] [data-variant='staff-confirm'] button[data-danger] {
-  color: var(--color-text-primary);
-}
-@media (prefers-color-scheme: dark) {
-  [data-auth-theme='system'] [data-variant='staff-confirm'] button[data-danger] {
-    color: var(--color-text-primary);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   div:has(> [data-variant='staff-confirm']),
   [data-variant='staff-confirm'],
