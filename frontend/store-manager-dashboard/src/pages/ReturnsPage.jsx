@@ -84,6 +84,7 @@ function restoreSelection(visit, previous = {}) {
       }[item.decision];
       return [key, {
         ...item,
+        amount: (item.refund_amount ?? item.refundable_amount).toFixed(2),
         selected: true,
         condition,
         choice: item.decision === 'promised' ? '' : item.decision === 'rejected' ? 'reject' : 'accept',
@@ -139,7 +140,6 @@ function BranchReturns({ catalog }) {
   const [notice, setNotice] = useState('');
   const [currentVisit, setCurrentVisit] = useState(null);
   const [draftDirty, setDraftDirty] = useState(false);
-  const [actualPaid, setActualPaid] = useState('');
   const [quantityError, setQuantityError] = useState('');
   const [productId, setProductId] = useState('');
   const [damageQuantity, setDamageQuantity] = useState('1');
@@ -157,12 +157,13 @@ function BranchReturns({ catalog }) {
     Object.values(selectedUnits).filter((item) => item.selected).length !== savedItems.length ||
     savedItems.some((item) => {
       const value = selectedUnits[unitKey(item.product_cart_id, item.unit_ordinal)];
-      return !value?.selected || value.decision !== item.decision || value.reason !== item.reason || value.note !== item.note;
+      return !value?.selected || value.decision !== item.decision || value.reason !== item.reason || value.note !== item.note ||
+        (value.choice === 'accept' && value.amount !== (item.refund_amount ?? item.refundable_amount).toFixed(2));
     })
   );
   const damageEdited = Boolean(productId || damageNote || damageQuantity !== '1' || damageReason !== 'in_store_damage');
   const edited = inspectionEdited || damageEdited || Object.values(repairNotes).some(Boolean)
-    || Boolean(actualPaid) || Object.keys(refundChanges).length > 0;
+    || Object.keys(refundChanges).length > 0;
 
   const refreshOperations = useCallback(async () => {
     const [draftData, damageData, sales] = await Promise.all([request('returnVisits'), request('damagedInventory'), request('posReturns')]);
@@ -253,6 +254,7 @@ function BranchReturns({ catalog }) {
         unit,
         request: requestItemsByUnit.get(key),
         value: selectedUnits[key] ?? {},
+        amount: selectedUnits[key]?.amount,
         complete: !unit.available_for_return && !unit.open_promise_item_id,
       };
     }),
@@ -266,6 +268,7 @@ function BranchReturns({ catalog }) {
       product_cart_id,
       unit_ordinal,
       decision: value.decision,
+      refund_amount: value.choice === 'accept' ? value.amount : undefined,
       reason: value.reason,
       note: value.note?.trim() || null,
       ...(value.fulfills_visit_item_id && ['accepted_sellable', 'accepted_damaged'].includes(value.decision)
@@ -294,7 +297,6 @@ function BranchReturns({ catalog }) {
       setInvoice(null);
       setOrderNumber(loadedOrder.order_number);
       setCurrentVisit(null);
-      setActualPaid('');
       setDraftDirty(false);
       setSelectedUnits({});
     } catch (lookupError) {
@@ -336,6 +338,7 @@ function BranchReturns({ catalog }) {
       [key]: {
         ...current[key],
         selected: checked,
+        amount: current[key]?.amount ?? unit.refundable_amount.toFixed(2),
         decision: current[key]?.decision ?? '',
         reason: current[key]?.reason ?? requestItem?.reason ?? 'customer_preference',
         note: current[key]?.note ?? requestItem?.note ?? '',
@@ -402,7 +405,6 @@ function BranchReturns({ catalog }) {
       setCurrentVisit(result?.visit ?? null);
       setDraftDirty(false);
       setRefundChanges({});
-      setActualPaid('');
       setNotice(
         t(
           'حُفظت مسودة الفحص. لم يتغير المخزون أو رصيد الخزينة.',
@@ -425,13 +427,47 @@ function BranchReturns({ catalog }) {
                 'تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.',
                 'The invoice changed. Open the updated draft and review the pieces.',
               )
-            : saveError?.status === 422 && saveError?.body?.errors?.order_status
-              ? NOT_DELIVERED
-              : t(
+            : apiErrorMessage(saveError, {
+                lang: english ? 'en' : 'ar',
+                byCode: { pos_share: t('يجب أن يكون مبلغ الردّ ضمن نصيب القطعة.', 'The refund must be within the piece’s share.') },
+                byField: { order_status: NOT_DELIVERED },
+                fallback: t(
                   'تعذّر حفظ المسودة. راجع القطع المحددة وحاول مرة أخرى.',
                   'Could not save the draft. Check the selected pieces and try again.',
                 ),
+              }),
       });
+    } finally {
+      setSavingKey('');
+    }
+  }
+
+  async function reviseVisit(visit, changes) {
+    const items = visit.items.map(({
+      product_cart_id, unit_ordinal, decision, refund_amount, reason, note, fulfills_visit_item_id, return_request_item_id,
+    }) => ({
+      product_cart_id, unit_ordinal, decision, refund_amount, reason, note, fulfills_visit_item_id, return_request_item_id,
+      ...changes,
+    }));
+    const { visit: revised } = await request('updateReturnVisit', visit.id, {
+      items,
+      preview_fingerprint: visit.preview_fingerprint,
+    });
+    setCurrentVisit(revised);
+    setSelectedUnits(restoreSelection(revised, selectedUnits));
+    return revised;
+  }
+
+  // The reason can change the shipping refund. Review the server's new total before paying.
+  async function changeReason(reason) {
+    setSavingKey('reason');
+    try {
+      await reviseVisit(currentVisit, { reason });
+      if (reason === 'other') requestAnimationFrame(() => document.getElementById('manager-note')?.focus());
+    } catch (error) {
+      setError(error?.status === 409
+        ? t('تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.', 'The invoice changed. Open the updated draft and review the pieces.')
+        : t('تعذّر تحديث سبب الإرجاع. حاول مرة أخرى.', 'Could not update the return reason. Try again.'));
     } finally {
       setSavingKey('');
     }
@@ -445,36 +481,9 @@ function BranchReturns({ catalog }) {
     try {
       let invoice = visit;
       if (Object.keys(changes).length) {
-        const items = visit.items.map(
-          ({
-            product_cart_id,
-            unit_ordinal,
-            decision,
-            reason,
-            note,
-            fulfills_visit_item_id,
-            return_request_item_id,
-          }) => ({
-            product_cart_id,
-            unit_ordinal,
-            decision,
-            reason,
-            note,
-            ...changes,
-            ...(fulfills_visit_item_id ? { fulfills_visit_item_id } : {}),
-            ...(return_request_item_id ? { return_request_item_id } : {}),
-          }),
-        );
-        const revised = await request('updateReturnVisit', visit.id, {
-          items,
-          preview_fingerprint: visit.preview_fingerprint,
-        });
-        invoice = revised.visit;
-        setCurrentVisit(invoice);
+        invoice = await reviseVisit(visit, changes);
         setRefundChanges({});
-        setSelectedUnits(restoreSelection(invoice, selectedUnits));
       }
-      // Never let an older server default the payout to merchandise plus shipping.
       const result = await request('confirmReturnVisit', invoice.id, {
         actual_paid: amount.toFixed(2),
         preview_fingerprint: invoice.preview_fingerprint,
@@ -482,7 +491,6 @@ function BranchReturns({ catalog }) {
       const confirmed = result?.visit;
       setCurrentVisit(confirmed ?? visit);
       setSelectedUnits({});
-      setActualPaid('');
       setNotice(
         `${t('تم تأكيد الإرجاع. المبلغ المدفوع فعلياً:', 'Return confirmed. Actual payout')} ${formatCurrency(confirmed?.actual_paid ?? 0)}.`,
       );
@@ -522,7 +530,6 @@ function BranchReturns({ catalog }) {
         setCurrentVisit(null);
         setSelectedUnits({});
         setDraftDirty(false);
-        setActualPaid('');
       }
       setDraftToDelete(null);
       setNotice(
@@ -739,15 +746,13 @@ function BranchReturns({ catalog }) {
                       );
                       setDraftDirty(true);
                       setRefundChanges({});
-                      setActualPaid('');
                       setNotice('');
                       requestAnimationFrame(() =>
                         document.querySelector('.piece[data-selected="true"] input')?.focus(),
                       );
                     }}
                     onPay={confirmVisit}
-                    actualPaid={actualPaid}
-                    onActualPaid={setActualPaid}
+                    onReasonChange={changeReason}
                   />
                 )}
               </ReturnReceipt>

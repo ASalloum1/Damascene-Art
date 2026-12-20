@@ -49,10 +49,11 @@ test('a sellable unit confirmed at the branch appears in its daily log as a retu
   await firstUnit.tap();
   await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 1').fill('0');
   await main.getByRole('button', 'تأكيد القرار').tap();
   await expect(main.getByRole('status').filter({ hasText: 'حُفظت مسودة الفحص' })).toContainText('حُفظت مسودة الفحص', { timeout: 10_000 });
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
-  await refund.getByLabel(/^المبلغ المُعاد للزبون/).fill('0');
+  await expect(refund.getByRole('listitem')).toContainText('$0');
   await refund.getByRole('button', 'ردّ المبلغ').tap();
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();

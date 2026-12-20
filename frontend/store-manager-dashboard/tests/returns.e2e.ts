@@ -101,6 +101,13 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await main.getByRole('button', 'سليمة Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'إحضار لاحقاً Mosaic Mirror، القطعة 2').tap();
+  const pieceRefund = main.getByRole('textbox', 'مبلغ الردّ Mosaic Mirror، القطعة 1');
+  await expect(pieceRefund).toHaveValue('85.50');
+  await expect(main.getByRole('textbox', /^مبلغ الردّ/)).toHaveCount(1);
+  await pieceRefund.fill('85.51');
+  await expect(pieceRefund).toHaveAttribute('aria-invalid', 'true');
+  await expect(confirmDecision).toBeDisabled();
+  await pieceRefund.fill('12.35');
   await expect(main.getByText('كل القطع جاهزة. راجع القرارات ثم أكّد.')).toBeVisible();
   await app.screenshot('return-inspection-desktop');
   await browser.setViewport({ width: 390, height: 844 });
@@ -115,6 +122,8 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   const refund = screen.getByRole('dialog', 'ردّ المبلغ');
   const invoiceLines = refund.getByRole('list', 'بنود فاتورة الإرجاع');
   await expect(invoiceLines).toContainText('Mosaic Mirror');
+  await expect(invoiceLines).toContainText('$12.35');
+  await expect(refund.getByRole('region', 'ملخّص الصرف')).toContainText('$12.35');
   await expect(refund).toContainText('1 قطعة موعودة خارج الفاتورة.');
   await app.screenshot('return-invoice-desktop');
 
@@ -126,6 +135,7 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await savedDraft.getByRole('button', 'فتح الفاتورة').tap();
   await expect(main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1')).toHaveAttribute('aria-pressed', 'true');
   await expect(main.getByRole('button', 'إحضار لاحقاً Mosaic Mirror، القطعة 2')).toHaveAttribute('aria-pressed', 'true');
+  await expect(pieceRefund).toHaveValue('12.35');
   await confirmDecision.tap();
   await expect(invoiceLines).toContainText('Mosaic Mirror', { timeout: 10_000 });
   await expect(refund.getByText('قيمة القطع المقبولة')).toBeVisible();
@@ -143,10 +153,12 @@ test('customer request, branch inspection and repair, and online follow-up stay 
   await expect(refund).toHaveCount(0);
   await main.getByRole('button', 'تالفة Mosaic Mirror، القطعة 1').tap();
   await main.getByRole('button', 'قبول الإرجاع Mosaic Mirror، القطعة 1').tap();
+  await pieceRefund.fill('0');
   await confirmDecision.tap();
   await expect(refund.getByText('قيمة القطع المقبولة')).toBeVisible({ timeout: 10_000 });
   await expect(invoiceLines).toContainText('تالفة');
-  await refund.getByLabel(/^المبلغ المُعاد للزبون/).fill('0');
+  await expect(invoiceLines).toContainText('$0');
+  await refund.getByLabel(/^(ملاحظة المدير|تفاصيل السبب)/).fill('استلام دون صرف');
   await refund.getByRole('button', 'ردّ المبلغ').tap();
   await expect(refund.getByRole('status').filter({ hasText: 'تم تسجيل الاستلام بلا صرف.' })).toBeVisible({ timeout: 10_000 });
   await expect(main.getByText(/^تم تأكيد الإرجاع\. المبلغ المدفوع فعلياً:/)).toBeVisible();

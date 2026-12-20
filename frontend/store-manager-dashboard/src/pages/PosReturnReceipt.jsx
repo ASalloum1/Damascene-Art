@@ -159,26 +159,6 @@ function restore(draft) {
   }));
 }
 
-function PieceAmount({ entry, busy, update }) {
-  const { t, money } = useDesk();
-  const { key, line, unit, amount, invalid } = entry;
-  const id = 'refund-' + key;
-  const label = t('مبلغ الردّ', 'Refund amount');
-  return (
-    <div className="pos-piece-amount">
-      <label htmlFor={id}>{label} · {t('نصيب القطعة', 'Unit share')} <bdi dir="ltr">{money(unit.share)}</bdi></label>
-      <input id={id} name={id} type="text" inputMode="decimal" dir="ltr" autoComplete="off"
-        aria-label={label + ' ' + line.product_name + t('، القطعة ', ', piece ') + unit.unit_ordinal}
-        aria-invalid={invalid} aria-describedby={invalid ? id + '-error' : undefined}
-        disabled={busy} value={amount}
-        onChange={event => update(key, { amount: toLatinNum(event.target.value).replace(/\u066B/g, '.') })} />
-      {invalid && <span className="refund-popup-error" role="status" id={id + '-error'}>
-        {t('أدخل مبلغاً بين 0 ونصيب القطعة بمنزلتين عشريتين كحد أقصى.', 'Enter 0 through the unit share, with up to two decimals.')}
-      </span>}
-    </div>
-  );
-}
-
 export default function PosReturnReceipt({ store, initialDraft, refresh, setSavingKey, combined }) {
   const { t, showToast } = useDesk();
   const { request } = useStoreManager();
@@ -215,17 +195,10 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
       const key = item.id + ':' + unit.unit_ordinal;
       const value = selection[key] ?? {};
       const amount = value.decision === 'rejected' ? '0.00' : value.amount ?? unit.share;
-      const invalid = !/^\d{1,12}(?:\.\d{1,2})?$/.test(amount) || Number(amount) > Number(unit.share);
-      const entry = { key, line, unit: { ...unit, gross_unit_amount: item.unit_price }, complete: unit.returned, value, amount, invalid };
-      if (value.selected && value.choice === 'accept' && !unit.returned && !review) {
-        return { ...entry, amountControl: <PieceAmount entry={entry} busy={busy} update={update} /> };
-      }
-      return entry;
+      return { key, line, unit: { ...unit, gross_unit_amount: item.unit_price }, complete: unit.returned, value, amount };
     });
   });
   const selected = units.filter(unit => !unit.complete && unit.value.selected);
-  const payout = selected.some(entry => entry.invalid) ? ''
-    : (selected.reduce((sum, entry) => sum + Math.round(Number(entry.amount) * 100), 0) / 100).toFixed(2);
 
   function update(key, fields) {
     setDirty(true);
@@ -312,9 +285,9 @@ export default function PosReturnReceipt({ store, initialDraft, refresh, setSavi
           items: selected.map(entry => ({
             id: entry.key, decision: entry.value.decision, unit_ordinal: entry.unit.unit_ordinal,
             refundable_amount: entry.unit.share, snapshot: entry.line.snapshot,
-            amount: entry.amount,
+            refund_amount: entry.amount,
           })),
-        }} actualPaid={draft.status === 'confirmed' ? draft.actual_paid : payout} changed={{}} busy={busy} onClose={close} onPay={pay} />}
+        }} changed={{}} busy={busy} onClose={close} onPay={pay} />}
       </ReturnReceipt>
     </div>
   );

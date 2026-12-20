@@ -546,23 +546,6 @@
   color: var(--color-text-secondary);
   font-size: var(--od-fs-meta);
 }
-.refund-popup-fields {
-  display: grid;
-  gap: var(--space-2);
-}
-.refund-popup [class*='_moneyField_'] > span:first-child {
-  color: var(--color-text-primary);
-  font-size: var(--od-fs-body);
-  font-weight: 600;
-}
-.refund-popup [class*='_moneyInputWrap_'] {
-  min-height: var(--od-input-h);
-  border-color: var(--color-stone-mid);
-}
-.refund-popup [class*='_moneyInputWrap_'] input {
-  font-size: var(--od-fs-sub);
-  font-weight: 700;
-}
 .refund-popup-error {
   margin: 0;
   min-height: 1lh;
