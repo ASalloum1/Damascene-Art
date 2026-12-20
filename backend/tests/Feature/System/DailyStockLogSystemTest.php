@@ -19,6 +19,14 @@ class DailyStockLogSystemTest extends TestCase
     use CreatesPortalFixtures;
     use RefreshDatabase;
 
+    public function test_daily_log_rejects_invalid_filters_instead_of_showing_another_scope(): void
+    {
+        $this->signInPortal($this->createAdmin('daily-filters@example.com'));
+        foreach (['date=', 'date=2026-02-29', 'date=2026-2-01', 'date[]=1', 'store_id=', 'store_id[]=1', 'store_id=1.5', 'store_id=999999'] as $query) {
+            $this->getJson('/api/admin/daily-log?'.$query)->assertUnprocessable()->assertJsonMissingPath('data');
+        }
+    }
+
     public function test_stock_transfer_daily_log_records_physical_deltas_only_at_counted_receipts(): void
     {
         $admin = $this->createAdmin('daily-log-admin@example.com');

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\SpecialOrder;
 use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\User;
@@ -127,6 +128,8 @@ class StaffNavigationAccessMatrixTest extends TestCase
         $admin = $this->createAdmin('admin-log@example.com');
         [$branchManager, , $branchStore] = $this->createStoreManagerWithStore();
         $onlineManager = $this->createOnlineManager('online-log@example.com');
+        [, $customer] = $this->createCustomer();
+        $request = SpecialOrder::create(['customer_id' => $customer->id, 'description' => 'Private request']);
 
         // Unauthenticated gets 401.
         $this->getJson('/api/store-manager/daily-log')->assertUnauthorized();
@@ -135,18 +138,26 @@ class StaffNavigationAccessMatrixTest extends TestCase
 
         // Branch manager gets own daily log and 403 on online/admin daily logs.
         $this->signInPortal($branchManager);
-        $this->getJson('/api/store-manager/daily-log')
+        $this->getJson('/api/store-manager/daily-log?store_id='.Store::where('system_key', 'online-store')->value('id').'&section=requests')
             ->assertOk()
-            ->assertJsonStructure(['data' => ['date', 'movements']]);
+            ->assertJsonPath('data.store.id', $branchStore->id)
+            ->assertJsonMissingPath('data.stores')
+            ->assertJsonPath('data.entries', [])
+            ->assertJsonPath('data.movements', []);
+        $this->getJson('/api/store-manager/daily-log?date=invalid')->assertUnprocessable();
         $this->getJson('/api/online-manager/daily-log')->assertForbidden();
         $this->getJson('/api/admin/daily-log')->assertForbidden();
         $this->getJson('/api/staff/me')->assertOk();
 
         // Online manager gets own daily log and 403 on branch/admin daily logs.
         $this->signInPortal($onlineManager);
-        $this->getJson('/api/online-manager/daily-log')
+        $this->getJson('/api/online-manager/daily-log?section=requests&store_id='.$branchStore->id)
             ->assertOk()
-            ->assertJsonStructure(['data' => ['date', 'movements']]);
+            ->assertJsonPath('data.store.system_key', 'online-store')
+            ->assertJsonMissingPath('data.stores')
+            ->assertJsonPath('data.entries', [])
+            ->assertJsonPath('data.movements', []);
+        $this->getJson('/api/online-manager/daily-log?store_id=abc')->assertUnprocessable();
         $this->getJson('/api/store-manager/daily-log')->assertForbidden();
         $this->getJson('/api/admin/daily-log')->assertForbidden();
         $this->getJson('/api/staff/me')->assertOk();
@@ -155,13 +166,32 @@ class StaffNavigationAccessMatrixTest extends TestCase
         $this->signInPortal($admin);
         $this->getJson('/api/admin/daily-log')
             ->assertOk()
-            ->assertJsonStructure(['data' => ['date', 'stores', 'movements']]);
+            ->assertJsonStructure(['data' => ['date', 'timezone', 'stores', 'entries', 'movements']])
+            ->assertJsonPath('data.entries.0.id', 'custom:'.$request->id)
+            ->assertJsonPath('data.entries.0.description', 'Private request')
+            ->assertJsonPath('data.entries.0.store_id', null)
+            ->assertJsonPath('data.selected_store_id', null);
         $this->getJson('/api/admin/daily-log?store_id='.$branchStore->id)
             ->assertOk()
-            ->assertJsonStructure(['data' => ['date', 'stores', 'movements']]);
+            ->assertJsonPath('data.selected_store_id', $branchStore->id)
+            ->assertJsonPath('data.entries', []);
         $this->getJson('/api/store-manager/daily-log')->assertForbidden();
         $this->getJson('/api/online-manager/daily-log')->assertForbidden();
         $this->getJson('/api/staff/me')->assertOk();
+    }
+
+    public function test_daily_log_rejects_managers_without_a_valid_location(): void
+    {
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $online = $this->createOnlineManager('unassigned@example.com');
+        $this->signInPortal($manager);
+        $store->update(['kind' => 'warehouse']);
+        $this->getJson('/api/store-manager/daily-log')->assertForbidden()->assertJsonMissingPath('data');
+        $store->update(['store_manager_id' => null]);
+        $this->getJson('/api/store-manager/daily-log')->assertForbidden()->assertJsonMissingPath('data');
+        $this->signInPortal($online);
+        Store::where('system_key', 'online-store')->update(['store_manager_id' => null]);
+        $this->getJson('/api/online-manager/daily-log')->assertForbidden()->assertJsonMissingPath('data');
     }
 
     // #330: only the stores manager reads accounts; every other caller is refused without any account data.

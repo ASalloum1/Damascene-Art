@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ManagesCoupons;
 use App\Http\Controllers\Concerns\ManagesReviews;
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DailyLogRequest;
 use App\Models\OrderRefusal;
 use App\Models\Shipping;
 use App\Models\Store;
@@ -46,10 +47,11 @@ class PortalController extends Controller
         return $this->respond(fn (): array => $this->dashboardService->forOnline($request->user()), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
     }
 
-    public function dailyLog(Request $request): JsonResponse
+    public function dailyLog(DailyLogRequest $request): JsonResponse
     {
         $store = $request->user()->storeManager?->store;
-        $date = is_string($request->query('date')) ? $request->query('date') : null;
+        abort_unless($store?->system_key === 'online-store', 403);
+        $date = $request->validated('date');
 
         return $this->respond(
             fn (): array => $this->dailyStockLogService->forStore($store, $date),

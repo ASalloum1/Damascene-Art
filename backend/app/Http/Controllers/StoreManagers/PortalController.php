@@ -4,6 +4,7 @@ namespace App\Http\Controllers\StoreManagers;
 
 use App\Http\Controllers\Concerns\ValidatesApiRequests;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DailyLogRequest;
 use App\Models\Store;
 use App\Services\backoffice\BackofficeService;
 use App\Services\backoffice\DailyStockLogService;
@@ -42,9 +43,10 @@ class PortalController extends Controller
         return $this->respond($request, fn (Store $store): array => $this->dashboardService->forBranch($store, $request->user()), 'Dashboard retrieved successfully.', 'Unable to retrieve dashboard right now.');
     }
 
-    public function dailyLog(Request $request): JsonResponse
+    public function dailyLog(DailyLogRequest $request): JsonResponse
     {
-        $date = is_string($request->query('date')) ? $request->query('date') : null;
+        abort_unless($request->user()->storeManager?->store?->kind === 'physical', 403);
+        $date = $request->validated('date');
 
         return $this->respond(
             $request,
