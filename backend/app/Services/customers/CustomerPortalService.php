@@ -37,7 +37,6 @@ class CustomerPortalService
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
         private readonly OrderStockAllocator $orderStockAllocator,
-        private readonly ShippingQuoteService $shippingQuoteService,
         private readonly OrderRefundPriceAllocator $orderRefundPriceAllocator,
         private readonly ProductShapeRanking $productShapeRanking,
         private readonly OrderTotals $orderTotals,
@@ -129,22 +128,16 @@ class CustomerPortalService
         }
 
         $productCarts = $cart?->productCarts ?? collect();
-        $shipping = $cart?->shipping;
         $availability = $this->onlineInventoryService->customerAvailability(
             $productCarts->pluck('product')->filter(),
         );
         $subtotal = (float) ($quote['subtotal'] ?? 0);
         $discount = (float) ($quote['discount'] ?? 0);
-        $shippingCost = $this->shippingQuoteService->fee(
-            ApiPresenter::normalizeShippingType($shipping?->shipping_type),
-            $shipping?->country,
-            $shipping?->city,
-        );
-        $wrappingCost = $this->orderTotals->wrappingCost(ApiPresenter::normalizeWrappingType($shipping?->wrapping_type));
         $itemsCount = (int) $productCarts->sum('count');
 
         return [
             'cart' => $cart,
+            ...ApiPresenter::paymentMethod('cash_on_delivery'),
             'count' => $itemsCount,
             'items_count' => $itemsCount,
             'products_count' => $productCarts->count(),
@@ -152,9 +145,9 @@ class CustomerPortalService
             'discount' => $discount,
             'price_review_required' => $quote['price_review_required'] ?? false,
             'price_review_token' => $quote['price_review_token'] ?? null,
-            'shipping_cost' => $shippingCost,
-            'wrapping_cost' => $wrappingCost,
-            'total' => max(0, (float) ($quote['discounted_total'] ?? 0) + $shippingCost + $wrappingCost),
+            'shipping_cost' => 0,
+            'wrapping_cost' => 0,
+            'total' => (float) ($quote['discounted_total'] ?? 0),
             'product_carts' => $productCarts
                 ->map(fn (ProductCart $productCart): array => $this->mapProductCart(
                     $productCart,
@@ -186,22 +179,18 @@ class CustomerPortalService
         $pricing = $cart
             ? $this->cartPricingService->quoteCart($cart, $customer)
             : ['subtotal' => 0.0, 'discount' => 0.0, 'discounted_total' => 0.0];
-        $shippingType = ApiPresenter::normalizeShippingType((string) $data['shipping_type']);
-        $wrappingType = ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard'));
-        $shippingCost = $this->shippingQuoteService->fee($shippingType, $address->country, $address->city);
-        $wrappingCost = $this->orderTotals->wrappingCost($wrappingType);
 
         return [
             'destination' => [
                 'country' => $address->country,
                 'city' => $address->city,
             ],
-            'shipping_type' => $shippingType,
+            'shipping_type' => 'standard',
             'subtotal' => (float) $pricing['subtotal'],
             'discount' => (float) $pricing['discount'],
-            'shipping_cost' => $shippingCost,
-            'wrapping_cost' => $wrappingCost,
-            'total' => max(0, (float) $pricing['discounted_total'] + $shippingCost + $wrappingCost),
+            'shipping_cost' => 0,
+            'wrapping_cost' => 0,
+            'total' => (float) $pricing['discounted_total'],
             'price_review_required' => (bool) ($pricing['price_review_required'] ?? false),
             'price_review_token' => $pricing['price_review_token'] ?? null,
         ];
@@ -414,15 +403,9 @@ class CustomerPortalService
                 'address' => $data['address'] ?? $address?->street ?? $user->address,
             ])->save();
 
-            $shippingType = ApiPresenter::normalizeShippingType((string) ($data['shipping_type'] ?? 'standard'));
-            $wrappingType = ApiPresenter::normalizeWrappingType((string) ($data['wrapping_type'] ?? 'standard'));
-            $country = $data['country'] ?? $address?->country;
-            $city = $data['city'] ?? $address?->city;
-            $shippingFee = $this->shippingQuoteService->fee($shippingType, $country, $city);
-
             $cart->forceFill([
                 'status' => 'new',
-                'payment_method' => ApiPresenter::normalizePaymentMethod((string) ($data['payment_method'] ?? 'credit_card')),
+                'payment_method' => $data['payment_method'],
                 'secondary_phone' => $data['phone'] ?? $user->phone,
                 'note' => $data['note'] ?? $cart->note,
                 'placed_at' => now(),
@@ -439,11 +422,11 @@ class CustomerPortalService
                     'recipient_phone' => $data['phone'] ?? $user->phone,
                     'country' => $data['country'] ?? $address?->country,
                     'street' => $data['street'] ?? $address?->street,
-                    'city' => $city,
+                    'city' => $data['city'] ?? $address?->city,
                     'zip_code' => $data['zip_code'] ?? $address?->zip_code,
-                    'shipping_type' => $shippingType,
-                    'wrapping_type' => $wrappingType,
-                    'shipping_fee' => $shippingFee,
+                    'shipping_type' => 'standard',
+                    'wrapping_type' => null,
+                    'shipping_fee' => null,
                 ],
             );
 
@@ -563,14 +546,21 @@ class CustomerPortalService
     private function mapOrder(Cart $cart): array
     {
         $totals = $this->orderTotals->forCart($cart);
+        $status = ApiPresenter::normalizeOrderStatus($cart->status);
+        $shipping = ApiPresenter::mapShipping($cart->shipping);
+        if ($shipping !== null) {
+            if (! in_array($status, ['shipped', 'completed', 'returned'], true)) {
+                $shipping['agreed_shipping_price'] = null;
+            }
+            $shipping['pay_courier_separately'] = $shipping['agreed_shipping_price'] !== null && $shipping['shipping_fee'] === null;
+        }
 
         return [
             'id' => $cart->id,
             'order_number' => ApiPresenter::orderNumber($cart),
-            'status' => ApiPresenter::normalizeOrderStatus($cart->status),
+            'status' => $status,
             'status_label' => ApiPresenter::orderStatusLabel($cart->status),
-            'payment_method' => ApiPresenter::normalizePaymentMethod($cart->payment_method),
-            'payment_method_label' => ApiPresenter::paymentMethodLabel($cart->payment_method),
+            ...ApiPresenter::paymentMethod($cart->payment_method),
             'coupon_name' => $cart->coupon_name,
             'feedback' => $cart->feedback,
             'rate' => $cart->rate,
@@ -582,7 +572,7 @@ class CustomerPortalService
             'total_price_before_coupon' => $cart->total_price_before_coupon,
             'total_price_after_coupon' => $cart->total_price_after_coupon,
             'customer' => $cart->customer?->user ? $this->mapProfile($cart->customer->user) : null,
-            'shipping' => ApiPresenter::mapShipping($cart->shipping),
+            'shipping' => $shipping,
             'store_review' => $cart->storeReview ? [
                 'rating' => (int) $cart->storeReview->rate,
                 'status' => ReviewVisibility::customerStatus($cart->storeReview),

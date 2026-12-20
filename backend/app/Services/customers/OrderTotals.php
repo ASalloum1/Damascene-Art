@@ -6,16 +6,11 @@ use App\Models\Cart;
 use App\Support\ApiPresenter;
 
 /**
- * What a placed order costs the customer: the merchandise after the coupon, plus
- * shipping and gift wrapping. «طلباتي» and the account page's latest orders read
- * the same figures.
+ * The merchandise after the coupon plus only fees accepted at checkout on older orders.
+ * A missing fee never authorizes a tariff lookup (ADR 0009).
  */
 class OrderTotals
 {
-    public function __construct(
-        private readonly ShippingQuoteService $shippingQuoteService,
-    ) {}
-
     /**
      * @return array{subtotal: float, discount: float, shipping_cost: float, wrapping_cost: float, total_price: float}
      */
@@ -23,12 +18,8 @@ class OrderTotals
     {
         $merchandiseTotal = (float) ($cart->total_price_after_coupon ?? $cart->total_price_before_coupon ?? 0);
         $subtotal = (float) ($cart->total_price_before_coupon ?? 0);
-        $shippingCost = $cart->shipping?->shipping_fee !== null
-            ? (float) $cart->shipping->shipping_fee
-            : $this->shippingQuoteService->defaultFee(
-                ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type),
-            );
-        $wrappingCost = $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
+        $shippingCost = (float) ($cart->shipping?->shipping_fee ?? 0);
+        $wrappingCost = self::legacyWrappingCost($cart->shipping?->wrapping_type);
 
         return [
             'subtotal' => $subtotal,
@@ -40,9 +31,10 @@ class OrderTotals
         ];
     }
 
-    public function wrappingCost(string $wrappingType): float
+    // Older orders saved the option, not its amount. Keep its original price fixed.
+    public static function legacyWrappingCost(?string $wrappingType): float
     {
-        return match ($wrappingType) {
+        return match (ApiPresenter::normalizeWrappingType($wrappingType)) {
             'wooden_box' => 20.0,
             'gift' => 30.0,
             default => 0.0,

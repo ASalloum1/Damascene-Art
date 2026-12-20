@@ -22,8 +22,8 @@ use Illuminate\Database\Seeder;
  * product). The customer E2E stack runs it after its usual seeders only when
  * OWNER_PREVIEW_SEED=1 (frontend/customer-guest/scripts/e2e-stack.js); E2E runs never set it.
  *
- * Orders are priced like the checkout (catalog price × count, coupon by CartPricingService,
- * shipping by ShippingQuoteService) and reach each stage through the model, which records the
+ * Orders use catalog price × count and a coupon by CartPricingService. The returned order keeps
+ * its historical fee, while the shipped order shows a separate courier payment. The model records the
  * stage dates. The status service is not used: it gives cancelled and returned stock back,
  * and these orders never took stock.
  */
@@ -139,13 +139,15 @@ class OwnerPreviewCustomerSeeder extends Seeder
             ]);
         }
 
+        $historical = isset($order['stages']['returned']);
         Shipping::query()->create($address + [
             'cart_id' => $cart->id,
             'recipient_name' => trim($customer->user->first_name.' '.$customer->user->last_name),
             'recipient_phone' => $customer->user->phone,
             'shipping_type' => 'standard',
-            'wrapping_type' => 'standard',
-            'shipping_fee' => $shippingQuotes->fee('standard', $address['country'], $address['city']),
+            'wrapping_type' => $historical ? 'standard' : null,
+            'shipping_fee' => $historical ? $shippingQuotes->fee('standard', $address['country'], $address['city']) : null,
+            'agreed_shipping_price' => ! $historical && isset($order['stages']['shipped']) ? 12.50 : null,
         ]);
 
         // Each later stage is its own save, dated the day it was reached.

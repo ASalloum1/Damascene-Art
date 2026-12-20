@@ -18,10 +18,11 @@ test('inspection and saved visit items keep the same refund and links on edits',
   assert.equal(rejected.return_request_item_id, 6);
 });
 
-test('a local reason selection leaves mixed reasons intact and withholds payout until a saved preview', () => {
+test('a local reason selection previews server-priced shipping without modifying mixed saved reasons', () => {
   const draft = {
     status: 'draft',
     shipping_due_amount: 0,
+    shipping_refund_by_reason: { store_error: 30.25, arrival_damage: 30.25 },
     items: [
       { decision: 'accepted_sellable', reason: 'customer_preference', refund_amount: 12.35 },
       { decision: 'accepted_damaged', reason: 'arrival_damage', refundable_amount: 85.50 },
@@ -31,8 +32,8 @@ test('a local reason selection leaves mixed reasons intact and withholds payout 
   };
   const local = refundPreview(draft, { reason: 'store_error' });
   assert.equal(local.reason, 'store_error');
-  assert.equal(local.payout, null);
-  assert.equal(local.shipping, null);
+  assert.equal(local.payout, 128.10);
+  assert.equal(local.shipping, 30.25);
   assert.deepEqual(draft.items.map(item => item.reason), ['customer_preference', 'arrival_damage', 'other', 'customer_damage']);
   assert.equal(refundPreview(draft, {}).reason, '');
   assert.equal(refundPreview(draft, { note: 'Checked' }).payout, 97.85);
@@ -42,5 +43,6 @@ test('a local reason selection leaves mixed reasons intact and withholds payout 
     items: draft.items.slice(0, 2).map(item => ({ ...item, reason: 'store_error' })),
   };
   assert.equal(refundPreview(saved, {}).payout, 128.10);
-  assert.equal(refundPreview(saved, { reason: 'customer_preference' }).payout, null);
+  assert.equal(refundPreview(saved, { reason: 'customer_preference' }).payout, 97.85);
+  assert.equal(refundPreview({ ...draft, shipping_refund_by_reason: {} }, { reason: 'store_error' }).shipping, 0);
 });

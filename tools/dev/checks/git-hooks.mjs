@@ -1,5 +1,4 @@
-// Preflight: the repository's pre-commit hook is enabled, so each commit runs the lint and
-// dev-tools checks for the files it stages (tools/git-hooks/pre-commit).
+// Preflight checks the shared path for the commit and push hooks.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { ok, warn } from '../findings.mjs';
@@ -15,8 +14,8 @@ export function checkGitHooks(layout, { env = process.env } = {}) {
   const configured = run('config', '--get', 'core.hooksPath').stdout.trim();
   const root = top.stdout.trim();
   if (configured && path.resolve(root, configured) === path.join(root, HOOKS_PATH)) {
-    return [ok('git', `the pre-commit hook in ${HOOKS_PATH} is enabled`)];
+    return [ok('git', `Git uses ${HOOKS_PATH} for pre-commit and pre-push`)];
   }
-  return [warn('git', `the pre-commit hook in ${HOOKS_PATH} is not enabled, so commits skip its lint and dev-tools checks`,
+  return [warn('git', `enable ${HOOKS_PATH} for pre-commit checks and the live E2E pre-push gate`,
     `git config core.hooksPath ${HOOKS_PATH}`)];
 }

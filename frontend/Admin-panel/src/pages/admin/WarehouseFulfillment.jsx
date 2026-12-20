@@ -15,7 +15,7 @@ const actions = {
 const request = (name, ...args) => actions[name](...args);
 
 export default function WarehouseFulfillment({ records, refresh }) {
-  const { query } = useDesk();
+  const { query, showToast } = useDesk();
   const target = !query.open && query.allocationId && records.find((task) => task.id === query.allocationId)?.id;
 
   // Notifications and Messages target an allocation. A live reload must not
@@ -36,5 +36,5 @@ export default function WarehouseFulfillment({ records, refresh }) {
     };
   }, [target, query.navNonce]);
 
-  return <Orders records={records} role="task" request={request} refresh={refresh} />;
+  return <Orders records={records} role="task" notify={showToast} request={request} refresh={refresh} />;
 }

@@ -261,9 +261,8 @@ test('online inspection shows each saved share and one payout for the visit', { 
   await main.getByRole('button', 'Confirm decision').tap();
   await expect(refund.getByRole('listitem')).toContainText('$18.75');
   const reason = refund.getByRole('combobox', 'Return reason');
-  const review = refund.getByRole('button', 'Save and review');
   await reason.selectOption({ value: 'store_error' });
-  await review.tap();
+  await expect(refund.getByRole('button', 'Pay refund')).toBeEnabled();
   await expect(reason).toHaveValue('store_error');
   await expect(payout).toHaveText('$18.75');
   await expect(refund.getByText('Shipping refund')).toHaveCount(0);
@@ -286,12 +285,12 @@ test('online inspection shows each saved share and one payout for the visit', { 
   await reason.selectOption({ value: 'store_error' });
   await expect(reason).toHaveValue('store_error');
   const pay = refund.getByRole('button', 'Pay refund');
-  await expect(pay).toHaveCount(0);
-  await review.tap();
+  await expect(pay).toBeEnabled();
   const shipping = browser.locator('#refund-ledger > div').filter({ hasText: 'Shipping refund' });
   await expect(shipping).toContainText(formatCurrency(shipping_fee));
   await expect(browser.locator('#refund-total')).toHaveText('$126.75');
   const total = 126.75 + shipping_fee;
+  await expect(browser.locator('#refund-ledger > div').filter({ hasText: 'Invoice total' })).toContainText(formatCurrency(total));
   await expect(payout).toHaveText(formatCurrency(total));
   const confirmation = browser.waitForResponse('**/api/store-manager/return-visits/*/confirm');
   await pay.tap();

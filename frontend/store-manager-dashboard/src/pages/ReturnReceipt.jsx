@@ -345,7 +345,6 @@ function excludedPieces(t, items, count) {
 export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, setChanged }) {
   const { t, money, english, theme, confirming } = useDesk();
   const { reason, accepted, merchandiseCents, shipping, payout } = refundPreview(visit, changed);
-  const needsPreview = payout === null;
   const [note, setNote] = useState(() =>
     new Set(visit.items.map((i) => i.note)).size === 1 ? (visit.items[0]?.note ?? '') : '',
   );
@@ -355,7 +354,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
   const noRefund = accepted.length === 0;
   const error = !visit.preview_valid
     ? t('تغيّرت حالة القطع. أغلق النافذة وراجع القطع.', 'The items changed. Close this window and review the pieces.')
-    : !needsPreview && payout > Math.max(0, order.treasury_balance)
+    : payout > Math.max(0, order.treasury_balance)
       ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
       : '';
   const close = () => {
@@ -377,8 +376,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
             disabled={locked || Boolean(error)}
             onClick={() => onPay(visit, payout, changed)}
           >
-            {needsPreview ? t('حفظ ومراجعة', 'Save and review')
-              : accepted.length ? t('ردّ المبلغ', 'Pay refund') : t('تسجيل القرارات', 'Record decisions')}
+            {accepted.length ? t('ردّ المبلغ', 'Pay refund') : t('تسجيل القرارات', 'Record decisions')}
           </Button>
         </>
       )}
@@ -403,9 +401,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
         data-edited={!paid && Object.keys(changed).length > 0}
       >
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
-          {needsPreview
-            ? t('احفظ السبب لمراجعة المبلغ قبل التأكيد.', 'Save the reason to review the payout before confirming.')
-            : refundStatus(t, paid, noRefund, visit.actual_paid)}
+          {refundStatus(t, paid, noRefund, visit.actual_paid)}
         </p>
         <section className="refund-popup-pieces" aria-labelledby="refund-pieces-title">
           <div className={`${pos.sectionHeading} refund-popup-heading`}>
@@ -504,10 +500,16 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
             </strong>
           </div>
           {shipping > 0 && (
-            <div>
-              <span>{t('ردّ تكلفة الشحن', 'Shipping refund')}</span>
-              <strong><bdi dir="ltr">{money(shipping)}</bdi></strong>
-            </div>
+            <>
+              <div>
+                <span>{t('ردّ تكلفة الشحن', 'Shipping refund')}</span>
+                <strong><bdi dir="ltr">{money(shipping)}</bdi></strong>
+              </div>
+              <div>
+                <span>{t('إجمالي الفاتورة', 'Invoice total')}</span>
+                <strong><bdi dir="ltr">{money(payout)}</bdi></strong>
+              </div>
+            </>
           )}
           <div>
             <span>{t('رصيد الخزينة الحالي', 'Current cash balance')}</span>
@@ -518,7 +520,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, s
           <div className={`${pos.summaryTotal} refund-popup-total`}>
             <span>{t('المبلغ المُعاد للزبون', 'Refunded to customer')}</span>
             <strong id="refunded-amount" aria-live="polite">
-              {needsPreview ? t('بعد الحفظ', 'After saving') : <bdi dir="ltr">{money(payout)}</bdi>}
+              <bdi dir="ltr">{money(payout)}</bdi>
             </strong>
           </div>
         </section>

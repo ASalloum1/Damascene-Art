@@ -448,10 +448,6 @@ function BranchReturns({ catalog }) {
       if (Object.keys(changes).length) {
         invoice = await reviseVisit(visit, changes);
         setRefundChanges({});
-        if (amount === null) {
-          await refreshAfterSave('reviseVisit');
-          return;
-        }
       }
       const result = await request('confirmReturnVisit', invoice.id, {
         actual_paid: amount.toFixed(2),

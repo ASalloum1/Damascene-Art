@@ -24,6 +24,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\Auth\PortalActorAccess;
 use App\Services\Auth\RevokeUserCredentials;
+use App\Services\customers\OrderTotals;
 use App\Services\messaging\FulfillmentStatusAnnouncer;
 use App\Services\messaging\SupportConversationService;
 use App\Services\shared\NotificationService;
@@ -648,6 +649,15 @@ class BackofficeService
         DB::transaction(function () use ($cart, $oldStatus, $newStatus, &$completedAllocatedOrder): void {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
             $currentStatus = ApiPresenter::normalizeOrderStatus($lockedCart->status);
+            if ($newStatus === 'processing' && $currentStatus !== 'processing') {
+                throw new HttpException(409, 'Preparation starts when the online manager confirms a source receipt.');
+            }
+            if ($newStatus === 'shipped' && $currentStatus !== 'shipped') {
+                throw new HttpException(409, 'Only the online manager can ship an order with an agreed shipping price.');
+            }
+            if ($newStatus === 'completed' && ! in_array($currentStatus, ['shipped', 'completed'], true)) {
+                throw new HttpException(409, 'Only shipped orders can be delivered.');
+            }
             if ($lockedCart->productCarts()->whereHas('allocations')->exists()) {
                 if ($newStatus === $currentStatus) {
                     return;
@@ -1528,11 +1538,10 @@ class BackofficeService
     private function mapOrder(Cart $cart, ?Store $store = null): array
     {
         [$subtotal, $merchandiseTotal, $discount] = $this->calculateScopedMerchandiseTotal($cart, $store);
-        $customerShippingCost = $cart->shipping?->shipping_fee !== null
-            ? (float) $cart->shipping->shipping_fee
-            : $this->shippingCost(ApiPresenter::normalizeShippingType($cart->shipping?->shipping_type));
+        $customerShippingCost = (float) ($cart->shipping?->shipping_fee ?? 0);
+        $customerWrappingCost = OrderTotals::legacyWrappingCost($cart->shipping?->wrapping_type);
         $shippingCost = $store ? 0.0 : $customerShippingCost;
-        $wrappingCost = $store ? 0.0 : $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type));
+        $wrappingCost = $store ? 0.0 : $customerWrappingCost;
         $items = $cart->productCarts
             ->filter(fn (ProductCart $productCart) => ! $store || $this->productCartStoreId($productCart) === $store->id)
             ->values();
@@ -1558,11 +1567,10 @@ class BackofficeService
             'items_count' => (int) $items->sum('count'),
             'amount' => round($merchandiseTotal + $shippingCost + $wrappingCost, 2),
             'wrapping_fee' => $wrappingCost,
-            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $this->wrappingCost(ApiPresenter::normalizeWrappingType($cart->shipping?->wrapping_type)), 2),
+            'order_total' => round($this->calculateScopedMerchandiseTotal($cart)[1] + $customerShippingCost + $customerWrappingCost, 2),
             'subtotal' => round($subtotal, 2),
             'discount' => round($discount, 2),
-            'payment_method' => ApiPresenter::normalizePaymentMethod($cart->payment_method),
-            'payment_method_label' => ApiPresenter::paymentMethodLabel($cart->payment_method),
+            ...ApiPresenter::paymentMethod($cart->payment_method),
             'status' => ApiPresenter::normalizeOrderStatus($cart->status),
             'status_label' => ApiPresenter::orderStatusLabel($cart->status),
             'date' => $cart->placed_at ?? $cart->created_at,
@@ -2037,22 +2045,5 @@ class BackofficeService
             'date' => $cart->placed_at ?? $cart->created_at,
             'status' => $transactionStatus,
         ];
-    }
-
-    private function shippingCost(string $shippingType): float
-    {
-        return match ($shippingType) {
-            'express' => 65.0,
-            default => 35.0,
-        };
-    }
-
-    private function wrappingCost(string $wrappingType): float
-    {
-        return match ($wrappingType) {
-            'wooden_box' => 20.0,
-            'gift' => 30.0,
-            default => 0.0,
-        };
     }
 }
