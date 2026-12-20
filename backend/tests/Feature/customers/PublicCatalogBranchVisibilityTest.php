@@ -4,7 +4,6 @@ namespace Tests\Feature\customers;
 
 use App\Models\Product;
 use App\Models\Store;
-use App\Models\StoreStockBalance;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
@@ -34,15 +33,8 @@ class PublicCatalogBranchVisibilityTest extends TestCase
 
         [, , $this->qaymariyya] = $this->createStoreManagerWithStore('qaymariyya@example.com', 'Qaymariyya Branch');
         [, , $this->midhatPasha] = $this->createStoreManagerWithStore('midhat@example.com', 'Midhat Pasha Branch');
-        $this->mirror = $this->createLegacyProduct($this->qaymariyya, 'Inlaid Mirror', 150, 120, 6, 'Mosaic Decor');
+        $this->mirror = $this->createProduct($this->qaymariyya, 'Inlaid Mirror', 150, 120, 4, 'Mosaic Decor');
         $this->tray = $this->createLegacyProduct($this->midhatPasha, 'Engraved Tray', 150, 120, 6, 'Copper Gifts');
-        // A per-branch balance, which must stay internal too.
-        StoreStockBalance::query()->create([
-            'product_id' => $this->mirror->id,
-            'store_id' => $this->qaymariyya->id,
-            'quantity' => 4,
-            'reserved_quantity' => 0,
-        ]);
     }
 
     public function test_public_catalog_responses_carry_no_branch_name_id_or_balances(): void

@@ -42,8 +42,7 @@ export function mapCatalogProduct(product) {
   return {
     id: product.id,
     name: product.name,
-    // The name for the English interface, or null for the saved name (#264). Only the
-    // request flow shows it so far.
+    // The English display name, or null to use the saved name (ADR 0038).
     englishName: product.english_name || null,
     price,
     // Show a struck-through price only when it is really higher.
@@ -74,7 +73,7 @@ function mapCategory(category) {
 
 /**
  * Categories as { id, name, englishName, productCount }, in the saved order. The backend lists only
- * categories that hold a visible product and counts only visible products.
+ * categories with visible, available products and counts each such product once.
  */
 export async function fetchCategories(baseUrl, signal) {
   const data = await getJson(`${baseUrl}/api/customers/categories`, signal, 'fetchCategories');
@@ -99,8 +98,8 @@ export async function fetchCategoryProducts(baseUrl, categoryId, signal) {
 }
 
 /**
- * Products matching every given filter. The backend matches `q` against the
- * product and category names; with no filters it returns every product.
+ * All visible products available online that match the given filters. The backend
+ * matches `q` against product and category names and returns the full list for paging.
  */
 export async function searchProducts(baseUrl, { q, categoryId } = {}, signal) {
   const params = new URLSearchParams();

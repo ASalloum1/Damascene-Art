@@ -34,6 +34,7 @@ class CustomerPortalService
     public function __construct(
         private readonly NotificationService $notificationService,
         private readonly OnlineInventoryService $onlineInventoryService,
+        private readonly ProductService $productService,
         private readonly CartPricingService $cartPricingService,
         private readonly CartLifecycleService $cartLifecycleService,
         private readonly OrderStockAllocator $orderStockAllocator,
@@ -216,13 +217,13 @@ class CustomerPortalService
             ->orderBy('id')
             ->get();
 
-        $availability = $this->onlineInventoryService->customerAvailability($products);
-
         return [
             'query' => $query,
-            'products' => $products
-                ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
-                ->values()
+            'products' => $this->productService->availableForShop($products)
+                ->map(fn (Product $product): array => [
+                    ...$this->mapCatalogProduct($product),
+                    'english_name' => $product->english_name,
+                ])
                 ->all(),
         ];
     }
@@ -232,17 +233,7 @@ class CustomerPortalService
      */
     public function categoryProducts(Category $category): array
     {
-        $products = $category->products()
-            ->customerVisible()
-            ->with(['category', 'productImages'])
-            ->orderBy('id')
-            ->get();
-        $availability = $this->onlineInventoryService->customerAvailability($products);
-
-        return $products
-            ->map(fn (Product $product): array => $this->mapCatalogProduct($product, $availability[$product->id]))
-            ->values()
-            ->all();
+        return $this->searchProducts(null, $category->id)['products'];
     }
 
     /**
