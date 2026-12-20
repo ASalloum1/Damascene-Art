@@ -1,6 +1,6 @@
 import { useContext, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import StaffDialogClose from '../../../../shared/StaffDialogClose.jsx';
 import { AuthPreferencesContext } from '../../../../shared/authPreferencesContext.js';
 import styles from './Modal.module.css';
 
@@ -165,14 +165,7 @@ export default function Modal({
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className={styles.closeBtn}
-            aria-label={closeLabel}
-          >
-            <X size={18} strokeWidth={1.8} aria-hidden="true" />
-          </button>
+          <StaffDialogClose label={closeLabel} onClose={onClose} />
         </div>
 
         {/* Body */}

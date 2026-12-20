@@ -9,7 +9,8 @@
 // error when the save fails.
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { AlertTriangle, Archive, Ban, PackageCheck, Send, ThumbsUp, Undo2, X } from 'lucide-react';
+import { AlertTriangle, Archive, Ban, PackageCheck, Send, ThumbsUp, Undo2 } from 'lucide-react';
+import StaffDialogClose from '../StaffDialogClose.jsx';
 import { formatMoney, quoteMessage, requestReference } from './requestsModel.js';
 import { budgetText } from './RequestParts.jsx';
 import p from './RequestParts.module.css';
@@ -206,9 +207,7 @@ function DialogBody({ kind, request, english, actions, onClose, onSaved }) {
           <h2 id={`${id}-title`} className={s.title}>{t(copy.title)}</h2>
           <p className={s.ref}>{requestReference(request, english)} · <bdi>{request.organization?.name ?? request.customer.name}</bdi></p>
         </div>
-        <button type="button" className={s.close} onClick={onClose} aria-label={english ? 'Close the dialog' : 'إغلاق النافذة'}>
-          <X size={18} aria-hidden="true" />
-        </button>
+        <StaffDialogClose label={english ? 'Close the dialog' : 'إغلاق النافذة'} onClose={onClose} />
       </header>
 
       <p className={s.lead}>{t(copy.lead)}</p>

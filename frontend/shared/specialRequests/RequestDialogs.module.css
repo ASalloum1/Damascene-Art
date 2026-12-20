@@ -55,21 +55,6 @@
 .title { margin: 0; color: var(--rq-heading); font-size: 17px; font-weight: 800; }
 .ref { margin: 2px 0 0; color: var(--rq-muted); font-size: 12px; font-weight: 600; }
 
-.close {
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: 32px;
-  block-size: 32px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--rq-muted);
-  cursor: pointer;
-}
-
-.close:hover { background: var(--rq-sunk); color: var(--rq-text); }
-
 .lead { margin: 0; color: var(--rq-muted); font-size: 13px; line-height: 1.8; }
 
 .field { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: var(--rq-heading); }

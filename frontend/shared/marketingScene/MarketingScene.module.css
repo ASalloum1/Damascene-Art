@@ -1126,26 +1126,6 @@
   color: rgba(243, 237, 226, 0.8);
 }
 
-/* Plain thin close X with no box (#252 R6 / ADR 0034) */
-.modalClose {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: #F3EDE2;
-  inline-size: 32px;
-  block-size: 32px;
-  padding: 0;
-  border-radius: 8px;
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  transition: opacity 140ms ease, background-color 140ms ease;
-}
-
-.modalClose:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
 .modalBody {
   overscroll-behavior: contain;
   flex: 1 1 auto;
@@ -1411,8 +1391,7 @@
   .cornerSwitchBtn,
   .overlayPrimaryBtn,
   .overlayIvoryBtn,
-  .overlayIconBtn,
-  .modalClose {
+  .overlayIconBtn {
     transition: none;
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Trash2 } from 'lucide-react';
+import StaffDialogClose from '../../../../../shared/StaffDialogClose.jsx';
 import VisibilitySwitch from '../../../../../shared/VisibilitySwitch.jsx';
 import { inactiveCategoryLabel } from '../../../../../shared/inactiveCategoryLabel.mjs';
 import { formatNumber } from '../../../utils/formatters.js';
@@ -127,15 +128,7 @@ export function AddCategoryDialog({
                   : 'الاسم بالعربية مطلوب، والاسم بالإنجليزية اختياري.'}
               </p>
             </div>
-            <button
-              type="button"
-              className={styles.modalClose}
-              onClick={onClose}
-              disabled={busy}
-              aria-label={english ? 'Close dialog' : 'إغلاق النافذة'}
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
+            <StaffDialogClose label={english ? 'Close dialog' : 'إغلاق النافذة'} onClose={onClose} disabled={busy} />
           </div>
 
           <form className={styles.modalBody} onSubmit={handleSubmit} noValidate>
@@ -297,15 +290,7 @@ export function DeleteCategoryDialog({
                 <bdi>{shownName}</bdi>
               </p>
             </div>
-            <button
-              type="button"
-              className={styles.modalClose}
-              onClick={onClose}
-              disabled={busy}
-              aria-label={english ? 'Close dialog' : 'إغلاق النافذة'}
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
+            <StaffDialogClose label={english ? 'Close dialog' : 'إغلاق النافذة'} onClose={onClose} disabled={busy} />
           </div>
 
           <div className={styles.modalBody}>

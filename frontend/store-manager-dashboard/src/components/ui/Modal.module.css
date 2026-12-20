@@ -52,22 +52,13 @@
   border-block-end-color: var(--color-navy-mid);
 }
 
-.dialog[data-variant='phone-pairing'] :is(.title, .closeBtn) {
+.dialog[data-variant='phone-pairing'] .title {
   color: var(--color-white-alpha-85);
 }
 
 .dialog[data-variant='approved-qr'] .title {
   color: var(--color-white-alpha-85);
   text-align: start;
-}
-
-.dialog[data-variant='approved-qr'] .closeBtn {
-  color: var(--color-white-alpha-85);
-}
-
-.dialog[data-variant='approved-qr'] .closeBtn:hover {
-  color: var(--color-white);
-  background: var(--color-white-alpha-15);
 }
 
 /* In dark their footer band takes their own title bar's colour (owner review, 2026-12-20). */
@@ -107,22 +98,6 @@
   font-weight: var(--font-weight-bold);
   color: var(--color-navy);
   margin: 0;
-}
-
-.closeBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-secondary);
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  transition: color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.closeBtn:hover {
-  color: var(--color-text-primary);
-  background-color: var(--color-cream-dark);
-  transform: rotate(90deg);
 }
 
 .body {
