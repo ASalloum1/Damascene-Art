@@ -445,10 +445,13 @@ export default function UserManagementPage() {
     setStatusBusy(null);
     const failed = results.filter((r) => r.status === 'rejected');
     failed.forEach((r) => console.error('UserManagementPage.handleBulkStatus: update failed', r.reason));
+    const successMessage = targets.length === 0
+      ? (en ? 'No accounts need updating' : 'لا توجد حسابات بحاجة إلى تحديث')
+      : (en ? `Accounts updated: ${targets.length}` : `تم تحديث ${toLatinNum(targets.length)} حسابات`);
     showToast({
       message: failed.length > 0
         ? en ? `Could not update ${failed.length} of ${targets.length} accounts` : `تعذّر تحديث ${toLatinNum(failed.length)} من ${toLatinNum(targets.length)} حسابات`
-        : en ? `Accounts updated: ${targets.length}` : `تم تحديث ${toLatinNum(targets.length)} حسابات`,
+        : successMessage,
       type: failed.length > 0 ? 'error' : 'success',
     });
     setSelectedIds([]);

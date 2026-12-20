@@ -1162,6 +1162,14 @@ test('an admin enables and disables selected accounts, with a partial failure su
   await expect(rowOf(2).getByRole('checkbox')).not.toBeChecked();
   expect(writes.posts).toEqual([]);
 
+  // Both accounts are already disabled. Report that there is no work, without a status write.
+  for (const n of [1, 2]) await rowOf(n).getByRole('checkbox').check();
+  await main.getByRole('button', 'تعطيل').tap();
+  await expect(screen.getByRole('alert').filter({ hasText: 'لا توجد حسابات بحاجة إلى تحديث' })).toBeVisible();
+  await expect(bulkCount).toHaveCount(0);
+  for (const n of [1, 2]) await expect(rowOf(n).getByRole('checkbox')).not.toBeChecked();
+  expect(writes.posts).toEqual([]);
+
   // Full success: enable 1, 2 and 3; only 1 and 2 differ from the target, so only they are sent.
   for (const n of [1, 2, 3]) await rowOf(n).getByRole('checkbox').check();
   await expect.poll(() => selectedCount(browser)).toBe(3);
@@ -1992,6 +2000,12 @@ test('account status, bulk changes and the reset dialog speak English in dark mo
     await expect(screen.getByRole('alert').filter({ hasText: 'Account disabled for' })).toContainText(`Sami ${tag} 1`, { timeout: 10_000 });
     await expect(rowOf(1)).toContainText('Disabled', { timeout: 10_000 });
     await expect.poll(() => readDetails(browser)).toMatchObject({ head: expect.stringContaining('Disabled') });
+
+    // Enabling an already active account clears the selection without claiming an update.
+    await rowOf(2).getByRole('checkbox').check();
+    await main.getByRole('button', 'Enable', { exact: true }).tap();
+    await expect(screen.getByRole('alert').filter({ hasText: 'No accounts need updating' })).toBeVisible();
+    await expect(rowOf(2).getByRole('checkbox')).not.toBeChecked();
 
     // The bulk bar.
     for (const n of [1, 2]) await rowOf(n).getByRole('checkbox').check();
