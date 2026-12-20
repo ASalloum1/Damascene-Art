@@ -159,17 +159,25 @@ Fetch `origin/sandbox`. For each app whose `src/` changed since the merge base, 
 then passing. Commit the changes, including the test, and run the matching commands
 from the repository root on the laptop with the model login. Start with a clean tree.
 
+The laptop runs the live test and the test files that cover the changed screens and
+flows, including other apps' files when a shared flow changed. The full suites run once,
+on GitHub, as the pull request's required checks. Name the files after `--`:
+
 ```sh
-npm --prefix frontend/customer-guest run test:e2e:final
-npm --prefix frontend/Admin-panel run test:e2e:final
-npm --prefix frontend/store-manager-dashboard run test:e2e:ci
+npm --prefix frontend/customer-guest run test:e2e:final -- tests/<live>.e2e.ts tests/<changed>.e2e.ts
+npm --prefix frontend/Admin-panel run test:e2e:final -- tests/<live>.e2e.ts tests/<changed>.e2e.ts
+npm --prefix frontend/store-manager-dashboard run test:e2e -- tests/<changed>.e2e.ts --exclude-tag live-model --strict-cache --retries 0
 npm --prefix frontend/store-manager-dashboard run test:e2e:final
 node tools/dev/live-model-gate.mjs
 ```
 
-Customer and Admin run their full suites. The [manager runs](frontend/store-manager-dashboard/README.md#end-to-end-tests)
-split replay and live tests into separate stacks. Use the final commands without filters.
+Customer and Admin take all their files in one command, because each run replaces the
+report that the gate reads. For the manager, repeat the third command for each changed
+file, so that every file gets a fresh stack; its live tests [run separately](frontend/store-manager-dashboard/README.md#laptop-live-tests).
+`tests/internal-messages.e2e.ts` takes two commands, one with `--grep-invert 'revoked and logged-out'`
+and one with `--grep 'revoked and logged-out'`, because that test signs the saved sessions out.
 The last command checks HEAD and prints the evidence table to paste into the PR.
+When a required check fails on GitHub, reproduce that test file on the laptop and fix it.
 The pre-push hook checks each outgoing branch tip, including when it differs from HEAD.
 Run final checks again after any commit or rebase. Branches without app source changes
 need no reports.

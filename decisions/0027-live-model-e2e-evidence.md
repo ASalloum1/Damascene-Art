@@ -2,7 +2,8 @@
 
 - **Status:** Accepted when its pull request merges
 - **Date:** 2026-12-07
-- **Scope:** Issue #203, section 2, amended by #361 for branch pushes
+- **Scope:** Issue #203, section 2, amended by #361 for branch pushes and on
+  2026-12-20 to split the final runs between the laptop and CI
 - **Supersedes:** the first sentence of the "Tests start with exact locator
   steps and assertions only" bullet in
   [ADR 0002](0002-e2e-testing.md#decision). Its second sentence (record
@@ -48,9 +49,12 @@ calls as a gap let both cases reach review without live evidence.
   the merge base with `origin/sandbox`, demonstrate a tagged `live-model`
   test's `agent.assert` failing and then passing on the changed screen.
   Run the [final laptop checks](../README.md#before-pushing-a-frontend-change)
-  on the clean commit to push. Customer and Admin include live tests in
-  their full run. Manager uses a separate live selection alongside isolated
-  CI replay to preserve login limits and saved sessions.
+  on the clean commit to push. They cover the live test and the test files of
+  the changed screens and flows. Manager keeps its live tests in a separate
+  selection to preserve login limits and saved sessions.
+- **Full suites run once, in CI.** The three E2E jobs are required checks on
+  `sandbox`, so a pull request merges only after every suite passes. The
+  laptop runs full suites only before a release.
 - **Reported evidence.** State which agent steps ran live, model calls and
   cache use. The [pre-push check](../tools/dev/live-model-gate.mjs) requires
   successful final reports with the outgoing commit and explicit clean status.
@@ -73,6 +77,9 @@ calls as a gap let both cases reach review without live evidence.
 - **Keep locator-only tests.** Free and deterministic, but it is how the
   upload failure stayed hidden: no run ever judged the real screen or
   explored a flow with real inputs.
+- **Full suites on the laptop before every push.** This was the rule from
+  #361 until 2026-12-20. CI then ran the same replay tests again, and any
+  later commit, even documentation, repeated the whole laptop run.
 - **Give CI a model API key.** Live steps on every pull request, but it adds
   a paid key and a secret to CI. The subscription login on the laptop
   already covers the model, and replay keeps CI deterministic.
@@ -82,6 +89,11 @@ calls as a gap let both cases reach review without live evidence.
 - CI keeps replaying recordings read-only and has no model, so a pull
   request's CI result does not cover `agent.assert`, `agent.waitFor`,
   `agent.extract` or unrecorded `agent.act` steps.
+- A change that breaks a screen outside the files run on the laptop shows up
+  in the pull request's CI, about 20 to 30 minutes after the push, not before
+  it. It cannot reach `sandbox`, because the E2E jobs block the merge.
+- The gate does not check which test files ran. The author names them in the
+  pull request and reviewers check that they cover the change.
 - Live steps and `e2e explore` run on the laptop. A cloud session without
   the required reports must leave the push pending for the laptop unless
   the owner approves the branch exception.
