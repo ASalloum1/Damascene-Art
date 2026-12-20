@@ -108,6 +108,34 @@ class DailyLogReturnsSystemTest extends TestCase
         $this->assertSame('completed', $line->cart->fresh()->status);
     }
 
+    public function test_zero_paid_damaged_receipt_keeps_the_legacy_order_number_without_posting_cash_or_rewriting_the_order(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-16 20:59:59 UTC'));
+        [$manager, , $store] = $this->createStoreManagerWithStore();
+        $line = $this->deliveredLine($store);
+        $path = '/api/store-manager/return-visits';
+        $this->signInPortal($manager);
+        $piece = ['product_cart_id' => $line->id, 'reason' => 'other'];
+        $unreceived = $this->postJson($path, ['order_number' => 'DA-350', 'items' => [
+            $piece + ['unit_ordinal' => 1, 'decision' => 'promised'],
+            $piece + ['unit_ordinal' => 2, 'decision' => 'rejected'],
+        ]])->assertCreated()->json('data.visit.id');
+        $this->postJson("$path/$unreceived/confirm")->assertOk();
+        $visit = $this->postJson($path, ['order_number' => 'DA-350', 'items' => [
+            $piece + ['unit_ordinal' => 3, 'decision' => 'accepted_damaged', 'refund_amount' => '0.00'],
+        ]])->assertCreated()->json('data.visit.id');
+        $this->postJson("$path/$visit/confirm")->assertOk()->assertJsonPath('data.visit.actual_paid', 0);
+        $line->cart->update(['order_number' => null]);
+        $this->travel(1)->second();
+        $this->getJson('/api/store-manager/daily-log')->assertOk()->assertJsonPath('data.entries', []);
+        $this->getJson('/api/store-manager/daily-log?date=2026-12-16')->assertOk()
+            ->assertJsonCount(1, 'data.entries')->assertJsonPath('data.entries.0.id', 'online_return:'.$visit)
+            ->assertJsonPath('data.entries.0.amount', '0.00')->assertJsonPath('data.movements', [])
+            ->assertJsonPath('data.entries.0.order_number', sprintf('ORD-20261215-%04d', $line->cart_id));
+        $this->assertNull($line->cart->fresh()->order_number);
+        $this->assertDatabaseCount('treasury_movements', 0);
+    }
+
     public function test_pos_refund_links_only_the_paying_branch_invoice_and_accepted_pieces_on_the_posting_day(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 20:59:59 UTC'));

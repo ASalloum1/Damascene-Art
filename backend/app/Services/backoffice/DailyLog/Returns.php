@@ -22,7 +22,7 @@ final class Returns
             $rows[] = [
                 'id' => 'online_return:'.$visit->id, 'type' => 'online_return', 'store_id' => $visit->store_id,
                 'occurred_at' => $visit->confirmed_at->toIso8601String(),
-                'reference' => 'RET-'.$visit->id, 'order_number' => $visit->order?->order_number,
+                'reference' => 'RET-'.$visit->id, 'order_number' => ApiPresenter::orderNumber($visit->order),
                 'amount' => $visit->actual_paid,
                 'actor' => ApiPresenter::fullName($visit->confirmedBy?->first_name, $visit->confirmedBy?->last_name),
                 'lines' => $accepted->groupBy('product_cart_id')->map(function ($units) {
