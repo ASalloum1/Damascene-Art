@@ -276,10 +276,8 @@ class CustomerPortalService
             })
             ->with(['category', 'productImages'])
             ->get();
-        $availability = $this->onlineInventoryService->customerAvailability($candidates);
 
-        return $candidates
-            ->filter(fn (Product $candidate): bool => ($availability[$candidate->id] ?? 0) > 0)
+        return $this->productService->availableForShop($candidates)
             ->sortBy([
                 fn (Product $a, Product $b): int => ($shapeRanks[$a->id] ?? PHP_INT_MAX) <=> ($shapeRanks[$b->id] ?? PHP_INT_MAX),
                 fn (Product $a, Product $b): int => $this->sharesCategory($b, $product) <=> $this->sharesCategory($a, $product),
@@ -287,7 +285,7 @@ class CustomerPortalService
                 fn (Product $a, Product $b): int => $a->id <=> $b->id,
             ])
             ->take(self::SIMILAR_LIMIT)
-            ->map(fn (Product $candidate): array => $this->mapCatalogProduct($candidate, $availability[$candidate->id]))
+            ->map(fn (Product $candidate): array => $this->mapCatalogProduct($candidate))
             ->values()
             ->all();
     }
@@ -504,7 +502,7 @@ class CustomerPortalService
     /**
      * @return array<string, mixed>
      */
-    private function mapCatalogProduct(Product $product, ?int $amount = null): array
+    private function mapCatalogProduct(Product $product): array
     {
         return [
             'id' => $product->id,
@@ -519,7 +517,7 @@ class CustomerPortalService
             'price' => $this->catalogPrice($product),
             'old_price' => $product->old_price,
             'new_price' => $product->new_price,
-            'amount' => $amount ?? (int) $product->amount,
+            'amount' => (int) $product->amount,
             'status' => ApiPresenter::normalizeProductStatus($product->status),
             'status_label' => ApiPresenter::productStatusLabel($product->status),
             'average_rate' => $product->average_rate,
