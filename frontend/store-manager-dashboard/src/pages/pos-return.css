@@ -7,18 +7,9 @@
 }
 .od .receipt63 dialog.pos-sales-dialog {
   width: min(680px, calc(100vw - 24px));
-  padding: 0;
-  --dialog-inline-inset: 0px;
-}
-.od .receipt63 .pos-sales-dialog > header strong {
-  font-size: 17px;
-}
-.od .receipt63 .pos-sales-dialog .od-dialog-close {
-  min-height: 38px;
-  padding: 0;
 }
 .od .pos-dialog-body {
-  padding: 20px 22px;
+  padding-block-start: var(--space-4);
 }
 .od .pos-dialog-body .pos-recent {
   container-type: inline-size;
