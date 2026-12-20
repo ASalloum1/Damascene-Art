@@ -631,6 +631,7 @@ class CustomerPortalService
 
         if ($availableQuantity !== null) {
             $mapped['available_quantity'] = $availableQuantity;
+            $mapped['max_quantity'] = $this->productService->purchaseLimit($availableQuantity);
         }
 
         if ($productCart->getAttribute('current_unit_price') !== null) {

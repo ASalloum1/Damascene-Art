@@ -44,9 +44,14 @@ class ProductService
     public function withPurchaseLimit(Product $product): Product
     {
         $this->forCustomers($product);
-        $product->setAttribute('max_quantity', max(0, min($product->amount, config('cart.max_quantity_per_order'))));
+        $product->setAttribute('max_quantity', $this->purchaseLimit($product->amount));
 
         return $product;
+    }
+
+    public function purchaseLimit(int $availableQuantity): int
+    {
+        return max(0, min($availableQuantity, config('cart.max_quantity_per_order')));
     }
 
     /**

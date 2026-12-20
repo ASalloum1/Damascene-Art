@@ -169,12 +169,12 @@ class ProductCartService
         $product = Product::query()->customerVisible()->whereKey($productId)->lockForUpdate()->first();
         if (! $product) {
             $this->rejectAddition(404, 'product_unavailable',
-                'This product is no longer available.', 'لم يعد هذا المنتج متاحاً.');
+                'This product is no longer available.');
         }
 
         $this->productService->withPurchaseLimit($product);
         if ($product->amount <= 0) {
-            $this->rejectAddition(409, 'sold_out', 'This product is sold out.', 'نفدت كمية هذا المنتج.');
+            $this->rejectAddition(409, 'sold_out', 'This product is sold out.', 0);
         }
 
         $inCart = $cart?->productCarts()->where('product_id', $product->id)->sum('count') ?? 0;
@@ -185,18 +185,19 @@ class ProductCartService
         if ($product->max_quantity < $product->amount) {
             $this->rejectAddition(422, 'cart_quantity_limit',
                 'This exceeds the per-order limit for this product.',
-                'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.');
+                $product->max_quantity);
         }
 
         $this->rejectAddition(409, 'insufficient_stock',
-            'The quantity in your cart would exceed available stock.',
-            'ستتجاوز الكمية في سلتك المخزون المتاح.');
+            'The requested quantity exceeds available stock.', $product->max_quantity);
     }
 
-    private function rejectAddition(int $status, string $code, string $english, string $arabic): never
+    private function rejectAddition(int $status, string $code, string $message, ?int $maximum = null): never
     {
-        $message = request()->getPreferredLanguage(['en', 'ar']) === 'ar' ? $arabic : $english;
         $body = ['code' => $code, 'message' => $message];
+        if ($maximum !== null) {
+            $body['max_quantity'] = $maximum;
+        }
         if ($status === 422) {
             $body['errors'] = ['count' => [$message]];
         }

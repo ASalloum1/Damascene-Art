@@ -28,6 +28,9 @@ class StoreProductCartTest extends TestCase
         $this->postJson('/api/customers/product-carts', ['product_id' => $product->id])->assertCreated();
         $increment = fn () => $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $row]);
 
+        $this->getJson('/api/customers/cart-summary')->assertOk()
+            ->assertJsonPath('data.product_carts.0.max_quantity', 3)
+            ->assertJsonPath('data.product_carts.1.max_quantity', 3);
         $increment()->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit');
         $product->update(['amount' => 0]);
         $increment()->assertConflict()->assertJsonPath('code', 'sold_out');
@@ -46,10 +49,10 @@ class StoreProductCartTest extends TestCase
         $add()->assertJsonPath('message', 'This product is no longer available.');
         $this->withHeader('Accept-Language', 'ar');
         $product->update(['status' => 'available', 'online_hidden' => true]);
-        $add()->assertJsonPath('message', 'لم يعد هذا المنتج متاحاً.');
+        $add()->assertJsonPath('message', 'This product is no longer available.');
         $product->update(['online_hidden' => false]);
         $product->category->update(['is_active' => false]);
-        $add()->assertJsonPath('message', 'لم يعد هذا المنتج متاحاً.');
+        $add()->assertJsonPath('message', 'This product is no longer available.');
         $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.cart', null);
     }
 
@@ -60,10 +63,10 @@ class StoreProductCartTest extends TestCase
         $product->update(['amount' => 0]);
         $this->signInPortal($user);
 
-        foreach (['en' => 'This product is sold out.', 'ar' => 'نفدت كمية هذا المنتج.'] as $language => $message) {
+        foreach (['en', 'ar'] as $language) {
             $this->withHeader('Accept-Language', $language)
                 ->postJson('/api/customers/product-carts', ['product_id' => $product->id, 'count' => 1])
-                ->assertConflict()->assertExactJson(['code' => 'sold_out', 'message' => $message]);
+                ->assertConflict()->assertExactJson(['code' => 'sold_out', 'message' => 'This product is sold out.', 'max_quantity' => 0]);
         }
         $this->getJson('/api/customers/cart-summary')->assertOk()->assertJsonPath('data.cart', null);
     }
@@ -88,10 +91,11 @@ class StoreProductCartTest extends TestCase
         $this->postJson('/api/customers/product-carts', $item + ['count' => 1])
             ->assertConflict()->assertExactJson([
                 'code' => 'insufficient_stock',
-                'message' => 'The quantity in your cart would exceed available stock.',
+                'message' => 'The requested quantity exceeds available stock.',
+                'max_quantity' => 2,
             ]);
         $this->withHeader('Accept-Language', 'ar')->postJson('/api/customers/product-carts', $item)
-            ->assertConflict()->assertJsonPath('message', 'ستتجاوز الكمية في سلتك المخزون المتاح.');
+            ->assertConflict()->assertJsonPath('message', 'The requested quantity exceeds available stock.');
         $this->getJson('/api/customers/cart-summary')->assertOk()
             ->assertJsonPath('data.count', 2)->assertJsonPath('data.product_carts.0.available_quantity', 2);
     }
@@ -114,7 +118,7 @@ class StoreProductCartTest extends TestCase
         $this->postJson('/api/customers/product-carts', $item + ['count' => 2])->assertCreated();
         $this->withHeader('Accept-Language', 'ar')->postJson('/api/customers/product-carts', $item)
             ->assertUnprocessable()->assertJsonPath('code', 'cart_quantity_limit')
-            ->assertJsonPath('message', 'تتجاوز هذه الكمية الحد المسموح لهذا المنتج في الطلب الواحد.');
+            ->assertJsonPath('message', 'This exceeds the per-order limit for this product.');
         $this->getJson('/api/customers/cart-summary')->assertOk()
             ->assertJsonPath('data.count', 4)->assertJsonPath('data.subtotal', 342);
     }

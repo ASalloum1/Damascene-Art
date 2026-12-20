@@ -1123,8 +1123,7 @@ Success `200`:
 Get one visible product by id, even when its available online stock reaches zero.
 
 `data.product.amount` is the available online stock. `data.product.max_quantity` is the
-smaller of that stock and the per-product order limit (`cart.max_quantity_per_order`,
-set with `CART_MAX_QUANTITY_PER_ORDER`, default 10). It is 0 when sold out.
+smaller of that stock and the per-product order limit (see `backend/config/cart.php`). It is 0 when sold out.
 This public limit does not subtract items already in the customer's cart.
 
 Auth: none
@@ -1726,8 +1725,9 @@ all existing rows for the same product in the active cart against the current
 online stock and per-product order limit. Adding does not reserve stock.
 Order confirmation rechecks availability and allocates stock.
 
-The storefront maps these response codes to copy in the page language. For direct
-API requests, `Accept-Language` selects Arabic or English (default) for their messages.
+The storefront maps these response codes to copy in the page language. The API
+returns an English `message`. Stock and order-limit refusals also return the current
+product-wide `max_quantity` at the top level, including zero when sold out.
 
 | HTTP | `code` | Reason |
 | --- | --- | --- |
@@ -2437,6 +2437,9 @@ Possible errors:
 ### GET `/customers/cart-summary`
 
 Return a current-price cart summary and a signed token for the exact quote.
+Each `data.product_carts[]` line carries `available_quantity` (online stock) and
+`max_quantity` (the same limit as product details). The maximum applies across
+all rows with the same `product_id`. Subtract the other rows' counts for a line's limit.
 `total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
 remain zero for compatibility. The customer pays shipping separately to the courier.
 

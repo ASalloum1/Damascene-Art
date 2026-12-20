@@ -42,8 +42,7 @@ export function fieldErrorsFrom(data) {
 }
 
 // ── Failed requests (#243) ─────────────────────────────────────────────────
-// The backend answers in English. Pages never show its `message`: a failed
-// response becomes an error whose `message` is customer copy, chosen by the
+// Keep the API's message for diagnostics. Choose customer-facing copy by the
 // server's code, a 422 field or the HTTP status (frontend/shared/apiErrorMessages.mjs).
 // A page passes the copy it knows better. Each text may be one string or
 // { ar, en }; `lang` (default: the page language App.jsx puts on <html>)
