@@ -21,6 +21,7 @@ import Desk, { Resource, State } from '../../../shared/staff-orders/Desk.jsx';
 import '../../../shared/staff-orders/orders.css';
 import '../../../shared/staff-orders/refusals.css';
 import ReturnReceipt, { Refund } from './ReturnReceipt.jsx';
+import { visitItem } from './returnVisit.js';
 import PosReturnReceipt, { InvoiceSearch } from './PosReturnReceipt.jsx';
 import ProductLine from '../../../shared/staff-orders/ProductLine.jsx';
 
@@ -260,24 +261,6 @@ function BranchReturns({ catalog }) {
     }),
   );
 
-  const selectedItems = [];
-  for (const [key, value] of Object.entries(selectedUnits)) {
-    if (!value.selected) continue;
-    const [product_cart_id, unit_ordinal] = key.split(':').map(Number);
-    selectedItems.push({
-      product_cart_id,
-      unit_ordinal,
-      decision: value.decision,
-      refund_amount: value.choice === 'accept' ? value.amount : undefined,
-      reason: value.reason,
-      note: value.note?.trim() || null,
-      ...(value.fulfills_visit_item_id && ['accepted_sellable', 'accepted_damaged'].includes(value.decision)
-        ? { fulfills_visit_item_id: value.fulfills_visit_item_id }
-        : {}),
-      ...(value.return_request_item_id ? { return_request_item_id: value.return_request_item_id } : {}),
-    });
-  }
-
   async function lookup(number) {
     setIsSearching(true);
 
@@ -368,7 +351,9 @@ function BranchReturns({ catalog }) {
 
   async function saveDraft() {
     if (!order) return;
-    const items = selectedItems;
+    const items = units.filter(({ value }) => value.selected).map(({ line, unit, value }) =>
+      visitItem({ ...value, product_cart_id: line.product_cart_id, unit_ordinal: unit.unit_ordinal }),
+    );
     if (!items.length) {
       setError(t('اختر القطع التي أحضرها الزبون للفحص.', 'Select the pieces the customer brought.'));
       return;
@@ -443,12 +428,7 @@ function BranchReturns({ catalog }) {
   }
 
   async function reviseVisit(visit, changes) {
-    const items = visit.items.map(({
-      product_cart_id, unit_ordinal, decision, refund_amount, reason, note, fulfills_visit_item_id, return_request_item_id,
-    }) => ({
-      product_cart_id, unit_ordinal, decision, refund_amount, reason, note, fulfills_visit_item_id, return_request_item_id,
-      ...changes,
-    }));
+    const items = visit.items.map(item => visitItem({ ...item, ...changes }));
     const { visit: revised } = await request('updateReturnVisit', visit.id, {
       items,
       preview_fingerprint: visit.preview_fingerprint,
