@@ -48,7 +48,7 @@ npm ci --prefix frontend/customer-guest
 npm ci --prefix frontend/Admin-panel
 npm ci --prefix frontend/store-manager-dashboard
 npm run secrets:sync
-git config core.hooksPath tools/git-hooks   # the pre-commit hook below
+git config core.hooksPath tools/git-hooks   # the commit and push checks below
 ```
 
 Then, from the repository root:
@@ -147,9 +147,37 @@ On Windows, run `py -3.12 ai-services/serve_all.py` (or `start-ai-services.bat`)
 - Release pull requests go from `sandbox` to `main`.
 - CI runs on every pull request to `sandbox` and `main`: lint and build for the three frontends, the Laravel test suite, a Python syntax check for the AI services, and the customer site's end-to-end tests (a separate `E2E (customer-guest)` job).
 - The pre-commit hook in `tools/git-hooks` runs CI's quick checks on the files a commit stages: ESLint for each frontend, Pint for the backend, a compile check for Python, and the dev-tools tests when `tools/dev/`, the PHP limits or a stack's scripts change. Enable it once per clone with `git config core.hooksPath tools/git-hooks`; `npm run doctor` warns until then.
+- The same [Git hooks setting](https://git-scm.com/docs/githooks#_description) enables the [live E2E pre-push check](#before-pushing-a-frontend-change).
 - Every feature needs its documentation updated alongside the code.
 
 See [TEAM-AGREEMENT.md](TEAM-AGREEMENT.md) for team rules, [AGENTS.md](AGENTS.md) for the rules AI coding agents follow in this repository, and [CODING_STANDARDS.md](CODING_STANDARDS.md) for what code review checks.
+
+### Before pushing a frontend change
+
+Fetch `origin/sandbox`. For each app whose `src/` changed since the merge base, include a
+`live-model` test with an `agent.assert` about the changed screen. Show it failing and
+then passing. Commit the changes, including the test, and run the matching commands
+from the repository root on the laptop with the model login. Start with a clean tree.
+
+```sh
+npm --prefix frontend/customer-guest run test:e2e:final
+npm --prefix frontend/Admin-panel run test:e2e:final
+npm --prefix frontend/store-manager-dashboard run test:e2e:ci
+npm --prefix frontend/store-manager-dashboard run test:e2e:final
+node tools/dev/live-model-gate.mjs
+```
+
+Customer and Admin run their full suites. The [manager runs](frontend/store-manager-dashboard/README.md#end-to-end-tests)
+split replay and live tests into separate stacks. Use the final commands without filters.
+The last command checks HEAD and prints the evidence table to paste into the PR.
+The pre-push hook checks each outgoing branch tip, including when it differs from HEAD.
+Run final checks again after any commit or rebase. Branches without app source changes
+need no reports.
+
+Only with the owner's explicit approval for that destination branch, set
+`LIVE_MODEL_EXCEPTION='branch-name:approved reason'` for the single push. Copy
+the printed explanation into the PR. Approval and screen coverage are checked in
+review. See [ADR 0027](decisions/0027-live-model-e2e-evidence.md).
 
 ## History
 
