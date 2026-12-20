@@ -300,9 +300,9 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/store-manager/pos/returns/{id}/confirm` | Submit the reviewed `revision`. A changed draft returns 409 (`pos_stale`). Returns the confirmed items and `actual_paid` with `replayed: false`. An already confirmed return gives the recorded result with `replayed: true`, even for an older revision. See [ADR 0045](../decisions/0045-in-store-sale-return.md) for time, eligibility and cash limits. |
 | `GET` | `/store-manager/return-visits` | List this branch's inspection drafts. |
 | `POST` | `/store-manager/return-visits` | Start an inspection draft with one decision per purchased unit; has no stock or cash effect. |
-| `PATCH` | `/store-manager/return-visits/{visit}` | Replace the unit decisions in an unconfirmed draft and return the recalculated payable amount. |
+| `PATCH` | `/store-manager/return-visits/{visit}` | Replace the decisions and piece refunds in an unconfirmed draft and return the updated invoice and shipping refund. |
 | `DELETE` | `/store-manager/return-visits/{visit}` | Delete an unconfirmed draft of this branch; it never had a stock or cash effect. |
-| `POST` | `/store-manager/return-visits/{visit}/confirm` | Confirm accepted units and actual cash paid; applies stock/damaged custody and a treasury refund movement atomically. |
+| `POST` | `/store-manager/return-visits/{visit}/confirm` | Confirm the saved piece refunds plus shipping due and apply stock, damaged custody and any treasury payout atomically. |
 | `GET` | `/store-manager/damaged-inventory` | Read the shared list of damaged units and their current custody. |
 | `POST` | `/store-manager/damaged-inventory` | Classify in-store damage and remove only available stock, preserving transfer reservations. |
 | `POST` | `/store-manager/damaged-inventory/{unit}/repair-receipt` | Receive a repaired unit into the assigned branch's physical stock once. |
@@ -383,6 +383,7 @@ Start a branch inspection with `POST /store-manager/return-visits`:
       "product_cart_id": 456,
       "unit_ordinal": 1,
       "decision": "accepted_damaged",
+      "refund_amount": "12.35",
       "reason": "arrival_damage",
       "note": "Cracked on arrival",
       "return_request_item_id": 789
@@ -393,11 +394,15 @@ Start a branch inspection with `POST /store-manager/return-visits`:
 
 `return_request_id`, `return_request_item_id`, and `note` are optional. Decisions are `accepted_sellable`, `accepted_damaged`, `rejected`, or `promised`. A later visit can fulfill a promise by sending its `fulfills_visit_item_id`. Creating or updating a draft has no stock or cash effect. Use `PATCH /store-manager/return-visits/{visit}` with a complete nonempty `items` array and the last `preview_fingerprint` to save revisions; the response's `due_amount` previews the current invoice and is recalculated at confirmation. Pass the reviewed `preview_fingerprint` on confirmation to reject stale reviews with `409`; tokenless legacy confirmation settles the latest saved draft. Only delivered orders are eligible; any other order answers the lookup and draft creation with `422` on `order_status` (a `422` on `order_number` means its saved purchase amounts need review). `DELETE /store-manager/return-visits/{visit}` removes a draft and its unit decisions and answers `200` with `data.visit_id`; a confirmed visit returns `409`, and another branch's visit returns `404`. Rolling back the concurrent-draft migration requires resolving duplicate promise links first; the rollback refuses to alter them.
 
-Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `actual_paid` amount is in the currency's major unit and may be less than or equal to the visit due amount. If omitted, the due amount is paid; an explicit `0` records physical receipt without cash movement or receivable accrual. Confirmation is idempotent: retrying a confirmed visit returns the original totals and does not accept stock or post cash twice. Refunds are limited to the current assigned-branch treasury balance under the shared Store lock. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
+On creation and replacement, each accepted item can include `refund_amount` in major currency units, with at most two decimal places. It must be between zero and that unit’s saved `refundable_amount` inclusive. A refund above the share returns `422` with code `pos_share`. Omit the amount for rejected and promised items. Draft reads return both fields. A null or omitted amount on an accepted piece means its full share, including on older drafts. Send any reductions again on every replacement. The draft’s `due_amount` remains the full shares plus `shipping_due_amount` before reductions.
+
+Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The server sums the accepted pieces’ chosen refunds in cents and adds the full `shipping_due_amount` once. A non-null client `actual_paid` must match that sum or the draft stays unpaid and the server returns `422`. Retrying an already confirmed visit returns its recorded totals without repeating stock or cash movements. For example, refunds of `12.35` and `100.00` plus shipping of `30.25` pay `142.60`. Zero records physical receipt without a movement or receivable when the piece refunds and shipping are all zero.
+
+The server checks the assigned branch’s current treasury balance under the Store lock. Insufficient cash returns `409`. Positive payouts create one negative `treasury_movements` row with `source_type=customer_return` and `movement_type=customer_return_refund`, keyed by the visit ID. Confirmed `actual_paid` is the durable return-receivable source for branch settlement reporting.
 
 Sellable receipts increase physical stock while preserving reservations. Damaged receipts create a shared damaged-unit record and do not increase sellable stock. In-store damage classification takes only available quantity, so active transfer reservations remain held. Any branch manager can inspect the shared damaged-unit list; receiving a repaired item records the receiving branch, staff member, time, and note, then increases that branch's physical quantity once without changing reservations.
 
-For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. The claim is consumed on confirmation even if `actual_paid` is zero, and previous unit acceptances and shipping claims remain part of the eligibility check.
+For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. Confirmation consumes the claim even when the piece refunds are zero. Previous unit acceptances and shipping claims remain part of the eligibility check.
 
 Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up, confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
 

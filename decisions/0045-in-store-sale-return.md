@@ -20,7 +20,10 @@ Post one negative `pos_return_refund` for positive actual paid, with source `in_
 
 - Entry C uses one search in «استلام الإرجاع» for online order numbers and in-store invoices, alongside «مبيعات آخر 3 أيام».
 - Edit each accepted in-store piece’s refund on its card. The refund window shows the amounts and totals read-only.
-- Online returns follow the in-store layout where it differs from [#272 design D](https://github.com/ASalloum1/Damascene-Art/issues/272#issuecomment-7747698953). Online data and rules stay unchanged, including one payout per visit.
+- Online returns follow the in-store layout where it differs from [#272 design D](https://github.com/ASalloum1/Damascene-Art/issues/272#issuecomment-7747698953).
+- Set each accepted online piece’s refund on its card, up to its refundable share.
+- Pay once per online visit, adding the accepted pieces’ refunds and the shipping refund.
+- The refund popup shows amounts read-only for both kinds of return.
 - «مبيعات آخر 3 أيام» lists sales with one action per row to open the invoice.
 
 ## Alternative rejected
