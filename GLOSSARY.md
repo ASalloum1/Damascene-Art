@@ -365,6 +365,13 @@ An employee phone authorized to scan product labels and enter or remove a coupon
 
 A **Paired phone** that has recently reported its presence. The POS badge counts connected phones even while the laptop is temporarily unable to accept scans.
 
+## Branches
+
+**Branch**
+
+A physical store that customers can visit and buy from in person. The **Online store** and the **Central warehouse** are stores but not branches. The Arabic interface calls it الفرع.
+_Avoid_: shop, outlet, showroom
+
 ## Staff roles
 
 **Stores Manager**
