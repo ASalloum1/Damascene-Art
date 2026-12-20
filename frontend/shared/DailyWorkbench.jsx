@@ -1500,6 +1500,7 @@ function CenteredPopupModal({
         aria-modal="true"
         aria-labelledby="popup-modal-title"
         data-testid="centered-popup-dialog"
+        data-staff-popup=""
         onClick={(e) => e.stopPropagation()}
       >
         <div className={styles.modalHead} data-staff-dialog-header="accent">

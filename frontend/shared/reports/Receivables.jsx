@@ -77,7 +77,7 @@ function Detail({ settlement, role, english, api, onDone, notify, userName, onCl
     return () => element.close();
   }, []);
   return (
-    <dialog ref={dialog} className={styles.detail} aria-labelledby="report-recv-detail"
+    <dialog ref={dialog} className={styles.detail} data-staff-popup="" aria-labelledby="report-recv-detail"
       id={`dashboard-settlement-${settlement.id}`} onCancel={onClose}>
       <header data-staff-dialog-header="accent">
         <div>

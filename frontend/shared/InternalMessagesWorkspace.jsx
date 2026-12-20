@@ -827,6 +827,7 @@ export default function InternalMessagesWorkspace({
             <dialog
               ref={pickerRef}
               className={dialogStyles.dialog}
+              data-staff-popup=""
               aria-labelledby="manager-picker-title"
               onClose={() => setContactSearch('')}
               onKeyDown={handlePickerKeyDown}

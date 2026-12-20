@@ -639,8 +639,9 @@ export function CatalogPhotosDialog({
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
         data-testid="catalog-photos-dialog"
+        data-staff-popup=""
       >
-        <div className={styles.modalHead}>
+        <div className={styles.modalHead} data-staff-dialog-header="accent">
           <div>
             <h2 id={titleId} className={styles.modalTitle}>{t.catalogTitle}</h2>
             <p className={styles.modalSub}>{t.catalogSub}</p>
