@@ -293,6 +293,32 @@ class ProductImageGalleryTest extends TestCase
         $this->assertDatabaseCount('product_images', 0);
     }
 
+    public function test_both_delete_routes_reject_branch_staff_and_images_from_another_product(): void
+    {
+        Storage::fake('public');
+        [$branch] = $this->createStoreManagerWithStore();
+        $store = Store::query()->where('system_key', 'online-store')->firstOrFail();
+        $product = $this->createProduct($store);
+        $other = $this->createProduct($store, 'Another mirror');
+        $admin = $this->createAdmin();
+        $this->signInPortal($admin);
+        $upload = fn (Product $card) => $this->post("/api/admin/products/{$card->id}/images", [
+            'images' => [self::fakePng('side.png')],
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonCount(2, 'data.images')->json('data.images');
+        $images = $upload($product);
+        $foreign = $upload($other);
+
+        foreach (['admin' => $admin, 'online-manager' => $this->createOnlineManager()] as $role => $actor) {
+            $base = "/api/{$role}/products/{$product->id}/images";
+            $this->signInPortal($branch);
+            $this->deleteJson($base.'/'.$images[1]['id'])->assertForbidden();
+            $this->signInPortal($actor);
+            $this->deleteJson($base.'/'.$foreign[1]['id'])->assertNotFound();
+            $this->getJson($base)->assertOk()->assertJsonPath('data.images', $images);
+            $this->getJson("/api/{$role}/products/{$other->id}/images")->assertOk()->assertJsonPath('data.images', $foreign);
+        }
+    }
+
     private function createOnlineManager(): User
     {
         $user = User::query()->create([

@@ -7,6 +7,8 @@ use App\Models\Product;
 use App\Models\ProductCart;
 use App\Models\ProductRequest;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesPortalFixtures;
 use Tests\TestCase;
 
@@ -167,5 +169,44 @@ class PendingInitialGalleryPublicationTest extends TestCase
         $request->forceFill(['resolved_product_id' => $product->id])->save();
 
         return $product->fresh();
+    }
+
+    public function test_pending_removal_leaves_details_unchanged_but_permanent_deletion_publishes_in_staff_order(): void
+    {
+        Storage::fake('public');
+        [$branch, , $store] = $this->createStoreManagerWithStore();
+        $product = $this->createProduct($store);
+        $admin = $this->createAdmin();
+        $this->signInPortal($admin);
+        $base = "/api/admin/products/{$product->id}/images";
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPY0mODFTEMLQkAPPNfATOleX8AAAAASUVORK5CYII=', true);
+        $this->post($base, ['images' => [
+            UploadedFile::fake()->createWithContent('side.png', $png),
+            UploadedFile::fake()->createWithContent('back.png', $png),
+        ]], ['Accept' => 'application/json'])->assertCreated();
+        $this->signInPortal($branch);
+        $snapshot = $this->getJson("/api/store-manager/products/{$product->id}/images")->assertOk()->json('data');
+        [$front, $side, $back] = $snapshot['images'];
+        $this->postJson('/api/store-manager/product-requests', [
+            'type' => 'modification',
+            'product_id' => $product->id,
+            'gallery' => json_encode([
+                'base_fingerprint' => $snapshot['fingerprint'],
+                'revision' => 0,
+                'entries' => [
+                    ['product_image_id' => $front['id'], 'removed' => true, 'is_primary' => false],
+                    ['product_image_id' => $side['id'], 'removed' => false, 'is_primary' => true],
+                    ['product_image_id' => $back['id'], 'removed' => false, 'is_primary' => false],
+                ],
+            ], JSON_THROW_ON_ERROR),
+        ])->assertCreated()->assertJsonPath('data.request.proposal.gallery.entries.0.removed', true);
+        $details = fn () => $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertOk();
+        $details()->assertJsonPath('data.product.images', array_column($snapshot['images'], 'image_url'));
+
+        $this->signInPortal($admin);
+        $this->postJson($base.'/reorder', ['order' => [$back['id'], $front['id'], $side['id']]])->assertOk();
+        $this->deleteJson($base.'/'.$front['id'])->assertOk();
+        $details()->assertJsonPath('data.product.image', $back['image_url'])
+            ->assertJsonPath('data.product.images', [$back['image_url'], $side['image_url']]);
     }
 }
