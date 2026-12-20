@@ -70,6 +70,17 @@
   background: var(--color-white-alpha-15);
 }
 
+/* In dark their footer band takes their own title bar's colour (owner review, 2026-12-20). */
+.backdrop[data-auth-theme='dark'] .dialog:is([data-variant='approved-qr'], [data-variant='phone-pairing']) .footer {
+  background: var(--color-navy-deepest);
+}
+
+@media (prefers-color-scheme: dark) {
+  .backdrop[data-auth-theme='system'] .dialog:is([data-variant='approved-qr'], [data-variant='phone-pairing']) .footer {
+    background: var(--color-navy-deepest);
+  }
+}
+
 @keyframes dialogIn {
   from {
     opacity: 0;
