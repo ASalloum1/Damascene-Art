@@ -158,19 +158,29 @@ function DiscardDialog({ answer }) {
   );
 }
 
-export function Dialog({ title, label = title, close, className = '', headerEnd = null, backLabel = null, children }) {
+export function Dialog({
+  title,
+  label = title,
+  close,
+  className = '',
+  headerEnd = null,
+  backLabel = null,
+  returnFocus = null,
+  children,
+}) {
   const ref = useRef(null);
   const { t } = useDesk();
   useEffect(() => {
     const node = ref.current;
     // Unmounting removes the dialog, so focus would fall to <body>; hand it back to the opener.
-    const opener = document.activeElement;
+    // `returnFocus` names the opener when a link or a draft decision opened the dialog instead.
+    const opener = returnFocus?.current ?? document.activeElement;
     node.showModal();
     return () => {
       node.close();
       if (opener?.isConnected) opener.focus();
     };
-  }, []);
+  }, [returnFocus]);
   return (
     <dialog
       ref={ref}
@@ -178,6 +188,8 @@ export function Dialog({ title, label = title, close, className = '', headerEnd 
       aria-label={label}
       onCancel={(event) => {
         event.preventDefault();
+        // React bubbles this non-bubbling event to an enclosing Dialog; Escape closes only the top one.
+        event.stopPropagation();
         close();
       }}
     >

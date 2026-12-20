@@ -70,11 +70,16 @@ class FulfillmentStatusBroadcastTest extends TestCase
 
         // Shipping an order whose every piece arrived.
         $shipped = $this->createOrder($fixture['customerId'], 'DA-1044', [[$fixture['onlineProduct'], $fixture['onlineStore'], 'received']]);
-        $this->postJson('/api/online-manager/orders/'.$shipped['order']->id.'/ship')->assertOk();
+        $ship = '/api/online-manager/orders/'.$shipped['order']->id.'/ship';
+        $this->postJson($ship, ['agreed_shipping_price' => '9999.99'])->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 9999.99);
+        $this->postJson($ship, ['agreed_shipping_price' => '0.01'])->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 9999.99);
+        Event::assertDispatchedTimes(FulfillmentStatusChanged::class, 5);
         Event::assertDispatched(FulfillmentStatusChanged::class, fn (FulfillmentStatusChanged $event): bool => $event->orderId === $shipped['order']->id);
 
         // A refused action changes nothing and announces nothing.
-        $this->postJson($orderPath.'/ship')->assertStatus(409);
+        $this->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])->assertStatus(409);
         $this->assertSame(4, $announced());
 
         $event = new FulfillmentStatusChanged($order->id);

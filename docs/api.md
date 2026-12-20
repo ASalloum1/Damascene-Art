@@ -240,11 +240,12 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/customers/profile/photo` | Customer profile photo upload or replace on «حسابي». |
 | `DELETE` | `/customers/profile/photo` | Customer profile photo removal on «حسابي». |
 | `GET` | `/customers/cart-summary` | Cart badge, mini-cart, checkout totals, and order summary sidebar. |
+| `POST` | `/customers/checkout/quote` | Check a saved delivery address and retrieve the current merchandise total. |
 | `GET` | `/customers/orders` | Full order-history page. |
 | `GET` | `/customers/orders/latest` | Customer homepage/account “last orders” card like the recent-orders widget in the design. |
 | `GET` | `/customers/orders/{cart}` | Order details page or order confirmation details lookup. |
 | `POST` | `/customers/orders/{cart}/return-requests` | Optional customer request for selected units of a delivered order; records intent only. |
-| `GET` | `/customers/orders/{cart}/tracking` | Customer order tracking page and status timeline. |
+| `GET` | `/customers/orders/{cart}/tracking` | Legacy access to the timeline shown on the order card and in order details. |
 | `POST` | `/customers/checkout` | Checkout page submit action that converts the in-progress cart into an order. |
 | `GET` | `/customers/carts/in-progres` | Cart page initial load. |
 | `GET` | `/customers/carts/rate-feedbacks` | The signed-in customer's own order ratings (legacy columns on the order). |
@@ -331,6 +332,7 @@ Customers browse one online assortment and never see or choose the branch that s
 | `POST` | `/online-manager/treasury/counts` | Save an actual cash count for the assigned Online store. |
 | `GET` | `/online-manager/return-requests?q=...` | Search customer return requests and open promises; includes confirmed actual-paid totals and treasury balances by branch. |
 | `POST` | `/online-manager/return-followups/{visitItem}/close` | Record that a customer retained a promised unit, with a resolution note. |
+| `POST` | `/online-manager/orders/{order}/ship` | Dispatch one assembled order with its agreed shipping price. |
 | `GET` | `/online-manager/products` | Source selection table with per-location quantity, online-owned stock, and calculated online availability. Raw warehouse quantity is omitted from this response. |
 | `GET` | `/online-manager/product-requests` | Online review queue for addition and card-edit requests. Restock requests are excluded from this role's review queue. |
 | `POST` | `/online-manager/product-requests/restock` | Submit a multi-item restock request for the assigned Online store. |
@@ -392,6 +394,8 @@ Confirm with `POST /store-manager/return-visits/{visit}/confirm`. The optional `
 Sellable receipts increase physical stock while preserving reservations. Damaged receipts create a shared damaged-unit record and do not increase sellable stock. In-store damage classification takes only available quantity, so active transfer reservations remain held. Any branch manager can inspect the shared damaged-unit list; receiving a repaired item records the receiving branch, staff member, time, and note, then increases that branch's physical quantity once without changing reservations.
 
 For cash-on-delivery orders only, shipping can be refunded once when every purchased unit has been accepted for `store_error` or `arrival_damage`. The claim is consumed on confirmation even if `actual_paid` is zero, and previous unit acceptances and shipping claims remain part of the eligibility check.
+
+The return lookup keeps the original `order.shipping_fee` separate from `order.agreed_shipping_price`. The original fee takes precedence for refunds. The draft's `merchandise_due_amount` and `shipping_due_amount` add up to `due_amount`. The `shipping_refund_by_reason` object gives the shipping refund if the branch changes all accepted items to the same reason. Missing keys mean zero. Invalid drafts and confirmed visits have no editable amounts. Confirmation rechecks eligibility across visits under the order lock.
 
 Online managers can search `/online-manager/return-requests?q=...` by request reference, order number, or customer contact details. Results include request status, customer/order information for follow-up, confirmed actual-paid visit totals by order and branch, open promises, and treasury balances by branch. `POST /online-manager/return-followups/{visitItem}/close` accepts an optional note and records that the customer retained the promised unit; this closes the request when all requested items reach a terminal state.
 
@@ -1320,7 +1324,7 @@ Notes:
 - Orders are returned newest first
 - The response is scoped to the logged-in customer only
 - `order_number` preserves the stored number. New and fallback numbers use `ORD-YYYYMMDD-XXXX` with the business date of placement, or the business date of creation if placement is missing.
-- `total_price` is what the customer pays, as «طلباتي» shows it: the merchandise after the coupon, plus shipping and gift wrapping, rounded to the cent. `total_price_before_coupon` and `total_price_after_coupon` are the merchandise only
+- `total_price` matches «طلباتي». New orders charge only the merchandise after the coupon. Older orders include charges accepted at checkout, rounded to the cent (the example above includes a saved $35 shipping fee). `total_price_before_coupon` and `total_price_after_coupon` are merchandise only.
 - `status` and `shipping.shipping_type` are the stored values, without labels
 
 ### GET `/customers/carts/rate-feedbacks`
@@ -2010,7 +2014,7 @@ This section documents the newer portal APIs added to complete the full website 
 Common normalized values used in the portal APIs:
 
 - Order statuses: `new`, `processing`, `shipped`, `completed`, `cancelled`, `returned`
-- Payment methods: `credit_card`, `paypal`, `bank_transfer`, `cash_on_delivery`
+- Checkout accepts only `cash_on_delivery`. The cart summary and customer, online manager and backoffice orders return `payment_method`, `payment_method_label` (Arabic) and `payment_method_label_en` (English). Use the server labels for display and the key for submission or filtering. Existing orders can still report `credit_card`, `paypal`, `bank_transfer` or `unknown`.
 - User/store statuses: `active`, `disabled`
 - Product statuses: `active`, `hidden`, `out_of_stock`
 - Message statuses: `new`, `in_progress`, `replied`, `closed`
@@ -2366,8 +2370,9 @@ Possible errors:
 
 ### GET `/customers/cart-summary`
 
-Return a compact current-price cart summary with computed totals, shipping cost,
-wrapping cost, and a signed token for the exact quote.
+Return a current-price cart summary and a signed token for the exact quote.
+`total` is the merchandise after discounts. `shipping_cost` and `wrapping_cost`
+remain zero for compatibility. The customer pays shipping separately to the courier.
 
 Integration note: use on the navbar cart badge, mini cart, checkout summary sidebar, and confirmation preview.
 
@@ -2385,6 +2390,9 @@ Success `200`:
       "id": 5,
       "status": "in-progres"
     },
+    "payment_method": "cash_on_delivery",
+    "payment_method_label": "الدفع عند الاستلام",
+    "payment_method_label_en": "Cash on delivery",
     "count": 2,
     "items_count": 2,
     "products_count": 1,
@@ -2392,9 +2400,9 @@ Success `200`:
     "discount": 10,
     "price_review_required": true,
     "price_review_token": "<64-character HMAC-SHA256 token>",
-    "shipping_cost": 35,
-    "wrapping_cost": 30,
-    "total": 175,
+    "shipping_cost": 0,
+    "wrapping_cost": 0,
+    "total": 110,
     "product_carts": [
       {
         "id": 9,
@@ -2417,9 +2425,21 @@ recorded `sum_price`. Refresh this endpoint when the customer needs to see the
 current quote. The token is bound to the cart, customer, item quantities and
 current effective prices, coupon totals, and cart pricing revision.
 
+### POST `/customers/checkout/quote`
+
+With the customer session, send `{"address_id": 1, "shipping_type": "standard"}`.
+The address must belong to the customer. On success (`200`), `data` contains
+`destination` (country and city), `shipping_type`, and the same subtotal, discount,
+zero charges, total and price review fields as the cart summary. An invalid
+address, any other shipping type or a supplied `wrapping_type` returns `422`.
+
 ### GET `/customers/orders`
 
 List all orders for the logged-in customer.
+
+The historical order below includes its saved shipping fee and the original
+charge for its saved gift wrapping option. Order lists and details never apply
+a current tariff to an order without a recorded fee.
 
 Integration note: use on the full order-history page.
 
@@ -2440,10 +2460,15 @@ Success `200`:
         "status": "completed",
         "status_label": "تم التسليم",
         "payment_method": "cash_on_delivery",
-        "payment_method_label": "دفع عند التسليم",
+        "payment_method_label": "الدفع عند الاستلام",
+        "payment_method_label_en": "Cash on delivery",
+        "total_price_after_coupon": "120.00",
+        "shipping_cost": 65,
+        "wrapping_cost": 30,
         "total_price": 215,
         "shipping": {
           "shipping_type": "express",
+          "shipping_fee": 65,
           "wrapping_type": "gift"
         },
         "store_review": { "rating": 4, "status": "pending" }
@@ -2496,6 +2521,12 @@ Possible errors:
 
 Return one order with its `tracking_steps`. The order list (`GET /customers/orders`) and one order (`GET /customers/orders/{cart}`) carry the same `tracking_steps`, so «طلباتي» reads them from there; this route stays for older callers.
 
+The first source receipt confirmed by the online manager (`POST /online-manager/orders/{order}/allocations/{allocation}/receive`) moves a `new` order to `processing` and records the receipt time as `processing_at`. A handoff alone does not start preparation. Repeating a receipt or receiving another source leaves the first date unchanged. A late receipt on a cancelled order leaves it cancelled.
+
+Once every allocation has been received or replaced, the online manager dispatches the order with `POST /online-manager/orders/{order}/ship` and a body such as `{"agreed_shipping_price":"12.50"}`. The required price is a positive USD amount in whole cents. The online manager's order and the dashboard's shipping task payload expose `max_agreed_shipping_price`, the maximum the shipment can store. Invalid prices return `422`. Incomplete assembly or missing shipping details return `409`. The response includes `data.parcel_count` of 1 and `data.order.shipping.agreed_shipping_price`. Retrying while shipped returns the saved price without changing the parcel or sending another announcement.
+
+Customer order details expose `shipping.agreed_shipping_price` separately from the merchandise total. It is null before dispatch and on historical shipments without a recorded agreement. When `shipping.pay_courier_separately` is true, the customer pays this amount directly to the courier on delivery. For an older order with a saved checkout fee, the agreement is informational and the original fee remains in the total. The agreed price never increases the order total or store revenue.
+
 Each step's `date` is when the order reached that stage: `placed_at` for `new`, then the recorded `processing_at`, `shipped_at`, `completed_at`, `cancelled_at` or `returned_at`. An upcoming step, and a reached step the server holds no date for (a skipped stage, or an order placed before stage dates were recorded), has `date: null`.
 
 Auth: customer cookie session
@@ -2547,6 +2578,8 @@ Convert the latest `in-progres` cart into an order and create/update shipping de
 
 Integration note: use on the checkout page submit button and final confirmation flow.
 
+Send the cart summary's `payment_method`. Omitting it or sending any value other than `cash_on_delivery` returns `422` with `errors.payment_method`.
+
 Auth: customer cookie session
 
 Body:
@@ -2562,8 +2595,7 @@ Body:
   "phone": "0999555555",
   "address_id": 1,
   "shipping_type": "standard",
-  "wrapping_type": "gift",
-  "payment_method": "bank_transfer",
+  "payment_method": "cash_on_delivery",
   "price_review_token": "<64-character HMAC-SHA256 token>",
   "note": "Handle with care"
 }
@@ -2579,16 +2611,16 @@ to one cart revision and cannot be reused after a line edit or another price
 change, even if prices later return to their earlier values. When no price
 review is required, the token may be omitted.
 
-Until online stock allocation is available, checkout also returns `409` when
-any cart product has a location stock balance. The cart remains in progress;
-no profile, shipping, order, or stock changes are made.
+If the requested quantities are no longer available, checkout returns `409`
+with `data.unavailable_items`. The cart remains in progress and the transaction
+rolls back any stock changes.
 
 Notes:
 
 - `address_id` is optional. If omitted, the latest saved customer address is used when available.
-- `status` is optional and defaults to `new`.
-- Shipping totals are calculated in the backend: `standard = 35`, `express = 65`
-- Wrapping totals are calculated in the backend: `standard = 0`, `wooden_box = 20`, `gift = 30`
+- Checkout creates the order with status `new`.
+- `shipping_type` is required and must be `standard`. Omit `wrapping_type`, even when empty.
+- The order total includes only the merchandise after discounts. The store charges no wrapping fee and the courier collects shipping separately on delivery. A null `shipping.shipping_fee` means no fee was charged at checkout.
 
 Success `201`:
 
@@ -2601,18 +2633,24 @@ Success `201`:
       "order_number": "ORD-20260505-0005",
       "status": "new",
       "status_label": "جديد",
-      "payment_method": "bank_transfer",
-      "payment_method_label": "تحويل بنكي",
-      "shipping_cost": 35,
-      "wrapping_cost": 30,
-      "total_price": 175,
+      "payment_method": "cash_on_delivery",
+      "payment_method_label": "الدفع عند الاستلام",
+      "payment_method_label_en": "Cash on delivery",
+      "subtotal": 120,
+      "discount": 10,
+      "shipping_cost": 0,
+      "wrapping_cost": 0,
+      "total_price": 110,
       "shipping": {
         "recipient_name": "Rama Ali",
         "recipient_phone": "0999555555",
         "shipping_type": "standard",
-        "wrapping_type": "gift"
+        "shipping_fee": null,
+        "wrapping_type": null
       },
-      "product_carts": []
+      "product_carts": [
+        { "cart_id": 5, "product_id": 1, "count": 2, "sum_price": 120 }
+      ]
     }
   }
 }
@@ -2621,8 +2659,8 @@ Success `201`:
 Possible errors:
 
 - `404` no in-progress cart found
-- `422` your cart is empty
-- `409` the quote needs review or the supplied review token is stale
+- `422` your cart is empty, the shipping type is invalid or `wrapping_type` was supplied
+- `409` the quote needs review, the supplied review token is stale or stock is unavailable
 
 ### Customer reviews
 
@@ -3156,11 +3194,11 @@ Query params for `GET /admin/orders`:
 - `status` optional order status filter
 - `payment_method` optional payment filter
 
-Status body for `POST /admin/orders/{order}/status`:
+Admin and store status updates return `409` when asked to start preparation, dispatch an order, or complete it before shipment, even without allocations. For an allocated order that has shipped, the status body for `POST /admin/orders/{order}/status` is:
 
 ```json
 {
-  "status": "processing"
+  "status": "completed"
 }
 ```
 
@@ -3179,7 +3217,9 @@ Success shape:
         "items_count": 2,
         "amount": 175,
         "order_total": 175,
-        "payment_method": "bank_transfer",
+        "payment_method": "cash_on_delivery",
+        "payment_method_label": "الدفع عند الاستلام",
+        "payment_method_label_en": "Cash on delivery",
         "status": "processing",
         "status_label": "قيد التجهيز",
         "shipping": {

@@ -1,5 +1,5 @@
 // Copy and small helpers for the «طلباتي» list and order pages (#250 C).
-import { PAYMENT_METHOD, formatNumber, orderStatus } from '../format.js';
+import { formatNumber, orderStatus } from '../format.js';
 import { resolveImageUrl } from '../../../utils/imageUrl.js';
 
 export const ORDERS_COPY = {
@@ -13,6 +13,7 @@ export const ORDERS_COPY = {
     total: 'الإجمالي',
     details: 'التفاصيل',
     viewOrder: 'عرض الطلب',
+    toCourierOnDelivery: 'للمندوب عند الاستلام',
     back: 'العودة إلى الطلبات',
     order: 'الطلب',
     current: 'طلبات جارية',
@@ -33,6 +34,9 @@ export const ORDERS_COPY = {
     subtotal: 'المجموع',
     discount: 'الخصم',
     shipping: 'الشحن',
+    orderTotal: 'إجمالي الطلب',
+    courierShipping: 'الشحن (للمندوب)',
+    grandTotal: 'المبلغ الكلي',
     wrapping: 'التغليف',
     delivery: 'التوصيل والدفع',
     payment: 'الدفع',
@@ -53,6 +57,7 @@ export const ORDERS_COPY = {
     total: 'Total',
     details: 'Details',
     viewOrder: 'View order',
+    toCourierOnDelivery: 'to the courier on delivery',
     back: 'Back to orders',
     order: 'Order',
     current: 'Current orders',
@@ -73,6 +78,9 @@ export const ORDERS_COPY = {
     subtotal: 'Subtotal',
     discount: 'Discount',
     shipping: 'Shipping',
+    orderTotal: 'Order total',
+    courierShipping: 'Shipping (to the courier)',
+    grandTotal: 'Grand total',
     wrapping: 'Gift wrapping',
     delivery: 'Delivery and payment',
     payment: 'Payment',
@@ -110,10 +118,6 @@ export function statusOf(order, lang) {
   return { ...status, label: status[lang] };
 }
 
-export function paymentLabel(order, lang) {
-  return PAYMENT_METHOD[order?.payment_method]?.[lang] ?? order?.payment_method_label ?? '';
-}
-
 const ARABIC = /[\u0600-\u06FF]/;
 
 /** Street, city and country; the Arabic comma only when the address itself is Arabic. */
@@ -145,7 +149,7 @@ export function orderLines(order, lang) {
   });
 }
 
-/** The receipt rows: subtotal, discount and wrapping only when there are any. */
+/** Show only the fees accepted at checkout on the receipt. */
 export function receiptRows(order, lang) {
   const copy = ORDERS_COPY[lang];
   return [

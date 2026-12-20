@@ -58,11 +58,27 @@ class CustomerValidationErrorsTest extends TestCase
             'last_name' => 'Ali',
             'phone' => '0999555555',
             'shipping_type' => 'standard',
-            'payment_method' => 'bank_transfer',
+            'payment_method' => 'cash_on_delivery',
         ])
             ->assertStatus(422)
             ->assertJsonPath('message', 'Validation failed.')
             ->assertJsonValidationErrors(['first_name']);
+    }
+
+    public function test_checkout_rejects_other_payment_methods_and_legacy_aliases(): void
+    {
+        [$user] = $this->createCustomer('customer@example.com');
+        $this->signInPortal($user);
+
+        foreach (['credit_card', 'paypal', 'bank_transfer', 'cod', 'cash', 'unknown', null] as $method) {
+            $this->postJson('/api/customers/checkout', [
+                'first_name' => 'Rama',
+                'last_name' => 'Ali',
+                'phone' => '0999555555',
+                'shipping_type' => 'standard',
+                'payment_method' => $method,
+            ])->assertUnprocessable()->assertJsonValidationErrors(['payment_method']);
+        }
     }
 
     public function test_special_order_other_line_without_description_returns_422(): void

@@ -8,9 +8,9 @@ import { Button } from '../../../components/Button.jsx';
 import { EmptyState } from '../../../components/EmptyState.jsx';
 import { Skeleton } from '../../../components/Skeleton.jsx';
 import { StoreFeedbackRowSlot } from '../../../components/reviews/StoreRating.jsx';
-import { formatDate, formatMoney, formatNumber, useAccountLanguage } from '../format.js';
+import { formatDate, formatMoney, formatNumber, paymentLabel, useAccountLanguage } from '../format.js';
 import {
-  CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, paymentLabel, productCount, productName, receiptRows,
+  CURRENT_STATUSES, ORDERS_COPY, addressLine, orderCount, orderLines, productCount, productName, receiptRows,
   statusOf,
 } from './orderCopy.js';
 import { SplitReceipt } from './layouts/SplitReceipt.jsx';
@@ -100,6 +100,9 @@ function CurrentOrder({ order, lang, onNavigate }) {
   const copy = ORDERS_COPY[lang];
   const status = statusOf(order, lang);
   const dates = stepDates(order);
+  const courierPrice = order.status === 'shipped' && order.shipping?.pay_courier_separately
+    ? order.shipping.agreed_shipping_price
+    : null;
   return (
     <li className={styles.current}>
       <div className={styles.currentTop}>
@@ -111,7 +114,14 @@ function CurrentOrder({ order, lang, onNavigate }) {
           </p>
         </div>
         <div className={styles.actions}>
-          <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
+          <div className={styles.total}>
+            <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>
+            {courierPrice != null ? (
+              <p className={styles.courierPrice}>
+                <Money value={courierPrice} lang={lang} /> {copy.toCourierOnDelivery}
+              </p>
+            ) : null}
+          </div>
           <Button
             variant="outline"
             size="sm"
@@ -215,6 +225,8 @@ function OrdersGroups({ onNavigate, lang }) {
 function OrderReceipt({ order, lang }) {
   const copy = ORDERS_COPY[lang];
   const lines = orderLines(order, lang);
+  // Older orders with a saved fee already show it in the "shipping" row of receiptRows.
+  const courierPrice = order.shipping?.pay_courier_separately ? order.shipping.agreed_shipping_price : null;
 
   const products = (
     <section className={styles.section} aria-labelledby="order-c-products">
@@ -246,10 +258,28 @@ function OrderReceipt({ order, lang }) {
             <dd><Money value={row.value} lang={lang} /></dd>
           </div>
         ))}
-        <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
-          <dt>{copy.total}</dt>
-          <dd><Money value={order.total_price} lang={lang} /></dd>
-        </div>
+        {courierPrice != null ? (
+          // Display only: the stored order total stays the products after the discount.
+          <>
+            <div className={`${styles.receiptRow} ${styles.receiptTotal}`} data-receipt-total>
+              <dt>{copy.orderTotal}</dt>
+              <dd><Money value={order.total_price} lang={lang} /></dd>
+            </div>
+            <div className={styles.receiptRow}>
+              <dt>{copy.courierShipping}</dt>
+              <dd><Money value={courierPrice} lang={lang} /></dd>
+            </div>
+            <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
+              <dt>{copy.grandTotal}</dt>
+              <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} lang={lang} /></dd>
+            </div>
+          </>
+        ) : (
+          <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
+            <dt>{copy.total}</dt>
+            <dd><Money value={order.total_price} lang={lang} /></dd>
+          </div>
+        )}
       </dl>
     </section>
   );
@@ -327,7 +357,7 @@ function OrderPage({ orderId, onNavigate, lang }) {
       <section className={styles.section} aria-labelledby="order-c-delivery">
         <h2 id="order-c-delivery" className={styles.sectionTitle}>{copy.delivery}</h2>
         <dl className={styles.facts}>
-          <div><dt>{copy.payment}</dt><dd>{paymentLabel(order, lang)}</dd></div>
+          <div><dt>{copy.payment}</dt><dd><bdi>{paymentLabel(order, lang)}</bdi></dd></div>
           {order.shipping ? (
             <div><dt>{copy.address}</dt><dd><bdi>{addressLine(order.shipping, lang)}</bdi></dd></div>
           ) : null}

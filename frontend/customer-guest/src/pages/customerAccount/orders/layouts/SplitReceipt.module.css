@@ -48,7 +48,9 @@
   gap: var(--space-3);
 }
 
-.summary dl > div:last-child {
+/* The grand total, and the order total above the courier shipping (owner, #298). */
+.summary dl > div:last-child,
+.summary dl > [data-receipt-total] {
   border-color: var(--color-gold-alpha-35);
   font-size: var(--font-size-lg);
 }

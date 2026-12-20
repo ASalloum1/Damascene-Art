@@ -126,7 +126,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         $admin = $this->createAdmin();
         [$branchManager, , $branch] = $this->createStoreManagerWithStore('branch@example.com', 'Bab Touma');
         $onlineManager = $this->createOnlineManager();
-        [, $customer] = $this->createCustomer('fulfillment-customer@example.com');
+        [$customerUser, $customer] = $this->createCustomer('fulfillment-customer@example.com');
         $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
         $onlineStore = Store::query()->where('system_key', 'online-store')->firstOrFail();
 
@@ -193,7 +193,7 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
 
         $orderPath = '/api/online-manager/orders/'.$order->id;
         $this->signInPortal($onlineManager)
-            ->postJson($orderPath.'/ship')
+            ->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])
             ->assertStatus(409);
 
         $this->signInPortal($onlineManager)
@@ -211,18 +211,152 @@ class OnlineOrderFulfillmentSystemTest extends TestCase
         }
 
         $this->signInPortal($onlineManager)
-            ->postJson($orderPath.'/ship')
+            ->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])
             ->assertOk()
             ->assertJsonPath('data.order.status', 'shipped')
             ->assertJsonPath('data.parcel_count', 1)
             ->assertJsonPath('data.order.shipping_fee', 38.5);
 
         $this->signInPortal($onlineManager)
-            ->postJson($orderPath.'/ship')
+            ->postJson($orderPath.'/ship', ['agreed_shipping_price' => 12])
             ->assertOk()
             ->assertJsonPath('data.parcel_count', 1);
 
         $this->assertNotNull($order->fresh()->shipped_at);
+        $this->signInPortal($customerUser)->getJson('/api/customers/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', false)
+            ->assertJsonPath('data.order.shipping_cost', 38.5)
+            ->assertJsonPath('data.order.total_price', 338.5);
+    }
+
+    public function test_shipping_requires_a_positive_agreed_shipping_price_and_keeps_it_out_of_the_order_total(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        $online = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        [$order] = $this->createOrder($customer->id, [[$this->createProduct($branch), $branch, 3, 'location', 'received']]);
+        $order->shipping()->update(['shipping_fee' => null, 'wrapping_type' => null]);
+        $path = "/api/online-manager/orders/{$order->id}";
+        $detail = "/api/customers/orders/{$order->id}";
+
+        $this->signInPortal($online);
+        $maximum = $this->getJson($path)->assertOk()->json('data.order.max_agreed_shipping_price');
+        $this->assertIsNumeric($maximum);
+        $overMaximum = number_format($maximum + 0.01, 2, '.', '');
+        $this->postJson($path.'/ship')->assertUnprocessable()->assertJsonValidationErrors('agreed_shipping_price');
+        foreach ([null, '', 0, -1, '1.001', '1e2', 'abc', $overMaximum] as $price) {
+            $this->postJson($path.'/ship', ['agreed_shipping_price' => $price])
+                ->assertUnprocessable()->assertJsonValidationErrors('agreed_shipping_price');
+        }
+        $this->signInPortal($user)->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', false)
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', null);
+
+        $this->signInPortal($online);
+        foreach ([$maximum, $maximum, '9.99'] as $price) {
+            $this->postJson($path.'/ship', ['agreed_shipping_price' => $price])->assertOk()
+                ->assertJsonPath('data.order.status', 'shipped')
+                ->assertJsonPath('data.order.can_ship', false)
+                ->assertJsonPath('data.order.shipping.agreed_shipping_price', (float) $maximum)
+                ->assertJsonPath('data.order.total', 300)
+                ->assertJsonPath('data.parcel_count', 1);
+        }
+        $this->signInPortal($user)->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', (float) $maximum)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', true)
+            ->assertJsonPath('data.order.shipping.shipping_fee', null)
+            ->assertJsonPath('data.order.shipping_cost', 0)
+            ->assertJsonPath('data.order.total_price', 300);
+        $this->signInPortal($this->createAdmin())
+            ->postJson("/api/admin/orders/{$order->id}/status", ['status' => 'completed'])->assertOk();
+        $this->signInPortal($online)->getJson('/api/online-manager/reports/financial')->assertOk()
+            ->assertJsonPath('data.sales_by_channel.online.sales_amount', '300.00');
+    }
+
+    public function test_a_customer_sees_the_agreed_shipping_price_only_after_dispatch(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        [$order] = $this->createOrder($customer->id, []);
+        $order->shipping()->update(['shipping_fee' => null, 'agreed_shipping_price' => 12.5]);
+        $detail = '/api/customers/orders/'.$order->id;
+
+        $this->signInPortal($user)->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', null)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', false);
+
+        $order->update(['status' => 'shipped', 'shipped_at' => now()]);
+        $this->getJson($detail)->assertOk()
+            ->assertJsonPath('data.order.shipping.agreed_shipping_price', 12.5)
+            ->assertJsonPath('data.order.shipping.pay_courier_separately', true);
+    }
+
+    public function test_a_historical_order_with_an_unknown_payment_method_has_labels_in_both_languages(): void
+    {
+        [$user, $customer] = $this->createCustomer();
+        [$order] = $this->createOrder($customer->id, []);
+        $order->update(['payment_method' => 'legacy']);
+        $this->signInPortal($user)->getJson('/api/customers/orders/'.$order->id)->assertOk()
+            ->assertJsonPath('data.order.payment_method', 'legacy')
+            ->assertJsonPath('data.order.payment_method_label', 'طريقة دفع غير معروفة')
+            ->assertJsonPath('data.order.payment_method_label_en', 'Unknown payment method');
+    }
+
+    public function test_status_routes_cannot_bypass_shipping_on_an_unallocated_order(): void
+    {
+        [$manager, , $branch] = $this->createStoreManagerWithStore();
+        [$user, $customer] = $this->createCustomer();
+        [$order] = $this->createOrder($customer->id, []);
+        ProductCart::query()->create([
+            'cart_id' => $order->id,
+            'product_id' => $this->createProduct($branch)->id,
+            'count' => 1,
+            'sum_price' => 300,
+            'product_snapshot' => ['store' => ['id' => $branch->id, 'name' => $branch->name]],
+        ]);
+        foreach (['admin' => $this->createAdmin(), 'store-manager' => $manager] as $portal => $actor) {
+            $this->signInPortal($actor);
+            foreach (['shipped', 'completed'] as $status) {
+                $this->postJson("/api/{$portal}/orders/{$order->id}/status", ['status' => $status])->assertConflict();
+            }
+        }
+        $this->signInPortal($user)->getJson('/api/customers/orders/'.$order->id)
+            ->assertOk()->assertJsonPath('data.order.status', 'new');
+    }
+
+    public function test_customer_tracking_starts_preparation_once_on_the_first_source_receipt(): void
+    {
+        [$customerUser, $customer] = $this->createCustomer();
+        $onlineManager = $this->createOnlineManager();
+        [, , $branch] = $this->createStoreManagerWithStore();
+        $warehouse = Store::query()->where('system_key', 'central-warehouse')->firstOrFail();
+        [$order, [$first, $second]] = $this->createOrder($customer->id, [
+            [$this->createProduct($branch, 'Bowl'), $branch, 1, 'location', 'in_transit'],
+            [$this->createProduct($branch, 'Tray'), $warehouse, 1, 'location', 'in_transit'],
+        ]);
+        $tracking = "/api/customers/orders/{$order->id}/tracking";
+        $allocations = "/api/online-manager/orders/{$order->id}/allocations";
+
+        $this->signInPortal($customerUser)->getJson($tracking)->assertOk()
+            ->assertJsonPath('data.order.status', 'new')
+            ->assertJsonPath('data.order.tracking_steps.1.state', 'upcoming')
+            ->assertJsonPath('data.order.tracking_steps.1.date', null);
+
+        $this->freezeSecond();
+        $receivedAt = now()->toISOString();
+        foreach ([$first, $first, $second] as $allocation) {
+            $this->signInPortal($onlineManager)->postJson("{$allocations}/{$allocation->id}/receive")
+                ->assertOk()->assertJsonPath('data.allocation.status', 'received');
+            $this->signInPortal($customerUser)->getJson($tracking)->assertOk()
+                ->assertJsonPath('data.order.status', 'processing')
+                ->assertJsonPath('data.order.tracking_steps.1.key', 'processing')
+                ->assertJsonPath('data.order.tracking_steps.1.label', 'قيد التجهيز')
+                ->assertJsonPath('data.order.tracking_steps.1.state', 'current')
+                ->assertJsonPath('data.order.tracking_steps.1.date', $receivedAt);
+            $this->travel(1)->hour();
+        }
     }
 
     public function test_cancellation_returns_reserved_stock_once_and_late_receipt_credits_online_stock_once(): void

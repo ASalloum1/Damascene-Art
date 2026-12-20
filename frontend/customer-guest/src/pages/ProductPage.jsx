@@ -16,12 +16,11 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { categoryLabel, fetchProductReviews, fetchSimilarProducts, mapCatalogProduct } from '../api/catalogApi.js';
 import { useWishlistToggle } from '../hooks/useWishlist.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
-import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
+import { useAccountLanguage } from './customerAccount/format.js';
 import styles from './ProductPage.module.css';
 
 export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChange, params }) {
-  const { preferences } = useAuthPreferences();
-  const english = preferences.language === 'en';
+  const { lang, theme, english, dir } = useAccountLanguage();
   const { baseUrl, buildRequestInit, endpoints, selectedProductId, session } = useApi();
   const activeProductId = params?.productId ? Number(params.productId) : selectedProductId;
   const [quantity, setQuantity] = useState(1);
@@ -268,6 +267,8 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
   }
 
   const categoryName = categoryLabel({ name: productData.category, englishName: productData.categoryEnglish }, english);
+  const inStockLabel = english ? 'In stock' : 'متوفر';
+  const unavailableLabel = english ? 'Currently unavailable' : 'غير متوفر حالياً';
   const breadcrumbItems = [
     { label: 'الرئيسية', pageId: 'home' },
     { label: 'المتجر', pageId: 'shop' },
@@ -290,9 +291,9 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
           className={styles.gallerySurface}
           role="region"
           aria-label={english ? 'Product images' : 'صور المنتج'}
-          lang={english ? 'en' : 'ar'}
-          dir={english ? 'ltr' : 'rtl'}
-          data-auth-theme={preferences.theme}
+          lang={lang}
+          dir={dir}
+          data-auth-theme={theme}
         >
           <div className={styles.mainImage}>
             {productData.images.length > 0 ? (
@@ -342,11 +343,11 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
 
         {/* ── Details ── */}
         <div>
-          <div className={styles.badgeWrap}>
+          <div className={styles.badgeWrap} dir={dir}>
             {productData.inStock ? (
-              <Badge text="متوفر" variant="primary" />
+              <Badge text={inStockLabel} variant="primary" />
             ) : (
-              <Badge text="غير متوفر" variant="sale" />
+              <Badge text={english ? 'Out of stock' : 'غير متوفر'} variant="sale" />
             )}
           </div>
 
@@ -398,9 +399,9 @@ export function ProductPage({ onNavigate, onCartChange, onNotFound, onTitleChang
             </p>
           )}
 
-          <p className={styles.availability}>
+          <p className={styles.availability} dir={dir}>
             <Check size={16} />
-            {productData.inStock ? 'متوفر، يُشحن خلال 3-5 أيام عمل' : 'غير متوفر حالياً'}
+            {productData.inStock ? inStockLabel : unavailableLabel}
           </p>
         </div>
       </div>
