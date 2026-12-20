@@ -3,7 +3,8 @@
 // (prototype/treasury-withdrawal @ a4e996fd: WithdrawSiteForm, MgmtDisburseForm, MgmtFundSiteForm,
 // MgmtDepositForm).
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ChevronDown, ChevronUp, X } from 'lucide-react';
+import { ArrowDownToLine, ChevronDown, ChevronUp } from 'lucide-react';
+import StaffDialogClose from '../../../../shared/StaffDialogClose.jsx';
 import {
   ApiError,
   createManagementDeposit,
@@ -245,10 +246,7 @@ function WithdrawSiteForm({ initialSite, sites, managementBalance, english: isEn
             {isEn ? 'Instant transfer to Management Treasury.' : 'تحويل فوري إلى خزينة الإدارة.'}
           </p>
         </div>
-        <button type="button" className={wb.modalClose} onClick={close} disabled={saveState.loading}
-          aria-label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'}>
-          <X size={18} aria-hidden="true" />
-        </button>
+        <StaffDialogClose label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'} onClose={close} disabled={saveState.loading} />
       </div>
       <div className={wb.modalBody} data-testid="popup-modal-body">
         {selectedSite ? (

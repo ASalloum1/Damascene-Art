@@ -5,10 +5,13 @@ body:is([data-auth-theme='light'], [data-theme='light']) :is([role='dialog'], di
   background: var(--color-navy);
   --staff-dialog-trim: '';
   color: var(--color-text-on-navy);
-  & :is(h2, h3, p, strong, button) { color: var(--color-text-on-navy); }
-  & button { background: transparent; }
-  & button:hover { background: var(--color-navy-light); }
-  & button:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+  & :is(h2, h3, p, strong) { color: var(--color-text-on-navy); }
+  & button:where(:not([data-staff-dialog-close])) {
+    color: var(--color-text-on-navy);
+    background: transparent;
+    &:hover { background: var(--color-navy-light); }
+    &:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+  }
 }
 
 @media (prefers-color-scheme: light) {
@@ -16,10 +19,13 @@ body:is([data-auth-theme='light'], [data-theme='light']) :is([role='dialog'], di
     background: var(--color-navy);
     --staff-dialog-trim: '';
     color: var(--color-text-on-navy);
-    & :is(h2, h3, p, strong, button) { color: var(--color-text-on-navy); }
-    & button { background: transparent; }
-    & button:hover { background: var(--color-navy-light); }
-    & button:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+    & :is(h2, h3, p, strong) { color: var(--color-text-on-navy); }
+    & button:where(:not([data-staff-dialog-close])) {
+      color: var(--color-text-on-navy);
+      background: transparent;
+      &:hover { background: var(--color-navy-light); }
+      &:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+    }
   }
 }
 
@@ -77,6 +83,8 @@ body {
   --staff-popup-trim: var(--color-gold);
   --staff-popup-bar: var(--color-navy);
   --staff-popup-on-bar: var(--color-text-on-navy);
+  --staff-popup-hover: var(--color-navy-light);
+  --staff-popup-focus: var(--color-gold-light);
   --staff-popup-body: var(--color-white);
   --staff-popup-footer: var(--color-cream);
   --staff-popup-line: var(--color-cream-dark);
@@ -102,10 +110,39 @@ body [data-staff-popup] {
   --staff-dialog-trim: '';
   background: var(--staff-popup-bar);
   color: var(--staff-popup-on-bar);
-  & :is(h2, h3, p, strong, button) { color: var(--staff-popup-on-bar); }
-  & button { background: transparent; }
-  & button:hover { background: var(--color-navy-light); }
-  & button:focus-visible { outline: 2px solid var(--color-gold-light); outline-offset: 2px; }
+  & :is(h2, h3, p, strong) { color: var(--staff-popup-on-bar); }
+}
+
+/* Some headers also have Back and other actions. Only the close button turns. */
+body :is([role='dialog'], dialog) button[data-staff-dialog-close] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-inline-size: 38px;
+  min-block-size: 38px;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--staff-popup-on-bar);
+  touch-action: manipulation;
+  transition: color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+
+  &:enabled:hover {
+    background: var(--staff-popup-hover);
+    transform: rotate(90deg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--staff-popup-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:enabled:hover { transform: none; }
+  }
 }
 [data-staff-popup] [data-staff-dialog-header='accent']::before {
   border-block-start-color: var(--staff-popup-trim);

@@ -1,4 +1,5 @@
 import TruncatedValue from './TruncatedValue.jsx';
+import StaffDialogClose from './StaffDialogClose.jsx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuthPreferences } from './authPreferencesContext.js';
 import {
@@ -839,14 +840,7 @@ export default function InternalMessagesWorkspace({
                 <h2 id="manager-picker-title" className={dialogStyles.dialogTitle}>
                   {english ? 'Choose an active manager' : 'اختر مديراً نشطاً'}
                 </h2>
-                <button
-                  type="button"
-                  className={dialogStyles.close}
-                  onClick={() => pickerRef.current.close()}
-                  aria-label={english ? 'Close' : 'إغلاق'}
-                >
-                  <X size={18} aria-hidden="true" />
-                </button>
+                <StaffDialogClose label={english ? 'Close' : 'إغلاق'} onClose={() => pickerRef.current.close()} />
               </div>
               <div className="im-picker" role="group" aria-label={english ? 'Start a private conversation' : 'بدء محادثة خاصة'}>
                 <input

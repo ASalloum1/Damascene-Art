@@ -816,23 +816,6 @@
   color: rgba(243, 237, 226, 0.78);
 }
 
-.modalClose {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  border: 1px solid rgba(212, 176, 98, 0.34);
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--wb-dialog-header-text);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  transition: background-color 140ms ease;
-}
-
-.modalClose:hover {
-  background: rgba(212, 176, 98, 0.22);
-}
-
 .modalBody {
   overscroll-behavior: contain;
   flex: 1 1 auto;
@@ -964,7 +947,6 @@
   .pageHeader,
   .headerGlyph,
   .pageTitle::after,
-  .modalClose,
   .categoryCard,
   .primaryBtn,
   .secondaryBtn {

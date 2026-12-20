@@ -166,8 +166,6 @@
 .detail h3 { margin: 0; color: var(--r-ink); font-size: var(--font-size-xl); }
 .detail header p { margin: var(--space-1) 0 0; color: var(--r-muted); font-size: var(--font-size-sm); }
 .detail > span { justify-self: start; }
-.close { display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--r-muted); cursor: pointer; }
-.close:hover { background: var(--r-raised); color: var(--r-ink); }
 .detailFacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; padding-block: var(--space-2); border-block: 1px solid var(--r-line-soft); }
 .detailFacts dt { color: var(--r-muted); font-size: var(--font-size-xs); }
 .detailFacts dd { margin: 0; color: var(--r-ink); font-weight: var(--font-weight-semibold); }

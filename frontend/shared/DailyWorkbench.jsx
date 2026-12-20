@@ -14,6 +14,7 @@ import { storeDisplayName } from './storeDisplayName.mjs';
 import { managementMovementMeta } from './treasuryMovementLabels.mjs';
 import { branchDueAmount } from './reports/receivablesModel.js';
 import styles from './DailyWorkbench.module.css';
+import StaffDialogClose from './StaffDialogClose.jsx';
 
 const ROLE_COPY = {
   branch: {
@@ -1215,7 +1216,7 @@ function CenteredPopupModal({
   onWithdrawSite,
   onReverseMovement,
 }) {
-  const { ArrowDownToLine, ChevronDown, Send, X } = icons;
+  const { ArrowDownToLine, ChevronDown, Send } = icons;
   const dialogRef = useRef(null);
   // Choose once on open. A live refresh must never redirect an edited payment to another branch.
   const [settleSiteId, setSettleSiteId] = useState(() => {
@@ -1508,14 +1509,7 @@ function CenteredPopupModal({
             <h2 id="popup-modal-title" className={styles.modalTitle}>{title}</h2>
             {subtitle ? <p className={styles.modalSub}>{subtitle}</p> : null}
           </div>
-          <button
-            type="button"
-            className={styles.modalClose}
-            onClick={onClose}
-            aria-label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+          <StaffDialogClose label={isEn ? 'Close popup window' : 'إغلاق النافذة المنبثقة'} onClose={onClose} />
         </div>
         {saveError ? <p className={`${styles.toastBanner} ${styles.toastError}`} role="alert">{saveError}</p> : null}
         <div className={styles.modalBody} data-testid="popup-modal-body">

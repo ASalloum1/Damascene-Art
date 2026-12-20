@@ -5,6 +5,7 @@
 //   - CatalogPhotosDialog: product-search catalog popup with drill-down to all product photos
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import StaffDialogClose from '../StaffDialogClose.jsx';
 import {
   AlertCircle,
   ArrowLeft,
@@ -646,14 +647,7 @@ export function CatalogPhotosDialog({
             <h2 id={titleId} className={styles.modalTitle}>{t.catalogTitle}</h2>
             <p className={styles.modalSub}>{t.catalogSub}</p>
           </div>
-          <button
-            type="button"
-            className={styles.modalClose}
-            onClick={() => onClose?.()}
-            aria-label={t.close}
-          >
-            <X size={18} strokeWidth={1.7} aria-hidden="true" />
-          </button>
+          <StaffDialogClose label={t.close} onClose={() => onClose?.()} />
         </div>
 
         <div className={styles.modalBody}>
