@@ -1,10 +1,8 @@
-// /branches?variant=A compares a directory beside the map with B's map above all branch cards.
+// Approved customer prototype A, /branches.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ArrowUpRight, ChevronDown, Clock, MapPin, Phone } from 'lucide-react';
 import { useAuthPreferences } from '../../../shared/authPreferencesContext.js';
 import BranchMap from '../../../shared/BranchMapPrototype.jsx';
-import Switcher from '../../../shared/BranchPrototypeSwitcher.jsx';
-import { useBranchPrototype } from '../../../shared/useBranchPrototype.js';
 import './contact/surface.css';
 import page from './ContactPage.module.css';
 import button from '../components/Button.module.css';
@@ -45,7 +43,7 @@ function Name({ branch, index, en }) {
   </>;
 }
 
-function VariantA({ branches, selected, choose, en, children }) {
+function BranchDirectory({ branches, selected, choose, en, children }) {
   return <div className={s.split}>
     {children}
     <section className={s.directory} aria-label={en ? 'Branches' : 'الفروع'}>
@@ -64,28 +62,11 @@ function VariantA({ branches, selected, choose, en, children }) {
   </div>;
 }
 
-function VariantB({ branches, selected, choose, en, children }) {
-  return <div className={s.overview}>
-    {children}
-    <div className={s.cards}>
-      {branches.map((branch, index) => <article key={branch.id} data-active={branch.id === selected} id={'branch-' + branch.id}>
-        <h2 className={page.mainTitle}>
-          <button type="button" className={s.heading} aria-pressed={branch.id === selected} onClick={() => choose(branch.id)}>
-            <Name branch={branch} index={index} en={en}/>
-          </button>
-        </h2>
-        <Details branch={branch} en={en}/>
-      </article>)}
-    </div>
-  </div>;
-}
-
 export default function BranchesPrototype() {
   const { preferences: { language, theme } } = useAuthPreferences();
   const en = language === 'en';
   const systemDark = useSyncExternalStore(subscribe, () => media.matches);
   const dark = theme === 'system' ? systemDark : theme === 'dark';
-  const [variant, toggle] = useBranchPrototype();
   const [data, setData] = useState(null);
   const [attempt, retry] = useState(0);
   const [choice, setChoice] = useState(null);
@@ -107,19 +88,17 @@ export default function BranchesPrototype() {
     setChoice(id);
     requestAnimationFrame(() => document.getElementById('branch-' + id)?.scrollIntoView({ block: 'nearest' }));
   }
-  const Layout = variant === 'A' ? VariantA : VariantB;
   return <div className={'support-surface ' + page.page} dir={en ? 'ltr' : 'rtl'} lang={language} data-auth-theme={theme}>
-    <Switcher variant={variant} onChange={toggle} en={en} label={variant === 'A' ? (en ? 'Directory' : 'قائمة جانبية') : (en ? 'Overview' : 'كل البطاقات')}/>
     <div className={page.inner}>
       <header className={page.hero}>
         <h1 className={page.title}>{en ? 'Our branches' : 'فروعنا'}</h1>
         <p className={page.muted}>{en ? 'All opening hours are in Damascus time' : 'ساعات الدوام بتوقيت دمشق'}</p>
       </header>
-      {branches.length ? <Layout branches={branches} selected={selected} choose={choose} en={en}>
+      {branches.length ? <BranchDirectory branches={branches} selected={selected} choose={choose} en={en}>
         <div className={s.map}>
           <BranchMap key={language + dark} en={en} dark={dark} branches={branches} selected={selected} onSelect={choose}/>
         </div>
-      </Layout> : data === false ? <div role="alert">
+      </BranchDirectory> : data === false ? <div role="alert">
         <p>{en ? 'Could not load branches.' : 'تعذّر تحميل الفروع.'}</p>
         <button className={[button.btn, button.md, button.primary].join(' ')} onClick={() => {setData(null); retry(n => n + 1);}}>
           {en ? 'Try again' : 'إعادة المحاولة'}

@@ -238,7 +238,6 @@
   background:var(--wb-warning-bg); color:var(--wb-warning); line-height:1.4; white-space:nowrap;
 }
 .storeInfo .missing { display:block; margin-block-end:3px; }
-.headerActions:has(.missing) { flex-wrap:wrap; justify-content:end; max-width:42%; }
 
 .formGrid {
   display: grid;

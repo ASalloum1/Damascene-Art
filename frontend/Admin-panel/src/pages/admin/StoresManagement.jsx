@@ -35,8 +35,6 @@ import { formatCurrency, toLatinNum } from '../../utils/formatters.js';
 import styles from './StoresManagement.module.css';
 import BranchFields from './BranchFieldsPrototype.jsx';
 import { parsePoint, visitDefaults } from './branchVisitPrototype.js';
-import Switcher from '../../../../shared/BranchPrototypeSwitcher.jsx';
-import { useBranchPrototype } from '../../../../shared/useBranchPrototype.js';
 
 const statusOptions = (en) => [
   { value: 'active', label: (en ? 'Active' : 'نشط') },
@@ -105,9 +103,7 @@ export default function StoresManagementPage() {
   const { showToast } = useToast();
   const { en, lang, pageProps, dialogProps } = useManagementPrototype(styles.page, 'a');
   const statuses = statusOptions(en);
-  const [variant, toggle] = useBranchPrototype();
   const [section, setSection] = useState('store');
-  const grouped = variant === 'B';
 
   const [stores, setStores]       = useState([]);
   const [managers, setManagers]   = useState([]);
@@ -328,11 +324,10 @@ export default function StoresManagementPage() {
               </div>
               <div className={styles.storeInfo}>
                 <h2 className={styles.storeName}><TruncatedValue>{store.name}</TruncatedValue></h2>
-                {grouped && store.visit?.lat == null && <span className={styles.missing}>{en ? 'No location' : 'بلا موقع'}</span>}
+                {store.visit?.lat == null && <span className={styles.missing}>{en ? 'No location' : 'بلا موقع'}</span>}
                 <span className={styles.storeManager}>{en ? 'Manager' : 'المدير'}: <bdi>{store.manager?.name || '—'}</bdi></span>
               </div>
               <div className={styles.headerActions}>
-                {!grouped && store.visit?.lat == null && <span className={styles.missing}>{en ? 'No location' : 'بلا موقع'}</span>}
                 <Badge
                   text={statusOf(store)}
                   variant={STATUS_VARIANT[store.status] || 'default'}
@@ -407,8 +402,6 @@ export default function StoresManagementPage() {
           </div>
         </header>
 
-      {!formOpen && !statusTarget && <Switcher variant={variant} onChange={toggle} en={en}
-        label={grouped ? (en ? 'Sections' : 'أقسام') : (en ? 'One form' : 'نموذج واحد')}/>}
       {content}
 
       {/* Add / Edit Store Modal */}
@@ -427,12 +420,12 @@ export default function StoresManagementPage() {
         }
       >
         <form id="store-form" className={styles.formGrid} onSubmit={handleSaveStore} noValidate>
-          {grouped && <div className={styles.sections}>
+          <div className={styles.sections}>
             {Object.entries(en ? { store: 'Store', visit: 'Location & hours', english: 'English' }
               : { store: 'بيانات المتجر', visit: 'الموقع والدوام', english: 'الإنجليزية' }).map(([id, title]) =>
               <button type="button" key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{title}</button>)}
-          </div>}
-          {(!grouped || section === 'store') && <>
+          </div>
+          {section === 'store' && <>
           <div className={styles.formFull}>
             <InputField
               label={en ? 'Store name' : 'اسم المتجر'}
@@ -499,7 +492,7 @@ export default function StoresManagementPage() {
             />
           </div>
           </>}
-          {formOpen && <BranchFields {...{ en, form, updateField, grouped, section }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>}
+          {formOpen && <BranchFields {...{ en, form, updateField, section }} errors={formErrors} dark={pageProps['data-theme'] === 'dark'}/>}
         </form>
       </Modal>
 
