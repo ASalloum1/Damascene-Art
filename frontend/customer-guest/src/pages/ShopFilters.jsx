@@ -20,6 +20,11 @@ function CategoryList({ categories, categoryId, onSelect, english, mode }) {
 
   const matching = categories.filter(({ name }) => name.toLowerCase().includes(query.trim().toLowerCase()));
   const search = english ? 'Find a category' : 'ابحث عن تصنيف';
+  function choose(id) {
+    setQuery('');
+    onSelect(String(id));
+  }
+
   return (
     <fieldset className={styles.filterSection}>
       <legend className={styles.hiddenLabel}>{english ? 'Category' : 'التصنيف'}</legend>
@@ -32,8 +37,8 @@ function CategoryList({ categories, categoryId, onSelect, english, mode }) {
         {[{ id: '', name: english ? 'All categories' : 'كل التصنيفات' }, ...matching].map(({ id, name }) => (
           <label key={id} className={styles.choiceRow}>
             <input type="radio" name={mode + '-category'} checked={categoryId === String(id)}
-              onClick={id === '' && categoryId === '' ? () => onSelect('') : undefined}
-              onChange={() => { setQuery(''); onSelect(String(id)); }} />
+              onClick={categoryId === String(id) ? () => choose(id) : undefined}
+              onChange={() => choose(id)} />
             <bdi>{name}</bdi>
           </label>
         ))}
@@ -57,6 +62,11 @@ function FilterPicker(props) {
 
   return (
     <div className={styles.picker} onKeyDown={(event) => {
+      // Space on a checked radio need not fire a click or change.
+      if (event.key === ' ' && event.target.type === 'radio' && event.target.checked) {
+        event.preventDefault();
+        event.target.click();
+      }
       if (event.key === 'Escape' && expanded) {
         event.preventDefault();
         event.stopPropagation();
