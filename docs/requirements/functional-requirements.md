@@ -158,7 +158,7 @@ When a user clicks on a product, the system shall display a dedicated page with 
       },
       "crafting_time": "3-4 days",
       "in_stock": true,
-      "stock_quantity": 5,
+      "max_quantity": 10,
       "sku": "DA-BOX-SM-001",
       "images": [
         "url1", "url2", "url3"
@@ -175,7 +175,7 @@ When a user clicks on a product, the system shall display a dedicated page with 
 **Business Rules:**
 - If product not found, show 404 page
 - If product is out of stock, disable "Add to Cart" button
-- Maximum quantity per order: 10 (configurable)
+- Use the [configured per-product order limit](../../backend/config/cart.php) for every in-stock product. At the limit, link to wholesale requests and contact. Keep exact stock out of customer responses and messages ([ADR 0004](../../decisions/0004-stock-at-order-confirmation.md)).
 - Price displayed with currency symbol
 
 **Acceptance Criteria:**

@@ -4,7 +4,13 @@ Accepted on 2026-11-09. Checkout allocation and persisted source priority are im
 
 Customers may put the same last piece in their carts. The first successful order confirmation secures it. Availability checks and stock deductions succeed together for the whole order, including when customers confirm concurrently.
 
-If any product has insufficient stock, checkout leaves the cart and stock unchanged and tells the customer the requested and available quantities for the affected product. The customer can edit the cart, review the updated total, and confirm again.
+If any product has insufficient stock, checkout leaves the cart and stock unchanged and identifies the affected product. The customer can edit the cart, review the updated total, and confirm again.
+
+## Customer availability and the order limit
+
+On 2026-12-21 the owner clarified the storefront rule for [#341](https://github.com/ASalloum1/Damascene-Art/issues/341) in D13 and D14. The customer sees the quantities they chose and whether the product and requested quantity are available. Keep stock counts out of customer responses, messages and accessible labels. Hiding them in the interface alone would still expose them in browser tools. Deriving the selector maximum from stock would also reveal low balances.
+
+For every in-stock product the selector stops at the [FR-002 per-order limit](../backend/config/cart.php). At that limit show inline links to the wholesale form and contact page. A stock refusal gives a number-free explanation and no wholesale prompt. Sold-out products cannot be added. The server checks combined quantities across cart lines on addition and increment, then rechecks stock at order confirmation. Staff inventory and allocation rules stay unchanged.
 
 Reserving at cart entry would let an abandoned cart hold the last piece. Automatically reducing quantities or placing a partial order would commit the customer to a different purchase from the one they reviewed.
 

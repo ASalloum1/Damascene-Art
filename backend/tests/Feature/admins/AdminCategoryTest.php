@@ -392,14 +392,14 @@ class AdminCategoryTest extends TestCase
         $this->postJson('/api/customers/product-carts', $item + ['count' => 1])->assertNotFound();
         $this->postJson('/api/customers/product-carts/plus-one', ['product_cart_id' => $line])->assertNotFound();
         $summary = $this->getJson('/api/customers/cart-summary')->assertOk()
-            ->assertJsonPath('data.product_carts.0.available_quantity', 0);
+            ->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', false);
         $this->postJson('/api/customers/checkout', [
             'first_name' => 'Rama', 'last_name' => 'Ali', 'phone' => '0999555555',
             'country' => 'Syria', 'street' => 'Bab Touma Street', 'city' => 'Damascus', 'zip_code' => '10011',
             'shipping_type' => 'standard', 'payment_method' => 'cash_on_delivery',
             'price_review_token' => $summary->json('data.price_review_token'),
         ])->assertConflict()->assertJsonPath('data.unavailable_items.0.product_id', $product->id)
-            ->assertJsonPath('data.unavailable_items.0.available_quantity', 0);
+            ->assertJsonMissingPath('data.unavailable_items.0.available_quantity');
         $this->assertDatabaseMissing('order_item_allocations', $item);
         $this->assertSame(5, (int) $product->fresh()->amount);
 
@@ -407,7 +407,7 @@ class AdminCategoryTest extends TestCase
         $this->getJson('/api/customers/wish-lists')->assertOk()->assertJsonCount(1, 'data.wish_lists');
         $this->getJson('/api/customers/account')->assertOk()->assertJsonPath('data.stats.wish_list_count', 1);
         $this->getJson('/api/customers/cart-summary')->assertOk()
-            ->assertJsonPath('data.product_carts.0.available_quantity', 5);
+            ->assertJsonMissingPath('data.product_carts.0.available_quantity')->assertJsonPath('data.product_carts.0.in_stock', true);
     }
 
     public function test_both_manager_pickers_include_inactive_categories_in_saved_order(): void

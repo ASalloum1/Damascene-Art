@@ -82,7 +82,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart->fresh()->load('product'),
+                'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
     }
@@ -114,7 +114,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart,
+                'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
     }
@@ -159,7 +159,7 @@ class ProductCartService
 
             return [
                 'cart' => $cart,
-                'product_cart' => $productCart->setRelation('product', $product),
+                'product_cart' => $cart->productCarts->find($productCart->id),
             ];
         });
     }
@@ -174,22 +174,22 @@ class ProductCartService
 
         $this->productService->withPurchaseLimit($product);
         if ($product->amount <= 0) {
-            $this->rejectAddition(409, 'sold_out', 'This product is sold out.', 0);
+            $this->rejectAddition(409, 'sold_out', 'This product is sold out.');
         }
 
         $inCart = $cart?->productCarts()->where('product_id', $product->id)->sum('count') ?? 0;
-        if ($inCart + $count <= $product->max_quantity) {
-            return $product;
-        }
-
-        if ($product->max_quantity < $product->amount) {
+        if ($inCart + $count > $product->max_quantity) {
             $this->rejectAddition(422, 'cart_quantity_limit',
                 'This exceeds the per-order limit for this product.',
                 $product->max_quantity);
         }
 
-        $this->rejectAddition(409, 'insufficient_stock',
-            'The requested quantity exceeds available stock.', $product->max_quantity);
+        if ($inCart + $count > $product->amount) {
+            $this->rejectAddition(409, 'insufficient_stock',
+                'The requested quantity exceeds available stock.');
+        }
+
+        return $product;
     }
 
     private function rejectAddition(int $status, string $code, string $message, ?int $maximum = null): never
