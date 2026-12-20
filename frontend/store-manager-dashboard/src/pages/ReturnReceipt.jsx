@@ -483,7 +483,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, onReasonCh
               id="manager-note"
               name="note"
               dir="auto"
-              rows={2}
+              rows={1}
               maxLength={280}
               autoComplete="off"
               placeholder={t('اكتب توضيحًا مختصرًا', 'Add a short explanation…')}
