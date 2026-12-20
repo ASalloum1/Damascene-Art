@@ -458,21 +458,6 @@ function BranchReturns({ catalog }) {
     return revised;
   }
 
-  // The reason can change the shipping refund. Review the server's new total before paying.
-  async function changeReason(reason) {
-    setSavingKey('reason');
-    try {
-      await reviseVisit(currentVisit, { reason });
-      if (reason === 'other') requestAnimationFrame(() => document.getElementById('manager-note')?.focus());
-    } catch (error) {
-      setError(error?.status === 409
-        ? t('تغيّرت الفاتورة. افتح المسودة المحدثة وراجع القطع مجدداً.', 'The invoice changed. Open the updated draft and review the pieces.')
-        : t('تعذّر تحديث سبب الإرجاع. حاول مرة أخرى.', 'Could not update the return reason. Try again.'));
-    } finally {
-      setSavingKey('');
-    }
-  }
-
   async function confirmVisit(visit, amount, changes) {
     if (!visit) return;
     setSavingKey(`confirm-${visit.id}`);
@@ -483,6 +468,10 @@ function BranchReturns({ catalog }) {
       if (Object.keys(changes).length) {
         invoice = await reviseVisit(visit, changes);
         setRefundChanges({});
+        if (amount === null) {
+          await refreshAfterSave('reviseVisit');
+          return;
+        }
       }
       const result = await request('confirmReturnVisit', invoice.id, {
         actual_paid: amount.toFixed(2),
@@ -752,7 +741,6 @@ function BranchReturns({ catalog }) {
                       );
                     }}
                     onPay={confirmVisit}
-                    onReasonChange={changeReason}
                   />
                 )}
               </ReturnReceipt>

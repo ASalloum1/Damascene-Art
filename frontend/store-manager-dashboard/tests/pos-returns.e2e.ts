@@ -165,6 +165,36 @@ test('a stale refund shows the pieces and amount confirmed on another screen', {
   await expect(screen.getByText('سُجّل هذا الإرجاع مسبقاً. نعرض النتيجة المحفوظة.')).toBeVisible();
 });
 
+test('leaving a reason edit unsaved keeps the mixed reasons on the online draft', { session: 'store-manager' }, async ({ app, browser, screen }) => {
+  await app.open('/store/returns');
+  const orders = (await browserApi(browser, '/api/store-manager/orders')).payload.data.orders;
+  const number = orders.find(order => /ORD-\d{8}-0001/.test(order.order_number)).order_number;
+  const lookup = await browserApi(browser, '/api/store-manager/return-orders?order_number=' + number);
+  const line = lookup.payload.data.order.items[0].product_cart_id;
+  const path = '/api/store-manager/return-visits';
+  const created = await browserApi(browser, path, 'POST', {
+    order_number: number,
+    items: [
+      { product_cart_id: line, unit_ordinal: 1, decision: 'accepted_sellable', reason: 'customer_preference', refund_amount: '12.35' },
+      { product_cart_id: line, unit_ordinal: 2, decision: 'promised', reason: 'arrival_damage' },
+      { product_cart_id: line, unit_ordinal: 3, decision: 'rejected', reason: 'other' },
+    ],
+  });
+  expect(created.status).toBe(201);
+  const draft = created.payload.data.visit;
+  await app.open('/store/returns?section=receipt&invoice=' + draft.id);
+  const refund = screen.getByRole('dialog', 'ردّ المبلغ');
+  const reason = refund.getByRole('combobox', 'سبب الإرجاع');
+  await expect(reason).toHaveValue('');
+  await reason.selectOption({ value: 'store_error' });
+  await expect(reason).toHaveValue('store_error');
+  await refund.press('Escape');
+  await expect(refund).toHaveCount(0);
+  const saved = (await browserApi(browser, path)).payload.data.drafts.find(row => row.id === draft.id);
+  expect(saved.preview_fingerprint).toBe(draft.preview_fingerprint);
+  expect(saved.items.map(item => item.reason)).toEqual(['customer_preference', 'arrival_damage', 'other']);
+});
+
 test('online inspection shows each saved share and one payout for the visit', { session: 'store-manager' }, async ({ app, browser, screen }) => {
   await app.open('/store/returns');
   await choosePreference(screen, 'اللغة', 'English');

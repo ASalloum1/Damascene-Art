@@ -13,6 +13,7 @@ import pos from './PosSalesPage.module.css';
 import './approved-return.css';
 import './receipt.css';
 import { toLatinNum } from '../utils/formatters.js';
+import { refundPreview } from './returnVisit.js';
 
 function invalidRefund({ value, amount, unit }) {
   return value.choice === 'accept' && (
@@ -343,25 +344,20 @@ function excludedPieces(t, items, count) {
   return t('قطع مرفوضة أو موعودة خارج الفاتورة.', 'rejected or promised pieces excluded.');
 }
 
-export function Refund({ order, visit, reasons, busy, onClose, onPay, onReasonChange, changed, setChanged }) {
+export function Refund({ order, visit, reasons, busy, onClose, onPay, changed, setChanged }) {
   const { t, money, english, theme, confirming } = useDesk();
-  const reason = visit.items.every(item => item.reason === visit.items[0].reason) ? visit.items[0].reason : '';
+  const { reason, accepted, merchandiseCents, shipping, payout } = refundPreview(visit, changed);
+  const needsPreview = payout === null;
   const [note, setNote] = useState(() =>
     new Set(visit.items.map((i) => i.note)).size === 1 ? (visit.items[0]?.note ?? '') : '',
   );
   const paid = visit.status === 'confirmed';
   const locked = paid || busy;
-  const accepted = visit.items.filter((i) => i.decision.startsWith('accepted'));
   const others = visit.items.length - accepted.length;
-  const merchandiseCents = accepted.reduce(
-    (sum, item) => sum + Math.round((item.refund_amount ?? item.refundable_amount) * 100), 0,
-  );
-  const shipping = visit.shipping_due_amount ?? 0;
-  const payout = paid ? visit.actual_paid : (merchandiseCents + Math.round(shipping * 100)) / 100;
   const noRefund = accepted.length === 0;
   const error = !visit.preview_valid
     ? t('تغيّرت حالة القطع. أغلق النافذة وراجع القطع.', 'The items changed. Close this window and review the pieces.')
-    : payout > Math.max(0, order.treasury_balance)
+    : !needsPreview && payout > Math.max(0, order.treasury_balance)
       ? t('المبلغ أكبر من رصيد خزينة الفرع الحالي.', 'Payout exceeds the current cash balance.')
       : '';
   const close = () => {
@@ -383,7 +379,8 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, onReasonCh
             disabled={locked || Boolean(error)}
             onClick={() => onPay(visit, payout, changed)}
           >
-            {accepted.length ? t('ردّ المبلغ', 'Pay refund') : t('تسجيل القرارات', 'Record decisions')}
+            {needsPreview ? t('حفظ ومراجعة', 'Save and review')
+              : accepted.length ? t('ردّ المبلغ', 'Pay refund') : t('تسجيل القرارات', 'Record decisions')}
           </Button>
         </>
       )}
@@ -408,7 +405,9 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, onReasonCh
         data-edited={!paid && Object.keys(changed).length > 0}
       >
         <p id="refund-status" className="refund-popup-status" data-state={paid ? 'paid' : 'pending'} role="status">
-          {refundStatus(t, paid, noRefund, visit.actual_paid)}
+          {needsPreview
+            ? t('احفظ السبب لمراجعة المبلغ قبل التأكيد.', 'Save the reason to review the payout before confirming.')
+            : refundStatus(t, paid, noRefund, visit.actual_paid)}
         </p>
         <section className="refund-popup-pieces" aria-labelledby="refund-pieces-title">
           <div className={`${pos.sectionHeading} refund-popup-heading`}>
@@ -461,7 +460,10 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, onReasonCh
               autoComplete="off"
               disabled={locked}
               value={reason}
-              onChange={(e) => onReasonChange(e.target.value)}
+              onChange={(e) => {
+                setChanged({ ...changed, reason: e.target.value });
+                if (e.target.value === 'other') document.getElementById('manager-note')?.focus();
+              }}
             >
               {!reason && (
                 <option value="" disabled>
@@ -518,7 +520,7 @@ export function Refund({ order, visit, reasons, busy, onClose, onPay, onReasonCh
           <div className={`${pos.summaryTotal} refund-popup-total`}>
             <span>{t('المبلغ المُعاد للزبون', 'Refunded to customer')}</span>
             <strong id="refunded-amount" aria-live="polite">
-              <bdi dir="ltr">{money(payout)}</bdi>
+              {needsPreview ? t('بعد الحفظ', 'After saving') : <bdi dir="ltr">{money(payout)}</bdi>}
             </strong>
           </div>
         </section>
