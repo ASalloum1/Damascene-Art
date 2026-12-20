@@ -9,14 +9,18 @@ use Illuminate\Validation\ValidationException;
 /** Refusals and returns are recorded only for shipments within Syria (ADR 0044). */
 final class DomesticDelivery
 {
+    private const NAMES = [
+        'سوريا', 'سوريه', 'الجمهوريه العربيه السوريه', 'syria', 'syrian arab republic', 'sy', 'syr',
+    ];
+
     public static function includes(Cart $order): bool
     {
-        // Checkout accepts a free-text country. Older domestic orders can lack a shipping row entirely.
-        $country = Str::lower(Str::squish((string) $order->shipping?->country));
+        // Checkout accepts a free-text country, often with a city after it. Older domestic orders can
+        // lack a shipping row entirely. Drop vowel marks and punctuation, and read a final ه as ة.
+        $country = preg_replace(['/\p{M}+/u', '/[^\p{L}\p{N}]+/u'], ['', ' '], (string) $order->shipping?->country);
+        $country = Str::lower(trim(str_replace('ة', 'ه', (string) $country)));
 
-        return in_array($country, [
-            '', 'سوريا', 'سورية', 'الجمهورية العربية السورية', 'syria', 'syrian arab republic', 'sy', 'syr',
-        ], true);
+        return $country === '' || Str::startsWith($country.' ', array_map(fn (string $name): string => $name.' ', self::NAMES));
     }
 
     public static function assertEligible(Cart $order): void

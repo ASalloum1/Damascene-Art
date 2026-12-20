@@ -98,7 +98,7 @@ class RefusalCountSystemTest extends TestCase
         [, $customer] = $this->createCustomer('domestic@example.com');
         $order = $this->shippedOrder($customer);
         $this->signInPortal($this->onlineManager);
-        foreach ([null, ' ', 'سوريا', 'سورية', 'الجمهورية العربية السورية', ' Syria ', 'sY', 'SYR', 'syrian  Arab Republic'] as $country) {
+        foreach ([null, ' ', 'سوريا', 'سورية', 'الجمهورية العربية السورية', ' Syria ', 'sY', 'SYR', 'syrian  Arab Republic', 'سوريه', 'الجمهوريه العربيه السوريه', 'سُورِيا', 'سوريا - دمشق', 'Syria, Damascus'] as $country) {
             $order->shipping()->update(['country' => $country]);
             $this->getJson('/api/online-manager/orders/'.$order->id)->assertOk()
                 ->assertJsonPath('data.order.is_domestic', true)
