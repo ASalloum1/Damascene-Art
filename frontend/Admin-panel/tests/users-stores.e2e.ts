@@ -125,7 +125,7 @@ test('an admin lists and creates users, then changes a store status', { session:
   expect((await duplicateManagerResponse).status).toBe(422);
   // ADR 0034 (#335 Q2): the refusal names the role in the staff language, under the field and in a Toast.
   // Two alerts carry the text: the field error inside the dialog and the Toast.
-  await expect(onlineManagerDialog.getByRole('alert').filter({ hasText: 'يوجد مدير للمتجر الإلكتروني بالفعل' })).toHaveCount(1);
+  await expect(onlineManagerDialog.getByRole('alert')).toHaveText('يوجد مدير للمتجر الإلكتروني بالفعل: Online Manager');
   await expect(screen.getByRole('alert').filter({ hasText: 'يوجد مدير للمتجر الإلكتروني بالفعل' })).toHaveCount(2);
   await expect(onlineManagerDialog).toBeVisible();
   await expect(main.getByRole('row').filter({ hasText: attemptedOnlineManagerEmail })).toHaveCount(0);
@@ -1699,13 +1699,15 @@ test('an admin replaces a branch manager and moves a manager from the users page
     const refused = browser.waitForResponse(/\/api\/admin\/users(?:\?|$)/);
     await english.getByRole('button', 'Create user').tap();
     expect((await refused).status).toBe(422);
-    await expect(english.getByRole('alert').filter({ hasText: 'The online store already has a manager' })).toHaveCount(1);
+    await expect(english.getByRole('alert')).toHaveText('The online store already has a manager: Online Manager');
     await expect(screen.getByRole('alert').filter({ hasText: 'The online store already has a manager' })).toHaveCount(2);
     await english.getByRole('button', 'Cancel').tap();
     await expect(screen.getByRole('dialog')).toHaveCount(0);
     await main.getByRole('searchbox', 'Search by name or email…').fill(refusedEmail);
     await expect(main.getByRole('row').filter({ hasText: refusedEmail })).toHaveCount(0);
   } finally {
+    // A failed assertion can leave the dialog covering the language menu.
+    if (await screen.getByRole('dialog').isVisible()) await app.open('/users');
     await choosePreference(screen, 'Language', 'العربية');
   }
   await search.fill(SEED.onlineManagerEmail);
@@ -2030,7 +2032,7 @@ test('the user form, role refusals and a branch move speak English in dark mode 
   const main = screen.getByRole('main');
   const search = () => main.getByRole('searchbox', 'Search by name or email…');
   const branchLine = "Remove the manager's branch first, then change the role";
-  const onlineTaken = 'The online store already has a manager';
+  const onlineTaken = 'The online store already has a manager: Online Manager';
 
   await browser.setViewport({ width: 390, height: 844 });
   await app.open('/');
