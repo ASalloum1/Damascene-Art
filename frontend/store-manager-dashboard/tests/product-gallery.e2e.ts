@@ -1,5 +1,6 @@
 import { openFromRail } from './support/staffShell.ts';
 import { test } from '@e2e-dev/web';
+import { checkPhotoConfirmation, confirmOnce, publishedPhotos } from '../../tests/support/savedPhoto.ts';
 import { expect } from 'e2e';
 
 // #131 mounts the approved #98 design A gallery (prototype/product-multi-images @ e13c4f18) in the
@@ -7,7 +8,7 @@ import { expect } from 'e2e';
 // flag is independent of position; deleting the primary promotes the first remaining photo.
 const PHOTO = 'tests/fixtures/product-request.png';
 
-type GalleryRow = { id: number; is_primary: boolean; sort_order: number; source: string };
+type GalleryRow = { id: number; is_primary: boolean; sort_order: number; source: string; image_url: string };
 
 async function usePreferences(app, browser, language: 'ar' | 'en', theme: 'light' | 'dark') {
   await app.open('/store/');
@@ -158,6 +159,7 @@ test('the edit window explains a refused reorder entry in Arabic, never in the s
   await expect(changed).not.toContainText(serverText);
   await expect(gallery.getByRole('alert')).toHaveCount(0);
   await browser.unroute(reorderRoute);
+  await expect(gallery.getByRole('status').filter({ hasText: 'تم تحديث ترتيب الصور' })).toHaveCount(0);
   await expect(gallery.getByRole('article')).toHaveCount(count);
 });
 
@@ -167,6 +169,7 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   await usePreferences(app, browser, 'en', 'dark');
   await browser.setViewport({ width: 1280, height: 800 });
   await openFromRail(screen, 'Products');
+  await app.open('/store/products?tab=catalog');
   await main.getByLabel('Search name or QR...').fill('Mosaic Mirror');
   const productRow = main.getByRole('row').filter({ hasText: 'Mosaic Mirror' });
   await expect(productRow).toBeVisible({ timeout: 10_000 });
@@ -216,37 +219,30 @@ test('an online manager edits a saved gallery and adds a marketing scene in Engl
   persisted = await savedGallery(browser, productId);
   expect(persisted.findIndex((image) => image.is_primary)).toBe(count - 2);
 
-  // #243: deleting a saved photo asks first; «Cancel» keeps it and sends nothing.
-  await card(count - 1).getByRole('button', `Delete photo ${count - 1}`).tap();
+  await checkPhotoConfirmation({ browser, screen, gallery, expect }, count - 1, true);
+  await browser.setViewport({ width: 1280, height: 800 });
   const confirmDelete = screen.getByRole('dialog', `Confirm deleting photo ${count - 1}`);
-  await expect(confirmDelete).toContainText('Delete this photo from the gallery for good?');
-  await confirmDelete.getByRole('button', 'Cancel').tap();
-  await expect(confirmDelete).toHaveCount(0);
-  await expect(gallery.getByRole('article')).toHaveCount(count);
-  expect(await savedGallery(browser, productId)).toHaveLength(count);
-  // Escape closes the confirmation, not the window around the gallery (the next steps use it).
-  await card(count - 1).getByRole('button', `Delete photo ${count - 1}`).tap();
-  await expect(confirmDelete).toBeVisible();
-  await expect(screen.getByRole('dialog', { visible: true })).toHaveCount(1);
-  await browser.keyboard.press('Escape');
-  await expect(confirmDelete).toHaveCount(0);
-  await expect(dialog).toBeVisible();
-
   // Delete the primary: the first remaining photo by order is promoted.
   const firstId = persisted[0].id;
   const primaryId = persisted[count - 2].id;
   await card(count - 1).getByRole('button', `Delete photo ${count - 1}`).tap();
-  const [deleteResponse] = await Promise.all([
-    browser.waitForResponse(`**/api/online-manager/products/${productId}/images/${primaryId}`),
-    confirmDelete.getByRole('button', 'Delete').tap(),
-  ]);
-  expect(deleteResponse.status).toBe(200);
+  const remaining = persisted.filter((image) => image.id !== primaryId);
+  await confirmOnce({ browser, expect, popup: confirmDelete }, `/api/online-manager/products/${productId}/images/${primaryId}`, true);
   await expect(gallery.getByRole('article')).toHaveCount(count - 1);
   await expect(card(1).getByText('Primary Photo')).toBeVisible();
   persisted = await savedGallery(browser, productId);
   expect(persisted).toHaveLength(count - 1);
   expect(persisted[0].id).toBe(firstId);
   expect(persisted[0].is_primary).toBe(true);
+  await dialog.getByRole('button', 'Close', { exact: true }).tap();
+  await productRow.getByRole('button', 'Options').tap();
+  await productRow.getByRole('menuitem', 'Edit Product & Photos').tap();
+  await expect(gallery.getByRole('article')).toHaveCount(remaining.length);
+  await expect(card(1).getByText('Primary Photo')).toBeVisible();
+  expect((await savedGallery(browser, productId)).map((row) => [row.id, row.is_primary]))
+    .toEqual(remaining.map((row, index) => [row.id, index === 0]));
+  const expected = remaining.map((row) => row.image_url);
+  expect(await publishedPhotos(browser, productId)).toEqual({ image: expected[0], images: expected });
 
   await app.screenshot('online-edit-gallery-en-dark-1280');
   await browser.setViewport({ width: 390, height: 844 });

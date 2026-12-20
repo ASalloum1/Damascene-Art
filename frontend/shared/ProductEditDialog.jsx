@@ -1,5 +1,5 @@
 // R-IMG Hub e13c4f18, edit form. Direct galleries persist independently of the card fields.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GalleryDeleteContext } from './galleryDeleteContext.js';
 import { Send, Trash2 } from 'lucide-react';
 import { ProductFields, ProductSummary } from './ProductIntakeDialog.jsx';
@@ -11,6 +11,29 @@ export default function ProductEditDialog({
 }) {
   const { Button, Modal, ConfirmModal, QrCodePreview } = ui;
   const [deletion, setDeletion] = useState(null);
+  const photoNumber = useRef(null);
+
+  // Tab stays in the popup. Cancel if something else moves focus outside it.
+  useEffect(() => {
+    if (!deletion || deletion.pending) return;
+    const popup = photoNumber.current?.closest('[role="dialog"]');
+    function cancelOnExit(event) {
+      if (popup && !popup.contains(event.target)) setDeletion(null);
+    }
+    document.addEventListener('focusin', cancelOnExit);
+    return () => document.removeEventListener('focusin', cancelOnExit);
+  }, [deletion]);
+
+  async function confirmDeletion() {
+    if (busy || deletion.pending) return;
+    setDeletion({ ...deletion, pending: true });
+    try {
+      await deletion.remove();
+    } finally {
+      setDeletion(null);
+    }
+  }
+
   return (
     <>
       <Modal
@@ -56,17 +79,14 @@ export default function ProductEditDialog({
         <ConfirmModal
           isOpen
           focusCancel
-          title={deletion.title}
+          title={<>{english ? 'Confirm deleting photo' : 'تأكيد حذف الصورة'} <bdi dir="ltr" ref={photoNumber}>{deletion.position}</bdi></>}
           icon={Trash2}
           message={english ? 'Delete this photo from the gallery for good?' : 'حذف هذه الصورة من المعرض نهائياً؟'}
           confirmLabel={english ? 'Delete' : 'حذف'}
           cancelLabel={english ? 'Cancel' : 'إلغاء'}
-          loading={busy}
+          loading={busy || deletion.pending}
           onClose={() => setDeletion(null)}
-          onConfirm={() => {
-            setDeletion(null);
-            deletion.remove();
-          }}
+          onConfirm={confirmDeletion}
         />
       )}
     </>

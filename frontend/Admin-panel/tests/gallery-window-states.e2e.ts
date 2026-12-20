@@ -78,7 +78,11 @@ test('the Admin add and edit windows show the scene section under the gallery an
   await expect(intake.getByRole('alert').filter({ hasText: 'Add at least one photo to create this product.' }).first()).toBeVisible();
   expect(await messageDirection(browser, 'Add at least one photo to create this product.')).toBe('ltr');
 
-  await intake.getByRole('region', 'Product Photos').getByRole('button', 'Upload product photos by dragging or clicking').setInputFiles(FIXTURE);
+  const draft = intake.getByRole('region', 'Product Photos');
+  await draft.getByRole('button', 'Upload product photos by dragging or clicking').setInputFiles([FIXTURE, FIXTURE, FIXTURE]);
+  await draft.getByRole('button', 'Delete photo 2').tap();
+  await expect(screen.getByRole('dialog', /Confirm deleting photo/)).toHaveCount(0);
+  await expect(draft.getByRole('article')).toHaveCount(2);
   await expect(scene.getByText('Source photo ready for scene generation')).toBeVisible();
   await expect(scene.getByRole('button', 'Generate Scene')).toBeEnabled();
   const [created] = await Promise.all([
@@ -94,9 +98,24 @@ test('the Admin add and edit windows show the scene section under the gallery an
   await row.getByRole('button', 'Options').tap();
   await screen.getByRole('menuitem', 'Edit Product & Photos').tap();
   const edit = screen.getByRole('dialog', `Edit Product & Photos: ${productName}`);
-  await expect(edit.getByRole('region', 'Manage Product Photos').getByRole('article')).toHaveCount(1, { timeout: 10_000 });
+  const gallery = edit.getByRole('region', 'Manage Product Photos');
+  await expect(gallery.getByRole('article')).toHaveCount(2, { timeout: 10_000 });
   await expect(edit.getByRole('region', 'Marketing Scene').getByText('Source photo ready for scene generation')).toBeVisible();
   await expectSceneUnderGallery(browser, 'Manage Product Photos', 'Marketing Scene', 'Product Name');
+  const productId = (await created.json()).data.request.resolved_product.id;
+  const base = `**/api/admin/products/${productId}/images`;
+  await browser.route(`${base}/*`, (route) => route.fulfill({ status: 503, json: { message: 'Internal storage failure' } }));
+  await gallery.getByRole('button', 'Delete photo 1').tap();
+  const [reload] = await Promise.all([
+    browser.waitForResponse(base),
+    screen.getByRole('dialog', 'Confirm deleting photo 1').getByRole('button', 'Delete', { exact: true }).tap(),
+  ]);
+  expect(reload.status).toBe(200);
+  await expectToast(screen, browser, { english: true, text: 'Could not save the gallery. Try again.' });
+  await expect(gallery.getByRole('article')).toHaveCount(2);
+  await expect(gallery.getByRole('article', 'Product photo 1')).toContainText('Primary Photo');
+  await expect(gallery.getByRole('status').filter({ hasText: /photo removed/i })).toHaveCount(0);
+  await browser.unroute(`${base}/*`);
   await edit.getByRole('button', 'Close').tap();
   await expect(edit).toHaveCount(0);
 

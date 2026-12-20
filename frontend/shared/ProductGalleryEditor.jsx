@@ -1,7 +1,6 @@
 // Live product gallery for the «تعديل البطاقة» windows (Admin, online manager): the approved
-// #98 card grid wired to the saved `product_images` routes. Each edit shows immediately and is
-// replaced by the gallery the server returns; a failed save restores the saved gallery, then
-// reloads it from the server.
+// #98 card grid wired to the saved `product_images` routes. Deletion waits for confirmation
+// from the server. A failed save restores the saved gallery, then reloads it from the server.
 import { inlineValue } from './inlineValue.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { serverMessageOf } from './apiErrorMessages.mjs';
@@ -87,6 +86,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
       const result = await request();
       const rows = galleryRows(result) ?? galleryRows(await api.list(productId));
       applySaved(rows ?? []);
+      return true;
     } catch (saveError) {
       console.error(`ProductGalleryEditor.${operation}: gallery save failed`, {
         productId,
@@ -99,7 +99,9 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
       const rejected = saveError?.status === 422 && rejectedUploadName(saveError.body?.errors, files);
       const message = rejected
         ? inlineValue((fileName) => galleryErrorMessage({ code: 'server-rejected', fileName }, lang), <bdi>{rejected}</bdi>)
-        : gallerySaveErrorMessage(saveError, files, lang);
+        : operation === 'delete' && saveError?.status === 404
+          ? galleryErrorMessage({ code: 'gallery-changed' }, lang)
+          : gallerySaveErrorMessage(saveError, files, lang);
       if (notifyRef.current) notifyRef.current({ message, type: 'error' });
       else setError(message);
       // The gallery may have changed elsewhere (another window, a published request): show what is saved now.
@@ -110,6 +112,7 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
         setLoadFailed(true);
         console.error(`ProductGalleryEditor.${operation}: gallery reload failed`, { productId, status: reloadError?.status });
       }
+      return false;
     } finally {
       setSaving(false);
     }
@@ -120,23 +123,16 @@ export default function ProductGalleryEditor({ productId, api, onChange, reloadK
       ?? savedRef.current.find((image) => image.id === id)?.productImageId;
     switch (action.type) {
       case 'add':
-        void save(next, () => api.upload(productId, action.files), 'upload', action.files);
-        break;
+        return save(next, () => api.upload(productId, action.files), 'upload', action.files);
       case 'set-primary':
-        void save(next, () => api.setPrimary(productId, productImageId(action.id)), 'setPrimary');
-        break;
+        return save(next, () => api.setPrimary(productId, productImageId(action.id)), 'setPrimary');
       case 'remove':
-        void save(next, () => api.deleteImage(
-          productId,
-          productImageId(action.id),
-          action.promotedId ? productImageId(action.promotedId) : undefined,
-        ), 'delete');
-        break;
+        // No replacement was chosen. The server promotes from the current locked order (ADR 0022).
+        return save(savedRef.current, () => api.deleteImage(productId, productImageId(action.id)), 'delete');
       case 'reorder':
-        void save(next, () => api.reorder(productId, action.ids.map(productImageId)), 'reorder');
-        break;
+        return save(next, () => api.reorder(productId, action.ids.map(productImageId)), 'reorder');
       default:
-        break;
+        return false;
     }
   }, [api, productId, save]);
 
