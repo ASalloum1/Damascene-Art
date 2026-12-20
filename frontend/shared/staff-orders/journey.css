@@ -512,6 +512,11 @@
   --dialog-body: var(--paper);
   --dialog-footer: var(--wash);
 }
+/* Dark title rows get no full-width trim (staffDialogHeader.css), so they match the body
+   instead of showing a band that stops short of the dialog's edges. */
+.od[data-dark='true'] .od-dialog.od-dialog-form > header {
+  background: var(--dialog-body);
+}
 .od-dialog.od-dialog-form > header strong {
   font-size: 17px;
 }
