@@ -74,6 +74,13 @@ class ProductReviewsTest extends TestCase
         $this->getJson('/api/customers/search')->assertOk()
             ->assertJsonPath('data.products.*.name', ['Copper Tray', 'Damascus Lantern'])
             ->assertJsonPath('data.products.*.average_rate', [3.5, null]);
+
+        $this->getJson("/api/customers/products/{$lantern->id}/similar")->assertOk()
+            ->assertJsonPath('data.products.*.id', [$tray->id])
+            ->assertJsonPath('data.products.*.average_rate', [3.5]);
+        $this->getJson("/api/customers/products/{$tray->id}/similar")->assertOk()
+            ->assertJsonPath('data.products.*.id', [$lantern->id])
+            ->assertJsonPath('data.products.*.average_rate', [null]);
     }
 
     public function test_a_star_filter_lists_only_that_rating_while_the_summary_counts_every_review(): void
