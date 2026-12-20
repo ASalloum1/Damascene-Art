@@ -23,11 +23,6 @@
   }
 }
 
-.review aside {
-  position: static;
-  margin-block-end: var(--space-5);
-}
-
 .page aside {
   min-inline-size: 0;
   font-variant-numeric: tabular-nums;
@@ -56,10 +51,15 @@
   vertical-align: top;
 }
 
-@media (max-width: 720px) {
-  .products > li {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-  }
+/* Smaller than the order page's 72px thumbnails, by the owner's request (#298). */
+.products > li {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: var(--space-3);
+}
+
+.products > li > :first-child {
+  inline-size: 56px;
+  block-size: 56px;
 }
 
 /* ── Section cards ───────────────────────────────────── */

@@ -81,7 +81,7 @@ function CheckoutProducts({ items, lang }) {
         const unit = item.current_unit_price ?? item.product?.price ?? item.sum_price / (item.count || 1);
         return (
           <li key={item.id} className={receipt.line}>
-            {image ? <img className={receipt.thumb} width="72" height="72" src={image} alt="" loading="lazy" /> : <span className={receipt.thumb} aria-hidden="true" />}
+            {image ? <img className={receipt.thumb} width="56" height="56" src={image} alt="" loading="lazy" /> : <span className={receipt.thumb} aria-hidden="true" />}
             <div className={receipt.lineInfo}>
               <p className={receipt.lineName}><bdi>{productName(item, lang) || `#${item.product_id}`}</bdi></p>
               <p className={receipt.meta}>
@@ -97,7 +97,7 @@ function CheckoutProducts({ items, lang }) {
   );
 }
 
-export function CheckoutPage({ onNavigate, onCartChange, routeQuery }) {
+export function CheckoutPage({ onNavigate, onCartChange }) {
   const { lang, english } = useAccountLanguage();
   const shipping = SHIPPING_COPY[lang];
   const { baseUrl, buildRequestInit } = useApi();
@@ -429,7 +429,6 @@ export function CheckoutPage({ onNavigate, onCartChange, routeQuery }) {
     );
   }
 
-  const reviewFirst = routeQuery?.variant === 'review';
   const summary = summaryState === 'loading' ? (
     <aside className={styles.card}>
       <Skeleton variant="row" count={4} />
@@ -453,7 +452,7 @@ export function CheckoutPage({ onNavigate, onCartChange, routeQuery }) {
 
   return (
     <CheckoutLayout>
-      <div className={reviewFirst ? styles.review : styles.grid}>
+      <div className={styles.grid}>
         <div>
           {/* 1. Shipping info */}
           <div className={`${styles.card} ${styles.shippingInfo}`}>
@@ -597,8 +596,6 @@ export function CheckoutPage({ onNavigate, onCartChange, routeQuery }) {
             <p className={styles.quoteStatus} dir="auto">{shipping.notice}</p>
           </div>
 
-          {reviewFirst ? summary : null}
-
           {/* 3. Payment */}
           <section data-stripe-mount-target className={styles.card}>
             <h3 className={styles.cardHeading}>
@@ -681,7 +678,7 @@ export function CheckoutPage({ onNavigate, onCartChange, routeQuery }) {
           </section>
         </div>
 
-        {reviewFirst ? null : summary}
+        {summary}
       </div>
     </CheckoutLayout>
   );
