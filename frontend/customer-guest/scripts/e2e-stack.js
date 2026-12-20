@@ -102,6 +102,8 @@ await stack.startBackend({
     'E2ECustomerCategoryNamesSeeder',
     // #324: an inactive category with a product that would otherwise sell online.
     'E2ECustomerInactiveCategorySeeder',
+    // Keep the sold-out product among the newest before shop pagination.
+    'E2ECustomerShopAvailabilitySeeder',
     // Owner preview only: customer1's orders in every stage, saved products and addresses.
     // E2E runs never set the flag, so their data stays as above.
     ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewCustomerSeeder'] : []),
