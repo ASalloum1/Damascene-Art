@@ -17,6 +17,31 @@ class StoreProductCartTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_product_details_limit_the_quantity_to_online_stock_and_the_configured_order_maximum(): void
+    {
+        $product = $this->createProduct();
+        $product->update(['amount' => 15]);
+        $details = fn () => $this->postJson('/api/customers/products/details', ['product_id' => $product->id])->assertOk();
+
+        $details()->assertJsonPath('data.product.amount', 15)
+            ->assertJsonPath('data.product.max_quantity', 10);
+        config(['cart.max_quantity_per_order' => 4]);
+        $details()->assertJsonPath('data.product.max_quantity', 4);
+
+        $balance = $product->stockBalances()->create([
+            'store_id' => Store::where('system_key', 'online-store')->firstOrFail()->id,
+            'quantity' => 5,
+            'reserved_quantity' => 2,
+        ]);
+        $details()->assertJsonPath('data.product.amount', 3)
+            ->assertJsonPath('data.product.max_quantity', 3)
+            ->assertJsonMissingPath('data.product.stock_balances')
+            ->assertJsonMissingPath('data.product.category.store_id');
+
+        $balance->update(['quantity' => 2]);
+        $details()->assertJsonPath('data.product.max_quantity', 0);
+    }
+
     public function test_customer_can_add_product_to_product_carts_and_create_cart(): void
     {
         [$customerUser, $customer] = $this->createCustomer();

@@ -38,7 +38,15 @@ class ProductService
             ->whereKey($productId)
             ->firstOrFail();
 
-        return $this->forCustomers($product);
+        $this->forCustomers($product);
+        $product->setAttribute('max_quantity', $this->maxQuantity($product->amount));
+
+        return $product;
+    }
+
+    public function maxQuantity(int $available): int
+    {
+        return max(0, min($available, config('cart.max_quantity_per_order')));
     }
 
     /**

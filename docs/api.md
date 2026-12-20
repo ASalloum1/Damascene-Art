@@ -1095,6 +1095,11 @@ Success `200`:
 
 Get one visible product by id, even when its available online stock reaches zero.
 
+`data.product.amount` is the available online stock. `data.product.max_quantity` is the
+smaller of that stock and the per-product order limit (`cart.max_quantity_per_order`,
+set with `CART_MAX_QUANTITY_PER_ORDER`, default 10). It is 0 when sold out.
+This public limit does not subtract items already in the customer's cart.
+
 Auth: none
 
 Body:
@@ -1119,6 +1124,8 @@ Success `200`:
       "id": 1,
       "category_id": 1,
       "name": "Handmade Table",
+      "amount": 15,
+      "max_quantity": 10,
       "category": {
         "id": 1,
         "name": "Woodwork"
