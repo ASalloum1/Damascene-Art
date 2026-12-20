@@ -74,7 +74,7 @@ for (const session of [undefined, 'customer'] as const) {
     await expect(grid.getByRole('listitem')).toHaveCount(1);
     await expect(card.getByRole('heading', CANDLE)).toBeVisible();
     await expect(card.getByText('مجموعة موسمية')).toBeVisible();
-    await expect(card.getByRole('img', '4.2 من 5 نجوم')).toBeVisible();
+    await expect(card.getByRole('img', '4 من 5 نجوم')).toBeVisible();
     await expect(card.getByText('$29')).toBeVisible();
     await expect(card.getByText('$35')).toBeVisible();
     await expect(card.getByRole('img', CANDLE)).toHaveAttribute('src', /\/storage\/ramadan-candle-set\.jpg$/);

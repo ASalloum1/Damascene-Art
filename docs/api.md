@@ -2026,6 +2026,8 @@ Search products by product name and category name. The supplying branch is never
 
 Guests and signed-in customers get every matching visible product with `amount > 0`, once per product. The server applies no limit or pagination. The shop filters and sorts this complete list before taking a page. Each product includes `english_name` for the English interface, falling back to `name` when null ([ADR 0038](../decisions/0038-product-names-in-the-interface-language.md)).
 
+`average_rate` is the mean of the product's public reviews under [ADR 0031](../decisions/0031-review-moderation-policy.md), or `null` when there are none. The shop compares this value to the selected minimum before rounding.
+
 The inventory service computes `amount` from available Online-store stock plus enabled sources where the product is visible. Reserved units are excluded once. The warehouse contributes at most its available stock and remaining allowance. Only products with **no** location balance rows use the legacy `products.amount`. Even a single zero balance prevents that fallback ([ADR 0006](../decisions/0006-location-stock-and-online-manager.md)).
 
 Auth: none
@@ -2057,7 +2059,7 @@ Success `200`:
         "amount": 6,
         "status": "active",
         "status_label": "نشط",
-        "average_rate": "4.70",
+        "average_rate": 4.7,
         "category": {
           "id": 3,
           "name": "Handmade Decor"

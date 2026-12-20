@@ -206,6 +206,7 @@ class CustomerPortalService
         $products = Product::query()
             ->customerVisible()
             ->with(['category', 'productImages'])
+            ->withAvg(['rateFeedbackProducts as public_rating' => fn ($reviews) => $reviews->visible()], 'rate')
             ->when($query, function ($builder, string $query): void {
                 $builder->where(function ($nested) use ($query): void {
                     $nested
@@ -222,6 +223,7 @@ class CustomerPortalService
             'products' => $this->productService->availableForShop($products)
                 ->map(fn (Product $product): array => [
                     ...$this->mapCatalogProduct($product),
+                    'average_rate' => $product->public_rating === null ? null : (float) $product->public_rating,
                     'english_name' => $product->english_name,
                 ])
                 ->all(),
