@@ -27,8 +27,11 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   await app.open('/users');
   await expect(main.getByRole('heading', 'إدارة المستخدمين', { level: 1 })).toBeVisible({ timeout: 15_000 });
   const search = main.getByRole('searchbox', 'بحث بالاسم أو البريد…');
+  const row = main.getByRole('row').filter({ hasText: CUSTOMER });
   await search.fill(CUSTOMER);
-  await main.getByRole('row').filter({ hasText: CUSTOMER }).getByRole('button').tap();
+  await row.getByRole('button').tap();
+  const count = browser.locator('#record-details .refusal-count');
+  await expect(count).toHaveText('مرات الرفض بلا عيب1');
   await main.getByRole('button', /^خيارات /).tap();
   await screen.getByRole('menuitem', 'عرض').tap();
   const profile = screen.getByRole('dialog', 'عرض بيانات المستخدم');
@@ -41,12 +44,22 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
   // A customer who never refused shows 0, unflagged.
   await search.fill(CLEAN_CUSTOMER);
   await main.getByRole('row').filter({ hasText: CLEAN_CUSTOMER }).getByRole('button').tap();
+  await expect(count).toHaveText('مرات الرفض بلا عيب0');
   await main.getByRole('button', /^خيارات /).tap();
   await screen.getByRole('menuitem', 'عرض').tap();
   await expect(screen.getByRole('dialog', 'عرض بيانات المستخدم').getByText('مرات الرفض بلا عيب')).toBeVisible({ timeout: 10_000 });
   expect(await pills(browser, 'عرض بيانات المستخدم')).toEqual([['مرات الرفض بلا عيب0', 'false']]);
   await screen.getByRole('dialog', 'عرض بيانات المستخدم').getByRole('button', 'إغلاق').first().tap();
   await expect(screen.getByRole('dialog')).toHaveCount(0);
+
+  await search.fill('admin@example.com');
+  await main.getByRole('row').filter({ hasText: 'admin@example.com' }).getByRole('button').tap();
+  await expect(count).toHaveCount(0);
+  await main.getByRole('button', /^خيارات /).tap();
+  await screen.getByRole('menuitem', 'عرض').tap();
+  await expect(profile).toBeVisible();
+  await expect(profile.getByText('مرات الرفض بلا عيب')).toHaveCount(0);
+  await profile.getByRole('button', 'إغلاق').first().tap();
 
   // The order window (GET /api/admin/orders/{id}) shows the same count beside «الزبون».
   const orders: Order[] = await browser.evaluate(async () =>
@@ -60,10 +73,12 @@ test('the admin sees a customer\'s refusals without defect in the user profile a
 
   // A repeat refuser is disabled with the existing «تعطيل الحساب» action (#194); the count stays.
   await app.open('/users');
-  await expect(row).toBeVisible({ timeout: 15_000 });
-  await row.getByRole('button', 'خيارات').tap();
+  await search.fill(CUSTOMER);
+  await row.getByRole('button').tap();
+  await main.getByRole('button', /^خيارات /).tap();
   await screen.getByRole('menuitem', 'تعطيل الحساب').tap();
   await expect(row).toContainText('معطّل', { timeout: 10_000 });
+  await expect(count).toHaveText('مرات الرفض بلا عيب1');
   const users = await browser.evaluate(async () =>
     (await (await fetch('/api/admin/users', { headers: { Accept: 'application/json' } })).json()).data.users);
   const saved = users.find((user) => user.email === CUSTOMER);

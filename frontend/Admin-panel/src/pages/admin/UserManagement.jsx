@@ -177,8 +177,16 @@ function userFields(form) {
   };
 }
 
-// The staff desk styles load only when a customer's profile opens (#303).
+// Load the staff desk styles only for customer details (#303).
 const CustomerRefusalCount = lazy(() => import('./CustomerRefusalCount.jsx'));
+
+function refusalCount(user) {
+  return user.roleKey === 'customers' ? (
+    <Suspense fallback={null}>
+      <CustomerRefusalCount count={user.noDefectRefusals} />
+    </Suspense>
+  ) : null;
+}
 
 export default function UserManagementPage() {
   const { showToast } = useToast();
@@ -647,6 +655,7 @@ export default function UserManagementPage() {
             </section>
             {current && !isLoading && !loadError && (
               <RecordDetails title={<bdi>{current.fullName}</bdi>} badge={status.render(null, current)}
+                extra={refusalCount(current)}
                 entries={[
                   [role.label, roleOf(current)],
                   [store.label, <bdi>{storeOf(current) || '—'}</bdi>],
@@ -820,9 +829,7 @@ export default function UserManagementPage() {
               </div>
             </div>
 
-            {viewUser.roleKey === 'customers' && <Suspense fallback={null}>
-              <CustomerRefusalCount count={viewUser.noDefectRefusals} />
-            </Suspense>}
+            {refusalCount(viewUser)}
             <div className={styles.viewUserGrid}>
               <div className={styles.viewUserItem}>
                 <span className={styles.viewUserLabel}>{en ? 'Role' : 'الدور'}</span>

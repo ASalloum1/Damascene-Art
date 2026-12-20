@@ -44,7 +44,7 @@ export function RecordLink({ active, onSelect, children }) {
   );
 }
 
-export function RecordDetails({ title, badge, entries, children }) {
+export function RecordDetails({ title, badge, entries, extra, children }) {
   return (
     <section className={wb.panel} id="record-details" tabIndex={-1}>
       <div className={wb.panelHead}>
@@ -59,6 +59,7 @@ export function RecordDetails({ title, badge, entries, children }) {
           </div>
         ))}
       </dl>
+      {extra && <div className={styles.extra}>{extra}</div>}
       <div className={styles.actions}>{children}</div>
     </section>
   );
