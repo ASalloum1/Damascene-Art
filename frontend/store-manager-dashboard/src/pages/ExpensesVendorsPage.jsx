@@ -490,7 +490,21 @@ function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose,
   const set = (name) => (event) => onChange(name, event.target.value);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title || ''} size="md" closeOnBackdrop={!isSaving}>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title || ''}
+      size="md"
+      closeOnBackdrop={!isSaving}
+      footer={dialog ? (
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={isSaving}>إلغاء</Button>
+          <Button type="submit" form="expenses-vendors-form" loading={isSaving}>
+            {dialog === 'invoice' ? 'حفظ الفاتورة' : dialog === 'expense' ? 'حفظ المصروف' : dialog === 'payment' ? 'حفظ الدفعة' : dialog === 'note' ? 'حفظ الملاحظة' : dialog === 'discount' ? 'حفظ الحسم' : 'تأكيد الحالة'}
+          </Button>
+        </>
+      ) : null}
+    >
       {dialog ? (
         <form id="expenses-vendors-form" className={styles.form} onSubmit={onSave} onInvalid={onInvalidField}>
           {dialog === 'invoice' ? <>
@@ -521,14 +535,6 @@ function LedgerDialog({ dialog, form, formError, fieldErrors, isSaving, onClose,
           ) : null}
           {formError ? <p className={styles.formError} role="alert">{formError}</p> : null}
         </form>
-      ) : null}
-      {dialog ? (
-        <div className={styles.formActions}>
-          <Button variant="ghost" onClick={onClose} disabled={isSaving}>إلغاء</Button>
-          <Button type="submit" form="expenses-vendors-form" loading={isSaving}>
-            {dialog === 'invoice' ? 'حفظ الفاتورة' : dialog === 'expense' ? 'حفظ المصروف' : dialog === 'payment' ? 'حفظ الدفعة' : dialog === 'note' ? 'حفظ الملاحظة' : dialog === 'discount' ? 'حفظ الحسم' : 'تأكيد الحالة'}
-          </Button>
-        </div>
       ) : null}
     </Modal>
   );
