@@ -1,12 +1,14 @@
 import logging
 import secrets
+import unicodedata
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security.api_key import APIKeyHeader
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.config import require_settings, settings
 from app.embeddings import EmbeddingService, get_embedding_service
@@ -53,6 +55,23 @@ class ProductNameResponse(BaseModel):
 class CategoryNameRequest(BaseModel):
     # The Arabic name as staff saved it (categories.name holds up to 100 characters).
     name: str = Field(..., min_length=1, max_length=100)
+
+
+class BranchTextRequest(BaseModel):
+    field: Literal["name", "address", "description"]
+    text: str
+
+    @model_validator(mode="after")
+    def check_arabic_source(self):
+        if self.field == "name" and len(self.text) > 255:
+            raise ValueError("Branch names cannot exceed 255 characters.")
+        if not any(c.isalpha() and unicodedata.name(c, "").startswith("ARABIC ") for c in self.text):
+            raise ValueError("Expected text containing Arabic letters.")
+        return self
+
+
+class BranchTextResponse(BaseModel):
+    text: str
 
 
 class HealthResponse(BaseModel):
@@ -154,6 +173,10 @@ def create_app(warmup: bool = True) -> FastAPI:
         plain `def` runs the model call in the thread pool.
         """
         return ProductNameResponse(name=llm.translate_category_name(request.name))
+
+    @app.post("/translate/branch-text", response_model=BranchTextResponse, dependencies=[Depends(require_api_key)])
+    def translate_branch_text(request: BranchTextRequest, llm: LLMService = Depends(get_llm_service)):
+        return BranchTextResponse(text=llm.translate_branch_text(request.field, request.text))
 
     @app.get("/health", response_model=HealthResponse)
     async def health():

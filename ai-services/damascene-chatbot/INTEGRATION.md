@@ -134,6 +134,18 @@ Body `{ "name": "<Arabic product name, 1-255 characters>" }`. Answers `200` with
 
 The same contract for a store category (#327): body `{ "name": "<Arabic category name, 1-100 characters>" }`, answer `{ "name": "<English name>" }`, the same errors and `X-API-Key`. The prompt is `CATEGORY_NAME_TRANSLATION_PROMPT`, a rule for short category labels («نحاسيات» is "Copperware"). Laravel's `TranslateCategoryName` job calls it, and keeps an answer of at most 100 characters.
 
+### `POST /translate/branch-text`
+
+Laravel’s `TranslateBranchText` job sends one field per request using the same `X-API-Key`. For example, `{"field":"address","text":"دمشق القديمة"}` returns `{"text":"Old Damascus"}`. The source must contain Arabic letters. The model key stays in the chatbot service.
+
+| Field | English result |
+| --- | --- |
+| `name` | One line, up to 70 characters. The Arabic name can contain up to 255 characters. |
+| `address` | One line with place names in Latin letters. |
+| `description` | Multiple lines allowed, up to three times the source length. |
+
+Invalid input returns `422`. An unusable answer, including a translation with an introductory label, returns `502` with code `translation_unusable`. Laravel keeps a translation only while the original is unchanged and the manager’s English field is empty.
+
 ---
 
 ## 5. Conversation history — important contract

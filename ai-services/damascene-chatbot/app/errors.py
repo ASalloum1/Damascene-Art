@@ -65,8 +65,8 @@ class RetrievalUnavailableError(ChatbotError):
 
 
 class TranslationUnusableError(ChatbotError):
-    """The model answered, but not with one product name (#264). Asking again gives the same."""
+    """The model answered outside the requested translation format."""
 
     status_code = 502
     code = "translation_unusable"
-    message = "The language model did not answer with one product name."
+    message = "The language model did not return a usable translation."
