@@ -1,0 +1,96 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+
+test('daily sales count each invoice and order once, with a full-day summary while searching', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await app.open('/daily-log?date=2024-06-11');
+  const main = screen.getByRole('main');
+  const sections = main.getByRole('group', 'قسم السجل اليومي');
+  await expect(sections.getByRole('button')).toHaveCount(5);
+  await expect(sections).toHaveText('البيع والمرتجعاتالمصاريف اليوميةالطلبات المخصصة والجملةالنقل بين المتاجرتوريد المخزون');
+  const table = main.getByRole('table', 'البيع والمرتجعات');
+  await expect(table.getByRole('row')).toHaveCount(3);
+  const online = table.getByRole('row').nth(1);
+  await expect(online).toContainText('00:01');
+  await expect(online).toContainText('المتجر الإلكتروني');
+  await expect(online).toContainText('$80');
+  await expect(table.getByRole('row').nth(2)).toContainText('Damascene Art Downtown');
+  await expect(table.getByRole('row').nth(2)).toContainText('$50');
+  await expect(main.getByText('المبيعات $130')).toBeVisible();
+  await expect(main.getByText('المرتجعات $0')).toBeVisible();
+
+  const search = main.getByRole('searchbox');
+  await search.fill('DA-349-SPLIT');
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(main.getByText('المبيعات $80')).toBeVisible();
+  const summary = main.getByRole('button', 'ملخّص القسم');
+  await summary.press('Enter');
+  const dialog = screen.getByRole('dialog', 'البيع والمرتجعات');
+  await expect(dialog).toContainText('المبيعات $130');
+  await expect(dialog).toContainText('بيع أونلاين$80');
+  await expect(dialog).toContainText('بيع حضوري$50');
+  await dialog.getByRole('button', 'إغلاق').tap();
+  await expect(search).toHaveValue('DA-349-SPLIT');
+  await search.fill('no match');
+  await expect(main.getByRole('status')).toContainText('لا توجد حركات مطابقة للبحث');
+  await expect(summary).toBeEnabled();
+  await expect(main.getByText('المبيعات $0')).toBeVisible();
+
+  const location = main.getByLabel('الموقع');
+  await location.selectOption('Damascene Art Downtown');
+  await expect(search).toHaveValue('');
+  await expect(main.getByText('المبيعات $50')).toBeVisible();
+  await expect(sections.getByRole('button')).toHaveCount(4);
+  await expect(table.getByRole('columnheader', 'الموقع')).toHaveCount(0);
+  await location.selectOption('كل المواقع');
+  await sections.getByRole('button', 'الطلبات المخصصة والجملة').tap();
+  await location.selectOption('المستودع المركزي');
+  await expect(sections.getByRole('button')).toHaveCount(2);
+  await expect(sections.getByRole('button', 'النقل بين المتاجر')).toHaveAttribute('aria-pressed', 'true');
+  await expect(browser).toHaveURL(/section=transfers/);
+  await sections.getByRole('button', 'توريد المخزون').tap();
+  await location.selectOption('المتجر الإلكتروني');
+  await expect(sections.getByRole('button', 'توريد المخزون')).toHaveAttribute('aria-pressed', 'true');
+  const params = new URL(await browser.url()).searchParams;
+  expect(params.get('date')).toBe('2024-06-11');
+  expect(params.get('section')).toBe('intake');
+  expect(params.get('store_id')).toBe(await location.getByRole('option', 'المتجر الإلكتروني').getAttribute('value'));
+  await browser.reload();
+  await expect(sections.getByRole('button', 'توريد المخزون')).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('status')).toContainText('لا توجد سجلات بهذا القسم');
+  await expect(summary).toBeDisabled();
+});
+
+test('changing scope hides stale rows, ignores a late response and retries the same day', { session: 'admin' }, async ({ app, browser, screen }) => {
+  let release: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let fail = true;
+  await browser.route('**/api/admin/daily-log**', async route => {
+    const day = new URL(route.request.url).searchParams.get('date');
+    if (day === '2024-06-10') await held;
+    if (day === '2024-06-09' && fail) {
+      fail = false;
+      return route.fulfill({ status: 500, json: { message: 'Unavailable' } });
+    }
+    await route.continue();
+  });
+  await app.open('/daily-log?date=2024-06-11');
+  const main = screen.getByRole('main');
+  const date = main.getByLabel('التاريخ');
+  const summary = main.getByRole('button', 'ملخّص القسم');
+  await expect(main.getByText('المبيعات $130')).toBeVisible();
+  await main.getByRole('searchbox').fill('Mirror');
+  await date.fill('2024-06-10');
+  await expect(main.getByRole('status')).toContainText('جارٍ تحميل السجل');
+  await expect(main.getByRole('table')).toHaveCount(0);
+  await expect(summary).toBeDisabled();
+  await date.fill('2024-06-09');
+  await expect(main.getByRole('alert')).toContainText('تعذّر تحميل السجل اليومي');
+  release!();
+  await main.getByRole('button', 'إعادة المحاولة').tap();
+  await expect(main.getByRole('status')).toContainText('لا توجد سجلات بهذا القسم');
+  await expect(date).toHaveValue('2024-06-09');
+  await expect(summary).toBeDisabled();
+  await date.fill('2024-06-11');
+  await expect(main.getByRole('searchbox')).toHaveValue('');
+  await expect(main.getByText('المبيعات $130')).toBeVisible();
+});

@@ -256,6 +256,16 @@ test('#243 a branch notification whose page does not exist says so and stays put
   await expect(browser).toHaveURL(/\/store\/daily-log$/);
 });
 
+test('online notification opens the selected daily section and day', { session: 'online-manager' }, async ({ app, browser, screen }) => {
+  await stubNotifications(browser, 'online-manager', [{
+    id: 990219, type: 'alert', title: 'مراجعة التوريد', link: '/store/daily-log?date=2024-06-11&section=intake',
+  }]);
+  await app.open('/store/');
+  await openNotification(screen, 'مراجعة التوريد');
+  await expect(screen.getByRole('button', 'توريد المخزون')).toHaveAttribute('aria-pressed', 'true');
+  await expect(screen.getByLabel('التاريخ')).toHaveValue('2024-06-11');
+});
+
 test('#243 a settlement notification selects its settlement for the online manager', { session: 'online-manager' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   const main = screen.getByRole('main');
@@ -315,6 +325,7 @@ test('#243 failed reads of one or all branch notifications say so', { session: '
 
   await popover.getByRole('button').filter({ hasText: 'إشعار فرع أول للقراءة' }).tap();
   await expect(browser).toHaveURL(/\/store\/daily-log$/, { timeout: 10_000 });
+  await expect(screen.getByRole('button', 'البيع والمرتجعات')).toHaveAttribute('aria-pressed', 'true');
   // The popover has closed on the way to the page: the app's toast says the read failed.
   await expect(screen.getByRole('alert').filter({ hasText: 'تعذّر تعليم الإشعار كمقروء، أعد المحاولة.' })).toBeVisible();
   await expect(unreadBell).toBeVisible();
