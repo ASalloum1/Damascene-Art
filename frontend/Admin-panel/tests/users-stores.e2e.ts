@@ -634,12 +634,20 @@ test('an admin opens a branch edit form from any part of its card, cancels witho
   await expect(editDialog).toBeVisible();
   await expectSavedValues(saved);
 
+  const descriptionSize = () => browser.evaluate(() => {
+    const field = document.querySelector('textarea[name="description"]');
+    const style = getComputedStyle(field);
+    const textHeight = field.clientHeight - parseFloat(style.paddingBlockStart) - parseFloat(style.paddingBlockEnd);
+    return { lines: Math.round(textHeight / parseFloat(style.lineHeight)), resize: style.resize };
+  });
+  expect(await descriptionSize()).toEqual({ lines: 1, resize: 'none' });
   const edited = {
-    description: 'Brass lamps only',
+    description: 'Brass lamps only\nHandmade in Damascus\nAvailable in three sizes',
     phone: '0117778888',
     address: 'Straight Street, Damascus',
   };
   await editDialog.getByLabel('وصف المتجر').fill(edited.description);
+  await expect.poll(descriptionSize).toEqual({ lines: 3, resize: 'none' });
   await editDialog.getByLabel('رقم الهاتف').fill(edited.phone);
   await editDialog.getByLabel('العنوان الجغرافي').fill(edited.address);
   const [update] = await Promise.all([
@@ -2154,14 +2162,15 @@ function userRow(main, email) {
 test('an admin creates a branch from the header form and finds it on the cards and in the user form', { session: 'admin' }, async ({ app, browser, screen }) => {
   const stamp = Date.now();
   const storeName = `E2E Header Branch ${stamp}`;
-  const managerName = `Header Manager${stamp}`;
+  const managerName = `2 Alex Smith${stamp}`;
+  const isolatedName = `\u2068${managerName}\u2069`;
   const main = screen.getByRole('main');
 
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/');
   await expect(main.getByRole('heading', /الرئيسية/, { level: 1 })).toBeVisible({ timeout: 15_000 });
   const [manager] = await createAccounts(browser, [{
-    first_name: 'Header', last_name: `Manager${stamp}`, email: `e2e-header-${stamp}@example.com`, role: 'store-manager', status: 'disabled',
+    first_name: '2 Alex', last_name: `Smith${stamp}`, email: `e2e-header-${stamp}@example.com`, role: 'store-manager', status: 'disabled',
   }]);
   await app.open('/stores');
   await expect(main.getByRole('article', SEED.store)).toBeVisible({ timeout: 15_000 });
@@ -2171,13 +2180,13 @@ test('an admin creates a branch from the header form and finds it on the cards a
   await dialog.getByLabel('اسم المتجر').fill(storeName);
   const picker = dialog.getByLabel('مدير المتجر');
   const warning = dialog.getByRole('status');
-  await expect(picker.getByRole('option', `${managerName} (معطّل)`)).toHaveCount(1);
+  await expect(picker.getByRole('option', managerName, { exact: false })).toHaveText(`${isolatedName} (معطّل)`);
   await picker.selectOption({ value: String(manager.store_manager_id) });
   await expect(warning).toHaveText('هذا الحساب معطّل ولا يستطيع تسجيل الدخول حتى يُفعَّل.');
   await expect(picker).toHaveAttribute('aria-invalid', 'false');
   await picker.selectOption('Store Manager One');
   await expect(warning).toHaveCount(0);
-  await picker.selectOption(`${managerName} (معطّل)`);
+  await picker.selectOption(`${isolatedName} (معطّل)`);
   await dialog.getByLabel('الحالة').selectOption('نشط');
   await expect(dialog.getByLabel('البريد الإلكتروني')).toHaveCount(0);
   await dialog.getByLabel('رقم الهاتف').fill('0115556666');
@@ -2203,7 +2212,8 @@ test('an admin creates a branch from the header form and finds it on the cards a
   try {
     await card.getByRole('button', `Edit store ${storeName}`).tap();
     const english = screen.getByRole('dialog', `Edit store ${storeName}`);
-    const selected = english.getByLabel('Store manager').getByRole('option', `${managerName} (disabled)`);
+    const selected = english.getByLabel('Store manager').getByRole('option', managerName, { exact: false });
+    await expect(selected).toHaveText(`${isolatedName} (disabled)`);
     await expect(selected).toBeSelected();
     await expect(english.getByRole('status')).toHaveText("This account is disabled and can't sign in until it is enabled.");
     await english.getByRole('button', 'Cancel').tap();
@@ -2267,6 +2277,23 @@ test('a long branch name keeps the cards and their power buttons inside a phone 
   await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
 });
 
+test('the store description refits unchanged text when the form narrows and widens', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/stores');
+  await screen.getByRole('main').getByRole('button', 'إضافة متجر جديد').tap();
+  const description = screen.getByRole('dialog', 'إضافة متجر جديد').getByLabel('وصف المتجر');
+  const text = 'Handmade mosaic boxes, brass lamps and carved wooden trays. '.repeat(3);
+  await browser.evaluate(async () => { await document.fonts.ready; });
+  await description.fill(text);
+  const height = async () => (await description.boundingBox()).height;
+  const wide = await height();
+  await browser.setViewport({ width: 390, height: 844 });
+  await expect.poll(height).toBeGreaterThan(wide);
+  await browser.setViewport({ width: 1440, height: 900 });
+  await expect.poll(height).toBe(wide);
+  await expect(description).toHaveValue(text);
+});
+
 test('a pointer resting on the page header edge leaves the header still', { session: 'admin' }, async ({ app, browser, screen }) => {
   await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/stores');
@@ -2274,13 +2301,13 @@ test('a pointer resting on the page header edge leaves the header still', { sess
 
   // The hover lifts the header 2px; a pointer on its bottom edge must not drop out of the hover and back.
   const edge = await browser.evaluate(() => {
-    const header = document.querySelector('main h1').closest('[class*="pageHeader"]');
+    const header = document.querySelector('main h1').closest('header');
     const rect = header.getBoundingClientRect();
     return { x: rect.left + rect.width / 2, y: rect.bottom - 1 };
   });
   await browser.mouse.move(edge.x, edge.y);
   const tops = await browser.evaluate(async () => {
-    const header = document.querySelector('main h1').closest('[class*="pageHeader"]');
+    const header = document.querySelector('main h1').closest('header');
     await new Promise(resolve => setTimeout(resolve, 400));
     const seen = new Set();
     for (let frame = 0; frame < 60; frame += 1) {
@@ -2291,6 +2318,37 @@ test('a pointer resting on the page header edge leaves the header still', { sess
   });
   expect(tops).toEqual([tops[0]]);
 });
+
+for (const lookup of ['replaced', 'unavailable']) {
+  test(`the online manager refusal uses the current assignment when the manager is ${lookup}`, { session: 'admin' }, async ({ app, browser, screen }) => {
+    await app.open('/users');
+    await screen.getByRole('main').getByRole('button', 'إضافة مستخدم جديد').tap();
+    const dialog = screen.getByRole('dialog', 'إضافة مستخدم جديد');
+    await dialog.getByLabel('الاسم الأول').fill('Samar');
+    await dialog.getByLabel('اسم العائلة').fill('Online');
+    await dialog.getByLabel('البريد الإلكتروني').fill(`e2e-refusal-${Date.now()}@example.com`);
+    await dialog.getByLabel('كلمة المرور').fill('password123');
+    await dialog.getByLabel('تأكيد كلمة المرور').fill('password123');
+    await dialog.getByLabel('الدور').selectOption('مدير المتجر الإلكتروني');
+
+    // The form loaded Online Manager. Only the lookup after the real 422 sees the new assignment.
+    await browser.route('**/api/admin/users?role=online-manager', async (route) => {
+      if (lookup === 'unavailable') return route.fulfill({ status: 503, json: {} });
+      const users = [
+        { id: 501, role: 'online-manager', full_name: 'Unassigned Manager', store: null },
+        { id: 502, role: 'online-manager', full_name: 'Lina Saad', store: { id: 1, name: 'المتجر الإلكتروني' } },
+      ];
+      await route.fulfill({ status: 200, json: { data: { users } } });
+    });
+    const refused = browser.waitForResponse(/\/api\/admin\/users$/);
+    await dialog.getByRole('button', 'إنشاء المستخدم').tap();
+    expect((await refused).status).toBe(422);
+    const message = 'يوجد مدير للمتجر الإلكتروني بالفعل';
+    const expected = lookup === 'replaced' ? `${message}: Lina Saad` : message;
+    await expect(dialog.getByRole('alert')).toHaveText(expected);
+    await expect(screen.getByRole('alert').filter({ hasText: message })).toHaveText([expected, expected]);
+  });
+}
 
 // ADR 0027: whether design C reads as a table beside a details panel is in the pixels, not in the tree. CI has
 // no model, so it runs with --exclude-tag live-model. The phone card width stays a locator check above: a live
