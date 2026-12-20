@@ -51,17 +51,17 @@ Requirements are numbered in groups based on their functional domain:
 As a customer, I want to browse all available products so that I can discover items that interest me.
 
 **Description:**  
-The system shall display all active products in a clean, museum-like grid layout that reflects the brand identity. Users can view products without authentication.
+The shop displays visible products with positive available online stock. Guests and signed-in customers browse the same assortment.
 
 **Functional Details:**
-- Products displayed in responsive grid (3 columns desktop, 2 tablet, 1 mobile)
+- The shop grid shows 3 columns at 1440px and 2 at 390px (#336).
 - Each product card shows:
   - High-quality thumbnail image (optimized, lazy-loaded)
   - Product name (Arabic and English)
   - Price in local currency (USD)
   - Brief description (max 50 characters)
   - "View Details" link/button
-- Pagination: 20 products per page
+- The shop filters and sorts the full eligible result before displaying up to 9 products per page ([shop specification](https://github.com/ASalloum1/Damascene-Art/issues/336)).
 - Loading indicator during fetch
 - Empty state: "No products available" with appropriate message
 - Scroll-to-top button after scrolling down
@@ -71,36 +71,11 @@ The system shall display all active products in a clean, museum-like grid layout
 - Sort option (optional: newest, price-low-to-high, price-high-to-low)
 
 **Outputs:**
-- API Response (JSON):
-```json
-{
-  "success": true,
-  "data": {
-    "products": [
-      {
-        "id": 1,
-        "name": "Damascus Box - Small",
-        "name_ar": "صندوق دمشقي - صغير",
-        "price": 150.00,
-        "currency": "USD",
-        "thumbnail": "https://cdn.example.com/products/1/thumb.jpg",
-        "brief_description": "Handcrafted wooden box with mother-of-pearl inlay",
-        "in_stock": true
-      }
-    ],
-    "pagination": {
-      "current_page": 1,
-      "total_pages": 5,
-      "total_items": 87,
-      "items_per_page": 20
-    }
-  }
-}
-```
+- The [public search API](../api.md#get-customerssearch) returns the full list of matching products with positive `amount`. The [category list](../api.md#get-customerscategories) counts eligible products before the shopper's filters and omits empty categories.
 
 **Business Rules:**
-- Only published/active products are shown
-- Out-of-stock products shown but marked as unavailable
+- The server applies publication and visibility rules, then excludes products with zero or negative available online stock before counts and pagination. Each product appears once regardless of how many sources supply it ([ADR 0041](../../decisions/0041-shop-branch-visibility.md)).
+- Clearing filters or opening an old `in_stock` link keeps sold-out products out of the shop. Their detail links remain accessible while the products are visible.
 - Products without images show brand-appropriate placeholder
 - Products sorted by newest first by default
 
@@ -258,7 +233,8 @@ The system shall provide category filtering that allows users to view products b
 - Only active categories with at least 1 product customers can see are shown, in the order the admin saved
 - An inactive category and its products are hidden from customers
 - "Uncategorized" is never shown as a category
-- A link to an inactive or deleted category shows the "page not found" page
+- A category page link (`/categories/{id}`) to an inactive or deleted category shows the "page not found" page
+- A shop link (`/shop?category={id}`) to a category customers cannot see keeps the shop open and names the category unavailable ([ADR 0041](../../decisions/0041-shop-branch-visibility.md#shop-links-to-a-category-customers-cannot-see))
 - Category hierarchy: single level for MVP (no nested categories)
 
 **Acceptance Criteria:**

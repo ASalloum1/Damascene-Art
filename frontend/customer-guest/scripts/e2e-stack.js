@@ -108,6 +108,8 @@ await stack.startBackend({
     'E2ERefusedOrderSeeder',
     // Both refusal reasons with the same agreed courier price (#297, #298).
     'E2ERefusalCountSeeder',
+    // Keep the sold-out product among the newest before shop pagination.
+    'E2ECustomerShopAvailabilitySeeder',
     // Owner preview only: customer1's orders in every stage, saved products and addresses.
     // E2E runs never set the flag, so their data stays as above.
     ...(process.env.OWNER_PREVIEW_SEED === '1' ? ['OwnerPreviewCustomerSeeder'] : []),

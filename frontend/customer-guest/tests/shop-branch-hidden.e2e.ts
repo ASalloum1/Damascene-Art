@@ -26,7 +26,10 @@ test('a guest browses from an old branch link to a product and never sees a bran
   // Products from both branches stay listed: the branch in the link filters nothing.
   await expect(products.nth(0).getByRole('button', 'Ramadan Candle Set')).toBeVisible({ timeout: 10_000 });
   await expect(main.getByRole('list', 'المنتجات').getByRole('button', 'Wooden Box')).toBeVisible();
-  await expect(main.getByRole('complementary', 'فلاتر المتجر').getByRole('group', 'المتجر')).toHaveCount(0);
+  const filters = main.getByRole('complementary', 'الفلاتر');
+  await expect(filters).toBeVisible();
+  await expect(filters.getByRole('group', 'المتجر')).toHaveCount(0);
+  await expect(filters.getByRole('checkbox', 'المتوفر فقط')).toHaveCount(0);
   await expectNoBranch();
 
   // A branch name alone matches no product; a product name still does.

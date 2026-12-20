@@ -83,14 +83,13 @@ test('parses and serializes shop filters and search query; the scene editor keep
     '?store=2&category=5&min_price=10&max_price=200&min_rating=4&in_stock=1&sort=price-asc&page=2',
   );
   assert.equal(shopParsed.pageId, 'shop');
-  // Customers never choose a branch (ADR 0041): an old link's `store` is not read.
+  // The shop always shows available products from one assortment (ADR 0041).
   assert.deepEqual(parseShopQuery(shopParsed.query), {
     filters: {
       categoryId: '5',
       minPrice: '10',
       maxPrice: '200',
       minRating: 4,
-      inStockOnly: true,
       sort: 'price-asc',
     },
     page: 2,
@@ -103,7 +102,6 @@ test('parses and serializes shop filters and search query; the scene editor keep
       minPrice: '',
       maxPrice: '',
       minRating: 0,
-      inStockOnly: false,
       sort: 'newest',
     }, 1),
     '?category=5',
@@ -114,19 +112,20 @@ test('parses and serializes shop filters and search query; the scene editor keep
       minPrice: '',
       maxPrice: '',
       minRating: 0,
-      inStockOnly: false,
       sort: 'newest',
     }, 1),
     '',
   );
 
-  // Serializing an old link's filters drops its branch and keeps every other valid param, the sort and the page.
+  // Only current filters, sort and page survive a legacy link.
   assert.equal(
     serializeShopQuery(parseShopQuery(shopParsed.query).filters, 2),
-    '?category=5&min_price=10&max_price=200&min_rating=4&in_stock=1&sort=price-asc&page=2',
+    '?category=5&min_price=10&max_price=200&min_rating=4&sort=price-asc&page=2',
   );
   assert.equal(serializeShopQuery({ ...parseShopQuery({}).filters, storeId: '3' }, 1), '');
   assert.equal(hasRetiredShopParams(shopParsed.query), true);
+  assert.equal(hasRetiredShopParams({ in_stock: '0' }), true);
+  assert.equal(hasRetiredShopParams({ variant: 'C' }), true);
   assert.equal(hasRetiredShopParams(parseStorefrontLocation('/shop', '?store_id=7&sort=rating').query), true);
   assert.equal(hasRetiredShopParams(parseStorefrontLocation('/shop', '?category=5&page=2').query), false);
   assert.equal(hasRetiredShopParams(undefined), false);

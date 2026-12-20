@@ -293,11 +293,12 @@ jobs:
           retention-days: 7
 
   # Browser tests for the admin panel, set up like the customer-site job above.
-  # Not a required check yet.
   e2e-admin:
     name: E2E (Admin-panel)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 44 test files in December 2026 ran into the 20-minute limit with nothing
+    # failing (#369), so 20 left no room.
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: frontend/Admin-panel
@@ -364,7 +365,6 @@ jobs:
   # Browser tests for the store-manager dashboard, set up like the admin job
   # above. This app has no login page of its own: the suite signs the manager
   # in on the customer site, so frontend/customer-guest needs its packages too.
-  # Not a required check yet.
   e2e-store-manager:
     name: E2E (store-manager-dashboard)
     runs-on: ubuntu-latest
