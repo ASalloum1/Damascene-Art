@@ -312,17 +312,12 @@
   text-align: start;
   font-size: 13px;
   overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
-.record strong, .record [data-name] {
-  text-decoration: underline;
-  text-decoration-color: var(--wb-border-strong);
-  text-underline-offset: 3px;
-}
-
-.record:hover strong, .record:hover [data-name] {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+/* Owner review 2026-12-20: no underline on the name; the row's hover background and this colour shift mark it as clickable. */
+.record:hover :is(strong, [data-name]) {
+  color: var(--wb-gold-text);
 }
 
 .facts {

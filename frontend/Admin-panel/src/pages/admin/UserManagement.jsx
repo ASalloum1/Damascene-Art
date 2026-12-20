@@ -13,6 +13,7 @@ import {
   CheckCircle,
   XCircle,
   AlertTriangle,
+  RefreshCcw,
 } from 'lucide-react';
 import DataTable from '../../components/ui/DataTable.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -615,8 +616,10 @@ export default function UserManagementPage() {
                     <SelectField ariaLabel={role.label} options={roleCounts.slice(1).map(item => ({ ...item, label: `${item.label} (${item.count})` }))} value={roleFilter}
                       placeholder={en ? 'All roles' : 'كل الأدوار'} onChange={e => filterRole(e.target.value)} />
                   {statusSelect}
-                  <button className={`${wb.secondaryBtn} ${wb.smallBtn}`} onClick={resetFilters}>
-                    {en ? 'Reset' : 'مسح الفلاتر'}
+                  {/* Owner review 2026-12-20: icon-only, square and gold, as tall as the filter selects. */}
+                  <button type="button" className={`${wb.primaryBtn} ${styles.resetFilters}`} onClick={resetFilters}
+                    aria-label={en ? 'Reset filters' : 'مسح الفلاتر'} title={en ? 'Reset filters' : 'مسح الفلاتر'}>
+                    <RefreshCcw size={18} aria-hidden="true" />
                   </button>
                 </div>
               </DirectoryHead>
@@ -657,107 +660,123 @@ export default function UserManagementPage() {
           </>
         }
       >
-        <form id="user-form" className={styles.formGrid} onSubmit={handleSaveUser} noValidate>
-          <InputField
-            label={en ? 'First name' : 'الاسم الأول'}
-            placeholder={en ? 'Enter first name' : 'أدخل الاسم الأول'}
-            name="firstName"
-            value={form.firstName}
-            onChange={(e) => updateField('firstName', e.target.value)}
-            error={formErrors.firstName}
-            required
-          />
-          <InputField
-            label={en ? 'Last name' : 'اسم العائلة'}
-            placeholder={en ? 'Enter last name' : 'أدخل اسم العائلة'}
-            name="lastName"
-            value={form.lastName}
-            onChange={(e) => updateField('lastName', e.target.value)}
-            error={formErrors.lastName}
-            required
-          />
-          <div className={styles.formFull}>
-            <InputField
-              label={en ? 'Email' : 'البريد الإلكتروني'}
-              type="email" spellCheck={false}
-              placeholder="example@email.com"
-              name="email"
-              value={form.email}
-              onChange={(e) => updateField('email', e.target.value)}
-              error={formErrors.email}
-              required
-            />
-          </div>
-          <div className={styles.formFull}>
-            <InputField
-              label={en ? 'Phone' : 'رقم الهاتف'}
-              type="tel"
-              placeholder={en ? 'Optional' : 'اختياري'}
-              name="phone"
-              value={form.phone}
-              onChange={(e) => updateField('phone', e.target.value)}
-              error={formErrors.phone}
-            />
-          </div>
+        {/* Owner review 2026-12-20: the fields sit in three titled groups; role and status share a row. */}
+        <form id="user-form" className={styles.userForm} onSubmit={handleSaveUser} noValidate>
+          <fieldset className={styles.formSection}>
+            <legend className={styles.formLegend}>{en ? 'Personal details' : 'البيانات الشخصية'}</legend>
+            <div className={styles.sectionGrid}>
+              <InputField
+                label={en ? 'First name' : 'الاسم الأول'}
+                placeholder={en ? 'Enter first name' : 'أدخل الاسم الأول'}
+                name="firstName"
+                value={form.firstName}
+                onChange={(e) => updateField('firstName', e.target.value)}
+                error={formErrors.firstName}
+                required
+              />
+              <InputField
+                label={en ? 'Last name' : 'اسم العائلة'}
+                placeholder={en ? 'Enter last name' : 'أدخل اسم العائلة'}
+                name="lastName"
+                value={form.lastName}
+                onChange={(e) => updateField('lastName', e.target.value)}
+                error={formErrors.lastName}
+                required
+              />
+              <div className={styles.formFull}>
+                <InputField
+                  label={en ? 'Email' : 'البريد الإلكتروني'}
+                  type="email" spellCheck={false}
+                  placeholder="example@email.com"
+                  name="email"
+                  value={form.email}
+                  onChange={(e) => updateField('email', e.target.value)}
+                  error={formErrors.email}
+                  required
+                />
+              </div>
+              <div className={styles.formFull}>
+                <InputField
+                  label={en ? 'Phone' : 'رقم الهاتف'}
+                  type="tel"
+                  placeholder={en ? 'Optional' : 'اختياري'}
+                  name="phone"
+                  value={form.phone}
+                  onChange={(e) => updateField('phone', e.target.value)}
+                  error={formErrors.phone}
+                />
+              </div>
+            </div>
+          </fieldset>
           {isNew ? (
-            <>
-              <InputField
-                label={en ? 'Password' : 'كلمة المرور'}
-                type="password"
-                placeholder={en ? 'At least 8 characters' : '8 أحرف على الأقل'}
-                name="password"
-                value={form.password}
-                onChange={(e) => updateField('password', e.target.value)}
-                error={formErrors.password}
-                autoComplete="new-password"
+            <fieldset className={styles.formSection}>
+              <legend className={styles.formLegend}>{en ? 'Sign-in details' : 'بيانات الدخول'}</legend>
+              <div className={styles.sectionGrid}>
+                <InputField
+                  label={en ? 'Password' : 'كلمة المرور'}
+                  type="password"
+                  placeholder={en ? 'At least 8 characters' : '8 أحرف على الأقل'}
+                  name="password"
+                  value={form.password}
+                  onChange={(e) => updateField('password', e.target.value)}
+                  error={formErrors.password}
+                  autoComplete="new-password"
+                  required
+                />
+                <InputField
+                  label={en ? 'Confirm password' : 'تأكيد كلمة المرور'}
+                  type="password"
+                  placeholder={en ? 'Repeat password' : 'أعد إدخال كلمة المرور'}
+                  name="passwordConfirmation"
+                  value={form.passwordConfirmation}
+                  onChange={(e) => updateField('passwordConfirmation', e.target.value)}
+                  error={formErrors.passwordConfirmation}
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+            </fieldset>
+          ) : null}
+          <fieldset className={styles.formSection}>
+            <legend className={styles.formLegend}>{en ? 'Access' : 'الصلاحيات'}</legend>
+            <div className={styles.sectionGrid}>
+              <SelectField
+                label={en ? 'Role' : 'الدور'}
+                placeholder={en ? 'Select a role' : 'اختر الدور'}
+                name="role"
+                value={form.role}
+                onChange={(e) => updateField('role', e.target.value)}
+                options={roleOptions}
+                error={formErrors.role}
                 required
               />
-              <InputField
-                label={en ? 'Confirm password' : 'تأكيد كلمة المرور'}
-                type="password"
-                placeholder={en ? 'Repeat password' : 'أعد إدخال كلمة المرور'}
-                name="passwordConfirmation"
-                value={form.passwordConfirmation}
-                onChange={(e) => updateField('passwordConfirmation', e.target.value)}
-                error={formErrors.passwordConfirmation}
-                autoComplete="new-password"
-                required
+              <SelectField
+                label={en ? 'Status' : 'الحالة'}
+                name="status"
+                value={form.status}
+                onChange={(e) => updateField('status', e.target.value)}
+                options={statuses}
+                error={formErrors.status}
               />
-            </>
-          ) : null}
-          <SelectField
-            label={en ? 'Role' : 'الدور'}
-            placeholder={en ? 'Select a role' : 'اختر الدور'}
-            name="role"
-            value={form.role}
-            onChange={(e) => updateField('role', e.target.value)}
-            options={roleOptions}
-            error={formErrors.role}
-            required
-          />
-          {form.role === 'store-manager' ? (
-            <SelectField
-              label={en ? 'Store' : 'المتجر'}
-              placeholder={en ? 'No store' : 'بدون متجر'}
-              name="storeId"
-              value={form.storeId}
-              onChange={(e) => updateField('storeId', e.target.value)}
-              options={storeOptions}
-              error={formErrors.storeId}
-            />
-          ) : form.role === 'online-manager' ? (
-            <p className={styles.helperText} role="status">
-              {en ? 'This account will be linked to the online store automatically.' : 'سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.'}
-            </p>
-          ) : null}
-          <SelectField
-            label={en ? 'Status' : 'الحالة'}
-            name="status"
-            value={form.status}
-            onChange={(e) => updateField('status', e.target.value)}
-            options={statuses}
-            error={formErrors.status}
-          />
+              {form.role === 'store-manager' ? (
+                <div className={styles.formFull}>
+                  <SelectField
+                    label={en ? 'Store' : 'المتجر'}
+                    placeholder={en ? 'No store' : 'بدون متجر'}
+                    name="storeId"
+                    value={form.storeId}
+                    onChange={(e) => updateField('storeId', e.target.value)}
+                    options={storeOptions}
+                    error={formErrors.storeId}
+                  />
+                </div>
+              ) : form.role === 'online-manager' ? (
+                <p className={`${styles.helperText} ${styles.formFull}`} role="status">
+                  {en ? 'This account will be linked to the online store automatically.' : 'سيُربط هذا الحساب تلقائياً بالمتجر الإلكتروني.'}
+                </p>
+              ) : null}
+            </div>
+          </fieldset>
         </form>
       </Modal>
 

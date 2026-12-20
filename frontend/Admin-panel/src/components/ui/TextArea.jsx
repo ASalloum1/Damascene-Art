@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import styles from './TextArea.module.css';
 import { toLatinNum } from '../../utils/formatters.js';
 
@@ -14,6 +14,7 @@ import { toLatinNum } from '../../utils/formatters.js';
  * @param {boolean} [required=false]
  * @param {number} [maxLength] — shows character counter if provided
  * @param {boolean} [disabled=false]
+ * @param {boolean} [autoGrow=false] — starts at one line and grows with its text, no resize handle
  */
 export default function TextArea({
   label,
@@ -27,10 +28,21 @@ export default function TextArea({
   disabled = false,
   id,
   name,
+  autoGrow = false,
 }) {
   const reactId = useId();
   const textareaId = id || reactId;
   const currentLength = value?.length || 0;
+  const textareaRef = useRef(null);
+
+  // One sizing path for every browser: fit the box to its text on open and on each change.
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!autoGrow || !el) return;
+    el.style.height = 'auto';
+    const border = el.offsetHeight - el.clientHeight;
+    el.style.height = `${el.scrollHeight + border}px`;
+  }, [autoGrow, value]);
 
   return (
     <div className={styles.fieldGroup}>
@@ -41,18 +53,19 @@ export default function TextArea({
         </label>
       ) : null}
       <textarea
+        ref={textareaRef}
         dir="auto"
         id={textareaId}
         name={name}
         placeholder={placeholder}
         value={value}
         onChange={onChange}
-        rows={rows}
+        rows={autoGrow ? 1 : rows}
         disabled={disabled}
         required={required}
         maxLength={maxLength}
         aria-invalid={!!error}
-        className={[styles.textarea, error ? styles.textareaError : '']
+        className={[styles.textarea, autoGrow ? styles.autoGrow : '', error ? styles.textareaError : '']
           .filter(Boolean)
           .join(' ')}
       />
