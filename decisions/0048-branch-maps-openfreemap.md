@@ -1,7 +1,7 @@
 # 0048. Draw branch maps with MapLibre and OpenFreeMap, and give directions through a Google Maps link
 
 - **Status:** Accepted on 2026-12-20, during the owner's grilling of the customer branches map page.
-- **Scope:** Every map in the apps: the customers' branches page and the branch location field in the Admin store window.
+- **Scope:** The customers' branches page and the branch location field in the Admin store window.
 
 ## Context
 
