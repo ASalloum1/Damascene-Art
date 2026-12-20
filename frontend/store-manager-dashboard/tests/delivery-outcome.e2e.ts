@@ -87,8 +87,7 @@ test('the online manager delivers one shipped order and refuses another to a bra
   await expect(refuseDialog.getByRole('alert').filter({ hasText: 'حدّد مكان الاستلام' })).toBeVisible();
   await refuseDialog.getByRole('radio', 'بلا عيب').tap();
   await expect(refuseDialog.getByText('يدفع الزبون أجرة الشحن للمندوب', { exact: false })).toBeVisible();
-  // Until a destination is chosen, the select's name also carries its inline error, as in the prototype.
-  const destination = refuseDialog.getByRole('combobox', /^مكان استلام الطرد/);
+  const destination = refuseDialog.getByRole('combobox', 'مكان استلام الطرد');
   // The online store first, then each active branch; never the warehouse.
   const branches = tray.refusal_destinations.filter((item) => item.kind === 'physical').map((item) => item.name);
   expect(branches).toContain('Damascene Art Downtown');
@@ -96,7 +95,38 @@ test('the online manager delivers one shipped order and refuses another to a bra
     [...document.querySelectorAll('main select[name="destination"] option')].map((option) => option.textContent));
   expect(options).toEqual(['اختر الموقع', 'المتجر الإلكتروني', ...branches]);
   expect(options).not.toContain('المستودع المركزي');
+  // The chosen branch closes between opening and submitting. Simulate its 422 and remove
+  // just that branch from both the refreshed list and the detail response.
+  const closed = branches.find((name) => name !== 'Damascene Art Downtown')!;
+  expect(closed).toBeTruthy();
+  await destination.selectOption({ label: closed });
+  const refuseUrl = new RegExp(`/api/online-manager/orders/${tray.id}/refuse$`);
+  const ordersUrl = new RegExp(`/api/online-manager/orders(?:/${tray.id})?$`);
+  await browser.route(ordersUrl, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json<{ data: { orders?: Order[]; order?: Order } }>();
+    for (const order of body.data.orders ?? [body.data.order!]) {
+      if (order.id === tray.id) order.refusal_destinations = order.refusal_destinations.filter((item) => item.name !== closed);
+    }
+    await route.fulfill({ status: response.status, json: body });
+  });
+  await browser.route(refuseUrl, (route) => route.fulfill({
+    status: 422, json: { errors: { destination_store_id: ['Choose the online store or an active branch.'] } },
+  }));
+  await refuseDialog.getByRole('button', 'تسجيل الرفض').tap();
+  await expect(destination).toHaveAttribute('aria-invalid', 'true');
+  await expect(destination).toBeFocused();
+  await expect(refuseDialog.getByRole('alert')).toHaveText('اختر المتجر الإلكتروني أو فرعاً نشطاً.');
+  expect(await browser.evaluate(() => {
+    const field = document.querySelector('select[name="destination"]')!;
+    return document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent;
+  })).toBe('اختر المتجر الإلكتروني أو فرعاً نشطاً.');
+  await expect(errorToast).toHaveCount(0);
+  await expect(destination.getByRole('option', closed)).toHaveCount(0);
+  await expect(destination).toHaveValue('');
+  await browser.unroute(refuseUrl);
   await destination.selectOption({ label: 'Damascene Art Downtown' });
+  await expect(refuseDialog.getByRole('alert')).toHaveCount(0);
   await refuseDialog.getByLabel('ملاحظة اختيارية').fill('الزبون غيّر رأيه عند الباب');
   const [refuse] = await Promise.all([
     browser.waitForResponse(new RegExp(`/api/online-manager/orders/${tray.id}/refuse$`)),

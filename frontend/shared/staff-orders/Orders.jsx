@@ -444,6 +444,18 @@ export default function Orders({ records, role, request, refresh, notify, listEr
       return true;
     } catch (error) {
       console.error('Orders.run', { endpoint, status: error.status });
+      if (endpoint === 'refuseOrder' && error.status === 422 && error.body?.errors?.destination_store_id) {
+        // The form stays open while the orders endpoint refreshes its active destinations.
+        refresh();
+        return {
+          destinationError: apiErrorMessage(error, {
+            lang: english ? 'en' : 'ar',
+            byField: {
+              destination_store_id: t('اختر المتجر الإلكتروني أو فرعاً نشطاً.', 'Choose the online store or an active branch.'),
+            },
+          }),
+        };
+      }
       notify({
         type: 'error',
         message: apiErrorMessage(error, { lang: english ? 'en' : 'ar' }),

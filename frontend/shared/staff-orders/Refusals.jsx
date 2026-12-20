@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowRight, Bell, Check, CheckCircle2, PackageOpen, Undo2 } from 'lucide-react';
 import { useDesk } from './deskContext.js';
@@ -47,6 +47,9 @@ export function Delivery({ order, run, pending }) {
   const refuseButton = useRef(null);
   const [reason, setReason] = useState('');
   const [destination, setDestination] = useState('');
+  const [destinationError, setDestinationError] = useState('');
+  const destinationField = useRef(null);
+  const destinationId = useId();
   const [note, setNote] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const refused = t('رفض عند الاستلام', 'Refused at delivery');
@@ -97,8 +100,13 @@ export function Delivery({ order, run, pending }) {
             destination_store_id: Number(destination),
             note: note.trim() || null,
           });
-    if (!done) {
+    if (done !== true) {
       saved.current = false;
+      if (done?.destinationError) {
+        setDestination('');
+        setDestinationError(done.destinationError);
+        destinationField.current?.focus();
+      }
       return;
     }
     setMode('saved');
@@ -166,14 +174,20 @@ export function Delivery({ order, run, pending }) {
               )}
             </p>
           )}
-          <label className="od-field">
-            {t('مكان استلام الطرد', 'Return destination')}
+          <div className="od-field">
+            <label htmlFor={destinationId}>{t('مكان استلام الطرد', 'Return destination')}</label>
             <select
+              id={destinationId}
+              ref={destinationField}
               name="destination"
               autoComplete="off"
               value={destination}
-              onChange={(event) => setDestination(event.target.value)}
+              onChange={(event) => {
+                setDestinationError('');
+                setDestination(event.target.value);
+              }}
               aria-invalid={submitted && !destination}
+              aria-describedby={submitted && !destination ? `${destinationId}-error` : undefined}
             >
               <option value="">{t('اختر الموقع', 'Select a location')}</option>
               {(order.refusal_destinations ?? []).map((value) => (
@@ -183,11 +197,11 @@ export function Delivery({ order, run, pending }) {
               ))}
             </select>
             {submitted && !destination && (
-              <small className="od-error" role="alert">
-                {t('حدّد مكان الاستلام', 'Choose a return destination')}
+              <small id={`${destinationId}-error`} className="od-error" role="alert">
+                {destinationError || t('حدّد مكان الاستلام', 'Choose a return destination')}
               </small>
             )}
-          </label>
+          </div>
           <label className="od-field">
             {t('ملاحظة اختيارية', 'Optional note')}
             <textarea
