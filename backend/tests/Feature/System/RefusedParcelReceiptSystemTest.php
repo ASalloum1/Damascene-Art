@@ -12,6 +12,7 @@ use App\Models\Store;
 use App\Models\StoreManager;
 use App\Models\StoreStockBalance;
 use App\Models\User;
+use App\Services\online\RefusedParcelService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\CreatesPortalFixtures;
@@ -149,6 +150,29 @@ class RefusedParcelReceiptSystemTest extends TestCase
             ->assertJsonPath('data.order.refusal.received_by.name', 'Online Manager')
             ->assertJsonPath('data.order.refusal.units.1.condition', 'damaged')
             ->assertJsonCount(4, 'data.order.refusal.units');
+    }
+
+    public function test_online_receipt_sees_a_branch_migration_when_it_obtains_the_product(): void
+    {
+        $online = $this->refusedOrder($this->onlineStore);
+        $branch = $this->refusedOrder($this->branch);
+        $received = false;
+        // Simulate the other receipt finishing while the online receipt waits for the lamp.
+        Product::retrieved(function (Product $product) use ($branch, &$received): void {
+            if ($received || ! $product->is($this->legacyLamp)) {
+                return;
+            }
+            $received = true;
+            app(RefusedParcelService::class)->receive(
+                $this->branch, $this->branchManager, $branch->refusal->id, $this->allUnits($branch, 'intact'),
+            );
+        });
+
+        $this->receive($this->onlineManager, 'online-manager', $online, $this->allUnits($online, 'intact'))->assertOk();
+
+        $this->assertSame(1, $this->balance($this->legacyLamp, $this->branch));
+        $this->assertSame(5, $this->shopStock($this->legacyLamp));
+        $this->assertSame(0, (int) $this->legacyLamp->fresh()->amount);
     }
 
     public function test_only_the_branch_chosen_as_destination_lists_and_receives_its_parcel(): void
