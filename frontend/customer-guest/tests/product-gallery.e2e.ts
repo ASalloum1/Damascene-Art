@@ -1,11 +1,22 @@
-import { test } from '@e2e-dev/web';
-import { expect } from 'e2e';
+import { test, type Browser } from '@e2e-dev/web';
+import { credentials, expect } from 'e2e';
+import { createStaffJar } from './support/staff-jar.mjs';
 
-test('a customer sees the gallery primary first in both languages and themes', async ({ app, browser, screen }) => {
+const DETAILS = '**/api/customers/products/details';
+
+async function productPath(baseUrl: string, name: string) {
+  const response = await fetch(new URL('/api/customers/products', baseUrl));
+  const catalog = await response.json() as { data: { products: { name: string; id: number }[] } };
+  const product = catalog.data.products.find((item) => item.name === name);
+  if (!product) throw new Error(`Missing seeded product ${name}`);
+  return `/products/${product.id}`;
+}
+
+test('a customer sees the gallery primary first in both languages and themes', { session: 'customer' }, async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   const header = screen.getByRole('banner');
 
-  await browser.setViewport({ width: 1280, height: 800 });
+  await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/?gallery-preferences=initial');
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.customer.language.v1', 'en');
@@ -24,7 +35,7 @@ test('a customer sees the gallery primary first in both languages and themes', a
   ]);
   expect(detailsResponse.status).toBe(200);
   const product = (await detailsResponse.json()).data.product;
-  expect(product.images.length).toBeGreaterThan(0);
+  expect(product.images).toHaveLength(2);
   expect(product.image).toBe(product.images[0]);
   expect(new URL(legacyCardImage!, 'http://customer.test').pathname).toBe(new URL(product.image).pathname);
 
@@ -40,6 +51,29 @@ test('a customer sees the gallery primary first in both languages and themes', a
     return image.complete && image.naturalWidth > 0;
   });
   expect(primaryImageLoaded).toBe(true);
+  await expect(gallery.getByRole('tablist')).toHaveCount(0);
+  const enlarge = gallery.getByRole('button', 'Enlarge Copper Tray, photo 1');
+  await expect(enlarge.getByRole('img', 'Copper Tray, photo 1')).toBeVisible();
+  const counter = browser.locator('main bdi[dir="ltr"][aria-live="polite"]');
+  await expect(counter).toHaveText('1 / 2');
+  await gallery.getByRole('button', 'Previous photo').tap();
+  await expect(counter).toHaveText('2 / 2');
+  await gallery.getByRole('button', 'Next photo').tap();
+  await expect(counter).toHaveText('1 / 2');
+  await enlarge.press('End');
+  const second = gallery.getByRole('button', 'Enlarge Copper Tray, photo 2');
+  await second.press('Enter');
+  const dialog = screen.getByRole('dialog', 'Copper Tray');
+  await expect(dialog.getByRole('img', 'Copper Tray, photo 2')).toHaveAttribute('src',
+    await gallery.getByTestId('product-gallery-primary').getAttribute('src'));
+  await dialog.getByRole('button', 'Next photo').tap();
+  await expect(dialog.getByRole('tab', 'Image 1')).toHaveAttribute('aria-selected', 'true');
+  await dialog.getByRole('tab', 'Image 2').tap();
+  await browser.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(second).toBeFocused();
+  await expect(counter).toHaveText('2 / 2');
+  expect(await gallery.getByTestId('product-gallery-primary').getAttribute('src')).toContain(new URL(product.images[1]).pathname);
 
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.customer.language.v1', 'ar');
@@ -60,14 +94,225 @@ test('a customer sees the gallery primary first in both languages and themes', a
   expect(arabicImageSrc).toContain(new URL(arabicProduct.images[0]).pathname);
   expect(arabicProduct.image).toBe(arabicProduct.images[0]);
   // Thumbnail labels use Western digits 0–9 in Arabic too.
-  const thumbnails = arabicGallery.getByRole('tablist', 'صور المنتج');
+  await expect(arabicGallery.getByRole('tablist')).toHaveCount(0);
+  await arabicGallery.getByRole('button', 'تكبير Copper Tray، صورة 1').tap();
+  const thumbnails = dialog.getByRole('tablist', 'صور المنتج');
   await expect(thumbnails.getByRole('tab', 'صورة 1', { exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(thumbnails.getByRole('tab', 'صورة 2', { exact: true })).toBeVisible();
+  await thumbnails.getByRole('tab', 'صورة 2').tap();
+  await dialog.getByRole('button', 'إغلاق').tap();
+  await expect(arabicGallery.getByRole('img', 'Copper Tray، صورة 2')).toBeVisible();
+  await expect(counter).toHaveText('2 / 2');
+});
+
+test('one image can be enlarged, invalid galleries use the legacy image then a placeholder', async ({ app, browser, screen }) => {
+  const path = await productPath(app.baseUrl, 'Mosaic Mirror');
+  const gallery = screen.getByRole('region', 'صور المنتج');
+  const dialog = screen.getByRole('dialog', 'Mosaic Mirror');
+  const [response] = await Promise.all([browser.waitForResponse(DETAILS), app.open(path)]);
+  const { product } = (await response.json()).data;
+  expect(product.images).toHaveLength(1);
+  const photo = gallery.getByRole('button', 'تكبير Mosaic Mirror، صورة 1');
+  await photo.tap();
+  await expect(dialog.getByRole('img', 'Mosaic Mirror، صورة 1')).toBeVisible();
+  await expect(dialog.getByRole('button')).toHaveCount(1);
+  await expect(dialog.getByRole('tablist')).toHaveCount(0);
+  await expect(browser.locator('[role="dialog"] bdi[aria-live]')).toHaveCount(0);
+  await browser.keyboard.press('Escape');
+  await expect(photo).toBeFocused();
+  await expect(gallery.getByRole('button')).toHaveCount(1);
+  await expect(gallery.getByRole('tablist')).toHaveCount(0);
+  await expect(browser.locator('main bdi[aria-live]')).toHaveCount(0);
+
+  // Exercise old payloads against the same seeded detail and a real image URL.
+  let legacy = product.image;
+  await browser.route(DETAILS, async (route) => {
+    const body = await (await route.fetch()).json();
+    Object.assign(body.data.product, { images: [null, '', '  '], image: legacy });
+    await route.fulfill({ json: body });
+  });
+  await browser.reload();
+  await expect(photo).toBeVisible();
+  expect(await gallery.getByRole('img').getAttribute('src')).toContain(new URL(legacy).pathname);
+  legacy = null;
+  await browser.reload();
+  await expect(screen.getByRole('heading', 'Mosaic Mirror', { level: 1 })).toBeVisible();
+  await expect(screen.getByTestId('product-gallery-primary')).toHaveCount(0);
+  await expect(screen.getByRole('img', 'لا توجد صورة للمنتج')).toBeVisible();
+  await expect(gallery).toHaveCount(0);
+  await expect(screen.getByRole('button', /تكبير|الصورة التالية|الصورة السابقة/)).toHaveCount(0);
+});
+
+// Dispatch touch events at exact CSS-pixel distances, including the click some
+// browsers synthesize after touchend. Pan-y must remain available to the browser.
+async function swipe(browser: Browser, dx: number, dy = 0, fingers = 1) {
+  const result = await browser.evaluate(({ dx, dy, fingers }) => {
+    const target = document.querySelector('[role="dialog"] img[alt]:not([alt=""])')
+      ?? document.querySelector('[data-testid="product-gallery-primary"]')!;
+    const touch = (id: number, x: number, y: number) => new Touch({ identifier: id, target, clientX: x, clientY: y });
+    const first = touch(1, 150, 150);
+    const touches = fingers === 1 ? [first] : [first, touch(2, 170, 150)];
+    const send = (name: string, touches: Touch[], changedTouches: Touch[]) =>
+      target.dispatchEvent(new TouchEvent(name, { bubbles: true, cancelable: true, touches, changedTouches }));
+    target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    const end = touch(1, 150 + dx, 150 + dy);
+    const unblocked = send('touchstart', touches, touches) && send('touchmove', [end], [end]) && send('touchend', [], [end]);
+    if (fingers === 1 && Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    }
+    return { unblocked, action: getComputedStyle(target.parentElement!).touchAction };
+  }, { dx, dy, fingers });
+  expect(result.unblocked).toBe(true);
+  expect(result.action).toContain('pan-y');
+}
+
+for (const language of ['ar', 'en'] as const) {
+  test(`mobile gallery follows ${language} swipe and key directions on the page and in zoom`, async ({ app, browser, screen }) => {
+    const english = language === 'en';
+    const theme = english ? 'light' : 'dark';
+    await browser.setViewport({ width: 390, height: 844 });
+    await browser.addInitScript(({ language, theme }) => {
+      if (location.origin === 'null') return;
+      localStorage.setItem('damascene.auth.customer.language.v1', language);
+      localStorage.setItem('damascene.auth.customer.theme.v1', theme);
+    }, { language, theme });
+    const path = await productPath(app.baseUrl, 'Copper Tray');
+    await app.open(path);
+    const gallery = screen.getByRole('region', english ? 'Product images' : 'صور المنتج');
+    await expect(gallery).toHaveAttribute('dir', english ? 'ltr' : 'rtl');
+    await expect(gallery).toHaveAttribute('data-auth-theme', theme);
+    const counter = browser.locator('main bdi[dir="ltr"][aria-live="polite"]');
+    await expect(counter).toHaveText('1 / 2');
+    await swipe(browser, english ? -60 : 60);
+    await expect(counter).toHaveText('2 / 2');
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+
+    // Two images alone cannot distinguish next from previous. Exercise a third
+    // URL and a repeated primary without changing the shared seed.
+    await browser.route(DETAILS, async (route) => {
+      const body = await (await route.fetch()).json();
+      const [first, second] = body.data.product.images;
+      body.data.product.images = [first, second, first, first + '?detail'];
+      await route.fulfill({ json: body });
+    });
+    await browser.reload();
+    await expect(counter).toHaveText('1 / 3');
+    const next = english ? -36 : 36;
+    await swipe(browser, next, 0, 2);
+    await swipe(browser, next * 35 / 36);
+    await swipe(browser, next, 36);
+    await swipe(browser, next, 48);
+    await expect(counter).toHaveText('1 / 3');
+    await swipe(browser, next, 35);
+    await expect(counter).toHaveText('2 / 3');
+    await expect(screen.getByRole('dialog')).toHaveCount(0);
+    const zoom = gallery.getByRole('button', english ? /^Enlarge/ : /^تكبير/);
+    const forward = english ? 'ArrowRight' : 'ArrowLeft';
+    const back = english ? 'ArrowLeft' : 'ArrowRight';
+    await zoom.press(forward);
+    await expect(counter).toHaveText('3 / 3');
+    await zoom.press('Home');
+    await expect(counter).toHaveText('1 / 3');
+    await zoom.press(back);
+    await expect(counter).toHaveText('3 / 3');
+    await zoom.press('Enter');
+    const dialog = screen.getByRole('dialog', 'Copper Tray');
+    const tabs = dialog.getByRole('tab');
+    await expect(tabs).toHaveCount(3);
+    await swipe(browser, next);
+    await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
+    await swipe(browser, -next);
+    await expect(tabs.nth(2)).toHaveAttribute('aria-selected', 'true');
+    await tabs.nth(2).press('Home');
+    await expect(tabs.nth(0)).toBeFocused();
+    await browser.keyboard.press(forward);
+    await expect(tabs.nth(1)).toBeFocused();
+    await expect(browser.locator('[role="dialog"] bdi[dir="ltr"][aria-live="polite"]')).toHaveText('2 / 3');
+    await browser.keyboard.press('Escape');
+    await expect(zoom).toBeFocused();
+    await expect(counter).toHaveText('2 / 3');
+  });
+}
+
+test('a guest can retry failed details and a missing product opens the 404 page', async ({ app, browser, screen }) => {
+  const path = await productPath(app.baseUrl, 'Copper Tray');
+  const held = Promise.withResolvers<void>();
+  await browser.addInitScript(() => {
+    if (location.origin !== 'null') localStorage.setItem('damascene.auth.customer.language.v1', 'en');
+  });
+  await browser.route(DETAILS, async (route) => {
+    await held.promise;
+    await route.fulfill({ status: 503, json: {} });
+  });
+  try {
+    await app.open(path);
+    await expect(browser.locator('main [aria-busy="true"][aria-label="Loading product"]')).toBeVisible();
+    await expect(screen.getByTestId('product-gallery-primary')).toHaveCount(0);
+  } finally {
+    held.resolve();
+  }
+  await expect(screen.getByRole('heading', 'Unable to load product')).toBeVisible();
+  await browser.unroute(DETAILS);
+  await screen.getByRole('button', 'Retry').tap();
+  await expect(screen.getByRole('button', 'Enlarge Copper Tray, photo 1')).toBeVisible();
+  // A staff session finds the inactive category fixture without signing in the visitor.
+  const staff = createStaffJar(app.baseUrl);
+  await staff.login(credentials.user('admin').username, process.env.E2E_USER_ADMIN_PASSWORD || 'password123');
+  const catalog = await (await staff.request('/api/admin/categories')).json();
+  const hidden = catalog.data.categories.flatMap((category) => category.preview_products)
+    .find((item) => item.name === 'E2E Paused Brocade Scarf');
+  for (const [id, status] of [[hidden.id, 404], [999999, 422]]) {
+    const [response] = await Promise.all([browser.waitForResponse(DETAILS), app.open(`/products/${id}`)]);
+    expect(response.status).toBe(status);
+    await expect(screen.getByRole('heading', 'Page not found')).toBeVisible();
+    await expect(screen.getByTestId('product-gallery-primary')).toHaveCount(0);
+  }
+});
+
+test('returning before similar product details arrive resets the selection and ignores the late body', async ({ app, browser, screen }) => {
+  const path = await productPath(app.baseUrl, 'Copper Tray');
+  const main = screen.getByRole('main');
+  await app.open(path);
+  const gallery = main.getByRole('region', 'صور المنتج');
+  await gallery.getByRole('button', 'الصورة التالية').tap();
+  await expect(gallery.getByRole('img', 'Copper Tray، صورة 2')).toBeVisible();
+  await expect(main.getByRole('region', 'تقييمات العملاء')).toBeVisible();
+  // Hold a completed response after JSON parsing, when cancelling fetch alone
+  // can no longer prevent a late update.
+  await browser.evaluate(() => {
+    const json = Response.prototype.json;
+    Response.prototype.json = async function () {
+      const body = await json.call(this);
+      if (this.url.endsWith('/api/customers/products/details')) {
+        Response.prototype.json = json;
+        await new Promise<void>((resolve) => {
+          window.addEventListener('release-details', () => resolve(), { once: true });
+          document.documentElement.dataset.detailsReady = 'true';
+        });
+      }
+      return body;
+    };
+  });
+  await main.getByRole('region', 'منتجات مشابهة').getByRole('button', 'Damascus Lantern').tap();
+  await expect.poll(() => browser.evaluate(() => document.documentElement.dataset.detailsReady)).toBe('true');
+  await expect(browser.locator('main [aria-busy="true"][aria-label="جاري تحميل المنتج"]')).toBeVisible();
+  await expect(gallery).toHaveCount(0);
+  await browser.back();
+  const first = gallery.getByRole('img', 'Copper Tray، صورة 1');
+  await expect(first).toBeVisible();
+  const source = await first.getAttribute('src');
+  await browser.evaluate(async () => {
+    window.dispatchEvent(new Event('release-details'));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  await expect(first).toHaveAttribute('src', source);
+  await expect(main.getByRole('heading', 'Copper Tray', { level: 1 })).toBeVisible();
+  await expect(main.getByRole('button', 'أضف للسلة')).toBeVisible();
 });
 
 test('an in-stock product shows availability without a shipping time in either language', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
-  await browser.setViewport({ width: 1280, height: 800 });
+  await browser.setViewport({ width: 1440, height: 900 });
   await app.open('/?shipping-copy=initial');
   await browser.evaluate(() => {
     localStorage.setItem('damascene.auth.customer.language.v1', 'ar');
@@ -91,7 +336,34 @@ test('an in-stock product shows availability without a shipping time in either l
     }
     await expect(main.getByRole('heading', 'Mosaic Mirror', { level: 1 })).toBeVisible();
     const stock = language === 'ar' ? 'متوفر' : 'In stock';
-    await expect.soft(browser.locator('main p').filter({ hasText: stock })).toHaveText(stock);
+    await expect.soft(main.getByText(stock, { exact: true })).toBeVisible();
     await expect.soft(main).not.toContainText(/يُ?شحن خلال|أيام عمل|ships? within|business days|[٠-٩]|—/i);
+    const wishlist = language === 'ar' ? 'أضف للمفضلة' : 'Add to wishlist';
+    await expect(main.getByRole('button', wishlist, { exact: true })).toBeVisible();
+    for (const width of [390, 360, 359, 320]) {
+      await browser.setViewport({ width, height: 844 });
+      const row = await browser.evaluate(async (label) => {
+        await document.fonts.ready;
+        const favorite = document.querySelector<HTMLElement>(`main button[aria-label="${label}"]`)!;
+        const cart = favorite.previousElementSibling!;
+        const box = favorite.getBoundingClientRect();
+        return {
+          rowWidth: favorite.parentElement!.clientWidth,
+          sameLine: box.top === cart.getBoundingClientRect().top,
+          fits: [cart, favorite, favorite.parentElement!].every((e) => e.scrollWidth <= e.clientWidth),
+          heights: [cart.getBoundingClientRect().height, box.height],
+          fonts: [getComputedStyle(cart).fontSize, getComputedStyle(favorite).fontSize],
+          label: favorite.innerText.trim(),
+        };
+      }, wishlist);
+      expect.soft(row).toEqual({
+        rowWidth: width - 48,
+        sameLine: true,
+        fits: true,
+        heights: [46, 46],
+        fonts: ['15px', '15px'],
+        label: width < 360 ? (language === 'ar' ? 'المفضلة' : 'Wishlist') : wishlist,
+      });
+    }
   }
 });
