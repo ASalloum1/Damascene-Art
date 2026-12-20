@@ -23,8 +23,8 @@ test('branch sale at Damascus midnight, invoice keyboard access and scoped searc
   await invoice.press('Enter');
   const dialog = screen.getByRole('dialog', 'تفاصيل الحركة');
   await expect(dialog).toContainText('Damascene Art Downtown');
-  await expect(dialog).toContainText('Mosaic Mirror1');
-  await expect(dialog).toContainText('Wooden Box2');
+  await expect(dialog).toContainText('Mosaic Mirror 1');
+  await expect(dialog).toContainText('Wooden Box 2');
   await expect(dialog).toContainText('$50');
   await expect(dialog).toContainText('المنفّذ');
   await browser.keyboard.press('Escape');

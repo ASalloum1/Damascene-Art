@@ -6,7 +6,10 @@ test('daily sales count each invoice and order once, with a full-day summary whi
   const main = screen.getByRole('main');
   const sections = main.getByRole('group', 'قسم السجل اليومي');
   await expect(sections.getByRole('button')).toHaveCount(5);
-  await expect(sections).toHaveText('البيع والمرتجعاتالمصاريف اليوميةالطلبات المخصصة والجملةالنقل بين المتاجرتوريد المخزون');
+  const names = ['البيع والمرتجعات', 'المصاريف اليومية', 'الطلبات المخصصة والجملة', 'النقل بين المتاجر', 'توريد المخزون'];
+  for (const [index, name] of names.entries()) {
+    await expect(sections.getByRole('button').nth(index)).toHaveText(name);
+  }
   const table = main.getByRole('table', 'البيع والمرتجعات');
   await expect(table.getByRole('row')).toHaveCount(3);
   const online = table.getByRole('row').nth(1);
@@ -26,8 +29,8 @@ test('daily sales count each invoice and order once, with a full-day summary whi
   await summary.press('Enter');
   const dialog = screen.getByRole('dialog', 'البيع والمرتجعات');
   await expect(dialog).toContainText('المبيعات $130');
-  await expect(dialog).toContainText('بيع أونلاين$80');
-  await expect(dialog).toContainText('بيع حضوري$50');
+  await expect(dialog).toContainText('بيع أونلاين $80');
+  await expect(dialog).toContainText('بيع حضوري $50');
   await dialog.getByRole('button', 'إغلاق').tap();
   await expect(search).toHaveValue('DA-349-SPLIT');
   await search.fill('no match');
