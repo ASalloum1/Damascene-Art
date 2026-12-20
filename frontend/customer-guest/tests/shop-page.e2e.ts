@@ -7,6 +7,15 @@ import { toast, VISITOR_WISHLIST_TOAST } from './support/toast.ts';
 const CANDLE = 'Ramadan Candle Set';
 const SHOP = '/shop?min_price=20&sort=price-desc';
 
+test('a saved page beyond the results shows the last valid page in the chosen order', async ({ app, screen }) => {
+  await app.open(`${SHOP}&page=99`);
+  const main = screen.getByRole('main');
+  await expect(main.getByRole('list', 'المنتجات').getByRole('heading')).toHaveText([CANDLE]);
+  const pages = main.getByRole('navigation', 'صفحات المنتجات');
+  await expect(pages.getByRole('button', 'الصفحة 2')).toHaveAttribute('aria-current', 'page');
+  await expect(pages.getByRole('button', 'الصفحة التالية')).toBeDisabled();
+});
+
 test('the shop has a three-column grid beside filters and a two-column grid above the phone sheet', async ({ app, browser, screen }) => {
   const main = screen.getByRole('main');
   await browser.setViewport({ width: 1440, height: 900 });
