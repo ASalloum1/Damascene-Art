@@ -2,7 +2,6 @@ import { formatPrice } from '../utils/currency.js';
 import { resolveImageUrl } from '../utils/imageUrl.js';
 import { SHIPPING_COPY } from '../utils/shippingCopy.js';
 import { apiErrorMessage } from '../../../shared/apiErrorMessages.mjs';
-import { AR_LOCALE } from '../utils/locale.js';
 import { customerFetch } from '../api/customerAuth.js';
 import { customerErrorMessage, refusedField } from '../utils/customerApi.js';
 import { ADDRESS_FIELDS, ADDRESS_FIELD_ERRORS, saveAddress } from './customerAccount/addresses/addressApi.js';
@@ -17,6 +16,7 @@ import { EmptyState } from '../components/EmptyState.jsx';
 import { OrderSummary } from '../components/OrderSummary.jsx';
 import { useToast } from '../components/toastContext.js';
 import { formatNumber, paymentLabel, useAccountLanguage } from './customerAccount/format.js';
+import { OrderLimitHint } from '../components/OrderLimitHint.jsx';
 import { ORDERS_COPY, productName } from './customerAccount/orders/orderCopy.js';
 import './customerAccount/accountSurface.css';
 import receipt from './customerAccount/orders/OrdersC.module.css';
@@ -31,7 +31,6 @@ const PAYMENTS_ENABLED = false;
 
 const ADD_NEW_OPTION = '+ إضافة عنوان جديد';
 const formatAddressLabel = (addr) => `${addr.street}, ${addr.city}, ${addr.country}`;
-const formatQuantity = (value) => Number(value ?? 0).toLocaleString(AR_LOCALE);
 
 const REQUIRED_FIELD = { ar: 'مطلوب', en: 'Required' };
 const FIELD_ERROR_MESSAGES = {
@@ -72,8 +71,10 @@ function CheckoutLayout({ children }) {
   );
 }
 
-function CheckoutProducts({ items, lang }) {
+function CheckoutProducts({ items, lang, shortages }) {
   const copy = ORDERS_COPY[lang];
+  const counts = new Map();
+  for (const item of items) counts.set(item.product_id, (counts.get(item.product_id) ?? 0) + item.count);
   return (
     <ul className={`${receipt.lines} ${styles.products}`}>
       {items.map((item) => {
@@ -88,6 +89,10 @@ function CheckoutProducts({ items, lang }) {
                 {copy.quantity('')}<bdi dir="ltr">{formatNumber(item.count, lang)}</bdi>
                 {' · '}<span className="tabular"><bdi dir="ltr">{formatPrice(unit)}</bdi> {copy.unitPrice}</span>
               </p>
+              {item.in_stock && item.quantity_available && counts.get(item.product_id) === item.max_quantity
+                && !shortages.some((line) => line.product_id === item.product_id) && (
+                  <OrderLimitHint limit={item.max_quantity} english={lang === 'en'} />
+              )}
             </div>
             <span className={receipt.amount}><bdi dir="ltr" className="tabular">{formatPrice(item.current_sum_price ?? item.sum_price)}</bdi></span>
           </li>
@@ -378,8 +383,8 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       if (res.status === 409 && Array.isArray(data?.data?.unavailable_items)) {
         setStockUnavailableItems(data.data.unavailable_items);
         notifyFailure(english
-          ? 'Some quantities are no longer available. Review the stock and choose a new quantity.'
-          : 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة. راجع المتاح واختر الكمية بنفسك.');
+          ? 'Some quantities are no longer available. Review your cart and choose a smaller quantity.'
+          : 'تعذّر تأكيد الطلب لأن بعض الكميات لم تعد متاحة. راجع السلة واختر كمية أقل.');
         try {
           const summaryResponse = await customerFetch(
             `${baseUrl}/api/customers/cart-summary`,
@@ -446,7 +451,7 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
       <p className={styles.productCount}>
         {english ? 'Total products' : 'إجمالي المنتجات'}: <strong><bdi dir="ltr">{formatNumber(cartSummary.items_count, lang)}</bdi></strong>
       </p>
-      <CheckoutProducts items={productCarts} lang={lang} />
+      <CheckoutProducts items={productCarts} lang={lang} shortages={stockUnavailableItems} />
     </OrderSummary>
   );
 
@@ -631,12 +636,11 @@ export function CheckoutPage({ onNavigate, onCartChange }) {
                 />
                 {stockUnavailableItems.length > 0 ? (
                   <div className={styles.stockConflict} role="alert">
-                    <h4>{english ? 'Review available quantities' : 'راجع الكميات المتاحة'}</h4>
+                    <h4>{english ? 'Review quantities' : 'راجع الكميات'}</h4>
                     <ul>
                       {stockUnavailableItems.map((item) => (
                         <li key={item.product_id ?? item.name}>
-                          <bdi>{item.name}</bdi>: {english ? 'Requested' : 'طلبت'} <bdi dir="ltr">{formatQuantity(item.requested_quantity)}</bdi>
-                          {english ? ', available now ' : '، والمتاح الآن '}<bdi dir="ltr">{formatQuantity(item.available_quantity)}</bdi>.
+                          <bdi>{item.name}</bdi>: {english ? 'The requested quantity is unavailable.' : 'الكمية المطلوبة غير متوفرة حالياً.'}
                         </li>
                       ))}
                     </ul>
