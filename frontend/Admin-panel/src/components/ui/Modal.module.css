@@ -34,42 +34,6 @@
   border-block-start: 2px solid var(--color-gold);
 }
 
-.dialog[data-theme='dark'] {
-  background-color: var(--color-navy);
-}
-
-.dialog[data-theme='dark'] .header {
-  border-block-end-color: var(--color-navy-mid);
-}
-
-.dialog[data-theme='dark'] .title,
-.dialog[data-theme='dark'] .closeBtn {
-  color: var(--color-cream);
-}
-
-.dialog[data-theme='dark'] .footer {
-  border-block-start-color: var(--color-navy-mid);
-}
-
-@media (prefers-color-scheme: dark) {
-  .dialog[data-theme='system'] {
-    background-color: var(--color-navy);
-  }
-
-  .dialog[data-theme='system'] .header {
-    border-block-end-color: var(--color-navy-mid);
-  }
-
-  .dialog[data-theme='system'] .title,
-  .dialog[data-theme='system'] .closeBtn {
-    color: var(--color-cream);
-  }
-
-  .dialog[data-theme='system'] .footer {
-    border-block-start-color: var(--color-navy-mid);
-  }
-}
-
 @keyframes dialogIn {
   from {
     opacity: 0;
@@ -140,4 +104,44 @@
   height: 1px;
   background: var(--gradient-gold);
   opacity: 0.4;
+}
+
+/* Dark swaps the palette for the dialog and everything in it, as the store's Modal does, so
+   content written against the light tokens stays readable (owner, 2026-12-20). */
+.backdrop[data-auth-theme='dark'] {
+  color-scheme: dark;
+  --color-white: #252b4a;
+  --color-cream: #1a1f3a;
+  --color-cream-dark: #2d3460;
+  --color-cream-mid: #252b4a;
+  --color-cream-deep: #515878;
+  --color-navy: #fff8f0;
+  --color-navy-light: #e8d5a3;
+  --color-navy-mid: #2d3460;
+  --color-stone-light: #d8d4cf;
+  --color-stone-mid: #d8d4cf;
+  --color-stone-dark: #fff8f0;
+  --color-text-primary: #fff8f0;
+  --color-text-secondary: #d8d4cf;
+  --overlay-bg: rgb(8 11 27 / 78%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .backdrop[data-auth-theme='system'] {
+    color-scheme: dark;
+    --color-white: #252b4a;
+    --color-cream: #1a1f3a;
+    --color-cream-dark: #2d3460;
+    --color-cream-mid: #252b4a;
+    --color-cream-deep: #515878;
+    --color-navy: #fff8f0;
+    --color-navy-light: #e8d5a3;
+    --color-navy-mid: #2d3460;
+    --color-stone-light: #d8d4cf;
+    --color-stone-mid: #d8d4cf;
+    --color-stone-dark: #fff8f0;
+    --color-text-primary: #fff8f0;
+    --color-text-secondary: #d8d4cf;
+    --overlay-bg: rgb(8 11 27 / 78%);
+  }
 }

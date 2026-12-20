@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef } from 'react';
+import { useContext, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { AuthPreferencesContext } from '../../../../shared/authPreferencesContext.js';
 import styles from './Modal.module.css';
 
 const SIZE_MAP = {
@@ -42,6 +43,10 @@ export default function Modal({
   initialFocus,
   describedBy,
 }) {
+  // Every staff dialog follows the staff theme unless its caller names one (owner, 2026-12-20).
+  // Read without throwing: a Modal may render outside the preferences provider.
+  const staffTheme = useContext(AuthPreferencesContext)?.preferences.theme;
+  const resolvedTheme = theme ?? staffTheme;
   const titleId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
@@ -135,6 +140,7 @@ export default function Modal({
       className={styles.backdrop}
       hidden={suspended}
       onFocusCapture={suspended === false ? (event) => { lastControl.current = event.target; } : undefined}
+      data-auth-theme={resolvedTheme}
       onClick={closeOnBackdrop ? () => onClose?.() : undefined}
     >
       <div
@@ -147,7 +153,7 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={describedBy}
-        data-theme={theme}
+        data-theme={resolvedTheme}
         lang={lang}
         dir={dir}
         tabIndex={-1}

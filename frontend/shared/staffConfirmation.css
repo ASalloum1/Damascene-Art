@@ -22,20 +22,10 @@
   max-block-size: 40svh;
   overflow-y: auto;
 }
-[data-variant='staff-confirm'][data-theme='dark'] {
-  --color-text-secondary: var(--color-cream);
-  --color-text-primary: var(--color-cream);
-  --color-cream-dark: var(--color-navy-mid);
-}
 [data-auth-theme='dark'] [data-variant='staff-confirm'] button[data-danger] {
   color: var(--color-text-primary);
 }
 @media (prefers-color-scheme: dark) {
-  [data-variant='staff-confirm'][data-theme='system'] {
-    --color-text-secondary: var(--color-cream);
-    --color-text-primary: var(--color-cream);
-    --color-cream-dark: var(--color-navy-mid);
-  }
   [data-auth-theme='system'] [data-variant='staff-confirm'] button[data-danger] {
     color: var(--color-text-primary);
   }
