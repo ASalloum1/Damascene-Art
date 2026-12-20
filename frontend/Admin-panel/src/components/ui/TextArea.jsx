@@ -69,7 +69,8 @@ export default function TextArea({
           .filter(Boolean)
           .join(' ')}
       />
-      <div className={styles.footer}>
+      {/* A one-line growing field keeps no empty footer row under it. */}
+      {autoGrow && !error && !maxLength ? null : <div className={styles.footer}>
         {error ? (
           <span className={styles.errorMsg} role="alert">
             {error}
@@ -87,7 +88,7 @@ export default function TextArea({
             {toLatinNum(currentLength)}/{toLatinNum(maxLength)}
           </span>
         ) : null}
-      </div>
+      </div>}
     </div>
   );
 }
