@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowRight, Inbox, X } from 'lucide-react';
+import { ArrowRight, Inbox } from 'lucide-react';
 import StaffDialogClose from '../StaffDialogClose.jsx';
 import { useAuthPreferences } from '../authPreferencesContext.js';
 import './desk.css';
@@ -129,7 +129,6 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
             title={<bdi>{lightbox.name}</bdi>}
             label={lightbox.name}
             className="od-dialog-photo"
-            CloseButton={PhotoClose}
             backLabel={query.open ? t('رجوع', 'Back') : null}
             close={() => setLightbox(null)}
           >
@@ -138,14 +137,6 @@ export default function Desk({ draftGuard, query, change, kit, tabs, variant, ch
         )}
       </div>
     </DeskContext.Provider>
-  );
-}
-
-function PhotoClose({ label, onClose }) {
-  return (
-    <button type="button" className="od-control od-dialog-close" aria-label={label} onClick={onClose}>
-      <X aria-hidden="true" size={16} />
-    </button>
   );
 }
 
@@ -174,7 +165,6 @@ export function Dialog({
   close,
   className = '',
   headerEnd = null,
-  CloseButton = StaffDialogClose,
   backLabel = null,
   returnFocus = null,
   children,
@@ -216,7 +206,7 @@ export function Dialog({
         </div>
         <div className="od-actions">
           {headerEnd}
-          <CloseButton label={t('إغلاق', 'Close')} onClose={close} />
+          <StaffDialogClose label={t('إغلاق', 'Close')} onClose={close} />
         </div>
       </header>
       {children}

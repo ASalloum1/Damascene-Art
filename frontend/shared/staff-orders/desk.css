@@ -268,11 +268,6 @@
 .od-dialog > header strong {
   font-size: var(--od-fs-section);
 }
-.od-dialog-close {
-  min-height: 38px;
-  inline-size: 38px;
-  padding: 0;
-}
 .od-dialog-back {
   min-height: var(--od-btn-h);
   padding: 0 14px;
