@@ -1685,8 +1685,6 @@ test('an admin replaces a branch manager and moves a manager from the users page
   await choosePreference(screen, 'اللغة', 'English');
   try {
     await expect(main.getByRole('heading', 'User management', { level: 1 })).toBeVisible();
-    // The language menu leaves the pointer on the page header, whose hover lift then flickers; move it off.
-    await main.getByRole('searchbox', 'Search by name or email…').hover();
     await main.getByRole('button', 'Add user').tap();
     const english = screen.getByRole('dialog', 'Add user');
     await english.getByLabel('First name').fill('Second');
@@ -2042,7 +2040,6 @@ test('the user form, role refusals and a branch move speak English in dark mode 
   try {
     await choosePreference(screen, 'Appearance', 'Dark');
     await expect(main.getByRole('heading', 'User management', { level: 1 })).toBeVisible();
-    await search().hover();
 
     // The add form: labels, role fields and a field error.
     await main.getByRole('button', 'Add user').tap();
@@ -2223,4 +2220,29 @@ test('a long branch name keeps the cards and their power buttons inside a phone 
   await power.tap();
   await screen.getByRole('dialog', 'تعطيل المتجر').getByRole('button', 'تعطيل').tap();
   await expect(card.getByText('معطّل')).toBeVisible({ timeout: 10_000 });
+});
+
+test('a pointer resting on the page header edge leaves the header still', { session: 'admin' }, async ({ app, browser, screen }) => {
+  await browser.setViewport({ width: 1440, height: 900 });
+  await app.open('/stores');
+  await expect(screen.getByRole('main').getByRole('heading', 'إدارة المتاجر', { level: 1 })).toBeVisible({ timeout: 15_000 });
+
+  // The hover lifts the header 2px; a pointer on its bottom edge must not drop out of the hover and back.
+  const edge = await browser.evaluate(() => {
+    const header = document.querySelector('main h1').closest('[class*="pageHeader"]');
+    const rect = header.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.bottom - 1 };
+  });
+  await browser.mouse.move(edge.x, edge.y);
+  const tops = await browser.evaluate(async () => {
+    const header = document.querySelector('main h1').closest('[class*="pageHeader"]');
+    await new Promise(resolve => setTimeout(resolve, 400));
+    const seen = new Set();
+    for (let frame = 0; frame < 60; frame += 1) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      seen.add(Math.round(header.getBoundingClientRect().top * 10) / 10);
+    }
+    return [...seen];
+  });
+  expect(tops).toEqual([tops[0]]);
 });
