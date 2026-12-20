@@ -205,9 +205,9 @@ class EndShippedOrderSystemTest extends TestCase
             ->assertJsonMissingPath('data.order.refusal');
     }
 
-    public function test_the_customer_sees_the_courier_price_only_for_a_refusal_without_a_defect(): void
+    public function test_only_staff_see_the_courier_price_after_either_kind_of_refusal(): void
     {
-        foreach (['defect' => null, 'no_defect' => 12.50] as $reason => $price) {
+        foreach (['defect', 'no_defect'] as $reason) {
             $order = $this->createOrder('received');
             $order->shipping()->update(['shipping_fee' => null]);
             $this->signInPortal($this->onlineManager)
@@ -222,8 +222,8 @@ class EndShippedOrderSystemTest extends TestCase
             foreach ([$orders => 'orders.0', "$orders/{$order->id}" => 'order', "$orders/{$order->id}/tracking" => 'order'] as $url => $key) {
                 $this->getJson($url)->assertOk()
                     ->assertJsonPath("data.$key.status", 'refused')
-                    ->assertJsonPath("data.$key.shipping.agreed_shipping_price", $price)
-                    ->assertJsonPath("data.$key.shipping.pay_courier_separately", $price !== null)
+                    ->assertJsonPath("data.$key.shipping.agreed_shipping_price", null)
+                    ->assertJsonPath("data.$key.shipping.pay_courier_separately", false)
                     ->assertJsonPath("data.$key.total_price", 200)
                     ->assertJsonMissingPath("data.$key.refusal");
             }

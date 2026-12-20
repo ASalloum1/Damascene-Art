@@ -96,7 +96,7 @@ function RequestsGroup({ lang, onNavigate, live }) {
 
 function OrderAmount({ order, lang }) {
   const amount = <p className={styles.amount}><Money value={order.total_price} lang={lang} /></p>;
-  if (order.status !== 'shipped' && order.status !== 'refused') return amount;
+  if (order.status !== 'shipped') return amount;
   const price = order.shipping?.pay_courier_separately ? order.shipping.agreed_shipping_price : null;
   if (price == null) return amount;
   return (
@@ -275,12 +275,10 @@ function OrderReceipt({ order, lang }) {
               <dt>{copy.courierShipping}</dt>
               <dd><Money value={courierPrice} lang={lang} /></dd>
             </div>
-            {order.status !== 'refused' ? (
-              <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
-                <dt>{copy.grandTotal}</dt>
-                <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} lang={lang} /></dd>
-              </div>
-            ) : null}
+            <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>
+              <dt>{copy.grandTotal}</dt>
+              <dd><Money value={Math.round((Number(order.total_price) + Number(courierPrice)) * 100) / 100} lang={lang} /></dd>
+            </div>
           </>
         ) : (
           <div className={`${styles.receiptRow} ${styles.receiptTotal}`}>

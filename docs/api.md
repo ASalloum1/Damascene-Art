@@ -2569,7 +2569,7 @@ Once every allocation has been received or replaced, the online manager dispatch
 
 Customer order details expose `shipping.agreed_shipping_price` separately from the merchandise total. It is null before dispatch and on historical shipments without a recorded agreement. When `shipping.pay_courier_separately` is true, the customer pays this amount directly to the courier on delivery. For an older order with a saved checkout fee, the agreement is informational and the original fee remains in the total. The agreed price never increases the order total or store revenue.
 
-On a refused order, customer lists, details and tracking show the agreed price only for `no_defect`. Otherwise the price is null and `pay_courier_separately` is false. The refusal record stays private to staff.
+For both refusal reasons, customer order lists, details and tracking return `shipping.agreed_shipping_price: null` and `shipping.pay_courier_separately: false`. Only staff receive the recorded price and refusal details.
 
 Each step's `date` is when the order reached that stage: `placed_at` for `new`, then the recorded `processing_at`, `shipped_at`, `completed_at`, `refused_at`, `cancelled_at` or `returned_at`. An upcoming step, and a reached step the server holds no date for (a skipped stage, or an order placed before stage dates were recorded), has `date: null`.
 

@@ -43,7 +43,7 @@ The point at which the customer secures all the requested quantities together an
 
 **Agreed shipping price**
 
-The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products. On a **Refused delivery** without a defect, the customer sees the charge and pays only the courier. A customer who refuses because of a defect pays nothing and does not see the charge.
+The amount in US dollars the online manager agrees with the courier when shipping an online order. The customer pays the courier separately from the price of the products. On a **Refused delivery**, the customer owes only the courier charge if there is no defect and owes nothing if there is a defect.
 
 **Order total**
 

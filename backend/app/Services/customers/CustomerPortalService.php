@@ -478,7 +478,7 @@ class CustomerPortalService
             ->where('customer_id', $customer->id)
             ->whereNotNull('status')
             ->where('status', '!=', 'in-progres')
-            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'productCarts.returnAcceptances', 'shipping', 'refusal:id,cart_id,reason', 'customer.user', 'storeReview'])
+            ->with(['productCarts.product.category', 'productCarts.allocations.store', 'productCarts.returnAcceptances', 'shipping', 'customer.user', 'storeReview'])
             ->latest('placed_at')
             ->latest('id');
     }
@@ -550,9 +550,7 @@ class CustomerPortalService
         $status = ApiPresenter::normalizeOrderStatus($cart->status);
         $shipping = ApiPresenter::mapShipping($cart->shipping);
         if ($shipping !== null) {
-            $showCourierPrice = in_array($status, ['shipped', 'completed', 'returned'], true)
-                || ($status === 'refused' && $cart->refusal?->reason === 'no_defect');
-            if (! $showCourierPrice) {
+            if (! in_array($status, ['shipped', 'completed', 'returned'], true)) {
                 $shipping['agreed_shipping_price'] = null;
             }
             $shipping['pay_courier_separately'] = $shipping['agreed_shipping_price'] !== null && $shipping['shipping_fee'] === null;
